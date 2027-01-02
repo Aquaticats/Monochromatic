@@ -411,7 +411,7 @@ export async function drawAndCompareExample({
     comparisons.push({
       ...comparison,
       failures,
-      passed: failures.length === 0 && notDrawn === undefined,
+      passed: (failures.length === 0) && (notDrawn === undefined),
       ...(slintError === undefined ? {} : { slintError, }),
       ...(composeError === undefined ? {} : { composeError, }),
       ...(notDrawn === undefined ? {} : { notDrawn, }),
@@ -445,7 +445,7 @@ export async function drawAndCompareExample({
     if (comparison.notDrawn !== undefined) {
       console.log(`NOT DRAWN ${comparison.slintFile} element=window variant=${comparison.variant}: ${comparison.notDrawn}`,);
     }
-    if (failures.length === 0 && comparison.notDrawn === undefined) {
+    if ((failures.length === 0) && (comparison.notDrawn === undefined)) {
       console.log(`PASS ${example.name} ${comparison.variant}`,);
     } else {
       for (const line of failures) console.log(line,);
@@ -473,7 +473,7 @@ export async function drawAndCompareExample({
     comparisons[index] = {
       ...comparison,
       failures,
-      passed: failures.length === 0 && comparison.notDrawn === undefined,
+      passed: (failures.length === 0) && (comparison.notDrawn === undefined),
     };
   }
   /* oxlint-enable eslint/no-await-in-loop */
