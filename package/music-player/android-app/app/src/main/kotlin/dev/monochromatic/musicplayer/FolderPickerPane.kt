@@ -242,7 +242,7 @@ private class FolderNamesHost(
     var listFocused: Boolean = false
     /** Screen density in pixels per dp. */
     var density: Float = 1f
-    /** Window density outside the generated screen, whose font scale measures the name rows as the hand-written list did. */
+    /** Window density outside the generated screen, whose font scale measures the name rows as before. */
     var measureDensity: Density = Density(1f, 1f)
     /** Drawn rail cell places in pixels. */
     var railPlaces: List<RailLetterPlace> = emptyList()

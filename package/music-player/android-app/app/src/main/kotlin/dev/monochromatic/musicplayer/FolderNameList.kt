@@ -447,7 +447,7 @@ internal fun folderNameList(
         }
         /** Key of the cell at the top of the view when the list is first shown. */
         val openingKey: String? = scroll.place()?.cellKey ?: currentCellKey
-        /** Rows to show: while a large library is first laid out, those of the first view alone. Measured at the window density, as the hand-written list measured, so the lines break where the drawn names fit. */
+        /** Rows to show: those of a first view while a large library is laid out, measured at the window density. */
         val rows: FolderNameRows = rememberFolderNameRows(
             cells = cells,
             availablePx = availablePx,
