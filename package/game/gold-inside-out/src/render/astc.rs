@@ -1,30 +1,112 @@
 //! Pictures packed the way phones read them,
 //! at a quarter of the size:
 //! ASTC,
-//! four by four pixels at a
-//! time.
+//! four by four pixels at a time.
 //! A block that hides nothing has one line through its colours,
 //! with sixteen steps along it.
-//! One
-//! that is see-through somewhere has twelve steps on a line through colour and opacity together,
+//! One that is see-through somewhere has twelve steps on a line through colour and opacity together,
 //! or,
 //! for outlines,
 //! a line for each of them with four steps.
+//!
+//! What:
+//!     The ASTC block compressor for the Android build:
+//!     it packs every four by four block of pixels into sixteen bytes in the ASTC format.
+//! Why:
+//!     Phones read ASTC pictures directly in their graphics chips,
+//!     and the game packs its sheets that way at every start.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // export function pack(px: Uint8Array, w: number): Uint8Array;
+//! ```
+/// Import the shared compressor helpers from the squeeze module.
+/// What:
+///     `ends` refits the two ends of a colour line for fixed steps,
+///     `line` finds the line that the pixels differ along the most,
+///     `seen_only` gives invisible pixels the colour of the rest and returns their weights,
+///     and `shows` measures how far a pixel is from what it should be.
+/// Why:
+///     The ASTC block builder uses the same line fitting as the desktop BC7 packer,
+///     so both packers share one implementation of these steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ends, line, seenOnly, shows } from './squeeze';
+/// ```
 use super::squeeze::{ends, line, seen_only, shows};
+/// Import three- and four-number vectors.
+/// What:
+///     `Vec3` holds three 32-bit floats,
+///     the sibling of `Vec2` and `Vec4`,
+///     and `Vec4` holds four:
+///     here the red,
+///     green,
+///     blue and opacity of a pixel.
+/// Why:
+///     The compressor treats each pixel as a `Vec4` and the colour-only parts as `Vec3`,
+///     so the shared helpers work on the same types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Vec3, Vec4 } from '@bevy';
+/// ```
 use bevy::math::{Vec3, Vec4};
+/// Import the lazily computed global value.
+/// What:
+///     `LazyLock<T>` is a global that is created on its first use by running a closure,
+///     and stays for the rest of the program.
+///     It is the sibling of a plain `static` that is filled later by hand.
+/// Why:
+///     The lookup tables `TRITS` and the three `Shades` values take a few thousand steps to build,
+///     so they are built once when first read instead of at program start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A module-level const computed on first access.
+/// ```
 use std::sync::LazyLock;
 
+/// What:
+///     `pub fn pack` packs one square picture given as bytes with four bytes a pixel into ASTC blocks,
+///     four by four pixels per block,
+///     so four bytes in give one byte out.
+///     `w` is the picture's side in pixels and must be a multiple of four.
+/// Why:
+///     The Android build packs the game's sheets with it at every start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pack(px: Uint8Array, w: number): Uint8Array {
+///   return blocks(px, w, block);
+/// }
+/// ```
 /// Pack a square picture of four bytes a pixel.
 /// Its side is a multiple of four.
 pub fn pack(px: &[u8], w: usize) -> Vec<u8> {
     super::squeeze::blocks(px, w, block)
 }
 
+/// What:
+///     `static TRITS` is a lookup table of 243 bytes,
+///     indexed by five digits of three values (0,
+///     1 or 2) counted in base three,
+///     giving the eight bits that the ASTC format stores them as.
+///     Its entries start as 255 and every filled entry is overwritten once.
+/// Why:
+///     ASTC stores colour end points as bits plus a number of three-valued digits,
+///     which saves space;
+///     the table is built by walking every eight-bit pattern from 255 down to 0 so the first one that fits a pattern is kept,
+///     which is the smallest number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TRITS: Uint8Array = buildTritTable();
+/// ```
 /// Numbers are stored as a few plain bits and,
 /// in most sizes,
 /// one digit of three values.
-/// `T` packs five
-/// of those digits into eight bits:
+/// `T` packs five of those digits into eight bits:
 /// this finds the bits for them.
 static TRITS: LazyLock<[u8; 243]> = LazyLock::new(|| {
     let mut all = [255u8; 243];
@@ -52,16 +134,59 @@ static TRITS: LazyLock<[u8; 243]> = LazyLock::new(|| {
     all
 });
 
+/// What:
+///     `struct Shades` holds the values from 0 to 255 that a colour channel can take with a given number of plain bits and one digit of three values,
+///     and a lookup table of the nearest such value for every number from 0 to 255.
+///     `bits` is how many plain bits each colour has,
+///     and `near` maps an input value to the stored code and to the value that code stands for.
+/// Why:
+///     The ASTC block format stores colour ends as plain bits plus one three-valued digit,
+///     so every colour end has to be rounded to one of these values before it is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Shades = { bits: number; near: [number, number][] /* 256 entries: code, value */ };
+/// ```
 /// The values from 0 to 255 that a colour can take with one digit and some bits,
-/// and for each colour
-/// the nearest of them:
+/// and for each colour the nearest of them:
 /// how it is stored,
 /// and what it is.
 struct Shades {
+    /// How many plain bits each colour has,
+    /// besides the shared three-valued digit:
+    /// 4 for outlines,
+    /// 5 for see-through blocks and 6 for solid blocks.
     bits: u32,
+    /// For each colour value from 0 to 255,
+    /// the code of the nearest storable value and the value that code stands for.
     near: [(u8, u8); 256],
 }
+/// What:
+///     `impl Shades` builds the shades for one number of plain bits and maps a pixel to its nearest storable values.
+/// Why:
+///     `block`,
+///     `apart` and `write` need to round colour ends to what the ASTC format can store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Shades {
+///   constructor(bits: number);
+///   value(v: Vec4): Vec4;
+/// }
+/// ```
 impl Shades {
+    /// What:
+    ///     `fn new(bits: u32) -> Self` builds the `Shades` table for `bits` plain bits per colour,
+    ///     by working out the 255-representable values of that encoding and finding the nearest one for every value from 0 to 255.
+    /// Why:
+    ///     The three static tables `CLEAR`,
+    ///     `SOLID` and `OUTLINE` are built this way once,
+    ///     and lookups then make rounding cheap.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new Shades(bits: number): Shades { ... }
+    /// ```
     fn new(bits: u32) -> Self {
         let value = |code: u32| {
             let (low, d) = (code & ((1 << bits) - 1), code >> bits);
@@ -82,21 +207,114 @@ impl Shades {
         });
         Shades { bits, near }
     }
+    /// What:
+    ///     `fn value(&self, v: Vec4) -> Vec4` rounds a pixel's four channels to the nearest values that this shade table can store,
+    ///     clamping each to 0 to 255 first.
+    /// Why:
+    ///     The colour ends chosen by line fitting often lie between storable values,
+    ///     and the block has to record storable ones.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// value(v: Vec4): Vec4 {
+    ///   return v.map(x => this.near[clamp(round(x), 0, 255)][1]);
+    /// }
+    /// ```
     fn value(&self, v: Vec4) -> Vec4 {
         Vec4::from_array(v.to_array().map(|v| self.near[v.round().clamp(0.0, 255.0) as usize].1 as f32))
     }
 }
+/// What:
+///     `static CLEAR` is the shade table used for blocks that are see-through somewhere,
+///     where each colour has five plain bits and one three-valued digit.
+/// Why:
+///     See-through blocks use the 12-step line through colour and opacity,
+///     which leaves five bits per colour end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CLEAR = new Shades(5);
+/// ```
 static CLEAR: LazyLock<Shades> = LazyLock::new(|| Shades::new(5));
+/// What:
+///     `static SOLID` is the shade table used for fully opaque blocks,
+///     where each colour has six plain bits and one three-valued digit.
+/// Why:
+///     Opaque blocks use the 16-step line through colour,
+///     so they can spend one more bit on each colour end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SOLID = new Shades(6);
+/// ```
 static SOLID: LazyLock<Shades> = LazyLock::new(|| Shades::new(6));
+/// What:
+///     `static OUTLINE` is the shade table used for the outline mode,
+///     where each colour has four plain bits and one three-valued digit.
+/// Why:
+///     Outline blocks store colour and opacity on separate lines with four steps each,
+///     so each colour end has one bit fewer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OUTLINE = new Shades(4);
+/// ```
 static OUTLINE: LazyLock<Shades> = LazyLock::new(|| Shades::new(4));
 
+/// What:
+///     `const SIXTEEN` is the table of the 16 steps of a solid block's colour line:
+///     how far along the line each step lies in 64ths,
+///     and which of the 16 four-bit step codes stores it.
+/// Why:
+///     `steps` and `write` read it to place and store each pixel's step on a solid block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIXTEEN: [number, number][] = [[0,0], [4,1], ...];
+/// ```
 /// How far along the line each step lies,
 /// in 64ths,
 /// and how that step is stored.
 const SIXTEEN: [(u8, u8); 16] = [(0, 0), (4, 1), (8, 2), (12, 3), (17, 4), (21, 5), (25, 6), (29, 7), (35, 8), (39, 9), (43, 10), (47, 11), (52, 12), (56, 13), (60, 14), (64, 15)];
+/// What:
+///     `const TWELVE` is the table of the 12 steps of a see-through block's line:
+///     how far along the line each step lies in 64ths,
+///     and which of the 12 step codes stores it.
+/// Why:
+///     See-through blocks use 12 steps,
+///     whose codes are not in numeric order,
+///     so the table maps between the step number and the stored code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TWELVE: [number, number][] = [[0,0], [5,4], ...];
+/// ```
 const TWELVE: [(u8, u8); 12] = [(0, 0), (5, 4), (11, 8), (17, 2), (23, 6), (28, 10), (36, 11), (41, 7), (47, 3), (53, 9), (59, 5), (64, 1)];
+/// What:
+///     `const FOUR` is the table of the four steps of an outline block's lines:
+///     how far along each line each step lies in 64ths,
+///     and its step code.
+/// Why:
+///     Outline blocks store colour and opacity separately with two bits per pixel each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOUR: [number, number][] = [[0,0], [21,1], [43,2], [64,3]];
+/// ```
 const FOUR: [(u8, u8); 4] = [(0, 0), (21, 1), (43, 2), (64, 3)];
 
+/// What:
+///     `fn steps(p, weight, a, b, to)` assigns each of the 16 pixels of a block the step along the colour line from `a` to `b` that is nearest to it,
+///     and returns those steps plus how far off in total the pixels are,
+///     weighted by `weight` and measured against the step positions in `to`.
+/// Why:
+///     `block` repeats this after refitting the line ends,
+///     and keeps the fit with the smallest total error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function steps(p: Vec4[], weight: number[], a: Vec4, b: Vec4, to: [number, number][]): [[number, number][], number] { ... }
+/// ```
 /// Which step each pixel takes between two ends,
 /// and how far off they are together.
 fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: Vec4, b: Vec4, to: &[(u8, u8)]) -> ([u8; 16], f32) {
@@ -112,6 +330,19 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: Vec4, b: Vec4, to: &[(u8, u8)]) 
     (at, off)
 }
 
+/// What:
+///     `fn block(four: &[[u8; 4]; 16]) -> [u8; 16]` packs one block of 16 pixels into 16 ASTC bytes.
+///     A block of one colour becomes a flat block,
+///     a block with invisible pixels fits one line through colour and opacity,
+///     a solid block fits one line through colour with 16 steps,
+///     and a see-through block with more than 200 error is also tried as an outline with separate colour and opacity lines and the better one is kept.
+/// Why:
+///     `pack` calls it for every four by four block of the picture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function block(four: [number, number, number, number][]): number[] { ... }
+/// ```
 fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     let mut p = four.map(|q| Vec4::from_array(q.map(|v| v as f32)));
     if four.iter().all(|q| q == &four[0]) {
@@ -143,6 +374,19 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     if second < first { write(c, d, at2, Some(lit), false) } else { write(a, b, at, None, false) }
 }
 
+/// What:
+///     `fn apart(p: &[Vec4; 16]) -> (Vec4, Vec4, [u8; 16], [u8; 16])` fits two lines to a block:
+///     one through the colours of the pixels that show,
+///     and one through their opacity.
+///     It returns the two ends of both lines and each pixel's step on each.
+/// Why:
+///     Outline blocks store colour and opacity on separate lines,
+///     and `block` calls this to try that mode when the single line fits badly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function apart(p: Vec4[]): [Vec4, Vec4, number[], number[]] { ... }
+/// ```
 /// A line through colour,
 /// which counts by how much of it shows,
 /// and one through opacity.
@@ -156,12 +400,60 @@ fn apart(p: &[Vec4; 16]) -> (Vec4, Vec4, [u8; 16], [u8; 16]) {
     (a, b, p.map(|q| pick((q.truncate() - a.truncate()).dot(way), way.length_squared())), p.map(|q| pick(q.w - a.w, b.w - a.w)))
 }
 
-struct Bits(u128, u32);
+/// What:
+///     `struct Bits` is a bit buffer that builds the 128 bits of one ASTC block:
+///     the first field holds the bits being collected in a 128-bit unsigned integer,
+///     and the second holds how many bits are already placed.
+///     The siblings of `u128` are `u64` and `u32`.
+/// Why:
+///     `write` writes the block's mode,
+///     colour ends and pixel steps bit by bit into one of these,
+///     and converts it to 16 bytes at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Bits { value: bigint; placed: number; }
+/// ```
+struct Bits(/** Holds the bits placed so far with the lowest bit first. */ u128, /** How many bits have been placed so far. */ u32);
+/// What:
+///     `impl Bits` adds bits into the buffer and writes a list of encoded numbers.
+/// Why:
+///     `write` uses `put` for plain fields and `list` for the colour ends that mix bits and three-valued digits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Bits methods: put(v, len), list(codes, bits)
+/// ```
 impl Bits {
+    /// What:
+    ///     `fn put(&mut self, v: u32, len: u32)` adds the lowest `len` bits of `v` at the current end of the buffer and advances the position.
+    /// Why:
+    ///     The ASTC block format is a sequence of fields of different bit lengths,
+    ///     written one after another.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// put(v: number, len: number): void {
+    ///   this.value |= BigInt(v) << BigInt(this.placed);
+    ///   this.placed += len;
+    /// }
+    /// ```
     fn put(&mut self, v: u32, len: u32) {
         self.0 |= (v as u128) << self.1;
         self.1 += len;
     }
+    /// What:
+    ///     `fn list(&mut self, codes: &[u8], bits: u32)` writes a list of colour end codes,
+    ///     each made of `bits` plain bits and one three-valued digit,
+    ///     five at a time through the `TRITS` table.
+    /// Why:
+    ///     ASTC stores the digits of five values together in eight bits,
+    ///     so the last group is padded with zeros.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// list(codes: number[], bits: number): void { ... }
+    /// ```
     /// A list of numbers,
     /// each a digit of three values over some plain bits.
     fn list(&mut self, codes: &[u8], bits: u32) {
@@ -176,6 +468,21 @@ impl Bits {
     }
 }
 
+/// What:
+///     `fn write(a, b, at, lit, solid) -> [u8; 16]` turns one fitted block into its 16 ASTC bytes:
+///     it puts the brighter colour end second,
+///     writes the block mode bits,
+///     the colour ends and the pixel steps,
+///     reversing the step bits because ASTC stores them from the other end.
+///     `lit` holds the opacity steps when colour and opacity have separate lines,
+///     and `solid` says whether opacity is all 255.
+/// Why:
+///     `block` calls it with the chosen mode and the fitted ends and steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function write(a: Vec4, b: Vec4, at: number[], lit: number[] | null, solid: boolean): number[] { ... }
+/// ```
 fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, solid: bool) -> [u8; 16] {
     let (shades, steps): (&Shades, &[(u8, u8)]) = match (solid, lit) {
         (true, _) => (&SOLID, &SIXTEEN),
@@ -229,6 +536,16 @@ fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, soli
     (bits.0 | back.0.reverse_bits()).to_le_bytes()
 }
 
+/// What:
+///     `fn flat(c: [u8; 4]) -> [u8; 16]` returns the 16 ASTC bytes of a block whose 16 pixels all have the colour `c`.
+/// Why:
+///     A one-colour block needs no line or steps,
+///     so `block` uses this short form for both a uniform block and an all-invisible one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function flat(c: [number, number, number, number]): number[] { ... }
+/// ```
 /// One colour all over.
 fn flat(c: [u8; 4]) -> [u8; 16] {
     let mut b = [0xff; 16];
@@ -239,43 +556,20 @@ fn flat(c: [u8; 4]) -> [u8; 16] {
     b
 }
 
+/// Import the tests of this file.
+/// What:
+///     `mod tests` is the module that holds the unit tests of `astc.rs`,
+///     and the `#[path]` attribute takes them from the separate file `astc_tests.rs`.
+///     It is compiled only in test builds,
+///     as `#[cfg(test)]` says.
+/// Why:
+///     The tests live in their own file beside the code,
+///     so the code file stays short and the tests are built only by the test task.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // astc_tests.ts beside astc.rs
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_block_says_what_it_should() {
-        // Five digits of three values fit into eight bits, each set in its own way.
-        let mut seen = TRITS.to_vec();
-        seen.sort_unstable();
-        seen.dedup();
-        assert_eq!(seen.len(), 243);
-        // The nearest shade is never far.
-        for (s, most) in [(&*SOLID, 1), (&*CLEAR, 2), (&*OUTLINE, 3)] {
-            assert!(s.near.iter().enumerate().all(|(v, n)| (v as i32 - n.1 as i32).abs() <= most));
-        }
-    }
-
-    /// Packs a whole sheet;
-    /// with OUT set it writes both pictures there,
-    /// for another program to compare.
-    #[test]
-    fn a_sheet_packs_quickly() {
-        use bevy::image::*;
-        let sheet = std::fs::read("assets/pictures/colour_0.webp").unwrap();
-        let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).unwrap();
-        let (w, px) = (i.width() as usize, i.data.unwrap());
-        let time = |f: &dyn Fn() -> Vec<u8>| {
-            let t = std::time::Instant::now();
-            (f(), t.elapsed().as_secs_f32() * 1000.0)
-        };
-        let (packed, ms) = time(&|| pack(&px, w));
-        let (_, other) = time(&|| super::super::squeeze::squeeze(&px, w));
-        println!("{} blocks in {ms:.0} ms, for a computer in {other:.0} ms", packed.len() / 16);
-        assert_eq!(packed.len(), px.len() / 4);
-        if let Ok(f) = std::env::var("OUT") {
-            std::fs::write(format!("{f}.raw"), &px).unwrap();
-            std::fs::write(format!("{f}.astc"), &packed).unwrap();
-        }
-    }
-}
+#[path = "astc_tests.rs"]
+mod tests;

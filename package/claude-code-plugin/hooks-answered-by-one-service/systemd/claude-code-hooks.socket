@@ -1,0 +1,23 @@
+# Source of the account's user socket unit that starts the standing service answering Claude Code's hook questions with
+# the first question after login.
+# `node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/install-the-hooks-service.mjs --install` renders the at-sign
+# placeholders and copies it, the service beside it and the failure alert template into the account's
+# `~/.config/systemd/user`.
+#
+# The address is a loopback TCP port, so Claude Code's HTTP hooks reach it without a path or a socket name.
+# @PORT@ was chosen below the range Linux gives out by itself: on 2027-01-02T00:35:17-05:00
+# `/proc/sys/net/ipv4/ip_local_port_range` held 32768 60999, `/etc/services` had no entry for 27411, no configuration of
+# this repository names it, and `ss --listening --tcp --numeric` listed nothing on it.
+[Unit]
+Description=Socket for the standing service that answers Claude Code's hook questions
+Documentation=file://@REPOSITORY@/package/claude-code-plugin/hooks-answered-by-one-service/README.md
+# Each failed start of this socket starts one desktop notification, through the same template the service names.
+OnFailure=@ALERT_ON_FAILURE@
+# No start limit: a socket restarted in a quick sequence must not stay failed and stop answering questions.
+StartLimitIntervalSec=0
+
+[Socket]
+ListenStream=127.0.0.1:@PORT@
+
+[Install]
+WantedBy=sockets.target

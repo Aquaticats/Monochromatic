@@ -1,0 +1,20 @@
+# Source of the account's user service template that shows one desktop notification when the hooks service or its
+# socket fails. claude-code-hooks.socket and claude-code-hooks.service name it in OnFailure=.
+# `node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/install-the-hooks-service.mjs --install` renders the at-sign
+# placeholders and copies it into the account's `~/.config/systemd/user`.
+#
+# The notification is posted through `package/desktop-notification/core`, the same package the Garage sync and hardware
+# error units post through. Each failure starts this template once; the instance is the unit that failed.
+[Unit]
+Description=Desktop notification that a Claude Code hooks unit failed
+Documentation=file://@REPOSITORY@/package/claude-code-plugin/hooks-answered-by-one-service/README.md
+# At most one notification an hour for each failed unit. A service that cannot start fails again with every command of
+# every session, and a notification for each of them would bury the desktop.
+StartLimitIntervalSec=1h
+StartLimitBurst=1
+
+[Service]
+Type=oneshot
+ExecStart=@NODE@ @POST_NOTIFICATION_PROGRAM@ "--app-name=Claude Code hooks" "--title=Claude Code commands are not checked" "--body=The unit %i failed, so commands of Claude Code are not checked and their output is not shortened until the hooks service runs again. To see why, run: journalctl --user --unit %i --lines 50"
+# The notification package ends each of its waits on the session bus within 15 s; the rest is for Node's start.
+TimeoutStartSec=75

@@ -526,11 +526,17 @@ because a merge can land while the worktree is made.
   - a commit no reader could read:
     `could not read the commit <checkout> stands at (<what git said>),
     so no built file was checked or rebuilt, and this start loads the files that are there`;
-  - a working tree holding changes no commit covers:
+  - a working tree holding changes no commit covers in a file that one of the plugins due for a build is made from
+    (its own package,
+    a workspace package it uses,
+    `pnpm-lock.yaml` or `pnpm-workspace.yaml`):
     nothing is built,
     because a build reads the tree and would put another writer's unfinished work into the files every Pi on the
     machine loads,
-    and the line says how many paths and what the files were built for;
+    and the line says how many paths and what the files were built for.
+    Any other uncommitted file,
+    such as an article of the website,
+    stops nothing;
   - an install that was not made from the checkout's lock file
     (`node_modules/.pnpm/lock.yaml` differing from `pnpm-lock.yaml`):
     nothing is built,
@@ -675,8 +681,7 @@ a working tree holding changes under this package's own folder that no commit co
 an install that was not made from the checkout's lock file,
 and a claim no reader could read.
 The working-tree question is asked about `package/pi-shared/subagent-driver` alone,
-not about `package/`,
-which is the one place this reading is narrower than the plugin refresh's:
+not about `package/`:
 the main checkout of this machine usually holds another session's changes somewhere under `package/`,
 and a queue that waited for a clean checkout would start no batch at all,
 which `AGENTS.md` names as rule `NQH`.
@@ -950,7 +955,7 @@ and each is explained beside its value in `src/the-pi-plugins-rebuild-unit.ts`:
 A rebuild that cannot run says why in words a person can act on.
 Two of the states the refresh can meet are ones only a person can mend,
 and the service's lines name the step:
-a working tree of the main checkout holding changes under `package/` that no commit covers,
+a working tree of the main checkout holding changes that no commit covers in a file the plugins are made from,
 and dependencies installed in it from anything but its own `pnpm-lock.yaml`.
 Every other line is the refresh's own and names the plugin and the build that mended it by hand.
 

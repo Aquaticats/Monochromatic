@@ -404,6 +404,17 @@ a loop between folders and built programs that held older shared code.
 Each refusal cost a round back.
 Since then the rules of every brief name the program the landing runs.
 
+On 2027-01-02 a landing at 01:50 broke the guard of every agent run started after it.
+The writer of the install program for the hook service had moved a small function out of
+`package/pi-shared/subagent-driver` into another package,
+which the copy that each run carries does not bring along.
+The writer had run a part of that package's tests,
+the session that landed it none,
+and the quick checks start no package's tests.
+Three test files of the package were red on `main`,
+and another session found and repaired it.
+Since then a branch runs every test of each package it changes before it lands.
+
 No program watches for such runs,
 because the nine were an exception and cheap by the owner's price rules:
 of 913 runs that ended from 2026-12-31 to 2027-01-01,

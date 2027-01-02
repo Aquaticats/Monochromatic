@@ -9,8 +9,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   devToolsRecipeOf,
   type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
 import { GCLOUD_DEFAULT_IMAGE_FAMILY, } from './config.ts';

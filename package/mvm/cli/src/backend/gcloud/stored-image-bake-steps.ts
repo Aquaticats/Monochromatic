@@ -18,7 +18,7 @@ import {
   GCLOUD_CREATE_TIMEOUT_MS,
 } from './create-limits.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { regionOfZone, } from './record-fields.ts';

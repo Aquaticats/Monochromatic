@@ -1,10 +1,11 @@
 //! What:
-//!     Chooses the provider folder whose answer names the commands it answers,
+//!     Chooses the named provider folder whose answer names the commands it answers,
 //!     and returns nothing when that provider does not answer the command.
 //! Why:
 //!     Each provider names its own commands in its own folder,
 //!     so a new command changes no file here;
-//!     only a new provider adds one arm.
+//!     only a new provider adds one arm,
+//!     and the auto backend is chosen by its own answer outside this table.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -81,9 +82,6 @@ pub(crate) fn answer_of_the_backend(
         "hyper-v" => crate::hyper_v::answer(command, matches, raw_words, who),
         "utm" => crate::utm::answer(command, matches, raw_words, who),
         "windows-sandbox" => crate::windows_sandbox::answer(command, matches, raw_words, who),
-        "auto" => {
-            crate::answering_commands::auto_exec_answer::answer(command, matches, raw_words, who)
-        }
         // What: a backend word no folder here answers.
         // Why:  the call goes to today's program unchanged.
         _ => None,

@@ -9,13 +9,113 @@
 //! and shoot the machines that
 //! come before their guns on the way.
 //! Neither knows anything that you can't see.
+/// What:
+///     `use super::arms::{Grip, Look, value};` brings three names from `src/game/arms.rs`.
+///     `Grip` says how a weapon that must touch a building can reach it,
+///     `Look` is what a self flying plane knows about its weapon and surroundings,
+///     and `value` is how much a pilot wants an enemy gone.
+/// Why:
+///     `Mind` remembers a `Grip` for each building,
+///     `raid` and `hunt` read a `Look`,
+///     and `hunt` scores targets with `value`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Grip, Look, value } from './arms';
+/// ```
 use super::arms::{Grip, Look, value};
+/// What:
+///     `use super::foes::FoeKind;` brings the enum of enemy machine kinds from `src/game/foes.rs`.
+/// Why:
+///     `raid` checks for a crystal on a building,
+///     `swarm` counts mines,
+///     and `hunt` filters by kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FoeKind } from './foes';
+/// ```
 use super::foes::FoeKind;
+/// What:
+///     `use super::planes::{Kind, Plane};` brings the plane kind enum and the plane component from `src/game/planes.rs`.
+/// Why:
+///     A pilot's style and grip depend on the kind of plane,
+///     and firing decisions read the plane's fuel,
+///     bombs and reload timers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Kind, Plane } from './planes';
+/// ```
 use super::planes::{Kind, Plane};
+/// What:
+///     `use super::think::{Flight, clear};` brings `Flight` and `clear` from `src/game/think.rs`.
+///     `Flight` is a plane's place,
+///     air and frame as it flies on,
+///     and `clear` tells whether a straight line avoids land and walls.
+/// Why:
+///     `raid` and `hunt` steer a `Flight`,
+///     and `hunt` checks with `clear` that a shot's path is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Flight, clear } from './think';
+/// ```
 use super::think::{Flight, clear};
+/// What:
+///     `use super::wing::target_foe;` brings the function that wraps a seen enemy as a gun target from `src/game/wing.rs`.
+/// Why:
+///     `keeps` and `hunt` ask a weapon how well it bears on an enemy through this target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { targetFoe } from './wing';
+/// ```
 use super::wing::target_foe;
+/// What:
+///     `use super::*;` brings the shared rules names from `src/game/mod.rs`.
+///     That holds the `Upgrades` resource,
+///     the `Terrain` height map from `src/world/terrain.rs`,
+///     the `planes`,
+///     `sites`,
+///     `think` and `wing` modules,
+///     and the names imported there from Bevy's prelude.
+/// Why:
+///     The thinking code reads upgrades,
+///     terrain and the live sites,
+///     and uses `Vec2` and `Vec3` for places and speeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from '.';
+/// ```
 use super::*;
+/// What:
+///     `use crate::tuning as t;` gives `src/tuning.rs` the short name `t`.
+///     It holds every number worth changing:
+///     distances in game units (a plane is 15 wide),
+///     times in seconds,
+///     and speeds in units per second.
+/// Why:
+///     Pilot patience,
+///     bomb gaps and weapon limits all come from those shared numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// ```
 use crate::tuning as t;
+/// What:
+///     `use crate::world::buildings::Kind as Built;` brings the `Kind` enum,
+///     the building kinds from `src/world/buildings.rs`,
+///     under the shorter name `Built`.
+/// Why:
+///     `raid` gives a mine works wider berth than other factories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Kind as Built } from '../world/buildings';
+/// ```
 use crate::world::buildings::Kind as Built;
 
 /// How a pilot flies one kind of plane.
@@ -32,6 +132,8 @@ pub struct Style {
     /// There the plane stays
     /// until they are down.
     pub from: f32,
+    /// How far past the building's centre the plane stops and shoots from,
+    /// in game units beyond the building's radius.
     pub hold: f32,
     /// The slowest it gets on such a run.
     pub slow: f32,
@@ -76,9 +178,38 @@ pub const STYLES: [Style; super::planes::MOST_KINDS] = [
     Style { keep: 1.0, ..PLAIN },
     Style { from: 130.0, hold: 60.0, slow: 0.0, keep: 1.0, ..PLAIN },
 ];
+/// What:
+///     `Styles` is the Bevy resource that holds one `Style` for each kind of plane,
+///     indexed by `Kind::number`.
+/// Why:
+///     The self flying plane reads the style of its own kind from this resource each step,
+///     and tests can replace the table with other styles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Styles { constructor(public all: Style[]) {} }
+/// ```
 #[derive(Resource, Clone, Debug)]
-pub struct Styles(pub [Style; super::planes::MOST_KINDS]);
+pub struct Styles(/** One style for each plane kind in Kind::number order */ pub [Style; super::planes::MOST_KINDS]);
+/// What:
+///     The `Default` implementation for `Styles` wraps the built in `STYLES` table.
+/// Why:
+///     Bevy can start the `Styles` resource with `init_resource` and get the tuned styles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const defaultStyles = () => new Styles(STYLES);
+/// ```
 impl Default for Styles {
+    /// What:
+    ///     `default` makes a `Styles` resource from the `STYLES` table.
+    /// Why:
+    ///     It gives every new game the styles that were found by playing many whole games.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// default(): Styles { return new Styles(STYLES); }
+    /// ```
     fn default() -> Self {
         Styles(STYLES)
     }
@@ -96,9 +227,9 @@ pub struct Mind {
     pub after: u32,
     /// Seconds since that one last suffered,
     /// and its hull then.
-    /// And machines it gave up on,
-    /// and for how long.
     chased: (u32, f32, f32),
+    /// Machines it has given up on,
+    /// and how many seconds are left before it chases them again.
     bored: Vec<(u32, f32)>,
     /// Seconds since the building last suffered,
     /// and its hull then.
@@ -112,6 +243,26 @@ pub struct Mind {
     /// How its weapon gets at the buildings it has thought about.
     grips: Vec<Grip>,
 }
+/// What:
+///     The `Mind` methods keep what a pilot is after from one moment to the next:
+///     its building and machine,
+///     its patience with each,
+///     and how its weapon gets at a building.
+/// Why:
+///     Both the second plane and the computer flying your plane use the same `Mind` to remember what they chose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Mind {
+///   turnTo(i: number | undefined, sites: Sites): void { ... }
+///   patience(at: Vec3, terrain: Terrain, sites: Sites, slow: boolean, most: number, dt: number): void { ... }
+///   chase(foes: Seen[], most: number, dt: number): void { ... }
+///   grip(k: Kind, terrain: Terrain, sites: Sites, up: Upgrades, i: number): Grip | undefined { ... }
+///   barred(i: number): boolean { ... }
+///   learn(k: Kind, terrain: Terrain, sites: Sites, up: Upgrades, goal: (i: number) => boolean): void { ... }
+///   shuns(i: number): boolean { ... }
+/// }
+/// ```
 impl Mind {
     /// Go for another building,
     /// or for none.
@@ -187,6 +338,15 @@ impl Mind {
             self.grip(k, terrain, sites, up, i);
         }
     }
+    /// What:
+    ///     `shuns` says whether the pilot is still staying away from building `i`.
+    /// Why:
+    ///     A caller can ask whether patience with a building ran out before going back to it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// shuns(i: number): boolean { return this.shy.some(s => s[0] === i); }
+    /// ```
     pub fn shuns(&self, i: usize) -> bool {
         self.shy.iter().any(|s| s.0 == i)
     }
@@ -198,9 +358,17 @@ impl Mind {
 /// machines on the way.
 #[derive(Clone, Copy, Debug)]
 pub struct Wish {
+    /// Where it wants to be across the valley,
+    /// in game units.
     pub x: f32,
+    /// Where it wants to be above the ground,
+    /// in game units.
     pub z: f32,
+    /// The speed it wants,
+    /// in game units a second.
     pub speed: f32,
+    /// How strongly it is pulled towards this place rather than shooting machines,
+    /// from 0 upward.
     pub pull: f32,
 }
 
@@ -230,6 +398,16 @@ pub fn ease_to(f: &Flight, v: f32, far: f32) -> f32 {
 pub fn swarm(foes: &[super::think::Seen], at: Vec2) -> usize {
     foes.iter().filter(|f| f.kind == FoeKind::Mine && f.at.truncate().distance(at) < 46.0).count()
 }
+/// What:
+///     `SWARM` is how many mines near a building make it too dangerous to stay at,
+///     as counted by `swarm`.
+/// Why:
+///     `raid` treats a mine works or a place with this many mines as no place to hover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWARM = 4;
+/// ```
 pub const SWARM: usize = 4;
 
 /// Bring a building down:
