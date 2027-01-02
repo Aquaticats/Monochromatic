@@ -41,6 +41,7 @@ import {
 } from './kept-on-this-computer.ts';
 import { removeBakeImage, } from './remove-bake-image.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
+import { readAwsStoredImagesAt, } from './stored-image-store.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
 
 /**
@@ -96,6 +97,9 @@ export type AwsStoredImageBakeOutcome =
     readonly imageName: string;
     readonly digest: string;
   }
+    | {
+      readonly state: 'already-baked';
+    }
     | {
       readonly state: 'already-running';
     };
@@ -245,6 +249,29 @@ export async function bakeAwsDevToolsImage({
     system: 'ubuntu',
   },);
   throwIfAborted('reading the recipe',);
+  try {
+    /**
+     Stored images after the expired sweep, newest first.
+     */
+    const stored = await readAwsStoredImagesAt({
+      nowMs,
+      region,
+      rl,
+    },);
+    /**
+     Newest fresh stored image.
+     */
+    const [newest,] = stored.fresh;
+    if (newest?.digest === recipe.digest) {
+      rl.info(
+        `the newest AWS dev-tools image ${newest.name} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,
+      );
+      return { state: 'already-baked', };
+    }
+  }
+  catch (error: unknown) {
+    rl.debug(`the stored dev-tools images could not be read before baking: ${caughtValueText(error,)}`,);
+  }
   progress.shortName = awsBakeMachineNameOf({
     digest: recipe.digest,
     nowMs,

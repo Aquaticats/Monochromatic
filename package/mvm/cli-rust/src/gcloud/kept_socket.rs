@@ -296,7 +296,7 @@ fn cloud_sdk_variables(who: &WhoAsked) -> Vec<String> {
 
 /// Name the socket a kept connection to one machine listens on.
 /// What:
-///     `pub(crate) fn socket_path` hashes the machine name for the prefix and the project,
+///     `pub(crate) fn kept_connection_socket` hashes the machine name for the prefix and the project,
 /// zones,
 /// route,
 /// data folder,
@@ -310,7 +310,7 @@ fn cloud_sdk_variables(who: &WhoAsked) -> Vec<String> {
 /// ```ts
 /// async function gcloudSocketPath({ folder, name }): Promise<string> { return join(folder, `${gcloudSocketNamePrefix(name)}${await reachHash()}`); }
 /// ```
-pub(crate) fn socket_path(
+pub(crate) fn kept_connection_socket(
     who: &WhoAsked,
     name: &str,
     folder: &Path,
@@ -359,7 +359,7 @@ pub(crate) fn socket_path(
 
 /// Find and make the folder holding kept sockets and ssh's message files.
 /// What:
-///     `pub(crate) fn socket_folder` checks `XDG_RUNTIME_DIR` is absolute,
+///     `pub(crate) fn kept_connection_folder` checks `XDG_RUNTIME_DIR` is absolute,
 ///     the path is short enough and holds no character OpenSSH reads otherwise,
 ///     makes the folder private and answers it,
 ///     or nothing when it cannot be used.
@@ -371,7 +371,7 @@ pub(crate) fn socket_path(
 /// ```ts
 /// async function gcloudSocketFolder(): Promise<string | typeof NO_SOCKET_FOLDER> { ... }
 /// ```
-pub(crate) fn socket_folder(who: &WhoAsked) -> Option<PathBuf> {
+pub(crate) fn kept_connection_folder(who: &WhoAsked) -> Option<PathBuf> {
     let runtime: &str = who.environment_text("XDG_RUNTIME_DIR")?;
     if !Path::new(runtime).is_absolute() {
         return None;
