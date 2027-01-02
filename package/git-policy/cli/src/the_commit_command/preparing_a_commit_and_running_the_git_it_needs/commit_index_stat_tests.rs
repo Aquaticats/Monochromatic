@@ -55,6 +55,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     strace_available_or_acknowledged,
     strace_program,
 };
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -1292,9 +1293,8 @@ const SHA1_NAME_LENGTH: usize = 20;
 /// How many tracked files the small repository of the stat-count control holds.
 const FEW_TRACKED_FILES: usize = 10;
 
-/// How many tracked files the large repository of the stat-count control holds:
-/// ten times as many.
-const TEN_TIMES_AS_MANY_FILES: usize = 10 * FEW_TRACKED_FILES;
+/// How many tracked files the large repository of the stat-count control holds.
+const MANY_TRACKED_FILES: usize = 1_000;
 
 /// The variable that hands the counted child test its repository.
 const COUNTED_REPOSITORY_VARIABLE: &str = "PERF_LOOK_COUNTED_REPOSITORY";
@@ -1331,21 +1331,37 @@ fn indexes_of_repository(repo: &Path) -> CaptureIndexes {
     };
 }
 
-/// Counts the stat calls one trace file writes:
-/// `lstat`,
-/// `newfstatat` and `statx`.
-fn stat_calls_in_trace(trace: &Path) -> usize {
+/// The tracked files one trace names in its `lstat`,
+/// `newfstatat` and `statx` calls,
+/// each name once.
+fn tracked_files_in_trace(trace: &Path) -> Vec<String> {
     let text: String = std::fs::read_to_string(trace).expect("the trace file");
-    let mut count: usize = 0;
+    let mut names: BTreeSet<String> = BTreeSet::new();
     for line in text.lines() {
-        for call in [" lstat(", " newfstatat(", " statx("] {
+        let mut stat_call: bool = false;
+        for call in ["lstat(", "newfstatat(", "statx("] {
             if line.contains(call) {
-                count += 1;
+                stat_call = true;
                 break;
             }
         }
+        if !stat_call {
+            continue;
+        }
+        let Some(open) = line.find('"') else {
+            continue;
+        };
+        let rest: &str = &line[open + 1..];
+        let Some(close) = rest.find('"') else {
+            continue;
+        };
+        let path: &str = &rest[..close];
+        let name: &str = path.rsplit('/').next().unwrap_or(path);
+        if name.starts_with("file-") && name.ends_with(".txt") {
+            names.insert(name.to_owned());
+        }
     }
-    return count;
+    return names.into_iter().collect();
 }
 
 /// The child body of the stat-count control:
@@ -1365,19 +1381,20 @@ fn the_explicit_preparation_whose_stat_calls_are_counted() {
     );
     let base: String = std::env::var(COUNTED_BASE_VARIABLE).expect("the base variable");
     let indexes: CaptureIndexes = indexes_of_repository(repo.as_path());
-    let paths: [OsString; 1] = [OsString::from("file-00001")];
+    let paths: [OsString; 1] = [OsString::from("file-00001.txt")];
     initialize_explicit(repo.as_path(), &indexes, base.as_str(), paths.as_slice());
 }
 
-/// Prepares an explicit commit of `file-00001` in a small repository and in one with ten times as many tracked files,
+/// Prepares an explicit commit of the changed tracked file `file-00001.txt`
+/// in a repository of ten tracked files and in one of a thousand,
 /// under `strace`,
-/// and requires the same number of `lstat`,
-/// `newfstatat` and `statx` calls in both:
-///  the preparation asks the file system about the named file and never about every tracked file.
+/// and requires both to name the same tracked files in their `lstat`,
+/// `newfstatat` and `statx` calls:
+///  the preparation asks about the named file and never about every tracked file.
 #[test]
-fn an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_files() {
+fn an_explicit_commit_preparation_asks_about_the_named_file_at_ten_and_a_thousand_tracked_files() {
     if !strace_available_or_acknowledged(
-        "an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_files",
+        "an_explicit_commit_preparation_asks_about_the_named_file_at_ten_and_a_thousand_tracked_files",
     ) {
         return;
     }
@@ -1387,13 +1404,14 @@ fn an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_
     let mut counts: Vec<usize> = Vec::new();
     for (name, files) in [
         ("few", FEW_TRACKED_FILES),
-        ("many", TEN_TIMES_AS_MANY_FILES),
+        ("many", MANY_TRACKED_FILES),
     ] {
         let case_root: PathBuf = root.join(name);
         std::fs::create_dir(case_root.as_path()).expect("the case folder");
         let (repo, base): (PathBuf, String) =
             repository_with_tracked_files(case_root.as_path(), files);
-        std::fs::write(repo.join("file-00001"), "changed\n").expect("the named file changes");
+        std::fs::write(repo.join("file-00001.txt"), "changed\n")
+            .expect("the named file changes");
         let trace: PathBuf = case_root.join("trace.txt");
         let output_argument: String = format!("--output={}", trace.display());
         let environment: [(&str, &std::ffi::OsStr); 2] = [
@@ -1418,11 +1436,15 @@ fn an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_
             }),
             ..ChildTest::default()
         });
-        counts.push(stat_calls_in_trace(trace.as_path()));
+        counts.push(tracked_files_in_trace(trace.as_path()).len());
     }
     assert_eq!(
         counts[0], counts[1],
-        "the preparation asked the file system {counts:?} times with ten vs a hundred tracked files"
+        "the preparation asked about {counts:?} tracked files with ten and with a thousand tracked files"
+    );
+    assert_eq!(
+        counts[0], 1,
+        "the preparation asked about every tracked file instead of the named one: {counts:?}"
     );
     remove(root.as_path());
 }
@@ -1640,6 +1662,241 @@ fn an_explicit_commit_of_a_directory_commits_its_changes_and_marks_the_rest() {
             "the changed entry below the directory carries no assume-unchanged bit"
         );
     }
+    remove(root.as_path());
+}
+
+/// A repository with `a.txt` and `b.txt` committed,
+/// and the shadow,
+/// private indexes and scratch directory its scratch commit runs in.
+struct ScratchCommitFixture {
+    /// Repository the commit selects.
+    repo: PathBuf,
+    /// Shadow repository of the commit.
+    shadow: PathBuf,
+    /// Invocation capture.
+    capture: InvocationCapture,
+    /// Private indexes and object store.
+    indexes: CaptureIndexes,
+    /// The commit's own scratch directory.
+    scratch: PathBuf,
+    /// Recorded base.
+    base: String,
+}
+
+/// The fixture whose scratch commit is run by `scratch_commit_tree`.
+fn scratch_commit_fixture(root: &Path) -> ScratchCommitFixture {
+    let (repo, _indexes, base): (PathBuf, CaptureIndexes, String) =
+        committed_repository(root);
+    let context: GitContext = git_context();
+    let layout = capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
+    let capture: InvocationCapture =
+        capture_invocation_base(&context, repo.as_path(), layout).expect("capture");
+    let transaction: PathBuf = root.join(format!("transaction-{TRANSACTION}"));
+    std::fs::create_dir_all(transaction.as_path()).expect("transaction");
+    let shadow: PathBuf = create_shadow_repository(
+        &context,
+        repo.as_path(),
+        &capture,
+        TRANSACTION,
+        transaction.as_path(),
+    )
+    .expect("shadow");
+    let indexes: CaptureIndexes = CaptureIndexes {
+        captured_index: transaction.join("captured.index"),
+        commit_index: transaction.join("commit.index"),
+        object_directory: shadow.join("objects"),
+    };
+    return ScratchCommitFixture {
+        repo,
+        shadow,
+        capture,
+        indexes,
+        scratch: transaction,
+        base,
+    };
+}
+
+/// The tree the scratch commit of `fixture` writes.
+fn scratch_commit_tree(fixture: &ScratchCommitFixture) -> String {
+    let commit_args: Vec<OsString> = vec![
+        OsString::from("--quiet"),
+        OsString::from("--message=case"),
+    ];
+    let request: PreparationRequest<'_> = PreparationRequest {
+        capture: &fixture.capture,
+        shadow: fixture.shadow.as_path(),
+        commit_index: fixture.indexes.commit_index.as_path(),
+        scratch: fixture.scratch.as_path(),
+        global_args: &[],
+        commit_args: commit_args.as_slice(),
+        object_directory: None,
+    };
+    let code: i32 = run_native_commit_within(
+        &git_context(),
+        fixture.repo.as_path(),
+        &request,
+        SCRATCH_CEILING,
+    )
+    .expect("the scratch commit finished");
+    assert_eq!(code, 0, "the scratch commit exited {code}");
+    return git_text(fixture.shadow.as_path(), &["rev-parse", "HEAD^{tree}"]);
+}
+
+/// A named file changed after its staging is committed with the worktree's bytes,
+/// as native Git commits it:
+///  the entry the commit names carries no assume-unchanged bit that would hide the change.
+#[test]
+fn a_named_file_changed_after_its_staging_is_committed_as_the_worktree_has_it() {
+    let root: PathBuf = fixture("commit-index-stat-named-changed-after-staging");
+    let fixture: ScratchCommitFixture = scratch_commit_fixture(root.as_path());
+    std::fs::write(fixture.repo.join("a.txt"), "changed before staging\n")
+        .expect("the named file changes before the staging");
+    initialize_explicit(
+        fixture.repo.as_path(),
+        &fixture.indexes,
+        fixture.base.as_str(),
+        &[OsString::from("a.txt")],
+    );
+    std::fs::write(fixture.repo.join("a.txt"), "changed after staging\n")
+        .expect("the named file changes after the staging");
+    let tree: String = scratch_commit_tree(&fixture);
+    assert_eq!(
+        git_text(
+            fixture.shadow.as_path(),
+            &["show", format!("{tree}:a.txt").as_str()]
+        ),
+        "changed after staging",
+        "the commit records the named file's bytes when the commit runs"
+    );
+    assert_eq!(
+        git_text(
+            fixture.shadow.as_path(),
+            &["show", format!("{tree}:b.txt").as_str()]
+        ),
+        "b"
+    );
+    remove(root.as_path());
+}
+
+/// A named deletion and a named rename commit the same tree real Git commits.
+#[test]
+fn an_explicit_commit_records_a_named_deletion_and_rename_as_native_git_does() {
+    let root: PathBuf = fixture("commit-index-stat-named-deletion-rename");
+    for scenario in ["deleted", "renamed"] {
+        let wrapper_root: PathBuf = root.join(format!("wrapper-{scenario}"));
+        std::fs::create_dir(wrapper_root.as_path()).expect("the wrapper case folder");
+        let real_root: PathBuf = root.join(format!("real-{scenario}"));
+        std::fs::create_dir(real_root.as_path()).expect("the real case folder");
+        let (wrapper_repo, indexes, base): (PathBuf, CaptureIndexes, String) =
+            committed_repository(wrapper_root.as_path());
+        let (real_repo, _real_indexes, _real_base): (PathBuf, CaptureIndexes, String) =
+            committed_repository(real_root.as_path());
+        let names: &[&str] = match scenario {
+            "deleted" => {
+                std::fs::remove_file(wrapper_repo.join("b.txt"))
+                    .expect("the named file is deleted from the wrapper case");
+                std::fs::remove_file(real_repo.join("b.txt"))
+                    .expect("the named file is deleted from the real case");
+                &["b.txt"]
+            }
+            "renamed" => {
+                std::fs::rename(wrapper_repo.join("b.txt"), wrapper_repo.join("c.txt"))
+                    .expect("the named file is renamed in the wrapper case");
+                std::fs::rename(real_repo.join("b.txt"), real_repo.join("c.txt"))
+                    .expect("the named file is renamed in the real case");
+                &["b.txt", "c.txt"]
+            }
+            other => panic!("no scenario {other}"),
+        };
+        let mut paths: Vec<OsString> = Vec::new();
+        for name in names {
+            paths.push(OsString::from(name));
+        }
+        initialize_explicit(wrapper_repo.as_path(), &indexes, base.as_str(), paths.as_slice());
+        let wrapper_tree: String = write_private_tree(
+            &git_context(),
+            wrapper_repo.as_path(),
+            indexes.commit_index.as_path(),
+            indexes.object_directory.as_path(),
+        )
+        .expect("tree");
+        let mut arguments: Vec<&str> = vec!["commit", "--quiet", "--message=case", "--"];
+        arguments.extend(names.iter().copied());
+        git(real_repo.as_path(), arguments.as_slice());
+        let real_tree: String = git_text(real_repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+        assert_eq!(
+            wrapper_tree, real_tree,
+            "{scenario}: the wrapper must commit the tree real Git commits"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// A file changed and named in capitals only commits that file and leaves its lowercase sibling at the base,
+/// as real Git commits them.
+#[test]
+fn an_explicit_commit_of_a_capital_named_file_leaves_its_lowercase_sibling_at_the_base() {
+    let root: PathBuf = fixture("commit-index-stat-capitals");
+    let wrapper_root: PathBuf = root.join("wrapper");
+    std::fs::create_dir(wrapper_root.as_path()).expect("the wrapper case folder");
+    let real_root: PathBuf = root.join("real");
+    std::fs::create_dir(real_root.as_path()).expect("the real case folder");
+    let mut cases: Vec<(PathBuf, CaptureIndexes, String)> = Vec::new();
+    for case_root in [wrapper_root.as_path(), real_root.as_path()] {
+        let repo: PathBuf = repository(case_root, "repo");
+        std::fs::write(repo.join("a.txt"), "lower\n").expect("the lowercase file");
+        std::fs::write(repo.join("A.TXT"), "upper\n").expect("the capital file");
+        git(repo.as_path(), &["add", "--all"]);
+        git(repo.as_path(), &["commit", "--quiet", "--message=files"]);
+        let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+        std::fs::write(repo.join("A.TXT"), "upper changed\n")
+            .expect("the capital file changes");
+        let indexes: CaptureIndexes = CaptureIndexes {
+            captured_index: repo.join(".git").join("captured.index"),
+            commit_index: repo.join(".git").join("commit.index"),
+            object_directory: repo.join(".git").join("objects"),
+        };
+        cases.push((repo, indexes, base));
+    }
+    let (wrapper_repo, indexes, base): &(PathBuf, CaptureIndexes, String) = &cases[0];
+    initialize_explicit(
+        wrapper_repo.as_path(),
+        indexes,
+        base.as_str(),
+        &[OsString::from("A.TXT")],
+    );
+    let wrapper_tree: String = write_private_tree(
+        &git_context(),
+        wrapper_repo.as_path(),
+        indexes.commit_index.as_path(),
+        indexes.object_directory.as_path(),
+    )
+    .expect("tree");
+    let real_repo: &PathBuf = &cases[1].0;
+    git(
+        real_repo.as_path(),
+        &["commit", "--quiet", "--message=case", "--", "A.TXT"],
+    );
+    let real_tree: String = git_text(real_repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    assert_eq!(
+        wrapper_tree, real_tree,
+        "the capital-only selection must commit the tree real Git commits"
+    );
+    assert_eq!(
+        git_text(
+            wrapper_repo.as_path(),
+            &["show", format!("{wrapper_tree}:A.TXT").as_str()]
+        ),
+        "upper changed"
+    );
+    assert_eq!(
+        git_text(
+            wrapper_repo.as_path(),
+            &["show", format!("{wrapper_tree}:a.txt").as_str()]
+        ),
+        "lower",
+        "the lowercase sibling keeps the base's bytes"
+    );
     remove(root.as_path());
 }
 
