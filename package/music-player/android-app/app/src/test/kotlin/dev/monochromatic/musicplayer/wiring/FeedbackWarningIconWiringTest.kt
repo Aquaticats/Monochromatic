@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.DpRect
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { feedbackOverlay, feedbackFolderOpenFailed, FEEDBACK_ICON_TAG, feedbackPartTag } from "dev.monochromatic.musicplayer";
+// import { playerHost, feedbackFolderOpenFailed, FEEDBACK_ICON_TAG, feedbackPartTag } from "dev.monochromatic.musicplayer";
 // ```
 import dev.monochromatic.musicplayer.FEEDBACK_ICON_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState

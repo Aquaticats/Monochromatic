@@ -2,7 +2,7 @@
 // makes the folder title fit, keeps the word as its spoken name, and keeps its 48 dp target (D139).
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `coverTopRow` of the app module and read the semantics it publishes.
+// Why:      The cases reach the player host and read the semantics the generated cover header publishes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -11,7 +11,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 // What:     Imports from `androidx.compose.material3` and `androidx.compose.runtime` draw and host the row.
-// Why:      Each case renders the real `coverTopRow` inside a Material theme at a chosen window width.
+// Why:      Each case renders the real player host inside a Material theme at a chosen window width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
