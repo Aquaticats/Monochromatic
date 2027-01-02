@@ -26,21 +26,74 @@ use monochromatic_empty_home as _;
 /// Turns the logger's file sink off for programs this test starts.
 mod file_sink_off;
 
-/// Import the address builder and connect call of the connection library.
+/// Import the address builder,
+/// the connect call and the connection type of the connection library.
 /// What:
 ///     `address_for` builds the server's address from a program name and runtime folder,
-///     and `connect` answers once the server accepts or fails within its bound.
+///     `connect` answers once the server accepts or fails within its bound,
+///     and `Connection` is one conversation with the server.
 /// Why:
-///     The killed-server test starts the server itself and waits until that server answers before the client runs.
+///     The raw client starts the server itself,
+/// talks to it and leaves before the word to go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addressFor, connect } from 'connection-between-a-client-and-its-server/connection';
+/// import { addressFor, connect, type Connection } from 'connection-between-a-client-and-its-server/connection';
 /// ```
 use connection_between_a_client_and_its_server::connection::{
+    Connection,
     address_for,
     connect,
 };
+
+/// Import the connection library's bounded message codecs.
+/// What:
+///     `read_message` reads one list of byte fields and `write_message` writes one.
+///     Their sibling `send_open_files` passes descriptors outside this format.
+/// Why:
+///     The raw client sends a request and reads the server's first word over the one message format the server speaks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage, writeMessage } from 'connection-between-a-client-and-its-server/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::{
+    read_message,
+    write_message,
+};
+
+/// Import the build exchange of the server-life library.
+/// What:
+///     `Build` names a build by its protocol number and identity,
+///     `BuildAnswer` is the server's `same`,
+///     `give-way` or `full` answer,
+///     and `send_build` and `receive_answer` speak the exchange.
+/// Why:
+///     A raw client of the built server must announce the build the server expects before it is handed to the server's handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Build, type BuildAnswer, receiveAnswer, sendBuild } from 'monochromatic-server-life';
+/// ```
+use monochromatic_server_life::the_build_a_client_and_a_server_compare::{
+    Build,
+    BuildAnswer,
+    receive_answer,
+    send_build,
+};
+
+/// Import the view of an open file as a borrowed descriptor.
+/// What:
+///     `AsFd::as_fd` lends a file's open descriptor to a call that keeps it only for that call.
+///     Its sibling `IntoRawFd` gives the descriptor away.
+/// Why:
+///     The raw client passes the two files the server may write its answer into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a FileHandle is already the descriptor a call takes.
+/// ```
+use std::os::fd::AsFd;
 
 /// Import the JSON value type that builds the stand-in's answers.
 use serde_json::Value;
@@ -354,6 +407,54 @@ fn make_sandbox(prefix: &str) -> Sandbox {
     };
 }
 
+/// The first field the server sends when it is ready to run a command.
+/// What:
+///     `ready` says the server will run nothing until the client sends its word to go,
+///     and mirrors the crate's own `READY_WORD` for this raw client.
+/// Why:
+///     The raw client reads this word before it leaves without sending a word to go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READY_WORD = Buffer.from('ready');
+/// ```
+const READY_WORD: &[u8] = b"ready";
+
+/// Build the fields of one listing request:
+/// the command word,
+/// the words,
+/// the environment pairs and the working folder.
+/// What:
+///     `request_fields` spells the shape the server's `decode_request` reads,
+///     with one count before each list.
+/// Why:
+///     The raw client sends the same request the built client sends without calling the crate's private encoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const requestFields = (words: string[], env: [string, string][], folder: string): Uint8Array[] => [Buffer.from('command'), Buffer.from(String(words.length)), ...words.map((w) => Buffer.from(w)), Buffer.from(String(env.length)), ...env.flatMap(([n, v]) => [Buffer.from(n), Buffer.from(v)]), Buffer.from('1'), Buffer.from(folder)];
+/// ```
+fn request_fields(
+    words: &[&str],
+    environment: &[(&str, &str)],
+    folder: &str,
+) -> Vec<Vec<u8>> {
+    let mut fields: Vec<Vec<u8>> = Vec::new();
+    fields.push(b"command".to_vec());
+    fields.push(words.len().to_string().into_bytes());
+    for word in words {
+        fields.push(word.as_bytes().to_vec());
+    }
+    fields.push(environment.len().to_string().into_bytes());
+    for (name, value) in environment {
+        fields.push(name.as_bytes().to_vec());
+        fields.push(value.as_bytes().to_vec());
+    }
+    fields.push(b"1".to_vec());
+    fields.push(folder.as_bytes().to_vec());
+    return fields;
+}
+
 /// The server log path of one sandbox.
 fn server_log_path(sandbox: &Sandbox) -> PathBuf {
     return sandbox
@@ -610,6 +711,108 @@ fn a_listing_slower_than_the_wait_bound_is_printed_once() {
     assert_same_answer(&answer, &baseline, "a listing slower than the wait bound");
     let _ = take_counts(&server.log);
     thread::sleep(Duration::from_millis(1700));
+}
+
+/// A client that leaves after the server says it is ready leaves the provider unasked:
+/// the server runs nothing before the client's word to go.
+#[test]
+fn a_client_that_leaves_after_ready_leaves_the_provider_unasked() {
+    let server: TestServer = start_server(Duration::ZERO);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-ready-");
+    let build_id: &str = "build-ready-leaves";
+    let mut mvm_server: Child = start_mvm_server(&sandbox, build_id);
+    let address =
+        address_for("mvm", sandbox.runtime.as_path()).expect("the server address must be built");
+    let mut connection: Connection = connect(&address, Duration::from_secs(10))
+        .expect("the raw client must connect to the started server");
+    connection
+        .set_read_limit(Duration::from_secs(10))
+        .expect("the raw client must bound its reads");
+    let build: Build = Build {
+        protocol: 1,
+        identity: build_id.as_bytes().to_vec(),
+    };
+    send_build(&mut connection, &build).expect("the raw client must send its build");
+    let build_answer: Option<BuildAnswer> =
+        receive_answer(&mut connection).expect("the raw client must read the build answer");
+    assert_eq!(
+        build_answer,
+        Some(BuildAnswer::Same),
+        "the raw client must be of the server's build"
+    );
+    let output_file = fs::File::create(sandbox._root.path().join("client-output"))
+        .expect("the client's output file must be creatable");
+    let error_file = fs::File::create(sandbox._root.path().join("client-error"))
+        .expect("the client's error file must be creatable");
+    connection
+        .send_open_files(&[output_file.as_fd(), error_file.as_fd()])
+        .expect("the raw client must send its open files");
+    let folder: &str = sandbox
+        ._root
+        .path()
+        .to_str()
+        .expect("the sandbox path must be UTF-8 text");
+    let environment: [(&str, &str); 8] = [
+        (
+            "HOME",
+            sandbox
+                .home
+                .to_str()
+                .expect("the home path must be UTF-8 text"),
+        ),
+        (
+            "XDG_RUNTIME_DIR",
+            sandbox
+                .runtime
+                .to_str()
+                .expect("the runtime path must be UTF-8 text"),
+        ),
+        ("MVM_GCLOUD_PROJECT", PROJECT),
+        ("MVM_GCLOUD_ZONES", ZONE),
+        ("MVM_GCLOUD_COMPUTE_API_URL", server.api_url.as_str()),
+        (
+            "MVM_PROVIDER_RECORDS_DIR",
+            sandbox
+                .records
+                .to_str()
+                .expect("the records path must be UTF-8 text"),
+        ),
+        ("MONOCHROMATIC_WARN", "false"),
+        ("MONOCHROMATIC_LOG_CONSOLE", "off"),
+    ];
+    let request: Vec<Vec<u8>> =
+        request_fields(&["--backend", "gcloud", "list"], &environment, folder);
+    let borrowed: Vec<&[u8]> = request
+        .iter()
+        .map(|field| return field.as_slice())
+        .collect();
+    write_message(&mut connection, borrowed.as_slice())
+        .expect("the raw client must send its request");
+    let first: Vec<Vec<u8>> = read_message(&mut connection)
+        .expect("the raw client must read the server's first word")
+        .expect("the server must send its first word");
+    connection.finish();
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(2);
+    while std::time::Instant::now() < deadline && !stand_in_was_asked(&server.log) {
+        thread::sleep(Duration::from_millis(20));
+    }
+    let (connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        connections, 0,
+        "the provider must be asked by nobody while the client sends no word to go: requests={requests:?}"
+    );
+    assert_eq!(
+        first.len(),
+        1,
+        "the server must send one first field: {first:?}"
+    );
+    assert_eq!(
+        first[0].as_slice(),
+        READY_WORD,
+        "the server must say it is ready before anything runs"
+    );
+    let _ = mvm_server.kill();
+    let _ = mvm_server.wait();
 }
 
 /// A server killed after it took a command leaves one sentence naming `mvm list` and a nonzero status.
