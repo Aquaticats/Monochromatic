@@ -238,7 +238,6 @@ pub(crate) fn apply_allow_list(
     let mut known: BTreeMap<(PathBuf, String), (Severity, ConnectionAllow)> =
         BTreeMap::<(PathBuf, String), (Severity, ConnectionAllow)>::new();
     let mut used: BTreeSet<(PathBuf, String)> = BTreeSet::<(PathBuf, String)>::new();
-    let mut planned: BTreeSet<(PathBuf, String)> = BTreeSet::<(PathBuf, String)>::new();
     for (index, plan) in plans.iter().enumerate() {
         let RootRules::Rust {
             settings,
@@ -257,9 +256,6 @@ pub(crate) fn apply_allow_list(
         for allow in &rule.allow {
             let resolved: PathBuf = lexical_normal(&plan.config.base.join(allow.path.as_str()));
             let key: (PathBuf, String) = (plan.config.path.clone(), allow.path.clone());
-            if path_matches(&resolved, &plan.absolute) {
-                planned.insert(key.clone());
-            }
             if !known.contains_key(&key) {
                 known.insert(key, (rule.severity, allow.clone()));
             }
@@ -298,7 +294,7 @@ pub(crate) fn apply_allow_list(
     let mut dead: Vec<Diagnostic> = Vec::<Diagnostic>::new();
     for ((config_path, entry_path), (severity, allow)) in known {
         let entry_key: (PathBuf, String) = (config_path.clone(), entry_path);
-        if used.contains(&entry_key) || !planned.contains(&entry_key) {
+        if used.contains(&entry_key) {
             continue;
         }
         let filename: String = display_name(config_path.as_path(), cwd);
