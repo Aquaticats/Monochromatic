@@ -292,6 +292,32 @@ export component AppWindow inherits Window {
     in-out property <int> app-volume-percent: 100;
     // The percentage as text, written by Rust once.
     in property <string> app-volume-text: "100%";
+    // Spoken name of the Settings Back target: Back on the desktop, Back to player on Android (D213).
+    in property <string> settings-back-spoken-name: "Back";
+    // Supporting line of the Permissions row: the desktop sentence, or Android's two words (D213).
+    in property <string> settings-permissions-supporting: "What the player may access";
+    // Supporting line of the Licenses row: the desktop sentence, or Android's platform wording (D213).
+    in property <string> settings-licenses-supporting: "Third-party notices";
+    // Spoken value of the Volume slider: the number alone on the desktop, the percentage words on Android (D213).
+    in property <string> settings-volume-spoken: "\{root.app-volume-percent}";
+    // Width of the left end of the Volume track that counts as 0% (D213).
+    in property <length> settings-volume-left-end: Theme.touch-target / 4;
+    // Width of the right end of the Volume track that counts as 100% (D213).
+    in property <length> settings-volume-right-end: 0px;
+    // Step in whole percent the Left and Right arrow keys move the Volume by; the desktop moves by 5, Android by 1 (D213).
+    in property <int> settings-volume-arrow-step: 5;
+    // Step in whole percent assistive technology's increment and decrement actions move the Volume by (D213).
+    in property <int> settings-volume-step: 5;
+    // Distance a finger moves sideways before a drag changes the Volume (D213).
+    in property <length> settings-volume-drag-slop: 0px;
+    // True when the reading direction is right to left, so the Volume arrow keys follow the mirrored bar (D213).
+    in property <bool> settings-right-to-left: false;
+    // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots (D213).
+    in property <bool> settings-enlarged-text: false;
+    // True so Tab moves the keyboard position from row to row on Android (D213).
+    in property <bool> settings-tab-moves-rows: false;
+    // True so the chosen row in the wide form reports selected to assistive technology on Android (D213).
+    in property <bool> settings-announce-selected: false;
     // True while the Settings page should open with the keyboard on its Licenses row, as when Licenses was just closed.
     in-out property <bool> settings-start-on-licenses: false;
     // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was
@@ -1051,6 +1077,19 @@ export component AppWindow inherits Window {
             text-size-selected: root.route == 5;
             memory-selected: root.route == 6;
             permissions-selected: root.route == 7;
+            back-spoken-name: root.settings-back-spoken-name;
+            permissions-supporting: root.settings-permissions-supporting;
+            licenses-supporting: root.settings-licenses-supporting;
+            volume-spoken: root.settings-volume-spoken;
+            volume-left-end: root.settings-volume-left-end;
+            volume-right-end: root.settings-volume-right-end;
+            volume-arrow-step: root.settings-volume-arrow-step;
+            volume-step: root.settings-volume-step;
+            volume-drag-slop: root.settings-volume-drag-slop;
+            right-to-left: root.settings-right-to-left;
+            enlarged-text: root.settings-enlarged-text;
+            tab-moves-rows: root.settings-tab-moves-rows;
+            announce-selected: root.settings-announce-selected;
             auto-play-enabled: root.auto-play-on-select;
             auto-play-text: root.auto-play-on-select-text;
             app-volume-percent <=> root.app-volume-percent;

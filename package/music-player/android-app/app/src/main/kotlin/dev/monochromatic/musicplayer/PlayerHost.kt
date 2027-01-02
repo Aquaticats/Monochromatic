@@ -2513,11 +2513,26 @@ fun playerHost(
                 wholeWindowSettings(
                     window = window,
                     templateLines = editor.settingsLines,
+                    settingsIsWide = settingsIsWide,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = { toggleAutoPlayOnSelect() },
+                    selectedTemplate = (route as? PlayerRoute.TemplateEditor)?.kind ?: settingsSelection,
+                    onOpenTemplate = { kind -> openTemplate(kind) },
+                    onSelectTemplate = { kind ->
+                        if (route != PlayerRoute.Settings) {
+                            go(PlayerRoute.Settings)
+                        }
+                        settingsSelection = kind
+                        templates = editor.open(kind)
+                    },
                     appVolumePercent = appVolumePercent,
                     onAppVolumeChange = { percent -> changeAppVolume(percent) },
                     onAppVolumeCommit = { commitAppVolume() },
+                    trackLevelMemoryLimit = trackLevelMemoryLimit,
+                    deviceMemoryMb = boundedDeviceMemoryMb,
+                    showNoKeystoreNotice = keystoreDecision.noKeyring,
+                    readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                    onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                     onGo = { next -> go(next) },
                 )
                 wholeWindowTextSizes(
