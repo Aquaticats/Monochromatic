@@ -4468,3 +4468,72 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["env-local-json/core", "logger/core", "null-record/core", "type-guard/core", "wg/core-allowedips"], for_own_checks=["test-harness/core"], files_of=["cachyos-image/core", "config/rolldown", "config/typescript", "container-limit/core", "shell-argument/core", "test-harness/core-matrix"])
+check_types()
+check_oxlint()
+check_unit()
+check_script("check.test.storagebox-resolver", """
+const { execFileSync } = await import('node:child_process')
+const result = JSON.parse(execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
+if (result.ips !== '') { throw new Error(`expected empty ips, got ${result.ips}`) }
+let wildcardFailed = false
+try { execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: '{"hostnames":"*.your-storagebox.de"}', encoding: 'utf8' }) } catch { wildcardFailed = true }
+if (!wildcardFailed) { throw new Error('expected wildcard hostname resolution to fail') }
+""")
+check_script("check.test.hosts-resolver", """
+const { execFileSync } = await import('node:child_process')
+const result = JSON.parse(execFileSync('node', ['src/resolve_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
+if (Object.keys(result).length !== 0) { throw new Error(`expected empty map, got ${JSON.stringify(result)}`) }
+let wildcardFailed = false
+try { execFileSync('node', ['src/resolve_hosts.ts'], { input: '{"hostnames":"*.example.com"}', encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }) } catch { wildcardFailed = true }
+if (!wildcardFailed) { throw new Error('expected wildcard hostname resolution to fail') }
+""")
+check_script("check.test.asn-cache", r"""
+const { mkdtemp, readFile, readdir, rm, unlink, writeFile } = await import('node:fs/promises')
+const { tmpdir } = await import('node:os')
+const { join } = await import('node:path')
+const { lookupAsnNetworks } = await import('@monochromatic-dev/wg-core-allowedips/ts/asn-networks.ts')
+const directory = await mkdtemp(join(tmpdir(), 'tofu-asn-cache-'))
+await using cleanup = { async [Symbol.asyncDispose]() { await rm(directory, { force: true, recursive: true }) } }
+const responseFor = text => new Response(
+  new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream('gzip')),
+  { status: 200 },
+)
+globalThis.fetch = async () => responseFor([
+  JSON.stringify({ asn: 'AS64500', network: '192.0.2.0/24' }),
+  JSON.stringify({ asn: 'AS64500', network: '2001:db8::1' }),
+  JSON.stringify({ asn: 'AS64501', network: '198.51.100.0/24' }),
+  '',
+].join('\n'))
+const networks = await lookupAsnNetworks({ asn: 'as64500', cacheDirectory: directory, token: 'fixture' })
+if (JSON.stringify(networks) !== JSON.stringify(['192.0.2.0/24', '2001:db8::1'])) {
+  throw new Error(`unexpected ASN networks: ${JSON.stringify(networks)}`)
+}
+const names = await readdir(directory)
+if (JSON.stringify(names) !== JSON.stringify(['cache_AS64500.txt'])) {
+  throw new Error(`atomic cache left unexpected files: ${JSON.stringify(names)}`)
+}
+const cachePath = join(directory, 'cache_AS64500.txt')
+await writeFile(cachePath, 'not-a-network')
+const refreshed = await lookupAsnNetworks({ asn: 'AS64500', cacheDirectory: directory, token: 'fixture' })
+if (JSON.stringify(refreshed) !== JSON.stringify(['192.0.2.0/24', '2001:db8::1'])) {
+  throw new Error(`unexpected ASN networks after corrupt cache refresh: ${JSON.stringify(refreshed)}`)
+}
+const healed = await readFile(cachePath, 'utf8')
+if (healed !== '192.0.2.0/24,2001:db8::1') {
+  throw new Error(`expected corrupt ASN cache to be replaced, got ${JSON.stringify(healed)}`)
+}
+await unlink(cachePath)
+globalThis.fetch = async () => responseFor(`${JSON.stringify({ asn: 'AS64500' })}\n`)
+let malformedRecordRejected = false
+try {
+  await lookupAsnNetworks({ asn: 'AS64500', cacheDirectory: directory, token: 'fixture' })
+} catch (error) {
+  malformedRecordRejected = error instanceof Error
+}
+if (!malformedRecordRejected) { throw new Error('expected malformed target ASN record rejection') }
+""")
+check("check.lint.tofu", "tofu fmt -check -diff && sh -c 'tofu init -backend=false -input=false -no-color && tofu validate -no-color'")
