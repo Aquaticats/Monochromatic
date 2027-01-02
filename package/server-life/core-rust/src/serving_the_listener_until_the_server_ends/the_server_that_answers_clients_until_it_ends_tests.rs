@@ -706,7 +706,7 @@ fn a_client_that_sends_nothing_or_half_a_message_holds_up_neither_another_nor_th
 #[test]
 fn a_client_that_meets_the_end_is_taken_or_learns_no_server_answered() -> std::io::Result<()> {
     let folder = fixture("sl-end-meet");
-    let mut child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, true)?;
+    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", true, true)?;
     wait_for_a_file(&folder.join("bound"));
     std::fs::write(folder.join("work"), b"")?;
     std::fs::write(folder.join("go"), b"")?;
