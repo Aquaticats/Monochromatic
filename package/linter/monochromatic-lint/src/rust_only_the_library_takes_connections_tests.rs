@@ -78,8 +78,7 @@ fn settings(source: &str) -> RustRuleSettings {
 /// rustix,
 /// libc,
 /// Wayland,
-/// Windows and D-Bus listener call is reported
-/// with the library and decision named in its message.
+/// Windows and D-Bus listener call is reported with the library and decision named in its message.
 #[test]
 fn every_listener_api_is_reported_with_the_library_and_decision() {
     let sources: [(&str, &str); 12] = [

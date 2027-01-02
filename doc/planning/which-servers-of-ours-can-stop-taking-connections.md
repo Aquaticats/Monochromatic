@@ -87,7 +87,8 @@ for the Windows listeners a Windows side of the library is needed first.
 The repository linter's `rust/only-the-library-takes-connections` rule
 now reports every listener outside tests that bypasses this library,
 and the root `monochromatic-lint.config.jsonc` tolerates today's servers in its `allow` list,
-one reason each, so an entry that matches no listener is a finding.
+one reason each,
+so an entry that matches no listener is a finding.
 
 ## Package states
 
