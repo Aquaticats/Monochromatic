@@ -79,8 +79,8 @@ import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailScript
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.Track
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.deckBesideSearch
 import dev.monochromatic.musicplayer.playerContent
