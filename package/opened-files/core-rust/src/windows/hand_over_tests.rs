@@ -902,6 +902,8 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
     // const threadStop = stop;
     // ```
     let thread_stop = std::sync::Arc::clone(&stop);
+    let gather_wake =
+        std::sync::Arc::new(super::pipe_io::create_event().expect("the gather wake event is made"));
     let server_delivery = std::sync::Arc::clone(&delivery);
     let server_thread = thread::spawn(move || {
         super::server::serve(
@@ -912,6 +914,7 @@ fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
             server_delivery,
             STEP_BOUND,
             thread_stop,
+            gather_wake,
             address,
         );
     });

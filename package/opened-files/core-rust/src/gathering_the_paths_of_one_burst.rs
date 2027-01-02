@@ -242,15 +242,15 @@ impl Gather {
         // this.last = now;
         // ```
         self.last = now;
-        // What:     `self.wake` is left unsignalled here: today the listener learns of new paths
-        //           only when its own pipe event or timeout ends its wait.
-        // Why:      The red control must compile and fail on the missing wake before the fix.
+        // What:     `self.wake.wake()` tells the listener that paths were added.
+        // Why:      A listener that already looked at the gather waits for its own events,
+        //           and only this wake makes it look again before any later start connects.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // // missing: this.wake.wake();
+        // this.wake.wake();
         // ```
-        let _ = &self.wake;
+        self.wake.wake();
     }
 
     /// What:

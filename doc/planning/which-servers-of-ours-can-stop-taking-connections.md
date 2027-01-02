@@ -743,14 +743,21 @@ Package:
 the Windows side of the same library.
 It creates one local named pipe per application,
 session and person
-(`src/windows.rs:712-726`;
+(`src/windows.rs:743-756`;
 `src/windows/pipe_instances.rs:327-372`,
 `:464-474`),
 and serves it on one listener thread of the player that hands each connected client to a worker thread of its own
-(`src/windows.rs:634-647`;
-`src/windows/server.rs:257-266`;
+(`src/windows.rs:664-678`;
+`src/windows/server.rs:305-315`;
 `src/windows/pipe_instances.rs:573-758`).
-Mended 2027-01-02 by Claude;
+The listener waits for the next connection,
+the quit and the gather wake together
+(`src/windows/server.rs:460-465`),
+and a worker signals that wake after it adds paths to the gather
+(`src/gathering_the_paths_of_one_burst.rs:253`;
+`src/windows/server.rs:262-289`),
+so one later start's paths are delivered after their quiet time although no later start connects after them.
+Mended 2027-01-02T02:28:27-05:00 by Claude;
 the lines and behavior below are that change's.
 Users:
 the same `music-player` start path as on Linux
@@ -760,19 +767,19 @@ active (`package/opened-files/core-rust/README.md:1-10`).
 
 - All work stuck:
   the listener waits for a connection on one waiting instance
-  (`src/windows/server.rs:370-397`,
-  `:543-550`),
+  (`src/windows/server.rs:433-465`,
+  `:609-622`),
   and creates the next waiting instance before it hands the connected one to a worker
   (`src/windows/pipe_instances.rs:597-630`,
   `:665-712`;
-  `src/windows/server.rs:437-456`,
-  `:553-572`).
+  `src/windows/server.rs:497-524`,
+  `:623-651`).
   Each worker answers with `ACCEPTED_BYTE` after the request is read
   (`src/windows/serve_client.rs:180-272`),
   and writes nothing before it.
   A worker serving a silent client no longer holds another later start up.
   If the listener itself is stuck in the delivery callback
-  (`src/windows/server.rs:345-350`),
+  (`src/windows/server.rs:408-412`),
   a new client waits in its connection and starts alone at its own bound
   (`src/windows/client.rs:424-554`).
 - Silent or partial clients:
@@ -791,8 +798,8 @@ active (`package/opened-files/core-rust/README.md:1-10`).
 - No open file left:
   creating the first listening pipe fails before any door exists,
   and the start runs alone
-  (`src/windows.rs:779-832`,
-  `:870-881`;
+  (`src/windows.rs:810-863`,
+  `:901-912`;
   `src/windows/pipe_instances.rs:327-372`).
   A refused next waiting instance is tried again after a 20 ms pause until the stop event signals
   (`src/windows/pipe_instances.rs:597-630`,
@@ -801,25 +808,25 @@ active (`package/opened-files/core-rust/README.md:1-10`).
 - No further thread:
   the listener thread is started with `thread::Builder::spawn`,
   whose refusal makes `holder_from_pipe` return an error and the start run alone
-  (`src/windows.rs:634-667`,
-  `:796-816`).
+  (`src/windows.rs:664-697`,
+  `:827-848`).
   A refused worker thread returns its connected pipe to the listener and answers that client busy,
   while the next waiting instance stays
   (`src/windows/pipe_instances.rs:723-757`).
 - Just started:
-  the first pipe is created at `src/windows.rs:779`,
-  and the listener thread is started at `src/windows.rs:634-647`,
-  then waits in `ConnectNamedPipe` (`src/windows/server.rs:543-550`).
+  the first pipe is created at `src/windows.rs:810`,
+  and the listener thread is started at `src/windows.rs:664-678`,
+  then waits in `ConnectNamedPipe` (`src/windows/server.rs:609-622`).
   A client that connects in the meantime sends its request first,
   and receives the accepted byte only after the request is read
   (`src/windows/serve_client.rs:203-272`).
 - Ending while waiting:
   `release_name` sets the shared stop event and joins the listener thread
-  (`src/windows.rs:344-469`,
-  `:597-607`).
+  (`src/windows.rs:348-473`,
+  `:599-629`).
   The stop event cancels the pending connect and closes the waiting instance
-  (`src/windows/server.rs:299-311`,
-  `:472-510`),
+  (`src/windows/server.rs:354-367`,
+  `:540-554`),
   and a worker stops its read and client-close wait on the same event
   (`src/windows/serve_client.rs:203`,
   `:339-362`).

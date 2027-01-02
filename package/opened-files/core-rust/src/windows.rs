@@ -156,6 +156,12 @@ mod serve_client;
 /// The owner's listening pipe,
 /// its clients and path gathering.
 mod server;
+/// Waiting for pipe events:
+/// a read,
+/// a write,
+/// a connection,
+/// the quit and the gather wake.
+mod waiting_on_pipe_events;
 /// The UTF-16 request format and the gathered path order.
 mod wire;
 
@@ -587,6 +593,24 @@ pub(crate) fn holder_from_pipe(
             ));
         }
     };
+    // What:     `gather_event` is the auto-reset event a worker signals after it adds paths to the gather.
+    // Why:      The listener waits on it beside the connect event and the stop event,
+    //           so the last later start's paths are delivered without another connection.
+    let gather_event: pipe_io::OwnedEvent = match pipe_io::create_event() {
+        Ok(created) => created,
+        Err(reason) => {
+            // What:     Returns the gather-wake creation failure.
+            // Why:      Without it the listener could never wake for a quiet-time delivery.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error(`the Windows pipe gather wake event could not be created: ${reason}`);
+            // ```
+            return Err(format!(
+                "the Windows pipe gather wake event could not be created: {reason}"
+            ));
+        }
+    };
     // What:     `stop_event` is shared by the holder, the listener and every worker.
     // Why:      A worker may outlive the listener briefly, and the event must stay open for it.
     //
@@ -603,6 +627,14 @@ pub(crate) fn holder_from_pipe(
     // const threadStopEvent = stopEvent;
     // ```
     let thread_stop_event: Arc<pipe_io::OwnedEvent> = Arc::clone(&stop_event);
+    // What:     `thread_gather_event` is the server thread's shared owner of the gather wake.
+    // Why:      The listener waits on it while the workers signal it through the gather.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadGatherEvent = gatherEvent;
+    // ```
+    let thread_gather_event: Arc<pipe_io::OwnedEvent> = Arc::new(gather_event);
     // What:     `thread_address` is the owned pipe name and permission list the thread replaces instances under.
     // Why:      The server thread outlives this function and needs its own copy.
     //
@@ -627,7 +659,7 @@ pub(crate) fn holder_from_pipe(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw));
+    // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw, gatherEvent, threadAddress));
     // ```
     let spawned = thread::Builder::new()
         .name("opened-files-pipe".to_string())
@@ -640,6 +672,7 @@ pub(crate) fn holder_from_pipe(
                 thread_delivery,
                 bound,
                 thread_stop_event,
+                thread_gather_event,
                 thread_address,
             );
         });

@@ -59,10 +59,10 @@ pub(crate) use super::pipe_instances::{
 /// What:
 ///     `OwnedHandle` owns the listening pipe;
 ///     `OwnedEvent` owns its wait event;
-///     `WaitResult` names wait outcomes;
+///     `ConnectWait` names which signal ended the listener's wait;
 ///     `win32_code` reads Win32 codes;
 ///     `cancel_and_complete`,
-/// `remaining_millis` and `wait_on_event_or_stop` bound overlapped waits.
+/// `remaining_millis` and `wait_on_connect_or_gather` bound overlapped and listener waits.
 /// Why:
 ///     The server shares the same bounded overlapped primitives as the client.
 ///
@@ -71,12 +71,12 @@ pub(crate) use super::pipe_instances::{
 /// import { ... } from './pipe_io';
 /// ```
 use super::pipe_io::{
+    ConnectWait,
     OwnedEvent,
     OwnedHandle,
-    WaitResult,
     cancel_and_complete,
     remaining_millis,
-    wait_on_event_or_stop,
+    wait_on_connect_or_gather,
     win32_code,
 };
 /// Imports the path sorter the gathered paths go through before delivery.
@@ -224,6 +224,7 @@ use windows::Win32::System::Pipes::{
 use windows::Win32::System::Threading::{
     INFINITE,
     ResetEvent,
+    SetEvent,
     WaitForSingleObject,
 };
 
@@ -249,36 +250,42 @@ const ERROR_PIPE_CONNECTED: u32 = 535;
 const ERROR_IO_PENDING: u32 = 997;
 
 /// What:
-///     `NoWake` is the listener wake the server passes while the gather does not signal one yet.
+///     `EventWake` signals the listener's gather wake whenever a worker adds paths.
 /// Why:
-///     The red control must compile and fail on the missing wake before the fix.
+///     The listener waits on that event beside the connect event and the stop event,
+///     so paths added after it looked are still delivered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class NoWake implements ListenerWake { wake() {} }
+/// class EventWake implements ListenerWake { constructor(private event: HANDLE) {} wake() { setEvent(this.event); } }
 /// ```
-struct NoWake;
+struct EventWake {
+    /// The auto-reset event the listener waits on for added paths.
+    event: Arc<OwnedEvent>,
+}
 /// What:
-///     `impl ListenerWake for NoWake` makes the stand-in a wake the gather accepts.
+///     `impl ListenerWake for EventWake` makes the gather's wake the listener's event.
 /// Why:
-///     The red control must compile and fail on the missing wake before the fix.
+///     A worker's push then ends the listener's wait at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // class NoWake implements ListenerWake
+/// // class EventWake implements ListenerWake
 /// ```
-impl ListenerWake for NoWake {
+impl ListenerWake for EventWake {
     /// What:
-    ///     `wake` does nothing here:
-    ///     no event exists for the listener to wait on yet.
+    ///     `wake` sets the listener's gather wake event.
     /// Why:
-    ///     The red control must fail on the missing wake before the fix.
+    ///     The listener looks at the gather again and delivers a due burst.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// wake(): void {}
+    /// wake(): void { setEvent(this.event); }
     /// ```
-    fn wake(&self) {}
+    fn wake(&self) {
+        // SAFETY: the event is live for as long as the gather holds one of its shared owners.
+        let _ = unsafe { SetEvent(self.event.raw()) };
+    }
 }
 
 /// What:
@@ -286,13 +293,14 @@ impl ListenerWake for NoWake {
 ///     `pipe`,
 ///     `event` and `initial` are the pipe,
 ///     its wait event and the owner's own paths;
+///     `gather_wake` is the event a worker signals after it adds paths to the gather;
 ///     `address` is the name and permission list for the next waiting instance.
 /// Why:
 ///     The running player answers later starts while its engine thread does other work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function serve(pipe: OwnedHandle, event: OwnedEvent, initial: string[], delivery: DeliveryState, bound: Duration, stopEvent: Arc<OwnedEvent>, address: PipeAddress): void
+/// function serve(pipe: OwnedHandle, event: OwnedEvent, initial: string[], delivery: DeliveryState, bound: Duration, stopEvent: Arc<OwnedEvent>, gatherWake: Arc<OwnedEvent>, address: PipeAddress): void
 /// ```
 pub(crate) fn serve(
     mut pipe: OwnedHandle,
@@ -302,6 +310,7 @@ pub(crate) fn serve(
     delivery: Arc<DeliveryState>,
     bound: Duration,
     stop_event: Arc<OwnedEvent>,
+    gather_wake: Arc<OwnedEvent>,
     address: PipeAddress,
 ) {
     // What:     `gather` holds paths waiting for their quiet time.
@@ -309,12 +318,14 @@ pub(crate) fn serve(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gather = shared(new Gather(initial, startPlaying, noWake));
+    // const gather = shared(new Gather(initial, startPlaying, new EventWake(gatherWake)));
     // ```
     let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(
         initial,
         start_playing,
-        Arc::new(NoWake),
+        Arc::new(EventWake {
+            event: Arc::clone(&gather_wake),
+        }),
     )));
     // What:     `pending_connect` holds an overlapped connect that is still waiting for a client.
     // Why:      The loop can check gather deadlines and stop without cancelling that connect.
@@ -439,15 +450,20 @@ pub(crate) fn serve(
                 Some(at) => remaining_millis(at).unwrap_or(0),
                 None => INFINITE,
             };
-            // What:     `waited` waits for the connect event or the stop event up to that timeout.
-            // Why:      A client may connect, the owner may quit, or a gather may fall due.
+            // What:     `waited` waits for the connect event, the stop event or the gather wake up to that timeout.
+            // Why:      A client may connect, the owner may quit, a worker may add paths, or a gather may fall due.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const waited = waitOnEventOrStop(event.raw(), stopEvent, timeoutMs);
+            // const waited = waitOnConnectOrGather(event.raw(), stopEvent.raw(), gatherWake.raw(), timeoutMs);
             // ```
-            match wait_on_event_or_stop(event.raw(), Some(stop_event.raw()), timeout_ms) {
-                Ok(WaitResult::Event) => {
+            match wait_on_connect_or_gather(
+                event.raw(),
+                stop_event.raw(),
+                gather_wake.raw(),
+                timeout_ms,
+            ) {
+                Ok(ConnectWait::Connected) => {
                     // What:     `overlapped` takes the pending connect block.
                     // Why:      The completed connect's result is read from it.
                     //
@@ -521,7 +537,7 @@ pub(crate) fn serve(
                         }
                     }
                 }
-                Ok(WaitResult::Stop) => {
+                Ok(ConnectWait::Stopped) => {
                     // What:     Cancels the pending connect and leaves the loop.
                     // Why:      The player is quitting and no new start should be taken.
                     //
@@ -536,7 +552,17 @@ pub(crate) fn serve(
                     let _ = unsafe { DisconnectNamedPipe(pipe.raw()) };
                     break;
                 }
-                Ok(WaitResult::Timeout) => {
+                Ok(ConnectWait::GatherWoke) => {
+                    // What:     Continues to the top so the added paths are seen.
+                    // Why:      A worker's push ends the wait although no client connected.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // continue;
+                    // ```
+                    continue;
+                }
+                Ok(ConnectWait::Timeout) => {
                     // What:     Continues to the top so a due gather can be delivered.
                     // Why:      The connect stays pending across the timeout.
                     //
