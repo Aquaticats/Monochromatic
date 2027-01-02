@@ -69,6 +69,16 @@ use crate::index_open::Index;
 /// ```
 use crate::index_reader::IndexBytes;
 /// What:
+///     The three-way ordering type returned by place comparisons.
+/// Why:
+///     Sorting places uses one named comparison instead of an inline closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ordering = -1 | 0 | 1;
+/// ```
+use std::cmp::Ordering;
+/// What:
 ///     The ordered map that keeps paths and their entries canonical.
 /// Why:
 ///     Sorting paths and places makes the output independent of input order.
@@ -119,6 +129,50 @@ struct PlaceSource<'path> {
     path: &'path [u8],
     /// The absolute offset of the path record in the written index.
     path_offset: u64,
+}
+
+/// What:
+///     Orders two place sources by checksum,
+///     then path bytes,
+///     then first line.
+/// Why:
+///     One named comparison keeps the canonical order and avoids an inline closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function comparePlaceSources(left: PlaceSource, right: PlaceSource): number
+/// ```
+fn compare_place_sources(
+    left: &PlaceSource<'_>,
+    right: &PlaceSource<'_>,
+) -> Ordering {
+    let checksum_order = left.body_checksum.cmp(&right.body_checksum);
+    if checksum_order != Ordering::Equal {
+        return checksum_order;
+    }
+    let path_order = left.path.cmp(right.path);
+    if path_order != Ordering::Equal {
+        return path_order;
+    }
+    return left.first_line.cmp(&right.first_line);
+}
+
+/// What:
+///     Reports whether two sorted place sources name the same place.
+/// Why:
+///     Identical places are dropped while writing so equal final states give equal bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function samePlaceSource(left: PlaceSource, right: PlaceSource): boolean
+/// ```
+fn same_place_source(
+    left: &mut PlaceSource<'_>,
+    right: &mut PlaceSource<'_>,
+) -> bool {
+    return left.body_checksum == right.body_checksum
+        && left.path == right.path
+        && left.first_line == right.first_line;
 }
 
 /// What:
@@ -240,18 +294,8 @@ fn serialize_index(
             .checked_add(record_length)
             .expect("index length fits in u64");
     }
-    place_sources.sort_by(|left, right| {
-        return left
-            .body_checksum
-            .cmp(&right.body_checksum)
-            .then_with(|| return left.path.cmp(right.path))
-            .then_with(|| return left.first_line.cmp(&right.first_line));
-    });
-    place_sources.dedup_by(|left, right| {
-        return left.body_checksum == right.body_checksum
-            && left.path == right.path
-            && left.first_line == right.first_line;
-    });
+    place_sources.sort_by(compare_place_sources);
+    place_sources.dedup_by(same_place_source);
     let mut place_records: Vec<u8> = Vec::with_capacity(place_sources.len() * PLACE_RECORD_SIZE);
     for source in &place_sources {
         let record = seal_place(PlaceRecord {

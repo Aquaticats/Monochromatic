@@ -275,11 +275,13 @@ impl<R: IndexBytes> Index<R> {
         let mut length_bytes = [0_u8; 8];
         self.read_exact(offset, &mut length_bytes)?;
         let length = u64::from_le_bytes(length_bytes);
-        let Some(record_end) = offset
-            .checked_add(8)
-            .and_then(|value| return value.checked_add(length))
-            .and_then(|value| return value.checked_add(8))
-        else {
+        let Some(after_length_prefix) = offset.checked_add(8) else {
+            return Err(IndexUnreadable);
+        };
+        let Some(after_path) = after_length_prefix.checked_add(length) else {
+            return Err(IndexUnreadable);
+        };
+        let Some(record_end) = after_path.checked_add(8) else {
             return Err(IndexUnreadable);
         };
         if record_end > paths_end {

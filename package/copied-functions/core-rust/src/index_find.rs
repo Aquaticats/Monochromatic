@@ -61,6 +61,16 @@ use crate::index_open::Index;
 /// ```
 use crate::index_reader::IndexBytes;
 /// What:
+///     The three-way ordering type returned by place comparisons.
+/// Why:
+///     Sorting places uses one named comparison instead of an inline closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ordering = -1 | 0 | 1;
+/// ```
+use std::cmp::Ordering;
+/// What:
 ///     The ordered maps and sets that group checksums and handed-in paths.
 /// Why:
 ///     One index lookup serves every incoming function with the same checksum,
@@ -115,6 +125,32 @@ pub struct FunctionCopy {
     pub function: Function,
     /// Every other place with the same body checksum.
     pub other_places: Vec<FunctionPlace>,
+}
+
+/// What:
+///     Orders two places by path bytes,
+///     then first line,
+///     then checksum.
+/// Why:
+///     One named comparison gives a stable answer order without an inline closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function comparePlaces(left: FunctionPlace, right: FunctionPlace): number
+/// ```
+fn compare_places(
+    left: &FunctionPlace,
+    right: &FunctionPlace,
+) -> Ordering {
+    let path_order = left.path.cmp(&right.path);
+    if path_order != Ordering::Equal {
+        return path_order;
+    }
+    let line_order = left.first_line.cmp(&right.first_line);
+    if line_order != Ordering::Equal {
+        return line_order;
+    }
+    return left.body_checksum.cmp(&right.body_checksum);
 }
 
 /// What:
@@ -237,13 +273,7 @@ impl<R: IndexBytes> Index<R> {
             if other_places.is_empty() {
                 continue;
             }
-            other_places.sort_by(|left, right| {
-                return left
-                    .path
-                    .cmp(&right.path)
-                    .then_with(|| return left.first_line.cmp(&right.first_line))
-                    .then_with(|| return left.body_checksum.cmp(&right.body_checksum));
-            });
+            other_places.sort_by(compare_places);
             other_places.dedup();
             copies.push(FunctionCopy {
                 path: path.to_vec(),
