@@ -56,7 +56,10 @@ pub enum WhatStandsAtAPath {
     /// such as a folder.
     Present,
     /// The path exists and is a file whose whole text the program read.
-    File(String),
+    File(
+        /// The whole text the program read from the file.
+        String,
+    ),
 }
 
 /// What:
@@ -76,6 +79,15 @@ pub struct WhatTheDiskAnswered {
     pub at_each_path: BTreeMap<String, WhatStandsAtAPath>,
 }
 
+/// What:
+///     Answer whether a probed path exists and what text a file there holds.
+/// Why:
+///     The need calculation asks these two questions without touching a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// answers.has(path); answers.get(path);
+/// ```
 impl WhatTheDiskAnswered {
     /// What:
     ///     Whether the path exists,

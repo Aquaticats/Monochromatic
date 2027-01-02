@@ -152,6 +152,15 @@ pub struct NeedReasons {
     pub rust: Vec<String>,
 }
 
+/// What:
+///     Add one reason to the list of the thing it asks for.
+/// Why:
+///     Each list keeps command order and adds a reason once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// reasons.rust.add(reason);
+/// ```
 impl NeedReasons {
     /// What:
     ///     Add one reason for the Android SDK and Java,

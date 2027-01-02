@@ -6,8 +6,7 @@
 //! `run-commit-package-needs.ts`,
 //! `run-commit-added-needs.ts`,
 //! `run-commit-need-reasons.ts`,
-//! `what-a-run-commit-machine-carries.ts` and
-//! `path-exists.ts` of `package/mvm/cli/src` (plus `backend/run-commit/`).
+//! `what-a-run-commit-machine-carries.ts` and `path-exists.ts`.
 //! Piece 2 of the plan.
 //! This folder only calculates:
 //! the caller probes each path in `paths_the_needs_ask_about` and hands every answer in
