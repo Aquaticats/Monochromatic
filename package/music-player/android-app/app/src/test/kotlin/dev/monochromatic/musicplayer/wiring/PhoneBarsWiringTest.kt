@@ -1,28 +1,15 @@
 // Wiring cases of the phone's top bar and deck at large text, rendered for real under Robolectric with native graphics:
 // the deck keeps a gutter on both sides, its transport row and mode control do not touch, and a short folder title
 // keeps its caret beside it instead of under it.
-
-// What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `coverTopRow` and `transportDeck` of the app module.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the file path.
-// ```
 package dev.monochromatic.musicplayer.wiring
 
-import androidx.compose.foundation.layout.Column
+import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
@@ -31,27 +18,32 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.theme.fromRgbInt
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
+import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.LocalThemeRoles
 import dev.monochromatic.musicplayer.MODE_SLIDE_MILLIS
-import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.TrackMeasure
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.theme.RoleSet
 import dev.monochromatic.musicplayer.theme.Srgb8
 import dev.monochromatic.musicplayer.theme.ThemePalette
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.queue.PlaybackMode
-import dev.monochromatic.musicplayer.coverTopRow
-import dev.monochromatic.musicplayer.transportDeck
+import dev.monochromatic.musicplayer.theme.fromRgbInt
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,10 +73,10 @@ private const val EDGE_SLACK_DP: Float = 0.6f
 private const val ONE_LINE_TRIGGER_MAX_DP: Float = 60f
 
 /**
- * Qualifier of a window whose transport buttons no longer fit beside the mode control, so the mode control gets a row
- * of its own, while the four segments still fit one row inside it.
+ * Qualifier of a wide window whose left pane deck is 650 dp wide, so its transport buttons no longer fit beside the
+ * mode control and the mode control gets a row of its own, while its four segments still fit one row.
  */
-private const val OWN_ROW_QUALIFIER = "w650dp-h1000dp-mdpi"
+private const val OWN_ROW_QUALIFIER = "w1300dp-h1000dp-mdpi"
 
 /** Font scale of the ordinary text size the own-row cases render at. */
 private const val ORDINARY_TEXT_SCALE: Float = 1f
@@ -115,14 +107,9 @@ private const val LONG_FOLDER = "Aster Vale with a very long invented folder nam
 /** Known length of the invented deck's song, so the total clock has digits to measure. */
 private const val KNOWN_LENGTH_SEC: Double = 90.0
 
-// What:     `class PhoneBarsWiringTest` groups the cases of the phone's deck and top bar at large text.
-// Why:      The layout rules are pure and tested on the JVM; these cases pin that the composables really apply them,
-//           through the bounds the screen shows.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// describe("phone bars wiring", () => { /* cases rendered with a test renderer and read back as bounds */ });
-// ```
+/** Template the track rows read, which shows each file's extension. */
+private const val EXTENSION_TEMPLATE: String = "\$mi(ext)\$"
+
 /** Renders the cover top row and the deck at the reporting phone's width and font scale and asserts their bounds. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -132,53 +119,43 @@ class PhoneBarsWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Renders the top row, titled [folder], above the deck, the way the phone's cover screen stacks them. */
+    /** Controller over a reporting engine, so no audio device is involved. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Saves the track-row template the host reads its rows through. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved template. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
+    }
+
+    /** Renders the folded cover through the real player host, titled [folder]. */
     private fun renderPhoneScreen(folder: String = SHORT_FOLDER) {
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/tree/alpha/document/0", displayPath = "$folder/${titleOf(0)}.mp3")),
+        )
+        controller.mergeMeasures(mapOf("content://invented/tree/alpha/document/0" to TrackMeasure(durationSec = KNOWN_LENGTH_SEC)))
+        controller.playIndex(0)
         composeTestRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = LARGE_TEXT_SCALE),
-                ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        coverTopRow(
-                            folderTitle = folder,
-                            pickerOpen = false,
-                            onToggleFolderPicker = { },
-                            onOpen = { },
-                            onSettings = { },
-                            onSearch = { },
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        transportDeck(
-                            model = TransportDeckModel(
-                                title = "",
-                                subtitle = "",
-                                positionSec = 0.0,
-                                durationSec = KNOWN_LENGTH_SEC,
-                                playing = false,
-                                mode = PlaybackMode.IN_ORDER,
-                                shuffleFolderLabel = SHORT_FOLDER,
-                            ),
-                            actions = TransportDeckActions(
-                                onSeek = { },
-                                onPrevious = { },
-                                onTogglePlay = { },
-                                onNext = { },
-                                onSelectMode = { },
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = LARGE_TEXT_SCALE)) {
+                MaterialTheme {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = folder,
                         )
                     }
                 }
             }
         }
+        composeTestRule.waitForIdle()
     }
 
     /**
-     * Returns the bounds in pixels (dp here) of the one node labelled [description] that the screen shows.
-     *
-     * The deck measures a probe of its transport and mode controls before it picks an arrangement, and the probe's
-     * semantics stay in the tree unplaced, so a label matches twice and only the placed node is on screen.
+     * Returns the bounds in pixels (dp here) of the one placed node labelled [description] that the screen shows.
      */
     private fun placedBounds(description: String): Rect = composeTestRule
         .onAllNodesWithContentDescription(description)
@@ -253,20 +230,12 @@ class PhoneBarsWiringTest {
     @Test
     fun aShortFolderTitleDoesNotReserveASecondLine() {
         renderPhoneScreen()
-        val trigger = composeTestRule.onNodeWithContentDescription("Folder: $SHORT_FOLDER").getUnclippedBoundsInRoot()
-        val height = trigger.bottom.value - trigger.top.value
+        val trigger = placedBounds("Folder: $SHORT_FOLDER")
+        val height = trigger.bottom - trigger.top
         assertTrue("folder trigger is $height dp tall for a one-line title", height <= ONE_LINE_TRIGGER_MAX_DP)
     }
 }
 
-// What:     `class DeckOwnRowWiringTest` groups the D136 cases of a deck whose mode control has its own row.
-// Why:      The mode control spans the seek row only where the transport buttons no longer share a line with it, and
-//           the one-row arrangement inside it can then be measured.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// describe("own-row mode control", () => { /* rendered in a window that stacks the two groups */ });
-// ```
 /** Palette whose ink roles are magenta, matching the own-row scheme, so the generated panel paints the same ink. */
 private val OWN_ROW_PALETTE: ThemePalette = ThemePalette(
     dark = ownRowRoles(dark = true),
@@ -275,7 +244,7 @@ private val OWN_ROW_PALETTE: ThemePalette = ThemePalette(
 
 /** Baseline roles of one appearance with the magenta ink roles of the own-row scheme. */
 private fun ownRowRoles(dark: Boolean): RoleSet {
-    val base = if (dark) dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE.dark else dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE.light
+    val base = if (dark) FALLBACK_BASELINE_PALETTE.dark else FALLBACK_BASELINE_PALETTE.light
     val magenta = Srgb8.fromRgbInt(0xFFFF00FF.toInt())
     return RoleSet(
         canvas = base.canvas, deck = base.deck, currentRow = base.currentRow, surfaceHigh = base.surfaceHigh,
@@ -288,7 +257,7 @@ private fun ownRowRoles(dark: Boolean): RoleSet {
     )
 }
 
-/** Renders the deck in a window wide enough for one mode row and too narrow for the shared transport line. */
+/** Renders the whole window with a deck in the left pane, its transport and mode controls in separate rows. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = OWN_ROW_QUALIFIER)
@@ -300,47 +269,65 @@ class DeckOwnRowWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Renders the deck across the whole window at ordinary text, with [mode] in effect. */
-    private fun renderDeck(mode: () -> PlaybackMode) {
+    /** Controller over a reporting engine, so no audio device is involved. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Saves the track-row template the host reads its rows through. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved template. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
+    }
+
+    /** Renders the whole window across the wide screen, with [initialMode] in effect. */
+    private fun renderDeck(initialMode: PlaybackMode) {
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/tree/music/document/0", displayPath = "$SHORT_FOLDER/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/tree/album/document/1", displayPath = "$PLAYING_FOLDER/$fullTitle.mp3"),
+            ),
+        )
+        controller.mergeMeasures(
+            mapOf(
+                "content://invented/tree/music/document/0" to TrackMeasure(durationSec = KNOWN_LENGTH_SEC),
+                "content://invented/tree/album/document/1" to TrackMeasure(durationSec = KNOWN_LENGTH_SEC),
+            ),
+        )
+        controller.playIndex(1)
+        val musicPage = controller.uiState.pageLabels.indexOf(SHORT_FOLDER)
+        if (musicPage >= 0) {
+            controller.selectPage(musicPage)
+        }
+        controller.setPlaybackMode(initialMode)
         composeTestRule.setContent {
-            // Mark only the glyphs so the test can distinguish them from the deck's separate theme role.
-            val scheme = darkColorScheme(onSurface = Color.Magenta, onSecondaryContainer = Color.Magenta)
-            MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
-                    // The generated panel reads its colours from the palette, so the palette carries the scheme's
-                    // magenta ink roles the way the scheme does.
-                    LocalThemePalette provides OWN_ROW_PALETTE,
-                    LocalThemeRoles provides OWN_ROW_PALETTE.light,
-                ) {
-                    transportDeck(
-                        model = TransportDeckModel(
-                            title = fullTitle,
-                            folderLabel = PLAYING_FOLDER,
-                            subtitle = "",
-                            positionSec = 0.0,
-                            durationSec = KNOWN_LENGTH_SEC,
-                            playing = false,
-                            mode = mode(),
-                            shuffleFolderLabel = SHORT_FOLDER,
-                        ),
-                        actions = TransportDeckActions(
-                            onSeek = { },
-                            onPrevious = { },
-                            onTogglePlay = { },
-                            onNext = { },
-                            onSelectMode = { },
-                            onRevealFolder = { },
-                            onRevealPlaying = { },
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = 1f, fontScale = ORDINARY_TEXT_SCALE),
+                LocalThemePalette provides OWN_ROW_PALETTE,
+                LocalThemeRoles provides OWN_ROW_PALETTE.light,
+            ) {
+                MaterialTheme {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = SHORT_FOLDER,
+                        )
+                    }
                 }
             }
         }
+        composeTestRule.waitForIdle()
     }
 
-    /** Returns the bounds in pixels (dp here) of the one node labelled [description] that the screen shows. */
+    /** Changes the playback mode through the controller while the window stands. */
+    private fun changeMode(mode: PlaybackMode) {
+        composeTestRule.runOnIdle { controller.setPlaybackMode(mode) }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Returns the bounds in pixels (dp here) of the one placed node labelled [description] that the screen shows. */
     private fun placedBounds(description: String): Rect = composeTestRule
         .onAllNodesWithContentDescription(description)
         .fetchSemanticsNodes()
@@ -349,13 +336,13 @@ class DeckOwnRowWiringTest {
 
     /** Bounds of the deck's own [tag] column: the heading glyphs are drawn, not spoken as text. */
     private fun headingColumnBounds(tag: String): Rect = composeTestRule
-        .onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)), useUnmergedTree = true)
+        .onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasOneTagOf(DECK_TAGS)), useUnmergedTree = true)
         .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
         .boundsInRoot
 
     @Test
     fun theFullHeadingTextAlignsWithTheModeRowInsideTheClickTargets() {
-        renderDeck { PlaybackMode.IN_ORDER }
+        renderDeck(PlaybackMode.IN_ORDER)
         val folder = headingColumnBounds("folder-text")
         val title = headingColumnBounds("title-text")
         assertEquals(placedBounds("Repeat track").left, folder.left, EDGE_SLACK_DP)
@@ -364,7 +351,7 @@ class DeckOwnRowWiringTest {
 
     @Test
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
-        renderDeck { PlaybackMode.IN_ORDER }
+        renderDeck(PlaybackMode.IN_ORDER)
         val elapsed = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val total = composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val repeat = placedBounds("Repeat track")
@@ -422,8 +409,7 @@ class DeckOwnRowWiringTest {
     /** Check actual pixels because the accessible bounds alone include the unused check slot. */
     @Test
     fun theCheckAndLabelSlideTogetherInsideTheSameButton() {
-        val mode = mutableStateOf(PlaybackMode.REPEAT)
-        renderDeck { mode.value }
+        renderDeck(PlaybackMode.REPEAT)
         val label = "Shuffle $SHORT_FOLDER"
         val bounds = placedBounds(label)
         val plain = ink(bounds)
@@ -433,7 +419,7 @@ class DeckOwnRowWiringTest {
         val clock = composeTestRule.mainClock
         clock.autoAdvance = false
         try {
-            composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_PAGE }
+            composeTestRule.runOnIdle { controller.setPlaybackMode(PlaybackMode.SHUFFLE_PAGE) }
             clock.advanceTimeByFrame()
             // The mode row is subcomposed during Android layout. Draw each frame so the new target reaches
             // the row before measuring its motion, even when the host defers the layout pass.
@@ -461,10 +447,9 @@ class DeckOwnRowWiringTest {
 
     @Test
     fun theSegmentsKeepTheirWidthsWhenTheModeChanges() {
-        val mode = mutableStateOf(PlaybackMode.IN_ORDER)
-        renderDeck { mode.value }
+        renderDeck(PlaybackMode.IN_ORDER)
         val before: Map<String, Float> = SEGMENT_LABELS.associateWith { label -> placedBounds(label).width }
-        composeTestRule.runOnIdle { mode.value = PlaybackMode.SHUFFLE_ALL }
+        changeMode(PlaybackMode.SHUFFLE_ALL)
         for (label in SEGMENT_LABELS) {
             val after: Float = placedBounds(label).width
             assertEquals(
