@@ -12,11 +12,11 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   GUEST_METRICS_SAMPLE_SECONDS,
   metricsShellEpilogue,
   metricsShellPreamble,
-  posixQuotedWord,
 } from './guest-metrics-shell.ts';
 
 export { GUEST_METRICS_SAMPLE_SECONDS, } from './guest-metrics-shell.ts';
@@ -118,12 +118,12 @@ export function runCommitGuestScript({
   const uniqueMarkPath = `${markPath}.${runToken}`;
   return [
     ...metricsShellPreamble({
-      checkoutMarkPath: posixQuotedWord(uniqueCheckoutMarkPath,),
-      markPath: posixQuotedWord(uniqueMarkPath,),
-      metricsPath: posixQuotedWord(metricsPath,),
+      checkoutMarkPath: shellQuote(uniqueCheckoutMarkPath,),
+      markPath: shellQuote(uniqueMarkPath,),
+      metricsPath: shellQuote(metricsPath,),
     },),
-    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(uniqueCheckoutMarkPath,)}`,
-    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(uniqueMarkPath,)}`,
+    `export ${RUN_METRICS_CHECKOUT_ENV}=${shellQuote(uniqueCheckoutMarkPath,)}`,
+    `export ${RUN_METRICS_MARK_ENV}=${shellQuote(uniqueMarkPath,)}`,
     '(',
     script,
     ')',

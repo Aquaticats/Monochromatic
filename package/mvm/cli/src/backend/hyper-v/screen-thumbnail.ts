@@ -6,7 +6,8 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Values
 
@@ -110,8 +111,8 @@ export function hyperVScreenScript({
   return [
     '# mvm-hyper-v-screenshot',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmPng = ${powerShellSingleQuoted(pngPath,)}`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
+    `$mvmPng = ${powerShellQuote(pngPath,)}`,
     '$mvmVm = Get-VM -Id $mvmId -ErrorAction SilentlyContinue',
     'if ($null -eq $mvmVm) { Write-Output \'SCREEN_GONE\'; exit 0 }',
     'if ($mvmVm.State -ne \'Running\') { Write-Output ("SCREEN_STATE " + $mvmVm.State); exit 0 }',

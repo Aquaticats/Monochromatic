@@ -2521,7 +2521,7 @@ CLI_GIT_TEST_ROOT=~/git-policy-cli-rented/btrfs-fixture \
   cargo nextest run --locked --offline --lib --features test-only-switches subvolume_no_data_is_lost
 ```
 
-A whole run of the executable's own target found four more facts the same way,
+A whole run of the executable's own target found more facts the same way,
 and each is now installed from its own release rather than from the image's packages.
 Measured on a `c3-16-flex` machine this round made for the proof,
 that first run started 1,434 controls,
@@ -2570,19 +2570,18 @@ so each count below is the controls one fact removed from that figure:
   The machine restores man-db's own `man`
   and unpacks the release's `git-manpages-<release>.tar.xz` into `/usr/local/share/man`,
   where both `git merge --help` and `man githooks` find it.
-- an OpenSSH whose `sshd` reads what the terminal controls write.
-  Four controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s configuration,
-  which the image's own 9.6p1 refuses as a bad option,
-  so that server never listened there.
-  The machine builds 10.6p2 into `/opt/openssh` and installs it with the release's own `install-nokeys`,
-  and the action names that prefix in `CLI_GIT_OPENSSH_DIRECTORY`,
-  so those four start the built `sshd` and never the machine's own.
-  Nothing of the preparation writes `/usr/sbin/sshd`,
+No OpenSSH is built for a rented machine any more:
+the four terminal controls ask their throwaway `sshd` whether it accepts `PerSourcePenalties`
+and leave the keyword out where it refuses it (commit `63efae2df80`),
+so they pass with the machine's own `sshd` of 9.6p1.
+The preparation holds no OpenSSH release,
+  prefix,
+  environment variable or build,
+and writes nothing of `/usr/sbin/sshd`,
   `/etc/ssh`,
-  a host key or a unit:
-  that path is where the machine's own SSH package keeps its server,
-  and a preparation that linked its build over it took two machines' SSH away on 2026-11-30
-  (`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
+  a host key or a unit;
+a preparation that linked a built `sshd` over `/usr/sbin/sshd` took two machines' SSH away on 2026-11-30
+(`doc/troubleshooting/a-rented-machine-answers-no-ssh-after-an-openssh-build-in-its-preparation.md`).
 
 What the ZFS guest recipe's own preparation does is left out,
 because no action here opens `/dev/zfs`:
@@ -2667,13 +2666,13 @@ The executable's own target has eight such controls on the same machine:
   and `worktree_clone_zfs_measurement::a_clean_same_dataset_add_saves_disk_against_gits_checkout`.
 
 The four controls that ask a real SSH question of a throwaway `sshd` run on a rented machine as well as here,
-since the machine builds 10.6p2 into `/opt/openssh` and the action names it in `CLI_GIT_OPENSSH_DIRECTORY`:
+asking the machine's own `sshd`:
 `ssh_terminal::a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`,
 `ssh_terminal::a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent`,
 `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
 and `ssh_terminal::an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`.
-Those four ask their question of the `sshd` the prefix holds,
-which is what lets a machine run them at all.
+Each asks its `sshd` whether it reads `PerSourcePenalties` and writes the keyword only where it does,
+so no OpenSSH build or prefix is prepared for them.
 
 The ZFS eight cannot run on this workstation either,
 and the guard that stops them there is `on_zfs_or_acknowledged`

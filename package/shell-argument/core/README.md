@@ -31,6 +31,9 @@ for example `@monochromatic-dev/shell-argument-core/ts/shell-quote.ts`.
   and spelling each single quote as `'\''`.
   A value that holds NUL is refused with `ShellArgumentError`,
   because no shell argument can hold NUL.
+- `powerShellQuote(value)` encodes a value as one PowerShell 7 single-quoted word:
+  the ASCII apostrophe and the Unicode single quotation marks U+2018 to U+201B are doubled,
+  and a value that holds NUL is refused with `ShellArgumentError`.
 - `shellQuoteForShell({ value, shell })` encodes a value as one shell word for `bash`,
   `zsh`,
   `fish` or `pwsh` (PowerShell 7 and newer),

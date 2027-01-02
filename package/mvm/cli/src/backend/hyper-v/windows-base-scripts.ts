@@ -9,7 +9,7 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { windowsNativeProgramFunctionLines, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-native-program-lines.ts';
 
 //region Keeping the evaluation ISO
@@ -49,8 +49,8 @@ export function downloadWindowsIsoScript({
     '# mvm-windows-iso',
     '$ErrorActionPreference = \'Stop\'',
     ...windowsNativeProgramFunctionLines(),
-    `$mvmIso = ${powerShellSingleQuoted(isoPath,)}`,
-    `$mvmWant = ${powerShellSingleQuoted(sha256.toLowerCase(),)}`,
+    `$mvmIso = ${powerShellQuote(isoPath,)}`,
+    `$mvmWant = ${powerShellQuote(sha256.toLowerCase(),)}`,
     'function Get-MvmHash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLower() }',
     'if (Test-Path -LiteralPath $mvmIso) {',
     '  if ((Get-MvmHash $mvmIso) -eq $mvmWant) { Write-Output \'ISO_PRESENT\'; exit 0 }',
@@ -58,7 +58,7 @@ export function downloadWindowsIsoScript({
     '}',
     '$mvmPart = "$mvmIso.partial"',
     'if (Test-Path -LiteralPath $mvmPart) { Remove-Item -LiteralPath $mvmPart -Force }',
-    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--location', '--fail', '--silent', '--show-error', '--output', $mvmPart, ${powerShellSingleQuoted(url,)})`,
+    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--location', '--fail', '--silent', '--show-error', '--output', $mvmPart, ${powerShellQuote(url,)})`,
     'if ((Get-MvmHash $mvmPart) -ne $mvmWant) { Remove-Item -LiteralPath $mvmPart -Force; throw \'the evaluation ISO did not match the digest mvm records\' }',
     'Move-Item -LiteralPath $mvmPart -Destination $mvmIso -Force',
     'Write-Output \'ISO_DOWNLOADED\'',
@@ -89,7 +89,7 @@ export function probeWindowsBaseRightsScript({ isoPath, }: { readonly isoPath: s
     '# mvm-windows-rights',
     '$ErrorActionPreference = \'Stop\'',
     ...windowsNativeProgramFunctionLines(),
-    `$mvmIso = ${powerShellSingleQuoted(isoPath,)}`,
+    `$mvmIso = ${powerShellQuote(isoPath,)}`,
     'if (-not (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw \'the SSH session lacks the administrator rights Mount-VHD and DISM need\' }',
     'foreach ($mvmCmd in @(\'Mount-VHD\', \'Dismount-VHD\', \'Get-VHD\', \'Mount-DiskImage\', \'Dismount-DiskImage\', \'New-VHD\', \'Expand-WindowsImage\', \'bcdboot.exe\')) { if ($null -eq (Get-Command $mvmCmd -ErrorAction SilentlyContinue)) { throw ("the host offers no " + $mvmCmd + ", which making the Windows base needs") } }',
     '$mvmMounted = $false',
@@ -136,7 +136,7 @@ export function storeWindowsBaseCredentialsScript({ path, }: { readonly path: st
     '$ErrorActionPreference = \'Stop\'',
     ...windowsNativeProgramFunctionLines(),
     '$mvmPw = [Console]::In.ReadLine()',
-    `$mvmPath = ${powerShellSingleQuoted(path,)}`,
+    `$mvmPath = ${powerShellQuote(path,)}`,
     'New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mvmPath) | Out-Null',
     '$mvmJson = @{ password = $mvmPw } | ConvertTo-Json -Compress',
     '[System.IO.File]::WriteAllText($mvmPath, $mvmJson)',

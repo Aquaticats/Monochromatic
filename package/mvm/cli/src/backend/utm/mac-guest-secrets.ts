@@ -15,6 +15,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   hostFileReadFailureDetail,
   runOnHost,
@@ -24,7 +25,6 @@ import {
   ensureKeypair,
   machineKeyDir,
 } from './utm-ssh-keys.ts';
-import { posixQuote, } from './utmctl.ts';
 import type { MacGuestKind, } from './mac-guest-starter.ts';
 
 //region Constants
@@ -179,7 +179,7 @@ async function baseIdentity({
     words: [
       'sh',
       '-c',
-      posixQuote(`plutil -extract Information.UUID raw -o - ${posixQuote(`${baseBundle}/config.plist`,)} 2>/dev/null || true`,),
+      shellQuote(`plutil -extract Information.UUID raw -o - ${shellQuote(`${baseBundle}/config.plist`,)} 2>/dev/null || true`,),
     ],
   },);
   /**
@@ -291,7 +291,7 @@ async function ensureBaseSecret({
     words: [
       'sh',
       '-c',
-      posixQuote(`cat ${posixQuote(sourcePathOnMac,)}`,),
+      shellQuote(`cat ${shellQuote(sourcePathOnMac,)}`,),
     ],
   },);
   if (answer.status !== 0) {
