@@ -32,11 +32,29 @@ mod mac_states;
 /// ```
 use clap::ArgMatches;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each UTM listing reads its records,
+///settings,
+///hosts and notes from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
-/// Import the shared provider-record read a listing needs.
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+/// Import the shared provider-record read a listing needs for who asked.
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 /// Import the verbose hand-over check and shared row printer.
 use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// Import the row printer's machine type and prefix.
@@ -44,13 +62,13 @@ use crate::reading_words_and_printing::machine_listing_record::{
     Machine,
     VM_PREFIX,
 };
-/// Import the shared row printer.
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+/// Import the shared row printer for who asked.
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 
 /// Import the host selection and its outcomes.
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the shared host alias and refusal helpers.
@@ -81,7 +99,7 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// Import the Mac state question and gone-note clearing.
@@ -248,16 +266,17 @@ fn list_one_mac(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let prefix: Option<String> = matches.get_one::<String>("prefix").cloned();
     if names_verbose(raw_words) {
         return SizesAnswer::HandOver;
     }
     let host_name: Option<String> = host_alias_of(raw_words);
-    let Some(worktrees) = worktrees_for_listing(UTM_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, UTM_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
-    let hosts = match select_hosts(UTM_PROVIDER, host_name.as_deref()) {
+    let hosts = match select_hosts_for(who, UTM_PROVIDER, host_name.as_deref()) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -274,13 +293,13 @@ pub(crate) fn answer(
         Some(found) => found,
         None => return SizesAnswer::HandOver,
     };
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(utm_settings) = UtmSettings::load() else {
+    let Some(utm_settings) = UtmSettings::load(who) else {
         return SizesAnswer::HandOver;
     };
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
@@ -289,7 +308,7 @@ pub(crate) fn answer(
         } => return refusal("", message.as_str()),
         SocketFolder::HandOver => return SizesAnswer::HandOver,
     }
-    let mut host_ssh: HostSsh = HostSsh::new(settings);
+    let mut host_ssh: HostSsh = HostSsh::new_for(who, settings);
     let listing: OneMacListing =
         match list_one_mac(&mut host_ssh, entry.alias.as_str(), &utm_settings) {
             Ok(found) => found,
@@ -308,7 +327,13 @@ pub(crate) fn answer(
         }
     }
     let warnings: String = host_ssh.take_warnings();
-    return match show_rows(listing.rows.as_slice(), prefix.as_deref(), true, &worktrees) {
+    return match show_rows_for(
+        who,
+        listing.rows.as_slice(),
+        prefix.as_deref(),
+        true,
+        &worktrees,
+    ) {
         Ok((stdout, side_stderr)) => SizesAnswer::Answered {
             stdout,
             stderr: format!("{warnings}{side_stderr}"),

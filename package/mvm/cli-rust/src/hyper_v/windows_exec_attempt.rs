@@ -34,8 +34,18 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
 };
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
-/// Import the standard output writer trait.
-use std::io::Write as _;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's standard output and standard error destinations.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     The command's progress lines write to the streams of who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the shared atomic flag and mutex for the attempt state.
 use std::sync::{
     Arc,
@@ -79,6 +89,7 @@ struct AttemptShared {
 fn apply_progress_line(
     line: &str,
     shared: &AttemptShared,
+    who: &WhoAsked,
 ) {
     if let Some(rest) = line.strip_prefix("S ") {
         if let Some(parsed) = parse_js_whole_number(rest)
@@ -92,17 +103,13 @@ fn apply_progress_line(
     if let Some(rest) = line.strip_prefix("O ") {
         let encoded: &str = trim_javascript(rest);
         let bytes: Vec<u8> = base64_decode_lenient(encoded);
-        let mut output = std::io::stdout().lock();
-        let _ = output.write_all(bytes.as_slice());
-        let _ = output.flush();
+        let _ = who.write_output(bytes.as_slice());
         return;
     }
     if let Some(rest) = line.strip_prefix("E ") {
         let encoded: &str = trim_javascript(rest);
         let bytes: Vec<u8> = base64_decode_lenient(encoded);
-        let mut error_output = std::io::stderr().lock();
-        let _ = error_output.write_all(bytes.as_slice());
-        let _ = error_output.flush();
+        let _ = who.write_error(bytes.as_slice());
         return;
     }
     if let Some(rest) = line.strip_prefix("X ") {
@@ -145,7 +152,7 @@ pub(super) fn run_windows_exec_attempt(
     script: &str,
     scp_command: &(String, Vec<String>),
 ) -> Result<WindowsExecAttempt, String> {
-    let timeout_ms: u64 = start_timeout_ms();
+    let timeout_ms: u64 = start_timeout_ms(&host.who);
     let shared: Arc<AttemptShared> = Arc::new(AttemptShared {
         progress: Mutex::new(AttemptProgress {
             started: false,
@@ -184,11 +191,12 @@ pub(super) fn run_windows_exec_attempt(
     ];
     let line_shared: Arc<AttemptShared> = Arc::clone(&shared);
     let abort_shared: Arc<AttemptShared> = Arc::clone(&shared);
+    let output_who: WhoAsked = host.who.clone();
     let mut on_line = |line: &str| {
-        apply_progress_line(line, line_shared.as_ref());
+        apply_progress_line(line, line_shared.as_ref(), &output_who);
     };
     let mut should_abort = || {
-        if crate::ending_a_started_program::the_signal_that_came::asked_to_end() {
+        if WhoAsked::of_this_process().asked_to_end() {
             return true;
         }
         let timed_out_already: bool = abort_shared.start_timed_out.load(Ordering::Relaxed);

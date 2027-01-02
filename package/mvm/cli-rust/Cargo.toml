@@ -26,6 +26,8 @@ monochromatic-javascript-text = { path = "../../javascript-text/core-rust", vers
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 # Finds the traces a branch may not publish, so the scan answers without starting Node.
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
+# Says who asked for one command: words, environment, working folder, home, streams and ending wish.
+monochromatic-who-asked-for-a-command = { path = "../../who-asked-for-a-command/core-rust", version = "=0.1.0-alpha.1" }
 # Reads the hosts file's JSON with comments using the repository's own JSONC reader.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 # Reads and writes one provider record with today's keys in today's order.
@@ -36,6 +38,8 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 # Reads the width of this terminal, as Node's process.stdout.columns does.
 terminal_size = { workspace = true }
+# Says what became of a command and its machine, shared with mvm/run-commit-rust.
+monochromatic-mvm-command-and-machine = { path = "../command-and-machine-rust", version = "=0.1.0-alpha.1" }
 # Runs one Beam command to its end or its deadline, the same way on Linux, macOS and Windows.
 tokio = { workspace = true, features = ["process", "rt", "time"] }
 

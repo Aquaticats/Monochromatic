@@ -21,19 +21,20 @@ pub(crate) use kept_socket::{
     socket_path,
 };
 
-/// Import the environment reader for the settings every call reads.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value and `vars_os` walks every variable.
-///     Its sibling `args` reads the command line,
-/// which holds no setting.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     The ssh command and probe bound come from variables today's program reads.
+///     The ssh command,
+/// probe bound and socket name come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the filesystem calls that make and remove ssh's message file.
 /// What:
 ///     `fs::OpenOptions` makes the unlinked message file and `fs::remove_file` removes its only name.
@@ -99,7 +100,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
     missing_program_sentence,
     parse_json_command,
-    run_program_with_stdin_file,
+    run_program_with_stdin_file_for,
 };
 /// Import the unique message-file name shared with host calls.
 /// What:
@@ -220,12 +221,14 @@ pub(crate) struct SshAnswer {
 /// ```ts
 /// function gcloudOpenSshCommand({ variable }): readonly [string, ...string[]] { ... }
 /// ```
-pub(crate) fn ssh_command() -> Option<(String, Vec<String>)> {
-    let value: String = env::var(GCLOUD_SSH_COMMAND_ENV).unwrap_or_default();
+pub(crate) fn ssh_command(who: &WhoAsked) -> Option<(String, Vec<String>)> {
+    let value: &str = who
+        .environment_text(GCLOUD_SSH_COMMAND_ENV)
+        .unwrap_or_default();
     if value.is_empty() {
         return Some((String::from("ssh"), Vec::new()));
     }
-    return parse_json_command(value.as_str());
+    return parse_json_command(value);
 }
 
 /// Read the probe's deadline as today's program does.
@@ -240,9 +243,11 @@ pub(crate) fn ssh_command() -> Option<(String, Vec<String>)> {
 /// ```ts
 /// function probeTimeoutMs(): number { const named = Number(process.env.MVM_GCLOUD_CONNECTION_PROBE_MS ?? ''); return (Number.isFinite(named) && named > 0) ? named : PROBE_TIMEOUT_MS; }
 /// ```
-fn probe_timeout_ms() -> u64 {
-    let raw: String = env::var(GCLOUD_CONNECTION_PROBE_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
+fn probe_timeout_ms(who: &WhoAsked) -> u64 {
+    let raw: &str = who
+        .environment_text(GCLOUD_CONNECTION_PROBE_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = trim_javascript(raw);
     if trimmed.is_empty() {
         return DEFAULT_PROBE_TIMEOUT_MS;
     }
@@ -387,6 +392,7 @@ pub(crate) fn was_never_sent(messages: &str) -> bool {
 /// async function runSshKeepingItsMessagesApart({ folder, args, deadlineMs }) { ... }
 /// ```
 fn run_ssh(
+    who: &WhoAsked,
     program: &(String, Vec<String>),
     args: &[String],
     deadline_ms: u64,
@@ -418,7 +424,8 @@ fn run_ssh(
     tail.push(String::from(MESSAGE_FILE_FROM_STANDARD_INPUT));
     tail.extend_from_slice(args);
     let tail_refs: Vec<&str> = tail.iter().map(String::as_str).collect();
-    let answer: Result<ProgramAnswer, std::io::Error> = run_program_with_stdin_file(
+    let answer: Result<ProgramAnswer, std::io::Error> = run_program_with_stdin_file_for(
+        who,
         executable.as_str(),
         leading.as_slice(),
         tail_refs.as_slice(),
@@ -467,6 +474,7 @@ fn run_ssh(
 /// async function askKeptConnection({ folder, socket }): Promise<'alive' | 'dead' | 'full'> { ... }
 /// ```
 pub(crate) fn kept_connection_answers(
+    who: &WhoAsked,
     program: &(String, Vec<String>),
     socket: &str,
     folder: &Path,
@@ -477,7 +485,7 @@ pub(crate) fn kept_connection_answers(
     args.push(String::from("--"));
     args.push(String::from("true"));
     let answer: Result<SshAnswer, String> =
-        run_ssh(program, args.as_slice(), probe_timeout_ms(), folder);
+        run_ssh(who, program, args.as_slice(), probe_timeout_ms(who), folder);
     return match answer {
         Ok(finished) => !finished.timed_out && finished.status == Some(0),
         Err(_) => false,
@@ -498,6 +506,7 @@ pub(crate) fn kept_connection_answers(
 /// async function sendOverKept({ call, socket }) { return await send({ call, way: { destination: KEPT_DESTINATION, options: keptOptions(socket) } }); }
 /// ```
 pub(crate) fn send_over_kept(
+    who: &WhoAsked,
     program: &(String, Vec<String>),
     socket: &str,
     command: &str,
@@ -509,7 +518,7 @@ pub(crate) fn send_over_kept(
     args.push(String::from(KEPT_DESTINATION));
     args.push(String::from("--"));
     args.push(command.to_owned());
-    return run_ssh(program, args.as_slice(), deadline_ms, folder);
+    return run_ssh(who, program, args.as_slice(), deadline_ms, folder);
 }
 
 /// Give the real `ssh -G` the words our kept call builds.
