@@ -241,12 +241,14 @@ impl Writer {
         } else {
             format!("state.{field_name}")
         };
+        // What: `width` and `height` are the state's fixed lengths, or NaN for an axis that fills the parent.
+        // Why: a deferred place must tell an unassigned or parent-filled axis apart from a written zero length.
+        let (width, height, fill_arguments) = slint_place_size_arguments(&state_path, element);
         if self.use_deferred_place(element) {
             return format!(
-                "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
+                "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {width} }}, {{ {height} }}) {{\n{call}\n}}"
             );
         }
-        let (width, height, fill_arguments) = slint_place_size_arguments(&state_path, element);
         return format!(
             "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
         );
