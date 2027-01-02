@@ -16,6 +16,7 @@
   "sideEffects": true,
   "dependencies": {
     "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
+    "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"
   },
   "devDependencies": {

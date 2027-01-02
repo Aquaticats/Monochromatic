@@ -1245,6 +1245,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/installing-a-user-unit-core-ts": {
+        "kind": "workspace",
+        "path": "package/installing-a-user-unit/core-ts"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"

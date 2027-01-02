@@ -849,6 +849,7 @@ files(
         "package/fs-path/tool-folders/**",
         "package/git-executable/core/**",
         "package/hyperscript/core/**",
+        "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
         "package/mvm/cli/**",
         "package/mvm/guest-name/**",
