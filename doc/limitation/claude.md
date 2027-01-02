@@ -104,6 +104,24 @@ and work side by side.
   and gave two commits the message of an earlier one (`e17d9dcc120`,
   `059922f6381`,
   corrected by comments).
+- It looked at a picture and missed the fault in it.
+  On the tablet's picture of Search from 2027-01-02T01:31 the marked letters of three results were squeezed to two dots.
+  The session had looked for the height of the rows and the foot of the page,
+  found both right,
+  and told the owner that Search was in order.
+  It saw the fault in the next pictures,
+  at 02:20,
+  where titles were cut beside an empty half row.
+- It treated one cause as four faults.
+  The song list that stayed away after Search,
+  the heading that did not move,
+  the template field that did not grow and the cut titles in Search
+  all came from two faults of Compose 1.13.1 that lose a change.
+  Agents got one symptom each from the evening of 2027-01-01 on,
+  and two of them ended without a cause.
+  A test that failed every time,
+  and a look into Compose's own records,
+  showed it within an hour.
 
 ### Root causes
 
@@ -143,6 +161,11 @@ and work side by side.
 - Take an exclusion out in the same commit or hour in which its reason goes.
 - Write a trap down where the next person meets it,
   in the hour it is found.
+- Read every word on a picture of the screen,
+  row by row,
+  also for what nobody asked about.
+- When a second part keeps an old state,
+  stop mending parts and look for what they share.
 
 ### Not checked
 

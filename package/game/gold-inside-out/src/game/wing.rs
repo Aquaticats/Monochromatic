@@ -11,28 +11,221 @@
 //! and only fires when the shot
 //! will arrive and is worth its price.
 //! Without fuel it glides for a free pad and waits there.
+/// What:
+///     `use super::arms::{Feed, Look, Target, worth_site};` brings four names from `src/game/arms.rs`.
+///     `Feed` is what a weapon uses up,
+///     `Look` is what a self flying plane knows about its weapon,
+///     `Target` is something to shoot at,
+///     and `worth_site` says how much a building matters.
+/// Why:
+///     `good_bomb` checks the bomb feed and building worth,
+///     `think` builds a `Look`,
+///     and `target_foe` and `target_site` build gun targets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Feed, Look, Target, worthSite } from './arms';
+/// ```
 use super::arms::{Feed, Look, Target, worth_site};
+/// What:
+///     `use super::pilot::{Mind, Styles, Wish, hunt, keeps, left, raid};` brings three types and four functions from `src/game/pilot.rs`.
+///     `Mind` remembers what a pilot is after,
+///     `Styles` holds one style for each plane kind,
+///     `Wish` is where the plane wants to be,
+///     `hunt` picks a machine to shoot,
+///     `keeps` scores keeping a target in sights,
+///     `left` is a building's hull still to burn,
+///     and `raid` plans a run at a building.
+/// Why:
+///     `think` drives the second plane with the same pilot code as the computer flying your plane.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Mind, Styles, Wish, hunt, keeps, left, raid } from './pilot';
+/// ```
 use super::pilot::{Mind, Styles, Wish, hunt, keeps, left, raid};
+/// What:
+///     `use super::flight::Frame;` brings the `Frame` type from `src/game/flight.rs`,
+///     which holds a plane's weight,
+///     lag,
+///     speeds and power for one step.
+/// Why:
+///     `think` checks `frame.engine` to know whether the wing plane still has fuel,
+///     and `glide_reach` asks a frame how far a plane glides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Frame } from './flight';
+/// ```
 use super::flight::Frame;
+/// What:
+///     `use super::foes::Foe;` brings the `Foe` component from `src/game/foes.rs`,
+///     the state of one enemy machine.
+/// Why:
+///     `think` reads the foes around the wing plane to see them and to predict their shots.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Foe } from './foes';
+/// ```
 use super::foes::Foe;
+/// What:
+///     `use super::planes::{Load, Plane, Status, closed_to, fuel_to_pad, leak, touch_down};` brings names from `src/game/planes.rs`.
+///     `Load` is what a plane carries,
+///     `Plane` is the plane component,
+///     `Status` says flying,
+///     parked or lost,
+///     `closed_to` lists pads that are no good,
+///     `fuel_to_pad` is the fuel needed to reach an open pad,
+///     `leak` is fuel lost through hull damage,
+///     and `touch_down` is the stick for landing on a pad.
+/// Why:
+///     `think` keeps fuel for home,
+///     glides to an open pad when the engine is dry,
+///     and lands there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Load, Plane, Status, closedTo, fuelToPad, leak, touchDown } from './planes';
+/// ```
 use super::planes::{Load, Plane, Status, closed_to, fuel_to_pad, leak, touch_down};
+/// What:
+///     `use super::sights::angles_of;` brings the function that turns a direction into stick angles from `src/game/sights.rs`.
+/// Why:
+///     `think` writes the aim direction of the chosen target into the wing plane's input as stick angles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { anglesOf } from './sights';
+/// ```
 use super::sights::angles_of;
+/// What:
+///     `use super::sites::Sites;` brings the `Sites` resource from `src/game/sites.rs`,
+///     which holds the live state of every building site.
+/// Why:
+///     `think` reads standing buildings and their burns and hands sites to raids and pad checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Sites } from './sites';
+/// ```
 use super::sites::Sites;
+/// What:
+///     `use super::ahead::Ahead;` brings the `Ahead` type from `src/game/ahead.rs`,
+///     the list of enemy threats a pilot sees coming.
+/// Why:
+///     `think` builds an `Ahead` from shots and foes and passes it to the steer function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Ahead } from './ahead';
+/// ```
 use super::ahead::Ahead;
+/// What:
+///     `use super::think::{Danger, Flight, Mark, Seen, bodies, glare, in_sights, seen, steer};` brings names from `src/game/think.rs`.
+///     `Danger` is a danger with its room and harm,
+///     `Flight` is a plane's place,
+///     air and frame,
+///     `Mark` is one of your planes as the enemy sees it,
+///     `Seen` is an enemy as your side sees it,
+///     `bodies` turns enemies into dangers,
+///     `glare` is the cost of a rival weapon's reach,
+///     `in_sights` is how much a spot lies in a weapon's way,
+///     `seen` builds the seen list,
+///     and `steer` picks the stick that keeps the plane safest.
+/// Why:
+///     `think` gathers the scene and asks `steer` for the stick.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Danger, Flight, Mark, Seen, bodies, glare, inSights, seen, steer } from './think';
+/// ```
 use super::think::{Danger, Flight, Mark, Seen, bodies, glare, in_sights, seen, steer};
+/// What:
+///     `use super::weapons::{Shot, Sort, bomb_spot, bomb_start};` brings four names from `src/game/weapons.rs`.
+///     `Shot` is a projectile component,
+///     `Sort` says how a projectile moves,
+///     `bomb_spot` says where a falling bomb lands,
+///     and `bomb_start` says how a bomb leaves a moving plane.
+/// Why:
+///     `good_bomb` predicts its blast,
+///     and `on_the_way` sorts shots into flying,
+///     falling bombs and missiles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shot, Sort, bombSpot, bombStart } from './weapons';
+/// ```
 use super::weapons::{Shot, Sort, bomb_spot, bomb_start};
+/// What:
+///     `use super::*;` brings the shared rules names from `src/game/mod.rs`.
+///     That holds the `Pilot` resource,
+///     the `Scroll` and `Upgrades` resources,
+///     the `Body` component,
+///     the `Terrain` height map from `src/world/terrain.rs`,
+///     the `planes` module,
+///     and the names imported there from Bevy's prelude.
+/// Why:
+///     The wing system reads the game state and writes the wing plane's `Pilot` inside `Wingman`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from '.';
+/// ```
 use super::*;
+/// What:
+///     `use crate::tuning as t;` gives `src/tuning.rs` the short name `t`.
+///     It holds every number worth changing:
+///     distances in game units (a plane is 15 wide),
+///     times in seconds,
+///     and speeds in units per second.
+/// Why:
+///     The wing plane's spacing,
+///     fuel reserve and edge limits come from those shared numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// ```
 use crate::tuning as t;
+/// What:
+///     `use crate::world::buildings::Kind as Built;` brings the `Kind` enum,
+///     the building kinds from `src/world/buildings.rs`,
+///     under the shorter name `Built`.
+/// Why:
+///     The wing plane looks for pads and mine works by building kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Kind as Built } from '../world/buildings';
+/// ```
 use crate::world::buildings::Kind as Built;
 
 /// The stick of the plane that flies itself,
 /// and what it is after.
 #[derive(Resource, Default, Clone, Debug)]
 pub struct Wingman {
+    /// The stick and trigger input that `think` makes for the second plane this step.
     pub stick: Pilot,
+    /// What the second plane is after from one step to the next.
     pub mind: Mind,
 }
 
+/// What:
+///     `plug` registers the second plane's pilot with a Bevy app:
+///     it starts the `Wingman` and `Styles` resources,
+///     and adds `think` to the think step after `foes::touch`.
+/// Why:
+///     The wing plane must think each step after the enemies have moved and before it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function plug(app: App): void {
+///   app.initResource(Wingman);
+///   app.initResource(Styles);
+///   app.addSystems(FixedUpdate, think, { inSet: Step.Think, after: foes.touch });
+/// }
+/// ```
 pub fn plug(app: &mut App) {
     app.init_resource::<Wingman>().init_resource::<Styles>().add_systems(FixedUpdate, think.in_set(Step::Think).after(super::foes::touch));
 }
@@ -63,6 +256,17 @@ pub fn good_bomb(l: &Look) -> bool {
         }
     })
 }
+/// What:
+///     `foes_near` gives the seen enemies that move on the ground and stand within `r` of `spot`.
+/// Why:
+///     `good_bomb` uses it to ask whether a bomb landing spot catches enemies worth the blast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function foesNear(foes: Seen[], spot: Vec3, r: number): Seen[] {
+///   return foes.filter(f => f.kind.grounded() && f.at.distance(spot) < r);
+/// }
+/// ```
 fn foes_near(foes: &[Seen], spot: Vec3, r: f32) -> impl Iterator<Item = &Seen> {
     foes.iter().filter(move |f| f.kind.grounded() && f.at.distance(spot) < r)
 }
@@ -83,10 +287,30 @@ pub struct Coming {
     /// movement and harm.
     pub flying: Vec<(Vec3, Vec3, f32)>,
     /// Where all bombs will land,
-    /// and what all missiles are after.
+    /// and their harm.
     pub falling: Vec<(Vec3, f32)>,
+    /// What all missiles are after,
+    /// by its number,
+    /// and their harm.
     pub chased: Vec<(u32, f32)>,
 }
+/// What:
+///     `on_the_way` gathers what your side already has in the air:
+///     the shots of the chosen plane,
+///     where every bomb will land with its harm,
+///     and what every missile is after with its harm.
+/// Why:
+///     The wing plane should not waste shots on what is already falling,
+///     and its weapon code needs this list in `Look`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onTheWay(terrain: Terrain, shots: Shot[], lead: boolean): Coming {
+///   const flying = [], falling = [], chased = [];
+///   for (const shot of shots) { ... }
+///   return { flying, falling, chased };
+/// }
+/// ```
 pub fn on_the_way<'a>(terrain: &Terrain, shots: impl Iterator<Item = (&'a Shot, &'a Body)>, lead: bool) -> Coming {
     let mut flying: Vec<(u32, (Vec3, Vec3, f32))> = Vec::new();
     let mut falling: Vec<(u32, Vec3, f32)> = Vec::new();
@@ -143,6 +367,26 @@ pub fn spare_fuel(p: &Plane, home: f32) -> bool {
     p.fuel > home * 1.2 + 6.0
 }
 
+/// What:
+///     `think` is the system that decides one step for the plane you are not flying:
+///     it finds that plane,
+///     sees the scene,
+///     glides it to a pad when fuel is gone,
+///     or picks a building or machine to attack,
+///     then asks `steer` for the stick and sets guns,
+///     aim and bombs.
+/// Why:
+///     The second plane flies itself with the same rules as yours,
+///     and this system gives it its input once per think step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function think(time: Time, wing: Wingman, styles: Styles, scroll: Scroll, up: Upgrades, terrain: Terrain, sites: Sites, planes: Query<[Plane, Body]>, foes: Query<[Foe, Body]>, shots: Query<[Shot, Body]>, pilot: Pilot): void {
+///   const p = planes.find(p => !p.lead && p.flying());
+///   if (!p) { wing = new Wingman(); return; }
+///   // build scene, choose goal, set wing.stick
+/// }
+/// ```
 #[allow(clippy::too_many_arguments)]
 fn think(
     time: Res<Time>,

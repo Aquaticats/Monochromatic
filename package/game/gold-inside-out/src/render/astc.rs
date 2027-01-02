@@ -240,42 +240,5 @@ fn flat(c: [u8; 4]) -> [u8; 16] {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_block_says_what_it_should() {
-        // Five digits of three values fit into eight bits, each set in its own way.
-        let mut seen = TRITS.to_vec();
-        seen.sort_unstable();
-        seen.dedup();
-        assert_eq!(seen.len(), 243);
-        // The nearest shade is never far.
-        for (s, most) in [(&*SOLID, 1), (&*CLEAR, 2), (&*OUTLINE, 3)] {
-            assert!(s.near.iter().enumerate().all(|(v, n)| (v as i32 - n.1 as i32).abs() <= most));
-        }
-    }
-
-    /// Packs a whole sheet;
-    /// with OUT set it writes both pictures there,
-    /// for another program to compare.
-    #[test]
-    fn a_sheet_packs_quickly() {
-        use bevy::image::*;
-        let sheet = std::fs::read("assets/pictures/colour_0.webp").unwrap();
-        let i = Image::from_buffer(&sheet, ImageType::Extension("webp"), CompressedImageFormats::NONE, true, ImageSampler::Default, Default::default()).unwrap();
-        let (w, px) = (i.width() as usize, i.data.unwrap());
-        let time = |f: &dyn Fn() -> Vec<u8>| {
-            let t = std::time::Instant::now();
-            (f(), t.elapsed().as_secs_f32() * 1000.0)
-        };
-        let (packed, ms) = time(&|| pack(&px, w));
-        let (_, other) = time(&|| super::super::squeeze::squeeze(&px, w));
-        println!("{} blocks in {ms:.0} ms, for a computer in {other:.0} ms", packed.len() / 16);
-        assert_eq!(packed.len(), px.len() / 4);
-        if let Ok(f) = std::env::var("OUT") {
-            std::fs::write(format!("{f}.raw"), &px).unwrap();
-            std::fs::write(format!("{f}.astc"), &packed).unwrap();
-        }
-    }
-}
+#[path = "astc_tests.rs"]
+mod tests;

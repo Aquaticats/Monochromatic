@@ -682,17 +682,8 @@ fn shader_texts() -> [(&'static str, String); 5] {
 }
 
 #[cfg(test)]
-mod tests {
-    /// A mistake in a shader shows only when the game draws:
-    /// find it before.
-    #[test]
-    fn shaders_are_in_order() {
-        for (name, text) in super::shader_texts() {
-            let module = naga::front::wgsl::parse_str(&text).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&text)));
-            naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&module).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&text)));
-        }
-    }
-}
+#[path = "shaders_tests.rs"]
+mod tests;
 
 pub struct DrawPlugin;
 impl Plugin for DrawPlugin {

@@ -1270,16 +1270,5 @@ pub fn half_float(v: f32) -> u16 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn half_floats_round_trip() {
-        for v in [0.0, 0.5, 1.0, 4.0, 63.97, 90.25] {
-            let b = half_float(v) as u32;
-            let e = (b >> 10) as i32;
-            let back = if b == 0 { 0.0 } else { (1.0 + (b & 1023) as f32 / 1024.0) * f32::from_bits(((e - 15 + 127) as u32) << 23) };
-            assert!((back - v).abs() < 0.07, "{v} became {back}");
-        }
-    }
-}
+#[path = "terrain_tests.rs"]
+mod tests;

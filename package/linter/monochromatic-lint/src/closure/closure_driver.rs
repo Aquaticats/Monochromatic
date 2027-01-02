@@ -48,17 +48,12 @@ pub use crate::closure::closure_driver_probe::{
     driver_site_from_environment,
 };
 /// Import the readers of one machine and the package grouping.
-use crate::{
-    closure::closure_driver_probe::{
-        ToolchainGap,
-        Uninstalled,
-        active_toolchain,
-        driver_unresolved,
-        driver_version,
-        parse_version,
-    },
-    closure::closure_packages::ClosurePackage,
-    run_paths::display_name,
+use crate::closure::closure_driver_probe::{
+    ToolchainGap,
+    Uninstalled,
+    active_toolchain,
+    driver_unresolved,
+    driver_version,
 };
 /// Import native paths of the library and of the driver the check looks for.
 use std::path::{
@@ -113,6 +108,62 @@ pub struct DriverGaps {
     /// One entry per library whose check could not be made,
     ///  so that a package that is then run and prints nothing can name the reason.
     pub unknown: Vec<DriverUnknown>,
+    /// The compiler name each library resolved to,
+    ///  with the driver path and version the shared cache needs for its lock and library folder.
+    pub toolchains: Vec<LibraryToolchain>,
+}
+
+/// What:
+///  The compiler,
+///  driver and required driver version of one library whose toolchain was read.
+/// Why:
+///  The shared folder path holds the compiler,
+///  and the shared library build must know when the driver is too old so one run can build it for all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LibraryToolchain = { library: Path; toolchain: string; driver: Path | undefined; driverNeedsBuild: boolean; needed: [number, number, number] };
+/// ```
+#[derive(Debug)]
+pub struct LibraryToolchain {
+    /// The library directory whose active toolchain this is.
+    pub library: PathBuf,
+    /// The compiler name rustup reported for that library,
+    ///  which names its shared folders.
+    pub toolchain: String,
+    /// The driver file that the cache expects,
+    ///  when a driver directory is known.
+    pub driver: Option<PathBuf>,
+    /// Whether the driver is absent or older than `needed` and a run may have to build it.
+    pub driver_needs_build: bool,
+    /// The `cargo-dylint` version the driver must be at least.
+    pub needed: (u64, u64, u64),
+}
+
+/// What:
+///  The compiler facts of one library from the driver check,
+///  when it read the toolchain.
+/// Why:
+///  A step checks packages of a library after the driver check and needs the same compiler name,
+///  so the facts travel beside the gaps instead of asking rustup again per package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function toolchainFor(gaps: DriverGaps, library: Path): LibraryToolchain | undefined;
+/// ```
+impl DriverGaps {
+    /// Look up the compiler facts of one library.
+    pub fn toolchain_for(
+        &self,
+        library: &Path,
+    ) -> Option<&LibraryToolchain> {
+        for entry in &self.toolchains {
+            if entry.library.as_path() == library {
+                return Some(entry);
+            }
+        }
+        return None;
+    }
 }
 
 /// What:
@@ -237,6 +288,7 @@ fn dotted(version: (u64, u64, u64)) -> String {
 /// ```ts
 /// function driverState(cargo: Path, site: DriverSite, library: Path, libraryName: string, needed: [number, number, number], warm: string): DriverState;
 /// ```
+#[cfg(test)]
 pub fn driver_state(
     cargo: &Path,
     site: &DriverSite,
@@ -245,17 +297,47 @@ pub fn driver_state(
     needed: (u64, u64, u64),
     warm: &str,
 ) -> DriverState {
+    return driver_state_with_facts(cargo, site, library, library_name, needed, warm).0;
+}
+
+/// What:
+///  Decide whether the driver for one library is ready,
+///  and return the toolchain facts it read.
+/// Why:
+///  The public verdict keeps its old shape while the driver gap loop also records the compiler name,
+///  its driver path and whether that driver is too old for the shared cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function driverStateWithFacts(cargo: Path, site: DriverSite, library: Path, libraryName: string, needed: [number, number, number], warm: string): [DriverState, string | undefined, boolean];
+/// ```
+pub(crate) fn driver_state_with_facts(
+    cargo: &Path,
+    site: &DriverSite,
+    library: &Path,
+    library_name: &str,
+    needed: (u64, u64, u64),
+    warm: &str,
+) -> (DriverState, Option<String>, bool) {
     let Some(drivers) = site.drivers.as_ref() else {
-        return DriverState::Unknown(String::from(
-            "no driver directory is known (no DYLINT_DRIVER_PATH and no home directory)",
-        ));
+        return (
+            DriverState::Unknown(String::from(
+                "no driver directory is known (no DYLINT_DRIVER_PATH and no home directory)",
+            )),
+            None,
+            false,
+        );
     };
     let toolchain: String = match active_toolchain(&site.rustup, library) {
         Ok(name) => name,
         Err(ToolchainGap::NoRustup(reason)) => {
-            return DriverState::Missing(format!(
-                "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `pants --no-pantsd run //:chromapm.install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
-            ));
+            return (
+                DriverState::Missing(format!(
+                    "the toolchain active in the library {library_name} cannot be read, so no package of that library can be checked: {reason}. Install the Rust toolchain with `pants --no-pantsd run //:chromapm.install`, which also installs `cargo-dylint`, `dylint-link` and the compiler component this check needs"
+                )),
+                None,
+                false,
+            );
         }
         // What: a toolchain the library's directory selects, whose name rustup cannot tell apart.
         // Why: `rustup toolchain install` with no toolchain named installs whatever that directory selects,
@@ -276,9 +358,13 @@ pub fn driver_state(
         // return missing('run `rustup toolchain install`, or `rustup toolchain link`, in ' + library);
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Selected(reason))) => {
-            return DriverState::Missing(format!(
-                "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects when rustup can download it, whether a toolchain file names it or `rustup override set` does, and a toolchain file that changes names it again; a name rustup cannot download is a custom toolchain, which `rustup toolchain link <name> <toolchain directory>` creates instead, and rustup's own words do not say which of the two it is reading; or point that selection at an installed toolchain"
-            ));
+            return (
+                DriverState::Missing(format!(
+                    "the toolchain selected in the library {library_name} is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs the toolchain that directory selects when rustup can download it, whether a toolchain file names it or `rustup override set` does, and a toolchain file that changes names it again; a name rustup cannot download is a custom toolchain, which `rustup toolchain link <name> <toolchain directory>` creates instead, and rustup's own words do not say which of the two it is reading; or point that selection at an installed toolchain"
+                )),
+                None,
+                false,
+            );
         }
         // What: a custom toolchain, which rustup links by name and never downloads.
         // Why: advising an install would name a command that cannot create it;
@@ -289,9 +375,13 @@ pub fn driver_state(
         // return missing('run `rustup toolchain link <name> <directory>`');
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Custom(reason))) => {
-            return DriverState::Missing(format!(
-                "the custom toolchain the library {library_name} names is not linked on this machine, so no package of that library can be checked: {reason}. A custom toolchain is linked rather than installed: run `rustup toolchain link <name> <toolchain directory>` with the name that file gives and a directory that holds a toolchain, which makes it rustup's own without downloading anything, or point that file at an installed toolchain"
-            ));
+            return (
+                DriverState::Missing(format!(
+                    "the custom toolchain the library {library_name} names is not linked on this machine, so no package of that library can be checked: {reason}. A custom toolchain is linked rather than installed: run `rustup toolchain link <name> <toolchain directory>` with the name that file gives and a directory that holds a toolchain, which makes it rustup's own without downloading anything, or point that file at an installed toolchain"
+                )),
+                None,
+                false,
+            );
         }
         // What: this machine's default toolchain, which fills a directory that names no installed toolchain.
         // Why: the advice must not claim a toolchain file names it,
@@ -306,30 +396,51 @@ pub fn driver_state(
         // return missing('install it, or link the custom name, or set another default');
         // ```
         Err(ToolchainGap::NotInstalled(Uninstalled::Default(reason))) => {
-            return DriverState::Missing(format!(
-                "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs this machine's default toolchain when rustup can install it; a default that names a linked custom toolchain cannot be installed, so link that name again with `rustup toolchain link <name> <toolchain directory>`, or set an installed toolchain as the default with `rustup default <toolchain>`, or add a toolchain file there that names an installed one"
-            ));
+            return (
+                DriverState::Missing(format!(
+                    "the toolchain the directory of the library {library_name} selects is this machine's default toolchain, which is not installed, so no package of that library can be checked: {reason}. Run `rustup toolchain install` in {library_name} with no toolchain named, which installs this machine's default toolchain when rustup can install it; a default that names a linked custom toolchain cannot be installed, so link that name again with `rustup toolchain link <name> <toolchain directory>`, or set an installed toolchain as the default with `rustup default <toolchain>`, or add a toolchain file there that names an installed one"
+                )),
+                None,
+                false,
+            );
         }
         Err(ToolchainGap::Unreadable(reason)) => {
-            return DriverState::Unknown(format!(
-                "the toolchain active in the library {library_name} cannot be read: {reason}"
-            ));
+            return (
+                DriverState::Unknown(format!(
+                    "the toolchain active in the library {library_name} cannot be read: {reason}"
+                )),
+                None,
+                false,
+            );
         }
     };
     let driver: PathBuf = drivers.join(&toolchain).join("dylint-driver");
     let found: Option<(u64, u64, u64)> = driver_version(&driver);
-    if matches!(found, Some(version) if version >= needed) {
-        return DriverState::Ready;
+    let driver_needs_build: bool = !matches!(found, Some(version) if version >= needed);
+    if !driver_needs_build {
+        return (DriverState::Ready, Some(toolchain), driver_needs_build);
     }
     let Some(scratch) = site.scratch.as_ref() else {
-        return DriverState::Unknown(String::from(
-            "no cache directory is known to resolve the driver crate in",
-        ));
+        return (
+            DriverState::Unknown(String::from(
+                "no cache directory is known to resolve the driver crate in",
+            )),
+            Some(toolchain),
+            driver_needs_build,
+        );
     };
     let refusal: String = match driver_unresolved(cargo, scratch, &dotted(needed)) {
-        Ok(None) => return DriverState::Ready,
+        Ok(None) => {
+            return (DriverState::Ready, Some(toolchain), driver_needs_build);
+        }
         Ok(Some(first_line)) => first_line,
-        Err(reason) => return DriverState::Unknown(reason),
+        Err(reason) => {
+            return (
+                DriverState::Unknown(reason),
+                Some(toolchain),
+                driver_needs_build,
+            );
+        }
     };
     let held: String = match found {
         Some(version) => format!(
@@ -339,11 +450,15 @@ pub fn driver_state(
         ),
         None => format!("is absent (cargo-dylint is {})", dotted(needed)),
     };
-    return DriverState::Missing(format!(
-        "the Dylint driver for toolchain `{toolchain}` at {} {held}, and `dylint_driver` {} with its dependencies is not in the cargo cache, so `cargo dylint` would have to download it, which this linter does not do; run `{warm}` once with network access (it writes the cargo registry and the Dylint driver directory, and is needed again after each cargo-dylint upgrade). Cargo's error: {refusal}",
-        driver.display(),
-        dotted(needed)
-    ));
+    return (
+        DriverState::Missing(format!(
+            "the Dylint driver for toolchain `{toolchain}` at {} {held}, and `dylint_driver` {} with its dependencies is not in the cargo cache, so `cargo dylint` would have to download it, which this linter does not do; run `{warm}` once with network access (it writes the cargo registry and the Dylint driver directory, and is needed again after each cargo-dylint upgrade). Cargo's error: {refusal}",
+            driver.display(),
+            dotted(needed)
+        )),
+        Some(toolchain),
+        driver_needs_build,
+    );
 }
 
 /// What:
@@ -365,117 +480,6 @@ pub fn warm_command(
     return format!(
         "env --unset=CARGO_NET_OFFLINE cargo dylint --path {library} --manifest-path {manifest} -- --locked"
     );
-}
-
-/// What:
-///  Count the packages that use one library.
-/// Why:
-///  The skip message says whether a missing driver costs every package or only some of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function packagesUsing(packages: ClosurePackage[], library: Path): number;
-/// ```
-fn packages_using(
-    packages: &[ClosurePackage],
-    library: &Path,
-) -> usize {
-    let mut count: usize = 0;
-    for other in packages {
-        if other.library.as_path() == library {
-            count += 1;
-        }
-    }
-    return count;
-}
-
-/// What:
-///  Check the driver once per distinct library of the packages.
-/// Why:
-///  The driver depends on the toolchain active in the library directory and not on the package,
-///  so a repository of many packages with one library is checked once.
-///  A `cargo-dylint` version that cannot be read is noted and the run proceeds.
-///  A library whose driver check could not be made keeps its packages in the run and records the reason,
-///  which is both the `--debug` note and what a package that printed no record reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function driverGaps(packages: ClosurePackage[], cargo: Path, site: DriverSite, version: string, cwd: Path): DriverGaps;
-/// ```
-pub fn driver_gaps(
-    packages: &[ClosurePackage],
-    cargo: &Path,
-    site: &DriverSite,
-    version_text: &str,
-    cwd: &Path,
-) -> DriverGaps {
-    let mut result: DriverGaps = DriverGaps::default();
-    let Some(needed) = parse_version(version_text) else {
-        let reason: String = format!(
-            "`cargo dylint --version` printed no readable version ({})",
-            version_text.trim()
-        );
-        result
-            .notes
-            .push(format!("the Dylint driver check did not run: {reason}"));
-        let mut known: Vec<&PathBuf> = Vec::<&PathBuf>::new();
-        for package in packages {
-            if known.contains(&&package.library) {
-                continue;
-            }
-            known.push(&package.library);
-            result.unknown.push(DriverUnknown {
-                library: package.library.clone(),
-                reason: reason.clone(),
-            });
-        }
-        return result;
-    };
-    let mut seen: Vec<&PathBuf> = Vec::<&PathBuf>::new();
-    for package in packages {
-        if seen.contains(&&package.library) {
-            continue;
-        }
-        seen.push(&package.library);
-        let library_name: String = display_name(&package.library, cwd);
-        let warm: String = warm_command(
-            library_name.as_str(),
-            display_name(&package.manifest, cwd).as_str(),
-        );
-        match driver_state(
-            cargo,
-            site,
-            &package.library,
-            library_name.as_str(),
-            needed,
-            warm.as_str(),
-        ) {
-            DriverState::Ready => {}
-            DriverState::Unknown(reason) => {
-                result.notes.push(format!(
-                    "the Dylint driver check for the library {library_name} did not run: {reason}"
-                ));
-                result.unknown.push(DriverUnknown {
-                    library: package.library.clone(),
-                    reason,
-                });
-            }
-            DriverState::Missing(reason) => {
-                let count: usize = packages_using(packages, &package.library);
-                let subject: String = if count == packages.len() {
-                    format!("all {count} package(s)")
-                } else {
-                    format!("{count} package(s) checked with the library {library_name}")
-                };
-                result.gaps.push(DriverGap {
-                    library: package.library.clone(),
-                    subject,
-                    reason,
-                });
-            }
-        }
-    }
-    return result;
 }
 
 /// Driver check controls stay outside release artifacts.
