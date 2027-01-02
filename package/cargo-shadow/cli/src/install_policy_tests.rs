@@ -1120,8 +1120,9 @@ struct RegistryThatRunsASecondInstall {
     inner: FakeRegistry,
     root: PathBuf,
     dirs: Vec<String>,
+    after: String,
     started: std::cell::Cell<bool>,
-    second: RefCell<Option<Result<InstallReport, InstallError>>>,
+    second: RefCell<Option<std::thread::JoinHandle<Result<InstallReport, InstallError>>>>,
 }
 
 impl Registry for RegistryThatRunsASecondInstall {
@@ -1130,17 +1131,23 @@ impl Registry for RegistryThatRunsASecondInstall {
         name: &str,
     ) -> Result<BTreeMap<String, String>, RegistryError> {
         if !self.started.replace(true) {
-            // Typed binding: `runner: FakeCargo`.
-            let runner: FakeCargo = cargo("", false);
             // `.clone()`: an independent owned copy.
-            // Typed binding: `plain: FakeRegistry`.
-            let plain: FakeRegistry = FakeRegistry {
-                histories: self.inner.histories.clone(),
-            };
+            let root: PathBuf = self.root.clone();
+            // `.clone()`: an independent owned copy.
+            let dirs: Vec<String> = self.dirs.clone();
+            // `.clone()`: an independent owned copy.
+            let after: String = self.after.clone();
+            // `.clone()`: an independent owned copy.
+            let histories: BTreeMap<String, Vec<VersionRecord>> = self.inner.histories.clone();
             // `Some`: the present or the absent value of an `Option`.
-            // Borrow `&self.root`: lends the value without copying or giving it away.
-            *self.second.borrow_mut() =
-                Some(install(&self.root, &self.dirs, &runner, &plain, false));
+            // The second install runs on a thread of its own because it waits for the first one to release the workspace lock.
+            *self.second.borrow_mut() = Some(std::thread::spawn(move || {
+                // Typed binding: `runner: FakeCargo`.
+                let runner: FakeCargo = cargo(&after, false);
+                // Typed binding: `plain: FakeRegistry`.
+                let plain: FakeRegistry = FakeRegistry { histories };
+                return install(&root, &dirs, &runner, &plain, false);
+            }));
         }
         return self.inner.pubtimes(name);
     }
@@ -1187,6 +1194,8 @@ fn a_second_install_does_not_take_the_first_ones_unapproved_lockfile_for_approve
         root: root.path().to_path_buf(),
         // `.clone()`: an independent owned copy.
         dirs: dirs.clone(),
+        // `.clone()`: an independent owned copy.
+        after: lock_with("1.0.1"),
         // Constructor `Cell::new(`: an empty owned collection or a boxed value.
         started: std::cell::Cell::new(false),
         // `None`: the present or the absent value of an `Option`.
@@ -1214,34 +1223,17 @@ fn a_second_install_does_not_take_the_first_ones_unapproved_lockfile_for_approve
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     .expect("the first install reports");
 
-    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    // Typed binding: `second: InstallReport`.
-    // Review finding (4b2 1): the workspace lock keeps a second transaction out while the first holds the unapproved output, so the
-    // second install stops with an error naming the holder instead of taking that lockfile for approved.
-    let second = registry
+    // Typed binding: `handle: std::thread::JoinHandle<Result<InstallReport, InstallError>>`.
+    // Review finding (4b2 1): the workspace lock keeps a second transaction out while the first holds the unapproved output,
+    // so the second install waits and then checks the lockfile the first left, never the intermediate unapproved one.
+    let handle = registry
         .second
         .borrow_mut()
         .take()
         .expect("the second install ran");
-    // Closure `|error|`: an anonymous function, like a TS arrow function.
-    // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    // What:     Iterator and `Option` adapters such as `.map(f)`, `.filter(f)` and `.and_then(f)` transform or select items lazily with a closure.
-    // Why:      They express one step of a pipeline without an index loop.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // list.map(f).filter(g)
-    // ```
-    // Typed binding: `message: String`.
-    let message: String = second
-        .err()
-        .map(|error| {
-            return error.to_string();
-        })
-        .unwrap_or_default();
+    let second = handle.join().expect("the second install thread ends");
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(message.contains("another cargo-shadow run"), "{message}");
+    assert!(second.is_ok(), "{second:?}");
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(first.problems.is_empty(), "{:?}", first.problems);
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.

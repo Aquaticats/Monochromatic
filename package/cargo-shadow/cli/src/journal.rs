@@ -107,6 +107,7 @@ pub use crate::journal_recover::{
     recover_report_with,
     recover_with,
 };
+pub(crate) use crate::journal_recover::recover_report_holding_workspace;
 /// What:
 /// `pub use crate::journal_replace::{...};` imports and re-exports the replacement protocol,
 /// so callers keep writing `crate::journal::replace_if_holds`.
@@ -139,6 +140,10 @@ pub use crate::journal_replace::{
 pub use crate::journal_transaction::{
     Transaction,
     begin,
+};
+pub(crate) use crate::journal_transaction::{
+    begin_holding,
+    take_workspace_waiting,
 };
 
 /// What:
