@@ -4,7 +4,7 @@
 //!     why a machine is gone,
 //!     a lost connection and the sentences that go with them.
 //! Why:
-//!     Both `mvm/cli-rust` and `mvm/run-commit-rust` must give the same status and sentence
+//!     Both `mvm/cli-rust` and `package/run-commit/core-rust` must give the same status and sentence
 //!     as today's program for every way a command or its machine can end.
 //!     Nothing here reads a file,
 //!     starts a program,

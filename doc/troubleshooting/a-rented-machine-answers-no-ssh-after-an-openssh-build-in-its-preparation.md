@@ -188,7 +188,7 @@ the machine of this round reproduced the reset with the provider answering norma
 The preparation builds the same release into `/opt/openssh` and writes nothing of the machine's own SSH:
 
 ```sh
-# package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs
+# package/git-policy/rented-try/src/remote_prepare_prepare_script.rs
 if test ! -x /opt/openssh/sbin/sshd; then
   echo "RENTED-MACHINE: building OpenSSH 10.6p2 into /opt/openssh"
   curl --fail --location --retry 2 --max-time 300 --output /root/openssh.tar.gz https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz

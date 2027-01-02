@@ -90,12 +90,21 @@ export function renderHeldToolIssue({
     ? 'no commit: nothing this night moved'
     : `\`${updateCommit}\``;
   /**
+   Whether the tool was held because its new version could not be installed rather than because its lookup failed.
+   */
+  const failedToInstall = tool.heldBy === 'install';
+  /**
    Lines of the body.
    */
   const body = [
-    `The daily toolchain update held the tool \`${tool.id}\` on this night: its lookup failed, so the lock kept the row `
-      + 'it already held for it and every other tool went on',
-    '(`package/chromapm/cli/README.md`, section "A tool whose lookup fails is held").',
+    failedToInstall
+      ? `The daily toolchain update held the tool \`${tool.id}\` back on this night: installing its new version failed, `
+        + "so the lock went back to the row it held before and every other tool's new version stayed."
+      : `The daily toolchain update held the tool \`${tool.id}\` on this night: its lookup failed, so the lock kept the `
+        + 'row it already held for it and every other tool went on',
+    ...failedToInstall
+      ? []
+      : ['(`package/chromapm/cli/README.md`, section "A tool whose lookup fails is held").',],
     '',
     '## Why it is held',
     '',
@@ -105,18 +114,26 @@ export function renderHeldToolIssue({
     '',
     '## What the lock keeps for it',
     '',
-    `- The lock keeps exactly the row it already held for \`${tool.id}\`, its declaration included.`,
+    failedToInstall
+      ? `- The lock went back to the row it held before this night for \`${tool.id}\`, alone; every tool that `
+        + 'installed keeps its new version.'
+      : `- The lock keeps exactly the row it already held for \`${tool.id}\`, its declaration included.`,
     `- A tool the lock has no row for keeps none, and then the plan stays ahead of the lock until a night resolves it, `
       + `which \`chromapm install\` refuses and names \`chromapm update ${tool.id}\` for.`,
-    `- Nothing is retried on this night and no older version is looked for: the next night tries the same lookup again `
-      + 'by itself, because a held row says nothing about what the next night should resolve.',
+    failedToInstall
+      ? '- Nothing is retried on this night: the next night resolves the tool from the plan again and tries its install '
+        + 'again by itself, because a held row says nothing about what the next night should install.'
+      : '- Nothing is retried on this night and no older version is looked for: the next night tries the same lookup again '
+        + 'by itself, because a held row says nothing about what the next night should resolve.',
     '',
     '## The night it was held',
     '',
     `- The step: \`${commandLabel}\` of the daily update's group \`${groupName}\`.`,
     `- The night's commit: ${landed}.`,
     '',
-    'Close this issue when a night resolves the lookup and moves the tool.',
+    failedToInstall
+      ? 'Close this issue when a night installs the tool and moves it.'
+      : 'Close this issue when a night resolves the lookup and moves the tool.',
     '',
     `This is a ${REPORT_SEARCH_PHRASE}. The first night a tool is held opens it, and a later night adds a comment to it.`,
     '',
@@ -126,8 +143,11 @@ export function renderHeldToolIssue({
    Text of the comment for a night that meets the same hold again.
    */
   const comment = [
-    `\`${tool.id}\` is still held by the daily update: its lookup failed again, so the lock kept the row it holds for `
-      + 'it and every other tool went on.',
+    failedToInstall
+      ? `\`${tool.id}\` is still held back by the daily update: installing its new version failed again, so the lock went `
+        + "back to the row it holds for it and every other tool's new version stays."
+      : `\`${tool.id}\` is still held by the daily update: its lookup failed again, so the lock kept the row it holds for `
+        + 'it and every other tool went on.',
     '',
     '```text',
     tool.reason,
@@ -136,7 +156,9 @@ export function renderHeldToolIssue({
     `- The step: \`${commandLabel}\` of the daily update's group \`${groupName}\`.`,
     `- The night's commit: ${landed}.`,
     '',
-    'This is the first night\'s issue, so no second one was opened; close it when a night resolves the lookup.',
+    failedToInstall
+      ? "This is the first night's issue, so no second one was opened; close it when a night installs the tool."
+      : "This is the first night's issue, so no second one was opened; close it when a night resolves the lookup.",
   ].join('\n',);
   return {
     marker,
