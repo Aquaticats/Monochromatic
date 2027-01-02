@@ -17,8 +17,10 @@ pub(crate) const LIBRARY: &str = "package/connection-between-a-client-and-its-se
 pub(crate) const DECISION: &str = "doc/decision/no-server-of-ours-may-stop-taking-connections.md";
 
 /// Allow-list filtering and dead-entry reporting for one run.
+#[path = "rust_connection_allow_list.rs"]
 mod rust_connection_allow_list;
 /// Listener detection in one parsed Rust source.
+#[path = "rust_connection_listeners.rs"]
 mod rust_connection_listeners;
 
 /// Drop tolerated findings and report allow entries that matched no listener.
