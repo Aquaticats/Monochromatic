@@ -233,6 +233,8 @@ class WholeWindowFoldersWiringTest {
         showWindow(UNFOLDED_WIDTH_DP)
         composeTestRule.onNode(hasText("B"), useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
+        println("WOFTEST bounds=${composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).getUnclippedBoundsInRoot()} root=${composeTestRule.onRoot().getUnclippedBoundsInRoot()}")
+        println("WOFTEST visibleTexts=${composeTestRule.onAllNodes(hasText("B folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size} a000=${composeTestRule.onAllNodes(hasText("A folder 000"), useUnmergedTree = true).fetchSemanticsNodes().size}")
         composeTestRule.onNode(hasText("B folder 000"), useUnmergedTree = true).assertIsDisplayed()
     }
 
