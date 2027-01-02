@@ -52,6 +52,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
@@ -218,10 +219,15 @@ class TemplateEditorFitWiringTest {
         SweepProgress.reset()
     }
 
-    /** Shows the real host on [templateText] at [fontScale] and opens the Track rows editor. */
-    private fun showEditor(templateText: String, fontScale: MutableState<Float>) {
+    /** Shows the real host on [templateText] at [fontScale], opens the Track rows editor and returns its state tester. */
+    private fun showEditor(
+        templateText: String,
+        fontScale: MutableState<Float>,
+    ): StateRestorationTester {
         SessionStore.saveTemplate(context = context, kind = TemplateKind.TRACK_ROWS, text = templateText)
-        composeTestRule.setContent {
+        /** Tester that can save and restore the state like a turn of the device. */
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent {
             val inherited = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(inherited.density, fontScale.value)) {
                 playerTheme {
@@ -240,6 +246,7 @@ class TemplateEditorFitWiringTest {
             useUnmergedTree = true,
         ).performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        return restoration
     }
 
     /** Bounds in dp of the first node matching [matcher]. */
@@ -375,8 +382,11 @@ class TemplateEditorFitWiringTest {
         val help = state.help ?: error("the caret inside tf( shows help")
         /** Text scale changed by the two arms. */
         val scale = mutableStateOf(ORDINARY_TEXT_SCALE)
-        showEditor(templateText = HELP_TEMPLATE, fontScale = scale)
+        /** Tester that restores the focused field with its caret in the call, so help stands on the first frame. */
+        val restoration = showEditor(templateText = HELP_TEMPLATE, fontScale = scale)
         placeCaret(HELP_CARET)
+        restoration.emulateSavedInstanceStateRestore()
+        composeTestRule.waitForIdle()
         for (nextScale in scales()) {
             /** The arm named in each failure message. */
             val context = "width $paneWidthDp dp, scale $nextScale"
