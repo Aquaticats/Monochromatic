@@ -415,6 +415,8 @@ A call is ended after 30 minutes,
 as a last resort,
 and `MVM_AWS_CALL_DEADLINE_MS` gives another limit.
 A region whose call passes it is left out and named.
+The wait for a machine to end uses the call limit,
+and `MVM_AWS_WAIT_DEADLINE_MS` gives the wait another limit.
 
 ## What is listed
 
