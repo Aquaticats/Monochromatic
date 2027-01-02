@@ -446,7 +446,8 @@ internal fun deckStage(
         )
     }
     /** Everything but the deck and the button. */
-    val pageContent: @Composable () -> Unit = { page(slot) }
+    // The page is the app's own, so its text keeps the system's size inside the host that draws generated parts at one.
+    val pageContent: @Composable () -> Unit = { appDrawnInsideGenerated { page(slot) } }
     // One host answers the generated globals for the whole stage, so the list's own host cannot overwrite the theme
     // and fold the deck and its card read in the same window.
     generatedScreenHost(fold = fold) {
