@@ -289,6 +289,10 @@ type StandInWorld = {
    */
   readonly templateRmLeaves?: boolean;
   /**
+   * Whether `beam vm template rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly templateRmHeld?: boolean;
+  /**
    Templates `beam vm new --template` refuses as not found.
    */
   readonly refuseTemplates?: readonly string[];
@@ -1244,6 +1248,8 @@ async function vmTemplate({
       process.exitCode = 1;
       return;
     }
+    if (world.templateRmHeld === true)
+      await heldUntilReleased(stateDirectory,);
     if (world.templateRmLeaves === true) {
       answerJson({ value: { name, }, },);
       return;

@@ -1,8 +1,8 @@
 /**
- Controls for the Beam run-commit template sweep: `run-commit` removes expired
- worktree templates it made, up to one run's bound, several at once, leaving
- fresh, foreign, dev-tools and machine-used templates, and saying nothing when
- a removal is refused or its template vanished.
+ Controls for the Beam run-commit template sweep: `run-commit` removes every
+ expired worktree template it made, never more than eight at once, leaving
+ fresh, foreign, dev-tools and machine-used templates; a removal that fails
+ is logged with its reason and its template name and stops no other removal.
 
  Every answer comes from the Beam stand-in; nothing here is a claim about what
  Beam does beyond the stand-in's own words.
@@ -27,6 +27,7 @@ import {
 import {
   copyGitRepository,
 } from '../../fixture.git-repository.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 import {
   it,
   LAST_RESORT_MS,
@@ -50,11 +51,16 @@ import {
 const SWEEP_FLAG = '--internal-beam-run-commit-template-sweep';
 
 /**
- Most expired worktree templates one sweep may remove, copied from
- `RUN_COMMIT_TEMPLATE_SWEEP_LIMIT` in
+ Removals the sweep runs at once, copied from `REMOVALS_AT_ONCE` in
  `package/mvm/cli/src/backend/beam/run-commit-template-sweep.ts`.
  */
-const SWEEP_LIMIT = 50;
+const REMOVALS_AT_ONCE = 8;
+
+/**
+ Expired templates one sweep case plants: more than a sweep removes at once,
+ so a case shows removals still going on after the first side-by-side turn.
+ */
+const EXPIRED_COUNT = 60;
 
 /**
  One hour in milliseconds.
@@ -173,6 +179,64 @@ async function waitForTemplatesGone({
   throw new Error(`templates ${gone.join(', ',)} still stood after ${String(LAST_RESORT_MS,)}ms`,);
 }
 
+/**
+ Template-removal calls the stand-in has recorded.
+
+ @param state - stand-in world folder
+
+ @returns how many `beam vm template rm` calls stand in the record
+
+ @example
+ ```ts
+ const count = await removalCallCount({ state });
+ ```
+ */
+async function removalCallCount({
+  state,
+}: {
+  readonly state: string;
+},): Promise<number> {
+  /**
+   Every invocation the stand-in recorded.
+   */
+  const calls = await beamCalls({ state, },);
+  return calls.filter(function isRemoval(call,) {
+    /**
+     Place of the word `template` in the call, after the runner's global words.
+     */
+    const at = call.indexOf('template',);
+    return (at !== (-1)) && (call[at + 1] === 'rm');
+  },).length;
+}
+
+/**
+ Waits until at least the named number of template-removal calls stand in the
+ stand-in record.
+
+ @param count - removal calls to wait for
+
+ @param state - stand-in world folder
+
+ @throws Error when the record still holds fewer calls at the wait's bound
+ */
+async function waitForRemovalCalls({
+  count,
+  state,
+}: {
+  readonly count: number;
+  readonly state: string;
+},): Promise<void> {
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the call record per interval
+    if ((await removalCallCount({ state, },)) >= count)
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
+    await wait(SWEEP_POLL_MS,);
+  }
+  throw new Error(`only ${String(await removalCallCount({ state, },))} removal calls stood after ${String(LAST_RESORT_MS,)}ms`,);
+}
+
 //endregion Helpers
 
 await describe({
@@ -180,21 +244,21 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'removes expired run-commit templates up to the bound and leaves fresh, foreign, dev-tools and used ones',
+      name: 'removes every expired run-commit template and leaves fresh, foreign, dev-tools and used ones',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const nowMs = Date.now();
         const oldAgeMs = STORED_IMAGE_LIFETIME_MS + HOUR_MS;
         const templates: Record<string, boolean | WorldTemplate> = {};
         const oldNames: string[] = [];
-        for (let index = 0; index < (SWEEP_LIMIT + 5); index += 1) {
+        for (let index = 0; index < EXPIRED_COUNT; index += 1) {
           const name = `old-${String(index,).padStart(
             2,
             '0',
           )}`;
           oldNames.push(name,);
           templates[name] = worktreeTemplateRecord({
-            ageMs: oldAgeMs + (((SWEEP_LIMIT + 5) - index) * MINUTE_MS),
+            ageMs: oldAgeMs + ((EXPIRED_COUNT - index) * MINUTE_MS),
             name,
             nowMs,
           },);
@@ -244,15 +308,71 @@ await describe({
         const gone = oldNames.filter(function removed(name,) {
           return !left.includes(name,);
         },);
-        expect(gone,).toEqual(oldNames.slice(
-          0,
-          SWEEP_LIMIT,
-        ),);
+        expect(gone,).toEqual(oldNames,);
+        expect(left,).toHaveLength(5,);
         expect(left,).toContain('fresh',);
         expect(left,).toContain('foreign',);
         expect(left,).toContain('unnamed',);
         expect(left,).toContain('mvm-dt-00000001-01234567',);
         expect(left,).toContain('in-use',);
+      },
+    },),
+    it({
+      name: 'never removes more than eight expired templates at the same time and removes all of them',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const nowMs = Date.now();
+        const oldAgeMs = STORED_IMAGE_LIFETIME_MS + HOUR_MS;
+        const templates: Record<string, boolean | WorldTemplate> = {};
+        const oldNames: string[] = [];
+        for (let index = 0; index < EXPIRED_COUNT; index += 1) {
+          const name = `old-${String(index,).padStart(
+            2,
+            '0',
+          )}`;
+          oldNames.push(name,);
+          templates[name] = worktreeTemplateRecord({
+            ageMs: oldAgeMs,
+            name,
+            nowMs,
+          },);
+        }
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: { templateRmHeld: true, templates, },
+        },);
+        /**
+         The sweep, running while its removals wait for the case to release them.
+         */
+        const sweeping = runSweep({ sandbox, state, },);
+        await waitForRemovalCalls({
+          count: REMOVALS_AT_ONCE,
+          state,
+        },);
+        /**
+         Most removal calls the record held while every started removal waited.
+         */
+        let peak = await removalCallCount({ state, },);
+        for (let look = 0; look < 4; look += 1) {
+          // oxlint-disable-next-line no-await-in-loop -- one bounded look at the held removals per interval
+          await wait(SWEEP_POLL_MS,);
+          // oxlint-disable-next-line no-await-in-loop -- one read of the call record per look
+          peak = Math.max(
+            peak,
+            await removalCallCount({ state, },),
+          );
+        }
+        expect(peak,).toBe(REMOVALS_AT_ONCE,);
+        await releaseStandIns(state,);
+        const answer = await sweeping;
+        expect(answer.exitCode,).toBe(0,);
+        expect(answer.stderr,).toBe('',);
+        await waitForTemplatesGone({
+          gone: oldNames,
+          state,
+        },);
+        expect(await removalCallCount({ state, },),).toBe(EXPIRED_COUNT,);
       },
     },),
     it({
@@ -286,15 +406,19 @@ await describe({
           state,
         },);
         const removals = (await beamCalls({ state, },)).filter(function isRemoval(call,) {
-          return (call[0] === 'vm') && (call[1] === 'template') && (call[2] === 'rm');
+          /**
+           Place of the word `template` in the call, after the runner's global words.
+           */
+          const at = call.indexOf('template',);
+          return (at !== (-1)) && (call[at + 1] === 'rm');
         },);
         expect(removals.filter(function namesOldOne(call,) {
-          return call[3] === 'old-one';
+          return call[call.length - 1] === 'old-one';
         },).length,).toBeLessThanOrEqual(1,);
       },
     },),
     it({
-      name: 'removes the other expired templates when one vanished meanwhile and says nothing',
+      name: 'removes the other expired templates when one vanished meanwhile and logs why',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const nowMs = Date.now();
@@ -323,13 +447,15 @@ await describe({
         const answer = await runSweep({ sandbox, state, },);
         expect(answer.exitCode,).toBe(0,);
         expect(answer.stderr,).toBe('',);
+        expect(answer.stdout,).toContain('vanished',);
+        expect(answer.stdout,).toContain('template not found',);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toContain('vanished',);
         expect(Object.keys(world.templates ?? {},),).not.toContain('kept',);
       },
     },),
     it({
-      name: 'says nothing and keeps every template when Beam refuses a removal',
+      name: 'logs the refusal and keeps every template when Beam refuses a removal',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const nowMs = Date.now();
@@ -351,6 +477,36 @@ await describe({
         const answer = await runSweep({ sandbox, state, },);
         expect(answer.exitCode,).toBe(0,);
         expect(answer.stderr,).toBe('',);
+        expect(answer.stdout,).toContain('old-one',);
+        expect(answer.stdout,).toContain('permission denied',);
+        const world = await readBeamWorld({ state, },);
+        expect(Object.keys(world.templates ?? {},),).toEqual(['old-one',],);
+      },
+    },),
+    it({
+      name: 'logs why when the expired templates cannot be listed and keeps every template',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const nowMs = Date.now();
+        const oldAgeMs = STORED_IMAGE_LIFETIME_MS + HOUR_MS;
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            templateListFails: 'listing down',
+            templates: {
+              'old-one': worktreeTemplateRecord({
+                ageMs: oldAgeMs,
+                name: 'old-one',
+                nowMs,
+              },),
+            },
+          },
+        },);
+        const answer = await runSweep({ sandbox, state, },);
+        expect(answer.exitCode,).toBe(0,);
+        expect(answer.stderr,).toBe('',);
+        expect(answer.stdout,).toContain('listing down',);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toEqual(['old-one',],);
       },

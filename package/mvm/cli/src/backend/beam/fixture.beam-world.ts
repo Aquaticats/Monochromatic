@@ -172,6 +172,10 @@ export type BeamWorld = {
    */
   readonly templateRmFailsFor?: Readonly<Record<string, string>>;
   /**
+   * Whether `beam vm template rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly templateRmHeld?: boolean;
+  /**
    Templates `beam vm new --template` refuses as not found.
    */
   readonly refuseTemplates?: readonly string[];
