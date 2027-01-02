@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T22:35:00-05:00.
+State of 2027-01-02T00:47:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -120,62 +120,69 @@ on the shared branch or on branches based on it:
   Search,
   Settings and its pages,
   the order for TalkBack and the Tab key.
-  At `7b394ba8118` (22:22) the whole Android suite was green in the app's own frame,
-  2,981 tests,
-  and 35 of 2,962 failed with the window on;
-  20 of those are the Licenses page,
-  whose texts never arrived;
-  that is mended in `f1b2a729fef`.
-  At `93defe443c7` (22:58) 11 of 2,969 tests failed with the window on:
-  five that lose the Search button after a search,
-  three of `SettingsPaneTabWiringTest`,
-  two of `LicensesWiringTest`
-  and one of `MemoryWiringTest`.
+  At `9ecb24e303c` (2027-01-02T00:42) 13 of 2,912 tests failed with the window on:
+  seven for the missing buttons and the missing song list,
+  three of `ModeControlFirstFrameWiringTest`,
+  which the mend of those brings back,
+  one for the heading,
+  and two of the scroll count,
+  which are mended since.
   The desktop suite is green there,
-  2,853 of 2,853.
-  The Compose suites are green (290).
-  On the desktop,
-  Windows and the Mac only two cases of one fault failed,
-  a message in the wrong half of a wide window without songs,
-  and that is mended too (`c25c7f848be`).
+  2,853 of 2,853,
+  and so are the Compose suites (294).
   What is left has an agent each:
-  - a component that was hidden once does not come back in the tests
-    (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`;
-    on the tablet,
-    at `93defe443c7`,
-    the whole song list and both buttons were gone for good after a search in the wide window.
-    That half came from text measures in every component
-    (`scope_instances/mod.rs` of `1f137f0edc8`),
-    which are taken out again on the joined branch (`81d85110406`) until the cause is mended;
-    the two buttons on a narrow screen are missing with and without them);
-  - a player without songs in the window,
-    where one test never ends
-    (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:
-    leave `PlayerWithoutTracksWiringTest` out of a run with the window on until it is merged);
-  - a row of wide Settings that is pressed while a number is typed is missing from the tree afterwards
-    (`fix/music-player-android-app-another-settings-row-opens-and-is-marked-while-a-number-is-typed`);
-  - the window's first frame,
-    which shows the panel in another place
-    (`fix/music-player-android-app-the-generated-windows-first-frame-stands-where-it-stays`);
-  - what the tablet showed at 22:20 and no test had:
-    an element of no width drawn at full width
-    (`fix/compose-from-slint-an-element-with-no-width-draws-nothing`),
-    headers of the wide window pushed down by the status bar
-    (`fix/music-player-the-wide-headers-stand-between-the-status-bar-and-the-lists`),
-    page titles of wide Settings in the status bar or cut off
-    (`fix/music-player-the-page-titles-of-wide-settings-stand-beside-settings`);
-  - scrolling the songs is slower in the window:
-    on the tablet the median frame takes 19 ms against 8 to 14,
-    and 4.6 to 6.0 percent of the frames are late against 0.4 to 2.3
-    (`perf/music-player-android-app-scrolling-the-songs-draws-only-the-songs-again`).
-    The alpha waits for this one.
-  The switch and the old frames are being removed at the same time
-  (`refactor/music-player-android-app-the-app-draws-only-the-generated-window`),
-  and the tests that drew them move to the window
-  (`test/music-player-android-app-the-deck-tests-look-at-the-window`,
-  `…-the-header-and-message-tests-look-at-the-window`,
-  `…-the-settings-search-and-template-tests-look-at-the-window`):
-  the test sources compile again once all four are merged.
+  - a part that was hidden once does not come back:
+    after Search the narrow window has no Search and no Settings button,
+    and on the tablet the whole song list is gone in the wide one
+    (`fix/compose-from-slint-the-header-buttons-of-the-narrow-window-come-back-after-a-page`).
+    A first agent did not find the cause in two hours;
+    what it saw is in the brief of the second.
+    The wide half comes and goes with the order in which components are composed:
+    it was away after `81d85110406` and is back since `7b47a696a36`.
+    The branch without the old frame gets round it with an `if` in `app_window.slint`,
+    which goes again once the cause is mended.
+    The alpha waits for this;
+  - a heading that stays where it is when the text above it grows
+    (`fix/compose-from-slint-the-fields-heading-moves-down-when-the-template-help-grows`);
+  - the old frame is deleted,
+    9,198 lines fewer,
+    on `refactor/music-player-android-app-only-the-window-with-every-test-moved`.
+    Tests that still draw it do not compile there,
+    and two agents move them
+    (`test/music-player-android-app-the-folder-list-tests-look-at-the-window`,
+    `test/music-player-android-app-every-other-test-compiles-without-the-old-frame`).
+    Until both are merged,
+    `feat/music-player-android-app-the-screens-joined-and-under-test` keeps the switch.
+  Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app,
+  and takes 13 to 14 since `315781ff674`.
+  Four things made the difference:
+  - the host asked which rows are seen while it was composed,
+    so every row that came into view composed the whole window twice (`066ed4306a3`);
+  - every generated component composed its children inside measuring,
+    six times for one row (`8c00edcc584`,
+    `7b47a696a36`);
+  - the graphics chip worked out every icon and outline anew in each frame,
+    although none of them changed:
+    a `Path` is kept as a picture now (`1d8ccaea71b`).
+    This was most of it,
+    12 ms of the chip's time against 2 in the old app;
+  - the canvas colour was painted up to five times over each other (`315781ff674`).
+  Still open there:
+  one frame in each of the first two swipes after the start takes 35 to 80 ms,
+  so 2.4 to 3.5 percent of the frames are late against 0.9.
+  It is the first new row of a swipe,
+  which costs about 6 ms against 2 in the old app while the processor still runs slowly
+  (`perf/compose-from-slint-a-new-song-row-costs-as-little-as-in-the-old-app`).
+  While the list scrolls,
+  both apps spend more than a third of their processor time on reading the levels of a whole folder again
+  for each row that comes into view
+  (`perf/music-player-android-app-scrolling-reads-the-levels-of-new-rows-only`).
+  Opening the song menu composes the player panel 19 times;
+  nobody has looked at that yet.
+  For measuring,
+  `dumpsys gfxinfo <package> framestats` names the stage that is slow,
+  `debug.hwui.skia_tracing_enabled` with `atrace` lists the chip's drawing commands,
+  and `debug.hwui.overdraw show` shows what is painted over and over.
 - Opening the app may take up to a second (D228).
   The window takes about 540 ms,
   and about a second right after an install without a profile of its own:

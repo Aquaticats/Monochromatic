@@ -508,18 +508,33 @@ pub(crate) fn claimant_of(
     work_dir: &Path,
     generation: &str,
 ) -> Claimant {
-    // What: A generation of another length is one an earlier release made.
-    // Why:  It names no process.
-    if generation.len() != TAG_LENGTH + RANDOM_LENGTH {
-        return Claimant::Unjudged;
-    }
-    // What: `.get(..n)` is `slice(0, n)` that answers `None` instead of cutting a character in two.
-    // Why:  The first part is the tag.
-    let Some(tag) = generation.get(..TAG_LENGTH) else {
+    let Some(tag) = claimant_tag_of_generation(generation) else {
         return Claimant::Unjudged;
     };
     let folder: PathBuf = folder_of(work_dir, tag);
     return claimant_in(folder.as_path());
+}
+
+/// What:
+///  The tag in a claim's generation that names its claimant's record folder,
+///  or nothing for a generation an earlier release wrote.
+/// Why:
+///  Both the judgement of a claim and the copy of its claimant's record into a removal snapshot
+///  ask for this one part of the generation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimantTagOfGeneration(generation) // generation.slice(0, 16) when its length is 48
+/// ```
+pub(crate) fn claimant_tag_of_generation(generation: &str) -> Option<&str> {
+    // What: A generation of another length is one an earlier release made.
+    // Why:  It names no process.
+    if generation.len() != TAG_LENGTH + RANDOM_LENGTH {
+        return None;
+    }
+    // What: `.get(..n)` is `slice(0, n)` that answers `None` instead of cutting a character in two.
+    // Why:  The first part is the tag.
+    return generation.get(..TAG_LENGTH);
 }
 
 /// The judgement from one record folder.

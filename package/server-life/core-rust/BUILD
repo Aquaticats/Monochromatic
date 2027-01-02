@@ -8,6 +8,7 @@ rust_reads = [
     "LICENSES/**",
     "README.md",
     "src/**",
+    "tests/**",
     "../../../.gitignore",
     "../../../clippy.toml",
     "../../../oxlint.config.ts",
@@ -51,6 +52,16 @@ rust_reads = [
     "../../test-harness/empty-home-rust/LICENSES/**",
     "../../test-harness/empty-home-rust/README.md",
     "../../test-harness/empty-home-rust/src/**",
+    "../../logger/core/src/**",
+    "../../test-harness/core-expect/src/disk-work.ts",
+    "../../test-harness/core/src/allowances-beside-the-once-rule.ts",
+    "../../test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+    "../../test-harness/core/src/count-disk-work-in-a-trace.ts",
+    "../../test-harness/core/src/count-disk-work-of-a-run.ts",
+    "../../test-harness/core/src/disk-work-of-system-calls.data.ts",
+    "../../test-harness/core/src/expect-disk-work-of-a-run.ts",
+    "../../test-harness/core/src/read-one-line-of-strace.ts",
+    "../../test-harness/core/src/scratch-root.ts",
 ]
 
 # task //package/server-life/core-rust:lock:generate

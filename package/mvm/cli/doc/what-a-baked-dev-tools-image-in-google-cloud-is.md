@@ -126,6 +126,9 @@ which is why the made-at time in the label is milliseconds and not an ISO timest
    it reads the folder's own file and says so.
    The CachyOS bake reads the checkout's own file,
    since its create compares recipe digests.
+   When a fresh stored image of the bake's system already carries that digest,
+   the bake logs one line saying no bake is needed and ends at once,
+   making no machine.
    An image baked before the daily lock update still holds the earlier releases
    until it expires,
    so a machine can find the Rust toolchain one day behind
@@ -312,7 +315,9 @@ Compute Engine deletes both at the end.
   so an image label such as `mvm-image-made-at` never stands on the disk.
   A refused stored image falls back to the plain family with one line and starts one bake;
   no image starts the detached `mvm-gcloud-stored-image-bake` unit,
-  and an image of another recipe starts one bake with a line saying why.
+  and an image of another recipe starts one bake with a line saying why,
+  that its guest preparation installs the missing dev tools on the machine,
+  and that the bake ends at once when a fresh stored image already carries the bake's own recipe.
   In its own zone a kept template disk still wins over any image.
   When that zone has no machine to rent,
   the machine in another zone starts from the stored image and builds no tools again.
