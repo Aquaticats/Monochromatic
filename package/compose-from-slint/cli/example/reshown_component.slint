@@ -29,6 +29,12 @@ component ActionRow inherits Rectangle {
 export component ReshownComponent inherits Window {
     in-out property <bool> show-actions: true;
     in-out property <int> presses: 0;
+    // One animated property, as the player window has, so its placed children use the deferred place.
+    property <float> fade: 1;
+    animate fade {
+        duration: 50ms;
+        easing: linear;
+    }
     width: 200px;
     height: 100px;
     background: white;
