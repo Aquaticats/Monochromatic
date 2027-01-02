@@ -311,3 +311,8 @@ pub(crate) fn apply_allow_list(
     }
     return dead;
 }
+
+/// Controls of the allow list step stay outside release artifacts.
+#[cfg(test)]
+#[path = "rust_connection_allow_list_tests.rs"]
+mod tests;
