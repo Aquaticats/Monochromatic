@@ -48,8 +48,12 @@ import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromHiddenHelp
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromHiddenHelpState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromInnerPreferred
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromInnerPreferredState
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInFlickable
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInFlickableState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsInSlots
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsInSlotsState
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRow
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRowState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
 
 /** Checks that the last row of a column moves down when its middle row grows after the first frame. */
@@ -112,5 +116,21 @@ class GeneratedMiddleChildGrowsTest {
         /** State of the generated hidden-help screen. */
         val state = MiddleChildGrowsFromHiddenHelpState()
         assertLastRowMovesDown("hidden help", { MiddleChildGrowsFromHiddenHelp(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when the growing column sits in a Flickable. */
+    @Test
+    fun theLastRowMovesDownWhenTheGrowingColumnSitsInAFlickable() {
+        /** State of the generated Flickable screen. */
+        val state = MiddleChildGrowsInFlickableState()
+        assertLastRowMovesDown("in flickable", { MiddleChildGrowsInFlickable(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when the growing column sits inside a fold row that records its place. */
+    @Test
+    fun theLastRowMovesDownWhenTheGrowingColumnSitsInATrackedRow() {
+        /** State of the generated tracked-row screen. */
+        val state = MiddleChildGrowsInTrackedRowState()
+        assertLastRowMovesDown("in tracked row", { MiddleChildGrowsInTrackedRow(state) }) { state.grown.set(true) }
     }
 }

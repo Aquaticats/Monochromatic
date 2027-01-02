@@ -3,13 +3,28 @@
 
 // A row component that hands its children into its own vertical layout, as the page's fold row does.
 component SlotRow inherits VerticalLayout {
+    in property <bool> tracks-place: false;
+    in property <length> text-height: 0px;
+    property <length> placed-top: 0px;
+    property <length> text-top: root.placed-top;
+    // The page's fold row moves only when its text touches a fold band; with no fold its strip stays zero.
     padding-top: 0px;
+    changed absolute-position => {
+        if (root.tracks-place) {
+            root.placed-top = root.absolute-position.y;
+        }
+    }
+    init => {
+        if (root.tracks-place) {
+            root.placed-top = root.absolute-position.y;
+        }
+    }
     @children
 }
 
 // A padded component that hands its children into its own vertical layout, as the page's body padding does.
 component Pad inherits VerticalLayout {
-    padding-left: 0px;
+    padding-top: 0px;
     @children
 }
 
@@ -138,6 +153,94 @@ export component MiddleChildGrowsFromHiddenHelp inherits Window {
             background: #888888;
             accessible-role: text;
             accessible-label: "After";
+        }
+    }
+}
+
+// The column sits in a Flickable whose content height follows the column, as the page body does.
+export component MiddleChildGrowsInFlickable inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 200px;
+        content-width: 200px;
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: 200px;
+            alignment: start;
+            before := Rectangle {
+                height: 20px;
+                background: #CCCCCC;
+                accessible-role: text;
+                accessible-label: "Before";
+            }
+            middle := Rectangle {
+                height: root.grown ? 80px : 20px;
+                background: #AAAAAA;
+                accessible-role: text;
+                accessible-label: "Middle";
+            }
+            after := Rectangle {
+                height: 20px;
+                background: #888888;
+                accessible-role: text;
+                accessible-label: "After";
+            }
+        }
+    }
+}
+
+// The growing column sits inside a fold row that records its own window place, as the page's field row does.
+export component MiddleChildGrowsInTrackedRow inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 200px;
+        content-width: 200px;
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: 200px;
+            alignment: start;
+            before := Rectangle {
+                height: 20px;
+                background: #CCCCCC;
+                accessible-role: text;
+                accessible-label: "Before";
+            }
+            SlotRow {
+                tracks-place: true;
+                text-height: middle.height;
+                VerticalLayout {
+                    Pad {
+                        middle := Rectangle {
+                            height: root.grown ? 80px : 20px;
+                            background: #AAAAAA;
+                            accessible-role: text;
+                            accessible-label: "Middle";
+                        }
+                    }
+                }
+            }
+            after := Rectangle {
+                height: 20px;
+                background: #888888;
+                accessible-role: text;
+                accessible-label: "After";
+            }
         }
     }
 }
