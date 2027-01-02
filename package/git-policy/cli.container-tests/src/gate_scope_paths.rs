@@ -52,19 +52,6 @@ use std::path::Path;
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::gate_verdict_error::NativeGateError;
-/// Import the Node-compatible POSIX path joiner.
-///
-/// What:
-///     `join_posix` joins path parts with `node:path` rules.
-/// Why:
-///     captured paths resolve `.` and `..` segments the way Node does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// join(...parts);
-/// ```
-use crate::guest_script_host_paths::join_posix;
 /// Import the existing lexical path resolver.
 ///
 /// What:
@@ -78,6 +65,19 @@ use crate::guest_script_host_paths::join_posix;
 /// resolve(path);
 /// ```
 use crate::release_smoke_paths::resolve_path;
+/// Import the Node-compatible POSIX path joiner.
+///
+/// What:
+///     `join_posix` joins path parts with `node:path` rules.
+/// Why:
+///     captured paths resolve `.` and `..` segments the way Node does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// join(...parts);
+/// ```
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// Milliseconds a git step of a gate command may take.
 ///

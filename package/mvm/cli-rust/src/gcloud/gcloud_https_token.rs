@@ -100,18 +100,18 @@ use rusqlite::{
 /// ```
 use ureq::Agent;
 
-/// Import the setting that keeps the bearer header only on a same-host redirect.
+/// Import the process-wide HTTP agent this listing shares.
 /// What:
-///     `RedirectAuthHeaders::SameHost` re-sends `Authorization` only when a redirect stays on the same host over HTTPS.
-///     Its siblings `Never` drop it on every redirect and `Always` send it anywhere.
+///     `shared_http_agent` builds one agent or clones the one already made.
+///     Its sibling `http_agent` builds a fresh agent.
 /// Why:
-///     Today's fetch follows redirects and keeps the token only for the same origin.
+///     A server answers many listings in one process and reuses its kept connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: fetch's redirect behavior.
+/// import { sharedHttpAgent } from './gcloud-http-agent.js';
 /// ```
-use ureq::config::RedirectAuthHeaders;
+use crate::gcloud::gcloud_http_agent::shared_http_agent;
 
 /// Import the gcloud configuration readers.
 /// What:
@@ -194,18 +194,6 @@ const GCLOUD_LOCAL_TEST_TOKEN: &str = "made-up-token-for-the-local-test-server";
 /// const LIST_TIMEOUT_MS = 60_000;
 /// ```
 const LIST_TIMEOUT_MS: u64 = 60_000;
-
-/// Number of idle connections the shared pool keeps open,
-/// in all and for one host.
-/// Today's listing holds at most sixteen zone requests at once,
-/// so sixteen keep-alive connections cover every side-by-side request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // undici's global Agent keeps every connection its requests opened.
-/// const MAX_IDLE_CONNECTIONS = 16;
-/// ```
-const MAX_IDLE_CONNECTIONS_PER_HOST: usize = 16;
 
 /// How long a cached token must stay valid beyond now,
 /// in milliseconds.
@@ -447,32 +435,6 @@ fn is_local_compute_api_url(value: &str) -> bool {
     return port > 0;
 }
 
-/// Build the one HTTP agent every request of the listing shares.
-/// What:
-///     `fn http_agent() -> Agent` builds a ureq agent whose connection pool is reused,
-///     whose statuses are returned instead of raised,
-///     whose proxy settings are not read from the environment,
-///     and whose authorization header survives only a same-host redirect.
-///     Its sibling is today's `fetch` call.
-/// Why:
-///     TypeScript fetch reads no proxy from the environment and keeps the bearer token only for the same origin;
-///     HTTP statuses become listing refusals here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const httpAgent = () => new Agent({ proxy: undefined, redirectAuth: 'same-host' });
-/// ```
-fn http_agent() -> Agent {
-    return Agent::config_builder()
-        .http_status_as_error(false)
-        .proxy(None)
-        .redirect_auth_headers(RedirectAuthHeaders::SameHost)
-        .max_idle_connections(MAX_IDLE_CONNECTIONS_PER_HOST)
-        .max_idle_connections_per_host(MAX_IDLE_CONNECTIONS_PER_HOST)
-        .build()
-        .into();
-}
-
 /// Build the read context of one listing,
 /// or ask for a hand-over when the address or token cannot be read.
 /// What:
@@ -520,7 +482,7 @@ pub(crate) fn read_context(
     }));
     return Some(GcloudReadContext {
         base_url,
-        agent: http_agent(),
+        agent: shared_http_agent(),
         deadline_ms,
         deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
         local,

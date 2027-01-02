@@ -37,7 +37,7 @@ use crate::remote_prepare_gate_script_words::RENTED_GATE_TIMELINE;
 /// ```ts
 /// import { RENTED_MACHINE_ROOT } from './remote_prepare_downloaded_release_constants';
 /// ```
-use crate::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ROOT;
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ROOT;
 
 /// Import the reader of the timeline's stamped lines.
 ///

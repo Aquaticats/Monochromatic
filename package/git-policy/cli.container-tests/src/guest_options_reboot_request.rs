@@ -38,7 +38,7 @@ use crate::guest_options_command_line::guest_command_line;
 /// ```ts
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 
 /// Import the one guest driver refusal type.
 /// What:
