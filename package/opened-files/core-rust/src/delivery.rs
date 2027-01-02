@@ -116,7 +116,7 @@ pub(crate) struct DeliveryState {
 ///   try { return mutex.lock(); } catch (poisoned) { return poisoned.inner; }
 /// }
 /// ```
-fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     // What:     `mutex.lock()` is `Ok(guard)` or `Err(poisoned)`;
     //           `into_inner()` takes the state out of the poison error.
     // Why:      Every holder here guards a queue or a callback that stays usable after a panic.

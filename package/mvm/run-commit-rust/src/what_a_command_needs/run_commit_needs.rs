@@ -150,6 +150,10 @@ pub struct RunCommitNeeds {
     pub needs_windows_target: bool,
     /// Whether the Qt QML runtime must be installed.
     pub needs_qml_runtime: bool,
+    /// Whether the desktop,
+    /// font,
+    /// media and accessibility packages must be installed.
+    pub needs_desktop: bool,
     /// Whether any pinned toolchain is needed.
     pub needs_toolchain: bool,
     /// What asked for each thing the machine carries.
@@ -172,6 +176,7 @@ fn needs_without_a_lock() -> RunCommitNeeds {
         lock_root: None,
         needs_android_sdk: false,
         needs_c_compiler: false,
+        needs_desktop: false,
         needs_java: false,
         needs_qml_runtime: false,
         needs_toolchain: false,
@@ -261,8 +266,10 @@ pub fn run_commit_needs_of(
     let needs_java = !reasons.java.is_empty();
     let needs_windows_target = !reasons.windows_target.is_empty();
     let needs_qml_runtime = !reasons.qml.is_empty();
+    let needs_desktop = !reasons.desktop.is_empty();
     let needs_toolchain = needs_android_sdk
         || needs_c_compiler
+        || needs_desktop
         || needs_java
         || needs_qml_runtime
         || needs_windows_target
@@ -272,6 +279,7 @@ pub fn run_commit_needs_of(
         lock_root: Some(lock_root),
         needs_android_sdk,
         needs_c_compiler,
+        needs_desktop,
         needs_java,
         needs_qml_runtime,
         needs_toolchain,

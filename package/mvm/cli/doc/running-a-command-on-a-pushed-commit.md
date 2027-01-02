@@ -390,8 +390,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -409,11 +409,14 @@ without naming a tool in the hidden command itself:
 `--needs pinned-tools`,
 `--needs windows-target`,
 `--needs qml`,
+`--needs desktop`,
 or `--needs <package folder>`,
 such as `--needs package/music-player/android-app`,
 which adds what that package needs.
 An unknown name is refused before a machine is rented,
 with the list of names above.
+`--needs pinned-tools` also runs the repository's `chromapm` in the checkout and installs every tool of `chromapm.lock.json` for Linux x86-64,
+linking each program into `/usr/local/bin` where that name has no link.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
