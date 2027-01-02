@@ -2,14 +2,12 @@
 //!
 //! The holder registers this object at the application's object path before it requests the well-known name.
 //! An `Open` or `Activate` call is answered at once with an empty reply,
-//! and what it named goes into the shared [`DeliveryState`](crate::delivery::DeliveryState).
-//! The program registers a callback with `deliver_to`;
-//! the queued opens are handed to that callback in arrival order,
-//! then every later open directly.
+//! and what it named goes into an unbounded queue that only sends.
+//! The program's callback takes the queued opens in arrival order on a thread of its own,
+//! so a slow or stuck callback never holds the call or the connection.
 //!
-//! The callback runs during the call or while the program registers it,
-//! one call at a time,
-//! so it must return without calling `deliver_to` again.
+//! The callback is registered once with `deliver_to`;
+//! it must return without calling `deliver_to` again.
 
 /// Imports the key-value map type of the platform-data argument.
 /// What:
@@ -22,18 +20,24 @@
 /// type HashMap<K, V> = Map<K, V>;
 /// ```
 use std::collections::HashMap;
-/// Imports the shared owner.
+/// Imports the lock and the sending end of a queue.
 /// What:
-///     `Arc` counts the owners of one value across threads,
-///     the sibling of the single-thread `Rc`.
+///     `Mutex` gives several threads turns at one value;
+///     `Sender` puts a value into one end of an unbounded queue
+///     and is the sibling of `Receiver`,
+/// which takes values from the other end.
 /// Why:
-///     The served object and the holder both point at the same delivery state.
+///     The bus connection's threads share one sender,
+///     and `send` on an unbounded queue returns at once without waiting on the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: every object is shared by reference.
+/// // Built in: every object is shared, and the queue never blocks its sender.
 /// ```
-use std::sync::Arc;
+use std::sync::{
+    Mutex,
+    mpsc::Sender,
+};
 /// Imports the owned variant type of the received platform data.
 /// What:
 ///     `OwnedVariant` is one D-Bus value of any type that owns its data.
@@ -93,18 +97,6 @@ use super::uris::path_of_file_uri;
 /// import type { Opened } from '../lib';
 /// ```
 use crate::Opened;
-/// Imports the shared queue and callback of received opens.
-/// What:
-///     `DeliveryState` queues opens until the program registers its callback,
-///     then hands every open to it in arrival order.
-/// Why:
-///     The served object pushes every `Open` call into it and the holder gives it to the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from '../delivery';
-/// ```
-use crate::delivery::DeliveryState;
 
 /// What:
 ///     `ApplicationService` is the served object that answers `org.freedesktop.Application`.
@@ -114,35 +106,71 @@ use crate::delivery::DeliveryState;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ApplicationService { delivery: DeliveryState; }
+/// class ApplicationService { opens: Sender<Opened>; }
 /// ```
 pub(crate) struct ApplicationService {
-    /// The queue and callback every `Open` goes to.
-    delivery: Arc<DeliveryState>,
+    /// The queue every `Open` and `Activate` goes into,
+    /// behind a lock because one sender cannot be lent to two threads at once.
+    opens: Mutex<Sender<Opened>>,
 }
 
 /// Methods of `ApplicationService` used by the crate.
 impl ApplicationService {
     /// What:
-    ///     `new` serves `delivery`'s opens.
+    ///     `new` serves the queue whose sending end is `opens`.
     /// Why:
-    ///     The holder builds the object around the state it also keeps.
+    ///     The holder builds the object around the receiving end it keeps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(delivery: DeliveryState): ApplicationService { return new ApplicationService(delivery); }
+    /// static new(opens: Sender<Opened>): ApplicationService { return new ApplicationService(opens); }
     /// ```
-    pub(crate) fn new(delivery: Arc<DeliveryState>) -> ApplicationService {
-        // What:     The field takes the shared owner of the delivery state.
-        // Why:      Both the holder and the served object reach the same queue.
+    pub(crate) fn new(opens: Sender<Opened>) -> ApplicationService {
+        // What:     `Mutex::new(opens)` wraps the sending end so the object is shareable across threads.
+        // Why:      The bus connection dispatches calls on any of its threads.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return new ApplicationService(delivery);
+        // return new ApplicationService(opens);
         // ```
         return ApplicationService {
-            delivery,
+            opens: Mutex::new(opens),
         };
+    }
+
+    /// What:
+    ///     `received` puts one answered open into the queue without waiting for the program.
+    /// Why:
+    ///     The bus call is answered at once even while the program's callback is busy or stuck;
+    ///     the callback takes the queued open later,
+    ///     in arrival order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// received(opened: Opened): void { this.opens.send(opened); }
+    /// ```
+    fn received(
+        &self,
+        opened: Opened,
+    ) {
+        // What:     The sender's lock is taken, recovering from a panic that poisoned it.
+        // Why:      The queue stays usable after any panic, and `send` returns at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sender = this.opens.lock();
+        // ```
+        let sender = super::lock_or_recover(&self.opens);
+        // What:     `sender.send(opened)` fails only when the holder is gone.
+        // Why:      A failed send means no program can take the open, which the log records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!sender.send(opened)) warn('the holder is gone; the open was not handed on');
+        // ```
+        if sender.send(opened).is_err() {
+            tracing::warn!("the running program's holder is gone; the open was not handed on");
+        }
     }
 }
 
@@ -186,14 +214,14 @@ const _: () = {
             platform_data: HashMap<String, OwnedVariant>,
         ) {
             // What:     `open_of` decodes the addresses and reads the token;
-            //           the result is handed to the delivery state, which queues it or calls the program.
+            //           `received` puts the result into the queue without waiting.
             // Why:      Nothing in the method waits on the program or the disk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.delivery.openReceived(openOf(uris, platform_data));
+            // this.received(openOf(uris, platform_data));
             // ```
-            self.delivery.open_received(open_of(uris, &platform_data));
+            self.received(open_of(uris, &platform_data));
         }
 
         /// What:
@@ -217,14 +245,14 @@ const _: () = {
             platform_data: HashMap<String, OwnedVariant>,
         ) {
             // What:     `activation_of` reads the token and builds an `Opened` with no paths;
-            //           the delivery state queues it or calls the program.
+            //           `received` puts it into the queue without waiting.
             // Why:      Nothing in the method waits on the program or the disk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.delivery.openReceived(activationOf(platform_data));
+            // this.received(activationOf(platform_data));
             // ```
-            self.delivery.open_received(activation_of(&platform_data));
+            self.received(activation_of(&platform_data));
         }
     }
 };

@@ -39,7 +39,7 @@ use std::path::PathBuf;
 ///     `Arc` counts the owners of one value across threads,
 ///     the sibling of the single-thread `Rc`.
 /// Why:
-///     The served object and the holder share the delivery state.
+///     The holder and its delivery thread share the callback and the queue's receiving end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,6 +61,30 @@ use std::sync::Arc;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
+};
+/// Imports the lock,
+/// the channel constructors and the receiving end of a queue.
+/// What:
+///     `Mutex` gives several threads turns at one value;
+///     `mpsc::channel` makes an unbounded queue between threads;
+///     `Receiver` takes values out of that queue,
+///     the sibling of `Sender`,
+/// which puts them in.
+/// Why:
+///     The holder keeps the receiving end until `deliver_to` gives it to its delivery thread,
+///     and the mutex keeps the holder usable from any thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared, and the queue never blocks its sender.
+/// ```
+use std::sync::{
+    Mutex,
+    MutexGuard,
+    mpsc::{
+        self,
+        Receiver,
+    },
 };
 /// Imports the length of time that bounds each bus step.
 /// What:
@@ -128,18 +152,6 @@ use zbus::fdo::{
     RequestNameReply,
 };
 
-/// Imports the shared queue and callback of received opens.
-/// What:
-///     `DeliveryState` holds the opens that arrived before the program's callback is registered,
-///     then hands every open to that callback in arrival order.
-/// Why:
-///     The served object fills it and the holder keeps it for the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DeliveryState } from './delivery';
-/// ```
-use crate::delivery::DeliveryState;
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
 ///     `Opened` is what one open call says;
@@ -387,24 +399,64 @@ async fn send_activate(
 }
 
 /// What:
+///     `lock_or_recover` takes a mutex's guard,
+///     also after a panic poisoned the lock.
+///     `T` is the guarded type.
+/// Why:
+///     A panicking callback must not make the holder lose the receiving end or stop delivering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockOrRecover<T>(mutex: Mutex<T>): T { try { return mutex.lock(); } catch (error) { return error.inner; } }
+/// ```
+fn lock_or_recover<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    // What:     `mutex.lock()` is `Ok(guard)` or `Err(poisoned)`;
+    //           `into_inner()` takes the state out of the poison error.
+    // Why:      The queue stays usable after a panic in the program's callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mutex.lock(); // a JS lock has no poison state
+    // ```
+    match mutex.lock() {
+        Ok(guard) => return guard,
+        Err(poisoned) => return poisoned.into_inner(),
+    }
+}
+
+/// What:
+///     `Callback` is the program's function that takes one `Opened`,
+///     shared so the holder's delivery thread can call it and no other thread needs to own it.
+/// Why:
+///     The program registers the callback once and the delivery thread keeps calling it for each open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Callback = (opened: Opened) => void;
+/// ```
+type Callback = Arc<dyn Fn(Opened) + Send + Sync>;
+
+/// What:
 ///     `Holder` is the name this start holds on the session bus.
 ///     While it lives,
 ///     it serves `org.freedesktop.Application` through its bus connection,
-///     whose helper thread answers calls.
+///     whose helper thread answers calls as soon as they arrive,
+///     and a thread of its own calls the program's callback with what they carried.
 /// Why:
 ///     The program receives later starts from a holder and gives the name up through it on quit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Holder { connection: Connection; appId: string; delivery: DeliveryState; bound: number; released: boolean; }
+/// class Holder { connection: Connection; appId: string; receiver: Receiver<Opened> | null; bound: number; released: boolean; }
 /// ```
 pub struct Holder {
     /// The session-bus connection that holds the name and serves the object.
     connection: Connection,
     /// The application id that is the well-known name.
     app_id: String,
-    /// The queue and callback of the served object.
-    delivery: Arc<DeliveryState>,
+    /// The receiving end of the opens queue,
+    /// held until `deliver_to` hands it to the delivery thread.
+    receiver: Arc<Mutex<Option<Receiver<Opened>>>>,
     /// The longest one bus step may take,
     /// used when the name is released.
     bound: Duration,
@@ -416,33 +468,135 @@ pub struct Holder {
 /// Methods of `Holder`.
 impl Holder {
     /// What:
-    ///     `deliver_to` registers `deliver` for every later open and hands it the opens that arrived before,
-    ///     in arrival order.
-    ///     `deliver` is any callable that takes an `Opened`,
-    ///     may be called from any thread,
-    ///     and is kept for the holder's life.
-    ///     The callback runs during the call,
-    ///     so it hands the songs on and returns at once.
+    ///     `deliver_to` registers `deliver` and starts a thread that hands it every open,
+    ///     the ones that arrived before in arrival order and every later one.
+    ///     `deliver` is any callable that takes an `Opened` and keeps for the holder's life.
+    ///     A refused thread delivers the opens already waiting here and leaves later ones queued.
     /// Why:
     ///     The program wires the holder to its engine once the engine exists;
-    ///     an open that came while the window was being built is waiting.
+    ///     an open that came while the window was being built is waiting,
+    ///     and a busy or stuck callback must never hold the bus call that brought the open.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// deliverTo(deliver: (opened: Opened) => void): void { this.delivery.deliverTo(deliver); }
+    /// deliverTo(deliver: (opened: Opened) => void): void { spawn(() => { for (const o of receiver) deliver(o); }); }
     /// ```
     pub fn deliver_to(
         &self,
         deliver: impl Fn(Opened) + Send + Sync + 'static,
     ) {
-        // What:     The delivery state stores the callback and calls it for each queued open.
-        // Why:      The bus thread calls the same state for each later open.
+        // What:     `callback` is the program's function behind the shared owner the thread keeps.
+        // Why:      The thread outlives this call and calls it once per open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.delivery.deliverTo(deliver);
+        // const callback: Callback = (opened) => deliver(opened);
         // ```
-        self.delivery.deliver_to(deliver);
+        let callback: Callback = Arc::new(deliver);
+        // What:     `thread_receiver` is a second owner of the receiving end's slot for the new thread.
+        // Why:      The thread takes the receiving end from the slot itself,
+        //           so a refused thread leaves it in the holder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const threadReceiver = this.receiver;
+        // ```
+        let thread_receiver: Arc<Mutex<Option<Receiver<Opened>>>> = Arc::clone(&self.receiver);
+        // What:     `thread_callback` is a second owner of the callback for the new thread.
+        // Why:      The closure must own what it calls while it lives, and the holder keeps the bound name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const threadCallback = callback;
+        // ```
+        let thread_callback: Callback = Arc::clone(&callback);
+        // What:     `spawned` is the start of the delivery thread, or the reason the system gave none.
+        // Why:      A refused thread must not panic the program nor hold the bus call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const spawned = threadBuilder.spawn(() => { ... });
+        // ```
+        let spawned = std::thread::Builder::new()
+            .name(String::from("opened-files"))
+            .spawn(move || {
+                // What:     The receiving end is taken from its slot, once, by the delivery thread.
+                // Why:      Only this thread reads the queue after `deliver_to` returns.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const receiver = threadReceiver.lock().take();
+                // ```
+                let taken: Option<Receiver<Opened>> = lock_or_recover(&thread_receiver).take();
+                // What:     `Some(taken)` is the receiving end, or `None` if another call already took it.
+                // Why:      A second delivery thread would have nothing to read.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!receiver) return;
+                // ```
+                let Some(receiver) = taken else {
+                    return;
+                };
+                // What:     `for opened in receiver` takes each queued open in arrival order
+                //           and waits for the next one until the holder's connection is gone.
+                // Why:      The program's callback gets every open in the order it arrived.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (const opened of receiver) threadCallback(opened);
+                // ```
+                for opened in receiver {
+                    thread_callback(opened);
+                }
+            });
+        // What:     `match spawned` either drops the thread handle or hands the queued opens over now.
+        // Why:      The calling thread is the program's, not the bus connection's;
+        //           handing the waiting opens over there keeps them when no thread was given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (spawned.error) handQueued(callback);
+        // ```
+        match spawned {
+            Ok(handle) => {
+                drop(handle);
+            }
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    "the system gave no thread to hand later opens to the program; the opens already waiting are handed over now and later ones stay queued"
+                );
+                // What:     `receiver` is the receiving end still in the holder's slot.
+                // Why:      The opens already queued are taken from it in arrival order.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const receiver = this.receiver.lock();
+                // ```
+                let slot = lock_or_recover(&self.receiver);
+                // What:     `as_ref` lends the receiving end, or yields nothing when already taken.
+                // Why:      A second `deliver_to` has nothing to drain.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!slot) return;
+                // ```
+                let Some(receiver) = slot.as_ref() else {
+                    return;
+                };
+                // What:     `try_recv` takes one waiting open without waiting, in a loop over all of them.
+                // Why:      Each queued open is handed over in arrival order on this thread.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // while (true) { const next = receiver.tryRecv(); if (!next) break; callback(next); }
+                // ```
+                while let Ok(opened) = receiver.try_recv() {
+                    callback(opened);
+                }
+            }
+        }
     }
 
     /// What:
@@ -656,15 +810,16 @@ fn along_bus(
     start_playing: bool,
     bound: Duration,
 ) -> Started {
-    // What:     `delivery` is the queue and callback shared by the served object and the holder.
-    // Why:      The object is registered before the name is asked for,
-    //           so an early `Open` can never meet a missing object.
+    // What:     `opens` is the queue between the served object and the holder,
+    //           its sending end for the object and its receiving end for the holder.
+    // Why:      The object answers the bus call as soon as the open is in the queue,
+    //           and the program's callback takes it on a thread of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const delivery = new DeliveryState();
+    // const [opensSender, opensReceiver] = mpsc.channel<Opened>();
     // ```
-    let delivery: Arc<DeliveryState> = Arc::new(DeliveryState::new());
+    let (opens_sender, opens_receiver) = mpsc::channel::<Opened>();
     // What:     `object_path` is where the served object lives for this application id.
     // Why:      The caller's `Open` names the same path.
     //
@@ -679,11 +834,11 @@ fn along_bus(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const served = builder.serveAt(objectPath, new ApplicationService(delivery));
+    // const served = builder.serveAt(objectPath, new ApplicationService(opensSender));
     // ```
     let builder = base_builder.serve_at(
         object_path.as_str(),
-        application_service::ApplicationService::new(Arc::clone(&delivery)),
+        application_service::ApplicationService::new(opens_sender),
     );
     // What:     `connect` builds the connection within `bound`,
     //           or returns an error that `match` logs before this start goes on alone.
@@ -724,17 +879,17 @@ fn along_bus(
     match claimed {
         Ok(true) => {
             tracing::info!(app_id, object_path = %object_path, "this start holds the name and serves later opens");
-            // What:     `Holder` bundles the connection, the name, the delivery state and the bound.
+            // What:     `Holder` bundles the connection, the name, the queue's receiving end and the bound.
             // Why:      The program receives later opens through it and gives the name up on quit.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return { kind: 'holding', holder: new Holder(connection, appId, delivery, bound, false) };
+            // return { kind: 'holding', holder: new Holder(connection, appId, receiver, bound, false) };
             // ```
             return Started::Holding(Holder {
                 connection,
                 app_id: app_id.to_string(),
-                delivery,
+                receiver: Arc::new(Mutex::new(Some(opens_receiver))),
                 bound,
                 released: AtomicBool::new(false),
             });
