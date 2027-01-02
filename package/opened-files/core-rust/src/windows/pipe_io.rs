@@ -5,6 +5,22 @@
 //! a stop event,
 //! so a stalled peer or a quitting owner never holds a thread past its bound.
 
+/// What:
+///     `waiting_on_pipe_events` holds the wait calls and what ended each wait.
+/// Why:
+///     A read,
+///     a write and the listener share those waits from a sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ConnectWait, WaitResult, waitOnConnectOrGather, waitOnEventOrStop } from './waiting_on_pipe_events';
+/// ```
+pub(crate) use super::waiting_on_pipe_events::{
+    ConnectWait,
+    WaitResult,
+    wait_on_connect_or_gather,
+    wait_on_event_or_stop,
+};
 /// Imports the deadline type.
 /// What:
 ///     `Instant` is a monotonic point in time,
@@ -18,25 +34,20 @@
 /// // performance.now() milliseconds.
 /// ```
 use std::time::Instant;
-/// Imports the result of waiting for one or more Win32 handles.
+/// Imports the Win32 handle and close call.
 /// What:
-///     `WAIT_EVENT` is the integer a wait call answers with,
-///     and the constants below name the values this module reads.
+///     `CloseHandle` releases a kernel handle;
+///     `HANDLE` is Win32's opaque kernel-handle value.
 /// Why:
-///     Reads and writes check whether the pipe event,
-/// the stop event or a timeout ended the wait.
+///     This file owns and closes handles and passes them to reads and writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAIT_OBJECT_0 = 0;
-/// const WAIT_TIMEOUT = 258;
+/// // Native Win32 handle type and close call.
 /// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
-    WAIT_EVENT,
-    WAIT_OBJECT_0,
-    WAIT_TIMEOUT,
 };
 /// Imports the Win32 file read and write calls.
 /// What:
@@ -70,22 +81,20 @@ use windows::Win32::System::IO::{
     GetOverlappedResult,
     OVERLAPPED,
 };
-/// Imports the Win32 event and wait calls.
+/// Imports the Win32 event calls.
 /// What:
 ///     `CreateEventW` makes an event a pending overlapped operation signals;
-///     `ResetEvent` clears it before a new operation;
-///     `WaitForMultipleObjects` waits for the first of one or two handles.
+///     `ResetEvent` clears it before a new operation.
 /// Why:
-///     Every operation needs its event and a wait that can also observe the owner's stop event.
+///     Every operation needs its own event to signal its completion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 event and wait calls.
+/// // Native Win32 event calls.
 /// ```
 use windows::Win32::System::Threading::{
     CreateEventW,
     ResetEvent,
-    WaitForMultipleObjects,
 };
 
 /// What:
@@ -426,122 +435,6 @@ impl std::fmt::Display for PipeFailure {
             PipeFailure::Failed(reason) => formatter.write_str(reason),
         };
     }
-}
-
-/// What:
-///     `WaitResult` names which of the handles a wait observed ended it.
-/// Why:
-///     The caller distinguishes a signalled operation event from the stop event and from a timeout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WaitResult = 'event' | 'stop' | 'timeout';
-/// ```
-pub(crate) enum WaitResult {
-    /// The operation's own event signalled.
-    Event,
-    /// The owner's stop event signalled.
-    Stop,
-    /// The timeout passed before either event signalled.
-    Timeout,
-}
-
-/// What:
-///     `wait_on_event_or_stop` waits until `event` signals,
-///     the optional `stop_event` signals,
-///     or `timeout_ms` passes.
-/// Why:
-///     A read on the owner's pipe must also stop promptly when the player quits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitOnEventOrStop(event: HANDLE, stopEvent: HANDLE | null, timeoutMs: number): WaitResult
-/// ```
-pub(crate) fn wait_on_event_or_stop(
-    event: HANDLE,
-    stop_event: Option<HANDLE>,
-    timeout_ms: u32,
-) -> Result<WaitResult, String> {
-    // What:     `handles` holds the operation event and, when given, the stop event.
-    // Why:      `WaitForMultipleObjects` array order maps each result to a handle.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const handles = stopEvent ? [event, stopEvent] : [event];
-    // ```
-    let handles: Vec<HANDLE> = match stop_event {
-        Some(stop) => vec![event, stop],
-        None => vec![event],
-    };
-    // What:     `waited` is the wait's answer as a Win32 wait code.
-    // Why:      The match below reads which handle or timeout won.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const waited = waitForMultipleObjects(handles, false, timeoutMs);
-    // ```
-    // SAFETY: every handle in the slice is live for this call.
-    let waited: WAIT_EVENT =
-        unsafe { WaitForMultipleObjects(handles.as_slice(), false, timeout_ms) };
-    // What:     `if waited == WAIT_OBJECT_0` checks the first handle, the operation event.
-    // Why:      That is the normal completion signal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (waited === WAIT_OBJECT_0) return 'event';
-    // ```
-    if waited == WAIT_OBJECT_0 {
-        // What:     Returns the operation-event outcome.
-        // Why:      The caller reads the overlapped result next.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'event';
-        // ```
-        return Ok(WaitResult::Event);
-    }
-    // What:     `if stop_event.is_some() && waited.0 == WAIT_OBJECT_0.0 + 1` checks the second handle.
-    // Why:      The second handle exists only when a stop event was passed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (stopEvent && waited === WAIT_OBJECT_0 + 1) return 'stop';
-    // ```
-    if stop_event.is_some() && waited.0 == WAIT_OBJECT_0.0 + 1 {
-        // What:     Returns the stop-event outcome.
-        // Why:      The owner is quitting and the server cancels the operation.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'stop';
-        // ```
-        return Ok(WaitResult::Stop);
-    }
-    // What:     `if waited == WAIT_TIMEOUT` checks that the timeout ended the wait.
-    // Why:      A timeout is not an error; the caller decides whether to retry or give up.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (waited === WAIT_TIMEOUT) return 'timeout';
-    // ```
-    if waited == WAIT_TIMEOUT {
-        // What:     Returns the timeout outcome.
-        // Why:      The caller reports a bounded wait ending.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'timeout';
-        // ```
-        return Ok(WaitResult::Timeout);
-    }
-    // What:     Any other wait result is a wait failure.
-    // Why:      The caller must not treat it as a completed operation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // throw new Error(`wait failed: ${waited}`);
-    // ```
-    return Err(format!("the pipe wait failed with code {}", waited.0));
 }
 
 /// What:
