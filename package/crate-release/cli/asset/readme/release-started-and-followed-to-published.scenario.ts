@@ -1,7 +1,7 @@
 /**
- Records `crate-release-dispatch` previewing a release with `--dry-run`,
- starting it for real, and `crate-release-await` following the release run and
- the publish run it started until the release is published.
+ Records `crate-release-dispatch` starting a release and `crate-release-await`
+ following the release run and the publish run it started until the release
+ is published.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -57,8 +57,8 @@ function sampleBashrc(): string {
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
-  name: 'release-from-preview-to-published',
-  title: 'crate-release previews a release, starts it, and follows it to PUBLISHED',
+  name: 'release-started-and-followed-to-published',
+  title: 'crate-release starts a release and follows it to PUBLISHED',
   columns: 100,
   rows: 20,
   sampleFiles: [
@@ -128,37 +128,6 @@ const scenario: Scenario = {
     {
       kind: 'waitForPrompt',
       label: 'prompt after the registry',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
-      inShell: {
-        pwsh: "crate-release-dispatch --crate example-tool --root Projects/example `",
-      },
-    },
-    {
-      kind: 'waitFor',
-      text: '> ',
-      inShell: {
-        fish: '\n',
-      },
-      label: 'continuation prompt of the dry-run command',
-      readingPauseMs: 200,
-    },
-    {
-      kind: 'type',
-      text: '  --repo invented/example --dry-run 0.2.0 0.2.1 "add json output"',
-    },
-    {
-      kind: 'waitFor',
-      text: 'RELEASE DRY RUN STARTED https://github.com/invented/example/actions/runs/50000000001',
-      label: 'started dry run',
-      readingPauseMs: 1_500,
-    },
-    {
-      kind: 'waitForPrompt',
-      label: 'prompt after the dry run',
       readingPauseMs: 300,
     },
     {
