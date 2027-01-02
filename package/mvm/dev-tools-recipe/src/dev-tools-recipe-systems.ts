@@ -50,7 +50,7 @@ export type DevToolsArchitecture = 'arm64' | 'x64';
  const need: DevToolsRecipeNeed = 'qml';
  ```
  */
-export type DevToolsRecipeNeed = 'desktop' | 'pinned-tools' | 'qml' | 'windows-target';
+export type DevToolsRecipeNeed = 'android' | 'android-ndk' | 'desktop' | 'java' | 'pinned-tools' | 'qml' | 'windows-target';
 
 /**
  Every architecture the recipe can target; `x64` is the default so every image

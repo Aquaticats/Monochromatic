@@ -441,10 +441,15 @@ await describe({
           },
         },),
         it({
-          name: 'reads the one build-tools version of the lock',
+          name: 'reads the newest build-tools version of the lock',
           fn: async function buildToolsVersion() {
             expect(buildToolsVersionOf({ tools: { 'android-sdk': { options: { androidPackages: PACKAGES, }, }, }, },),)
               .toBe(BUILD_TOOLS,);
+            expect(buildToolsVersionOf({
+              tools: {
+                'android-sdk': { options: { androidPackages: ['platform-tools', 'build-tools/36.0.0', `build-tools/${BUILD_TOOLS}`,], }, },
+              },
+            },),).toBe(BUILD_TOOLS,);
           },
         },),
       ],
