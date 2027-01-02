@@ -69,7 +69,10 @@ ls -l --block-size=M ~/.cache/pants/lmdb_store/files/*/data.mdb
 
 - A larger limit,
   in `pants.toml` since 2027-01-02.
-  The store then takes more disk before anything makes it smaller.
+  The store then takes more disk,
+  so the daily update throws it away once it holds more than a quarter of the limit
+  (`package/monorepo-task/core-exec/src/daily-update-large-pants-store.ts`),
+  and the next runs take longer because nothing is remembered.
 - For worktrees whose `pants.toml` is older:
   the same line under `[GLOBAL]` in `~/.pants.rc`,
   which Pants reads before every run and which outranks `pants.toml`.
