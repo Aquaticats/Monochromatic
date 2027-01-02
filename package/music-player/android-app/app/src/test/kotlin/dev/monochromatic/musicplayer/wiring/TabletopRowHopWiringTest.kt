@@ -1,7 +1,7 @@
 // Wiring cases of E3's row hop, rendered for real under Robolectric with native graphics: the row whose text the hinge
 // band would cut is drawn just below the band with its own box, fill, ring and tap target, the rows after it follow by
 // the same distance, no two boxes overlap, a band that touches no text moves nothing, and the deck and folder picker
-// move whole groups or cells.
+// move whole groups or cells. The window's own panel and picker hop cases live in the shared component tests.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
 // Why:      The cases reach `trackListPane`, `playerContent` and the module's internal composition locals.
@@ -35,9 +35,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,20 +44,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.DpRect
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTabletopBand
-import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
-import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
-import dev.monochromatic.musicplayer.PlayerContentActions
-import dev.monochromatic.musicplayer.TransportDeckActions
-import dev.monochromatic.musicplayer.toComposeColor
-import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.queue.PlaybackMode
-import dev.monochromatic.musicplayer.core.PlayerContentModel
-import dev.monochromatic.musicplayer.core.RailCell
-import dev.monochromatic.musicplayer.core.RailScript
-import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TrackListEntry
-import dev.monochromatic.musicplayer.playerContent
 import dev.monochromatic.musicplayer.trackListPane
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -113,9 +99,6 @@ private const val PAGE_ROW_COUNT: Int = 40
 /** Name of the invented folder the picker opens on. */
 private const val INVENTED_FOLDER = "Album"
 
-/** Name of a second invented folder, which only the picker's grid carries, so a case can find it by its text. */
-private const val INVENTED_OTHER_FOLDER = "Archive Corner"
-
 // What:     `private const val INVENTED_DECK_TITLE: String = "Playing Now"` names the track the deck shows.
 // Why:      The deck's heading carries the playing track's title, which the track list also carries; a case that finds
 //           a text by its words needs one only the deck paints.
@@ -124,9 +107,6 @@ private const val INVENTED_OTHER_FOLDER = "Archive Corner"
 // ```ts
 // const INVENTED_DECK_TITLE = "Playing Now";
 // ```
-/** Title of the invented track the deck shows, which no track row carries, so a case finds the deck by it. */
-private const val INVENTED_DECK_TITLE = "Playing Now"
-
 /** Renders the real text surfaces with a tabletop hinge band and reads the bounds and pixels back. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -456,142 +436,4 @@ class TabletopRowHopWiringTest {
         handOver(band = band, next = cut)
         assertEquals("no glyph inside the band after the scroll", 0, inkIn(cut, setOf(scheme.surface.toArgb())))
     }
-
-    // What:     `thePlayerScreenHopsTheDecksOwnText` checks the deck's wiring through the real screen.
-    // Why:      The deck is one of the four text surfaces E3 names, and it reaches the rule through the screen's own
-    //           composition local; a deck that ignored the local would still pass every model case.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("the deck hops", () => {
-    //   render(<PlayerContent tabletopBandPx={band} />); handOver(bandOver(deckTitle));
-    //   expect(textIn(band)).toBe(0); expect(control).toBeGreaterThan(0);
-    // });
-    // ```
-    /** A player screen draws no text inside a band that falls across the deck's title. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun thePlayerScreenHopsTheDecksOwnText() {
-        /** Band the case hands the screen after measuring, or null while no band is in the window. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        composeTestRule.setContent {
-            MaterialTheme(colorScheme = scheme) {
-                playerContent(
-                    model = screenModel(entries = flatPage(count = 4)),
-                    pickerOpen = false,
-                    actions = screenActions(),
-                    tabletopBandPx = band.value,
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        /** The band covering the deck's title as the case measures it, which the screen widens to the floor. */
-        val glyphs = composeTestRule.onNode(
-            hasTestTag("title-text") and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
-            useUnmergedTree = true,
-        ).getUnclippedBoundsInRoot()
-        val measured = TabletopBand(
-            topPx = glyphs.top.value.roundToInt(),
-            bottomPx = glyphs.bottom.value.roundToInt(),
-        )
-        /** The band the screen draws against: the measured one widened to the floor (E2, D110). */
-        val cut: TabletopBand = dodged(measured)
-        /** Pixels the band holds that carry a text color before it is handed over, which must be more than none. */
-        val deckTextColors: Set<Int> = textColors + generatedTextColors
-        val textBefore: Int = textIn(pixels = rootPixels(), band = cut, colors = deckTextColors)
-        assertTrue("control: the band holds $textBefore text pixels before it arrives", textBefore > 0)
-        handOver(band = band, next = measured)
-        assertEquals(
-            "no glyph inside the band through the deck",
-            0,
-            textIn(pixels = rootPixels(), band = cut, colors = deckTextColors),
-        )
-    }
-
-    // What:     `theFolderPickerHopsItsGridAndRailText` checks the other two surfaces E3 names.
-    // Why:      The folder grid's cells and the alphabet rail's labels are drawn in one pane, and a band across that
-    //           pane must leave both of them clear of it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("the picker hops", () => {
-    //   render(<PlayerContent pickerOpen tabletopBandPx={band} />); handOver(bandOver(name));
-    //   expect(textIn(band)).toBe(0); expect(control).toBeGreaterThan(0);
-    // });
-    // ```
-    /** The picker's grid names and rail glyphs are drawn clear of a band that falls across them. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theFolderPickerHopsItsGridAndRailText() {
-        /** Band the case hands the screen after measuring, or null while no band is in the window. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        composeTestRule.setContent {
-            MaterialTheme(colorScheme = scheme) {
-                playerContent(
-                    model = screenModel(entries = flatPage(count = 4)),
-                    pickerOpen = true,
-                    actions = screenActions(),
-                    tabletopBandPx = band.value,
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        /** The band covering the grid's second folder name as the case measures it, which the screen widens. */
-        val measured: TabletopBand = bandOver(INVENTED_OTHER_FOLDER)
-        /** The band the screen draws against: the measured one widened to the floor (E2, D110). */
-        val cut: TabletopBand = dodged(measured)
-        /** Pixels the band holds that carry a text color before it is handed over, which must be more than none. */
-        val pickerTextColors: Set<Int> = textColors + generatedTextColors
-        val textBefore: Int = textIn(pixels = rootPixels(), band = cut, colors = pickerTextColors)
-        assertTrue("control: the band holds $textBefore text pixels before it arrives", textBefore > 0)
-        handOver(band = band, next = measured)
-        assertEquals(
-            "no glyph inside the band through the picker",
-            0,
-            textIn(pixels = rootPixels(), band = cut, colors = pickerTextColors),
-        )
-    }
-
-    /** The screen model of a player showing [entries], with invented folders and a silent deck. */
-    private fun screenModel(entries: List<TrackListEntry>): PlayerContentModel = PlayerContentModel(
-        sections = listOf(
-            RailSection(
-                script = RailScript.LATIN,
-                label = "A",
-                cells = listOf(
-                    RailCell(
-                        key = "latin-a",
-                        label = "A",
-                        names = listOf(INVENTED_OTHER_FOLDER),
-                    ),
-                ),
-            ),
-        ),
-        currentFolder = INVENTED_FOLDER,
-        folderTitle = INVENTED_FOLDER,
-        entries = entries,
-        deck = TransportDeckModel(
-            title = INVENTED_DECK_TITLE,
-            subtitle = "",
-            positionSec = 0.0,
-            durationSec = 0.0,
-            playing = false,
-            mode = PlaybackMode.IN_ORDER,
-            shuffleFolderLabel = INVENTED_FOLDER,
-        ),
-    )
-
-    /** Actions of the screen under test, none of which a case presses. */
-    private fun screenActions(): PlayerContentActions = PlayerContentActions(
-        onToggleFolderPicker = { },
-        onSelectFolder = { },
-        onOpen = { },
-        onSettings = { },
-        onPlay = { },
-        deck = TransportDeckActions(
-            onSeek = { },
-            onPrevious = { },
-            onTogglePlay = { },
-            onNext = { },
-            onSelectMode = { },
-        ),
-    )
 }
