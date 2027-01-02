@@ -94,7 +94,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the provider-record reader and the record validation it shares with listings.
 /// What:
-///     `provider_records_dir` answers the folder records stand in,
+///     `provider_records_dir_for` answers the folder records stand in for who asked,
 ///     `record_of_value` validates one parsed JSON value as today's `isProviderRecord` does,
 ///     and `RecordReading` names the three outcomes.
 ///     Their sibling is today's `createProviderRecordStore().read`.
@@ -108,7 +108,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records::{
     RecordReading,
-    provider_records_dir,
+    provider_records_dir_for,
     record_of_value,
 };
 
@@ -199,9 +199,9 @@ fn answer_exec(
     if !valid_beam_name(name.as_str()) || !valid_record_name(name.as_str()) {
         return SizesAnswer::HandOver;
     }
-    // What: the folder today's program keeps its provider records in, or nothing when HOME names none.
+    // What: the folder today's program keeps its provider records in for who asked, or nothing when the caller's home names none.
     // Why:  without that folder no record can route the call.
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the path of this machine's record file.

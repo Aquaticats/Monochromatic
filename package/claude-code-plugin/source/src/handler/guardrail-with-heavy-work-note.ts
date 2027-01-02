@@ -10,7 +10,7 @@
 import {
   guardrailHandler,
   type GuardrailOutput,
-} from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
+} from './guardrail.ts';
 import {
   noteBeforeHeavyWork,
   NO_NOTE,
