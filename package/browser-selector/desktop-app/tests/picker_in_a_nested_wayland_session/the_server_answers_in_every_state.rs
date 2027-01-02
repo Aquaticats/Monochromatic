@@ -140,10 +140,7 @@ use std::io;
 /// ```ts
 /// import type { Readable, Writable } from 'node:stream';
 /// ```
-use std::io::{
-    Read,
-    Write,
-};
+use std::io::Write;
 /// Build an abstract socket address on Linux.
 /// What:
 ///     `SocketAddrExt` adds `from_abstract_name`.
@@ -373,15 +370,15 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     let said_something = |connection: &mut dyn ServerConnection| -> ServerAnswer {
         let mut word: [u8; 1] = [0; 1];
         return match connection.read(&mut word) {
-            Ok(0) => return ServerAnswer::ClosedWithoutWord,
-            Ok(_) => return ServerAnswer::SaidSomething,
+            Ok(0) => ServerAnswer::ClosedWithoutWord,
+            Ok(_) => ServerAnswer::SaidSomething,
             Err(error)
                 if error.kind() == io::ErrorKind::ConnectionReset
                     || error.kind() == io::ErrorKind::BrokenPipe =>
             {
-                return ServerAnswer::ClosedWithoutWord;
+                ServerAnswer::ClosedWithoutWord
             }
-            Err(_) => return ServerAnswer::SaidNothing,
+            Err(_) => ServerAnswer::SaidNothing,
         };
     };
     let waiting_for_end: Arc<Mutex<Option<UnixStream>>> = Arc::new(Mutex::new(None));
