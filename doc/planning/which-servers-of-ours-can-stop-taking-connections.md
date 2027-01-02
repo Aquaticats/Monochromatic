@@ -1,6 +1,7 @@
 # Which servers of ours can stop taking connections
 
 Written 2027-01-01T23:29:11-05:00 by Claude.
+Mended 2027-01-02T01:40:00-05:00 by Claude.
 Unapproved and non-final;
 the owner has accepted none of it.
 What is done:
@@ -13,8 +14,7 @@ no server was started,
 no test was run,
 and nothing outside this page was changed.
 What is open:
-the shared check does not exist yet,
-the D-Bus services need a form of it,
+the D-Bus services need a form of the shared check,
 and Windows and macOS were read from source and not run.
 
 The owner said on 2027-01-01:
@@ -77,13 +77,24 @@ and the listeners inside test files themselves.
 
 The shared library the decision names,
 `package/connection-between-a-client-and-its-server`,
-does not hold these states today.
-Its accept loop leaves on the first error (`core-rust/src/connection_listener_on_unix.rs:416-419`),
-sends nothing when it accepts (`core-rust/src/connection_listener_on_unix.rs:416-424`),
-and runs the handler in the accepting thread (`core-rust/src/connection_listener_on_unix.rs:424`).
-Its README says Windows has nothing yet (`core-rust/README.md:24-25`).
-So "move onto the shared library" below is one change once the library's loop and its check hold these states;
-for the Windows listeners a Windows side of the library is needed first.
+now holds these states.
+Its `serve` takes the number of handlers first,
+greets every accepted client `served` or refuses it `full` or `ending`,
+retries a failed accept with a reserved descriptor for `EMFILE` and `ENFILE`,
+and runs each handler on a thread of its own
+(`core-rust/src/connection_listener_on_unix.rs:521-683`).
+Its `connect` reads that greeting within the caller's bound
+(`core-rust/src/connection_on_unix.rs:531-615`).
+Its README still says Windows has nothing yet (`core-rust/README.md:24-25`).
+The shared check is `package/test-harness/a-server-always-takes-connections-rust`,
+and the tests of `package/server-life/core-rust` run it against a small server built on
+`serve_until_end` in `tests/a_server_built_on_serve_until_end_takes_connections.rs`.
+Both halves of `package/server-life/core-rust` share one `Build` and its codecs in
+`src/the_build_a_client_and_a_server_compare/`,
+and a server built on `serve_until_end` runs the caller's handler on each connection's own thread,
+so a long handler holds up no other client.
+The controls with both halves together are in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
+For the Windows listeners a Windows side of the library is still needed.
 The repository linter's `rust/only-the-library-takes-connections` rule
 reports every listener outside tests that bypasses this library.
 The root `monochromatic-lint.config.jsonc` does not name it yet,
@@ -1737,9 +1748,12 @@ Pi helper and relay are reached only on their own platforms or rare events.
     move its accept loop onto the shared check,
     removing the disk check from the accepting loop and greeting before any read.
 3.  `monochromatic-browser-selector-server`:
-    fix the shared library's accept loop to greet,
-    retry an accept error and handle a silent client in its own bound,
-    and add the check that starts the real server into these states.
+    done on the shared library's side:
+    the library now greets,
+    retries an accept error,
+    reserves a descriptor for a full file table,
+    and handles a silent client in its own bounded handler;
+    the picker still needs its own test that starts the real server into the six states.
 4.  `wfwc-svc` service pipes:
     give both pipe listeners the shared check's refusal line at the client cap and on a stuck runtime,
     and replace `thread::spawn` with a handled start.
