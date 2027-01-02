@@ -57,6 +57,8 @@ import dev.monochromatic.composeslints.screens.MiddleChildGrowsInTrackedRowState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
 import dev.monochromatic.composeslints.screens.MiddleLayoutGrows
 import dev.monochromatic.composeslints.screens.MiddleLayoutGrowsState
+import dev.monochromatic.composeslints.screens.PageShapeGrows
+import dev.monochromatic.composeslints.screens.PageShapeGrowsState
 
 /** Checks that the last row of a column moves down when its middle row grows after the first frame. */
 @RunWith(RobolectricTestRunner::class)
@@ -126,6 +128,14 @@ class GeneratedMiddleChildGrowsTest {
         /** State of the generated middle-layout screen. */
         val state = MiddleLayoutGrowsState()
         assertLastRowMovesDown("middle layout", { MiddleLayoutGrows(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when the page-shaped field block's support area grows. */
+    @Test
+    fun theLastRowMovesDownWhenThePageShapedSupportAreaGrows() {
+        /** State of the generated page-shaped screen. */
+        val state = PageShapeGrowsState()
+        assertLastRowMovesDown("page shape", { PageShapeGrows(state) }) { state.grown.set(true) }
     }
 
     /** The last row moves down when the growing column sits in a Flickable. */

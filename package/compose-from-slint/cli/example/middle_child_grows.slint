@@ -231,6 +231,59 @@ export component MiddleLayoutGrows inherits Window {
     }
 }
 
+// The page's field block shape: a fold row holds a field block whose support area follows a hidden help layout.
+export component PageShapeGrows inherits Window {
+    in-out property <bool> grown: false;
+    width: 360px;
+    height: 400px;
+    background: white;
+    property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
+    property <length> supporting-height: max(64px, root.supporting-text-height);
+    property <length> field-text-height: root.supporting-height;
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 360px;
+        height: 400px;
+        content-width: 360px;
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: 360px;
+            spacing: 0px;
+            SlotRow {
+                tracks-place: true;
+                text-height: root.field-text-height;
+                VerticalLayout {
+                    Pad {
+                        support-area := Rectangle {
+                            height: root.supporting-height;
+                            clip: true;
+                            help-block := VerticalLayout {
+                                width: 328px;
+                                visible: root.grown;
+                                alignment: start;
+                                help-text := Text {
+                                    text: "The format of the seconds field, such as m:ss or mm:ss, with enough words to wrap across several lines at this width and make the help block taller than the reserved room under the field.";
+                                    wrap: word-wrap;
+                                    font-size: 12px;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            after := Rectangle {
+                height: 20px;
+                background: #888888;
+                accessible-role: text;
+                accessible-label: "After";
+            }
+        }
+    }
+}
+
 // The growing column sits inside a fold row that records its own window place, as the page's field row does.
 export component MiddleChildGrowsInTrackedRow inherits Window {
     in-out property <bool> grown: false;
