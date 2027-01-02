@@ -2509,6 +2509,7 @@ fun playerHost(
                     onGo = { next -> go(next) },
                 )
                 wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
+                wholeWindowReadingOrder(window = window)
                 wholeWindowSearch(window = window, query = query, onQueryChange = { text -> query = text })
                 wholeWindowSettings(
                     window = window,
