@@ -31,11 +31,6 @@ use crate::remote_machine_create::{
     RemoteMachineCreateFailure,
     make_the_machine_when_none_is_listed,
 };
-/// Import the destroy step and the machines it selects.
-use crate::remote_machine_destroy::{
-    DestroyChoice,
-    destroy_the_machines_of_the_round,
-};
 /// Import the failure type this call answers with and the rented machine refusal it wraps.
 use crate::remote_machine_error::{
     RemoteMachineFailure,
@@ -239,20 +234,6 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     let backend: GuestBackend = resolve_backend(argv)?;
     let chosen: GuestFacts = chosen_facts(&options, log_dir);
     make_log_folder(chosen.log_dir.as_str())?;
-    if options.step == RentedStep::Destroy {
-        let choice: DestroyChoice = if options.all {
-            DestroyChoice::AllOfPrefix(
-                options
-                    .prefix
-                    .clone()
-                    .expect("destroy --all always parses its prefix"),
-            )
-        } else {
-            DestroyChoice::Named(options.name.clone())
-        };
-        return destroy_the_machines_of_the_round(runner, &chosen, &backend, &choice, report)
-            .map_err(RemoteMachineFailure::Refusal);
-    }
     let source: RentedCommitSource = match commit_source {
         Some(given) => given,
         None => commit_source_of(&PlainGit::new(), root).map_err(|error| {
@@ -270,13 +251,11 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     // ```ts
     // if (action !== undefined && 'fetched' in source && runsInAContainer(action, backend)) return await runTheActionInAContainer(...);
     // ```
-    if let (
-        Some(action),
-        RentedCommitSource::Fetch {
-            fetched,
-        },
-    ) = (options.step.action(), &source)
-        && runs_in_a_container(action, &backend)
+    let step_action: RentedAction = options.step.action();
+    if let RentedCommitSource::Fetch {
+        fetched,
+    } = &source
+        && runs_in_a_container(step_action, &backend)
     {
         // What: refuse a name without a round's prefix, as a virtual machine's create does.
         // Why:  the documentation's sample name has none on purpose, so a pasted example rents nothing here either.
@@ -288,7 +267,7 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
         prefix_of_the_machines_name(chosen.name.as_str()).map_err(RemoteMachineFailure::Refusal)?;
         return run_the_action_in_a_container(
             runner,
-            action,
+            step_action,
             &backend,
             fetched,
             root,
@@ -356,10 +335,7 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
         report("git-policy rented machine: pushing the worktree snapshot");
         hooks.push_worktree_snapshot(runner, &chosen, &backend, root)?;
     }
-    let action: RentedAction = options
-        .step
-        .action()
-        .expect("destroy returned before action steps");
+    let action: RentedAction = step_action;
     report(
         format!(
             "git-policy rented machine: running {} on '{}', whose log of this call is {}/{}",
