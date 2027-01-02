@@ -1549,7 +1549,7 @@ fn an_explicit_commit_marks_its_unchanged_entries_and_leaves_the_real_index_alon
     let named: &FullEntry = parsed
         .entries
         .iter()
-        .find(|entry| entry.path == b"a.txt")
+        .find(|entry| return entry.path == b"a.txt")
         .expect("the named entry");
     assert_eq!(
         named.flags & ASSUME_VALID,
@@ -1559,7 +1559,7 @@ fn an_explicit_commit_marks_its_unchanged_entries_and_leaves_the_real_index_alon
     let unnamed: &FullEntry = parsed
         .entries
         .iter()
-        .find(|entry| entry.path == b"b.txt")
+        .find(|entry| return entry.path == b"b.txt")
         .expect("the unnamed entry");
     assert_ne!(
         unnamed.flags & ASSUME_VALID,
@@ -1711,7 +1711,7 @@ fn an_explicit_commit_of_a_directory_commits_its_changes_and_marks_the_rest() {
     let outside: &FullEntry = parsed
         .entries
         .iter()
-        .find(|entry| entry.path == b"a.txt")
+        .find(|entry| return entry.path == b"a.txt")
         .expect("the outside entry");
     assert_ne!(
         outside.flags & ASSUME_VALID,
@@ -1722,7 +1722,7 @@ fn an_explicit_commit_of_a_directory_commits_its_changes_and_marks_the_rest() {
         let changed: &FullEntry = parsed
             .entries
             .iter()
-            .find(|entry| entry.path == path)
+            .find(|entry| return entry.path == path)
             .expect("the changed entry");
         assert_eq!(
             changed.flags & ASSUME_VALID,
