@@ -78,17 +78,6 @@ use std::net::{
 /// ```
 use std::os::unix::ffi::OsStrExt;
 /// What:
-///  Opening a pipe's write end without blocking.
-/// Why:
-///  The test waits until both judgment workers have opened their pipe for reading,
-///  and holds a writer so each worker stays blocked in its read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // fs.openSync(path, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK)
-/// ```
-use std::os::unix::fs::OpenOptionsExt;
-/// What:
 ///  Owned filesystem paths.
 /// Why:
 ///  Each state gets its own throwaway home,
@@ -220,6 +209,18 @@ const ROOM_AFTER_THE_SERVICE_BOUND: Duration = Duration::from_secs(5);
 /// const RETRY_PAUSE = 10;
 /// ```
 const RETRY_PAUSE: Duration = Duration::from_millis(10);
+/// What:
+///  How long the stuck state waits after writing both pipe requests before the check probes.
+/// Why:
+///  The service waits for both workers to report ready before it listens,
+///  and this pause lets both workers enter the blocking pipe open before the probe arrives;
+///  a local probe on 2027-01-02 showed both worker threads waiting in `wait_for_partner` within this wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STUCK_WORK_PICKUP_WAIT = 1_000; // ms
+/// ```
+const STUCK_WORK_PICKUP_WAIT: Duration = Duration::from_secs(1);
 /// What:
 ///  Number of states the shared check runs.
 /// Why:
@@ -397,66 +398,40 @@ fn make_fifo(path: &Path) -> io::Result<()> {
 }
 
 /// What:
-///  Opens the write end of a pipe without blocking.
+///  Connects to the service's loopback address before a deadline,
+///  retrying a refused connection.
 /// Why:
-///  Once a worker is blocked opening the pipe for reading,
-///  opening the write end succeeds and keeping it open leaves the worker blocked in its read.
+///  A fresh state's service may still be starting when the stuck setup writes its pipe requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openWriterNonBlocking(path: string): FileHandle { ... }
+/// function connectUntilOpen(address: SocketAddr, deadline: Instant): io::Result<TcpStream>
 /// ```
-fn open_writer_nonblocking(path: &Path) -> io::Result<std::fs::File> {
-    return std::fs::OpenOptions::new()
-        .write(true)
-        .custom_flags(libc::O_NONBLOCK)
-        .open(path);
-}
-
-/// What:
-///  Waits for both stuck requests' workers to reach their pipes and holds their write ends open.
-/// Why:
-///  Sending the two requests alone does not prove both workers picked them up before the check's probe arrives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdBothWorkers(fifos: string[], deadline: number): FileHandle[] { ... }
-/// ```
-fn hold_both_workers(
-    fifos: &[PathBuf],
+fn connect_until_open(
+    address: &SocketAddr,
     deadline: Instant,
-) -> io::Result<Vec<std::fs::File>> {
-    // What: write ends taken for each pipe so far.
-    // Why:  keeping them open holds each worker blocked in its read.
-    let mut writers: Vec<std::fs::File> = Vec::new();
-    for fifo in fifos {
-        // What: whether this pipe's worker opened it for reading.
-        // Why:  the nonblocking write open fails with ENXIO until a reader is waiting.
-        let mut opened: Option<std::fs::File> = None;
-        while opened.is_none() {
-            match open_writer_nonblocking(fifo.as_path()) {
-                Ok(file) => {
-                    opened = Some(file);
-                }
-                Err(_error) if Instant::now() < deadline => {
-                    std::thread::sleep(RETRY_PAUSE);
-                }
-                Err(error) => {
-                    return Err(io::Error::new(
-                        error.kind(),
-                        format!(
-                            "no worker opened the pipe {} before the bound: {error}",
-                            fifo.display()
-                        ),
-                    ));
-                }
-            }
+) -> io::Result<TcpStream> {
+    loop {
+        // What: time left before the service must be listening.
+        // Why:  each connect and retry pause stays within the state's bound.
+        let remaining: Duration = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "the service did not listen before the bound",
+            ));
         }
-        if let Some(file) = opened {
-            writers.push(file);
+        match TcpStream::connect_timeout(address, remaining) {
+            Ok(stream) => return Ok(stream),
+            Err(_error) if Instant::now() < deadline => {
+                // What: time left before the bound.
+                // Why:  the pause is short enough to retry many times before it runs out.
+                let left: Duration = deadline.saturating_duration_since(Instant::now());
+                std::thread::sleep(left.min(RETRY_PAUSE));
+            }
+            Err(error) => return Err(error),
         }
     }
-    return Ok(writers);
 }
 
 /// What:
@@ -696,23 +671,20 @@ fn the_hooks_service_takes_a_new_hook_in_every_state() {
             .join(format!("hooks-service-state-{index}"));
         let deadline: Instant = Instant::now() + time_left;
         let mut connections: Vec<TcpStream> = Vec::new();
-        let mut fifos: Vec<PathBuf> = Vec::new();
         for number in 0..serves_at_once {
             let fifo: PathBuf = state_dir.join(format!("stuck-{number}.fifo"));
             make_fifo(fifo.as_path())?;
             let command: String = format!("bash {}", fifo.display());
             let request: Vec<u8> = post_request(port, event_json(command.as_str()).as_str());
-            let mut stream: TcpStream = TcpStream::connect_timeout(
-                &address,
-                deadline.saturating_duration_since(Instant::now()),
-            )?;
+            let mut stream: TcpStream = connect_until_open(&address, deadline)?;
             stream.set_write_timeout(Some(deadline.saturating_duration_since(Instant::now())))?;
             stream.write_all(&request)?;
             connections.push(stream);
-            fifos.push(fifo);
         }
-        let writers: Vec<std::fs::File> = hold_both_workers(fifos.as_slice(), deadline)?;
-        return Ok(Box::new((connections, writers)) as Box<dyn std::any::Any>);
+        std::thread::sleep(
+            STUCK_WORK_PICKUP_WAIT.min(deadline.saturating_duration_since(Instant::now())),
+        );
+        return Ok(Box::new(connections) as Box<dyn std::any::Any>);
     };
     // What: the closure that replaces the runner file copy and waits until the service closes its door.
     // Why:
