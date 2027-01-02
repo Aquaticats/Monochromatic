@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.TrackListEntry
+import dev.monochromatic.musicplayer.core.TrackRowLineSource
 import dev.monochromatic.musicplayer.generated.S_TrackListRow
 import dev.monochromatic.musicplayer.generated.TrackListPaneApp
 import dev.monochromatic.musicplayer.generated.TrackListPaneState
@@ -48,6 +49,9 @@ internal class WholeWindowTrackList : TrackListPaneApp {
     /** Rows and headings of the open folder, in playing order. */
     var entries: List<TrackListEntry> by mutableStateOf(emptyList())
 
+    /** Source of each row's supporting line, swapped with [entries] so a folder change composes no old row. */
+    var rowLines: TrackRowLineSource? by mutableStateOf(null)
+
     /** Draws the song list where the window has its place for it, or an empty box while that place is hidden. */
     @Composable
     override fun TrackListPane(state: TrackListPaneState, modifier: Modifier) {
@@ -60,7 +64,10 @@ internal class WholeWindowTrackList : TrackListPaneApp {
         val onPlay: (Int) -> Unit = remember(state) { { index -> state.play.f?.invoke(index) } }
         appDrawnInsideGenerated {
             paneClearanceProvider(clearance = PaneClearance(startDp = state.startClearance.value, endDp = 0f)) {
-                CompositionLocalProvider(LocalPaneFootClearance provides state.bottomInset.value.dp) {
+                CompositionLocalProvider(
+                    LocalTrackRowLines provides rowLines,
+                    LocalPaneFootClearance provides state.bottomInset.value.dp,
+                ) {
                     trackListPane(
                         entries = entries,
                         onPlay = onPlay,
@@ -122,10 +129,13 @@ internal fun wholeWindowTracks(
     trackName: String,
     // What the host does for the player page's own buttons.
     actions: PlayerContentActions,
+    // Source of each row's supporting line, or null when the entries carry their own.
+    rowLines: TrackRowLineSource? = null,
 ) {
     CompositionTestHook.record("wholeWindowTracks")
     handToWindow("tracks") {
         window.trackList.entries = model.entries
+        window.trackList.rowLines = rowLines
         window.state.trackRows.setIfChanged(slintRowsOf(model.entries))
         window.state.libraryAvailable.setIfChanged(true)
         window.state.currentIndex.setIfChanged(currentIndex ?: -1)

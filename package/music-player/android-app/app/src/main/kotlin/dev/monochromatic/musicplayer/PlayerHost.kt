@@ -2590,10 +2590,10 @@ fun playerHost(
                 currentIndex = state.currentIndex,
                 trackName = state.currentIndex?.let { index -> controller.uriAt(index) }.orEmpty(),
                 actions = playerActions,
+                rowLines = rowLines,
             )
             CompositionLocalProvider(
                 LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
-                LocalTrackRowLines provides rowLines,
                 LocalPlayingIndex provides state.currentIndex,
                 LocalKeptInView provides state.keptInView,
                 LocalOpeningIndex provides openingLongEnoughToShow(state.openingIndex),
