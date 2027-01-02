@@ -253,7 +253,7 @@ await describe({
         expect(first.exitCode,).toBe(0,);
         expect(first.stderr,).toContain('starts from nothing on the beam provider, because no template for this name is kept there yet',);
         expect(first.stderr,).toContain('kept the template',);
-        expect(first.stderr,).toContain('on the beam provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; it stays until you remove it with `mvm --backend beam remove-template ');
+        expect(first.stderr,).toContain('on the beam provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; the template expires 24 hours after it was made, or remove it sooner with `mvm --backend beam remove-template ');
         expect(Object.keys((await readBeamWorld({ state, })).templates ?? {},),).toHaveLength(1,);
         const second = await runAtBeam();
         expect(second.exitCode,).toBe(0,);

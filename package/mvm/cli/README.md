@@ -254,7 +254,9 @@ Hyper-V,
 UTM or in a container.
 Google Cloud keeps the machine's boot disk as the template and removes it 24 hours after it was made,
 or sooner with `mvm --backend gcloud remove-template <template name>`;
-Beam keeps its template until it is removed with `mvm --backend beam remove-template <template name>`.
+Beam keeps its template 24 hours after it was made,
+removes an expired one beside the next `run-commit` at Beam that this program made and no machine uses,
+and removes one sooner with `mvm --backend beam remove-template <template name>`.
 A normal end keeps the template,
 including a failed command;
 a signal,

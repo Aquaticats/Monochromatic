@@ -194,7 +194,7 @@ await describe({
           )}`;
           oldNames.push(name,);
           templates[name] = worktreeTemplateRecord({
-            ageMs: oldAgeMs + (index * MINUTE_MS),
+            ageMs: oldAgeMs + (((SWEEP_LIMIT + 5) - index) * MINUTE_MS),
             name,
             nowMs,
           },);

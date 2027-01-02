@@ -133,7 +133,9 @@ A create and `mvm --backend beam update` remove expired dev-tools templates they
 worktree run-commit templates with their ages and removes nothing,
 marking an expired one as the next create's or update's removal;
 `mvm --backend beam remove-image <name>` removes one dev-tools template and refuses a run-commit template;
-run-commit templates stay until `remove-template` removes them.
+run-commit templates expire 24 hours after they were made,
+the next `run-commit` removes up to fifty expired ones this program made and no machine uses,
+and `remove-template` removes one sooner.
 
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
 returns only after two reads an interval apart find it gone from Beam's listing;
