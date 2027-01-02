@@ -293,7 +293,7 @@ export function devToolsRecipeTemplateOf({
       values: componentValues,
     },),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
-    `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
+    `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'program=${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/\${0##*/}' 'if test ! -x "$program"; then program=${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup; fi' 'exec "$program" "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
