@@ -316,7 +316,7 @@ guest or machine:
   `Command::new("/usr/bin/timeout")` runs `unshare` with the test binary path and test name.
 - `package/music-player/desktop-e2e/src/imitated-storage/storage-failure.ts:86`:
   a guest shell line builds `timeout 900 ${program} ${name}` from caller values.
-- `package/git-policy/cli.container-tests/src/guest_script_script_text.rs:123,175`:
+- `package/git-policy/rented-try/src/guest_script_script_text.rs:123,175`:
   guest and detached-step command lines push `timeout` in front of a quoted external script.
 - `package/git-policy/cli.container-tests/src/guest_options_command_line.rs:221,604`:
   option-driven guest and step lines push `timeout` in front of an external script.
