@@ -84,6 +84,12 @@ class GeneratedReshownAppWindowTest {
         println("PROBE back route=${state.route.value} visible=${state.headerActions.visible.value} w=${state.headerActions.assignedWidth} h=${state.headerActions.assignedHeight} headerH=${state.foldedHeader.height.value}")
         runCatching { rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists() }
             .onFailure { println("PROBE tag still missing after route back") }
+        runCatching { rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists() }
+        rule.runOnIdle { state.route.set(1) }
+        rule.waitForIdle()
+        rule.runOnIdle { state.route.set(0) }
+        rule.waitForIdle()
+        println("PROBE second cycle visible=${state.headerActions.visible.value}")
         rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
     }
 }
