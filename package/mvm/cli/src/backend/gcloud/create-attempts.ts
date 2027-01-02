@@ -3,10 +3,12 @@
  standard in the same zone on a capacity refusal, the next zone on a standard
  capacity refusal, the next priced option on one family and region's quota
  refusal while leaving out that family's other options in that region asking at
- least as many processors for the rest of the pass, the quota wait when a pass
- refused at least one option for a quota and repeats every option, immediate
- refusal when no option refused for a quota, and cleanup of what a failed,
- interrupted or unreadable create left.
+ least as many processors for the rest of the pass, every option of a family
+ whose quota limit is zero left out for the rest of the command, the quota wait
+ when a pass refused at least one waitable option for a quota and repeats its
+ options, immediate refusal when no option refused for a quota or every refusal
+ named a limit of zero, and cleanup of what a failed, interrupted or unreadable
+ create left.
 
  @module
  */
@@ -27,12 +29,17 @@ import type {
 import {
   gcloudFamilyQuotaLeftOutLine,
   gcloudNoZoneFailure,
+  gcloudZeroLimitQuotaMessage,
 } from './create-failure-messages.ts';
 import {
+  GcloudCreateFailureError,
+  type GcloudRegionQuotaRefusal,
+} from './failure.ts';
+import {
+  clearGcloudFamilyQuotaPassAfterWait,
   emptyGcloudFamilyQuotaPass,
   gcloudFamilyQuotaLeavesOptionOut,
   recordGcloudFamilyQuotaRefused,
-  type GcloudFamilyQuotaPass,
 } from './family-quota-pass.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
@@ -154,6 +161,11 @@ export async function runGcloudCreateAttempts({
     keepImage: labelListNamesCachyos(labels,),
   },);
   /**
+   Family-and-region quotas refused in this command, carrying across passes
+   whatever a wait cannot clear.
+   */
+  const familyQuota = emptyGcloudFamilyQuotaPass();
+  /**
    What the quota wait has done so far.
    */
   const quotaWait: GcloudQuotaWaitState = { told: false, };
@@ -176,17 +188,13 @@ export async function runGcloudCreateAttempts({
      refusal to wait on when at least one option refused for a quota.
      */
     const pass: {
-      readonly familyQuota: GcloudFamilyQuotaPass;
       lastOptionQuota?: {
         readonly answer: GcloudAnswer;
         readonly model: GcloudProvisioningModel;
         readonly option: GcloudCreateOption;
       };
-    } = { familyQuota: emptyGcloudFamilyQuotaPass(), };
-    /**
-     Options this pass refused for one family-and-region quota.
-     */
-    let optionQuotaRefusals = 0;
+      zeroLimitQuota?: GcloudRegionQuotaRefusal;
+    } = {};
     /**
      Options this pass lost to gate refusals or capacity instead of a quota,
      named in the waiting line.
@@ -197,11 +205,9 @@ export async function runGcloudCreateAttempts({
         break;
       if (gcloudFamilyQuotaLeavesOptionOut({
         option,
-        refused: pass.familyQuota
-          .refused,
+        refused: familyQuota.refused,
       },)) {
-        pass.familyQuota
-          .leftOut += 1;
+        familyQuota.leftOut += 1;
         continue;
       }
       /**
@@ -235,7 +241,7 @@ export async function runGcloudCreateAttempts({
         bootImage,
         ...((deleteAfter === undefined) ? {} : { deleteAfter, }),
         detachSignals: signals.detach,
-        familyQuota: pass.familyQuota,
+        familyQuota,
         fullName,
         labels,
         model,
@@ -272,34 +278,55 @@ export async function runGcloudCreateAttempts({
         nonQuotaOutcomes += 1;
         continue;
       }
+      /**
+       Family-and-region quota this refusal named.
+       */
+      const { refusal, } = quota;
       recordGcloudFamilyQuotaRefused({
         attempt,
-        pass: pass.familyQuota,
-        quota: quota.refusal,
+        pass: familyQuota,
+        quota: refusal,
       },);
-      optionQuotaRefusals += 1;
-      pass.lastOptionQuota = {
-        answer: quota.answer,
-        model: quota.model,
-        option,
-      };
+      if (refusal.zeroLimit === true) {
+        pass.zeroLimitQuota ??= refusal;
+      }
+      else {
+        pass.lastOptionQuota = {
+          answer: quota.answer,
+          model: quota.model,
+          option,
+        };
+      }
     }
     /**
      Options this pass left out for refused family-and-region quotas.
      */
-    const { leftOut, } = pass.familyQuota;
+    const { leftOut, } = familyQuota;
     if ((leftOut > 0) && (quotaWait.startedAt === undefined)) {
       rl.info(gcloudFamilyQuotaLeftOutLine({ count: leftOut, },),);
     }
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
     /**
-     The last family quota refusal to wait on when a pass refused at least one
-     option for a quota.
+     The last waitable family quota refusal, and a quota whose limit is zero
+     when this pass refused one: a zero limit ends the command at once when no
+     waitable refusal is left.
      */
-    const { lastOptionQuota, } = pass;
-    if ((optionQuotaRefusals === 0)
-      || (lastOptionQuota === undefined))
+    const {
+      lastOptionQuota,
+      zeroLimitQuota,
+    } = pass;
+    if ((zeroLimitQuota !== undefined) && (lastOptionQuota === undefined)) {
+      throw new GcloudCreateFailureError({
+        kind: 'quota',
+        message: gcloudZeroLimitQuotaMessage({
+          name,
+          quota: zeroLimitQuota,
+          refusals: state.refusals,
+        },),
+      },);
+    }
+    if (lastOptionQuota === undefined)
       break;
     /**
      Zone, machine type attempt and provisioning model of the last refusal.
@@ -338,6 +365,7 @@ export async function runGcloudCreateAttempts({
     },);
     if (next === 'interrupted')
       break;
+    clearGcloudFamilyQuotaPassAfterWait(familyQuota,);
   }
   if (state.interrupted !== undefined) {
     /**
