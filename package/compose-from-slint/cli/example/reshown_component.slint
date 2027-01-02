@@ -51,6 +51,12 @@ component ActionRow inherits Rectangle {
             clicked => { root.search(); }
         }
     }
+    search-stop := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 48px;
+        height: 48px;
+    }
 }
 
 export component ReshownComponent inherits Window {
@@ -65,6 +71,13 @@ export component ReshownComponent inherits Window {
     width: 200px;
     height: 100px;
     background: white;
+
+    key-scope := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+    }
 
     header := HeaderBar {
         x: 0px;
