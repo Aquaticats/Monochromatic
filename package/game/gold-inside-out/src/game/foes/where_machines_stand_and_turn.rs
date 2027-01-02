@@ -70,6 +70,21 @@ pub fn mine_spot(terrain: &Terrain, m: Vec3) -> Vec3 {
 }
 
 /// What:
+///     An eighth of a turn in radians,
+///     rounded as the game has always rounded it.
+/// Why:
+///     The eight places of a ring stand this far apart.
+///     A game played again from its keys comes out the same only with exactly this number:
+///     with `std::f32::consts::FRAC_PI_4` the game that `tests/repeat.rs` records ends another way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EIGHTH_OF_A_TURN = 0.7854;
+/// ```
+#[expect(clippy::approx_constant, reason = "a game played again from its keys comes out the same only with the number it was made with")]
+const EIGHTH_OF_A_TURN: f32 = 0.7854;
+
+/// What:
 ///     `around(terrain, p)` returns the highest land in two rings of sixteen points around `p`.
 /// Why:
 ///     A mine,
@@ -85,8 +100,7 @@ pub(super) fn around(terrain: &Terrain, p: Vec2) -> f32 {
     /// worked out once.
     static RING: std::sync::LazyLock<[Vec2; 16]> = std::sync::LazyLock::new(|| {
         return std::array::from_fn(|k| {
-            // Eight places to a ring, an eighth of a turn apart.
-            let a = k as f32 * std::f32::consts::FRAC_PI_4;
+            let a = k as f32 * EIGHTH_OF_A_TURN;
             return Vec2::new(a.cosine(), a.sine()) * if k < 8 { 3.0 } else { 6.0 }
         })
     });

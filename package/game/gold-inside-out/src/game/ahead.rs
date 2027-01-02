@@ -413,8 +413,8 @@ impl What {
                     let d = p - *eye;
                     let along = d.dot(looking);
                     if (0.0..t::PRISM.range * 1.15).contains(&along) {
-                        let near = from_plane(*eye + aim * along - p, v, t::BEAM_WIDE * 0.5 + SPARE).length();
-                        if near < 1.6 && super::think::clear(terrain, *eye + aim * 5.0, p, 0.0) {
+                        let near = from_plane(*eye + looking * along - p, v, t::BEAM_WIDE * 0.5 + SPARE).length();
+                        if near < 1.6 && super::think::clear(terrain, *eye + looking * 5.0, p, 0.0) {
                             // What it does at the last moment nobody can take back: more room for that.
                             most = if near < 1.0 { 1.0 } else { (1.6 - near) / 0.6 * 0.6 };
                         }

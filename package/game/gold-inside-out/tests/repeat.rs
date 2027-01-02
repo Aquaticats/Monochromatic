@@ -45,7 +45,8 @@ fn record(steps: usize) -> (Tape, Vec<u64>, u64) {
     let mut app = app(TimeUpdateStrategy::FixedTimesteps(1));
     app.insert_resource(Bot::new()).init_resource::<Recorder>();
     start(&mut app);
-    while app.world().resource::<Trace>().0.len() < steps && *app.world().resource::<State<Mode>>().get() != Mode::Lost {
+    // The steps end with the game, won or lost.
+    while app.world().resource::<Trace>().0.len() < steps && !matches!(app.world().resource::<State<Mode>>().get(), Mode::Won | Mode::Lost) {
         app.update();
     }
     let h = heights(&app);
