@@ -37,9 +37,16 @@
 //!   the summary line,
 //!   the cost clause,
 //!   the size advice and the provider kind.
+//! - `command_normalising.rs`:
+//!   removing commit hashes and temporary machine names from a command line.
 //! - `job.rs`:
 //!   naming the job and a run's record file key,
 //!   and anonymizing a remote URL.
+//! - `run_record_shape.rs`:
+//!   the record shape,
+//!   its version and the kept count.
+//! - `record_as_json.rs`:
+//!   writing a record as the JSON object a record file stores.
 //! - `run_record_store.rs`:
 //!   the record shape,
 //!   its file name,
@@ -48,6 +55,8 @@
 //! - `run_report.rs`:
 //!   building the report lines and record from measured text or usage.
 
+/// Removing commit hashes and temporary machine names from a command line.
+pub mod command_normalising;
 /// The command,
 /// after-command and flush spans of one guest reading.
 pub mod command_spans;
@@ -66,6 +75,10 @@ pub mod memory_kill_counts;
 pub mod memory_kill_line;
 /// JavaScript number spelling for the lines and the record text.
 pub mod numbers;
+/// Writing a record as the JSON object a record file stores.
+pub mod record_as_json;
+/// The record shape and the version and kept count beside it.
+pub mod run_record_shape;
 /// The record shape,
 /// its file name and its whole file text.
 pub mod run_record_store;
@@ -77,6 +90,12 @@ pub mod run_summary_lines;
 /// Combining one guest reading with the host create time into the run's usage.
 pub mod run_usage;
 
+/// Placeholder a normalized command carries where a commit hash stood.
+pub use command_normalising::COMMIT_PLACEHOLDER;
+/// Placeholder a normalized command carries where a temporary machine name stood.
+pub use command_normalising::MACHINE_PLACEHOLDER;
+/// Remove commit hashes and temporary machine names from a command line.
+pub use command_normalising::normalised_command;
 /// Splitting one guest reading into command,
 /// after-command and flush spans.
 pub use command_spans::{
@@ -93,10 +112,6 @@ pub use guest_metrics_parsing::GuestMetricsReading;
 pub use guest_metrics_parsing::parse_guest_metrics;
 /// Processor seconds from `/proc/stat` ticks.
 pub use guest_processor_ticks::busy_tick_seconds_of;
-/// Placeholder a normalized command carries where a commit hash stood.
-pub use job::COMMIT_PLACEHOLDER;
-/// Placeholder a normalized command carries where a temporary machine name stood.
-pub use job::MACHINE_PLACEHOLDER;
 /// Identity of one job a run belongs to.
 pub use job::RunJob;
 /// The anonymous URL of a configured remote,
@@ -108,8 +123,6 @@ pub use job::job_key_of;
 /// The job identity of one run from folder,
 /// command and Git answers.
 pub use job::job_of_run;
-/// Remove commit hashes and temporary machine names from a command line.
-pub use job::normalised_command;
 /// Machine facts the create answered that a report reads.
 pub use machine_facts::CreatedMachineFacts;
 /// One hourly price in the currency its provider stated.
@@ -129,11 +142,11 @@ pub use memory_kill_line::memory_kill_line_if_any;
 /// Write a number as JavaScript's `String(value)` does.
 pub use numbers::javascript_to_string;
 /// Record format version written into each file.
-pub use run_record_store::RUN_RECORD_VERSION;
+pub use run_record_shape::RUN_RECORD_VERSION;
 /// Newest records kept per job.
-pub use run_record_store::RUN_RECORDS_KEPT_PER_JOB;
+pub use run_record_shape::RUN_RECORDS_KEPT_PER_JOB;
 /// One run's saved record.
-pub use run_record_store::RunRecord;
+pub use run_record_shape::RunRecord;
 /// The records of one job in a record file's text.
 pub use run_record_store::records_from_text;
 /// The file name one job's records are stored in.

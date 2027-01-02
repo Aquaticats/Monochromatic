@@ -101,10 +101,29 @@ pub fn javascript_to_string(value: f64) -> String {
 /// number[]; // little-endian decimal digits
 /// ```
 struct DecimalDigits {
-    // The digits, least significant first.
+    /// What:
+    ///     The digits,
+    ///     least significant first.
+    /// Why:
+    ///     Multiplication and carry run from the smallest place up.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// digits: number[];
+    /// ```
     digits: Vec<u8>,
 }
 
+/// What:
+///     Operations on an exact decimal digit string.
+/// Why:
+///     `toFixed` rounds the exact binary value,
+///     which only exact digits show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class DecimalDigits { ... }
+/// ```
 impl DecimalDigits {
     /// What:
     ///     Build the digit string of a small whole number.

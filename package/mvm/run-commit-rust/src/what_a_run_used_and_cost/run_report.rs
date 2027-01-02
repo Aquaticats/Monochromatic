@@ -70,7 +70,7 @@ use crate::what_a_run_used_and_cost::machine_facts::{
 /// ```ts
 /// import { RUN_RECORD_VERSION, type RunRecord } from './run-record-store.ts';
 /// ```
-use crate::what_a_run_used_and_cost::run_record_store::{
+use crate::what_a_run_used_and_cost::run_record_shape::{
     RUN_RECORD_VERSION,
     RunRecord,
 };

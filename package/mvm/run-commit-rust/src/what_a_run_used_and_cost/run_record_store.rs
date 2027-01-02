@@ -28,34 +28,68 @@ use crate::what_a_run_used_and_cost::job::{
     RunJob,
     job_key_of,
 };
-/// Import the price and size types a record carries.
+/// Import the hourly price a stored record keeps.
 /// What:
-///     `HourlyPrice` and `RecordSize` are the record's cost and size fields.
-///     Their sibling is `RunMachineSize`,
-/// which also holds the hourly price.
+///     `HourlyPrice` holds the amount and currency of a stored cost.
+///     Its sibling is the record size,
+/// which carries no price.
 /// Why:
-///     A record keeps the cost separately and drops the price from its size.
+///     A typed record keeps its cost as this pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { RunMachineHourlyPrice } from './machine-facts.ts';
 /// ```
-use crate::what_a_run_used_and_cost::machine_facts::{
-    HourlyPrice,
-    RecordSize,
-};
-/// Import JavaScript number spelling for the file's JSON.
+use crate::what_a_run_used_and_cost::machine_facts::HourlyPrice;
+/// Import the record's size facts.
 /// What:
-///     `javascript_to_string` writes numbers as JavaScript's `JSON.stringify` does.
-///     Its sibling `serde_json`'s number writer writes `1.0` where JavaScript writes `1`.
+///     `RecordSize` holds the size numbers a stored record keeps.
+///     Its sibling is `HourlyPrice`,
+/// which a record keeps separately.
 /// Why:
-///     The record file is written by `JSON.stringify(file, null, 2)` today.
+///     A typed record keeps its size as these fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// JSON.stringify(value, null, 2);
+/// import type { RunMachineSize } from './machine-facts.ts';
 /// ```
-use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
+use crate::what_a_run_used_and_cost::machine_facts::RecordSize;
+/// Import the record's JSON object and the pretty printer the file text uses.
+/// What:
+///     `record_json` and `json_pretty` build one record object and the whole file's text.
+///     Their sibling is the file text,
+/// which adds the job wrapper around the records.
+/// Why:
+///     The updated file text wraps the new record object and prints it as JavaScript does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordJson } from './record_as_json.ts';
+/// ```
+use crate::what_a_run_used_and_cost::record_as_json::{
+    job_json,
+    json_pretty,
+    number_json,
+    record_json,
+};
+/// Import the record shape and its version.
+/// What:
+///     `RunRecord`,
+/// `RecordSize` and `RUN_RECORD_VERSION` name the stored record.
+///     Their sibling is the record text,
+/// which spells it in JSON.
+/// Why:
+///     The reader turns stored JSON into these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_RECORD_VERSION, type RunRecord } from './run-record-store.ts';
+/// ```
+use crate::what_a_run_used_and_cost::run_record_shape::{
+    RUN_RECORD_VERSION,
+    RUN_RECORDS_KEPT_PER_JOB,
+    RunRecord,
+};
 /// Import the measured usage a record keeps.
 /// What:
 ///     `RunUsage` is the record's whole `usage` object.
@@ -69,67 +103,6 @@ use crate::what_a_run_used_and_cost::numbers::javascript_to_string;
 /// import type { RunUsage } from './run-usage.ts';
 /// ```
 use crate::what_a_run_used_and_cost::run_usage::RunUsage;
-
-/// What:
-///     Record format version written into each file.
-/// Why:
-///     Today's program writes and reads version one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_RECORD_VERSION = 1;
-/// ```
-pub const RUN_RECORD_VERSION: f64 = 1.0;
-
-/// What:
-///     Newest records kept per job.
-/// Why:
-///     Older records go when a new record is added,
-///     matching today's store.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RUN_RECORDS_KEPT_PER_JOB = 20;
-/// ```
-pub const RUN_RECORDS_KEPT_PER_JOB: usize = 20;
-
-/// What:
-///     One run's saved record.
-/// Why:
-///     Every field today's program writes and reads stands here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RunRecord = { ... };
-/// ```
-#[derive(Clone, Debug, PartialEq)]
-pub struct RunRecord {
-    /// Seconds the caller's command ran.
-    pub command_seconds: f64,
-    /// What the run cost at the create's hourly price.
-    pub cost: Option<HourlyPrice>,
-    /// ISO 8601 moment the record was written.
-    pub date: String,
-    /// Job the run belonged to.
-    pub job: RunJob,
-    /// Whether the machine was a container or a virtual machine.
-    pub kind: String,
-    /// Provider that ran the machine.
-    pub provider: String,
-    /// Whether the machine was rented as spot or on-demand.
-    pub rental: Option<String>,
-    /// Size facts the create knew,
-    /// absent when it knew none.
-    pub size: Option<RecordSize>,
-    /// Seconds spent on machine setup and guest preparation.
-    pub setup_seconds: f64,
-    /// Command exit status the run carried.
-    pub status: f64,
-    /// What the job used.
-    pub usage: RunUsage,
-    /// Record format version.
-    pub version: u64,
-}
 
 /// What:
 ///     The three strings a job identity requires.
@@ -396,247 +369,6 @@ pub fn records_from_text(
 /// ```
 pub fn run_record_file_name(job: &RunJob) -> String {
     return format!("{}.json", job_key_of(job));
-}
-
-/// What:
-///     A job identity as the JSON object the record file stores.
-/// Why:
-///     The file's job and each record's job carry these three fields in today's order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { command, packageFolder, repository }
-/// ```
-fn job_json(job: &RunJob) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    object.insert(
-        String::from("command"),
-        serde_json::Value::String(job.command.clone()),
-    );
-    object.insert(
-        String::from("packageFolder"),
-        serde_json::Value::String(job.package_folder.clone()),
-    );
-    object.insert(
-        String::from("repository"),
-        serde_json::Value::String(job.repository.clone()),
-    );
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     A number as a JSON value the way `JSON.stringify` writes it.
-/// Why:
-///     The record carries doubles and JavaScript writes every one by its own number rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(JSON.stringify(value));
-/// ```
-fn number_json(value: f64) -> serde_json::Value {
-    if value.is_finite() {
-        return serde_json::Value::Number(
-            serde_json::Number::from_f64(value).expect("a finite double becomes a JSON number"),
-        );
-    }
-    return serde_json::Value::Null;
-}
-
-/// What:
-///     The usage as the JSON object a record stores.
-/// Why:
-///     Field order matches today's `JSON.stringify` output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { ...after, ...sync, averageProcessors, ... };
-/// ```
-fn usage_json(usage: &RunUsage) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    if let Some(after) = usage.after_command_seconds {
-        object.insert(String::from("afterCommandSeconds"), number_json(after));
-    }
-    if let Some(sync) = usage.sync_seconds {
-        object.insert(String::from("syncSeconds"), number_json(sync));
-    }
-    object.insert(
-        String::from("averageProcessors"),
-        number_json(usage.average_processors),
-    );
-    if let Some(checkout) = usage.checkout_seconds {
-        object.insert(String::from("checkoutSeconds"), number_json(checkout));
-    }
-    object.insert(
-        String::from("commandSeconds"),
-        number_json(usage.command_seconds),
-    );
-    object.insert(String::from("cpuSeconds"), number_json(usage.cpu_seconds));
-    object.insert(
-        String::from("highestProcessors"),
-        number_json(usage.highest_processors),
-    );
-    object.insert(
-        String::from("machineCreateSeconds"),
-        number_json(usage.machine_create_seconds),
-    );
-    object.insert(String::from("memoryKills"), number_json(usage.memory_kills));
-    object.insert(
-        String::from("peakMemoryBytes"),
-        number_json(usage.peak_memory_bytes),
-    );
-    object.insert(
-        String::from("setupSeconds"),
-        number_json(usage.setup_seconds),
-    );
-    if let Some(tools) = usage.tools_seconds {
-        object.insert(String::from("toolsSeconds"), number_json(tools));
-    }
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     One record as the JSON object the file stores.
-/// Why:
-///     The record's fields and their order match today's `JSON.stringify` output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { commandSeconds, ...cost, date, job, kind, provider, ...rental, ...size, setupSeconds, status, usage, version }
-/// ```
-fn record_json(record: &RunRecord) -> serde_json::Value {
-    let mut object = serde_json::Map::new();
-    object.insert(
-        String::from("commandSeconds"),
-        number_json(record.command_seconds),
-    );
-    if let Some(cost) = &record.cost {
-        let mut cost_object = serde_json::Map::new();
-        cost_object.insert(String::from("amount"), number_json(cost.amount));
-        cost_object.insert(
-            String::from("currency"),
-            serde_json::Value::String(cost.currency.clone()),
-        );
-        object.insert(String::from("cost"), serde_json::Value::Object(cost_object));
-    }
-    object.insert(
-        String::from("date"),
-        serde_json::Value::String(record.date.clone()),
-    );
-    object.insert(String::from("job"), job_json(&record.job));
-    object.insert(
-        String::from("kind"),
-        serde_json::Value::String(record.kind.clone()),
-    );
-    object.insert(
-        String::from("provider"),
-        serde_json::Value::String(record.provider.clone()),
-    );
-    if let Some(rental) = &record.rental {
-        object.insert(
-            String::from("rental"),
-            serde_json::Value::String(rental.clone()),
-        );
-    }
-    if let Some(size) = &record.size {
-        let mut size_object = serde_json::Map::new();
-        if let Some(vcpus) = size.vcpus {
-            size_object.insert(String::from("vcpus"), number_json(vcpus));
-        }
-        if let Some(memory) = size.memory_gib {
-            size_object.insert(String::from("memoryGiB"), number_json(memory));
-        }
-        if let Some(name) = &size.name {
-            size_object.insert(
-                String::from("name"),
-                serde_json::Value::String(name.clone()),
-            );
-        }
-        object.insert(String::from("size"), serde_json::Value::Object(size_object));
-    }
-    object.insert(
-        String::from("setupSeconds"),
-        number_json(record.setup_seconds),
-    );
-    object.insert(String::from("status"), number_json(record.status));
-    object.insert(String::from("usage"), usage_json(&record.usage));
-    object.insert(String::from("version"), number_json(record.version as f64));
-    return serde_json::Value::Object(object);
-}
-
-/// What:
-///     The JSON text `JSON.stringify(value, null, 2)` writes for one value.
-/// Why:
-///     `serde_json`'s pretty writer formats double numbers as `1.0`,
-///     while JavaScript writes the same number as `1`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(value, null, 2);
-/// ```
-fn json_pretty(
-    value: &serde_json::Value,
-    indent: usize,
-    out: &mut String,
-) {
-    match value {
-        serde_json::Value::Null => out.push_str("null"),
-        serde_json::Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
-        serde_json::Value::Number(number) => {
-            let double = number.as_f64().unwrap_or(0.0);
-            if double.is_finite() {
-                out.push_str(javascript_to_string(double).as_str());
-            } else {
-                out.push_str("null");
-            }
-        }
-        serde_json::Value::String(text) => {
-            out.push_str(
-                serde_json::to_string(text)
-                    .expect("a string always serializes to JSON")
-                    .as_str(),
-            );
-        }
-        serde_json::Value::Array(items) => {
-            if items.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            out.push_str("[\n");
-            for (index, item) in items.iter().enumerate() {
-                if index > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(" ".repeat(indent + 2).as_str());
-                json_pretty(item, indent + 2, out);
-            }
-            out.push('\n');
-            out.push_str(" ".repeat(indent).as_str());
-            out.push(']');
-        }
-        serde_json::Value::Object(fields) => {
-            if fields.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            for (index, (name, field)) in fields.iter().enumerate() {
-                if index > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(" ".repeat(indent + 2).as_str());
-                out.push_str(
-                    serde_json::to_string(name)
-                        .expect("a field name always serializes to JSON")
-                        .as_str(),
-                );
-                out.push_str(": ");
-                json_pretty(field, indent + 2, out);
-            }
-            out.push('\n');
-            out.push_str(" ".repeat(indent).as_str());
-            out.push('}');
-        }
-    }
 }
 
 /// What:
