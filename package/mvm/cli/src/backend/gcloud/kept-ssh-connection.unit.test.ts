@@ -17,6 +17,7 @@ import {
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
 import { tmpdir, } from 'node:os';
 import {
+  delimiter,
   dirname,
   join,
 } from 'node:path';
@@ -387,7 +388,12 @@ await describe({
           },),
           DBUS_SESSION_BUS_ADDRESS: USER_BUS,
           MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '45',
-          PATH: '/usr/bin:/bin',
+          // A person typing `mvm` also needs Node on PATH, as this service does.
+          PATH: [
+            dirname(process.execPath,),
+            '/usr/bin',
+            '/bin',
+          ].join(delimiter,),
         };
         // The service opens the connection with one call, then stays until the
         // other program's command travels it.
@@ -798,6 +804,7 @@ await describe({
         words: [
           'destroy',
           '--all',
+          '--no-enforce-one-round',
         ],
         gone: false,
         exitCode: 0,

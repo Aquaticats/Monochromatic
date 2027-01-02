@@ -29,6 +29,7 @@ export function keepingNoNewDisk(port: RunCommitPort,): RunCommitPort {
   return {
     ...port,
     keepsNoNewTemplate: true,
+    noKeptTemplateReason: '--keep-no-disk was asked for',
     listTemplates(): Promise<readonly string[]> {
       return Promise.resolve([],);
     },

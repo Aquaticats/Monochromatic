@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+HZH:
+Anything read often,
+whatever and wherever it is,
+says only what holds now.
+History (who decided,
+when,
+what went wrong) goes where someone asks why,
+such as [`doc/decision/`](doc/decision/).
+
 DL1:
 Repo-wide docs:
 `doc/<family>/<kebab-topic>.md`,

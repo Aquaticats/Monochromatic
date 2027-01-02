@@ -187,6 +187,7 @@ fn list_machines_on_host(
             provider: Some(String::from(HYPER_V_PROVIDER)),
             owner: Some(note.computer.clone()),
             identifier: Option::None,
+            template_name: Option::None,
         });
     }
     return Ok(machines);

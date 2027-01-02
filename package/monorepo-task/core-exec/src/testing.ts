@@ -50,10 +50,6 @@ export {
   trackedRepositoryFiles,
 } from './repository-package-files.ts';
 export {
-  processIdsWithCmdline,
-  type ProcessTableReads,
-} from './process-ids-by-cmdline.ts';
-export {
   PLAYWRIGHT_BASE_IMAGE_PREFIX,
   PLAYWRIGHT_IMAGE_TAG_SUFFIX,
   type PlaywrightImagePin,

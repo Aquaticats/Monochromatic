@@ -102,7 +102,7 @@ never a copy of the base.
 `screenshot`,
 `list`,
 `destroy`,
-`destroy --all` of this checkout only,
+`destroy --all --no-enforce-one-round` of this checkout only,
 `--network none`,
 `--delete-after` and the clean-up of a cut-off create work for that machine.
 Commands and files go over PowerShell Direct from the Windows computer itself

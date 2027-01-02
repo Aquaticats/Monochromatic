@@ -298,23 +298,26 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             },
         };
     }
-    // What: whether a `destroy` or `rm` call names `--prefix` before its `--`.
-    // Why:  today's parser refuses that word in its own sentence, so the call is handed over before clap refuses it.
+    // What: whether a `destroy` or `rm` call names `--prefix` or `--no-enforce-one-round` before its `--`.
+    // Why:  the Rust destroy answers handle only a plain one-name destroy, so a call naming either sweep word is handed over before any backend answer or side effect.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if ((kept[0] === 'destroy' || kept[0] === 'rm') && rawBeforeBoundary.some((w) => w === '--prefix' || w.startsWith('--prefix='))) return { kind: 'handOver' };
+    // if ((kept[0] === 'destroy' || kept[0] === 'rm') && rawBeforeBoundary.some((w) => w === '--prefix' || w.startsWith('--prefix=') || w === '--no-enforce-one-round')) return { kind: 'handOver' };
     // ```
     let prefix_boundary: usize = issued
         .raw_words
         .iter()
         .position(is_double_dash)
         .unwrap_or(issued.raw_words.len());
-    // What: whether any raw word before `--` is `--prefix` or `--prefix=...`.
-    // Why:  that word alone decides whether a destroy call is handed over here.
+    // What: whether any raw word before `--` is `--prefix`, `--prefix=...` or `--no-enforce-one-round`.
+    // Why:  those words alone decide whether a destroy call is handed over here.
     let mut names_prefix: bool = false;
     for argument in issued.raw_words[..prefix_boundary].iter() {
-        if argument == "--prefix" || argument.starts_with("--prefix=") {
+        if argument == "--prefix"
+            || argument.starts_with("--prefix=")
+            || argument == "--no-enforce-one-round"
+        {
             names_prefix = true;
             break;
         }

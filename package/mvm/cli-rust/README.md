@@ -63,6 +63,39 @@ a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
 
+### `beam create`
+
+`--backend beam create <name>` is answered here for the plain case:
+no `--image` other than the plain one (absent,
+`ubuntu` or `ubuntu-plain`),
+no `--from`,
+`--screen`,
+`--needs-vm`,
+`--end-with-process`,
+`--network`,
+`--location` or `--server-type`,
+no `chromapm.lock.json` found for the dev-tools recipe (a kept template or bake is today's work),
+a valid Beam name,
+a fresh kept Beam price list,
+plain logging and no sweep line or ended run-owned record waiting.
+The program asks Beam for the template listing,
+sweeps expired dev-tools templates and may boot a fresh one when no recipe lock is found,
+then asks `beam vm new` on Beam's spot,
+shared and performance tiers with today's words and deadlines,
+waits for room on the account processor quota,
+and removes any machine a failed or interrupted create left before ending with the signal that stopped it.
+`--disk-gib` and `--delete-after` are refused in today's words before Beam is asked.
+In this repository a plain create is always handed whole to today's TypeScript program,
+because a `chromapm.lock.json` stands at the repository root and the search climbs from wherever you type the command.
+
+A missing or stale price list (whose refresh talks to Beam's website),
+an image other than the plain one,
+a graphics card or other need,
+a clone,
+a process-owned record,
+a host alias or named size,
+an invalid name and another logger level or destination are handed over whole before anything is asked.
+
 ### `beam list`
 
 `--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
@@ -79,6 +112,39 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
+
+### `beam leftovers`
+
+`--backend beam leftovers` is answered here from one `beam vm list` call,
+the host's `vms` folders and one `beam vm template list` call:
+today's machine-folder,
+stored dev-tools template and run-commit template lines,
+ages,
+expiry note,
+failure words and exit status print without Node,
+and nothing is removed.
+It is handed over before Beam starts for `--verbose`,
+`--host`,
+a malformed Beam command variable,
+or when the provider records need today's sweep.
+
+### `beam remove-template`
+
+`--backend beam remove-template <name>` is answered here for a valid template name whose name is not refused as an mvm dev-tools template,
+whose listing checks find a kept template,
+a machine using the template or standing under the typed name,
+and whose removal answers within today's five-minute deadline and leaves the template unlisted.
+The program asks Beam for its machine and template listings,
+removes with `beam vm template rm`,
+asks again that the template went,
+and prints today's info lines,
+refusal words and exit status,
+and an invalid template name is refused in today's words before Beam is asked.
+Before Beam is asked,
+the call is handed over for `--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 
 ### `beam destroy`
 
@@ -154,6 +220,35 @@ One sentence differs from the TypeScript program:
 a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+
+### `podman create`
+
+`--backend podman create <name>` is answered here for the plain image and `--vcpus`/`--memory` when no `chromapm.lock.json` stands above the lock root (or `--image ubuntu-plain`):
+the same `podman ps`,
+`podman create` with the shared disk-weight options,
+and `podman start` calls,
+no files left,
+the same note on standard error,
+and removal of the container when start fails or a signal stops the create.
+Images other than the plain one,
+a lock file's dev-tools choice,
+`--from`,
+`--server-type`,
+`--delete-after`,
+`--end-with-process`,
+`--location`,
+`--needs-vm`,
+`--network`,
+`--quota-wait-seconds`,
+`--rental`,
+`--screen`,
+`--disk-gib`,
+`--verbose`,
+`--host`,
+other logging,
+a malformed command variable or a sweep's records are handed over whole before Podman runs.
+The questions,
+lines and cleanup order are in [`doc/what-podman-create-asks-and-leaves.md`](doc/what-podman-create-asks-and-leaves.md).
 
 ### `podman destroy`
 
@@ -620,6 +715,22 @@ gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
 
+### auto exec
+
+`--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
+the call goes to that provider's own answer,
+after setting a Google Cloud record's project and zone as today's chain does.
+A record naming a host is handed over,
+as are no record,
+a `creating` or `refused` record,
+a provider whose exec stays in today's program,
+or any other form.
+A create that makes a machine on a host computer writes a record naming that host,
+so such a Hyper-V or UTM machine is handed over;
+a record naming no host,
+like one today's program writes when it adopts a listed machine,
+is answered here for those two as well.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -724,7 +835,9 @@ which the branch scan's own parser refuses),
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
+`mvm --backend beam leftovers`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam remove-template` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
@@ -736,6 +849,7 @@ and `mvm --backend podman list`,
 `mvm --backend utm destroy`,
 `mvm --backend utm exec`
 and `mvm --backend aws list`
-and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws destroy`
+and `mvm --backend auto exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

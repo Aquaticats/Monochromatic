@@ -138,7 +138,7 @@ export async function safeDeleteSnapshot({
     rl.info(
       `snapshot ${imageId} cleanup failed: ${
         caughtValueText(error,)
-      }. OVHcloud bills a snapshot by its size every month until it is deleted, so it keeps being paid for; remove it with mvm --backend ovh destroy --all, which deletes every mvm-owned machine and snapshot.`,
+      }. OVHcloud bills a snapshot by its size every month until it is deleted, so it keeps being paid for; remove it with mvm --backend ovh destroy --all --no-enforce-one-round, which deletes every mvm-owned machine and snapshot.`,
     );
   }
 }
