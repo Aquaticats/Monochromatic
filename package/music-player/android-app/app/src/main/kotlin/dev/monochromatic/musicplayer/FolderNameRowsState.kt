@@ -175,11 +175,17 @@ private fun layOutNames(
  * @param cells letter cells in list order
  * @param availablePx width of one line of names in pixels
  * @param openingKey key of the cell the list opens at, or null for its start
+ * @param measurementDensity density whose font scale measures the names, by default the composition's own
  */
 @Composable
-internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, openingKey: String?): FolderNameRows {
-    /** Density and text size of this window. */
-    val density: Density = LocalDensity.current
+internal fun rememberFolderNameRows(
+    cells: List<RailCell>,
+    availablePx: Int,
+    openingKey: String?,
+    measurementDensity: Density = LocalDensity.current,
+): FolderNameRows {
+    /** Density and text size whose font scale measures the names. */
+    val density: Density = measurementDensity
     /** Finds the font files, as the drawn text does. */
     val fontResolver: FontFamily.Resolver = LocalFontFamilyResolver.current
     /** Languages, which change which font draws a name. */

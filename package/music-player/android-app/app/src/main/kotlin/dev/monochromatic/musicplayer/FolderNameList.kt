@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.generated.FolderNameHeading
@@ -393,6 +394,8 @@ private fun lettersInView(
  * @param onSelectFolder invoked with the folder name when a name is tapped
  * @param onLettersInView reports the first and last letter whose heading or names touch the visible list part
  * @param modifier outer modifier of the list
+ * @param onViewportHeight reports the names viewport height in dp
+ * @param measureDensity window density outside the generated screen, which measures the rows at the system text scale
  */
 @Composable
 internal fun folderNameList(
@@ -404,6 +407,7 @@ internal fun folderNameList(
     onLettersInView: (first: Int, last: Int) -> Unit,
     modifier: Modifier = Modifier,
     onViewportHeight: (Float) -> Unit = { },
+    measureDensity: Density,
 ) {
     /** Focus state of the folder name list as one keyboard stop, whose focus ring marks one name. */
     val namesZone: ListZoneState = rememberListZone(HostKeyZone.NAMES)
@@ -443,9 +447,13 @@ internal fun folderNameList(
         }
         /** Key of the cell at the top of the view when the list is first shown. */
         val openingKey: String? = scroll.place()?.cellKey ?: currentCellKey
-        /** Rows to show: while a large library is first laid out, those of the first view alone. */
-        val rows: FolderNameRows =
-            rememberFolderNameRows(cells = cells, availablePx = availablePx, openingKey = openingKey)
+        /** Rows to show: those of a first view while a large library is laid out, measured at the window density. */
+        val rows: FolderNameRows = rememberFolderNameRows(
+            cells = cells,
+            availablePx = availablePx,
+            openingKey = openingKey,
+            measurementDensity = measureDensity,
+        )
         // Rows that stand in leave the kept place alone, for the whole rows to go to.
         if (!rows.standsIn) {
             scroll.show(

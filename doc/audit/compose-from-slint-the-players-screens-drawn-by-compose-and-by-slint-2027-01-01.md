@@ -1516,6 +1516,77 @@ because they come from the shared file's own look:
 
 
 
+## The generated folder list against the old Android folder list, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+Forty-six conditions were drawn from `278caab17bc` with only the capture test added for the hand-written picker,
+and from this branch's base for the generated picker (the old pictures were first drawn before the mends,
+then drawn again after them in the same window):
+light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp),
+wide (851 dp),
+right to left,
+with a long folder name,
+with a current folder,
+with letters of several scripts in the strip,
+and scrolled to the middle and the end.
+The old pictures were compared with the new ones pair by pair,
+and their drawn bounds were compared in dp.
+
+Mended:
+the heading letter was 2 dp short (26 against 28 dp at 100 percent text,
+and its row lost 2 dp at every later letter,
+12 dp by the sixth),
+the folder names were 5 dp short (19 against 24 dp),
+the names at 200 percent text packed and wrapped by a measurement at one hundred percent,
+so a name the old picker kept on one line stood alone on the next,
+the names in light stood 1 dp left of the boundary the old picker gave its own layout space,
+and in right to left the rail stayed at the left edge while the old picker put it at the right.
+The shared heading and name texts now carry the Material line-height factors the Android host already writes,
+the rows are measured at the window's text scale as the hand-written list measured them,
+and two Android-only properties with the desktop's defaults carry the boundary inset and the rail's end edge.
+After the mends the names,
+headings and rail letters match the old drawing in place and size within rounding
+at 100 percent text in every condition,
+and at 200 percent text their places,
+lines and grouping match within 2 dp.
+
+Left for the owner,
+because they come from the shared file's own look:
+
+- The rail hairline between writing systems,
+  in every script condition.
+  The old rail drew it across the whole 48 dp cell and gave it its own 1 dp of height,
+  so each later section stood 1 dp lower;
+  the shared rail draws it over the disc's 32 dp on the cell's top edge and keeps every cell at 48 dp.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-list-old-left-new-right-scripts.webp`.
+- The folder names at 200 percent text,
+  in every condition at that scale.
+  Their glyphs run about 6 percent narrower than the old drawing's (a name's text 116.33 against 123.67 dp),
+  because the shared text takes its optical size from the scaled logical size the Android curve gives it,
+  where the hand-written text took its optical size in sp.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-list-old-left-new-right-200-percent.webp`.
+- The cut of a name that needs more than two lines:
+  the old picker filled the second line with part of the next word before its ellipsis,
+  the shared card cuts at a word end.
+- Colors:
+  no difference was measured in either scheme in any condition.
+
+The chosen rail letter's graded bold,
+the picker's colours from the holding screen's Material scheme,
+and the drawn name label's 48 dp spoken target are carried by the sister branch
+`fix/music-player-android-app-the-last-folder-list-tests-pass-on-the-generated-list`
+(`cfea4bfec2f`,
+`05275faed33`),
+which this run leaves to its own agent.
+
 - No screen was checked with TalkBack,
   a keyboard,
   right-to-left text,
