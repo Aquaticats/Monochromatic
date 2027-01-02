@@ -30,6 +30,11 @@ import { devToolsRecipeOf, } from '../dist/final/node/index.mjs';
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
+ Guest systems whose recipe writes the wrapper under test.
+ */
+const SYSTEMS = ['ubuntu', 'cachyos',] as const;
+
+/**
  Names the links under test answer to.
  */
 const LINK_NAMES: readonly string[] = [
@@ -43,14 +48,16 @@ const LINK_NAMES: readonly string[] = [
 /**
  Runs the recipe lines that write the wrapper in one throwaway home.
 
+ @param system - guest system whose recipe is asked
+
  @returns throwaway home holding the wrapper and stand-in rustup programs
 
  @example
  ```ts
- const home = await wrapperInThrowawayHome();
+ const home = await wrapperInThrowawayHome('ubuntu');
  ```
  */
-async function wrapperInThrowawayHome(): Promise<string> {
+async function wrapperInThrowawayHome(system: (typeof SYSTEMS)[number],): Promise<string> {
   /**
    Throwaway home the wrapper script is written into.
    */
@@ -58,7 +65,7 @@ async function wrapperInThrowawayHome(): Promise<string> {
   /**
    Recipe script, whose lines writing the wrapper run here.
    */
-  const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+  const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, system, },);
   /**
    Lines writing the wrapper and making it executable.
    */
@@ -105,14 +112,14 @@ async function wrapperInThrowawayHome(): Promise<string> {
 
 await describe({
   name: '',
-  children: [
-    it({
-      name: 'runs the program a link is named after with the shared RUSTUP_HOME, and rustup itself',
+  children: SYSTEMS.map(function systemTests(system) {
+    return it({
+      name: `${system}: a link runs the program it is named after with the shared RUSTUP_HOME, and rustup itself`,
       fn: async () => {
         /**
          Throwaway home holding the wrapper and stand-in programs.
          */
-        const home = await wrapperInThrowawayHome();
+        const home = await wrapperInThrowawayHome(system,);
         /**
          Folder holding one link per name under test.
          */
@@ -133,6 +140,6 @@ await describe({
           expect(run.stdout,).toBe(`${name} ${join(home, 'opt', 'rustup',)} --all-targets\n`,);
         }
       },
-    },),
-  ],
+    },);
+  },),
 },);
