@@ -21,12 +21,12 @@
 //! const outcome = await waitForServiceHold({ realIndex, command: 'add', cadence, stderr });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     holder_is_running,
     mark_names_a_gone_holder,
     marker_of,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
@@ -34,7 +34,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     Cadence,
     Ticker,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
 use std::io::{
     Read,
     Write,
@@ -167,7 +167,7 @@ fn holder_after_pauses(
     pause: &dyn Fn(),
 ) -> Holder {
     for look in 0..EMPTY_LOOKS {
-        let mut file = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(lock) {
+        let mut file = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(lock) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Holder::Nobody,
             Err(_) => return Holder::Foreign,
@@ -393,7 +393,7 @@ pub fn wait_for_service_hold_here(
         real_index,
         command,
         Cadence::from_environment(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         &mut std::io::stderr(),
     );

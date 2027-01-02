@@ -24,7 +24,7 @@
 /// ```ts
 /// import { mkdirSync } from 'node:fs'; // mkdirSync(path, { recursive: true, mode: 0o700 })
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// What:
 ///  Import the function that removes a whole directory tree.
 /// Why:
@@ -34,7 +34,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { rmSync } from 'node:fs'; // rmSync(path, { recursive: true })
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// What:
 ///  Import the ending of a conclusion copy's name.
 /// Why:

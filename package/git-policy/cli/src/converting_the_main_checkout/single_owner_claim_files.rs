@@ -274,7 +274,7 @@ pub(crate) fn read_record_snapshot(
     path: &Path
 ) -> Result<Option<(ClaimRecord, Vec<u8>)>, MigrateError> {
     let bytes: Vec<u8> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
+        match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
             Ok(found) => found,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(MigrateError::io("read the claim", path, &error)),

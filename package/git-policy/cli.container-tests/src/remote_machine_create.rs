@@ -3,13 +3,6 @@
 //! refuse a sibling,
 //! or make it.
 
-/// Import the guest backend record and its kind,
-/// which decide the machine size words and the provider listing.
-use crate::guest_options_backend::{
-    GuestBackend,
-    GuestBackendKind,
-    kind_word,
-};
 /// Import the guest driver refusal a recipe step answers with when the machine's recipe fails.
 use crate::guest_options_error::GuestDriverError;
 /// Import the guest facts record naming the guest and log folder this create call works for.
@@ -29,8 +22,6 @@ use crate::remote_machine_machines_of_a_round::{
     prefix_of_the_machines_name,
     refusal_of_a_machine_of_the_prefix_standing,
 };
-/// Import the injectable program runner trait the machine commands run through.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the recipe step runner that prepares the freshly created machine.
 use crate::remote_machine_recipe_step::run_guest_recipe_step;
 /// Import the deletion words builder,
@@ -43,6 +34,15 @@ use crate::rented_machine_delete_after::{
 };
 /// Import the machine size words builder that the create command's argument words begin with.
 use crate::rented_options_machine_size::gate_machine_size_words;
+/// Import the guest backend record and its kind,
+/// which decide the machine size words and the provider listing.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+    kind_word,
+};
+/// Import the injectable program runner trait the machine commands run through.
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 
 /// Why a create call made no machine.
 #[derive(Clone, Debug, Eq, PartialEq)]

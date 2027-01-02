@@ -34,7 +34,8 @@
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::a_stopped_merge_waits;
 /// How a commit chooses what it takes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::leaves_open_for;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::copied_function_notes::commit_events_with_copied_functions;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, write_private_tree};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
@@ -82,13 +83,10 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
 /// The object format a repository hashes its blobs under.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::{
-    AddedPath,
-    Conclusion,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
 use std::path::Path;
 
 /// What the preparation reads that does not change between two preparations of one command.
@@ -286,7 +284,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     // ```ts
     // const [private, pass, changedPasses, changedPaths] = thePolicies(invocation, checks, request, setup, candidatePaths);
     // ```
-    let (private, pass, changed_passes, changed_paths) = the_policies(
+    let (mut private, pass, changed_passes, changed_paths) = the_policies(
         invocation,
         checks,
         request,
@@ -364,12 +362,15 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         }
     }
     part.next("changes");
-    let mut events: Vec<PolicyEvent> = events_with_changed_summary(
+    let events: Vec<PolicyEvent> = commit_events_with_copied_functions(
+        &setup,
+        &mut private,
+        candidate_paths.as_slice(),
         pass.events.clone(),
         changed_passes,
         changed_paths.as_slice(),
+        word_merge_events,
     );
-    events.extend(word_merge_events);
     let changes: Option<Vec<Change>> =
         if setup.config_native || setup.unborn || setup.detached || state_present {
             None
@@ -381,13 +382,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     let forced: bool =
         setup.config_native || setup.unborn || setup.detached || state_present || changes.is_none();
     // A commit of named paths leaves the merge or cherry-pick whose state it does not conclude in progress.
-    let conclusion_kind: Conclusion = setup.capture.layout.conclusion;
-    let leaves_open: Option<Conclusion> =
-        if setup.named && matches!(conclusion_kind, Conclusion::Merge | Conclusion::CherryPick) {
-            Some(conclusion_kind)
-        } else {
-            None
-        };
+    let leaves_open = leaves_open_for(setup.named, setup.capture.layout.conclusion);
     let mut ready: Box<Ready> = shape.by_git(
         setup.capture,
         events,

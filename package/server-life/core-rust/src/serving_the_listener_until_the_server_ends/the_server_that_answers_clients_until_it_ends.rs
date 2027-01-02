@@ -3,8 +3,8 @@
 //!  idle time without a client or work,
 //!  somebody asking it to stop,
 //!  or a client of another build arriving.
-//!  Each connection runs on a thread of its own,
-//!  at most `most_connections` of them at once,
+//!  Each connection runs on a thread of its own:
+//!  at most `most_connections` taken places and as many again reading a first message,
 //!  so the caller's handler runs there and never waits for another client's work.
 //! Why:
 //!  Accepting must never wait for a slow or silent client,
@@ -116,7 +116,8 @@ use super::the_settings_the_running_server_and_the_end::{
 /// ```
 use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     BuildAnswer,
-    receive_build,
+    FirstMessage,
+    receive_first_message,
     send_answer,
 };
 
@@ -144,8 +145,13 @@ pub fn serve_until_end(
 ) -> io::Result<ServerEnd> {
     // The handle closes the listener from whichever thread decides the end.
     let stop = listener.stop_handle();
+    // The places the caller's handler may fill at once.
+    let most_places = settings.most_connections.max(1);
+    // The clients only reading a first message get as many threads as there are places,
+    // so a full server still hears builds while silent clients cannot take every thread.
+    let most_readers = most_places;
     // The connection library serves this many connections at once and answers the rest full.
-    let most_handlers = settings.most_connections.max(1);
+    let most_handlers = most_places.saturating_add(most_readers);
     // What: `Arc::new` shares one set of records among every thread the call starts.
     // Why:  the end request, the idle clock and the counts must be the same for all of them.
     //
@@ -158,6 +164,8 @@ pub fn serve_until_end(
         idle: settings.idle,
         look_every: settings.look_every,
         handshake_limit: settings.handshake_limit,
+        most_connections: settings.most_connections,
+        most_readers,
         state: std::sync::Mutex::new(TheStateOfAServer {
             ending: None,
             last_activity: Instant::now(),
@@ -261,6 +269,28 @@ impl Drop for ATakenConnection {
 }
 
 /// What:
+///     What a connection's handler does after the server answers it,
+///     besides writing that answer.
+/// Why:
+///     A taken client runs the caller's handler,
+///     a refused client is closed,
+///     and an ending client needs the listener closed and silent handshakes woken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AfterAnswer = 'take' | 'close' | 'end';
+/// ```
+#[derive(Clone, Copy)]
+enum AfterAnswer {
+    /// The connection was given a place and runs the caller's handler.
+    Take,
+    /// The connection is closed after its answer.
+    Close,
+    /// The server begins its end after the answer.
+    End,
+}
+
+/// What:
 ///     Reads one client's first message within `handshake_limit`,
 ///     answers it,
 ///     and either calls the caller's handler on this thread or closes it.
@@ -312,16 +342,30 @@ fn handle_one_client<H>(
     // ```
     let (handshake_id, already_ending) = {
         let mut state = shared.state.lock().expect("the server state lock");
+        let ending = state.closing || state.ending.is_some();
+        // What: the lock refuses a reader beyond the bound with `full` before any read can wait.
+        // Why:  a flood of silent clients must not take every handler thread from the places and builds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!ending && state.handshakes.length >= shared.most_readers) { sendAnswer(connection, 'full'); connection.finish(); return; }
+        // ```
+        if !ending && state.handshakes.len() >= shared.most_readers {
+            drop(state);
+            let _sent = send_answer(&mut connection, BuildAnswer::Full);
+            connection.finish();
+            return;
+        }
         let number = state.next_handshake;
         state.next_handshake += 1;
         state.handshakes.push((number, wake_handle));
-        (number, state.closing || state.ending.is_some())
+        (number, ending)
     };
     if already_ending {
         wake_handshakes(&shared);
     }
-    // `receive_build` answers `None` when the client closed before its first message, and a failure on a cut-off one.
-    let read_build = receive_build(&mut connection);
+    // `receive_first_message` answers `None` when the client closed before its first message, and a failure on a cut-off one.
+    let read_first_message = receive_first_message(&mut connection);
     // What: the lock drops this connection's wake handle now that its first read is over.
     // Why:  a later end must not cut a connection that is already handed to the caller's handler.
     //
@@ -340,8 +384,8 @@ fn handle_one_client<H>(
             at += 1;
         }
     }
-    let build = match read_build {
-        Ok(Some(build)) => build,
+    let first_message = match read_first_message {
+        Ok(Some(first_message)) => first_message,
         Ok(None) => return,
         Err(_) => {
             connection.finish();
@@ -360,36 +404,45 @@ fn handle_one_client<H>(
     //   s.taken++; s.lastActivity = now();
     // }
     // ```
-    let (answer, stops_listener) = {
+    let (build, asks_to_end) = match first_message {
+        FirstMessage::Build(build) => (build, false),
+        FirstMessage::AskToEnd(build) => (build, true),
+    };
+    let (answer, action) = {
         let mut state = shared.state.lock().expect("the server state lock");
         if state.closing || state.ending.is_some() {
-            (BuildAnswer::GiveWay, false)
-        } else if build == shared.build {
+            (BuildAnswer::GiveWay, AfterAnswer::Close)
+        } else if build != shared.build {
+            state.ending = Some(ServerEnd::GaveWay);
+            (BuildAnswer::GiveWay, AfterAnswer::End)
+        } else if asks_to_end {
+            state.ending = Some(ServerEnd::AskedToStop);
+            (BuildAnswer::Same, AfterAnswer::End)
+        } else if state.taken >= shared.most_connections {
+            (BuildAnswer::Full, AfterAnswer::Close)
+        } else {
             state.taken += 1;
             state.last_activity = Instant::now();
-            (BuildAnswer::Same, false)
-        } else {
-            state.ending = Some(ServerEnd::GaveWay);
-            (BuildAnswer::GiveWay, true)
+            (BuildAnswer::Same, AfterAnswer::Take)
         }
     };
-    match answer {
-        BuildAnswer::Same => {
+    match action {
+        AfterAnswer::Take => {
             // The guard lowers the taken count however sending the answer or the caller's handler ends.
             let _taken = ATakenConnection {
                 shared: Arc::clone(&shared),
             };
-            if send_answer(&mut connection, BuildAnswer::Same).is_err() {
+            if send_answer(&mut connection, answer).is_err() {
                 connection.finish();
                 return;
             }
             // The caller's handler runs on this connection's own thread, so a long run holds up no other client.
             handle(connection, server);
         }
-        BuildAnswer::GiveWay => {
-            let _sent = send_answer(&mut connection, BuildAnswer::GiveWay);
+        AfterAnswer::Close | AfterAnswer::End => {
+            let _sent = send_answer(&mut connection, answer);
             connection.finish();
-            if stops_listener {
+            if matches!(action, AfterAnswer::End) {
                 wake_handshakes(&shared);
                 shared.stop.stop_and_wait();
             }

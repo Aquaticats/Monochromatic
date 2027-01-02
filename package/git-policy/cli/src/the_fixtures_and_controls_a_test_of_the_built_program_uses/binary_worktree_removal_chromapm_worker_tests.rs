@@ -27,7 +27,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETING_PREFIX;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     OWN_SERVICE_RELINK_WAIT,
     WAITING_NOTICE_VARIABLE,
 };

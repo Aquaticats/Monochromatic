@@ -14,12 +14,12 @@
 //! ```
 
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// The bound this program gives one warning line to reach a reader,
 ///  which the stream of a command's notices waits for its last line.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 // What: The one submission this file makes, taken whole from the module that names it.
 // Why:  The ban on a submission that writes its own notices reads a path's last segment, so the name of the
 //       call is never the last segment of an import here.
@@ -29,7 +29,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     FreshScratch,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use std::path::Path;
 
 /// What:
@@ -67,7 +67,7 @@ pub(crate) fn submit_saying_where_it_stands(
     //  which the library hands no further.
     let mut notices: NoticeStreamThatDoesNotHoldItsWriter =
         NoticeStreamThatDoesNotHoldItsWriter::start(
-            Box::new(crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor),
+            Box::new(monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor),
             WARNING_WRITE_CEILING,
         );
     let answered: Result<Submitted, ClientFailure> =

@@ -35,7 +35,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 /// The in-process entries of an empty bare repository.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_skeleton::create_shadow_skeleton;
 /// Process context and the failure of a step.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

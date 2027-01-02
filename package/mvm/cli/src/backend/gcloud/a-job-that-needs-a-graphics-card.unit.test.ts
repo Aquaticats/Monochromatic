@@ -421,7 +421,6 @@ await describe({
           model: first.model,
           projectArgs: [],
           publicKey: 'ssh-ed25519 AAAA mvm',
-          route: 'iap-nat',
         },);
         expect(words,).toContain(`--accelerator=type=${T4},count=1`,);
         expect(words,).toContain('--machine-type=n1-standard-4',);
@@ -574,7 +573,6 @@ await describe({
           labels: 'mvm=true',
           projectArgs: [],
           publicKey: 'ssh-ed25519 AAAA mvm',
-          route: 'iap-nat' as const,
         };
         expect(gcloudCreateArgs({
           ...base,

@@ -7,6 +7,9 @@
 //!  one marked assume-unchanged or skip-worktree,
 //!  and a gitlink have no file this reading could compare,
 //!  and Git's `refresh_index` skips exactly those.
+//!  The entries an explicit-path preparation marks assume-unchanged to skip the files the commit does not name are left
+//!  to Git by that same bit,
+//!  and Git's own refresh skips them too.
 //!  A pathspec with magic,
 //!  an escape or a wildcard names paths this reading cannot work out,
 //!  and exempting the wrong entry would leave the scratch commit to read a file it need not.

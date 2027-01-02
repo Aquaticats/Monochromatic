@@ -31,7 +31,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     recover,
     recover_instance,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 use crate::what_a_landed_commit_owes_the_index::owed_index_update::DeliveredRecord;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;

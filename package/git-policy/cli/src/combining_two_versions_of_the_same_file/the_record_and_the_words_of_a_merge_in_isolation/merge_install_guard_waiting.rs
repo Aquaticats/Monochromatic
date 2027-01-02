@@ -22,7 +22,7 @@ use super::merge_install_guard::{
     install_guard_path,
 };
 /// The owner record a waiting command names.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
 /// The inotify watch on the mark's folder,
 /// so a release ends the wait at once.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::{
@@ -31,14 +31,14 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 /// The furthest a merge waits for the mark,
 /// whose measurement and reason are `wait_ceilings.rs`.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// The ending a round takes when another merge released the worktree while it waited.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
     Bail,
     refused,
 };
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// When a wait's notices are due,
 /// and the ticker that decides it from elapsed time alone.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::{
@@ -89,7 +89,7 @@ const INSTALL_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_INSTALL_CEILING_
 /// ```
 pub(crate) fn the_ceiling() -> Duration {
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(INSTALL_CEILING_VARIABLE)
+    if let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(INSTALL_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {
@@ -124,7 +124,7 @@ pub(crate) fn wait_for_the_installing_merge<W: Write + ?Sized>(
         git_dir,
         the_ceiling(),
         Cadence::from_environment(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
     );

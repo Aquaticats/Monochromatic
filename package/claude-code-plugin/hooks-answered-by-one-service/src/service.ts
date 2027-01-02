@@ -63,6 +63,18 @@ const NO_WATCHER: unique symbol = Symbol('service/no-runner-file-watcher',);
 const NO_CLOSE: unique symbol = Symbol('service/server-close-not-started',);
 
 /**
+ Least time between log lines about extra workers, so a long queue cannot flood the service log.
+
+The owner asked for at most one such line a minute.
+ */
+const EXTRA_WORKER_LOG_INTERVAL_MS = 60_000;
+
+/**
+ Sentinel for a service that has not logged an extra worker yet.
+ */
+const NO_EXTRA_WORKER_LOG: unique symbol = Symbol('service/no-extra-worker-log',);
+
+/**
  Logs one judgment timeout at its endpoint.
 
  @param endpoint - endpoint that timed out
@@ -140,6 +152,28 @@ export async function startHooksService({
    */
   const endpoints = await buildEndpointRuntimes(hookOverrides,);
   /**
+   Mutable state of the extra-worker log rate limit.
+   */
+  const extraWorkerLog: { lastAt: number | typeof NO_EXTRA_WORKER_LOG } = { lastAt: NO_EXTRA_WORKER_LOG, };
+
+  /**
+   Logs an extra worker start at most once a minute, naming only how many questions waited.
+
+   @param waited - number of questions waiting when the worker started
+   */
+  function onExtraWorker({ waited, }: { readonly waited: number; },): void {
+    /**
+     Time this notice arrived.
+     */
+    const now = Date.now();
+    if ((extraWorkerLog.lastAt !== NO_EXTRA_WORKER_LOG)
+      && ((now - extraWorkerLog.lastAt) < EXTRA_WORKER_LOG_INTERVAL_MS))
+      return;
+    extraWorkerLog.lastAt = now;
+    serviceLogger.info(`started an extra judgment worker; waiting questions: ${String(waited,)}`,);
+  }
+
+  /**
    Worker threads that judge questions.
    */
   const pool = await createHookWorkerPool({
@@ -147,6 +181,7 @@ export async function startHooksService({
     events: {
       onTimeout,
       onWorkerFailed,
+      onExtraWorker,
     },
   },);
 

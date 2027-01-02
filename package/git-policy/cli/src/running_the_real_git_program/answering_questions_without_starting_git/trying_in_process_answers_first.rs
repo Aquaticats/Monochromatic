@@ -27,7 +27,7 @@ use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The complete argument list one Git request gives.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::full_arguments;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -62,7 +62,7 @@ pub fn guarded<S, T>(
             } else {
                 "a panic without text"
             };
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "repo-read-guard",
                 format!("an in-process read panicked and Git answers instead: {message}").as_str(),
             );
@@ -117,7 +117,7 @@ fn attempt(
     // const effective = environmentWithOverlay(base, variables);
     // ```
     let effective: Vec<(OsString, OsString)> =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(base.as_slice(), variables);
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(base.as_slice(), variables);
     let scope: ScopeEnvironment = ScopeEnvironment::from_variables(
         effective.as_slice(),
         crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::system_default_for(effective.as_slice()),

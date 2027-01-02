@@ -196,6 +196,16 @@ pub fn materialize_plant_repository(repository: &Path) {
     // await writeFile(join(repository, 'package/git-policy/cli.fuzz/Cargo.toml'), ...);
     // ```
     crate::recorded_wrapper_crates::declare_recorded_crates(&repository.join("package"));
+    // What: Add the waits crate the worktree_copy_owner plant edits to the made-up wrapper manifest.
+    // Why:  The snapshot copies the wrapper's path crates from that manifest, so its module must be found there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declareWaitsLogsAndChecksumsCrate(join(repository, 'package'));
+    // ```
+    crate::fuzz_controls_planted_fixture_crates::declare_waits_logs_and_checksums_crate(
+        repository.join("package").as_path(),
+    );
     let inputs: [(&str, &str); 5] = [
         ("Cargo.toml", "fixture cli.fuzz manifest\n"),
         ("Cargo.lock", "fixture cli.fuzz lock\n"),

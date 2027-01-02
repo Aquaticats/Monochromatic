@@ -48,7 +48,7 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     after_the_mount,
     the_object_the_path_shows,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
 #[cfg(target_os = "linux")]
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_new_worktree_hand_over::{
     NewWorktreePackageAnswer,

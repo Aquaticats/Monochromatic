@@ -6,8 +6,8 @@
    its template is not here yet;
  - a build that does not install or does not answer is remembered as failed, and
    the build before it is tried once;
- - when both fail, the create stops, naming both, even when an older template is
-   here, which is kept;
+ - when both fail, the newest working template already here is used, in
+   `master`'s order, and the create stops only when none is here;
  - when the build lists cannot be read, the newest template here is used, and the
    create says so.
 
@@ -18,10 +18,7 @@
  @module
  */
 
-import {
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -38,6 +35,7 @@ import {
   failedRecordPath,
   installedReactosTemplates,
   REACTOS_BUILDS_TRIED,
+  recordReactosBuildFailure,
 } from './reactos-image-files.ts';
 import { removeOldReactosFiles, } from './reactos-template-removal.ts';
 import type { ReactosImageSpec, } from './registry.ts';
@@ -107,6 +105,11 @@ async function failedBefore(buildId: string,): Promise<string | typeof NEVER_FAI
 }
 
 /**
+ A choice, or the failures of every build the create tried.
+ */
+type FirstBuildOutcome = ReactosTemplateChoice | { readonly failures: readonly string[]; };
+
+/**
  Tries the newest builds in order until one has a template here or bakes one.
 
  @param bake - what bakes a build's template; a test passes a stand-in
@@ -115,9 +118,7 @@ async function failedBefore(buildId: string,): Promise<string | typeof NEVER_FAI
 
  @param spec - the ReactOS image
 
- @returns the choice
-
- @throws Error when every build tried failed
+ @returns the choice, or the failures of every build tried
 
  @example
  ```ts
@@ -132,7 +133,7 @@ async function firstWorkingBuild({
   readonly bake: typeof bakeReactosTemplate;
   readonly builds: readonly ReactosBuild[];
   readonly spec: ReactosImageSpec;
-},): Promise<ReactosTemplateChoice> {
+},): Promise<FirstBuildOutcome> {
   /**
    What went wrong with each build tried, in order.
    */
@@ -184,16 +185,14 @@ async function firstWorkingBuild({
       if (!(error instanceof ReactosBakeError))
         throw error;
       // oxlint-disable-next-line no-await-in-loop -- the builds are tried one after the other, as the owner decided
-      await writeFile(
-        failedRecordPath(build.id,),
-        `${error.message}\n`,
-      );
+      await recordReactosBuildFailure({
+        buildId: build.id,
+        reason: error.message,
+      },);
       failures.push(error.message,);
     }
   }
-  throw new Error(
-    `no ReactOS guest was made, because the newest builds of master failed: ${failures.join('; ',)}. A ReactOS template already here is kept; \`mvm --backend libvirt create --image reactos\` tries again once a newer build appears`,
-  );
+  return { failures, };
 }
 
 /**
@@ -251,18 +250,101 @@ export async function reactosTemplateForCreate({
     );
   }
   /**
-   The choice.
+   What trying the newest builds gave.
    */
-  const choice = await firstWorkingBuild({
+  const outcome = await firstWorkingBuild({
     bake,
     builds,
     spec,
   },);
+  /**
+   The choice.
+   */
+  const choice = ('templatePath' in outcome)
+    ? outcome
+    : await workingInstalledInstead({
+      builds,
+      failures: outcome.failures,
+      spec,
+    },);
   await removeOldReactosFiles({
     builds,
     spec,
   },);
   return choice;
+}
+
+/**
+ Uses the newest working ReactOS template already here, in `master`'s own order,
+ when every newest build tried failed.
+
+ @param builds - the newest builds of `master`, newest first
+
+ @param failures - what went wrong with each build tried
+
+ @param spec - the ReactOS image
+
+ @returns the choice
+
+ @throws Error when no ReactOS template is here
+
+ @example
+ ```ts
+ const choice = await workingInstalledInstead({ builds, failures, spec });
+ ```
+ */
+async function workingInstalledInstead({
+  builds,
+  failures,
+  spec,
+}: {
+  readonly builds: readonly ReactosBuild[];
+  readonly failures: readonly string[];
+  readonly spec: ReactosImageSpec;
+},): Promise<ReactosTemplateChoice> {
+  /**
+   The order of each build in `master`, newest first.
+   */
+  const rank = new Map(builds.map(function rankOf(
+    build,
+    index,
+  ) {
+    return [
+      build.id,
+      index,
+    ] as const;
+  },),);
+  /**
+   The newest working template here, in `master`'s own order.
+   */
+  const [newest,] = (await installedReactosTemplates(spec,)).toSorted(function newestWorkingBuild(
+    a,
+    b,
+  ) {
+    /**
+     Each build's place in `master`.
+     */
+    const rankA = rank.get(a.id,) ?? builds.length;
+    /**
+     The other build's place in `master`.
+     */
+    const rankB = rank.get(b.id,) ?? builds.length;
+    if (rankA !== rankB)
+      return rankA - rankB;
+    return b.modifiedMs - a.modifiedMs;
+  },);
+  if (newest === undefined) {
+    throw new Error(
+      `no ReactOS guest was made, because the newest builds of master failed: ${failures.join('; ',)}. No ReactOS template is on this machine to use instead`,
+    );
+  }
+  return {
+    notes: [
+      ...failures,
+      `the newest builds of master failed, so the ReactOS build already on this machine is used, ${newest.id}`,
+    ],
+    templatePath: newest.path,
+  };
 }
 
 /**

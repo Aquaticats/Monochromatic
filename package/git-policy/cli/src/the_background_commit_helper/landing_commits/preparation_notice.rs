@@ -19,15 +19,15 @@
 //! ```
 
 /// Debug logging of a line that could not be said.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The process's standard error descriptor,
 /// written without the standard library's shared lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
 /// The line,
 /// given to the descriptor on a thread of its own.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The longest such a line may take to reach the person.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 
 /// What:
 ///  Give one notice to standard error within the warning ceiling,

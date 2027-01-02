@@ -550,30 +550,50 @@ active (`package/git-policy/cli/README.md:1-6`).
 
 - All work stuck:
   the acceptor has a thread and a runtime of its own
-  (`w/service_server_accept_connections_as_tasks.rs:126-128`,
-  `:151-179`),
-  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:116-123`).
+  (`w/service_server_accept_connections_as_tasks.rs:260-273`,
+  `:297-313`),
+  so it still accepts and writes `Welcome` (`w/service_server_connection_handling.rs:117-127`).
   A queued commit is beaten every second by `HEARTBEAT_EVERY`
   (`w/service_server_connection_handling_the_wait_of_a_commit.rs:136-138`;
-  `src/waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:73`),
+  `package/waits-logs-and-checksums/core-rust/src/the_checked_message_values_and_the_commands_a_failure_gives/service_protocol_messages_and_name_checks.rs:81`),
   beside the check that could be stuck (`w/service_server_connection_handling_the_wait_of_a_commit.rs:138`).
-  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:112-114`).
+  A connection from another user is told nothing at all (`w/service_server_connection_handling.rs:113-115`).
 - Silent or partial clients:
   each connection becomes a task of the acceptor's runtime
-  (`w/service_server_accept_connections_as_tasks.rs:244-252`),
-  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:116-139`).
+  (`w/service_server_accept_connections_as_tasks.rs:403-420`),
+  which writes `Welcome` before reading (`w/service_server_connection_handling.rs:117-140`).
   A request line must end within the 10 s `REQUEST_READ_TIMEOUT`
   (`w/service_server_connection_handling.rs:61`,
-  `:139-143`);
+  `:140-147`);
   the client has already had a byte.
 - No open file left:
-  an accept error logs a line and sleeps 100 ms before asking again
-  (`w/service_server_accept_connections_as_tasks.rs:253-258`).
-  Clients wait in the socket queue with no greeting while it repeats.
+  the acceptor keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`w/service_server_accept_connections_as_tasks.rs:387-398`,
+  `:131-209`).
+  When an accept fails with `EMFILE` or `ENFILE`,
+  it gives the reserve up,
+  takes the waiting client,
+  writes `Welcome` and `Failed` `Unavailable`
+  (`w/service_server_accept_connections_as_tasks.rs:421-444`,
+  `:480-505`),
+  and turns the refused connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so that number never stands free for another thread's open
+  (`w/service_server_accept_connections_as_tasks.rs:506-519`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:259-354`).
+  When another open took the freed number before the accept ran,
+  it wins the reserve back by ending the longest silent connection
+  (`w/service_server_accept_connections_as_tasks.rs:146-209`,
+  `:445-451`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:370-468`),
+  and a connection task marks itself once it has read a request byte
+  (`w/service_server_connection_handling.rs:140-146`).
+  The client hears the greeting and the refusal within a second,
+  and the control is `a_client_hears_the_service_when_it_has_no_open_file_left`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:545`).
 - No further thread:
   a refused acceptor thread or runtime ends the service with a plain line and status 4
-  (`w/service_server_accept_connections_as_tasks.rs:126-138`,
-  `:192-207`).
+  (`w/service_server_accept_connections_as_tasks.rs:228-274`,
+  `:316-342`).
   With socket activation the manager keeps the socket,
   so a connection is taken into its queue and waits until the manager starts the service again or gives up.
 - Just started:
@@ -583,21 +603,30 @@ active (`package/git-policy/cli/README.md:1-6`).
   a connection accepted during recovery is greeted and beaten
   (`w/service_server.rs:216-226`;
   `w/service_server_beats_while_recovering_tests.rs:1-5`).
-  The name and the version are in the greeting (`w/service_server_connection_handling.rs:116-123`).
+  The name and the version are in the greeting (`w/service_server_connection_handling.rs:117-127`).
 - Ending while waiting:
   on a stop the shutdown task waits up to `SETTLE_CEILING` for work in flight
   and then ends the process by the signal
   (`src/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_server_shutdown_after_a_stop.rs:120-158`).
   The acceptor thread keeps accepting and greeting while that runs,
   and a `Work` request is answered `Unavailable` because `is_stopping` is true
-  (`w/service_server_connection_handling_one_message.rs:135-136`).
-  A `Commit` that arrives after the stop is queued and skipped by the loop
-  (`w/service_server_connection_handling_one_message.rs:111-128`;
-  `w/service_server.rs:405-407`),
-  so that client has a greeting and no answer until the process ends.
+  (`w/service_server_connection_handling_one_message.rs:139-140`).
+  A `Commit` that arrives after the stop is answered `Unavailable` at once
+  (`w/service_server_connection_handling_one_message.rs:111-133`),
+  not queued and skipped,
+  so the client hears the refusal and the command goes on as it does then;
+  the control is `a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:939`).
 - Smallest change:
-  keep the existing greeting and add a reserved descriptor for the accept error;
-  then move the accept and connection handling onto the shared library's check.
+  done:
+  the reserve kept through `package/open-file-kept-in-reserve/core-rust`
+  with `dup2` of the connection's number
+  and a win back over the longest silent connection,
+  and the `Unavailable` answer for a commit while ending;
+  moving the accept and connection handling onto the shared library's check remains.
+  The shared test check on main runs this server in all six states in
+  `the_commit_service_takes_connections_in_every_state_the_shared_check_names`
+  (`package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_answers_when_full_or_ending_tests.rs:790`).
 
 ## `wfwc-svc` Windows service pipes
 
@@ -1382,6 +1411,150 @@ the functions and behavior below are that change's.
   for every connection start and bounded step and the launcher listener.
   What remains:
   the shared check still needs a bus form that holds these states for every bus server.
+
+## `claude-code-plugin-hooks-answered-by-one-service` hooks service
+
+Package:
+`package/claude-code-plugin/hooks-answered-by-one-service`,
+the committed program `bundle/node/index.mjs`.
+It listens on loopback TCP port 27411 through the user socket
+(`systemd/claude-code-hooks.socket:10`,
+`src/service-units.ts:91`),
+or on the socket systemd passes as file descriptor 3.
+Users:
+Claude Code's `PreToolUse` guardrail HTTP hook
+and Bash output filter HTTP hook
+(`README.md:1-20`,
+`README.md:131-155`).
+Package state:
+active (`README.md:1-6`).
+
+- Checked by:
+  `package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs`
+  runs the shared six-state check against the real bundle.
+  The test is ignored by default because the shared check has no expected-red declaration
+  and the no-open-file state is a known fault.
+  Start the six-state run with:
+
+  ```sh
+  # package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs
+  cargo test --manifest-path package/test-harness/a-server-always-takes-connections-rust/Cargo.toml \
+    --test the_hooks_service_always_takes_connections -- --ignored --nocapture --exact \
+    the_hooks_service_takes_a_new_hook_in_every_state
+  ```
+
+  Start only the no-open-file state with:
+
+  ```sh
+  # package/test-harness/a-server-always-takes-connections-rust/tests/the_hooks_service_always_takes_connections.rs
+  HOOKS_SERVICE_ONLY_STATE=no-open-file cargo test \
+    --manifest-path package/test-harness/a-server-always-takes-connections-rust/Cargo.toml \
+    --test the_hooks_service_always_takes_connections -- --ignored --nocapture --exact \
+    the_hooks_service_takes_a_new_hook_in_every_state
+  ```
+
+  Its run on 2027-01-02T06:37:18-05:00 on a rented machine recorded:
+  - all work stuck:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 44.05 s;
+  - silent and partial clients:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 7.57 ms;
+  - no open file left:
+    connection closed without a word,
+    failed after the check retried to 50 s;
+  - no further thread:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 1.02 ms;
+  - just started:
+    heard `HTTP/1.1 200 OK`,
+    body `{}`,
+    after 67.16 ms;
+  - ending and waiting:
+    connection refused;
+    the door closed 10.16 ms after the runner file was replaced.
+- All work stuck:
+  `worker-pool.ts:365-369` puts a task in the queue without a timer,
+  and `worker-pool.ts:173-179` starts its timer only when a ready worker takes it.
+  Both stuck workers meet their 45 s bound,
+  end and are replaced (`worker-pool.ts:125-153`,
+  `:78-85`,
+  `:284-292`),
+  and the queued new hook is answered after 44 s.
+  With four FIFOs across two workers,
+  four blocking opens occupy all four file threads of the Node process,
+  so the replacement worker cannot become ready and a local probe heard nothing within 60 s.
+  The same four file threads are held by `readWithinTheBound`'s `open(path, "r")`
+  (`package/agent-harness-shared/shell-command-analyzer/src/guard-file-read.ts:141`).
+- Silent or partial clients:
+  each HTTP connection is read on the Node event loop and only a complete request enters a worker
+  (`src/service.ts:306-314`),
+  so two silent clients,
+  two partial bodies and three more clients do not fill the worker pool;
+  the measured new hook was answered in 7.57 ms.
+- No open file left:
+  the service keeps no descriptor in reserve
+  and removes its only `server` error listener after listening
+  (`src/service.ts:306-314`,
+  `:320-323`,
+  `:328-331`,
+  `:348-351`),
+  so a connection arriving with every descriptor below the limit held is closed without a word
+  (measured 1 ms in a probe of the same state).
+  The shared check makes this state by lowering the running server's soft open-file limit
+  to leave four free descriptor numbers
+  (`package/test-harness/a-server-always-takes-connections-rust/src/limits_of_the_running_server.rs:46`,
+  `:157-164`) and opening clients until every number below it is held
+  (`the_six_states.rs:488-541`);
+  its single-state entry is `package/test-harness/a-server-always-takes-connections-rust/src/lib.rs:532`.
+- No further thread:
+  the two workers started before listening
+  (`worker-pool.ts:332-349`,
+  `src/service.ts:361`) answer the new hook in 1.02 ms;
+  a refused replacement `Worker` start is not handled by `spawnSlot` (`worker-pool.ts:284-292`).
+- Just started:
+  the server waits for both workers to report ready before it listens
+  (`worker-pool.ts:332-349`,
+  `src/service.ts:361`),
+  so a hook arriving during process start waits 67.16 ms for the answer.
+- Ending while waiting:
+  replacing the runner file starts retirement (`src/service.ts:234-244`),
+  which closes the listener while the stuck request stays open (`src/service.ts:180-194`,
+  `:225-229`);
+  the door was closed 10.16 ms after the replacement,
+  and the shared check accepts the refused connection for this state.
+- What a tool call of a session sees in the two bad states:
+  measured with installed Claude Code 2.1.358 and both hooks configured as HTTP hooks with `timeout: 10`:
+  - no open file left:
+    the session reports a warning `hook_no_verdict`,
+    `A hook gave no usable answer, so it didn't check this action.`,
+    about 9 ms after the tool call,
+    and runs the Bash call unchecked;
+  - all work stuck:
+    the session reports a warning `hook_no_verdict`,
+    `A hook didn't answer in time, so it didn't check this action.`
+    after the 10 s hook timeout,
+    and runs the Bash call unchecked.
+  Claude Code does not fall back to a command hook in either state;
+  the guardrail command entry's own 45 s refusal
+  (`package/claude-code-plugin/source/src/runtime/handler-runtime.ts:29`,
+  `package/claude-code-plugin/source/src/hook-entry/hook-entry-metadata.ts:75-86`)
+  is not run when the HTTP hook fails.
+  The other unbounded file opens found in this guard are
+  `package/claude-code-plugin/source/src/handler/guardrail-poll-transcript-delta.ts:276`
+  for a FIFO at `transcript_path`,
+  and `package/claude-code-plugin/source/src/handler/guardrail-poll-record.ts:300`
+  for a FIFO record file.
+- Smallest change:
+  keep one descriptor in reserve,
+  answer the next client with the service's busy refusal when `EMFILE` or `ENFILE` occurs,
+  attach a persistent `error` handler to `server` (`src/service.ts:320-323`),
+  start a queued task's deadline timer when it enters the queue (`worker-pool.ts:365-369`),
+  and open script files without waiting on a FIFO
+  (`package/agent-harness-shared/shell-command-analyzer/src/guard-file-read.ts:141`).
 
 ## Pi ask-user-question answer channel
 

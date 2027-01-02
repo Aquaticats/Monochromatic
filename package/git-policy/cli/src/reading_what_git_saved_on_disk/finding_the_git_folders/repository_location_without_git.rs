@@ -36,7 +36,7 @@
 //! const layout: RepoLayout | undefined = readLayout({ globalPrefix, overlay }); // undefined: ask Git
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::{
     ScopeEnvironment,
     discovery_key,
@@ -74,7 +74,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_la
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The repository shape Git answered for this invocation.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOCATION_READ_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOCATION_READ_CEILING;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 use std::ffi::OsString;
 use std::path::{
@@ -162,7 +162,7 @@ fn finish(
         return None;
     }
     let common_dir: PathBuf =
-        match crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::bytes_named(git_dir.as_path())
+        match monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::bytes_named(git_dir.as_path())
         {
             // Git strips every trailing carriage return and line feed here too (`get_common_dir_noenv` in `path.c`).
             Ok(Some(bytes)) => std::fs::canonicalize(

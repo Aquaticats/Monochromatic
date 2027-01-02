@@ -176,6 +176,11 @@ const SLINT_VIEWER_LOCK_RELEASE = '1.19.100';
 const DYLINT_LINK_LOCK_RELEASE = '6.8.100';
 
 /**
+ Release word the stand-in lock records for `cargo:cargo-ndk`.
+ */
+const CARGO_NDK_LOCK_RELEASE = '4.1.100';
+
+/**
  Release word the stand-in lock records for `ripgrep`.
  */
 const RIPGREP_LOCK_RELEASE = '16.100.0';
@@ -368,6 +373,10 @@ async function rootWithNextestArtifacts(): Promise<string> {
       'cargo:dylint-link': {
         artifacts: {},
         version: DYLINT_LINK_LOCK_RELEASE,
+      },
+      'cargo:cargo-ndk': {
+        artifacts: {},
+        version: CARGO_NDK_LOCK_RELEASE,
       },
       'ripgrep': {
         artifacts: {
@@ -731,6 +740,8 @@ await describe({
           'libgbm-dev',
           'libseat-dev',
           'libsqlite3-dev',
+          // chromapm asks dpkg which package holds /usr/bin/node.
+          'nodejs',
           // Small graphics libraries and font every window test needs.
           'fonts-dejavu-core',
           'libdrm-dev',
@@ -786,7 +797,7 @@ await describe({
       },
     },),
     it({
-      name: 'reads the age, file-enforcer, cargo-binstall and slint-viewer lock rows of each architecture',
+      name: 'reads the age, file-enforcer, cargo-binstall, slint-viewer, dylint-link and cargo-ndk lock rows of each architecture',
       fn: async () => {
         /**
          Folder holding the fixture lock.
@@ -819,6 +830,28 @@ await describe({
         expect(arm64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
         expect(x64.dylintLink.release,).toBe(DYLINT_LINK_LOCK_RELEASE,);
         expect(arm64.dylintLink.release,).toBe(DYLINT_LINK_LOCK_RELEASE,);
+        expect(x64.cargoNdk.release,).toBe(CARGO_NDK_LOCK_RELEASE,);
+        expect(arm64.cargoNdk.release,).toBe(CARGO_NDK_LOCK_RELEASE,);
+      },
+    },),
+    it({
+      name: 'refuses a lock without the cargo-ndk row instead of naming a fallback release',
+      fn: async () => {
+        /**
+         Folder holding the fixture lock.
+         */
+        const root = await rootWithNextestArtifacts();
+        /**
+         Fixture lock whose cargo-ndk row is removed.
+         */
+        const lock = JSON.parse(await readFile(join(root, 'chromapm.lock.json',), 'utf8',),) as {
+          tools: Record<string, unknown>;
+        };
+        delete lock.tools['cargo:cargo-ndk'];
+        await writeFile(join(root, 'chromapm.lock.json',), JSON.stringify(lock,),);
+        await expect(devToolsPinsOf({ root, },),).rejects.toThrow(
+          'the cargo:cargo-ndk version names no field cargo:cargo-ndk in chromapm.lock.json',
+        );
       },
     },),
     it({

@@ -38,7 +38,7 @@ use crate::fuzz_options_images::{
 /// Import the target record type.
 use crate::fuzz_options_targets::FuzzTarget;
 /// Import the JavaScript digit-run number parser and number text formatter.
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_digit_run_as_number,
 };

@@ -40,7 +40,7 @@ pub fn path_as_hexadecimal(path: &Path) -> String {
 /// Bytes as lowercase hexadecimal,
 /// two digits a byte.
 pub fn bytes_as_hexadecimal(bytes: &[u8]) -> String {
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

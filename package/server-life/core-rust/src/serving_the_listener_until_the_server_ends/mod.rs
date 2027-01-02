@@ -22,15 +22,16 @@
 //!  a server of an older release has to understand a client of a newer one,
 //!  so both ends of every release send and read the same shape for good.
 //!  - The client's first message is one message of fields holding exactly three fields:
-//!    the word `build`,
+//!    the word `build` or the word `ask-to-end`,
 //!    the protocol number as decimal ASCII bytes with no sign and no space,
 //!    and the build's identity as any bytes at all.
 //!  - The server's answer is one message of fields holding exactly two fields:
 //!    the word `answer`,
-//!    and either the word `same` or the word `give-way`.
+//!    and one of the words `same`,
+//!    `give-way` or `full`.
 //!  - The field count,
 //!    the order of the fields,
-//!    those four literal words,
+//!    those literal words,
 //!    and the decimal spelling of the protocol number never change,
 //!    and neither end ever adds a field to these two messages.
 //!  - Anything a later release needs to say goes in the identity bytes or in messages after the answer.

@@ -19,7 +19,7 @@
 //! lockPathOf(indexPath); noticeEvery(); announce(note); storageFailure(error)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::{
     keep_the_words_of_a_failed_step,
     on_the_landing_state,

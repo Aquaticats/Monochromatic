@@ -21,7 +21,7 @@
 //! repairAndHandOver(after.trash, () => repairCreated(after));
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::SharedNoticeStream;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::shared_notice_stream::SharedNoticeStream;
 #[cfg(all(test, target_os = "linux"))]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::WhatTheRepairDid;
 #[cfg(target_os = "linux")]
@@ -136,7 +136,7 @@ pub(crate) fn note_the_steps_the_repair_measured(did: WhatTheRepairDid) {
         // ```ts
         // addTiming.noteWork(name, spent);
         // ```
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::note_work(name.as_str(), spent);
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::note_work(name.as_str(), spent);
     }
 }
 
@@ -156,7 +156,7 @@ pub(crate) fn finish_trash_and_repair(
     after: &AfterLock,
     stderr: &mut (dyn Write + Send),
 ) {
-    let stream: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::NoticeStream<'_> =
+    let stream: monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::shared_notice_stream::NoticeStream<'_> =
         std::sync::Mutex::new(stderr);
     let mut notices = SharedNoticeStream {
         held: &stream,
@@ -176,7 +176,7 @@ pub(crate) fn finish_trash_and_repair(
             findings: &mut findings,
         },
     ) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "worktreeCopyAfterLock",
             format!("monochromatic-git-policy-cli: {reason}").as_str(),
         );

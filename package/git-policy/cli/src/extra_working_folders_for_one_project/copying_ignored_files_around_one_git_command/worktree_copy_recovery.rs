@@ -21,9 +21,9 @@
 //! await recoverPendingWorktreeCopies(commonDir);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
@@ -37,7 +37,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     Phase,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_removal::remove_pending_journal;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use super::worktree_copy_recovery_stage::{
     StagePresence,
     validate_stage,
@@ -386,7 +386,7 @@ pub fn report_recovered(
 pub fn recover_pending_worktree_copies(
     common_dir: &Path,
     destinations: RecoveryDestinations<'_>,
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     stderr: &mut dyn Write,
 ) -> Result<(), WorktreeCopyError> {
     // Any item at all is work: a journal to resume, a claim or a record to settle, a stage to reap, or a temporary a

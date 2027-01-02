@@ -6,10 +6,7 @@
  @module
  */
 
-import {
-  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
-  type GcloudNetworkRoute,
-} from './config.ts';
+import { GCLOUD_RUN_COMMIT_DISK_SIZE_GB, } from './config.ts';
 import {
   gcloudBoundedProvisioningArgs,
   gcloudImageArgs,
@@ -110,13 +107,11 @@ export function runCommitDiskCreateArgs({
 
  @param publicKey - trimmed host public key line
 
- @param route - network route the backend uses
-
  @returns the words after `gcloud compute instances create <fullName>`
 
  @example
  ```ts
- const args = runCommitInstanceArgs({ attempt, deleteAfter: '24h', diskName, labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
+ const args = runCommitInstanceArgs({ attempt, deleteAfter: '24h', diskName, labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey });
  ```
  */
 export function runCommitInstanceArgs({
@@ -128,7 +123,6 @@ export function runCommitInstanceArgs({
   model,
   projectArgs,
   publicKey,
-  route,
 }: {
   readonly attempt: GcloudCreateAttempt;
   readonly autoDeleteBootDisk?: boolean;
@@ -138,14 +132,13 @@ export function runCommitInstanceArgs({
   readonly model: GcloudProvisioningModel;
   readonly projectArgs: readonly string[];
   readonly publicKey: string;
-  readonly route: GcloudNetworkRoute;
 },): readonly string[] {
   return [
     ...gcloudMachineTypeArgs(attempt,),
     `--disk=name=${diskName},boot=yes,auto-delete=${autoDeleteBootDisk ? 'yes' : 'no'}`,
     '--no-service-account',
     '--no-scopes',
-    ...gcloudNetworkArgs(route,),
+    ...gcloudNetworkArgs(),
     `--labels=${labels}`,
     gcloudMetadataArg({ publicKey, },),
     ...gcloudBoundedProvisioningArgs({
@@ -175,7 +168,7 @@ export function runCommitInstanceArgs({
 
  @param request - machine request
 
- @param setup - resolved project, plan and route
+ @param setup - resolved project, plan and machine name
 
  @returns the words after `gcloud`
 
@@ -193,7 +186,7 @@ export function runCommitOptionInstanceCreateArgs({
   readonly diskName: string;
   readonly option: GcloudCreateOption;
   readonly request: RunCommitCreateRequest;
-  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey' | 'route'>;
+  readonly setup: Pick<GcloudRunCommitSetup, 'fullName' | 'hostMark' | 'project' | 'publicKey'>;
 },): readonly string[] {
   return [
     'compute',
@@ -214,7 +207,6 @@ export function runCommitOptionInstanceCreateArgs({
       projectArgs: setup.project
         .projectArgs,
       publicKey: setup.publicKey,
-      route: setup.route,
     },),
   ];
 }

@@ -24,7 +24,7 @@ use super::staging_claim::{
     ClaimRefusal,
     StagingClaim,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::{
     parse_object,
     string_field,
 };
@@ -162,7 +162,7 @@ pub fn claim_from_text(
     // const attempt = map.attempt === undefined || map.attempt === 'none' ? undefined : map.attempt;
     // const attemptEnded = map['attempt-ended'] === 'true';
     // ```
-    let attempt: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt") {
+    let attempt: Option<String> = match monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt") {
         None | Some("none") => None,
         Some(spelling) if spelling.is_empty() => {
             return Err(ClaimRefusal::Malformed {
@@ -178,7 +178,7 @@ pub fn claim_from_text(
     // ```ts
     // const attemptEnded = map['attempt-ended'] === undefined ? false : map['attempt-ended'] === 'true' ? true : throwMalformed();
     // ```
-    let attempt_ended: bool = match crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt-ended") {
+    let attempt_ended: bool = match monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt-ended") {
         None | Some("false") => false,
         Some("true") => true,
         Some(other) => {

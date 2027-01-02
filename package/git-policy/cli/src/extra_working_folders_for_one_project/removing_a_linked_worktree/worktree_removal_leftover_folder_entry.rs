@@ -12,7 +12,7 @@
 /// Import the descriptor-relative link reader.
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::read_link_at;
 /// Import the plain-file reader that refuses links and pipes.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file_at;
 /// Import the long-lived object reader that compares main's blob bytes.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_long_lived_cat_file_process::ObjectReader;
 /// Import the candidate modes named by the comparison.

@@ -62,7 +62,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 // ```ts
 // import { isALeavingName } from './worktree_removal_takes_its_pending_deletions';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 // What:     `plain_folder_identity_digest` derives the forty-digit digest from an identity.
 // Why:      The record stores only that digest and the service recomputes it from the folder it opened.
 //
@@ -102,7 +102,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 // ```ts
 // import { Phase, reachTransactionPhase } from '../phase_markers_for_crash_tests';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
     reach_transaction_phase,
 };
@@ -195,7 +195,7 @@ fn delete_the_plain_folder_on_the_pool(state: PlainDeletion) -> Verdict {
         ));
     }
     if let Err(error) = reach_transaction_phase(Phase::PlainRemovalDeleting, None) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "worktreeRemovalPlainFolderForTheService",
             format!(
                 "the phase marker before deleting the plain folder {} failed ({error})",

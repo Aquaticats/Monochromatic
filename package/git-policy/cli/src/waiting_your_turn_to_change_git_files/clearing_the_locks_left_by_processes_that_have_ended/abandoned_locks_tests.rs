@@ -27,7 +27,7 @@ use super::{
     stands_in_the_way,
     walked,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     SELF_KIND,
     folder_of,
     identity_of_birth,
@@ -577,7 +577,7 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
     let lock: PathBuf = repo.join(LOCK_FILE);
     let copies: PathBuf = copies_directory(
         git_dir.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock.as_path()).as_str(),
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock.as_path()).as_str(),
     );
     std::fs::create_dir_all(&copies).expect("folder for the displaced lock");
     std::fs::write(copies.join(LOCK_FILE), b"saved bytes").expect("first saved copy");
@@ -612,7 +612,7 @@ fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_nam
 /// ```
 #[test]
 fn git_storage_names_in_branches_still_have_reference_locks() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
     let root = fixture("git-locks-below-storage-names");
     let git = repository(root.as_path(), "repo").join(".git");
@@ -647,7 +647,7 @@ fn git_storage_names_in_branches_still_have_reference_locks() {
 #[test]
 fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
     use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
-    use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+    use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
         DATA_FOLDER,
         WORKTREE_COPY_RECORD_FOLDER,
     };

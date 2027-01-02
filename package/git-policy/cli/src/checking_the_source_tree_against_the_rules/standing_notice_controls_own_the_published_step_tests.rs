@@ -115,7 +115,7 @@ const THE_STANDING_STEP: Requirement = Requirement {
     excused_by: &[IN_A_CHILD_OF_ITS_OWN],
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[(
-        "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice_tests.rs",
+        "package/waits-logs-and-checksums/core-rust/src/recording_where_worktree_add_spent_its_time/add_standing_notice_tests.rs",
         "five controls publish, print, end or read the step a waiting add's notice names, and one of them makes \
          descriptor 2 a pipe",
     )],

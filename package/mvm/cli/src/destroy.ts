@@ -1,4 +1,8 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  endEveryMachine,
+  standingMachinesSentence,
+} from './backend/destroy-every-machine.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -430,6 +434,22 @@ export async function destroy({
 }
 
 /**
+ Names one libvirt machine for a sweep failure.
+
+ @param name - machine name without the mvm- prefix
+
+ @returns the name unchanged
+
+ @example
+ ```ts
+ sameMachineName('dev-01'); // 'dev-01'
+ ```
+ */
+function sameMachineName(name: string,): string {
+  return name;
+}
+
+/**
  Destroys all managed VMs.
  
  The listing decides what is destroyed, so a folder whose machine libvirt no
@@ -474,10 +494,14 @@ export async function destroyAll(): Promise<void> {
    Sentences naming each refused name and why it was left, in listing order.
    */
   const refused: string[] = [];
-  // Destroy sequentially to avoid overwhelming libvirt with concurrent operations
+  /**
+   Valid names to end, in listing order.
+   */
+  const endable: string[] = [];
   for (const name of vms) {
     try {
       validateName(name,);
+      endable.push(name,);
     }
     catch (error) {
       /**
@@ -490,18 +514,28 @@ export async function destroyAll(): Promise<void> {
       const sentence = `leaving the machine libvirt lists as ${VM_PREFIX}${name} alone: ${reason}; it was not stopped or undefined, and its folder was not touched. Inspect it with \`virsh --connect ${LIBVIRT_URI} list --all\` and rename or remove it there, because mvm destroy refuses a name that is not letters, digits, hyphens or underscores starting with a letter or digit.`;
       rl.info(sentence,);
       refused.push(sentence,);
-      continue;
     }
-    // oxlint-disable-next-line no-await-in-loop -- intentionally sequential to avoid libvirt contention
-    await destroyOne({
-      name,
-      rl,
-    },);
   }
+  /**
+   Sentences naming every valid machine whose destroy failed.
+   */
+  const failures = await endEveryMachine({
+    end: async function endOne(name) {
+      await destroyOne({
+        name,
+        rl,
+      },);
+    },
+    machines: endable,
+    nameOf: sameMachineName,
+  },);
   for (const line of keptTemplates)
     rl.info(`keeping ${line}`,);
-  if (refused.length
-    > 0) {
-    throw new Error(refused.join(' ',),);
+  if ((refused.length
+    > 0) || (failures.length > 0)) {
+    throw new Error([
+      ...((failures.length === 0) ? [] : [standingMachinesSentence(failures,),]),
+      ...refused,
+    ].join(' ',),);
   }
 }

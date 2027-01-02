@@ -638,8 +638,8 @@ struct HeldTrash {
 fn hold_inside_a_trash(trash: &WorkItem) -> HeldTrash {
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_awaiting_on_any_thread(
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::HoldAwaitingOnAnyThread {
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_awaiting_on_any_thread(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::HoldAwaitingOnAnyThread {
             point: inside_a_slow_step_point(trash),
             reached,
             let_go: held,
@@ -1720,8 +1720,8 @@ const ONE_ITEM_HOST: HostResources = HostResources {
 fn hold_inside_point(point: String) -> HeldTrash {
     let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
     let (let_go, held) = tokio::sync::oneshot::channel::<()>();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_awaiting_on_any_thread(
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::HoldAwaitingOnAnyThread {
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_awaiting_on_any_thread(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::HoldAwaitingOnAnyThread {
             point,
             reached,
             let_go: held,

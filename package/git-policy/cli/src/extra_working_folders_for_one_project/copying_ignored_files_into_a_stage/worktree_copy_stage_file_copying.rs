@@ -21,7 +21,7 @@
 //! const stamp = copyFileExclusiveWith({ sourcePath, stagePath, clone }); // undefined when bytes were copied
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
@@ -314,7 +314,7 @@ pub(crate) fn copy_file_exclusive_with_waits(
         // In TS: `const both = await holdOpenFileRoom(2);`
         let both = hold_open_file_room(2);
         let opened_source: std::io::Result<std::fs::File> =
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
         let input: std::fs::File = match opened_source {
             Ok(file) => file,
             Err(error) if is_out_of_open_files(&error) => {

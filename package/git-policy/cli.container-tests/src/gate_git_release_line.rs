@@ -22,7 +22,7 @@ use git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_an
 /// `parse_git_version`.
 /// Why:
 /// the line reads the release the way the wrapper reads it.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version;
 
 /// What:
 ///  `GATE_GIT_MARK` starts the gate log's line naming the Git release its tests call.

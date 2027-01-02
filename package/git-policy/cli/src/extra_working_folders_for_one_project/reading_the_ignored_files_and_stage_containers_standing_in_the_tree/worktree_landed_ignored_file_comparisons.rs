@@ -21,7 +21,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     OpenRegularFilesComparer,
     regular_file_bytes_equal_with,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use std::cell::Cell;
 use std::path::Path;
 /// Re-export the memory types a caller reaches through this module's name.

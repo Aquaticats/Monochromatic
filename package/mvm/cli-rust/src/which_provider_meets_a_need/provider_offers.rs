@@ -3,10 +3,11 @@
 //!     the needs its machines cannot meet,
 //!     whether it can choose a disk size,
 //!     which rental kinds it sells,
-//!     and where its machines run when it rents nothing.
+//!     and where its machines run when it rents nothing,
+//!     beside the Ubuntu releases the package-system rule compares.
 //! Why:
-//!     Every rule in this folder reads this table,
-//!     so no rule branches on a provider's name and no second table of providers stands beside it.
+//!     Every rule in this folder reads these tables,
+//!     so no rule branches on a provider's name and no second list of provider offers stands beside it.
 //!     The sentences are copied from the TypeScript maps in `which-providers-meet-a-need.ts`,
 //!     `disk-size-providers.ts` and `rental-kind.ts` in `package/mvm/cli/src/backend`.
 
@@ -90,6 +91,52 @@ const BOTH_RENTALS: &[RentalKind] = &[RentalKind::Spot, RentalKind::OnDemand];
 /// const ON_DEMAND_ONLY = ['on-demand'];
 /// ```
 const ON_DEMAND_ONLY: &[RentalKind] = &[RentalKind::OnDemand];
+
+/// What:
+///     `SYSTEM_NEED_RELEASES` is the least Ubuntu release each package-system need asks for:
+///     `desktop` wants `26.04`,
+///     and `pinned-tools` and `qml` want `24.04`.
+/// Why:
+///     One row per need decides whether a provider's default image is too old,
+///     without parsing any image name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SYSTEM_NEED_RELEASES = [['desktop', '26.04'], ['pinned-tools', '24.04'], ['qml', '24.04']];
+/// ```
+pub(super) const SYSTEM_NEED_RELEASES: &[(&str, &str)] = &[
+    ("desktop", "26.04"),
+    ("pinned-tools", "24.04"),
+    ("qml", "24.04"),
+];
+
+/// What:
+///     `PROVIDER_UBUNTU_RELEASES` is the Ubuntu release each provider's default image runs:
+///     Beam's virtual machine boots `24.04` and Beam's container sandbox boots `22.04`.
+/// Why:
+///     Run-commit names no image to read,
+///     so only the providers whose image is known can be too old;
+///     a provider absent here is left out of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROVIDER_UBUNTU_RELEASES = [['beam', '24.04'], ['beam-container', '22.04']];
+/// ```
+pub(super) const PROVIDER_UBUNTU_RELEASES: &[(&str, &str)] =
+    &[("beam", "24.04"), ("beam-container", "22.04")];
+
+/// What:
+///     `PROVIDERS_OF_RUN_COMMIT` names the providers `run-commit` runs on.
+/// Why:
+///     Only a `run-commit` asks for a package-system need,
+///     so a refusal names no provider it cannot be sent to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROVIDERS_OF_RUN_COMMIT = ['gcloud', 'libvirt', 'aws', 'auto', 'beam', 'hyper-v', 'utm'];
+/// ```
+pub(super) const PROVIDERS_OF_RUN_COMMIT: &[&str] =
+    &["gcloud", "libvirt", "aws", "auto", "beam", "hyper-v", "utm"];
 
 /// What one provider offers and what it lacks.
 ///

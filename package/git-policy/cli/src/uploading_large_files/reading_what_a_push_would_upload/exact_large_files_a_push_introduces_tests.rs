@@ -10,7 +10,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     git,
     git_output,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::{
     PushStepClock,
     git_lfs_started,
 };

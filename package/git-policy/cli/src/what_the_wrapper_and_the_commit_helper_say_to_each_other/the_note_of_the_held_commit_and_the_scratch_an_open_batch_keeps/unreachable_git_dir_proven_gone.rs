@@ -65,7 +65,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     mount_holding,
     parse_mount_table,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 use super::unreachable_git_dir_proven_gone_path_look::{
     Look,
     Nearest,
@@ -431,9 +431,9 @@ pub fn the_mounts() -> TheMountTable {
 /// ```
 #[cfg(target_os = "linux")]
 fn the_mount_table() -> Vec<MountFacts> {
-    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     ) else {
         return Vec::new();
     };

@@ -46,7 +46,11 @@ These two sentences are **Written by Claude**.
   43 regions).
   A region without a free one is left out whole,
   and the next cheapest region is asked.
-- `iap-nat` can still be named.
+- `iap-nat` is gone:
+  `MVM_GCLOUD_NETWORK=iap-nat` refuses in one sentence and names `iap-external-ip`.
+  mvm no longer creates them,
+  reads them before a machine or lists them;
+  `mvm --backend gcloud remove-network <router name>` removes one that still stands.
 
 ## Why not without IPv4
 

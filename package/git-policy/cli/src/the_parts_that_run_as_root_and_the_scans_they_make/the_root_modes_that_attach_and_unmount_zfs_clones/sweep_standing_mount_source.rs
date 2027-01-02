@@ -29,7 +29,7 @@
 //! ```
 
 /// The shared answer for the NUL byte.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The kernel's `statmount(2)` number,
 /// which is 457 both on x86-64 and on the asm-generic numbering aarch64 follows;

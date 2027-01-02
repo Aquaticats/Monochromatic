@@ -35,6 +35,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateChange,
     CandidateRecord,
     parse_raw_records,
+    parse_raw_records_with_previous,
 };
 /// Pure parsing of `git ls-files --stage` records.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::{
@@ -277,16 +278,22 @@ impl CandidateStore {
         let whole_index: [OsString; 1] = [OsString::from(":/")];
         let baseline: Option<ObjectId> = self.baseline_commit()?;
         let output: Vec<u8> = self.list_staged(baseline.as_ref(), &whole_index)?;
-        let listed: Vec<CandidateRecord> = parse_raw_records(output.as_slice())?;
+        let listed: Vec<(CandidateRecord, Option<ObjectId>)> =
+            parse_raw_records_with_previous(output.as_slice())?;
         // A set of borrowed names finds each changed path without scanning the request's list once per record.
         let wanted: HashSet<&[u8]> = paths.iter().map(Vec::as_slice).collect();
         let mut kept: Vec<CandidateRecord> = Vec::new();
-        for record in listed {
+        for (record, previous) in listed {
             // A deleted path has no index entry to judge, so it is no candidate here.
             if record.change == CandidateChange::Deleted {
                 continue;
             }
             if wanted.contains(record.path.as_slice()) {
+                if record.change == CandidateChange::Modified
+                    && let Some(object) = previous
+                {
+                    self.previous_objects.insert(record.path.clone(), object);
+                }
                 kept.push(record);
             }
         }

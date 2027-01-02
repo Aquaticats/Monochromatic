@@ -146,7 +146,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
         1,
         "the earlier service's plan is on disk"
     );
-    let (reached, let_go) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point(
+    let (reached, let_go) = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_the_point(
         read_at_a_start_point(plan.as_path()).as_str(),
     );
     let started: Option<(PushRetries, ClaimWatch)> = started_within(

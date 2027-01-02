@@ -29,11 +29,11 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     MOUNT_REQUEST_POLL_INTERVAL,
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     GIT_FILE_LIMIT,
     read_plain_file_at,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use std::ffi::OsStr;
 use std::path::Path;
 use std::time::{
