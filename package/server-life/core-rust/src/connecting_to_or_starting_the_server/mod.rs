@@ -21,6 +21,8 @@
 //! - `connect_or_start.rs`:
 //!   the one call a program's command uses,
 //!   choosing the Unix body or the connection library's Windows answer.
+//! - `ask_the_server_to_end.rs`:
+//!   the call that asks a running server to end.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,7 +42,13 @@ mod connecting_on_unix;
 /// The one call that connects or starts the server.
 pub mod connect_or_start;
 
+/// The call that asks a running server to end.
+pub mod ask_the_server_to_end;
+
 /// The one call a program's command uses.
 pub use connect_or_start::connect_or_start;
+
+/// The call that asks a running server to end.
+pub use ask_the_server_to_end::ask_the_server_to_end;
 
 //endregion The files of this folder

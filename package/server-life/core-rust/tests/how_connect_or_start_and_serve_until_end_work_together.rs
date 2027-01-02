@@ -34,6 +34,7 @@ use monochromatic_server_life::{
     ServerEnd,
     ServerSettings,
     WorkInFlight,
+    ask_the_server_to_end,
     connect_or_start,
     serve_until_end,
 };
@@ -48,6 +49,7 @@ use monochromatic_server_life::{
 /// import { receiveAnswer, sendBuild } from 'monochromatic-server-life/serving/...';
 /// ```
 use monochromatic_server_life::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
+    BuildAnswer,
     receive_answer,
     send_build,
 };
@@ -997,5 +999,122 @@ fn a_client_whose_work_lasts_holds_up_no_other_client() -> io::Result<()> {
     wait_for(hold_ended.as_path());
     drop(other);
     drop(stop);
+    return Ok(());
+}
+
+
+/// Starts a server of `name` with every place held by a stuck handler.
+fn start_a_server_with_every_place_held(
+    root: &Path,
+    name: &str,
+    build: &Build,
+) -> io::Result<(PathBuf, PathBuf, PathBuf, Vec<Connection>)> {
+    let address: Address = address_of_this_login(name)?;
+    let starts: PathBuf = root.join("starts.txt");
+    let hold_started: PathBuf = root.join("hold-started.txt");
+    let hold_ended: PathBuf = root.join("hold-ended.txt");
+    let release: PathBuf = root.join("release");
+    let ended: PathBuf = root.join("ended.txt");
+    let config = server_config(
+        root,
+        name,
+        build,
+        &starts,
+        LONG_WORK_MOST_CONNECTIONS,
+        &hold_started,
+        &hold_ended,
+        &release,
+        &ended,
+    );
+    let mut held: Vec<Connection> = Vec::new();
+    for _ in 0..LONG_WORK_MOST_CONNECTIONS {
+        let mut connection = connect_or_start(
+            &address,
+            &config,
+            build,
+            LONG_ENOUGH_FOR_AN_ANSWER,
+        )?;
+        write_message(&mut connection, &[HOLD])?;
+        held.push(connection);
+    }
+    let started = wait_until(&|| return lines_in(hold_started.as_path()) == LONG_WORK_MOST_CONNECTIONS);
+    assert!(started, "both handlers began their held work");
+    return Ok((release, hold_ended, ended, held));
+}
+
+/// What:
+///     A server whose places are all held by stuck work still hears a client asking it to end,
+///     closes its door,
+///     finishes its work and ends asking-to-stop.
+/// Why:
+///     Asking the server to end must not wait for a free place.
+#[test]
+fn a_server_with_every_place_taken_hears_a_client_asking_it_to_end() -> io::Result<()> {
+    let root: PathBuf = folder("full-ask-end");
+    let name: String = address_name("full-ask-end");
+    let build: Build = build_of(OLD_BUILD_IDENTITY);
+    let address: Address = address_of_this_login(name.as_str())?;
+    let (release, hold_ended, ended, _held) =
+        start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
+    ask_the_server_to_end(&address, &build, LONG_ENOUGH_FOR_AN_ANSWER)?;
+    let closed = wait_until(&|| return connect(&address, DOOR_CHECK_BOUND).is_err());
+    assert!(closed, "the server's door closes after the end request");
+    assert!(!hold_ended.exists(), "the held work still runs");
+    assert!(!ended.exists(), "the server still waits for its work");
+    std::fs::write(release.as_path(), b"release")?;
+    wait_for(hold_ended.as_path());
+    wait_for(ended.as_path());
+    assert_eq!(
+        std::fs::read_to_string(ended.as_path())?.trim(),
+        "asked-to-stop"
+    );
+    return Ok(());
+}
+
+/// What:
+///     A client of another build is answered `give-way` even when every place is taken,
+///     and the server gives way after its work.
+/// Why:
+///     Another build must still make an old server give way.
+#[test]
+fn a_client_of_another_build_is_answered_give_way_when_every_place_is_taken() -> io::Result<()> {
+    let root: PathBuf = folder("full-give-way");
+    let name: String = address_name("full-give-way");
+    let build: Build = build_of(OLD_BUILD_IDENTITY);
+    let address: Address = address_of_this_login(name.as_str())?;
+    let (release, hold_ended, ended, _held) =
+        start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
+    let mut other = connect(&address, LONG_ENOUGH_FOR_AN_ANSWER)?;
+    send_build(&mut other, &build_of(NEW_BUILD_IDENTITY))?;
+    assert_eq!(receive_answer(&mut other)?, Some(BuildAnswer::GiveWay));
+    std::fs::write(release.as_path(), b"release")?;
+    wait_for(hold_ended.as_path());
+    wait_for(ended.as_path());
+    assert_eq!(std::fs::read_to_string(ended.as_path())?.trim(), "gave-way");
+    return Ok(());
+}
+
+/// What:
+///     An ordinary client of a server whose every place is taken is answered `full`
+///     after the build exchange.
+/// Why:
+///     The build exchange comes before a place is counted.
+#[test]
+fn an_ordinary_client_is_answered_full_when_every_place_is_taken() -> io::Result<()> {
+    let root: PathBuf = folder("full-ordinary");
+    let name: String = address_name("full-ordinary");
+    let build: Build = build_of(OLD_BUILD_IDENTITY);
+    let address: Address = address_of_this_login(name.as_str())?;
+    let (release, hold_ended, ended, _held) =
+        start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
+    let mut ordinary = connect(&address, LONG_ENOUGH_FOR_AN_ANSWER)?;
+    send_build(&mut ordinary, &build)?;
+    assert_eq!(receive_answer(&mut ordinary)?, Some(BuildAnswer::Full));
+    std::fs::write(release.as_path(), b"release")?;
+    wait_for(hold_ended.as_path());
+    drop(ordinary);
+    let stop = StopServerOnDrop::new(name.as_str(), &build);
+    drop(stop);
+    let _ = ended;
     return Ok(());
 }

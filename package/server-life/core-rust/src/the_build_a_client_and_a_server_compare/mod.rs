@@ -22,12 +22,15 @@ pub mod the_build_and_its_messages;
 
 /// The build a client asks for and a server compares.
 pub use the_build_and_its_messages::Build;
-/// The two words a server can answer a build with.
+/// The two first messages a client may send.
+pub use the_build_and_its_messages::FirstMessage;
+/// The three words a server can answer a build with.
 pub use the_build_and_its_messages::BuildAnswer;
-/// The send and read calls of the build message and its answer.
+/// The send and read calls of the first messages and the answer.
 pub use the_build_and_its_messages::{
     receive_answer,
-    receive_build,
+    receive_first_message,
     send_answer,
+    send_ask_to_end,
     send_build,
 };
