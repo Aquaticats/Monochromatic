@@ -47,6 +47,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
@@ -248,6 +250,34 @@ private fun lineEnds(layout: TextLayoutResult): List<Int> =
 /** Returns the left edge of every character's drawn box, so a width change in one span moves later characters. */
 private fun characterLefts(layout: TextLayoutResult): List<Float> =
     (0 until layout.layoutInput.text.length).map { offset -> layout.getBoundingBox(offset).left }
+
+/**
+ * Asserts that every letter of [drawn] stands where Roboto Flex puts it at the same text size.
+ *
+ * The same words in a monospace font have to stand elsewhere, or the comparison could not tell the fonts apart.
+ */
+private fun assertDrawnInRobotoFlex(drawn: TextLayoutResult) {
+    /** What the drawn text was laid out with: its words, style, room and density. */
+    val input = drawn.layoutInput
+    /** Lays the same words out again in a font of the test's choice. */
+    val measurer = TextMeasurer(
+        defaultFontFamilyResolver = createFontFamilyResolver(ApplicationProvider.getApplicationContext<Context>()),
+        defaultDensity = input.density,
+        defaultLayoutDirection = input.layoutDirection,
+    )
+    /** Left edges of the same letters drawn in [family]. */
+    fun leftsIn(family: FontFamily): List<Float> = characterLefts(
+        measurer.measure(
+            text = input.text,
+            style = input.style.copy(fontFamily = family),
+            constraints = input.constraints,
+        ),
+    )
+    /** Left edges of the letters as Roboto Flex draws them. */
+    val expected: List<Float> = leftsIn(referenceFamily(input.style.fontSize))
+    assertTrue("a monospace font puts the letters elsewhere", expected != leftsIn(FontFamily.Monospace))
+    assertEquals("letters of \"${input.text}\" in Roboto Flex", expected, characterLefts(drawn))
+}
 
 /** Counts dark pixels of the drawn node, which shows how heavy its letters are. */
 private fun inkPixels(node: SemanticsNodeInteraction): Int {
@@ -490,6 +520,7 @@ class RobotoFlexTextWiringTest {
         composeTestRule.waitForIdle()
         /** The template field, which holds the caret inside tf. */
         val field = composeTestRule.onNode(hasSetTextAction())
+        assertDrawnInRobotoFlex(layoutOfNode(field.fetchSemanticsNode()))
         field.requestFocus()
         field.performTextInputSelection(TextRange(HELP_SECONDS_CARET))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
