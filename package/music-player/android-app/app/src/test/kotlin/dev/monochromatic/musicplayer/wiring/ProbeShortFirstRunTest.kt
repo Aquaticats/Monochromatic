@@ -121,7 +121,8 @@ class ProbeShortFirstRunTest {
                 }
                 node = node.parent
             }
-            out.appendLine("scroll=${scroll?.boundsInRoot} range=${scroll?.config?.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> \"${r.value()}..${r.maxValue()}\" }}")
+            val rangeBefore = scroll?.config?.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> r.value().toString() + ".." + r.maxValue().toString() }
+            out.appendLine("scroll=" + scroll?.boundsInRoot + " range=" + rangeBefore)
             if (scroll != null) {
                 val a = scroll.boundsInRoot
                 val b = allow.boundsInRoot
