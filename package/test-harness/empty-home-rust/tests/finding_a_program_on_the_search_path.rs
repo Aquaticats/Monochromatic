@@ -40,7 +40,10 @@ fn finds_a_program_that_stands_on_the_search_path() {
     // ```ts
     // expect(basename(found)).toBe('sh');
     // ```
-    assert_eq!(found.file_name().and_then(|name| name.to_str()), Some("sh"));
+    assert_eq!(
+        found.file_name().and_then(|name| return name.to_str()),
+        Some("sh")
+    );
 }
 
 /// A program that stands in no folder of `PATH` is named in the panic.

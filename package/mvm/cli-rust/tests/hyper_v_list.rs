@@ -54,15 +54,9 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
-/// Import the thread pause between looks at the stand-in's pause gate.
-use std::thread;
 /// Import the clock that bounds a hanging listing.
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Instant;
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,

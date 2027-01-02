@@ -20,6 +20,10 @@
 /// Import the helper that finds Node on this test process's `PATH`.
 use monochromatic_empty_home::node_on_path;
 
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
 /// Import the shared helpers of this job.
 mod writing_an_aws_stand_in;
 /// Import the shared helpers this file uses.
@@ -202,14 +206,7 @@ struct TestServer {
     most_active: Arc<AtomicUsize>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Start a local server answering every request through one handler.
 ///

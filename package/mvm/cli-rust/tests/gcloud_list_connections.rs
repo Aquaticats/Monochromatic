@@ -18,6 +18,10 @@
 /// Import the helper that finds Node on this test process's `PATH`.
 use monochromatic_empty_home::node_on_path;
 
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -194,14 +198,7 @@ struct TestServer {
     log: Arc<Mutex<ServerLog>>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Build the zone list answer with `ZONE_COUNT` zones in order.
 ///

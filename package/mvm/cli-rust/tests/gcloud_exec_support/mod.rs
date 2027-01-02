@@ -13,6 +13,10 @@
 /// Import the helper that finds Node on this test process's `PATH`.
 pub(crate) use monochromatic_empty_home::node_on_path;
 
+/// Import the shared helper of this job.
+#[path = "../stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
 /// Import the shared helpers of this job.
 #[path = "../writing_a_gcloud_stand_in_answer/mod.rs"]
 mod writing_a_gcloud_stand_in_answer;
@@ -109,16 +113,7 @@ pub(crate) struct TestServer {
     /// The world the stand-in holds.
     pub(crate) world: Arc<Mutex<World>>,
 }
-
-/// Stops the stand-in server's accept loop when it goes out of scope.
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Build one instance record the listing carries.
 pub(crate) fn instance_value(
