@@ -473,7 +473,8 @@ val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
 fun SlintComponent(
     state: ItemState,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    // The written children, or null for a component that has none and only draws itself.
+    content: (@Composable () -> Unit)? = null,
 ) {
     // Count this component's composition while a test measures a scroll step.
     SlintMeasurement.recordComposition(state)
@@ -578,8 +579,9 @@ fun SlintComponent(
     // and composing inside measuring costs a composition of its own. A row of a list holds several small components
     // whose lengths are written, and each of them paid for it every time a row came into view.
     // The answer is kept: changing the container later would build the children anew.
+    // Without children nothing waits for the size: what the component draws itself reads it in the draw phase.
     val sizeIsKnown: Boolean = remember(state) {
-        Snapshot.withoutReadObservation { state.width.value > 0f && state.height.value > 0f }
+        content == null || Snapshot.withoutReadObservation { state.width.value > 0f && state.height.value > 0f }
     }
     // The border and the written children, inside whichever container this component has.
     val inside: @Composable BoxScope.() -> Unit = {
@@ -587,12 +589,14 @@ fun SlintComponent(
         if (state is RectangleState && state.borderWidth.value > 0f) {
             Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
         }
-        // The BoxScope its content children see, so a full-parent overlay fills this Box's final size.
-        val boxScope: BoxScope = this
-        CompositionLocalProvider(LocalSlintBoxScope provides boxScope) {
-            SlintHostAnswersHost {
-                SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                    content()
+        if (content != null) {
+            // The BoxScope its content children see, so a full-parent overlay fills this Box's final size.
+            val boxScope: BoxScope = this
+            CompositionLocalProvider(LocalSlintBoxScope provides boxScope) {
+                SlintHostAnswersHost {
+                    SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                        content()
+                    }
                 }
             }
         }

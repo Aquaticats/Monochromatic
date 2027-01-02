@@ -248,3 +248,39 @@ fn a_layout_component_is_placed_once_by_its_own_layout() {
     // The written top offset still reaches the row's state binding.
     assert!(text.contains("inner.y.init(8f)"), "text: {text}");
 }
+
+// What: `a_component_without_children_hands_none_over` checks how the drawn view of a component is called.
+// Why: a component that has children composes them only once it knows its size, which costs a composition of its own, and a
+// shade or a line that only draws itself would pay that in every list row.
+#[test]
+fn a_component_without_children_hands_none_over() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // One component that only draws itself beside one that holds a child.
+    let source = "component Shade inherits Rectangle {\n    background: red;\n}\n\ncomponent Holder inherits Rectangle {\n    Rectangle { width: 4px; height: 4px; }\n}\n\nexport component TwoWindow inherits Window {\n    width: 100px;\n    height: 100px;\n    Shade { width: 10px; height: 10px; }\n    Holder { width: 10px; height: 10px; }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generated files of the fixture.
+    let files = window_to_kotlin(&options_for(fixture)).expect("the fixture must be written");
+    // Text of the component with this name.
+    let text_of = |name: &str| {
+        return files
+            .iter()
+            .find(|(path, _text)| return path.ends_with(name))
+            .map(|(_path, text)| return text.clone())
+            .expect("the component must be written");
+    };
+    // The shade is called without a body, and the holder with one.
+    assert!(
+        text_of("Shade.kt").contains("SlintComponent(state = state, modifier = modifier)\n"),
+        "text: {}",
+        text_of("Shade.kt")
+    );
+    assert!(
+        text_of("Holder.kt").contains("SlintComponent(state = state, modifier = modifier) {"),
+        "text: {}",
+        text_of("Holder.kt")
+    );
+}

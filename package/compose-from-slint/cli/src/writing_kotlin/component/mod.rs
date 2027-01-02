@@ -601,11 +601,17 @@ impl Writer {
                 } else {
                     format!("{attachments}\n{children}")
                 };
-                writeln!(
-                    out,
-                    "    SlintComponent(state = state, modifier = modifier) {{\n{body}\n    }}"
-                )
-                .expect("writing into a String cannot fail");
+                // A component without children hands none over, so nothing has to wait for its size.
+                if body.trim().is_empty() {
+                    writeln!(out, "    SlintComponent(state = state, modifier = modifier)")
+                        .expect("writing into a String cannot fail");
+                } else {
+                    writeln!(
+                        out,
+                        "    SlintComponent(state = state, modifier = modifier) {{\n{body}\n    }}"
+                    )
+                    .expect("writing into a String cannot fail");
+                }
             }
         }
         // Close the shared focus host around the screen when one was opened.

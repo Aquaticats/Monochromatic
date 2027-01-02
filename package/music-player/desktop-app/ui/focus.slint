@@ -168,6 +168,8 @@ export global FocusRingStyle {
 export component FocusRing inherits Rectangle {
     // True while the ring is drawn.
     in property <bool> active: false;
+    // Without focus the whole ring is hidden, so the many rows that have none cost nothing when they come into view.
+    visible: root.active;
     // Corner radius of the element the ring surrounds, for every corner unless one is set on its own.
     in property <length> radius: 0px;
     // True for a pill or a circle: the radius is half the shorter side, whatever the size is.
@@ -214,7 +216,6 @@ export component FocusRing inherits Rectangle {
 
     // Outer ring, drawn first so the near ring lies over its inner edge.
     outer-ring := Rectangle {
-        visible: root.active;
         x: -root.reach;
         y: -root.reach;
         width: root.width + 2 * root.reach;
@@ -229,7 +230,6 @@ export component FocusRing inherits Rectangle {
     }
     // Near ring: starts at the element's edge, or the gap away from it.
     ring-box := Rectangle {
-        visible: root.active;
         x: -root.near-reach;
         y: -root.near-reach;
         width: root.width + 2 * root.near-reach;
