@@ -59,7 +59,59 @@ type BashOutputFilterInput = PostToolUseInput | PreToolUseInput | SessionStartIn
  bashOutputFilterHandler({ hook_event_name: 'SessionStart', source: 'startup', ... });
  ```
  */
-function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): BashOutputFilterOutput {
+/**
+ Handles one startup event with its warning or nothing.
+ @param event - parsed startup event
+ @returns warning or empty answer
+ @example
+ ```ts
+ bashOutputFilterHandler({ hook_event_name: 'SessionStart', source: 'startup', ... });
+ ```
+ */
+function bashOutputFilterHandler(event: ReadonlyDeep<SessionStartInput>,): SessionStartOutput;
+/**
+ Handles one tool call before it runs with a clamped timeout or nothing.
+ @param event - parsed PreToolUse event
+ @returns changed input or empty answer
+ @example
+ ```ts
+ bashOutputFilterHandler({ hook_event_name: 'PreToolUse', tool_name: 'Bash', ... });
+ ```
+ */
+function bashOutputFilterHandler(event: ReadonlyDeep<PreToolUseInput>,): PreToolUseOutput;
+/**
+ Handles one finished command with its filtered output or nothing.
+ @param event - parsed PostToolUse event
+ @returns filtered output or empty answer
+ @example
+ ```ts
+ await bashOutputFilterHandler({ hook_event_name: 'PostToolUse', tool_name: 'Bash', ... });
+ ```
+ */
+function bashOutputFilterHandler(event: ReadonlyDeep<PostToolUseInput>,): Promise<PostToolUseOutput>;
+/**
+ Handles any event this entry registers, returning its answer or a promise of it.
+ @param event - parsed hook event
+ @returns answer or a promise of it
+ @example
+ ```ts
+ await bashOutputFilterHandler(event);
+ ```
+ */
+function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): BashOutputFilterOutput | Promise<BashOutputFilterOutput>;
+/**
+ Handles any event this entry registers.
+ 
+ @param event - parsed hook event
+ 
+ @returns startup warning, changed Bash input, filtered output, or nothing
+ 
+ @example
+ ```ts
+ await bashOutputFilterHandler(event);
+ ```
+ */
+function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): BashOutputFilterOutput | Promise<BashOutputFilterOutput> {
   if (event.hook_event_name === 'SessionStart') {
     if ((event.source === 'startup')
       && isBlockingTimeoutEnabled(process.env,)
