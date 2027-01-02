@@ -300,10 +300,11 @@ fn tracked_files_asked_in(trace: &str) -> usize {
         let call: &str = line.split_once(' ').map_or("", |(_thread, rest)| {
             return rest.trim_start();
         });
+        // A tracked file's path ends `.txt`, whether the call names it directly or through an open folder's descriptor.
         if (call.starts_with("openat")
             || call.starts_with("statx(")
             || call.starts_with("newfstatat("))
-            && (call.contains("/repo/many/") || call.contains("/linked/many/"))
+            && (call.contains(".txt\"") || call.contains(".txt>"))
         {
             asked += 1;
         }
