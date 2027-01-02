@@ -114,9 +114,20 @@ mod layout_cells_and_counted_children;
 mod states_that_record_their_window_place;
 
 /// What:
-/// `mod fields_and_bindings;` declares the sibling file that declares fields and installs bindings.
+/// `mod declared_fields;` declares the sibling file that writes one field per declared property and callback.
 /// Why:
-/// properties and callbacks become fields and each written binding becomes a Prop call or handler.
+/// every binding is installed on a field that stands already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './declared_fields';
+/// ```
+mod declared_fields;
+
+/// What:
+/// `mod fields_and_bindings;` declares the sibling file that installs the bindings on those fields.
+/// Why:
+/// each written binding becomes a Prop call or a handler.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
