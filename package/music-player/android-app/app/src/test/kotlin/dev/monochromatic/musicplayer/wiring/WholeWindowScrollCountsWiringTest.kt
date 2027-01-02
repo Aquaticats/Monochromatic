@@ -473,8 +473,8 @@ class WholeWindowScrollCountsWiringTest {
     /**
      * A resting finger opens only the song menu, and Back closes only the song menu.
      *
-     * Opening the menu changes the host's menu state, so the host composes once; the player panel, Settings, the
-     * editor and the window's generated pieces must not compose at all.
+     * Opening the menu changes the host's menu state, so the host composes once; the player panel and the
+     * whole-window parts around the menu must not compose at all.
      */
     @Test(timeout = CASE_LIMIT_MS)
     fun aRestingFingerOpensTheMenuAndBackClosesItWithoutComposingThePlayerPanel() {
@@ -504,6 +504,7 @@ class WholeWindowScrollCountsWiringTest {
                 assertEquals("opening: $name composed", 0, count)
             }
         }
+        assertEquals("opening: AppWindow composed", 0L, opened.generated["AppWindow"] ?: 0L)
         assertEquals("opening: TransportDeck composed", 0L, opened.generated["TransportDeck"] ?: 0L)
         assertEquals("opening: DeckAsAButton composed", 0L, opened.generated["DeckAsAButton"] ?: 0L)
         assertTrue("opening: TrackMenu composed", (opened.generated["TrackMenu"] ?: 0L) >= 1L)
@@ -518,6 +519,7 @@ class WholeWindowScrollCountsWiringTest {
                 assertEquals("closing: $name composed", 0, count)
             }
         }
+        assertEquals("closing: AppWindow composed", 0L, closed.generated["AppWindow"] ?: 0L)
         assertEquals("closing: TransportDeck composed", 0L, closed.generated["TransportDeck"] ?: 0L)
         assertEquals("closing: DeckAsAButton composed", 0L, closed.generated["DeckAsAButton"] ?: 0L)
         assertEquals("closing: TrackMenu composed", 0L, closed.generated["TrackMenu"] ?: 0L)
