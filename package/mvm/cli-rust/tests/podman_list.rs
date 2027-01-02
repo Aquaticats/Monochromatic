@@ -66,7 +66,6 @@ use std::path::{
 /// Why:
 ///     Both programs run as real child processes and the hanging case starts both at once.
 use std::process::{
-    Command,
     Output,
     Stdio,
 };

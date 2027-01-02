@@ -30,8 +30,6 @@ mod running_a_host_stand_in_program;
 /// Import the shared helpers this file uses.
 use running_a_host_stand_in_program::check_both;
 use running_a_host_stand_in_program::run_program_paused;
-use running_a_host_stand_in_program::run_rust;
-use running_a_host_stand_in_program::run_typescript;
 use running_a_host_stand_in_program::write_world;
 use running_a_host_stand_in_program::write_world_pause;
 
@@ -62,10 +60,7 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
-/// Import the thread pause between looks at the stand-in's pause gate.
-use std::thread;
 /// Import the clock that bounds a hanging listing and ages an orphan folder.
 use std::time::{
     Duration,

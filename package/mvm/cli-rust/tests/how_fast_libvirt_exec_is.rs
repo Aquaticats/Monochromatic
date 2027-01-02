@@ -23,18 +23,6 @@ use monochromatic_empty_home as _;
 
 /// Import the filesystem calls that write the stand-in's scenario and metadata record.
 use std::fs;
-/// Import `PermissionsExt` to test whether a `node` candidate is executable.
-/// What:
-///     `PermissionsExt::mode` answers a file's Unix permission bits.
-///     Its sibling `set_readonly` cannot express an executable mode.
-/// Why:
-///     Only an executable regular file named `node` is the Node this test starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: statSync(candidate).mode & 0o111.
-/// ```
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the owned path types.
 use std::path::{
     Path,

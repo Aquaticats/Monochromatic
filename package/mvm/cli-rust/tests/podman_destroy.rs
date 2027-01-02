@@ -70,7 +70,6 @@ use std::path::{
 /// Why:
 ///     Both programs run as real child processes and the closed-output case drops a pipe end.
 use std::process::{
-    Command,
     Output,
     Stdio,
 };

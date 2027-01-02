@@ -45,21 +45,6 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the error kind checked when a fresh folder name already exists.
-/// What:
-///  `ErrorKind::AlreadyExists` is the operating system's answer for a folder name another kill left behind.
-///  Its siblings are the other `ErrorKind` values,
-/// such as `NotFound` and `PermissionDenied`.
-/// Why:
-///  A killed test process leaves its folder,
-///  so a later process with the same number must try another name instead of refusing to start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // error.code === 'EEXIST'
-/// ```
-use std::io::ErrorKind;
-
 /// Import the borrowed and owned path types.
 /// What:
 ///  `Path` borrows a file-system path and `PathBuf` owns one.
@@ -91,20 +76,6 @@ use std::path::{
 /// // let freshRoot: string | undefined;
 /// ```
 use std::sync::OnceLock;
-
-/// Import the time span between removal retries.
-/// What:
-///  `Duration` is a span of time with its unit in the type.
-///  Its sibling is a bare number,
-/// whose unit the reader has to remember.
-/// Why:
-///  The exit hook waits a short span between tries when a late writer still fills the fresh folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // const retryDelayMs = 100;
-/// ```
-use std::time::Duration;
 
 /// Import the Unix permission bits used to make each fresh folder private.
 /// What:
@@ -247,7 +218,7 @@ const REMOVAL_RETRIES: usize = 10;
 /// ```ts
 /// const REMOVAL_RETRY_DELAY_MS = 100;
 /// ```
-const REMOVAL_RETRY_DELAY: Duration = Duration::from_millis(100);
+const REMOVAL_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// What:
 ///  The private mode of the fresh root and each of its folders:
@@ -976,7 +947,7 @@ fn make_fresh_root(
                 // ```
                 return Some(root);
             }
-            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                 // What: `continue` tries the next name when a killed process left this folder.
                 // Why:  another attempt may still create a fresh folder.
                 //
@@ -1129,7 +1100,7 @@ extern "C" fn remove_fresh_folder() {
         // ```
         match fs::remove_dir_all(root.as_path()) {
             Ok(()) => return,
-            Err(error) if error.kind() == ErrorKind::NotFound => return,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
             Err(_error) => {
                 // What: `std::thread::sleep(REMOVAL_RETRY_DELAY)` waits a short span before another try.
                 // Why:  a late writer may stop during that span.

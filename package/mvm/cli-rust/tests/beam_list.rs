@@ -60,8 +60,6 @@ mod file_sink_off;
 use serde_json::Value;
 /// Import the filesystem calls that build the sandbox and its world file.
 use std::fs;
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import `symlink` to build a record-folder path that cannot be read.
 /// What:
 ///     `symlink` creates a symbolic link at a chosen path.
@@ -89,7 +87,6 @@ use std::path::{
 /// Why:
 ///     Both programs run as real child processes and the hanging case starts both at once.
 use std::process::{
-    Command,
     Output,
     Stdio,
 };
@@ -101,10 +98,7 @@ use std::process::{
 ///     The hanging case measures how long the Rust program waits before ending Beam.
 use std::time::Instant;
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");

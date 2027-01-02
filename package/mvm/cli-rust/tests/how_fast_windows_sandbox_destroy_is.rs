@@ -32,8 +32,6 @@ use monochromatic_empty_home::real_home_path;
 
 /// Import the filesystem calls that write and reset the stand-in's world.
 use std::fs;
-/// Import `PermissionsExt` to make the trap directory private.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the owned path types.
 use std::path::{
     Path,

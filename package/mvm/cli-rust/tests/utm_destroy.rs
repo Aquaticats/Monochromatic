@@ -43,7 +43,6 @@ mod snapshotting_a_folder;
 /// Import the shared helpers this file uses.
 use snapshotting_a_folder::folder_snapshot;
 use snapshotting_a_folder::snapshot_has_path;
-use snapshotting_a_folder::walk_entries;
 
 /// Import the shared helpers of this job.
 mod snapshotting_a_host_sandbox_state;

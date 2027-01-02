@@ -49,8 +49,6 @@ use serde_json::Value;
 /// import { readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -62,15 +60,9 @@ use std::path::{
 /// ```ts
 /// import { spawn, spawnSync } from 'node:child_process';
 /// ```
-use std::process::{
-    Command,
-    Output,
-};
+use std::process::Output;
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");

@@ -18,7 +18,6 @@
 mod the_moment_now;
 /// Import the shared helpers this file uses.
 use the_moment_now::iso_now;
-use the_moment_now::now_ms;
 
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
@@ -36,12 +35,8 @@ use std::process::Command;
 use std::time::{
     Duration,
     Instant,
-    SystemTime,
-    UNIX_EPOCH,
 };
 
-/// Import the timestamp type that formats the kept file's moment.
-use jiff::Timestamp;
 /// Import the comparison of two programs that take turns.
 use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
     Rounds,

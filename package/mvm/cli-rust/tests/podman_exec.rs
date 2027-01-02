@@ -72,7 +72,6 @@ use std::path::{
 /// import { spawn, spawnSync } from 'node:child_process';
 /// ```
 use std::process::{
-    Command,
     Output,
     Stdio,
 };

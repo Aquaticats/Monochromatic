@@ -82,15 +82,6 @@ use std::process::{
     Output,
 };
 
-/// Import the wall clock for the kept price list's moment.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
-
-/// Import the timestamp type that formats the kept price list's moment.
-use jiff::Timestamp;
-
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
 

@@ -37,8 +37,6 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 use serde_json::Value;
 /// Import the filesystem calls that write and reset the stand-in's world.
 use std::fs;
-/// Import `PermissionsExt` to test whether a `node` candidate is executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the owned path types.
 use std::path::{
     Path,

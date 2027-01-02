@@ -57,8 +57,6 @@ use std::io::{
     BufRead,
     BufReader,
 };
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import `ExitStatusExt` to read the signal that ended a program.
 use std::os::unix::process::ExitStatusExt as _;
 /// Import the borrowed and owned path types.
@@ -73,7 +71,6 @@ use std::path::{
 /// import { spawn, spawnSync } from 'node:child_process';
 /// ```
 use std::process::{
-    Command,
     Output,
     Stdio,
 };
@@ -87,10 +84,7 @@ use std::time::{
     Instant,
 };
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");

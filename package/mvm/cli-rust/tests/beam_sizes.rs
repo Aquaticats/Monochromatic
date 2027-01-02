@@ -44,11 +44,6 @@ use std::process::{
     Command,
     Output,
 };
-/// Import the wall clock for the kept file's moment.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
 
 /// Import the timestamp type that formats the kept file's moment.
 use jiff::Timestamp;

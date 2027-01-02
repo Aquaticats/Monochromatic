@@ -48,8 +48,6 @@ use std::net::{
     TcpListener,
     TcpStream,
 };
-/// Import `PermissionsExt` to make the stand-in programs executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,

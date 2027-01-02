@@ -46,8 +46,6 @@ use serde_json::{
 /// Import the filesystem calls that build the sandbox,
 /// folders and world file.
 use std::fs;
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -74,10 +72,7 @@ use std::time::{
     UNIX_EPOCH,
 };
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");

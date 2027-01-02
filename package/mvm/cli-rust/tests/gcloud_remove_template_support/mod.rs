@@ -1,7 +1,6 @@
 //! What:
 //!     The sandbox,
-//!     HTTPS stand-in and comparison helpers shared by the
-//!     `remove-template` tests and its speed test.
+//!     HTTPS stand-in and comparison helpers shared by the `remove-template` tests and its speed test.
 //! Why:
 //!     Both programs must run against one identical world,
 //!     and the Rust program must answer without starting Node.

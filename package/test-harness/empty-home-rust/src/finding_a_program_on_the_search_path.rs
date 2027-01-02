@@ -70,7 +70,7 @@ use std::path::PathBuf;
 ///  and answers the first regular file that is executable (any file on Windows).
 ///  It panics when `PATH` is absent or no folder holds such a program.
 /// Why:
-///  A test that starts a real program names it by one call
+///  A test that starts a real program names it by one call,
 ///  instead of repeating the directory walk.
 ///
 /// In TS you'd write (pseudocode):

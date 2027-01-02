@@ -24,8 +24,6 @@ use monochromatic_empty_home::node_on_path;
 mod running_a_host_stand_in_program;
 /// Import the shared helpers this file uses.
 use running_a_host_stand_in_program::check_both;
-use running_a_host_stand_in_program::run_rust;
-use running_a_host_stand_in_program::run_typescript;
 
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;

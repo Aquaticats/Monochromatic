@@ -11,7 +11,7 @@ use std::path::Path;
 
 /// Read the stand-in's call log,
 /// or empty text when it was never called.
-pub(crate) fn calls_log(state: &Path) -> String {
+pub fn calls_log(state: &Path) -> String {
     return fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
 }
 
@@ -21,7 +21,7 @@ pub(crate) fn calls_log(state: &Path) -> String {
 /// ```ts
 /// const calls = (state) => readFileSync(join(state, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
 /// ```
-pub(crate) fn calls_of(state: &Path) -> Vec<Vec<String>> {
+pub fn calls_of(state: &Path) -> Vec<Vec<String>> {
     let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
     let mut calls: Vec<Vec<String>> = Vec::new();
     for line in text.lines() {
