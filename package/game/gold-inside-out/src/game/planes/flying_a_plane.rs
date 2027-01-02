@@ -99,9 +99,9 @@ pub(super) fn fly(
             .iter()
             .find(|(_, p, b)| return !p.lead && (p.flying() || matches!(p.status, Status::Parked(_)) && p.fuel > 0.0 && (-70.0..150.0).contains(&(b.pos.y - near))))
             .map(|(e, ..)| return e);
-        if let Some(other) = other {
+        if let Some(other_plane) = other {
             for (e, mut p, b) in &mut planes {
-                p.lead = e == other;
+                p.lead = e == other_plane;
                 if p.lead {
                     p.safe = p.safe.max(t::SAFE_SWAP);
                     p.ahead = b.pos.y - scroll.y;

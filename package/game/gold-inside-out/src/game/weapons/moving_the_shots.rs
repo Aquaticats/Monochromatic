@@ -112,12 +112,12 @@ pub(super) fn move_shots(
             // Bursts when its time is up or a plane is close enough.
             *fuse -= dt;
             let reach = *blast;
-            let near = plane_list.iter().any(|&who| return planes.get(who).unwrap().2.pos.distance(to) < reach * 0.5);
+            let near = plane_list.iter().any(|&who| return planes.get(who).expect("every plane in the air came from the planes query, so it is still there").2.pos.distance(to) < reach * 0.5);
             let land = to.z <= terrain.surface(to.truncate());
             if *fuse <= 0.0 || near || land {
                 let mut hit = false;
                 for &who in &plane_list {
-                    let d = planes.get(who).unwrap().2.pos.distance(to);
+                    let d = planes.get(who).expect("every plane in the air came from the planes query, so it is still there").2.pos.distance(to);
                     if d < reach {
                         hit = true;
                         hits.write(Hit::Plane { who, amount: s.damage * (1.0 - 0.6 * d / reach), cause: Cause::Shots });
@@ -148,7 +148,7 @@ pub(super) fn move_shots(
             for k in 1..=n {
                 let p = b.prev.lerp(to, k as f32 / n as f32);
                 if own {
-                    let hit = foe_list.iter().map(|&who| return (who, foes.get(who).unwrap())).find(|(_, (_, f, fb))| return fb.pos.distance(p) < f.stats().size * f.stats().hit + r * 0.6);
+                    let hit = foe_list.iter().map(|&who| return (who, foes.get(who).expect("every enemy came from the foes query, so it is still there"))).find(|(_, (_, f, fb))| return fb.pos.distance(p) < f.stats().size * f.stats().hit + r * 0.6);
                     if let Some((who, (_, f, _))) = hit {
                         tally.side(lead).hits += 1;
                         hits.write(Hit::Scorch { what: Lit::Foe(who), amount, lead });
@@ -160,7 +160,7 @@ pub(super) fn move_shots(
                     tally.foe_hits += 1;
                     hits.write(Hit::Scorch { what: Lit::Plane(who), amount, lead: false });
                     lights.write(light(Lit::Plane(who)));
-                    ends = Some((p, planes.get(who).unwrap().1.air.vel));
+                    ends = Some((p, planes.get(who).expect("every plane in the air came from the planes query, so it is still there").1.air.vel));
                     break;
                 }
                 let ground = terrain.surface(p.truncate());
@@ -206,7 +206,7 @@ pub(super) fn move_shots(
             };
             if own {
                 for &who in &foe_list {
-                    let (_, f, fb) = foes.get(who).unwrap();
+                    let (_, f, fb) = foes.get(who).expect("every enemy came from the foes query, so it is still there");
                     let st = f.stats();
                     let reach = st.size * st.hit + 1.2;
                     if fb.pos.distance_squared(p) < reach * reach && !matches!(s.sort, Sort::Bolt { last, .. } if last == fb.id) && !matches!(s.sort, Sort::Slug { met, .. } if met.contains(&fb.id)) {
@@ -245,7 +245,7 @@ pub(super) fn move_shots(
                 }
             } else {
                 for &who in &plane_list {
-                    let (_, pl, pb) = planes.get(who).unwrap();
+                    let (_, pl, pb) = planes.get(who).expect("every plane in the air came from the planes query, so it is still there");
                     if hull_near(pl, pb.pos, p) && !matches!(s.sort, Sort::Slug { met, .. } if met.contains(&pb.id)) {
                         tally.foe_hits += 1;
                         hits.write(Hit::Plane { who, amount: s.damage, cause: Cause::Shots });

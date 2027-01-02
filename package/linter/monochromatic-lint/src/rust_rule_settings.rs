@@ -19,6 +19,7 @@ use crate::config_data::{
 use crate::config_error::ConfigError;
 /// Import the validators that read the line limit and the rule table from configuration.
 use crate::configuration_rules::{
+    connection_allow,
     line_limit,
     validate_rules,
 };
@@ -39,6 +40,24 @@ pub struct LineBudget {
     pub severity: Severity,
     /// Exact nonnegative code-line limit.
     pub max: usize,
+}
+
+/// One file or package allowed to take connections by itself.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConnectionAllow {
+    /// The file or package path relative to the configuration's base folder.
+    pub path: String,
+    /// Why the shared connection library does not fit this server yet.
+    pub reason: String,
+}
+
+/// A selected connection rule's severity and allowed listeners.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConnectionRule {
+    /// Severity selected by matching configuration blocks.
+    pub severity: Severity,
+    /// The files and packages that may listen by themselves today.
+    pub allow: Vec<ConnectionAllow>,
 }
 
 /// A selected layout rule's complete execution parameters.
@@ -81,6 +100,8 @@ pub struct RustRuleSettings {
     pub explicit_types: Option<Severity>,
     /// Require unit tests to live in sidecar files.
     pub tests_in_sidecars: Option<Severity>,
+    /// Require listening to go through the shared connection library.
+    pub only_the_library_takes_connections: Option<ConnectionRule>,
     /// Type-aware closure check that runs the Dylint library once per owning Cargo package.
     pub avoidable_closure: Option<ClosureLint>,
     /// Require every source folder to link,
@@ -96,16 +117,27 @@ pub struct RustRuleSettings {
 ///  a severity (`None` for off),
 ///  the line limit,
 ///  the Dylint library path,
-///  and the layout rules' allow-list file.
-type Options = (Option<Severity>, usize, Option<String>, Option<String>);
+///  the layout rules' allow-list file,
+///  and the connection rule's allowed paths and reasons.
+type Options = (
+    Option<Severity>,
+    usize,
+    Option<String>,
+    Option<String>,
+    Vec<ConnectionAllow>,
+);
 
 /// Read a selected severity,
 ///  line limit and library path after ordinary schema validation.
-fn options(setting: &JsoncValue) -> Result<Options, ConfigError> {
+fn options(
+    setting: &JsoncValue,
+    id: &str,
+) -> Result<Options, ConfigError> {
     let mut selected: Option<Option<Severity>> = None;
     let mut max: usize = DEFAULT_MAX_LINES;
     let mut library: Option<String> = None;
     let mut allow: Option<String> = None;
+    let mut connection_allow_entries: Vec<ConnectionAllow> = Vec::<ConnectionAllow>::new();
     for entry in setting
         .entries()
         .expect("rule settings validated as a record")
@@ -128,7 +160,16 @@ fn options(setting: &JsoncValue) -> Result<Options, ConfigError> {
         } else if key == "library" {
             library = Some(text(&entry.value, "library")?);
         } else if key == "allow" {
-            allow = Some(text(&entry.value, "allow")?);
+            if id == "rust/only-the-library-takes-connections" {
+                for (path, reason) in connection_allow(&entry.value)? {
+                    connection_allow_entries.push(ConnectionAllow {
+                        path,
+                        reason,
+                    });
+                }
+            } else {
+                allow = Some(text(&entry.value, "allow")?);
+            }
         }
     }
     let Some(severity): Option<Option<Severity>> = selected else {
@@ -136,7 +177,7 @@ fn options(setting: &JsoncValue) -> Result<Options, ConfigError> {
             "A selected rule requires severity off, warn, or error before execution.",
         ));
     };
-    return Ok((severity, max, library, allow));
+    return Ok((severity, max, library, allow, connection_allow_entries));
 }
 
 /// Build one layout rule from its options,
@@ -162,7 +203,8 @@ pub fn rust_rule_settings(rules: &JsoncValue) -> Result<RustRuleSettings, Config
         if !id.starts_with("rust/") {
             continue;
         }
-        let (severity, max, library, allow): Options = options(&entry.value)?;
+        let (severity, max, library, allow, connection_allow_entries): Options =
+            options(&entry.value, id.as_str())?;
         match id.as_str() {
             "rust/max-lines" => {
                 if let Some(value) = severity {
@@ -178,6 +220,14 @@ pub fn rust_rule_settings(rules: &JsoncValue) -> Result<RustRuleSettings, Config
             "rust/folder-uses-links" => result.folder_uses_links = layout_rule(severity, allow),
             "rust/file-order-in-folder" => {
                 result.file_order_in_folder = layout_rule(severity, allow)
+            }
+            "rust/only-the-library-takes-connections" => {
+                if let Some(value) = severity {
+                    result.only_the_library_takes_connections = Some(ConnectionRule {
+                        severity: value,
+                        allow: connection_allow_entries,
+                    });
+                }
             }
             "rust/avoidable-closure" => {
                 if let Some(value) = severity {

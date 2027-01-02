@@ -113,8 +113,8 @@ impl Arm for Flames {
         // The two jets meet, and burning fuel never flies in one straight line.
         let a = g.barrel as f32 * 2.4;
         let right = g.mid.cross(Vec3::Z);
-        let way = limit((way + right * (a.sine() * 0.035 - side * 0.05) + Vec3::Z * a.cosine() * 0.03).normalize(), g.mid, g.cone);
-        g.shoot(from, way * speed, Sort::Flame { age: 0.0, burn: t::FLAME_BURN[hot] * g.force, stay: t::FLAME_STAY[sticky], hot: hot as u8, jet }, t::FLAME_DAMAGE[hot], t::FLAME_LIFE, 0.0);
+        let aimed = limit((way + right * (a.sine() * 0.035 - side * 0.05) + Vec3::Z * a.cosine() * 0.03).normalize(), g.mid, g.cone);
+        g.shoot(from, aimed * speed, Sort::Flame { age: 0.0, burn: t::FLAME_BURN[hot] * g.force, stay: t::FLAME_STAY[sticky], hot: hot as u8, jet }, t::FLAME_DAMAGE[hot], t::FLAME_LIFE, 0.0);
         return Spent { cool: t::FLAME_GAP, fuel: t::FLAME_FUEL * t::FLAME_GAP, ..default() }
     }
     /// Harm of one puff of a new Cinder.

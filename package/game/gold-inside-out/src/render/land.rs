@@ -352,10 +352,10 @@ type Given = <GroundMaterial as AsBindGroup>::Param;
 fn bind(mut commands: Commands, orders: Option<Res<Orders>>, ways: Res<Ways>, device: Res<RenderDevice>, cache: Res<PipelineCache>, none: Res<FallbackBuffer>, buffers: Res<RenderAssets<GpuShaderBuffer>>, given: StaticSystemParam<Given>) {
     commands.remove_resource::<Bound>();
     let Some(o) = orders else { return };
-    let mut given: SystemParamItem<Given> = given.into_inner();
-    let Ok(ground) = o.ground.as_bind_group(&ways.ground, &device, &cache, &none, &buffers, &mut given) else { return };
-    let Ok(far) = o.far.as_bind_group(&ways.far, &device, &cache, &none, &buffers, &mut given) else { return };
-    let Ok(steady) = o.steady.as_bind_group(&ways.steady, &device, &cache, &none, &buffers, &mut given) else { return };
+    let mut given_items: SystemParamItem<Given> = given.into_inner();
+    let Ok(ground) = o.ground.as_bind_group(&ways.ground, &device, &cache, &none, &buffers, &mut given_items) else { return };
+    let Ok(far) = o.far.as_bind_group(&ways.far, &device, &cache, &none, &buffers, &mut given_items) else { return };
+    let Ok(steady) = o.steady.as_bind_group(&ways.steady, &device, &cache, &none, &buffers, &mut given_items) else { return };
     commands.insert_resource(Bound { ground: ground.bind_group, far: far.bind_group, steady: steady.bind_group });
 }
 
@@ -381,19 +381,18 @@ fn bind(mut commands: Commands, orders: Option<Res<Orders>>, ways: Res<Ways>, de
 ///   pass('steady land', done, blend, [steady]);
 /// }
 /// ```
-fn draw(orders: Option<Res<Orders>>, bound: Option<Res<Bound>>, ways: Res<Ways>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, watch: Option<ResMut<Watch>>, mut ctx: RenderContext) {
+fn draw(orders: Option<Res<Orders>>, bound: Option<Res<Bound>>, ways: Res<Ways>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, mut watch: Option<ResMut<Watch>>, mut ctx: RenderContext) {
     let (Some(o), Some(b)) = (orders, bound) else { return };
     let (Some(look), Some(land), Some(blend)) = (cache.get_render_pipeline(ways.look), cache.get_render_pipeline(ways.draw), cache.get_render_pipeline(ways.blend)) else { return };
     let (Some(far), Some(raw), Some(done)) = (images.get(&o.far.far), images.get(&o.raw), images.get(&o.done)) else { return };
     let e = ctx.command_encoder();
-    let mut watch = watch;
-    let mut stamp = |e: &mut CommandEncoder, s: Stage| {
+    let mut stamp = |encoder: &mut CommandEncoder, s: Stage| {
         if let Some(w) = &mut watch {
-            w.stamp(e, s);
+            w.stamp(encoder, s);
         }
     };
-    let pass = |e: &mut CommandEncoder, name: &str, to: &GpuImage, way: &RenderPipeline, groups: &[&BindGroup]| {
-        let mut p = e.begin_render_pass(&RenderPassDescriptor {
+    let pass = |encoder: &mut CommandEncoder, name: &str, to: &GpuImage, way: &RenderPipeline, groups: &[&BindGroup]| {
+        let mut p = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some(name),
             color_attachments: &[Some(RenderPassColorAttachment { view: &to.texture_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Clear(default()), store: StoreOp::Store } })],
             ..default()

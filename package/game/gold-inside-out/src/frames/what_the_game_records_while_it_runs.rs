@@ -489,12 +489,12 @@ pub(super) fn end(mut now: ResMut<Now>, mode: Option<Res<State<Mode>>>, windows:
 
 /// Writes down what happens in the game.
 pub(super) fn look_around(mode: Option<Res<State<Mode>>>, planes: Query<&Plane>, sites: Option<Res<Sites>>, mut had: Local<(Option<Mode>, usize, usize)>) {
-    let Some(mode) = mode.map(|m| return *m.get()) else { return };
+    let Some(game_mode) = mode.map(|m| return *m.get()) else { return };
     let up = planes.iter().filter(|p| return p.status == Status::Flying).count();
-    let pads = sites.map_or(0, |s| return s.list.iter().filter(|s| return s.mine).count());
-    let flew = had.0 == Some(Mode::Fly) && mode == Mode::Fly;
-    if had.0 != Some(mode) {
-        note(match mode {
+    let pads = sites.map_or(0, |s| return s.list.iter().filter(|site| return site.mine).count());
+    let flew = had.0 == Some(Mode::Fly) && game_mode == Mode::Fly;
+    if had.0 != Some(game_mode) {
+        note(match game_mode {
             Mode::Title => "the title came up",
             Mode::Fly => "flying went on",
             Mode::Shop => "a pad's screen opened",
@@ -508,7 +508,7 @@ pub(super) fn look_around(mode: Option<Res<State<Mode>>>, planes: Query<&Plane>,
     } else if flew && up < had.1 {
         note("a plane was lost or landed");
     }
-    *had = (Some(mode), up, pads);
+    *had = (Some(game_mode), up, pads);
 }
 
 /// What:

@@ -66,17 +66,6 @@ use bevy::image::{CompressedImageFormats, ImageSampler, ImageType};
 /// ```
 use bevy::mesh::MeshVertexBufferLayoutRef;
 /// What:
-///     `TypePath` is Bevy's derive that gives a type a name the reflection and asset systems can quote.
-/// Why:
-///     `SpriteMaterial` is an `Asset`,
-///     and Bevy identifies every asset type by its type path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A decorator that registers the class name for the asset system.
-/// ```
-use bevy::reflect::TypePath;
-/// What:
 ///     `bevy::render::render_resource` holds the render pipeline and shader binding types:
 ///     `AsBindGroup`,
 ///     `ShaderType`,
@@ -92,16 +81,6 @@ use bevy::reflect::TypePath;
 /// import { AsBindGroup, ShaderType, BlendState, RenderPipelineDescriptor } from 'bevy';
 /// ```
 use bevy::render::render_resource::*;
-/// What:
-///     `ShaderBuffer` is Bevy's handle type for a buffer of plain structs that a shader reads.
-/// Why:
-///     `SpriteMaterial` binds the sorted quad list as a read-only storage buffer named by a `Handle<ShaderBuffer>`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ShaderBuffer } from 'bevy';
-/// ```
-use bevy::render::storage::ShaderBuffer;
 /// What:
 ///     `ShaderRef` names a shader in a material as either a handle or a default.
 /// Why:
@@ -137,17 +116,6 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey};
 /// ```
 use super::marks;
 /// What:
-///     `SceneU` is the block of per-frame camera,
-///     light and colour numbers the sprite shader reads.
-/// Why:
-///     `SpriteMaterial` binds `SceneU` in its uniform slot so the sprite draw sees the same frame as the land.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { SceneU } from './numbers_that_tell_the_shaders_what_this_frame_looks_like.ts';
-/// ```
-use super::SceneU;
-/// What:
 ///     `use super::closeups;` makes the close-up module name visible to the shader-table part,
 ///     which asks it where each picture's larger copy sits.
 /// Why:
@@ -181,13 +149,29 @@ use super::pictures;
 ///     The quad list adds pictures and enemy shots by those names,
 ///     and other modules of the game import them from `sprites`.
 pub use names_of_the_pictures_in_the_baked_sheets::{ALL, Fired, Pic};
+
+/// What:
+///     `Quad` is one flat picture as the shader reads it,
+///     and `SpriteMaterial` is everything the shader has at hand.
+/// Why:
+///     `Sprites` collects the one,
+///     and the renderer's start fills the other.
+pub use what_the_graphics_card_reads_of_the_sprites::{Quad, SpriteMaterial};
 /// What:
 ///     `packing_the_sheets_the_way_the_graphics_card_reads_them` holds the block packing of the sheets,
-///     the mip helpers `halve` and `array_image` and the array picture builder.
+///     and `array_image` builds one picture with several layers from it.
 /// Why:
-///     `cutting_small_pictures_of_planes_out_of_the_sheets_for_the_instruments` and `closeups.rs` need the packing,
-///     the halving and the array picture builder.
-pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::{array_image, halve};
+///     The small pictures of the instruments,
+///     the start of the renderer and `closeups.rs` build their pictures with it.
+pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::array_image;
+/// What:
+///     `halve` makes the next smaller copy of a picture.
+/// Why:
+///     Only the close-up pictures need it outside that file,
+///     and they are left out on Android,
+///     where this line would bring in a name nobody uses.
+#[cfg(not(target_os = "android"))]
+pub(crate) use packing_the_sheets_the_way_the_graphics_card_reads_them::halve;
 /// What:
 ///     `Packing` is the choice between computer blocks,
 ///     phone blocks and no packing.
@@ -235,39 +219,6 @@ pub const SPRITE_SHADER: Handle<Shader> = bevy::asset::uuid_handle!("5f0b0a54-3b
 /// More than this are dropped,
 /// farthest first.
 pub const MAX_SPRITES: usize = 6000;
-
-/// What:
-///     `Quad` is one sprite as the shader reads it:
-///     where it sits and its size,
-///     how it is turned,
-///     its colour and opacity,
-///     and four parameters that say which picture or effect it is.
-/// Why:
-///     `Sprites` pushes one `Quad` per drawn thing each frame,
-///     and `send` writes the sorted list into the shader's storage buffer as these blocks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Quad = { pos: Vec4; rot: Vec4; col: Vec4; par: Vec4 };
-/// ```
-#[derive(ShaderType, bytemuck::Pod, bytemuck::Zeroable, Clone, Copy, Default, Debug)]
-#[repr(C)]
-pub struct Quad {
-    /// Its place in the world,
-    /// with its radius in the fourth number.
-    pub pos: Vec4,
-    /// Its rotation,
-    /// or for a line the direction to its end,
-    /// with the effect-specific values.
-    pub rot: Vec4,
-    /// Its colour,
-    /// with its opacity in the fourth number.
-    pub col: Vec4,
-    /// What kind of quad it is,
-    /// its picture number or seed,
-    /// and two values the shader reads per kind.
-    pub par: Vec4,
-}
 
 /// This frame's quads.
 /// Refilled every frame.
@@ -404,82 +355,6 @@ impl Sprites {
 const SHOT: f32 = 7.0;
 
 /// What:
-///     `SpriteMaterial` is the material that draws the sprite quads:
-///     it binds the scene block,
-///     the shade and grain maps,
-///     the picture sheets and surface map,
-///     the quad buffer,
-///     the close-up pictures and buffers,
-///     and the damage marks.
-/// Why:
-///     The sprite shader reads all of those to draw each quad,
-///     so one material struct lists every binding its bind group needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SpriteMaterial {
-///   scene: SceneU;
-///   shadeA: Handle<Image>;
-///   // ...the rest of the textures and buffers...
-/// }
-/// ```
-#[derive(Asset, TypePath, AsBindGroup, Clone)]
-pub struct SpriteMaterial {
-    /// This frame's camera,
-    /// lights and colours,
-    /// at binding 0.
-    #[uniform(0)]
-    pub scene: SceneU,
-    /// The first terrain shading map at binding 1,
-    /// used to shade quads that stand on the land.
-    #[texture(1)]
-    pub shade_a: Handle<Image>,
-    /// The second terrain shading map at binding 8,
-    /// the shadow side of the range.
-    #[texture(8)]
-    pub shade_b: Handle<Image>,
-    /// The tiled grain texture at binding 2,
-    /// with its sampler at binding 3.
-    #[texture(2)]
-    #[sampler(3)]
-    pub grain: Handle<Image>,
-    /// The baked picture sheets as a texture array at binding 4.
-    #[texture(4, dimension = "2d_array")]
-    pub sheet: Handle<Image>,
-    /// The surface normal and glow sheet as a texture array at binding 5,
-    /// with the shared sampler at binding 6.
-    #[texture(5, dimension = "2d_array")]
-    #[sampler(6)]
-    pub surface: Handle<Image>,
-    /// The sorted quad list,
-    /// read-only,
-    /// at binding 7.
-    #[storage(7, read_only)]
-    pub quads: Handle<ShaderBuffer>,
-    /// Larger pictures of what is close,
-    /// and which of them are there:
-    /// see closeups.rs.
-    #[texture(9, dimension = "2d_array")]
-    pub big: Handle<Image>,
-    /// The face-direction maps of the close-up pictures at binding 10.
-    #[texture(10, dimension = "2d_array")]
-    pub big_faces: Handle<Image>,
-    /// The glow maps of the close-up pictures at binding 14.
-    #[texture(14, dimension = "2d_array")]
-    pub big_glow: Handle<Image>,
-    /// The depth maps of the close-up pictures at binding 13.
-    #[texture(13, dimension = "2d_array")]
-    pub big_depth: Handle<Image>,
-    /// The list of which close-up picture is in each slot,
-    /// read-only,
-    /// at binding 11.
-    #[storage(11, read_only)]
-    pub closeups: Handle<ShaderBuffer>,
-    /// The damage marks as a texture array at binding 12.
-    #[texture(12, dimension = "2d_array")]
-    pub marks: Handle<Image>,
-}
-/// What:
 ///     `impl Material2d for SpriteMaterial` tells Bevy that both stages use `SPRITE_SHADER`,
 ///     that quads blend,
 ///     and that their pipeline multiplies colour by opacity.
@@ -581,6 +456,14 @@ fn unpack(sheet: Packed) -> Vec<u8> {
 /// Why:
 ///     Its names are the vocabulary that the quad list and the shader tables both speak.
 mod names_of_the_pictures_in_the_baked_sheets;
+
+/// What:
+///     This file holds `Quad` and `SpriteMaterial`,
+///     the records the graphics card reads.
+/// Why:
+///     Code generated for them breaks two of our clippy rules,
+///     and alone in a file they take no other code with them.
+mod what_the_graphics_card_reads_of_the_sprites;
 /// What:
 ///     `packing_the_sheets_the_way_the_graphics_card_reads_them` holds the packing choice,
 ///     the mip chain and the mip cut that keeps the largest copy.

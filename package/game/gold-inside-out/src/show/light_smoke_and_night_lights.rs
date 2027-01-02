@@ -266,8 +266,8 @@ pub(super) fn ruins_and_night_lights(frame: &mut FrameDraw, blook: &mut Building
                 let r = at.r * if at.kind == Built::Wall { 0.9 } else { 1.05 };
                 for (side, turn) in [(-1.0, 0.0), (1.0, 0.28)] {
                     let p = at.pos + Vec2::new(side * r, -r.min(16.0) * 0.8 - 2.0);
-                    let z = (at.base + (at.tall * 0.35).min(11.0)).max(terrain.surface(p) + 5.0);
-                    lamps.add(p.extend(z), led(hue + turn) * 0.62 * neon, at.r.min(16.0) * 1.7 + 14.0, 1.0);
+                    let height = (at.base + (at.tall * 0.35).min(11.0)).max(terrain.surface(p) + 5.0);
+                    lamps.add(p.extend(height), led(hue + turn) * 0.62 * neon, at.r.min(16.0) * 1.7 + 14.0, 1.0);
                 }
             }
         }
