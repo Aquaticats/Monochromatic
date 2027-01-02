@@ -425,10 +425,10 @@ mod linux {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends: wgpu::Backends::VULKAN, flags: asked.instance_flags, memory_budget_thresholds: asked.instance_memory_budget_thresholds, display: None, backend_options: default() });
         let all = block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
         let usual = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { power_preference: asked.power_preference, ..default() })).ok()?;
-        let handle = |a: &wgpu::Adapter| return unsafe { a.as_hal::<Vulkan>() }.map(|a| return a.raw_physical_device());
-        let usual = handle(&usual)?;
+        let handle = |a: &wgpu::Adapter| return unsafe { a.as_hal::<Vulkan>() }.map(|hal_adapter| return hal_adapter.raw_physical_device());
+        let usual_card = handle(&usual)?;
         let screen = Screen::open()?;
-        let cards: Vec<Card> = all.iter().filter_map(|a| return card(a, usual, &screen)).collect();
+        let cards: Vec<Card> = all.iter().filter_map(|a| return card(a, usual_card, &screen)).collect();
         if cards.len() != all.len() || cards.is_empty() {
             return None;
         }
@@ -467,9 +467,9 @@ mod linux {
             memory = memory.push_next(&mut budget);
         }
         unsafe { vk.get_physical_device_memory_properties2(phys, &mut memory) };
-        let memory = memory.memory_properties;
+        let properties = memory.memory_properties;
         // The largest heap that is the card's own: some have a small second one.
-        let heap = (0..memory.memory_heap_count as usize).filter(|&i| return memory.memory_heaps[i].flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL)).max_by_key(|&i| return memory.memory_heaps[i].size)?;
+        let heap = (0..properties.memory_heap_count as usize).filter(|&i| return properties.memory_heaps[i].flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL)).max_by_key(|&i| return properties.memory_heaps[i].size)?;
         let mb = |b: u64| return b / (1 << 20);
         return Some(Card {
             name: info.name,
@@ -479,7 +479,7 @@ mod linux {
                 wgpu::DeviceType::Cpu => Sort::Software,
                 _ => Sort::Other,
             },
-            total: mb(memory.memory_heaps[heap].size),
+            total: mb(properties.memory_heaps[heap].size),
             free: says.then(|| return mb(budget.heap_budget[heap].saturating_sub(budget.heap_usage[heap]))),
             shows: screen.shown_by(shared.entry(), vk, phys),
             usual: phys == usual,

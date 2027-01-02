@@ -197,11 +197,11 @@ impl Squad {
         let first = kind(p.next()?)?;
         let (mut fleet, mut mixed) = (Vec::new(), false);
         let rest: Vec<&str> = p.collect();
-        for n in &rest {
-            match *n {
+        for part in &rest {
+            match *part {
                 "-" => {}
                 "?" => mixed = true,
-                n => fleet.push(kind(n)?),
+                name => fleet.push(kind(name)?),
             }
         }
         return Some(Squad { name: s.into(), first, fleet, own: rest.is_empty(), mixed })
@@ -335,17 +335,17 @@ pub struct Game {
 pub const SOURCES: [&str; 10] = ["crystal", "tank", "prism", "seeker", "8 (wraith, scarab, boat, Tempest)", "golem", "mine", "crash", "copies", "fire, skid"];
 /// Whose shot it was,
 /// by what it does to a hull.
-fn source(a: f32, cause: Cause) -> usize {
-    match a {
-        a if a.is_infinite() => return 7,
+fn source(dealt: f32, cause: Cause) -> usize {
+    match dealt {
+        damage if damage.is_infinite() => return 7,
         _ if matches!(cause, Cause::Fire | Cause::Skid) => return 9,
-        a if a == t::CRYSTAL.shot_damage => return 0,
-        a if a == t::TANK.shot_damage => return 1,
-        a if a == t::PRISM.shot_damage => return 2,
-        a if a == t::SEEKER.shot_damage => return 3,
-        a if a == t::WRAITH.shot_damage => return 4,
-        a if [t::RIVAL_CINDER, t::RIVAL_SCYTHE, t::RIVAL_BROADSIDE, t::RIVAL_FALCON].iter().any(|r| return (a - r.shot_damage).abs() < 0.3) => return 8,
-        a if a <= t::GOLEM.shot_damage => return 5,
+        damage if damage == t::CRYSTAL.shot_damage => return 0,
+        damage if damage == t::TANK.shot_damage => return 1,
+        damage if damage == t::PRISM.shot_damage => return 2,
+        damage if damage == t::SEEKER.shot_damage => return 3,
+        damage if damage == t::WRAITH.shot_damage => return 4,
+        damage if [t::RIVAL_CINDER, t::RIVAL_SCYTHE, t::RIVAL_BROADSIDE, t::RIVAL_FALCON].iter().any(|r| return (damage - r.shot_damage).abs() < 0.3) => return 8,
+        damage if damage <= t::GOLEM.shot_damage => return 5,
         _ => return 6,
     }
 }
@@ -388,9 +388,9 @@ fn source(a: f32, cause: Cause) -> usize {
 /// ```
 pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, gold: u32) -> Game {
     let mut app = App::new();
-    let mut land = land.clone();
-    land.unseen = true;
-    app.insert_resource(land).add_plugins((MinimalPlugins, StatesPlugin, RulesPlugin, BotPlugin)).insert_resource(TimeUpdateStrategy::FixedTimesteps(1));
+    let mut land_copy = land.clone();
+    land_copy.unseen = true;
+    app.insert_resource(land_copy).add_plugins((MinimalPlugins, StatesPlugin, RulesPlugin, BotPlugin)).insert_resource(TimeUpdateStrategy::FixedTimesteps(1));
     let mut bot = s.bot(late as u32);
     (bot.late, bot.pause) = (late / 60.0, 1);
     app.insert_resource(bot).insert_resource(styles.clone());
@@ -398,19 +398,18 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
     app.update();
     app.world_mut().resource_mut::<NextState<Mode>>().set(Mode::Fly);
     app.update();
-    let w = app.world_mut();
+    let world = app.world_mut();
     if up > 0 {
-        let mut u = w.resource_mut::<Upgrades>();
+        let mut u = world.resource_mut::<Upgrades>();
         *u = Upgrades { planes: u.planes, arms: [[up.min(3); 3]; MOST_KINDS], bombs: up.min(2), hull: up.min(3), wings: up.min(2), stores: up.min(2) };
     }
-    w.resource_mut::<Wallet>().gold = gold;
-    start_in(w, s.first);
-    let ups = *w.resource::<Upgrades>();
+    world.resource_mut::<Wallet>().gold = gold;
+    start_in(world, s.first);
+    let mut ups = *world.resource::<Upgrades>();
     let mut did = [Did::default(); 8];
     let mut was = Tally::default();
     let (mut planes, mut gear, mut lost) = (0, 0, 0);
     let mut log = String::new();
-    let mut ups = ups;
     let mut hangar = 0usize;
     let mut said = ups;
     let mut ear = app.world().resource::<Messages<Hit>>().get_cursor();
@@ -425,9 +424,9 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
         let now = *w.resource::<Tally>();
         let g = *w.resource::<Goals>();
         // Who did it: the kinds of both planes before this step.
-        for (k, a, b) in [(kinds[0], now.lead, was.lead), (kinds[1], now.wing, was.wing)] {
-            let Some(k) = k else { continue };
-            let d = &mut did[k.number()];
+        for (chosen, a, b) in [(kinds[0], now.lead, was.lead), (kinds[1], now.wing, was.wing)] {
+            let Some(kind) = chosen else { continue };
+            let d = &mut did[kind.number()];
             d.buildings += a.buildings - b.buildings;
             d.machines += a.machines - b.machines;
             d.hurt += a.hurt - b.hurt;
@@ -483,7 +482,7 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
                 }
                 // Only what is less than a moment ago: after a swap or a visit to a pad it is another tank.
                 let k = if p.lead { 0 } else { 1 };
-                d.burnt += tanks[k].map_or(0.0, |was| return was - p.fuel).clamp(0.0, 0.5);
+                d.burnt += tanks[k].map_or(0.0, |before| return before - p.fuel).clamp(0.0, 0.5);
                 now_in[k] = Some(p.fuel);
             }
             tanks = now_in;
@@ -495,9 +494,9 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
             if new.hull > ups.hull {
                 gear += shop::price_of(&ups, o).unwrap();
             }
-            for (o, n, b) in [(shop::Offer::Bombs, new.bombs, ups.bombs), (shop::Offer::Wings, new.wings, ups.wings), (shop::Offer::Stores, new.stores, ups.stores)] {
+            for (offer, n, b) in [(shop::Offer::Bombs, new.bombs, ups.bombs), (shop::Offer::Wings, new.wings, ups.wings), (shop::Offer::Stores, new.stores, ups.stores)] {
                 if n > b {
-                    gear += shop::price_of(&ups, o).unwrap();
+                    gear += shop::price_of(&ups, offer).unwrap();
                 }
             }
             for k in KINDS {
@@ -529,8 +528,8 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
                 /// // log += ` [${g.seconds.toFixed(0)}s w${g.wrecked} ... ${gold} left]`;
                 /// ```
                 use std::fmt::Write;
-                let g = w.resource::<Goals>();
-                let _ = write!(log, " [{:.0}s w{} H{}B{}W{}S{} {} left {}]", g.seconds, g.wrecked, ups.hull, ups.bombs, ups.wings, ups.stores, KINDS.iter().filter(|k| return ups.has(**k)).map(|&k| format!("{}{:?}", &k.name()[..2], ups.of(k))).collect::<Vec<_>>().join(" "), w.resource::<Wallet>().gold);
+                let goals = w.resource::<Goals>();
+                let _ = write!(log, " [{:.0}s w{} H{}B{}W{}S{} {} left {}]", goals.seconds, goals.wrecked, ups.hull, ups.bombs, ups.wings, ups.stores, KINDS.iter().filter(|k| return ups.has(**k)).map(|&k| format!("{}{:?}", &k.name()[..2], ups.of(k))).collect::<Vec<_>>().join(" "), w.resource::<Wallet>().gold);
                 said = ups;
             }
         }
@@ -607,12 +606,12 @@ pub fn many<T: Sync>(land: &Terrain, jobs: &[(T, Squad, [Style; MOST_KINDS], f32
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some((_, squad, styles, late)) = jobs.get(i) else { break };
                     let g = play(land, squad, &Styles(*styles), *late, up, 0);
-                    done.lock().unwrap().push((i, g));
+                    done.lock().expect("a finished game is only added while the list is held").push((i, g));
                 }
             });
         }
     });
-    let mut v = done.into_inner().unwrap();
+    let mut v = done.into_inner().expect("the finished games are only held to add one");
     v.sort_by_key(|x| return x.0);
     return v.into_iter().map(|x| return x.1).collect()
 }
