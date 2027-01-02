@@ -193,6 +193,9 @@ class FlickableLiveProperty<T>(
     // The value of a written binding, or null when the live runtime supplies it. It is kept, because the height of a page's
     // content asks every element of the page.
     private var binding: State<T>? = null
+
+    // The written expression behind `binding`, for the one reader that must not ask the kept value.
+    private var workOut: (() -> T)? = null
     // The changed callback handler, or null when the source writes none.
     private var changeHandler: (() -> Unit)? = null
     // The value the changed handler last ran with.
@@ -241,7 +244,19 @@ class FlickableLiveProperty<T>(
     // Installs a written binding expression.
     fun bind(compute: () -> T) {
         binding = keptForEverybody(compute)
+        workOut = compute
     }
+
+    // What: `fun workedOutAnew()` answers the value without the one Compose keeps.
+    // Why: the layout of the content reads the height and measures the content right after, which then takes its sizes. Compose
+    // forgets a layout that reads a kept value while it changes: Settings kept a height without its last row, which nobody
+    // could scroll to. Looking at the kept value again afterwards left a heading at its old place instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // workedOutAnew(): T { return this.binding ? this.workOut!() : this.value; }
+    // ```
+    fun workedOutAnew(): T = if (binding != null) workOut?.invoke() ?: value else value
 
     // Installs an animation block that animates assignments without pinning a binding.
     fun animate(spec: () -> SlintAnimationSpec) {

@@ -536,11 +536,9 @@ private fun SlintFlickableSurface(
                 // });
                 // ```
                 val contentModifier = Modifier.layout { measurable, constraints ->
-                    // The content takes its own sizes while it is measured, so a content height read before that is read
-                    // again afterwards: the Settings list kept one without its last row, which nobody could scroll to.
-                    readSizesThenMeasure(
-                        read = { element.contentWidth.value to element.contentHeight.value },
-                    ) { (liveWidth, liveHeight) ->
+                    SlintLayoutReads.whileReading {
+                        element.contentWidth.workedOutAnew() to element.contentHeight.workedOutAnew()
+                    }.let { (liveWidth, liveHeight) ->
                         val widthPx = if (liveWidth > 0f) (liveWidth * density.density).roundToInt() else -1
                         val heightPx = if (liveHeight > 0f) (liveHeight * density.density).roundToInt() else -1
                         val contentConstraints = Constraints(

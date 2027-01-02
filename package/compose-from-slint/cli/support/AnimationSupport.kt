@@ -299,38 +299,42 @@ fun SlintPlaced(
 ) {
     // Size and offset are read during layout, so a moving element redraws without recomposing the screen.
     val placeModifier = Modifier.layout { measurable, constraints ->
-        // Both are read in one pass, so what they share is worked out once, and again when measuring changed something.
-        readSizesThenMeasure(read = { width() to height() }) { (logicalWidth, logicalHeight) ->
-            // What: a width or height that is not a number keeps the parent's constraints, while a finite one fixes that
-            // axis to its written length no smaller than zero, so a written zero draws nothing.
-            // Why: a placed element sized from an assigned width or height before the first measure is not a number, and
-            // rounding that size would stop the layout; Slint draws nothing for a zero width or height.
-            val minWidth = if (logicalWidth.isFinite()) (logicalWidth * density).roundToInt().coerceAtLeast(0) else constraints.minWidth
-            val maxWidth = if (logicalWidth.isFinite()) minWidth else constraints.maxWidth
-            val minHeight = if (logicalHeight.isFinite()) (logicalHeight * density).roundToInt().coerceAtLeast(0) else constraints.minHeight
-            val maxHeight = if (logicalHeight.isFinite()) minHeight else constraints.maxHeight
-            val placeable = measurable.measure(
-                Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
-            )
-            // Report a size inside the parent's bounds while the element keeps its written size and overflows as Slint does;
-            // a placed node wider than its parent is otherwise shifted by half its overflow.
-            layout(
-                placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
-                placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
-            ) {
-                // What: `logicalX` and `logicalY` are the placed coordinates, or zero when a coordinate is not a number.
-                // Why: a place computed from an assigned width or height before the first measure is not a number, and
-                // rounding it for the placement would stop the layout.
-                var logicalX = Float.NaN
-                var logicalY = Float.NaN
-                SlintLayoutReads.whileReading {
-                    logicalX = x()
-                    logicalY = y()
-                }
-                val placedX = if (logicalX.isFinite()) (logicalX * density).roundToInt() else 0
-                val placedY = if (logicalY.isFinite()) (logicalY * density).roundToInt() else 0
-                placeable.place(placedX, placedY)
+        // Both are read in one pass, so what they share is worked out once.
+        var logicalWidth = Float.NaN
+        var logicalHeight = Float.NaN
+        SlintLayoutReads.whileReading {
+            logicalWidth = width()
+            logicalHeight = height()
+        }
+        // What: a width or height that is not a number keeps the parent's constraints, while a finite one fixes that
+        // axis to its written length no smaller than zero, so a written zero draws nothing.
+        // Why: a placed element sized from an assigned width or height before the first measure is not a number, and
+        // rounding that size would stop the layout; Slint draws nothing for a zero width or height.
+        val minWidth = if (logicalWidth.isFinite()) (logicalWidth * density).roundToInt().coerceAtLeast(0) else constraints.minWidth
+        val maxWidth = if (logicalWidth.isFinite()) minWidth else constraints.maxWidth
+        val minHeight = if (logicalHeight.isFinite()) (logicalHeight * density).roundToInt().coerceAtLeast(0) else constraints.minHeight
+        val maxHeight = if (logicalHeight.isFinite()) minHeight else constraints.maxHeight
+        val placeable = measurable.measure(
+            Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
+        )
+        // Report a size inside the parent's bounds while the element keeps its written size and overflows as Slint does;
+        // a placed node wider than its parent is otherwise shifted by half its overflow.
+        layout(
+            placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+            placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+        ) {
+            // What: `logicalX` and `logicalY` are the placed coordinates, or zero when a coordinate is not a number.
+            // Why: a place computed from an assigned width or height before the first measure is not a number, and
+            // rounding it for the placement would stop the layout.
+            var logicalX = Float.NaN
+            var logicalY = Float.NaN
+            SlintLayoutReads.whileReading {
+                logicalX = x()
+                logicalY = y()
             }
+            val placedX = if (logicalX.isFinite()) (logicalX * density).roundToInt() else 0
+            val placedY = if (logicalY.isFinite()) (logicalY * density).roundToInt() else 0
+            placeable.place(placedX, placedY)
         }
     }
     Box(modifier = placeModifier) {

@@ -205,7 +205,7 @@ internal fun measureAgain() {
     }
 }
 
-// What: `internal inline fun <S, R> readSizesThenMeasure(read, measure)` runs `read`, hands its answer to `measure`, and runs
+// What: `internal inline fun <R> readSizesThenMeasure(read, measure)` runs `read`, hands its answer to `measure`, and runs
 // `read` once more when Compose started a new snapshot in between, or when reading made a value of its own. `inline` copies
 // `measure` into the caller, so the children are measured there, where Compose allows it.
 // Why: the height of a page's content is a kept value (`derivedStateOf`), and layouts read it. While children are measured
@@ -219,7 +219,7 @@ internal fun measureAgain() {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function readSizesThenMeasure<S, R>(read: () => S, measure: (solved: S) => R): R {
+// function readSizesThenMeasure<R>(read: () => SlintSolvedCells, measure: (solved: SlintSolvedCells) => R): R {
 //   const before = Snapshot.current.snapshotId, madeBefore = SlintLayoutReads.statesMade;
 //   const solved = SlintLayoutReads.whileReading(read);
 //   const madeOne = SlintLayoutReads.statesMade !== madeBefore;
@@ -229,11 +229,11 @@ internal fun measureAgain() {
 //   return result;
 // }
 // ```
-internal inline fun <S, R> readSizesThenMeasure(
-    // Reads the sizes, or what was worked out from them. It is handed on as an object, so it is not copied in.
-    noinline read: () -> S,
-    // Measures the children with them.
-    measure: (S) -> R,
+internal inline fun <R> readSizesThenMeasure(
+    // Reads the sizes of the cells and works out every place. It is handed on as an object, so it is not copied in.
+    noinline read: () -> SlintSolvedCells,
+    // Measures the children at these places.
+    measure: (SlintSolvedCells) -> R,
 ): R {
     SlintMeasurement.recordLayoutMeasured()
     // Number of the snapshot the sizes are read in.

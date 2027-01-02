@@ -948,8 +948,7 @@ fun Empty(
     }
 }
 
-// What: `data class SlintPlaceBounds` takes the written place and size of one element, in logical pixels and percent. `data`
-// makes two of them equal when every length is, which tells a layout that reads them twice whether anything changed.
+// What: `class SlintPlaceBounds` takes the written place and size of one element, in logical pixels and percent.
 // Why: the layout that places the element reads all of them in one go, and a block that fills this object needs no list of
 // arguments. `NaN` stands for "the source gave this axis no length".
 //
@@ -957,25 +956,25 @@ fun Empty(
 // ```ts
 // class SlintPlaceBounds { x = 0; y = 0; width = NaN; height = NaN; widthPercent = NaN; heightPercent = NaN; }
 // ```
-data class SlintPlaceBounds(
+class SlintPlaceBounds {
     // Distance from the parent's left edge.
-    var x: Float = 0f,
+    var x: Float = 0f
 
     // Distance from the parent's top edge.
-    var y: Float = 0f,
+    var y: Float = 0f
 
     // Written width.
-    var width: Float = Float.NaN,
+    var width: Float = Float.NaN
 
     // Written height.
-    var height: Float = Float.NaN,
+    var height: Float = Float.NaN
 
     // Written width as a share of the parent's.
-    var widthPercent: Float = Float.NaN,
+    var widthPercent: Float = Float.NaN
 
     // Written height as a share of the parent's.
-    var heightPercent: Float = Float.NaN,
-)
+    var heightPercent: Float = Float.NaN
+}
 
 // What: `private class SlintAxisOffer(least, most)` is the range of one axis, in device pixels, that an element may take.
 // Why: both axes follow the same rules, so one function answers for each.
@@ -1061,24 +1060,23 @@ fun SlintPlace(
     }
     Box(
         modifier = matchParentSized.layout { measurable, constraints ->
-            // Read again when measuring changed something the place rests on.
-            readSizesThenMeasure(read = { SlintPlaceBounds().apply(bounds) }) { read ->
-                val across = slintAxisOffer(read.width, read.widthPercent, fillWidth, constraints.maxWidth)
-                val down = slintAxisOffer(read.height, read.heightPercent, fillHeight, constraints.maxHeight)
-                val placeable = measurable.measure(
-                    Constraints(minWidth = across.least, maxWidth = across.most, minHeight = down.least, maxHeight = down.most),
+            val read = SlintPlaceBounds()
+            SlintLayoutReads.whileReading { read.bounds() }
+            val across = slintAxisOffer(read.width, read.widthPercent, fillWidth, constraints.maxWidth)
+            val down = slintAxisOffer(read.height, read.heightPercent, fillHeight, constraints.maxHeight)
+            val placeable = measurable.measure(
+                Constraints(minWidth = across.least, maxWidth = across.most, minHeight = down.least, maxHeight = down.most),
+            )
+            // The parent sees no more than the room it gave, also when the element is larger.
+            layout(
+                width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+            ) {
+                // A place worked out from a size nobody has assigned yet is not a number.
+                placeable.place(
+                    x = if (read.x.isFinite()) read.x.dp.roundToPx() else 0,
+                    y = if (read.y.isFinite()) read.y.dp.roundToPx() else 0,
                 )
-                // The parent sees no more than the room it gave, also when the element is larger.
-                layout(
-                    width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
-                    height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
-                ) {
-                    // A place worked out from a size nobody has assigned yet is not a number.
-                    placeable.place(
-                        x = if (read.x.isFinite()) read.x.dp.roundToPx() else 0,
-                        y = if (read.y.isFinite()) read.y.dp.roundToPx() else 0,
-                    )
-                }
             }
         },
     ) {
