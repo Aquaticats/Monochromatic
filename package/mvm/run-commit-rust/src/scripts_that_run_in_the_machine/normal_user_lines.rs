@@ -376,10 +376,13 @@ pub fn attempts_that_can_run_as_normal_user(
         logged.push(sentence);
         passovers.push(format!("the {} provider: {}", offer.provider, reason));
     }
-    if kept.is_empty() {
-        if let Some(sentence) = first_sentence {
-            return Err(sentence);
-        }
+    let refused_sentence: Option<String> = if kept.is_empty() {
+        first_sentence
+    } else {
+        None
+    };
+    if let Some(sentence) = refused_sentence {
+        return Err(sentence);
     }
     return Ok(NormalUserVerdict {
         kept,

@@ -33,18 +33,20 @@ pub(crate) fn exported_names_of(preparation: &[String]) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for line in preparation {
         let words: &str = line.trim_start();
-        if let Some(rest) = words.strip_prefix("export ") {
-            if let Some(equals) = rest.find('=') {
-                let name: &str = &rest[..equals];
-                let mut already_named = false;
-                for seen in &names {
-                    if seen.as_str() == name {
-                        already_named = true;
-                    }
+        // Both must hold for the line to name an exported value:
+        // it starts with `export ` and the rest holds an `=`.
+        if let Some(rest) = words.strip_prefix("export ")
+            && let Some(equals) = rest.find('=')
+        {
+            let name: &str = &rest[..equals];
+            let mut already_named = false;
+            for seen in &names {
+                if seen.as_str() == name {
+                    already_named = true;
                 }
-                if !already_named {
-                    names.push(String::from(name));
-                }
+            }
+            if !already_named {
+                names.push(String::from(name));
             }
         }
     }

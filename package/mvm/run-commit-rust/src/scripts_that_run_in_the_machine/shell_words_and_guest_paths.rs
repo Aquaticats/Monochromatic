@@ -27,19 +27,6 @@ pub(crate) fn posix_quoted_word(word: &str) -> String {
 }
 
 /// What:
-///     One word quoted as a single shell word.
-/// Why:
-///     Several words join into one line only when each word keeps its own quoting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function quotedWordOf(word: string): string { return posixQuotedWord(word); }
-/// ```
-fn quoted_word_of(word: &String) -> String {
-    return posix_quoted_word(word.as_str());
-}
-
-/// What:
 ///     The line the guest's shell reads,
 ///     built from the words the caller gave after `--`.
 /// Why:
@@ -65,12 +52,11 @@ pub fn shell_line_from_words(words: &[String]) -> Result<String, String> {
     if words.len() == 1 {
         return Ok(first.clone());
     }
-    let quoted = words
-        .iter()
-        .map(quoted_word_of)
-        .collect::<Vec<String>>()
-        .join(" ");
-    return Ok(quoted);
+    let mut quoted_words: Vec<String> = Vec::new();
+    for word in words {
+        quoted_words.push(posix_quoted_word(word.as_str()));
+    }
+    return Ok(quoted_words.join(" "));
 }
 
 /// What:
