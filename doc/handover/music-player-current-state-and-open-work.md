@@ -143,8 +143,11 @@ on the shared branch or on branches based on it:
     (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`;
     on the tablet,
     at `93defe443c7`,
-    the whole song list and both buttons are gone for good after a search in the wide window,
-    which makes this the worst fault of the window);
+    the whole song list and both buttons were gone for good after a search in the wide window.
+    That half came from text measures in every component
+    (`scope_instances/mod.rs` of `1f137f0edc8`),
+    which are taken out again on the joined branch (`81d85110406`) until the cause is mended;
+    the two buttons on a narrow screen are missing with and without them);
   - a player without songs in the window,
     where one test never ends
     (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:
@@ -195,22 +198,8 @@ The owner answered the
 on 2027-01-01,
 the first form of each.
 The shared drawing does the first four already.
-Open from that is the release of `monochromatic-nested-wayland-session` 0.8.0,
-which the keyboard checks at GitHub need to be green.
-It was started at 21:35 and stopped at its own checks before anything was published:
-the crate lists test support of this repository with a version,
-and cargo looks for that on crates.io
-(mended in `file-enforcer` on `main`;
-the crate's own two lines wait on `fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`
-for the release `0.1.4-alpha.15` of `file-enforcer`.
-The owner said yes to that one on 2027-01-01 at 22:53 ("Publish it"),
-and it was started at 22:55
-([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53244864016)).
-Once it is out,
-take it into `chromapm.lock.json`,
-then merge the branch).
-Once those lines are on `main`,
-start it again with `dispatch-release.ts` of `package/crate-release/cli`.
+`monochromatic-nested-wayland-session` 0.8.0 is released since 2027-01-01T23:23:43-05:00,
+on crates.io and on GitHub.
 No release needs a dry run before it.
 
 On the joined branch the player panel now keeps its rows clear of a lying fold in both apps.

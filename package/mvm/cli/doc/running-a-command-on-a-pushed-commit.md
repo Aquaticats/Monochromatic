@@ -32,6 +32,9 @@ mvm --backend gcloud run-commit --disk-gib 100 -- pnpm test
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
 
+# Put a local file on the machine before the command starts, and name its guest target
+mvm --backend gcloud run-commit --push results.bin --push local.bin=logs/input.bin -- sha256sum results.bin
+
 # Start the command again elsewhere when a spot machine is taken away
 mvm --backend auto run-commit --again-when-taken-away -- pnpm test
 
@@ -491,6 +494,15 @@ the readings and what would change that:
 a kernel with iocost or BFQ and the `io` controller enabled.
 Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
 a relative path starts at the checkout root.
+Each `--push PATH` or `--push LOCAL=TARGET` puts one local file on the machine after the checkout stands and before the command starts,
+at Beam and at Google Cloud,
+with `=` or `\` in a name written `\=` or `\\`;
+a bare path goes to that path below the top of the checkout,
+a relative target starts at the checkout root,
+and a target outside the checkout must lie below `/tmp`,
+`/var/tmp` or `/home/ubuntu`.
+The file is removed after the command and its `--pull` files are read and before the template is kept;
+a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
 When a pull fails because the machine is gone,

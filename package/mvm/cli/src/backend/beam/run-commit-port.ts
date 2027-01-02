@@ -32,7 +32,10 @@ import {
 } from './config.ts';
 import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
-import { beamPull, } from './exec.ts';
+import {
+  beamPull,
+  beamPush,
+} from './exec.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
 import { resolveBeamMachineAfterClientGone, } from './machine-after-client-gone.ts';
 import {
@@ -133,6 +136,17 @@ export const beamRunCommitPort: RunCommitPort = {
   },) {
     return await beamPull({
       guestPath,
+      name,
+    },);
+  },
+  async pushFile({
+    guestPath,
+    hostPath,
+    name,
+  },) {
+    return await beamPush({
+      guestPath,
+      hostPath,
       name,
     },);
   },

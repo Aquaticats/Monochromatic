@@ -29,6 +29,20 @@ use crate::refused_start::{
     StartFault,
     exit_status_part,
 };
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the part about a file this account may not open is read from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity::a_file_nothing_may_open::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
 use crate::shadow_identity::start_name_directory::{
@@ -41,20 +55,6 @@ use crate::shadow_identity::start_name_directory::{
 use crate::shadow_identity::{
     VetRefusal,
     vet,
-};
-/// Imports the fixture that makes both of the check's opens fail,
-/// and the guard that gives the folder its search bit back.
-/// Why:
-/// A folder that denies the search is the only state in which the open by path only is denied as well,
-/// so the part about a file this account may not open is read from a real refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
-/// ```
-use crate::shadow_identity_tests::{
-    AFileNothingMayOpen,
-    a_file_nothing_may_open,
 };
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
@@ -735,7 +735,7 @@ fn a_program_the_check_accepts_is_started_and_prints_no_line() {
 #[test]
 fn a_file_this_account_may_not_open_names_the_program_once_in_the_first_part() {
     let folder: tempfile::TempDir = scratch();
-    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(folder.path());
     let fixture: AFileNothingMayOpen = match made {
         Some(present) => present,
         None => {

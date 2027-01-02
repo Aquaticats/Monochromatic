@@ -118,7 +118,7 @@ use crate::shadow_identity::vet;
 /// ```ts
 /// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
 /// ```
-use crate::shadow_identity_tests::{
+use crate::shadow_identity::a_file_nothing_may_open::{
     AFileNothingMayOpen,
     a_file_nothing_may_open,
 };
@@ -1662,7 +1662,7 @@ fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path
 #[test]
 fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both_answers() {
     let folder: tempfile::TempDir = scratch();
-    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(folder.path());
     let fixture: AFileNothingMayOpen = match made {
         Some(present) => present,
         None => {

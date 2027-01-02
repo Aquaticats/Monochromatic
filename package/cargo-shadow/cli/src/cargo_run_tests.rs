@@ -23,11 +23,11 @@ use crate::cargo_run::{
     CargoRunner,
     RealCargo,
 };
+use crate::own_identity;
 use crate::shadow_identity::{
     ARRIVAL_VARIABLE,
     Arrival,
     StartMode,
-    own_identity,
     parse_arrival,
     process_birth,
 };

@@ -237,7 +237,23 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Option parser for repeatable `--push PATH`: local files to put on the machine
+ after the checkout stands and before the command starts.
+ */
+const pushOption = multiple(
+  option(
+    '--push',
+    string({ metavar: 'PATH', },),
+    {
+      description:
+        message`Copy this local file to the machine after the checkout and before the command starts; a bare path goes to that path below the top of the checkout, local=target writes it at the target (write = or \\ in a name as \\= or \\\\), repeat for more files, and a target outside the checkout must lie below /tmp, /var/tmp or /home/ubuntu`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... [--push PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -288,6 +304,7 @@ export const runCommitCmd: SubcommandParser = command(
       memory: memoryOption,
       disk: runCommitDiskOption,
       pull: pullOption,
+      push: pushOption,
       noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
@@ -316,6 +333,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
+        push: v.push,
       };
     },
   ),
