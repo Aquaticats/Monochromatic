@@ -2356,7 +2356,11 @@ async function vmExec({
    */
   const refusalMatches = (world.execRefusalContains === undefined)
     ? true
-    : command.join(' ',)
+    : [
+      ...command,
+      script,
+    ]
+      .join(' ',)
       .includes(world.execRefusalContains,);
   /**
    Whether this exec is the scenario's refused long-output command.
