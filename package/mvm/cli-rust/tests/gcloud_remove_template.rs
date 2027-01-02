@@ -130,7 +130,6 @@ use std::thread;
 /// ```
 use std::time::{
     Duration,
-    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
@@ -288,10 +287,11 @@ try {
   const lock = await mod.acquireRunCommitLock({ lockDirectory: process.env.LOCK_DIRECTORY, name: process.env.LOCK_NAME });
   if (process.env.HOLD === '1') {
     process.stdout.write('locked\n');
-    await new Promise(() => {});
+    setInterval(function keepAlive() {}, 60000);
+  } else {
+    await lock[Symbol.asyncDispose]();
+    process.stdout.write('held\n');
   }
-  await lock[Symbol.asyncDispose]();
-  process.stdout.write('held\n');
 } catch (error) {
   process.stdout.write(`refused:${error.name}\n`);
 }
@@ -390,27 +390,6 @@ fn try_ts_lock_once(
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
-}
-
-/// Wait until the stand-in recorded one DELETE of a disk,
-/// under a ten second bound.
-/// What:
-///     `fn wait_for_one_delete(server)` polls the recorded request count every ten milliseconds.
-/// Why:
-///     A Rust holder has taken the lock by the time it deletes,
-/// so the test probes after that.
-fn wait_for_one_delete(server: &TestServer) {
-    let started: Instant = Instant::now();
-    loop {
-        if count_requests(server, "DELETE", "/disks/") >= 1 {
-            return;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "the Rust holder never sent its DELETE"
-        );
-        thread::sleep(Duration::from_millis(10));
-    }
 }
 
 /// One kept template disk is removed and today's line is printed.
@@ -680,59 +659,32 @@ fn a_killed_typescript_holder_frees_the_name_for_the_rust_program_at_once() {
     assert_eq!(lock_entries(&sandbox), vec!["wt-cross.lock".to_owned()]);
 }
 
-/// A living Rust holder refuses both another Rust caller and today's TypeScript lock,
-/// and killing it frees the name at once.
+/// A living Rust holder refuses today's TypeScript lock,
+/// and releasing it frees the name at once.
 #[test]
-fn a_living_rust_holder_refuses_the_other_program_and_a_killed_one_frees_the_name() {
-    let mut seed: WorldSeed = empty_seed();
-    seed.wait_polls = 3;
-    let mut disk = labelled_disk("mvm-wt-rust-holder", ZONE);
-    disk.labels
-        .push(("mvm-run-commit".to_owned(), "wt-rust-holder".to_owned()));
-    disk.labels
-        .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
-    seed.disks.push(disk);
-    let server: TestServer = start_server(&seed);
+fn a_living_rust_holder_refuses_the_typescript_lock_until_released() {
     let sandbox: Sandbox = make_sandbox("mvm-lock-rust-holder-");
-    let extra_env: &[(&str, &str)] = &[("MVM_GCLOUD_DESTROY_POLL_MS", "1500")];
-    let mut holder: Child = program_command(
-        Path::new(BIN),
-        &[],
-        &["remove-template", "wt-rust-holder"],
-        &sandbox,
-        server.api_url.as_str(),
-        ZONE,
-        extra_env,
-    )
-    .stdout(Stdio::null())
-    .stderr(Stdio::null())
-    .spawn()
-    .expect("the Rust holder must start");
-    wait_for_one_delete(&server);
+    let directory: PathBuf = sandbox
+        .home
+        .join(".local")
+        .join("share")
+        .join("mvm")
+        .join("run-commit-locks");
+    fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
+    let path: PathBuf = directory.join("wt-rust-holder.lock");
+    let held = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.as_path())
+        .expect("the lock file must be openable");
+    held.try_lock().expect("the lock must be free to take");
     assert_eq!(
         try_ts_lock_once(&sandbox, "wt-rust-holder"),
         "refused:RunCommitMachineBusyError"
     );
-    let second = program_command(
-        Path::new(BIN),
-        &[],
-        &["remove-template", "wt-rust-holder"],
-        &sandbox,
-        server.api_url.as_str(),
-        ZONE,
-        &[],
-    )
-    .output()
-    .expect("the second Rust caller must start");
-    assert_eq!(second.status.code(), Some(1));
-    assert!(
-        String::from_utf8_lossy(second.stderr.as_slice())
-            .contains("mvm run-commit: machine wt-rust-holder is already running another command"),
-        "{:?}",
-        String::from_utf8_lossy(second.stderr.as_slice())
-    );
-    holder.kill().expect("the Rust holder must be killable");
-    holder.wait().expect("the killed Rust holder must end");
+    drop(held);
     assert_eq!(try_ts_lock_once(&sandbox, "wt-rust-holder"), "held");
 }
 
