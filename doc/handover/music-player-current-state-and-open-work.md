@@ -111,8 +111,10 @@ on the shared branch or on branches based on it:
   and 35 of 2,962 failed with the window on;
   20 of those are the Licenses page,
   whose texts never arrived;
-  the mend is `f1b2a729fef`,
-  and its run was still queued when this was written.
+  since `f1b2a729fef` they are green.
+  At 22:37 two of 765 tests in the classes of Settings,
+  Licenses,
+  folders and the window failed.
   The Compose suites are green (290).
   On the desktop,
   Windows and the Mac only two cases of one fault failed,
@@ -126,6 +128,8 @@ on the shared branch or on branches based on it:
     where one test never ends
     (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:
     leave `PlayerWithoutTracksWiringTest` out of a run with the window on until it is merged);
+  - a row of wide Settings that is pressed while a number is typed is missing from the tree afterwards
+    (`fix/music-player-android-app-another-settings-row-opens-and-is-marked-while-a-number-is-typed`);
   - the window's first frame,
     which shows the panel in another place
     (`fix/music-player-android-app-the-generated-windows-first-frame-stands-where-it-stays`);
