@@ -212,6 +212,7 @@ async function takersAtStep({
   readonly duringText: string;
   readonly finalText: string;
   readonly leftovers: readonly string[];
+  readonly outcomes: readonly string[];
   readonly winner: string;
 }> {
   /**
@@ -307,6 +308,11 @@ async function takersAtStep({
     leftovers: (await readdir(lockDirectory,)).filter(function besideLink(entry,): boolean {
       return entry !== `${name}.lock`;
     },),
+    outcomes: [
+      second === 'refused' ? 'refused' : 'held',
+      ...((takerCount === 3) ? [third === 'refused' ? 'refused' : 'held',] : []),
+      paused === 'refused' ? 'refused' : 'held',
+    ],
     winner,
   };
 }
@@ -426,6 +432,9 @@ await describe({
                 takerCount,
               },);
               expect(result.winner,).toBe(step === 'beforeClaim' ? 'second' : 'paused',);
+              expect(result.outcomes.filter(function held(outcome,): boolean {
+                return outcome === 'held';
+              },),).toHaveLength(1,);
               const expectedDuring = (step === 'beforeClaim')
                 ? ['held', ...Array.from({ length: takerCount - 2, }, () => 'refused',),]
                 : Array.from({ length: takerCount - 1, }, () => 'refused',);
@@ -435,6 +444,8 @@ await describe({
               else
                 expect(result.duringText,).toBe(DEAD_TEXT,);
               expect(result.finalText,).not.toBe(DEAD_TEXT,);
+              if (step === 'beforeClaim')
+                expect(result.finalText,).toBe(result.duringText,);
               expect(result.leftovers,).toEqual([],);
             }
           },
