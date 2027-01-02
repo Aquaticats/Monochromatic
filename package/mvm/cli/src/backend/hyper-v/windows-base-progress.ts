@@ -12,9 +12,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from './operations.ts';
 import { hyperVDataDir, } from './local-paths.ts';
 

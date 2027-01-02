@@ -10,9 +10,7 @@
  @module
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
 import {
   doneStepLineOf,

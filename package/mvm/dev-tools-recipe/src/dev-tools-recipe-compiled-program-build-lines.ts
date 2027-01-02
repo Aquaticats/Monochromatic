@@ -5,9 +5,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   DEV_TOOLS_GIT_PREFIX,

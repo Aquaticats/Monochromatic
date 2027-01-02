@@ -10,9 +10,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { gradleMirrorLinesOf, } from './run-commit-gradle-mirror.ts';
 import type { ToolchainPins, } from './toolchain-pins.ts';
 

@@ -9,9 +9,7 @@
  @module
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { windowsNativeProgramFunctionLines, } from '../../windows-native-program-lines.ts';
 
 //region Keeping the evaluation ISO

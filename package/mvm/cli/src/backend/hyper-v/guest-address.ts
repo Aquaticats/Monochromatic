@@ -2,9 +2,7 @@
  Reading a Hyper-V guest's address on the host by the machine's hardware address.
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from './operations.ts';
 
 /**

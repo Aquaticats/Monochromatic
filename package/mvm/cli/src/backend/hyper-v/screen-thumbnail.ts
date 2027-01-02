@@ -7,9 +7,7 @@
  */
 
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Values
 

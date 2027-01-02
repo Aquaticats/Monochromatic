@@ -11,9 +11,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,

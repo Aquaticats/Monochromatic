@@ -25,9 +25,7 @@ import {
 import { join, } from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
 

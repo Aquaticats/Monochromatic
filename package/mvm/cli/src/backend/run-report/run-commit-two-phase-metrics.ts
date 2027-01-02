@@ -9,9 +9,7 @@
 
 import { randomUUID, } from 'node:crypto';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { commandStartClaimLines, } from '../run-commit/command-start-claim.ts';
 import {
   metricsShellEpilogue,

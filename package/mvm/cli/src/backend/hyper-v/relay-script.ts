@@ -4,9 +4,7 @@
  */
 
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Milliseconds a relay bounds its own connection attempt to the guest: the guest

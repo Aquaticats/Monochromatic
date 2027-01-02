@@ -14,9 +14,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,

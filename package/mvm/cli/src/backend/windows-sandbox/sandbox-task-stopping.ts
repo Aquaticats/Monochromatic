@@ -5,9 +5,7 @@
  @module
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   SANDBOX_LIST_TASKS_MARKER,

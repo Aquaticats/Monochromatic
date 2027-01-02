@@ -7,9 +7,7 @@
  @module
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
   WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,

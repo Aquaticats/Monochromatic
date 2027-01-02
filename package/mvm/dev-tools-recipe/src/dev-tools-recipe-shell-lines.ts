@@ -12,9 +12,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,

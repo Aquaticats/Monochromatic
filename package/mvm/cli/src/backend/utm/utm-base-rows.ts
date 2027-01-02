@@ -4,9 +4,7 @@
  replacement.
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { utmBaseFolder, } from './config.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import { utmList, } from './utm-list.ts';

@@ -6,9 +6,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,

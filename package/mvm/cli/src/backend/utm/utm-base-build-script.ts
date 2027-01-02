@@ -7,9 +7,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 
 //region Tunables

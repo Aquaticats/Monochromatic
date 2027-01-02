@@ -6,9 +6,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { ExecResult, } from '../../exec.ts';

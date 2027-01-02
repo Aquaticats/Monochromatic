@@ -40,9 +40,7 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WebSocketServer,
   type WebSocket,

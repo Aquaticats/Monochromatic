@@ -5,9 +5,7 @@
  @module
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WINDOWS_DEV_TOOLS_ROOT,
   type WindowsDevToolsChecksumFileRelease,

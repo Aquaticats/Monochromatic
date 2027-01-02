@@ -5,9 +5,7 @@
  while a bake runs beside it.
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import {
   WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,

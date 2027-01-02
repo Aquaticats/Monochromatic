@@ -3,9 +3,7 @@
  removing text files, and waiting for the temporary bake machine to power off.
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 

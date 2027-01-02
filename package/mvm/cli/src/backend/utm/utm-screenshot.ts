@@ -12,9 +12,7 @@
 import { writeFile, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { Backend, } from '../types.ts';

@@ -11,9 +11,7 @@ import { readFile, } from 'node:fs/promises';
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';

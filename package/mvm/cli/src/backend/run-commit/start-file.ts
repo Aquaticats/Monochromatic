@@ -7,9 +7,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { START_WHERE_THE_RUN_WORKED_PATH, } from '../../exec-shell.ts';
 
 //region Helpers

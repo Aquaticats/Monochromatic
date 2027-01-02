@@ -21,9 +21,7 @@ import {
   findRootCached,
   PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,

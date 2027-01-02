@@ -11,9 +11,7 @@
 
 import { createHash, } from 'node:crypto';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 //region Archives
 

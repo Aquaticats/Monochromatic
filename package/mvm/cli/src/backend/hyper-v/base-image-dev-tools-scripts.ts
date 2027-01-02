@@ -5,9 +5,7 @@
  wrote on it.
  */
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import {
   makerIdentityFirstActScript,

@@ -7,9 +7,7 @@
 
 import { randomBytes, } from 'node:crypto';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region The line the guest's shell reads

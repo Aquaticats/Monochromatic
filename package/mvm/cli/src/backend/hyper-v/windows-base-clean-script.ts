@@ -6,9 +6,7 @@
  */
 
 
-import {
-  powerShellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Paths one Windows base attempt may leave behind, each named by the making

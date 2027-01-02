@@ -4,9 +4,7 @@
 
 import { readFile, } from 'node:fs/promises';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {

@@ -4,9 +4,7 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';

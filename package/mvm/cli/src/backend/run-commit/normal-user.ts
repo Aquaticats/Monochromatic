@@ -6,9 +6,7 @@
  @module
  */
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 import { DEV_TOOLS_ROOT, } from '../../dev-tools-recipe-paths.ts';
 import type { RunCommitAttempt, } from './port.ts';

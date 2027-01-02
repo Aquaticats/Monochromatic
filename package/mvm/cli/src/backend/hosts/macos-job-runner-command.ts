@@ -8,9 +8,7 @@
 
 //region Runner command
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Builds the line that starts `run.sh` under `sandbox-exec` with the job

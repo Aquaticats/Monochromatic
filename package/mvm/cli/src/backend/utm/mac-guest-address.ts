@@ -12,9 +12,7 @@ import { createHash, } from 'node:crypto';
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import {
-  shellQuote,
-} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runOnHost, } from '../hosts/index.ts';
 
 //region Constants
