@@ -102,11 +102,8 @@ use std::collections::HashMap;
 /// Import the filesystem stat of the gone-run sweep stamp.
 use std::fs;
 
-/// Import the monotonic arrival clock and the clock types of the sweep stamp.
-use std::time::{
-    Instant,
-    UNIX_EPOCH,
-};
+/// Import the clock types of the sweep stamp's modification time.
+use std::time::UNIX_EPOCH;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `gcloud` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -264,9 +261,6 @@ pub(crate) fn answer(
     raw_words: &[String],
     who: &WhoAsked,
 ) -> SizesAnswer {
-    // What: the moment this caller came for its listing, before its checks.
-    // Why:  it joins only a reading that has not begun to ask or began after this moment.
-    let came_at: Instant = Instant::now();
     let prefix: Option<String> = matches.get_one::<String>("prefix").cloned();
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
@@ -326,7 +320,7 @@ pub(crate) fn answer(
     };
     // What: what was read from Google, shared with every caller asking for the same key.
     // Why:  each caller chooses its prefix, records, warnings and printed rows itself.
-    let shared = shared_listing(key, came_at, who, project.as_str(), entries.as_slice());
+    let shared = shared_listing(key, who, project.as_str(), entries.as_slice());
     let readings: &SharedReadings = match shared.as_ref() {
         SharedListingRead::HandOver => return SizesAnswer::HandOver,
         SharedListingRead::Refused(message) => return refusal(message.clone()),

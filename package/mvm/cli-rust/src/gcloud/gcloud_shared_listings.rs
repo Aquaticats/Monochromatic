@@ -146,43 +146,24 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 use std::collections::HashMap;
 
 /// Import the shared pointer,
-/// wait signal,
-/// lock and asking flag of one listing slot.
+/// wait signal and lock of one listing slot.
 /// What:
 ///     `Arc` shares one slot across threads,
-///     `Mutex` guards its state,
-///     `Condvar` wakes waiting callers and `AtomicBool` records whether asking began.
+///     `Mutex` guards its state and `Condvar` wakes waiting callers.
 ///     Their sibling `Rc` is single-threaded and cannot cross connection threads.
 /// Why:
 ///     Many callers in one server wait for one reading and all read its result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: a shared object with one lock, one flag and waiters.
+/// // Built in: a shared object with one lock and waiters.
 /// ```
 use std::sync::{
     Arc,
     Condvar,
     Mutex,
     OnceLock,
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
 };
-
-/// Import the clock reading that orders a caller's arrival against a reading.
-/// What:
-///     `Instant` measures a monotonic moment unaffected by wall-clock steps.
-///     Its sibling `SystemTime` reads the wall clock and can step.
-/// Why:
-///     A caller joins only a reading that began after it came or has not begun to ask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: performance.now().
-/// ```
-use std::time::Instant;
 
 /// One caller's key naming what a shared provider reading answers.
 /// What:
@@ -297,65 +278,20 @@ enum ListingState {
 
 /// One listing under way that callers with the same key wait on.
 /// What:
-///     `ListingSlot` holds the protected state,
-///     the signal waiters sleep on,
-///     the moment the reading began and whether asking has begun.
+///     `ListingSlot` holds the protected state and the signal waiters sleep on.
 ///     Its sibling `ListingState` is what its lock protects.
 /// Why:
 ///     Many clients can join one provider reading and all receive its records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ListingSlot = { state: ListingState; waiters: Condvar; beganAt: number; asking: boolean };
+/// type ListingSlot = { state: ListingState; waiters: Condvar };
 /// ```
 struct ListingSlot {
     /// The state every caller reads or waits on.
     state: Mutex<ListingState>,
     /// The signal that wakes waiting callers when the state ends.
     ready: Condvar,
-    /// The moment this reading began.
-    began_at: Instant,
-    /// Whether the first Google request of this reading has begun.
-    asking: AtomicBool,
-}
-
-/// The signal that a leader is about to send the first Google request.
-/// What:
-///     `SharedListingAsking` lends the leader the slot whose asking flag it sets.
-///     Its sibling is the slot's wait state.
-/// Why:
-///     A later caller joins only a reading that has not begun to ask or began after it came.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SharedListingAsking { constructor(private slot: ListingSlot) {} beginAsking() { this.slot.asking = true; } }
-/// ```
-struct SharedListingAsking {
-    /// The slot whose asking flag this handle sets.
-    slot: Arc<ListingSlot>,
-}
-
-/// Mark that the first Google request of this reading is about to begin.
-/// What:
-///     `begin_asking` sets the slot's asking flag.
-///     Its sibling is the slot's arrival and asking check in `shared_listing`.
-/// Why:
-///     Callers arriving after the ask began start a new reading instead of joining a stale one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// asking.beginAsking();
-/// ```
-impl SharedListingAsking {
-    /// Mark that the first Google request is about to begin.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// this.slot.asking = true;
-    /// ```
-    fn begin_asking(&self) {
-        self.slot.asking.store(true, Ordering::SeqCst);
-    }
 }
 
 /// The process-wide map of listings under way,
@@ -496,7 +432,6 @@ impl Drop for ListingGuard {
 /// instances and machine types one shared reading holds.
 /// What:
 ///     `read_google_listing` builds the read context,
-///     marks when asking begins,
 ///     reads the zones when an entry needs the zone list,
 ///     selects the zones,
 ///     reads the instances and reads or keeps the machine types,
@@ -508,13 +443,12 @@ impl Drop for ListingGuard {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readGoogleListing(who, project, entries, asking): SharedListingRead { ... }
+/// function readGoogleListing(who, project, entries): SharedListingRead { ... }
 /// ```
 fn read_google_listing(
     who: &WhoAsked,
     project: &str,
     entries: &[String],
-    asking: &SharedListingAsking,
 ) -> SharedListingRead {
     let Some(base): Option<GcloudReadContext> = listing_context(who) else {
         return SharedListingRead::HandOver;
@@ -525,9 +459,6 @@ fn read_google_listing(
             needs_zone_list = true;
         }
     }
-    // What: mark that the first Google request is about to begin.
-    // Why:  a later caller joins only a reading that has not begun to ask yet.
-    asking.begin_asking();
     let known_zones = if needs_zone_list {
         match read_zones(project, &base) {
             Ok(zones) => zones,
@@ -632,42 +563,37 @@ fn read_google_listing(
 }
 
 /// Share one provider reading with every caller whose key matches,
-/// and whose command makes sharing safe,
 /// and never keep its result after it ends.
 /// What:
-///     `shared_listing` joins a reading that has not begun to ask or began after the caller came,
-///     replaces a stale reading with a new one the caller leads,
+///     `shared_listing` joins a reading still under way,
 ///     runs the Google reading as its leader,
 ///     publishes the result to every waiter,
 ///     and removes the reading from the map before publishing so a later caller starts a new one.
 ///     Its sibling `read_google_listing` does the provider work once.
 /// Why:
 ///     A provider can change at any moment and this cut keeps no record of changes,
-///     so only a reading asking after the caller came is shared and a finished one is never kept.
+///     so only a reading still under way is shared and a finished one is never kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sharedListing(key, cameAt, who, project, entries) { ... }
+/// function sharedListing(key, who, project, entries) { ... }
 /// ```
 pub(crate) fn shared_listing(
     key: SharedListingKey,
-    came_at: Instant,
     who: &WhoAsked,
     project: &str,
     entries: &[String],
 ) -> Arc<SharedListingRead> {
     loop {
-        // What: an existing reading whose ask or start makes joining safe.
+        // What: an existing listing under way with this key, if one stands.
         // Why:  a caller joins it instead of asking the provider a second time.
         let existing: Option<Arc<ListingSlot>> = {
             let map = listings()
                 .lock()
                 .unwrap_or_else(|error| return error.into_inner());
             match map.get(&key) {
-                Some(slot) if !slot.asking.load(Ordering::SeqCst) || slot.began_at > came_at => {
-                    Some(Arc::clone(slot))
-                }
-                _ => Option::None,
+                Some(slot) => Some(Arc::clone(slot)),
+                None => Option::None,
             }
         };
         if let Some(slot) = existing {
@@ -694,16 +620,12 @@ pub(crate) fn shared_listing(
         let slot: Arc<ListingSlot> = Arc::new(ListingSlot {
             state: Mutex::new(ListingState::Running),
             ready: Condvar::new(),
-            began_at: Instant::now(),
-            asking: AtomicBool::new(false),
         });
         {
             let mut map = listings()
                 .lock()
                 .unwrap_or_else(|error| return error.into_inner());
-            if let Some(other) = map.get(&key)
-                && (!other.asking.load(Ordering::SeqCst) || other.began_at > came_at)
-            {
+            if map.contains_key(&key) {
                 continue;
             }
             map.insert(key.clone(), Arc::clone(&slot));
@@ -713,15 +635,9 @@ pub(crate) fn shared_listing(
             slot: Arc::clone(&slot),
             finished: false,
         };
-        // What: the handle the leader marks when its first Google request begins.
-        // Why:  later callers check the asking flag it sets.
-        let asking: SharedListingAsking = SharedListingAsking {
-            slot: Arc::clone(&slot),
-        };
         // What: the reading's result from the one caller that runs it.
         // Why:  it becomes the same result every waiting caller receives.
-        let answer: Arc<SharedListingRead> =
-            Arc::new(read_google_listing(who, project, entries, &asking));
+        let answer: Arc<SharedListingRead> = Arc::new(read_google_listing(who, project, entries));
         {
             let mut map = listings()
                 .lock()
