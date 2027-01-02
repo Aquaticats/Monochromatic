@@ -257,7 +257,7 @@ pub(crate) fn remove_matched_disks(
         Err(answer) => return answer,
     };
     let mut disk_names: Vec<String> = Vec::with_capacity(disks.len());
-    for (disk, _is_left) in disks.iter() {
+    for (disk, _) in disks.iter() {
         disk_names.push(disk.name.clone());
     }
     if let Some(message) = attached_refusal(
