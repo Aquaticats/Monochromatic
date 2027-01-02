@@ -28,6 +28,18 @@ import { it, } from './fixture.test-limits.ts';
 const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
+ cargo-binstall 1.31.0's own resolution limit, from its `binstall --help` line
+ `--maximum-resolution-timeout <TIMEOUT>` with `[default: 15]`.
+ */
+const CARGO_BINSTALL_DEFAULT_RESOLUTION_TIMEOUT_SECONDS = 15;
+
+/**
+ cargo-binstall ways the recipe asks for: QuickInstall first, where the default
+ order `binstall --help` prints is `crate-meta-data,quick-install,compile`.
+ */
+const CARGO_BINSTALL_WAY_ORDER_QUICK_INSTALL_FIRST = 'quick-install,crate-meta-data,compile';
+
+/**
  The two files of the check runners whose `apt:` needs the images must bring.
  */
 const RUNNER_NEED_FILES: readonly string[] = [
@@ -95,6 +107,20 @@ await describe({
         expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile --compile-on-this-computer',);
         expect(withNeed.script,).toContain('BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT',);
         expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
+    it({
+      name: 'gives cargo-binstall its own default resolution limit and asks QuickInstall before crate metadata',
+      fn: async () => {
+        const { script, } = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        const installLine = script
+          .split('\n',)
+          .find(function isInstall(line: string,): boolean {
+            return line.includes('chromapm.ts install --frozen-lockfile',);
+          },);
+        expect(installLine,).toBeDefined();
+        expect(installLine,).toContain(`BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_DEFAULT_RESOLUTION_TIMEOUT_SECONDS,)}`,);
+        expect(installLine,).toContain(`BINSTALL_STRATEGIES=${CARGO_BINSTALL_WAY_ORDER_QUICK_INSTALL_FIRST}`,);
       },
     },),
     it({

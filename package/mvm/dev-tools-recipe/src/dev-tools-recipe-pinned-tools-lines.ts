@@ -30,12 +30,20 @@ import {
 const PINNED_TOOLS_ROOT = '/opt/mvm-dev-tools/pinned-tools';
 
 /**
- Seconds cargo-binstall may spend resolving a crate's prebuilt archive. Its
- default of 15 s timed out for `cargo:uu_timeout` and
- `cargo:ssimulacra2_rs` on a rented Beam machine on 2027-01-02; 120 s installed
- both.
+ Seconds cargo-binstall may spend resolving a crate's prebuilt archive for one
+ target and one way: cargo-binstall's own default. At 120 s `cargo:uu_timeout`
+ waited that long per way and target, 362 s of a rented Google machine's install
+ on 2027-01-02; at 15 s the row installed, 67 s in cargo-binstall's own way
+ order.
  */
-const CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS = 120;
+const CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS = 15;
+
+/**
+ Ways cargo-binstall tries, in order: QuickInstall first, where its default
+ order puts crate metadata first. `cargo:uu_timeout` installed in 2 s with
+ QuickInstall first and 67 s without, on the same rented Google machine.
+ */
+const CARGO_BINSTALL_STRATEGIES = 'quick-install,crate-meta-data,compile';
 
 /**
  Marker saying the artifact URL names a single program rather than an archive.
@@ -354,7 +362,7 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     ...installLines,
     `printf '%s\\n' ${shellQuote(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
     'pinned_tools_status=0',
-    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile --compile-on-this-computer || pinned_tools_status=$?`,
+    `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} BINSTALL_STRATEGIES=${CARGO_BINSTALL_STRATEGIES} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile --compile-on-this-computer || pinned_tools_status=$?`,
     `${chromapmEnv} node package/monorepo-task/core-exec/src/chromapm.ts list || pinned_tools_status=$?`,
     "if test \"$pinned_tools_status\" -ne 0; then",
     "  echo 'mvm dev tools: some pinned tools are missing; the lines above name each tool and its reason' >&2",
