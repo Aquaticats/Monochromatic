@@ -509,10 +509,10 @@ pub fn plug(app: &mut App) {
 /// }
 /// ```
 fn mouse_finger(mut out: MessageWriter<TouchInput>, mut buttons: MessageReader<MouseButtonInput>, mut moved: MessageReader<CursorMoved>, window: Query<(Entity, &Window), With<PrimaryWindow>>, mut held: Local<bool>) {
-    let Ok((window, w)) = window.single() else { return };
-    let Some(position) = w.cursor_position() else { return };
+    let Ok((window_id, shown)) = window.single() else { return };
+    let Some(position) = shown.cursor_position() else { return };
     let mut send = |phase| {
-        out.write(TouchInput { phase, position, window, force: None, id: 0 });
+        out.write(TouchInput { phase, position, window: window_id, force: None, id: 0 });
     };
     let stirred = moved.read().count() > 0;
     for b in buttons.read().filter(|b| return b.button == MouseButton::Left) {
@@ -538,13 +538,12 @@ pub fn feel(
     foes: Query<(Entity, &Foe, &Body)>,
     planes: Query<(Entity, &Plane)>,
 ) {
-    let f = &mut *f;
     if *hand != Hand::Touch {
         *f = Fingers::default();
         return;
     }
-    let (Some(terrain), Ok(w), Ok(cam)) = (terrain, window.single(), cam.single()) else { return };
-    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
+    let (Some(land), Ok(w), Ok(camera)) = (terrain, window.single(), cam.single()) else { return };
+    let (from, size) = camera.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
     let unit = w.scale_factor() * scale.0;
     let lay = Layout::of(size / unit);
     let fly = *mode.get() == Mode::Fly;
@@ -598,7 +597,7 @@ pub fn feel(
             f.want = Some(lay.speed_at(d.at.y));
         }
         if f.down.iter().any(|d| return d.id == e.id && d.job == Job::Gun) {
-            find(&mut f.mark, at * unit / size, &view, &terrain, &foes);
+            find(&mut f.mark, at * unit / size, &view, &land, &foes);
         }
         if matches!(e.phase, TouchPhase::Ended | TouchPhase::Canceled) {
             f.down.retain(|d| return d.id != e.id);
@@ -608,7 +607,7 @@ pub fn feel(
         f.down.iter_mut().for_each(|d| d.job = Job::Done);
         f.want = None;
     }
-    f.stick = f.down.iter().find_map(|d| if let Job::Stick(from) = d.job { return Some((d.at - from) / lay.stick_r * Vec2::new(1.0, -1.0)) } else { return None }).map_or(Vec2::ZERO, |s| {
+    f.stick = f.down.iter().find_map(|d| if let Job::Stick(pressed_at) = d.job { return Some((d.at - pressed_at) / lay.stick_r * Vec2::new(1.0, -1.0)) } else { return None }).map_or(Vec2::ZERO, |s| {
         // A little room in the middle where the thumb can rest.
         let far = s.length();
         if far < 0.12 { return Vec2::ZERO } else { return s / far * ((far - 0.12) / 0.80).min(1.0) }
@@ -627,7 +626,7 @@ pub fn feel(
     let gun = f.down.iter().rev().find(|d| return d.job == Job::Gun).map(|d| return d.at);
     f.guns = gun.is_some();
     if let Some(at) = gun {
-        find(&mut f.mark, at * unit / size, &view, &terrain, &foes);
+        find(&mut f.mark, at * unit / size, &view, &land, &foes);
     } else {
         f.mark.rest -= time.delta_secs();
         if f.mark.rest <= 0.0 && !f.tapped[0] {

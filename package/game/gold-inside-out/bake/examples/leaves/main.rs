@@ -335,8 +335,7 @@ use meet::{meet, var};
 /// ```
 fn put(at: &[(&Pic, f32)], ro: Vec3, rd: Vec3, how: usize) -> Vec4 {
     let (mut col, mut a, mut known) = (Vec3::ZERO, 0.0, 1.0f32);
-    for &(l, w) in at {
-        let mut w = w;
+    for &(l, mut w) in at {
         let (_, state, uv) = if how == 0 { guess(l, ro, rd) } else { meet(l, ro, rd) };
         if state == 0.0 || uv.cmplt(Vec2::ZERO).any() || uv.cmpgt(Vec2::ONE).any() {
             continue;
@@ -398,10 +397,10 @@ fn put(at: &[(&Pic, f32)], ro: Vec3, rd: Vec3, how: usize) -> Vec4 {
 ///   }
 /// }
 /// ```
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
-    let side: usize = args.next().unwrap().parse().unwrap();
-    let dir = args.next().unwrap();
+    let side: usize = args.next().expect("a side length in pixels").parse()?;
+    let dir = args.next().expect("a folder to write the pictures into");
     let names: Vec<String> = args.collect();
     let finer = ["mine", "crystal"];
     let mut sum = [[0.0f64; 2]; 2];
@@ -410,13 +409,13 @@ fn main() {
         let all = all();
         let m = all.iter().find(|m| return m.name == name).unwrap();
         let views = match m.views {
-            Views::Above { n } if finer.contains(&m.name) => Views::Above { n: n * 2 - 1 },
+            Views::Above { n: grid } if finer.contains(&m.name) => Views::Above { n: grid * 2 - 1 },
             v => v,
         };
-        let m = Model { views, ..*m };
+        let model = Model { views, ..*m };
         let (cols, rows) = match views {
             Views::Chase { cols, rows } | Views::Half { cols, rows } => (cols, rows),
-            Views::Above { n } => (n, n),
+            Views::Above { n: sides } => (sides, sides),
         };
         /// What:
         ///     `SHOTS` is the number of look directions tried for each model,
@@ -438,7 +437,7 @@ fn main() {
             })
             .collect();
         // `MANY=1`: other sides, spread evenly.
-        let looks: Vec<Vec2> = if var("MANY", 0.0) > 0.0 {
+        let spread: Vec<Vec2> = if var("MANY", 0.0) > 0.0 {
             (0..SHOTS).map(|k| return (k as f32 + var("MANY", 0.0) * 8.0) * vec2(0.754_877_7, 0.569_840_3)).map(|p| return (p - p.floor()) * vec2(cols as f32 - 1.01, (rows as f32 - 1.01) * 0.7) + vec2(0.0, rows as f32 * 0.1)).collect()
         } else {
             looks
@@ -448,10 +447,10 @@ fn main() {
             let b = g.floor().min(last - 1.0);
             let t = g - b;
             let l = if t.x + t.y < 1.0 { [(b, 1.0 - t.x - t.y), (b + Vec2::X, t.x), (b + Vec2::Y, t.y)] } else { [(b + 1.0, t.x + t.y - 1.0), (b + Vec2::X, 1.0 - t.y), (b + Vec2::Y, 1.0 - t.x)] };
-            let s: f32 = l.iter().map(|l| return l.1 * l.1).sum();
-            return l.map(|(p, w)| return ((p.x as u32, p.y as u32), w * w / s))
+            let weights: f32 = l.iter().map(|(_, weight)| return weight * weight).sum();
+            return l.map(|(p, w)| return ((p.x as u32, p.y as u32), w * w / weights))
         };
-        let mut need: Vec<(u32, u32)> = looks.iter().flat_map(|&g| return corners(g).map(|c| return c.0)).collect();
+        let mut need: Vec<(u32, u32)> = spread.iter().flat_map(|&g| return corners(g).map(|c| return c.0)).collect();
         need.sort();
         need.dedup();
         let jobs = std::sync::Mutex::new(need);
@@ -460,28 +459,28 @@ fn main() {
             for _ in 0..4 {
                 s.spawn(|| {
                     loop {
-                        let Some((i, j)) = jobs.lock().unwrap().pop() else { break };
-                        let (f, u, v) = frame_basis(m.views, i, j);
-                        let px = draw_fast(&m, i, j, side);
+                        let Some((i, j)) = jobs.lock().expect("the corners to draw are only held to take one").pop() else { break };
+                        let (f, u, v) = frame_basis(model.views, i, j);
+                        let px = draw_fast(&model, i, j, side);
                         let deep = bake::depth(&px, side);
                         let slab = px.iter().filter(|p| return p.a > 0.0).fold((1.0f32, -1.0f32), |(a, b), p| return (a.min(p.depth), b.max(p.depth)));
-                        pics.lock().unwrap().insert((i, j), Pic { f, u, v, side, px, deep, slab });
+                        pics.lock().expect("the drawn pictures are only held to add one").insert((i, j), Pic { f, u, v, side, px, deep, slab });
                     }
                 });
             }
         });
-        let pics = pics.into_inner().unwrap();
+        let all_pics = pics.into_inner().expect("no thread panics while drawing the pictures");
         let size = 384;
         let rows_out: Vec<_> = std::thread::scope(|s| {
-            let jobs: Vec<_> = looks
+            let handles: Vec<_> = spread
                 .iter()
                 .map(|&g| {
-                    let (pics, m, corners) = (&pics, &m, &corners);
+                    let (drawn, posed, corners_of) = (&all_pics, &model, &corners);
                     return s.spawn(move || {
                         // The direction whose place is g: from its nearest whole one on, by small steps.
-                        let mut f = frame_basis(m.views, g.x.round() as u32, g.y.round() as u32).0;
+                        let mut f = frame_basis(posed.views, g.x.round() as u32, g.y.round() as u32).0;
                         for _ in 0..200 {
-                            let off = |f: Vec3| return (place(m.views, f) * last - g).length();
+                            let off = |turned: Vec3| return (place(posed.views, turned) * last - g).length();
                             let h = 0.02 * off(f).min(1.0);
                             for d in [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z, Vec3::NEG_Z] {
                                 let q = (f + d * h).normalize();
@@ -492,8 +491,8 @@ fn main() {
                         }
                         let v = (Vec3::Y - f * f.y).normalize();
                         let u = v.cross(f);
-                        let truth = draw_from(m, (f, u, v), size, 2);
-                        let at: Vec<(&Pic, f32)> = corners(g).iter().filter(|c| return c.1 > 0.02).map(|(c, w)| return (&pics[c], *w)).collect();
+                        let truth = draw_from(posed, (f, u, v), size, 2);
+                        let at: Vec<(&Pic, f32)> = corners_of(g).iter().filter(|c| return c.1 > 0.02).map(|(c, w)| return (&drawn[c], *w)).collect();
                         let mut img = vec![truth.iter().map(|p| return (p.col * p.a).extend(p.a)).collect::<Vec<Vec4>>()];
                         for how in 0..2 {
                             img.push(
@@ -516,7 +515,7 @@ fn main() {
                     })
                 })
                 .collect();
-            return jobs.into_iter().map(|j| return j.join().unwrap()).collect()
+            return handles.into_iter().map(|j| return j.join().expect("no thread panics while comparing the pictures")).collect()
         });
         print!("{name:16}");
         for how in 0..2 {
@@ -548,10 +547,11 @@ fn main() {
                 }
             }
         }
-        let f = std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{name}.png")).unwrap());
-        let mut e = png::Encoder::new(f, w as u32, h as u32);
+        let writer = std::io::BufWriter::new(std::fs::File::create(format!("{dir}/{name}.png"))?);
+        let mut e = png::Encoder::new(writer, w as u32, h as u32);
         e.set_color(png::ColorType::Rgba);
-        e.write_header().unwrap().write_image_data(&out).unwrap();
+        e.write_header()?.write_image_data(&out)?;
     }
     println!("all              guess: {:.4}, {:.2}%   meet: {:.4}, {:.2}%", sum[0][0] / n, sum[0][1] / n, sum[1][0] / n, sum[1][1] / n);
+    return Ok(())
 }

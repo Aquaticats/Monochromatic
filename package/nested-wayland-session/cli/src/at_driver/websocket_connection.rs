@@ -1,6 +1,6 @@
 //! Serving one accepted AT Driver connection through `tungstenite`.
 //!
-//! One thread owns the `WebSocket<TcpStream>`,
+//! One thread owns the `WebSocket<TcpConnectionStream>`,
 //! checks the outbound queue between short-timeout reads,
 //! passes complete messages to the compositor thread,
 //! and answers ping,
@@ -8,57 +8,73 @@
 //! and protocol failures with the right close codes.
 //! The opening handshake and close helpers live in sibling files.
 
+/// The connection message loop.
+use super::connection_message_loop::connection_loop;
 /// The connection event and outbound message boundary owned by the listener module.
 use super::loopback_listener_and_connections::{
     AtDriverEvent,
     Outbound,
 };
-/// The close-frame,
-/// error-mapping,
-/// and close-handshake helpers.
-use super::websocket_close::{
-    CONNECTION_IO_TIMEOUT,
-    close_and_finish,
-    close_for_read_error,
-    drive_close_handshake,
-    is_poll_timeout,
-    send_close,
-};
-/// The handshake callback and bounded WebSocket configuration.
+/// The bound-after-first-byte stream wrapper.
+use super::tcp_connection_stream::TcpConnectionStream;
+/// The bound on one connection handshake and refusal exchange.
+use super::websocket_close::CONNECTION_IO_TIMEOUT;
+/// The handshake guard,
+/// refusal builder,
+/// raw refusal writer,
+/// and bounded WebSocket configuration.
 use super::websocket_handshake::{
-    handshake_callback,
+    guard_request,
+    http_refusal,
     websocket_config,
+    write_http_refusal,
 };
+/// The bound the connection waits for the compositor event loop.
+use crate::control::EVENT_LOOP_WAIT_BOUND;
 /// The calloop channel sender that carries connection events to the main thread.
 use smithay::reexports::calloop::channel::Sender as CalloopSender;
 /// The loopback stream type.
 use std::net::TcpStream;
-/// The bounded outbound queue receiver and nonblocking receive errors.
+/// The bounded outbound queue receiver,
+/// timeout error,
+/// and acknowledgement channel types.
 use std::sync::mpsc::{
     Receiver,
+    RecvTimeoutError,
     SyncSender,
-    TryRecvError,
     sync_channel,
 };
+/// Shared ownership and the connection's atomic abort flag.
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+};
 /// The poll interval type.
-use std::time::{
-    Duration,
-    Instant,
+use std::time::Duration;
+/// Logging for handshake failures.
+use tracing::warn;
+/// The handshake callback trait,
+/// request,
+/// response,
+/// and refusal types.
+use tungstenite::handshake::server::{
+    Callback,
+    ErrorResponse,
+    Request as HandshakeRequest,
+    Response as HandshakeResponse,
 };
-/// Logging for connection failures.
-use tracing::{
-    error,
-    warn,
-};
-/// The WebSocket owner type.
-use tungstenite::protocol::WebSocket;
-/// The close code type for close frames queued by the main thread.
-use tungstenite::protocol::frame::coding::CloseCode;
-/// The handshake entry point and its error type.
+/// The HTTP status codes used in refusals.
+use tungstenite::http::StatusCode;
+/// The handshake entry point,
+/// WebSocket owner,
+/// and its error type.
 use tungstenite::{
     Error,
     HandshakeError,
-    Message,
+    WebSocket,
     accept_hdr_with_config,
 };
 
@@ -91,250 +107,298 @@ const CONNECTION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// ```
 const OUTBOUND_QUEUE_CAPACITY: usize = 64;
 
-/// What applying one queued outbound message did to the connection.
+/// What the opening handshake does when a request passes the path and origin guard.
 ///
 /// What:
-///      `enum OutboundAction { KeepOpen, CloseHandshake, Disconnect }`.
-///  Named choices instead of a status code,
-///  so a TS reader sees a string union.
+///      `enum OpeningDecision { Serve { .. }, Refuse { reason } }`.
 /// Why:
-///      The single-owner connection loop must know whether writing succeeded,
-///  started a close handshake,
-///  or lost the socket.
+///      One callback serves a connection for the compositor and another refuses it with `503`
+///  while the door is under pressure,
+///  so both take the request first and share the same guard and error answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OutboundAction = "keepOpen" | "closeHandshake" | "disconnect";
+/// type OpeningDecision =
+///   | { kind: "serve"; connection: number; events: Sender; outbound: Sender<Outbound>; registered: AtomicBoolean }
+///   | { kind: "refuse"; reason: string };
 /// ```
-enum OutboundAction {
-    /// The message was written and the connection stays open.
-    KeepOpen,
-    /// A close frame was sent and the handshake must finish.
-    CloseHandshake,
-    /// The socket or peer is gone.
-    Disconnect,
+enum OpeningDecision {
+    /// Hand the connection to the compositor and wait for its acknowledgement.
+    Serve {
+        /// Unique number of this connection.
+        connection: u64,
+        /// Queue to the connection's writer thread.
+        outbound: SyncSender<Outbound>,
+        /// Channel carrying the connection event to the compositor.
+        events: CalloopSender<AtDriverEvent>,
+    },
+    /// Refuse the connection with `503`.
+    Refuse {
+        /// The refusal body.
+        reason: String,
+    },
 }
 
-/// Writes one queued outbound message to the owned WebSocket.
+/// The tungstenite opening callback.
+///
+/// Guards the request,
+/// then serves or refuses it.
 ///
 /// What:
-///      `fn apply_outbound(websocket, message) -> OutboundAction`.
+///      `struct Opening { expected_path: String, ending: Arc<AtomicBool>, decision: OpeningDecision }`.
 /// Why:
-///      The compositor thread queues text,
-///  pongs,
-///  and closes through `Outbound`,
-///  and all writes must happen on the one owner thread.
+///      `tungstenite` calls `on_request` once with the complete request,
+///  so the refusal is written after the request is taken and the origin and secret path are checked first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const applyOutbound = (websocket, message) => {
-///   if (message.kind === "text") { websocket.sendText(message.text); return "keepOpen"; }
-///   if (message.kind === "pong") { websocket.sendPong(message.payload); return "keepOpen"; }
-///   websocket.close(message.code, message.reason); return "closeHandshake";
-/// };
+/// class Opening implements Callback {
+///   onRequest(request, response) { guardRequest(request, this.expectedPath); ... }
+/// }
 /// ```
-fn apply_outbound(
-    websocket: &mut WebSocket<TcpStream>,
-    message: Outbound,
-) -> OutboundAction {
-    match message {
-        Outbound::Text(text) => {
-            if let Err(send_error) = websocket.send(Message::Text(text.into())) {
-                error!("failed to write an AT Driver text frame: {send_error}");
-                return OutboundAction::Disconnect;
-            }
-            return OutboundAction::KeepOpen;
+struct Opening {
+    /// The only path the endpoint answers.
+    expected_path: String,
+    /// Shared flag the session raises when it is ending.
+    ending: Arc<AtomicBool>,
+    /// Whether to serve or refuse the connection.
+    decision: OpeningDecision,
+}
+
+/// Answers the opening request by serving or refusing the connection.
+impl Callback for Opening {
+    /// Guards the request and answers it by serving or refusing.
+    fn on_request(
+        self,
+        request: &HandshakeRequest,
+        response: HandshakeResponse,
+    ) -> std::result::Result<HandshakeResponse, ErrorResponse> {
+        guard_request(request, &self.expected_path)?;
+        if self.ending.load(Ordering::Relaxed) {
+            return Err(http_refusal(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the AT Driver session is ending",
+            ));
         }
-        Outbound::Pong(payload) => {
-            if let Err(send_error) = websocket.send(Message::Pong(payload.into())) {
-                error!("failed to write an AT Driver pong frame: {send_error}");
-                return OutboundAction::Disconnect;
+        match self.decision {
+            OpeningDecision::Refuse {
+                reason,
+            } => {
+                return Err(http_refusal(StatusCode::SERVICE_UNAVAILABLE, &reason));
             }
-            return OutboundAction::KeepOpen;
-        }
-        Outbound::Close {
-            code,
-            reason,
-        } => {
-            send_close(websocket, CloseCode::from(code), &reason);
-            return OutboundAction::CloseHandshake;
+            OpeningDecision::Serve {
+                connection,
+                outbound,
+                events,
+            } => {
+                let (acknowledged_sender, acknowledged_receiver) = sync_channel::<()>(1);
+                if events
+                    .send(AtDriverEvent::Connected {
+                        connection,
+                        outbound,
+                        acknowledged: acknowledged_sender,
+                    })
+                    .is_err()
+                {
+                    return Err(http_refusal(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "the AT Driver compositor is shutting down",
+                    ));
+                }
+                match acknowledged_receiver.recv_timeout(EVENT_LOOP_WAIT_BOUND) {
+                    Ok(()) => return Ok(response),
+                    Err(RecvTimeoutError::Timeout) => {
+                        return Err(http_refusal(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            &format!(
+                                "the AT Driver compositor did not take the connection within {EVENT_LOOP_WAIT_BOUND:?}"
+                            ),
+                        ));
+                    }
+                    Err(RecvTimeoutError::Disconnected) => {
+                        return Err(http_refusal(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            "the AT Driver compositor dropped the connection before taking it",
+                        ));
+                    }
+                }
+            }
         }
     }
+}
+
+/// Runs the opening handshake and returns the WebSocket when one was opened.
+///
+/// What:
+///      `fn opening_handshake(stream, secret, ending, decision, already_bounded) -> Option<WebSocket<TcpConnectionStream>>`.
+///  Writes a `408` on an incomplete opening request,
+///  a `400` on a malformed one,
+///  and lets tungstenite write the callback's refusal.
+/// Why:
+///      Serving and refusing share the read bound,
+///  guard,
+///  ending check,
+///  and error answers,
+///  so only the callback's answer differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openingHandshake(stream, secret, ending, decision, alreadyBounded) {
+///   const result = acceptHdrWithConfig(stream, new Opening(`/${secret}/session`, ending, decision), config);
+///   return result.ok ? result.websocket : undefined;
+/// }
+/// ```
+fn opening_handshake(
+    stream: &Arc<TcpStream>,
+    secret: &str,
+    ending: &Arc<AtomicBool>,
+    decision: OpeningDecision,
+    already_bounded: bool,
+) -> Option<WebSocket<TcpConnectionStream>> {
+    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
+        warn!("failed to bound the AT Driver handshake write: {error}");
+        return None;
+    }
+    if already_bounded && let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
+        warn!("failed to bound the AT Driver refusal read: {error}");
+    }
+    let expected_path = format!("/{secret}/session");
+    let callback = Opening {
+        expected_path,
+        ending: Arc::clone(ending),
+        decision,
+    };
+    let wrapped = if already_bounded {
+        TcpConnectionStream::already_bounded(Arc::clone(stream))
+    } else {
+        TcpConnectionStream::new(Arc::clone(stream))
+    };
+    match accept_hdr_with_config(wrapped, callback, Some(websocket_config())) {
+        Ok(websocket) => return Some(websocket),
+        Err(HandshakeError::Failure(Error::Http(_refusal))) => return None,
+        Err(HandshakeError::Failure(handshake_error)) => {
+            warn!("AT Driver WebSocket handshake failed: {handshake_error}");
+            if !matches!(handshake_error, Error::Io(_)) {
+                let mut writer: &TcpStream = stream.as_ref();
+                write_http_refusal(
+                    &mut writer,
+                    StatusCode::BAD_REQUEST,
+                    "the AT Driver WebSocket opening request was not valid",
+                );
+            }
+            return None;
+        }
+        Err(HandshakeError::Interrupted(mut middle)) => {
+            let mut writer = middle.get_mut().get_mut();
+            write_http_refusal(
+                &mut writer,
+                StatusCode::REQUEST_TIMEOUT,
+                &format!(
+                    "the AT Driver WebSocket opening request was not complete within {CONNECTION_IO_TIMEOUT:?}"
+                ),
+            );
+            return None;
+        }
+    }
+}
+
+/// Reads one waiting client's request and writes an HTTP refusal on the accepting thread.
+///
+/// What:
+///      `pub(super) fn refuse_connection(stream, secret, ending, reason)`.
+///  Bounds the whole handshake,
+///  guards the path and origin,
+///  refuses an ending session,
+///  and otherwise answers `503` with `reason`.
+/// Why:
+///      No further thread or file descriptor can take this connection,
+///  and the request still lies unread on the socket until it is read here,
+///  so the HTTP refusal reaches the client instead of being lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseConnection(stream, secret, ending, reason) {
+///   openingHandshake(stream, secret, ending, { kind: "refuse", reason }, true);
+/// }
+/// ```
+pub(super) fn refuse_connection(
+    stream: &Arc<TcpStream>,
+    secret: &str,
+    ending: &Arc<AtomicBool>,
+    reason: &str,
+) {
+    let _ = opening_handshake(
+        stream,
+        secret,
+        ending,
+        OpeningDecision::Refuse {
+            reason: reason.to_string(),
+        },
+        true,
+    );
 }
 
 /// Runs one connection's handshake and message loop on the connection thread.
 ///
 /// What:
-///      `pub(super) fn serve_connection(stream, secret, connection, events)`.
+///      `pub(super) fn serve_connection(stream, secret, connection, events, ending)`.
 /// Why:
-///      The handshake callback refuses bad paths and origins,
-///  before the main thread hears about a connection,
-///  and the loop owns the single `WebSocket<TcpStream>` from upgrade through close.
+///      The handshake callback refuses bad paths,
+///  origins,
+///  an ending session,
+///  and a compositor that does not take the connection within `EVENT_LOOP_WAIT_BOUND`,
+///  and the loop owns the single `WebSocket<TcpConnectionStream>` from upgrade through close.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function serveConnection(stream, secret, connection, events) {
-///   const websocket = acceptHdrWithConfig(stream, handshake(`/${secret}/session`), config);
-///   const [outboundSender, outboundReceiver] = boundedChannel(64);
-///   events.send({ kind: "connected", connection, outbound: outboundSender });
+/// function serveConnection(stream, secret, connection, events, ending) {
+///   const websocket = openingHandshake(stream, secret, ending, { kind: "serve", connection, events, outbound }, false);
+///   if (!websocket) { events.send({ kind: "closed", connection }); return; }
 ///   connectionLoop(websocket, outboundReceiver, events, connection);
 ///   events.send({ kind: "closed", connection });
 /// }
 /// ```
 pub(super) fn serve_connection(
-    stream: TcpStream,
+    stream: Arc<TcpStream>,
     secret: String,
     connection: u64,
     events: CalloopSender<AtDriverEvent>,
+    ending: Arc<AtomicBool>,
 ) {
-    if let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver handshake read: {error}");
+    let (outbound_sender, outbound_receiver): (SyncSender<Outbound>, Receiver<Outbound>) =
+        sync_channel(OUTBOUND_QUEUE_CAPACITY);
+    let opened = opening_handshake(
+        &stream,
+        &secret,
+        &ending,
+        OpeningDecision::Serve {
+            connection,
+            outbound: outbound_sender,
+            events: events.clone(),
+        },
+        false,
+    );
+    let Some(mut websocket) = opened else {
+        let _ = events.send(AtDriverEvent::Closed {
+            connection,
+        });
         return;
-    }
-    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver handshake write: {error}");
-        return;
-    }
-    let callback = handshake_callback(&secret);
-    let handshake_result = accept_hdr_with_config(stream, callback, Some(websocket_config()));
-    let mut websocket = match handshake_result {
-        Ok(accepted) => accepted,
-        Err(HandshakeError::Failure(Error::Http(refusal))) => {
-            // What: tungstenite already wrote the callback's `403` or `404` response before returning this error.
-            // Why: Refused probes are normal, so no warning is logged for them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // The refusal response is already sent; just drop the connection.
-            // ```
-            let _ = refusal;
-            return;
-        }
-        Err(HandshakeError::Failure(handshake_error)) => {
-            warn!("AT Driver WebSocket handshake failed: {handshake_error}");
-            return;
-        }
-        Err(HandshakeError::Interrupted(_)) => {
-            warn!("AT Driver WebSocket handshake interrupted on a blocking stream");
-            return;
-        }
     };
     if let Err(error) = websocket
         .get_mut()
         .set_read_timeout(Some(CONNECTION_POLL_INTERVAL))
     {
         warn!("failed to set the AT Driver poll timeout: {error}");
-        return;
-    }
-    let (outbound_sender, outbound_receiver): (SyncSender<Outbound>, Receiver<Outbound>) =
-        sync_channel(OUTBOUND_QUEUE_CAPACITY);
-    if events
-        .send(AtDriverEvent::Connected {
+        let _ = events.send(AtDriverEvent::Closed {
             connection,
-            outbound: outbound_sender,
-        })
-        .is_err()
-    {
+        });
         return;
     }
+    let _ = websocket.get_mut().take_received_bytes();
     connection_loop(&mut websocket, &outbound_receiver, &events, connection);
     let _ = events.send(AtDriverEvent::Closed {
         connection,
     });
-}
-
-/// Reads messages and drains the outbound queue for one connection until it closes.
-///
-/// What:
-///      `fn connection_loop(websocket, receiver, events, connection)`.
-/// Why:
-///      One thread owns the socket,
-///  so it alternates between checking queued writes and reading with the short poll timeout,
-///  forwarding text and binary messages to the compositor thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function connectionLoop(websocket, receiver, events, connection) {
-///   for (;;) {
-///     while ((message = receiver.tryRecv())) handleOutbound(websocket, message);
-///     const result = websocket.read();
-///     if (wouldBlock(result)) continue;
-///     if (result.kind === "text") events.send({ kind: "text", connection, text: result.text });
-///     ...
-///   }
-/// }
-/// ```
-fn connection_loop(
-    websocket: &mut WebSocket<TcpStream>,
-    receiver: &Receiver<Outbound>,
-    events: &CalloopSender<AtDriverEvent>,
-    connection: u64,
-) {
-    loop {
-        loop {
-            match receiver.try_recv() {
-                Ok(message) => match apply_outbound(websocket, message) {
-                    OutboundAction::KeepOpen => {}
-                    OutboundAction::CloseHandshake => {
-                        drive_close_handshake(websocket, Instant::now() + CONNECTION_IO_TIMEOUT);
-                        return;
-                    }
-                    OutboundAction::Disconnect => return,
-                },
-                Err(TryRecvError::Empty) => break,
-                Err(TryRecvError::Disconnected) => return,
-            }
-        }
-        match websocket.read() {
-            Ok(Message::Text(text)) => {
-                if events
-                    .send(AtDriverEvent::Text {
-                        connection,
-                        text: text.to_string(),
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-            }
-            Ok(Message::Binary(_payload)) => {
-                if events
-                    .send(AtDriverEvent::Binary {
-                        connection,
-                    })
-                    .is_err()
-                {
-                    return;
-                }
-            }
-            Ok(Message::Ping(_payload)) => {
-                if let Err(flush_error) = websocket.flush() {
-                    if !matches!(flush_error, Error::ConnectionClosed | Error::AlreadyClosed) {
-                        error!("failed to flush an AT Driver pong: {flush_error}");
-                    }
-                    return;
-                }
-            }
-            Ok(Message::Pong(_payload)) => {}
-            Ok(Message::Close(_close)) => {
-                drive_close_handshake(websocket, Instant::now() + CONNECTION_IO_TIMEOUT);
-                return;
-            }
-            Ok(Message::Frame(_frame)) => {}
-            Err(Error::Io(io_error)) if is_poll_timeout(&io_error) => {}
-            Err(Error::Io(_io_error)) => return,
-            Err(Error::ConnectionClosed | Error::AlreadyClosed) => return,
-            Err(read_error) => {
-                match close_for_read_error(&read_error) {
-                    Some((code, reason)) => close_and_finish(websocket, code, reason),
-                    None => {
-                        warn!("AT Driver WebSocket read failed: {read_error}");
-                    }
-                }
-                return;
-            }
-        }
-    }
 }
 
 /// Unit tests for the tungstenite-backed connection.

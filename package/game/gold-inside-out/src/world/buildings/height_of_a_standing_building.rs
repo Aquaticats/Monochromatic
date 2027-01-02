@@ -318,12 +318,12 @@ pub fn profile(s: &Site, p: Vec2) -> f32 {
             }
             put(d - r * 0.06, t);
             // Its spikes.
-            let k = (a / std::f32::consts::TAU * 6.0).round() / 6.0 * std::f32::consts::TAU;
-            let c = vec2(k.cosine(), k.sine());
+            let spike_angle = (a / std::f32::consts::TAU * 6.0).round() / 6.0 * std::f32::consts::TAU;
+            let c = vec2(spike_angle.cosine(), spike_angle.sine());
             put((p - c * ball * 0.74).length() - r * 0.055, t * 0.86);
             // Small ones, ready to go.
-            let k = ((a / std::f32::consts::TAU * 6.0 + 0.5).round() - 0.5) / 6.0 * std::f32::consts::TAU;
-            let e = (p - vec2(k.cosine(), k.sine()) * r * 0.78).length() / (r * 0.17);
+            let small_spike_angle = ((a / std::f32::consts::TAU * 6.0 + 0.5).round() - 0.5) / 6.0 * std::f32::consts::TAU;
+            let e = (p - vec2(small_spike_angle.cosine(), small_spike_angle.sine()) * r * 0.78).length() / (r * 0.17);
             if e < 1.0 {
                 put((e - 1.0) * r * 0.17, t * (0.20 + 0.24 * (1.0 - e * e).sqrt()));
             }

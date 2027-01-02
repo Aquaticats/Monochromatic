@@ -1122,6 +1122,58 @@ which leaves its other rules selected:
 ]
 ```
 
+## Connections only through the library
+
+`rust/only-the-library-takes-connections` reports every place in Rust code outside tests
+where a program listens by itself.
+It names Unix and TCP sockets of `std`,
+`tokio`,
+`rustix` and `libc`,
+the Wayland listening socket,
+D-Bus object serving,
+and Windows named pipes.
+Each finding names `package/connection-between-a-client-and-its-server`
+and `doc/decision/no-server-of-ours-may-stop-taking-connections.md`,
+the library and decision that hold every program of ours to connections through that library.
+Names in comments and strings are no finding,
+and neither are test builds,
+test functions,
+test sidecar files,
+modules declared under `#[cfg(test)]`,
+or the shared library's callers.
+
+A file or package that still listens by itself stands in the rule's `allow` list with its reason:
+
+```jsonc
+// monochromatic-lint.config.jsonc
+[
+  {
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/only-the-library-takes-connections": {
+        "severity": "error",
+        "allow": [
+          {
+            "path": "package/connection-between-a-client-and-its-server/core-rust",
+            "reason": "the shared connection library itself"
+          }
+        ]
+      }
+    }
+  }
+]
+```
+
+Each `path` is relative to the configuration's base folder
+and names one file or one folder whose files it covers.
+Every entry needs a nonempty `path` and a nonempty `reason`,
+and a path may stand only once.
+A run over a few files reports no entry whose Rust files it did not read whole.
+An entry is a finding at the configuration file when the run read every Rust file below its path
+and found no listener there,
+or when its path does not exist at all,
+so the list can only shrink as servers move onto the shared library.
+
 ## Rust layout rules
 
 Two crate-wide rules check that the folder tree of a Rust package shows who depends on whom

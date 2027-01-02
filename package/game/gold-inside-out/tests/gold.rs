@@ -76,7 +76,7 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
     let mut g = Game::new();
     let a = g.put(-16.0, 1690.0, HIGH, 0.0);
     let b = g.second(Kind::Kestrel);
-    let id = |g: &mut Game, e: Entity| return g.w().get::<Body>(e).unwrap().id;
+    let id = |game: &mut Game, e: Entity| return game.w().get::<Body>(e).unwrap().id;
     let ids = [id(&mut g, a), id(&mut g, b)];
     let from = if kind.flies() { vec3(0.0, 1760.0, HIGH) } else { vec3(0.0, 1745.0, 0.0) };
     let at = if kind.flies() { from } else { from.with_z(common::land().surface(from.truncate())) };
@@ -85,19 +85,19 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
     let mut n = [0; 2];
     let mut out = 0u64;
     for _ in 0..(seconds * 60.0) as u32 {
-        for (e, x, gold) in [(a, -16.0, gold[0]), (b, 16.0, gold[1])] {
-            g.with(e, |p| (p.hull, p.gold, p.fuel, p.ammo, p.bombs, p.air) = (9000.0, gold, 90.0, 0, 0, default()));
+        for (e, x, gilded) in [(a, -16.0, gold[0]), (b, 16.0, gold[1])] {
+            g.with(e, |p| (p.hull, p.gold, p.fuel, p.ammo, p.bombs, p.air) = (9000.0, gilded, 90.0, 0, 0, default()));
             g.w().get_mut::<Body>(e).unwrap().jump(vec3(x, 1690.0, HIGH));
         }
         g.0.update();
         let w = g.w();
-        for (f, b) in w.query::<(&Foe, &Body)>().iter(w) {
+        for (f, body) in w.query::<(&Foe, &Body)>().iter(w) {
             if f.kind == kind && f.age > 1.0 {
                 for i in 0..2 {
                     n[i] += (f.mark == ids[i]) as u32;
                 }
             }
-            for v in [b.pos.x, b.pos.y, b.pos.z] {
+            for v in [body.pos.x, body.pos.y, body.pos.z] {
                 out = (out ^ v.to_bits() as u64).wrapping_mul(0x100_0000_01b3);
             }
         }

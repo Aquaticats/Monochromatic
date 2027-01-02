@@ -305,10 +305,10 @@ pub fn serve(world: &mut World) {
                     let y = world.resource::<Scroll>().y;
                     for (e, _) in &planes {
                         let at = world.get::<Body>(*e).unwrap().pos.y;
-                        let mut p = world.get_mut::<Plane>(*e).unwrap();
-                        p.lead = e == other;
-                        p.safe = p.safe.max(t::SAFE_START);
-                        p.ahead = if p.lead { at - y } else { 0.0 };
+                        let mut plane = world.get_mut::<Plane>(*e).unwrap();
+                        plane.lead = e == other;
+                        plane.safe = plane.safe.max(t::SAFE_START);
+                        plane.ahead = if plane.lead { at - y } else { 0.0 };
                     }
                 } else {
                     fly_parked(world, *other);
@@ -369,17 +369,17 @@ pub fn buy(world: &mut World, offer: Offer) -> bool {
 pub fn load(world: &mut World, slot: usize, want: Load) -> bool {
     let list = here(world);
     let Some(p) = list.get(slot) else { return false };
-    let want = want.within(&Load::most(p.kind, world.resource::<Upgrades>()));
-    let cost = p.cost(&want);
+    let fitted = want.within(&Load::most(p.kind, world.resource::<Upgrades>()));
+    let cost = p.cost(&fitted);
     if world.resource::<Wallet>().gold < cost {
         return false;
     }
     world.resource_mut::<Wallet>().gold -= cost;
     if slot == 0 {
         let e = all(world).into_iter().find(|x| return x.1.lead).unwrap().0;
-        world.get_mut::<Plane>(e).unwrap().change(&want);
+        world.get_mut::<Plane>(e).unwrap().change(&fitted);
     } else {
-        world.resource_mut::<Hangar>().0[slot - 1].change(&want);
+        world.resource_mut::<Hangar>().0[slot - 1].change(&fitted);
     }
     return true
 }
@@ -433,28 +433,28 @@ pub fn take_off(world: &mut World, first: usize, second: Option<usize>) -> bool 
 /// The others stay as they are.
 pub fn fill(planes: &[Plane], fly: &[usize], up: &Upgrades, gold: u32, share: f32) -> Vec<Load> {
     let mut out: Vec<Load> = planes.iter().map(|p| return p.load()).collect();
-    let spent = |out: &[Load]| return planes.iter().zip(out).map(|(p, l)| return p.cost(l)).sum::<u32>();
-    for k in [0.6f32, 1.0] {
-        let k = k * share;
-        for part in 0..4 {
+    let spent = |loads: &[Load]| return planes.iter().zip(loads).map(|(p, load)| return p.cost(load)).sum::<u32>();
+    for scale in [0.6f32, 1.0] {
+        let share_used = scale * share;
+        for part_index in 0..4 {
             for &i in fly {
                 let Some(p) = planes.get(i) else { continue };
                 let m = Load::most(p.kind, up);
-                let most = |n: u32| return (n as f32 * k).ceil() as u32;
+                let most = |n: u32| return (n as f32 * share_used).ceil() as u32;
                 // As much as there is gold for: halve the step until it fits.
                 // A bomber's bombs are its shots.
-                let part = if p.kind.arm().feed() == super::arms::Feed::Bombs { [0, 3, 2, 1][part] } else { part };
+                let part = if p.kind.arm().feed() == super::arms::Feed::Bombs { [0, 3, 2, 1][part_index] } else { part_index };
                 let (now, want) = match part {
                     0 => (out[i].fuel, most(m.fuel)),
                     1 => (out[i].ammo, most(m.ammo)),
                     2 => (out[i].hull, most(m.hull)),
                     _ => (out[i].bombs, most(m.bombs)),
                 };
-                let set = |out: &mut Vec<Load>, v: u32| match part {
-                    0 => out[i].fuel = v,
-                    1 => out[i].ammo = v,
-                    2 => out[i].hull = v,
-                    _ => out[i].bombs = v,
+                let set = |loads: &mut Vec<Load>, v: u32| match part {
+                    0 => loads[i].fuel = v,
+                    1 => loads[i].ammo = v,
+                    2 => loads[i].hull = v,
+                    _ => loads[i].bombs = v,
                 };
                 let (mut lo, mut hi) = (now, want.max(now));
                 while lo < hi {

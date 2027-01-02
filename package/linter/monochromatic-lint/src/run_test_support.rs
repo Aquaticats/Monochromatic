@@ -45,7 +45,8 @@ pub(crate) const ALL_RULES: &str = r#"[
   { "files": ["**/*.rs"], "rules": {
     "rust/max-lines": { "severity": "error", "max": 300 },
     "rust/require-rustdoc": { "severity": "error" },
-    "rust/tests-in-sidecars": { "severity": "error" }
+    "rust/tests-in-sidecars": { "severity": "error" },
+    "rust/only-the-library-takes-connections": { "severity": "error" }
   } },
   { "files": ["**/*.md", "**/*.mdx"], "rules": {
     "markdown/heading-increment": { "severity": "error" },

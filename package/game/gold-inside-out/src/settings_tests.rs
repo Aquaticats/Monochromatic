@@ -221,7 +221,7 @@ fn extras_go_first_when_the_card_falls_behind() {
         println!("{tells}: {seen:?}");
         assert!(l.extras < 2 && l.scale >= 0.48, "{tells}: {l:?}");
         // The mirrors in the water are gone before the land is coarser than it is with them.
-        assert!(seen.iter().all(|l| return l.extras < 2 || l.scale > 0.63));
+        assert!(seen.iter().all(|load| return load.extras < 2 || load.scale > 0.63));
     }
 }
 
@@ -302,8 +302,8 @@ fn what_the_card_cannot_help_changes_nothing() {
     let r = Reading { frames: 50, late: 0.2, card: Some(0.4) };
     assert!((0..60).all(|_| return p.step(1.0, &r, at(0.8, 2), ALL).is_none()));
     // A single late frame now and then takes nothing away.
-    let r = Reading { frames: 60, late: 1.0 / 60.0, card: Some(0.75) };
-    assert!((0..20).all(|_| return p.step(1.0, &r, at(0.8, 2), ALL).is_none_or(|l| return l.scale > 0.8)));
+    let rare_late = Reading { frames: 60, late: 1.0 / 60.0, card: Some(0.75) };
+    assert!((0..20).all(|_| return p.step(1.0, &rare_late, at(0.8, 2), ALL).is_none_or(|l| return l.scale > 0.8)));
 }
 
 /// What:
@@ -320,6 +320,6 @@ fn what_the_card_cannot_help_changes_nothing() {
 fn settings_from_before_the_extras_are_read() {
     let (q, f, _) = read("size = 0.67\nreflections = on\nglow = off\nfull screen = on\n");
     assert_eq!((q.auto, q.scale, q.reflections, q.glow, f.0), (false, 0.67, Want::Auto, Want::Off, true));
-    let q = Quality { reflections: Want::On, glow: Want::Auto, ..q };
-    assert_eq!(read(&write(&q, &f, &Auto(false))).0, q);
+    let changed = Quality { reflections: Want::On, glow: Want::Auto, ..q };
+    assert_eq!(read(&write(&changed, &f, &Auto(false))).0, changed);
 }

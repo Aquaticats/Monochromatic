@@ -10,6 +10,7 @@ import {
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_ROOT,
 } from './dev-tools-recipe-paths.ts';
+import { ORCA_RELEASE, } from './orca-release.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackagesForNeedsOf,
@@ -118,6 +119,7 @@ export function manifestLinesOf({
       .release,
     'ripgrep': pins.ripgrep
       .release,
+    ...(needs.includes('desktop',) ? { orca: ORCA_RELEASE, } : {}),
     'packages': devToolsPackagesForNeedsOf({
       needs,
       system,

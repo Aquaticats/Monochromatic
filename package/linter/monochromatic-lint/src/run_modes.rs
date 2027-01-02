@@ -143,7 +143,8 @@ pub const STARTER_CONFIGURATION: &str = r#"// monochromatic-lint.config.jsonc
     "rules": {
       "rust/max-lines": { "severity": "error", "max": 300 },
       "rust/require-rustdoc": { "severity": "error" },
-      "rust/tests-in-sidecars": { "severity": "error" }
+      "rust/tests-in-sidecars": { "severity": "error" },
+      "rust/only-the-library-takes-connections": { "severity": "error" }
     }
   },
   {

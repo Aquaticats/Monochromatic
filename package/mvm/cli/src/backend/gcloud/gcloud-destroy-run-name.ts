@@ -7,15 +7,11 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { removeProviderRecord, } from '../end-with-process.ts';
-import {
-  GCLOUD_PLACE_NAME_LIMITS,
-  type PlaceNameLimits,
-} from '../run-commit/place-name-limits.ts';
+import { GCLOUD_PLACE_NAME_LIMITS, } from '../run-commit/place-name-limits.ts';
 import {
   machineNameHeadFor,
   namedTemplateNameFor,
@@ -27,16 +23,14 @@ import {
 } from './config.ts';
 import { destroyGcloudFound, } from './destroy-gcloud-found.ts';
 import {
-  listOperations,
-  pendingTargetsOf,
-  type PendingCreate,
-} from './gcloud-pending-run-creates.ts';
+  lookForRunMachines,
+  waitForRunMachines,
+} from './find-run-name-machines.ts';
 import {
-  readGcloudMachines,
-  requireWholeGcloudListing,
-  type GcloudLog,
-} from './machine-presence.ts';
-import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
+  deleteFailureOf,
+  deleteGcloudInstance,
+} from './gcloud-instance-delete.ts';
+import type { GcloudLog, } from './machine-presence.ts';
 import {
   resolveGcloudProject,
   type GcloudProject,
@@ -51,208 +45,27 @@ import { resolveGcloudZones, } from './zones.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
-/**
- Character between machine name and zone in a map key, which neither contains.
- */
-const KEY_SEPARATOR = '\u0000';
-
 //endregion Constants
 
-//region Finding
-
-/**
- Map key of one machine name in one zone.
-
- @param fullName - full Google Cloud machine name
-
- @param zone - zone the machine stands in or is being made in
-
- @returns the key
-
- @example
- ```ts
- placeKeyOf({ fullName: 'mvm-byname-e1a2b3c4', zone: 'us-central1-a' });
- ```
- */
-function placeKeyOf({
-  fullName,
-  zone,
-}: PendingCreate,): string {
-  return `${fullName}${KEY_SEPARATOR}${zone}`;
-}
-
-/**
- What one look at Google Cloud showed of a run name.
- */
-type RunMachinesSeen = {
-  /**
-   Whether a zone did not answer, so a machine may stand that no list here names.
-   */
-  readonly incomplete: boolean;
-  /**
-   Listed machines whose label carries the run name.
-   */
-  readonly machines: readonly GcloudMachine[];
-  /**
-   Creates still on their way whose machine is not listed.
-   */
-  readonly pending: readonly PendingCreate[];
-};
-
-/**
- Looks once at the creates on their way and then at the machines. The creates
- come first: a create that ends between the two reads is then in the machine
- listing, while the other order would show it in neither.
-
- @param head - machine name words before `-e`
-
- @param limits - the place's name limits
-
- @param project - the project the commands run in
-
- @param runLabel - run name the machines' labels carry
-
- @param zones - zones searched
-
- @returns what the look showed
-
- @throws Error when no machine of the run was found and a zone did not answer
-
- @example
- ```ts
- const seen = await lookForRunMachines({ head, limits, project, runLabel, zones });
- ```
- */
-async function lookForRunMachines({
-  head,
-  limits,
-  project,
-  runLabel,
-  zones,
-}: {
-  readonly head: string;
-  readonly limits: PlaceNameLimits;
-  readonly project: GcloudProject;
-  readonly runLabel: string;
-  readonly zones: readonly string[];
-},): Promise<RunMachinesSeen> {
-  /**
-   Creates of this run name Google has not finished.
-   */
-  const creating = pendingTargetsOf({
-    head,
-    limits,
-    parsed: await listOperations({
-      project,
-      zones,
-    },),
-  },);
-  /**
-   Listing of the selected zones, read after the creates.
-   */
-  const read = await readGcloudMachines({
-    project,
-    zones,
-  },);
-  /**
-   Listed machines of this run name.
-   */
-  const machines = read.machines
-    .filter(function isOfThisRun(machine,) {
-      return machine.labels[RUN_COMMIT_RUN_LABEL] === runLabel;
-    },);
-  if ((machines.length === 0) || (!read.onlyZonesUnread))
-    requireWholeGcloudListing(read,);
-  /**
-   Every listed place, whoever owns the machine there.
-   */
-  const listed = new Set(
-    read.machines
-      .map(placeKeyOf,),
-  );
-  return {
-    incomplete: read.onlyZonesUnread,
-    machines,
-    pending: creating.filter(function isNotListed(target,) {
-      return !listed.has(placeKeyOf(target,),);
-    },),
-  };
-}
-
-/**
- Whether another look can still show more: a create is on its way and time is left.
-
- @param deadline - moment the wait gives up, in epoch milliseconds
-
- @param pending - creates on their way at the last look
-
- @returns whether to look again
-
- @example
- ```ts
- isWorthAnotherLook({ deadline: Date.now(), pending: [] }); // false
- ```
- */
-function isWorthAnotherLook({
-  deadline,
-  pending,
-}: {
-  readonly deadline: number;
-  readonly pending: readonly PendingCreate[];
-},): boolean {
-  return (pending.length > 0)
-    && (Date.now() < deadline);
-}
-
-/**
- Every machine of the run name, waiting while a create of it is on its way.
-
- @param look - one look at Google Cloud
-
- @param pollMs - delay between two looks
-
- @param timeoutMs - longest the wait for a create may last
-
- @returns what the last look showed
-
- @example
- ```ts
- const seen = await waitForRunMachines({ look, pollMs, timeoutMs });
- ```
- */
-async function waitForRunMachines({
-  look,
-  pollMs,
-  timeoutMs,
-}: {
-  readonly look: () => Promise<RunMachinesSeen>;
-  readonly pollMs: number;
-  readonly timeoutMs: number;
-},): Promise<RunMachinesSeen> {
-  /**
-   When this wait gives up.
-   */
-  const deadline = Date.now() + timeoutMs;
-  /**
-   What the last look showed.
-   */
-  const last = { seen: await look(), };
-  while (isWorthAnotherLook({
-    deadline,
-    pending: last.seen
-      .pending,
-  },)) {
-    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between two looks
-    await wait(pollMs,);
-    // oxlint-disable-next-line no-await-in-loop -- one bounded look per poll interval
-    last.seen = await look();
-  }
-  return last.seen;
-}
-
-//endregion Finding
-
 //region Destroy
+
+/**
+ Name of a machine without mvm's prefix.
+
+ @param fullName - full machine name Google Cloud knows it by
+
+ @returns the name without mvm's prefix
+
+ @example
+ ```ts
+ machineNameOf('mvm-byname-1-of-1-e01a2b3c4'); // 'byname-1-of-1-e01a2b3c4'
+ ```
+ */
+function machineNameOf(fullName: string,): string {
+  return fullName.startsWith(VM_PREFIX,)
+    ? fullName.slice(VM_PREFIX.length,)
+    : fullName;
+}
 
 /**
  Destroys every Google Cloud machine `run-commit --name <name>` made across the
@@ -308,6 +121,8 @@ export async function gcloudDestroyRunName({ word, }: { readonly word: string; }
   const {
     incomplete,
     machines,
+    machinesListFailure,
+    operationsListFailure,
     pending,
   } = await waitForRunMachines({
     look: async function look() {
@@ -322,7 +137,12 @@ export async function gcloudDestroyRunName({ word, }: { readonly word: string; }
     pollMs: gcloudDestroyPollMs(),
     timeoutMs: DESTROY_TIMEOUT_MS,
   },);
-  if ((machines.length === 0) && (pending.length === 0)) {
+  /**
+   Whether a list could not be read.
+   */
+  const unreadList = (machinesListFailure !== undefined) || (operationsListFailure !== undefined);
+  if ((machines.length === 0) && (pending.length === 0)
+    && (!unreadList)) {
     rl.info(`no Google Cloud machine was made by run-commit ${word} any more`,);
     return;
   }
@@ -335,11 +155,7 @@ export async function gcloudDestroyRunName({ word, }: { readonly word: string; }
     /**
      Name without mvm's prefix.
      */
-    const name = machine.fullName
-      .startsWith(VM_PREFIX,)
-      ? machine.fullName
-        .slice(VM_PREFIX.length,)
-      : machine.fullName;
+    const name = machineNameOf(machine.fullName,);
     /**
      Machines already collected under that name.
      */
@@ -383,12 +199,65 @@ export async function gcloudDestroyRunName({ word, }: { readonly word: string; }
     }
   }
   for (const target of pending) {
+    if (machinesListFailure !== undefined) {
+      try {
+        /**
+         What the delete answered.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own
+        const answer = await deleteGcloudInstance({
+          deletesDisks: true,
+          fullName: target.fullName,
+          project,
+          zone: target.zone,
+        },);
+        if (answer.timedOut || (answer.status !== 0)) {
+          failures.push(`could not end the Google Cloud machine ${target.fullName} in ${target.zone}: ${deleteFailureOf({
+            answer,
+            project,
+          },)}`,);
+          rl.info(`could not end ${target.fullName} in ${target.zone}`,);
+        }
+        else {
+          rl.info(`ended ${target.fullName} in ${target.zone}`,);
+          // oxlint-disable-next-line no-await-in-loop -- remove the ended machine's record before the next
+          await removeProviderRecord({
+            kind: 'gcloud',
+            name: machineNameOf(target.fullName,),
+          },);
+        }
+      }
+      catch (error: unknown) {
+        failures.push(`could not end the Google Cloud machine ${target.fullName} in ${target.zone}: ${caughtValueText(error,)}`,);
+        rl.info(`could not end ${target.fullName} in ${target.zone}: ${caughtValueText(error,)}`,);
+      }
+      continue;
+    }
     failures.push(`could not end the Google Cloud machine ${target.fullName} in ${target.zone} whose create was still on its way`,);
     rl.info(`could not end ${target.fullName} in ${target.zone} whose create was still on its way`,);
   }
   if (incomplete) {
     failures.push(
       `not every Google Cloud zone answered, so a machine of run-commit ${word} may still stand in one that did not: run the command again`,
+    );
+  }
+  if ((operationsListFailure !== undefined) && (machinesListFailure !== undefined)) {
+    /**
+     Whether no machine was known to end.
+     */
+    const noneEnded = (machines.length === 0) && (pending.length === 0);
+    failures.push(
+      `${noneEnded ? 'nothing was ended: ' : ''}could not read the Google Cloud operations list (${operationsListFailure}) and the Google Cloud instances list (${machinesListFailure}) for run-commit ${word}; a machine may still be on its way: run the command again`,
+    );
+  }
+  else if (operationsListFailure !== undefined) {
+    failures.push(
+      `could not read the Google Cloud operations list for run-commit ${word}: ${operationsListFailure}; a machine may still be on its way: run the command again`,
+    );
+  }
+  else if (machinesListFailure !== undefined) {
+    failures.push(
+      `could not read the Google Cloud instances list for run-commit ${word}: ${machinesListFailure}; a machine may still be on its way: run the command again`,
     );
   }
   if (failures.length > 0)

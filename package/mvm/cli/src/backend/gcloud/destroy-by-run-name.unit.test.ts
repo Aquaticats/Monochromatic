@@ -74,6 +74,21 @@ const CUT_RUN_NAME = `bynamecut${'a'.repeat(43,)}-1-of-1`;
  */
 const CUT_OTHER_RUN = `bynamecut${'a'.repeat(43,)}-1-of-2`;
 
+/**
+ Deadline of the operations list in the case where it hangs once.
+ */
+const LATE_OPERATIONS_TIMEOUT_MS = 1_000;
+
+/**
+ Longest the retry of an unanswered operations list waits.
+ */
+const LATE_OPERATIONS_ANSWER_WAIT_MS = 8_000;
+
+/**
+ Pause between the two tries of that operations list.
+ */
+const LATE_OPERATIONS_ANSWER_PAUSE_MS = 1;
+
 //endregion Constants
 
 //region Fixtures
@@ -250,10 +265,12 @@ async function plantRecord({
  ```
  */
 async function destroyRunName({
+  env = {},
   name,
   sandbox,
   state,
 }: {
+  readonly env?: Readonly<Record<string, string>>;
   readonly name: string;
   readonly sandbox: Sandbox;
   readonly state: string;
@@ -272,6 +289,7 @@ async function destroyRunName({
         sandbox.home,
         'provider-records',
       ),
+      ...env,
     },
     sandbox,
   },);
@@ -600,6 +618,134 @@ await describe({
         expect(result.stdout,).toContain(`no Google Cloud machine was made by run-commit ${RUN_NAME}`,);
         expect(result.stdout.trim()
           .split('\n',),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'ends a listed machine when the operations list cannot be read, and says so',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine the instances list still shows.
+         */
+        const machine = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [runMachine({
+              name: `mvm-${machine}`,
+              runName: RUN_NAME,
+            },),],
+            operationsFails: 'the operations list refused',
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('operations list',);
+        expect(result.stderr,).toContain('may still be on its way',);
+        expect(await machineNames(state,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends a machine only the operations list knows when the instances list cannot be read, and says so',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine whose create Google accepted and whose listing the instances list does not answer.
+         */
+        const pending = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [],
+            listFails: 'the instances list refused',
+            pendingCreates: [runMachine({
+              name: `mvm-${pending}`,
+              runName: RUN_NAME,
+            },),],
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('instances list',);
+        expect(result.stderr,).toContain('may still be on its way',);
+        expect(await machineNames(state,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends nothing when both lists cannot be read and says so',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine the instances list would show when it answered.
+         */
+        const machine = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [runMachine({
+              name: `mvm-${machine}`,
+              runName: RUN_NAME,
+            },),],
+            listFails: 'the instances list refused',
+            operationsFails: 'the operations list refused',
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('nothing was ended',);
+        expect(await machineNames(state,),).toEqual([`mvm-${machine}`,],);
+      },
+    },),
+    it({
+      name: 'asks the operations list again after it hangs past its deadline and ends the machine',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine the instances list shows.
+         */
+        const machine = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [runMachine({
+              name: `mvm-${machine}`,
+              runName: RUN_NAME,
+            },),],
+            operationsListHangsTimes: 1,
+          },
+        },);
+        const result = await destroyRunName({
+          env: {
+            MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_OPERATIONS_ANSWER_PAUSE_MS,),
+            MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_OPERATIONS_ANSWER_WAIT_MS,),
+            MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_OPERATIONS_TIMEOUT_MS,),
+          },
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+        expect(result.exitCode,).toBe(0,);
+        expect(await machineNames(state,),).toEqual([],);
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.filter(function listsOperations(call,) {
+          return (call[0] === 'compute') && (call[1] === 'operations') && (call[2] === 'list');
+        },).length,).toBeGreaterThanOrEqual(2,);
       },
     },),
     it({
