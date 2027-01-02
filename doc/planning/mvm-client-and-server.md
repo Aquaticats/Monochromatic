@@ -84,9 +84,12 @@ Each step works alone and is landed alone.
     sign-ins and listings are kept.
 5.  `exec`,
     `create` and `destroy` go through the server.
-6.  `run-commit` runs in the server,
-    and `mvm attach`.
-    This replaces the last pieces of [run-commit in Rust](mvm-run-commit-in-rust.md).
+6.  A run goes on in the server when nobody looks,
+    and `mvm attach` shows it.
+    This works for every command,
+    and `run-commit` uses it from outside:
+    it is [a program of its own](../decision/run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md),
+    and `mvm` knows nothing of Git.
 7.  Tunnels,
     cleanups and bakes move in,
     and the detached helpers go.
