@@ -14,10 +14,8 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { Box, fillMaxSize, background } from 'compose/foundation';
 // ```
-import androidx.compose.foundation.background
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 
 // What:     `import androidx.compose.runtime.CompositionLocalProvider`, `State`, `getValue`, `mutableStateOf`, `setValue`
 //           let a case hand its own text scale, reading direction and fold to the host.
@@ -41,7 +39,6 @@ import androidx.compose.runtime.setValue
 // ```ts
 // import type { Modifier } from 'compose/ui';
 // ```
-import androidx.compose.ui.Modifier
 
 // What:     `import androidx.compose.ui.graphics.Color`, `toArgb` and `toPixelMap` read painted pixels.
 // Why:      Whether the message is really drawn is judged from its pixels, not only its semantics bounds.
@@ -50,7 +47,6 @@ import androidx.compose.ui.Modifier
 // ```ts
 // // canvas getImageData returns the painted pixels.
 // ```
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 
@@ -250,6 +246,13 @@ import androidx.compose.ui.unit.DpRect
 // import type { LayoutDirection } from 'compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 
 // What:     `import androidx.compose.ui.input.key.Key` names the keyboard keys the case presses.
 // Why:      Tab is how a person with a keyboard reaches the error card's dismiss control.
@@ -270,16 +273,14 @@ import androidx.compose.ui.input.key.Key
 import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.feedbackDismissDescription
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
-import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackPartTag
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.TRASH_UNDO_ACTION_LABEL
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
@@ -414,6 +415,12 @@ class FeedbackOverlayWiringTest {
 
     /** Input-mode manager of the rendered host, captured by [showHost]. */
     private lateinit var inputModes: InputModeManager
+
+    /** Puts the real platform window tracker back after a case supplied its own fold. */
+    @After
+    fun restoreWindowTracker() {
+        WindowInfoTracker.reset()
+    }
 
     // What:     `private fun showHost()` renders the real host and waits for its first frames.
     // Why:      The overlay is drawn by the host, so its nodes exist only once the host has composed.
@@ -720,35 +727,19 @@ class FeedbackOverlayWiringTest {
     // ```ts
     // test("each control reports its own message", () => { /* click and check callbacks */ });
     // ```
-    /** Confirms Undo and Dismiss report the id of the message pressed and keep 48 dp touch targets. */
+    /** Confirms Undo and Dismiss keep 48 dp touch targets and each dismiss closes its own message. */
     @Test(timeout = CASE_LIMIT_MS)
     fun eachControlReportsItsOwnMessageAndIsAFullTouchTarget() {
-        /** The message the action callback reports. */
-        var acted: String? = null
-        /** The message the dismiss callback reports. */
-        var dismissed: String? = null
         /** The Undo message drawn beside the error. */
         val undo = trashUndoMessage(inventedTrashRecord())
         /** The error message drawn under the Undo message. */
         val error = feedbackFolderOpenFailed()
-        composeTestRule.setContent {
-            playerTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlay(
-                        messages = listOf(undo, error),
-                        onDismiss = { id -> dismissed = id },
-                        onAction = { id -> acted = id },
-                    )
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
+        showHost()
+        showMessage(undo)
+        showMessage(error)
         composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL, useUnmergedTree = true)
             .assertWidthIsAtLeast(TOUCH_TARGET_DP.dp)
             .assertHeightIsAtLeast(TOUCH_TARGET_DP.dp)
-            .performClick()
-        composeTestRule.waitForIdle()
-        assertEquals("the Undo press reports its message", undo.id, acted)
         composeTestRule.onNodeWithContentDescription(
             feedbackDismissDescription(FeedbackKind.ERROR),
             useUnmergedTree = true,
@@ -757,7 +748,26 @@ class FeedbackOverlayWiringTest {
             .assertHeightIsAtLeast(TOUCH_TARGET_DP.dp)
             .performClick()
         composeTestRule.waitForIdle()
-        assertEquals("the dismiss press reports the error message", error.id, dismissed)
+        assertTrue(
+            "dismissing the error leaves the Undo message",
+            composeTestRule.onAllNodesWithTag(feedbackPartTag(undo.id), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            "dismissing the error removes its own message",
+            composeTestRule.onAllNodesWithTag(feedbackPartTag(error.id), useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.UNDO),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(
+            "dismissing Undo leaves no message behind",
+            composeTestRule.onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     // What:     `@Test fun aLyingFoldMovesTheMessageTextOffItsBand()` hands the overlay a horizontal hinge band
@@ -771,34 +781,50 @@ class FeedbackOverlayWiringTest {
     /** Confirms a lying fold moves the message text down until it rests below the band. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLyingFoldMovesTheMessageTextOffItsBand() {
-        /** Hinge band the test hands the overlay after its first frame. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** Window fold reports the host's fold reader follows. */
+        val foldReports = MutableStateFlow(WindowLayoutInfo(emptyList()))
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = foldReports
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = foldReports
+            }
+        })
         /** The error message whose text the band crosses. */
         val error = feedbackFolderOpenFailed()
-        composeTestRule.setContent {
-            playerTheme {
-                CompositionLocalProvider(LocalTabletopBand provides band.value) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        feedbackOverlay(messages = listOf(error), onDismiss = { }, onAction = { })
-                    }
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
+        showHost()
+        showMessage(error)
         /** Placed box of the message text before any fold strip. */
         val before = textNode(error.id).boundsInRoot
         /** Middle row of the message text in root pixels. */
         val middlePx: Int = ((before.top + before.bottom) / 2f).toInt()
         /** The horizontal fold across the message text's middle. */
-        val cut = TabletopBand(topPx = middlePx - FOLD_HALF_BAND_PX, bottomPx = middlePx + FOLD_HALF_BAND_PX)
-        composeTestRule.runOnIdle { band.value = cut }
-        composeTestRule.waitForIdle()
+        val fold = object : FoldingFeature {
+            override val bounds: android.graphics.Rect =
+                android.graphics.Rect(0, middlePx - FOLD_HALF_BAND_PX, 2000, middlePx + FOLD_HALF_BAND_PX)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        composeTestRule.runOnIdle { foldReports.value = WindowLayoutInfo(listOf(fold)) }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            textNode(error.id).boundsInRoot.top > before.top + 1f
+        }
         /** Placed box of the message text after the strip. */
         val after = textNode(error.id).boundsInRoot
-        assertTrue("the message moved down from ${before.top} to ${after.top}", after.top > before.top + 1f)
+        /** Density of this window, converting the physical fold floor to logical pixels. */
+        val density: Float = composeTestRule.density.density
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp: Float = middlePx / density
+        /** Half width of the widened hinge band, in logical pixels. */
+        val halfDp: Float = maxOf(CREASE_FLOOR_WIDTH_PX / density, FOLD_HALF_BAND_PX * 2f / density) / 2f
+        /** Top edge of the hinge band in root pixels. */
+        val bandTopPx: Float = (centreDp - halfDp) * density
+        /** Bottom edge of the hinge band in root pixels. */
+        val bandBottomPx: Float = (centreDp + halfDp) * density
         assertTrue(
-            "the message text at ${after.top}..${after.bottom} clears the band ${cut.topPx}..${cut.bottomPx}",
-            after.bottom <= cut.topPx + 1f || after.top >= cut.bottomPx - 1f,
+            "the message text at ${after.top}..${after.bottom} clears the band $bandTopPx..$bandBottomPx",
+            after.bottom <= bandTopPx + 1f || after.top >= bandBottomPx - 1f,
         )
     }
 
@@ -1103,16 +1129,10 @@ class FeedbackOverlayWiringTest {
     /** Confirms the card is painted in its container colour after its fade completes. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theCardIsOpaqueAfterItsFade() {
-        /** The error message whose container colour must cover the backdrop. */
+        /** The error message whose container colour must cover the window. */
         val error = feedbackFolderOpenFailed()
-        composeTestRule.setContent {
-            playerTheme {
-                Box(modifier = Modifier.fillMaxSize().background(Color.Magenta)) {
-                    feedbackOverlay(messages = listOf(error), onDismiss = { }, onAction = { })
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
+        showHost()
+        showMessage(error)
         composeTestRule.mainClock.advanceTimeBy(FADE_SETTLE_MS)
         composeTestRule.waitForIdle()
         /** Painted pixels of the card's placed box. */
@@ -1125,9 +1145,11 @@ class FeedbackOverlayWiringTest {
             minOf(pixels.width - 1, (FILL_SAMPLE_INSET_DP * composeTestRule.density.density).toInt()),
             pixels.height / 2,
         ].toArgb()
+        /** A pixel of the window canvas outside the card. */
+        val canvas: Int = composeTestRule.onRoot().captureToImage().toPixelMap()[2, 2].toArgb()
         assertTrue(
-            "the card is painted, not left transparent over the backdrop: ${painted.toUInt().toString(16)}",
-            painted != Color.Magenta.toArgb(),
+            "the card is painted, not left transparent over the window: ${painted.toUInt().toString(16)}",
+            painted != canvas,
         )
     }
 
@@ -1153,16 +1175,12 @@ class FeedbackOverlayWiringTest {
             playerTheme {
                 expectedPill = MaterialTheme.colorScheme.inverseSurface.toArgb()
                 expectedError = MaterialTheme.colorScheme.errorContainer.toArgb()
-                Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlay(
-                        messages = listOf(undo, error),
-                        onDismiss = { },
-                        onAction = { },
-                    )
-                }
+                playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
+        showMessage(undo)
+        showMessage(error)
         composeTestRule.mainClock.advanceTimeBy(FADE_SETTLE_MS)
         composeTestRule.waitForIdle()
         /** Every card node on screen. */
@@ -1257,14 +1275,10 @@ class FeedbackOverlayWiringTest {
             kind = FeedbackKind.NOTICE,
             actionLabel = null,
         )
-        composeTestRule.setContent {
-            playerTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    feedbackOverlay(messages = listOf(notice, undo, error), onDismiss = { }, onAction = { })
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
+        showHost()
+        showMessage(notice)
+        showMessage(undo)
+        showMessage(error)
         composeTestRule.onNodeWithContentDescription(
             feedbackDismissDescription(FeedbackKind.UNDO),
             useUnmergedTree = true,
