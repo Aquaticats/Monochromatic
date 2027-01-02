@@ -547,8 +547,10 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   When all places are taken,
   the client gets the busy `Reply::Refused` frame and then the close,
   written off the listener thread so a client that does not read is not waited for
-  (`src/win/pipe_listener.rs:379-411`;
-  `src/win/pipe_tests.rs:461`).
+  (`refuse_connection`).
+  Refusals have as many places as served clients;
+  beyond them a connection is closed without a word,
+  so connection after connection starts no thread for each.
 - No open file left:
   after a connection,
   the next waiting pipe instance is created before the current is handed on
@@ -560,12 +562,12 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   (`src/win/pipe_listener.rs:303-322`;
   `package/windows-firewall/service-app/src/pipe_instance_order.rs:111-153`).
   The pipe name keeps the current connected instance throughout that retry.
-  A failure to create the first instance returns an error from `start_pipe_server`,
-  which `run_runtime` propagates,
-  so the service reports the start failure and ends instead of serving without a door
-  (`src/win/pipe_listener.rs:162-293`;
-  `src/win/runtime_start.rs:169-178`;
-  `src/win/pipe_tests.rs:489`).
+  A first instance that cannot be made,
+  because another program holds the name,
+  is tried again once a second while the firewall goes on protecting
+  (`start_pipe_server`,
+  `TAKEN_NAME_PAUSE_MILLISECONDS`):
+  otherwise any program could stop the firewall by taking the name first.
 - No further thread:
   listener and worker threads come from `thread::Builder::spawn`
   (`src/win/pipe_listener.rs:186`,

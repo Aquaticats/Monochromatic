@@ -484,22 +484,50 @@ fn a_refused_client_that_does_not_read_does_not_hold_the_listener() {
     drop(held);
 }
 
-/// A first pipe instance that cannot be made is a start error.
+/// A pipe name another program holds is taken over as soon as it is free,
+/// and the service starts meanwhile.
 #[test]
-fn a_first_instance_that_cannot_be_made_is_a_start_error() {
-    let name: &'static str = r"\\.\pipe\wfwc-review-first-instance-error-test";
-    let first = create_pipe_instance(name, READ_CHANNEL_SDDL, true);
-    assert!(first.is_ok());
+fn a_taken_pipe_name_is_served_once_it_is_free() {
+    let name: &'static str = r"\\.\pipe\wfwc-review-taken-name-test";
+    let other =
+        create_pipe_instance(name, READ_CHANNEL_SDDL, true).expect("the other program's pipe");
     let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
-    let started = start_pipe_server(name, false, sender);
-    assert!(
-        started.is_err(),
-        "a listener without its first instance must fail the service start"
-    );
-    // SAFETY: the first handle was created by this test and is closed once.
-    if let Ok(handle) = first {
-        unsafe {
-            let _ = CloseHandle(handle);
-        }
+    start_pipe_server(name, false, sender).expect("the service starts although the name is taken");
+    // SAFETY: the other program's handle was created by this test and is closed once.
+    unsafe {
+        let _ = CloseHandle(other);
     }
+    let started: PipeInstant = PipeInstant::now();
+    while OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(name)
+        .is_err()
+    {
+        assert!(
+            started.elapsed() < HONEST_CLIENT_LIMIT * 5,
+            "the door did not come back after the name was free"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+/// A refused client without a place for its refusal is closed at once,
+/// so connection after connection starts no thread for each.
+#[test]
+fn a_refused_client_without_a_place_is_closed_at_once() {
+    let name: &'static str = r"\\.\pipe\wfwc-review-refusal-without-a-place-test";
+    let server = create_pipe_instance(name, READ_CHANNEL_SDDL, true).expect("the pipe stands");
+    let mut client = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(name)
+        .expect("the client opens");
+    crate::win::pipe_listener::refuse_connection(server, "the service is busy", None);
+    let mut heard = [0_u8; 1];
+    let read = std::io::Read::read(&mut client, &mut heard);
+    assert!(
+        matches!(read, Ok(0) | Err(_)),
+        "the client heard something: {read:?}"
+    );
 }
