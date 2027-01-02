@@ -8,7 +8,7 @@
 
 //region Runner command
 
-import { posixQuote, } from './host-files.ts';
+import { posixQuote, } from './posix-quote.ts';
 
 /**
  Builds the line that starts `run.sh` under `sandbox-exec` with the job

@@ -221,8 +221,8 @@ fn scripted_server(
     // let waiting = scripts[Symbol.iterator]();
     // ```
     let waiting = std::sync::Mutex::new(scripts.into_iter());
-    let ask_sender = std::sync::Mutex::new(ask_sender);
-    let report_sender = std::sync::Mutex::new(report_sender);
+    let shared_ask_sender = std::sync::Mutex::new(ask_sender);
+    let shared_report_sender = std::sync::Mutex::new(report_sender);
     std::thread::spawn(move || {
         let _ = listener.serve(usize::MAX, move |mut link| {
             // A connection that sends no request is not an ask.
@@ -230,7 +230,7 @@ fn scripted_server(
                 return;
             };
             // `.lock()` takes the lock for the one send; `.send(())` hands the unit value over the channel.
-            let _ = ask_sender
+            let _ = shared_ask_sender
                 .lock()
                 .expect("hold the ask sender")
                 .send(());
@@ -254,7 +254,7 @@ fn scripted_server(
                         let Ok(Some(fields)) = read_message(&mut link) else {
                             return;
                         };
-                        let _ = report_sender
+                        let _ = shared_report_sender
                             .lock()
                             .expect("hold the report sender")
                             .send(Report::from_fields(fields).expect("a report"));

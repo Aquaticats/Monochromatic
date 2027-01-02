@@ -14,11 +14,11 @@
 
 import { createHash, } from 'node:crypto';
 
-import type { DevToolsRecipe, } from './dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import {
   virtualizationInstallLinesOf,
   type DevToolsSystem,
-} from './dev-tools-recipe-systems.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 //region Recipe
 

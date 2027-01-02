@@ -62,7 +62,7 @@ fn the_crash_height_matches_the_land() {
             }
         }
         // Pads are for landing; their rim does not count.
-        if land.sites.iter().any(|s| s.kind == Built::Pad && s.pos.distance(p) < s.r * 1.3 + 10.0) {
+        if land.sites.iter().any(|s| return s.kind == Built::Pad && s.pos.distance(p) < s.r * 1.3 + 10.0) {
             continue;
         }
         assert!(!touches(&land, p.extend(top + 2.0), q), "clear of everything at {p}");
@@ -128,7 +128,7 @@ fn each_weapon_brings_a_building_down() {
         g.with(e, |p| *p = Plane { status: p.status, lead: true, ..Plane::full(kind, &Upgrades::default()) });
         for _ in 0..60 * 12 {
             // Anvil's bombs would fall straight down: it needs no aim here. Side guns want a side.
-            let aim = (kind == Kind::Broadside).then(|| gold_inside_out::game::sights::angles_of(-from));
+            let aim = (kind == Kind::Broadside).then(|| return gold_inside_out::game::sights::angles_of(-from));
             *g.w().resource_mut::<Pilot>() = Pilot { guns: true, aim, ..default() };
             g.run(1.0 / 60.0);
         }
@@ -284,7 +284,7 @@ fn a_spare_takes_off_from_the_last_pad_and_the_valley_stays_as_it_is() {
     // What is bought waits on the ground, first bought first.
     assert!(buy(g.w(), Offer::Plane(Kind::Tempest)));
     assert!(buy(g.w(), Offer::Plane(Kind::Broadside)));
-    let kinds = |g: &mut Game| g.w().resource::<Hangar>().0.iter().map(|p| p.kind).collect::<Vec<_>>();
+    let kinds = |g: &mut Game| return g.w().resource::<Hangar>().0.iter().map(|p| return p.kind).collect::<Vec<_>>();
     assert_eq!(kinds(&mut g), [Kind::Tempest, Kind::Broadside]);
     assert_eq!(g.count::<Plane>(), 2, "never more than two in the air");
     // One building is down already, and the ground near it is burnt.
@@ -328,7 +328,7 @@ fn a_spare_takes_off_from_the_last_pad_and_the_valley_stays_as_it_is() {
     assert_eq!(g.count::<Plane>(), 2);
     assert!(g.plane(e).flying());
     let w = g.w();
-    assert!(w.query::<&Plane>().iter(w).all(|p| p.flying() && p.fuel > 38.0 && p.ammo == 50));
+    assert!(w.query::<&Plane>().iter(w).all(|p| return p.flying() && p.fuel > 38.0 && p.ammo == 50));
 }
 
 #[test]
@@ -367,7 +367,7 @@ fn on_pad_with(gold: u32) -> (Game, Entity) {
     g.land_on(pad);
     g.with(e, |p| p.fuel = 20.0);
     g.w().resource_mut::<Wallet>().gold = gold;
-    (g, e)
+    return (g, e)
 }
 
 #[test]
@@ -426,7 +426,7 @@ fn planes_keep_their_own_shots_and_you_choose_who_flies() {
     assert_eq!(g.mode(), Mode::Fly);
     let p = g.plane(e);
     assert_eq!((p.kind, p.ammo, p.bombs), (Kind::Tempest, 200, 8));
-    let left: Vec<(Kind, Load)> = g.w().resource::<Hangar>().0.iter().map(|p| (p.kind, p.load())).collect();
+    let left: Vec<(Kind, Load)> = g.w().resource::<Hangar>().0.iter().map(|p| return (p.kind, p.load())).collect();
     assert_eq!(left, [(Kind::Kestrel, Load { hull: 60, fuel: 20, ammo: 100, bombs: 4 }), (Kind::Cinder, Load { hull: t::CINDER.hull as u32, fuel: 0, ammo: 0, bombs: 0 })]);
     // On the next pad both come along; the one without fuel cannot.
     let pad = g.pads()[2];
@@ -446,13 +446,13 @@ const GUNS: Offer = Offer::Arm(Kind::Kestrel, 0);
 fn steps(kind: Kind, s: [usize; 3]) -> [[usize; 3]; MOST_KINDS] {
     let mut all = [[0; 3]; MOST_KINDS];
     all[kind as usize] = s;
-    all
+    return all
 }
 
 fn owned(kinds: &[Kind]) -> [Stock; MOST_KINDS] {
     let mut all = [Stock::ForSale; MOST_KINDS];
     kinds.iter().for_each(|k| all[k.number()] = Stock::Yours);
-    all
+    return all
 }
 
 #[test]
@@ -478,7 +478,7 @@ fn the_shop_sells_what_it_says() {
     assert_eq!(g.w().resource::<Hangar>().0.len(), shop::MOST_SPARES);
     // Every kind has steps of its own, all at the same prices.
     assert_eq!(g.w().resource::<Upgrades>().of(Kind::Tempest), [0, 0, 0]);
-    for (kind, i) in KINDS.into_iter().flat_map(|k| (0..3).map(move |i| (k, i))).filter(|x| *x != (Kind::Kestrel, 0)) {
+    for (kind, i) in KINDS.into_iter().flat_map(|k| return (0..3).map(move |i| return (k, i))).filter(|x| return *x != (Kind::Kestrel, 0)) {
         for price in t::PRICE_ARM {
             let was = g.gold();
             assert!(buy(g.w(), Offer::Arm(kind, i)));
@@ -547,7 +547,7 @@ fn no_gold_and_an_empty_tank_lose() {
         let who = g.lead();
         g.lose(who);
         g.run(planes::GONE_TIME + 0.2);
-        g
+        return g
     };
     let mut g = spare(0);
     assert_eq!(g.mode(), Mode::Lost);
@@ -612,7 +612,7 @@ fn low_fuel_is_said_once_and_early_enough() {
     // Hanging still it is not long from one to the other.
     for _ in 0..60 * 15 {
         g.0.update();
-        said.extend(g.w().resource_mut::<Messages<Fx>>().drain().filter_map(|f| if let Fx::Low { what, lead: true, .. } = f { Some(what) } else { None }));
+        said.extend(g.w().resource_mut::<Messages<Fx>>().drain().filter_map(|f| if let Fx::Low { what, lead: true, .. } = f { return Some(what) } else { return None }));
     }
     assert_eq!(said, [Short::Fuel, Short::FuelNow]);
 }
@@ -620,16 +620,16 @@ fn low_fuel_is_said_once_and_early_enough() {
 // --- Momentum and weight ------------------------------------------------------------------------
 
 fn frame(weight: f32, engine: bool) -> Frame {
-    Frame::new(&t::KESTREL, weight, 0, engine)
+    return Frame::new(&t::KESTREL, weight, 0, engine)
 }
 fn air(v: Vec3) -> Air {
-    Air { vel: v, hold: v.y, still: 0.0 }
+    return Air { vel: v, hold: v.y, still: 0.0 }
 }
 
 #[test]
 fn loads_weigh_as_much_as_on_a_real_mustang() {
     let c = &t::KESTREL;
-    let full = |f: f32, a: u32, b: u32| weight(c, f, a, b);
+    let full = |f: f32, a: u32, b: u32| return weight(c, f, a, b);
     let near = |a: f32, b: f32| assert!((a - b).abs() < 0.001, "{a} {b}");
     near(full(0.0, 0, 0), 1.0);
     near(full(100.0, 0, 0), 1.21);
@@ -651,9 +651,9 @@ fn loads_weigh_as_much_as_on_a_real_mustang() {
     let time = |w: f32| {
         let f = frame(w, true);
         let (mut a, pace) = (Air::default(), f.pace(1.0 / 60.0));
-        (0..600).find(|_| {
+        return (0..600).find(|_| {
             f.step(&mut a, &Pilot { throttle: 1.0, ..default() }, &pace);
-            a.vel.y >= 50.0
+            return a.vel.y >= 50.0
         }).unwrap() as f32 / 60.0
     };
     let (light, heavy) = (time(1.0), time(1.55));
@@ -669,7 +669,7 @@ fn climbing_costs_speed_and_diving_gains_it() {
         for _ in 0..60 {
             f.step(&mut a, &Pilot { climb, ..default() }, &pace);
         }
-        a.vel.y
+        return a.vel.y
     };
     let (up, level, down) = (after(1.0), after(0.0), after(-1.0));
     assert!(up < level - 4.0 && down > level + 8.0, "{up} {level} {down}");
@@ -685,7 +685,7 @@ fn climbing_costs_speed_and_diving_gains_it() {
 #[test]
 fn a_fast_high_plane_glides_much_farther_than_a_slow_low_one() {
     let f = frame(1.1, false);
-    let reach = |z: f32, v: f32| f.reach(z, air(Vec3::Y * v), 4.0);
+    let reach = |z: f32, v: f32| return f.reach(z, air(Vec3::Y * v), 4.0);
     let (best, worst, cruise) = (reach(t::CEILING, t::SPEED_MAX), reach(14.0, 20.0), reach(35.0, 46.0));
     println!("glides: high and fast {best:.0}, at 35 and 46 fast {cruise:.0}, low and slow {worst:.0}");
     assert!(best > 3.0 * worst && best > 450.0, "{best} {worst}");
@@ -698,12 +698,12 @@ fn without_fuel_the_sum_of_speed_and_height_never_grows() {
     let pace = f.pace(1.0 / 60.0);
     // Sticks thrown about in every way.
     for case in 0..240u32 {
-        let k = |n: u32| ((case.wrapping_mul(2654435761).rotate_left(n)) % 1000) as f32 / 1000.0;
+        let k = |n: u32| return ((case.wrapping_mul(2654435761).rotate_left(n)) % 1000) as f32 / 1000.0;
         let mut a = air(vec3(k(3) * 80.0 - 40.0, k(7) * 120.0 - 30.0, k(11) * 50.0 - 25.0));
         let mut z = 200.0f32;
         let mut last = a.vel.length_squared() * 0.5 + t::GRAVITY * z;
         for i in 0..360u32 {
-            let wave = |s: f32| ((i as f32 * 0.05 * (1.0 + s) + case as f32 + s * 9.0) as i32 % 3 - 1) as f32;
+            let wave = |s: f32| return ((i as f32 * 0.05 * (1.0 + s) + case as f32 + s * 9.0) as i32 % 3 - 1) as f32;
             f.step(&mut a, &Pilot { steer: wave(0.3), climb: wave(0.9), throttle: wave(0.1), ..default() }, &pace);
             z += a.vel.z / 60.0;
             let now = a.vel.length_squared() * 0.5 + t::GRAVITY * z;
@@ -811,7 +811,7 @@ fn everything_fired_keeps_the_movement_of_who_fired_it() {
     g.put(0.0, 230.0, 34.0, 40.0);
     let f = g.foe(FoeKind::Wraith, vec3(4.0, 300.0, 36.0));
     for _ in 0..300 {
-        let vel = g.w().get::<Foe>(f).map(|f| f.vel);
+        let vel = g.w().get::<Foe>(f).map(|f| return f.vel);
         g.0.update();
         let w = g.w();
         if let Some(s) = w.query::<&Shot>().iter(w).next().copied() {
@@ -829,7 +829,7 @@ fn machines_need_time_to_start_and_to_stop() {
     let e = g.put(19.0, 1130.0, 45.0, 0.0);
     g.w().get_mut::<Plane>(e).unwrap().safe = 1000.0;
     let l = Level::stage_one();
-    let road = l.roads.iter().min_by(|a, b| (a.a.y - 1200.0).abs().total_cmp(&(b.a.y - 1200.0).abs())).unwrap();
+    let road = l.roads.iter().min_by(|a, b| return (a.a.y - 1200.0).abs().total_cmp(&(b.a.y - 1200.0).abs())).unwrap();
     let z = g.w().resource::<Terrain>().surface(road.a) + 1.5;
     let tank = g.foe(FoeKind::Tank, road.a.extend(z));
     let mut last = Vec3::ZERO;
@@ -855,7 +855,7 @@ fn what_is_shot_down_keeps_going_while_it_falls() {
     g.w().write_message(Hit::Foe { who: f, amount: 1000.0, at, lead: true });
     g.run(0.1);
     let w = g.w();
-    let (e, wreck) = w.query::<(Entity, &Wreck)>().iter(w).map(|(e, w)| (e, *w)).next().expect("a wreck");
+    let (e, wreck) = w.query::<(Entity, &Wreck)>().iter(w).map(|(e, w)| return (e, *w)).next().expect("a wreck");
     assert!((wreck.vel.truncate() - vel.truncate()).length() < 6.0, "{} {vel}", wreck.vel);
     // It may still have been climbing.
     g.run(1.2);
@@ -879,12 +879,12 @@ fn every_enemy_of_a_kind_has_the_same_numbers_wherever_it_stands() {
     app.insert_resource(land()).add_plugins((MinimalPlugins, bevy::state::app::StatesPlugin, RulesPlugin));
     app.update();
     let w = app.world_mut();
-    let list: Vec<(FoeKind, f32)> = w.query::<&Foe>().iter(w).map(|f| (f.kind, f.hull)).collect();
+    let list: Vec<(FoeKind, f32)> = w.query::<&Foe>().iter(w).map(|f| return (f.kind, f.hull)).collect();
     assert!(list.len() > 40);
     for (kind, hull) in &list {
         assert_eq!(*hull, kind.stats().hull, "{kind:?}");
         // The numbers belong to the kind alone, not to its place.
-        for (other, _) in list.iter().filter(|(o, _)| o.name() == kind.name()) {
+        for (other, _) in list.iter().filter(|(o, _)| return o.name() == kind.name()) {
             assert!(std::ptr::eq(kind.stats(), other.stats()) || kind.stats() == other.stats());
         }
     }
@@ -1027,7 +1027,7 @@ fn the_level_makes_sense() {
             }
         }
     }
-    let goals = land.sites.iter().filter(|s| t::site_stats(s.kind).goal).count() as u32;
+    let goals = land.sites.iter().filter(|s| return t::site_stats(s.kind).goal).count() as u32;
     assert!(goals > t::WRECKS_TO_WIN);
 }
 
@@ -1039,12 +1039,12 @@ fn a_bomb_leaves_a_crater_that_stays_and_a_new_game_mends_it() {
     let at = {
         let land = g.w().resource::<Terrain>();
         (200..900)
-            .flat_map(|y| (-40..40).map(move |x| vec2(x as f32, y as f32)))
+            .flat_map(|y| return (-40..40).map(move |x| return vec2(x as f32, y as f32)))
             .find(|&p| {
                 let z = land.solid(p);
-                z > WATER + 3.5 && land.sites.iter().all(|s| s.pos.distance(p) > s.reach() + 25.0) && (0..12).all(|k| {
+                return z > WATER + 3.5 && land.sites.iter().all(|s| return s.pos.distance(p) > s.reach() + 25.0) && (0..12).all(|k| {
                     let q = p + Vec2::from_angle(k as f32 * 0.52) * 9.0;
-                    (land.solid(q) - z).abs() < 1.2
+                    return (land.solid(q) - z).abs() < 1.2
                 })
             })
             .expect("a flat spot")
@@ -1053,7 +1053,7 @@ fn a_bomb_leaves_a_crater_that_stays_and_a_new_game_mends_it() {
     let dark = |g: &mut Game| {
         let land = g.w().resource::<Terrain>();
         let c = land.col[(at.y * 2.0) as usize * 1024 + ((at.x + 256.0) * 2.0) as usize];
-        c[0] as u32 + c[1] as u32 + c[2] as u32
+        return c[0] as u32 + c[1] as u32 + c[2] as u32
     };
     let light = dark(&mut g);
     g.w().write_message(Scar::Crater { at: at.extend(before), r: 5.0, burn: 11.0 });
@@ -1070,7 +1070,7 @@ fn a_bomb_leaves_a_crater_that_stays_and_a_new_game_mends_it() {
     assert!(deepest > before - 8.0, "{deepest}");
     // The land far away is untouched.
     let land = g.w().resource::<Terrain>();
-    let row = |v: &Vec<u16>, y: f32| v[(y * 4.0) as usize * 2048..(y * 4.0 + 1.0) as usize * 2048].to_vec();
+    let row = |v: &Vec<u16>, y: f32| return v[(y * 4.0) as usize * 2048..(y * 4.0 + 1.0) as usize * 2048].to_vec();
     assert!(row(&land.h, at.y + 40.0) == row(&whole, at.y + 40.0));
     gold_inside_out::game::new_run(g.w());
     assert!(g.w().resource::<Terrain>().h == whole, "a new game starts on a whole valley");
@@ -1085,7 +1085,7 @@ fn working_out_heights_again_changes_nothing_by_itself() {
     for (x, y) in [(-30.0, 300.0), (6.0, 392.0), (40.0, 580.0), (-20.0, 660.0), (0.0, 1862.0), (28.0, 1690.0), (50.0, 2200.0)] {
         land.reshape(vec2(x - 14.0, y - 14.0), vec2(x + 14.0, y + 14.0), true);
     }
-    let worst = land.h.iter().zip(&before).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+    let worst = land.h.iter().zip(&before).map(|(a, b)| return a.abs_diff(*b)).max().unwrap();
     assert!(worst <= 1, "off by {worst} steps of 1/256");
 }
 
@@ -1093,14 +1093,14 @@ fn working_out_heights_again_changes_nothing_by_itself() {
 fn trees_burn_and_stay_burnt() {
     let mut g = Game::new();
     let land = g.w().resource::<Terrain>();
-    let tree = land.trees().iter().copied().find(|t| t.shape == 1 && t.p.y > 250.0 && t.p.x.abs() < 45.0).unwrap();
+    let tree = land.trees().iter().copied().find(|t| return t.shape == 1 && t.p.y > 250.0 && t.p.x.abs() < 45.0).unwrap();
     let tall = land.solid(tree.p) - tree.z;
     g.w().write_message(Scar::Burn { at: tree.p.extend(tree.z), r: 3.4, heat: 0.9 });
     g.run(0.1);
     let land = g.w().resource::<Terrain>();
     let left = land.solid(tree.p + vec2(tree.r * 0.6, 0.0)) - tree.z;
     assert!(left < tall * 0.45, "{left} of {tall} is left beside the trunk");
-    assert_eq!(land.scars.burnt as usize, land.trees().iter().filter(|t| t.state != gold_inside_out::world::scars::TreeState::Whole).count());
+    assert_eq!(land.scars.burnt as usize, land.trees().iter().filter(|t| return t.state != gold_inside_out::world::scars::TreeState::Whole).count());
 }
 
 #[test]
@@ -1108,7 +1108,7 @@ fn factories_build_from_the_start_wherever_you_are_until_they_are_wrecked() {
     let mut g = Game::with_factories();
     let e = g.put(0.0, 200.0, 60.0, 0.0);
     g.with(e, |p| p.safe = 1e6);
-    let made = |g: &mut Game| g.w().resource::<Works>().list.iter().map(|w| w.made).sum::<u32>();
+    let made = |g: &mut Game| return g.w().resource::<Works>().list.iter().map(|w| return w.made).sum::<u32>();
     g.run(t::BUILD_TANK * t::FIRST_BUILT + 1.0);
     // Even the tank works at the far end of the valley has built its first one.
     let l = g.w().resource::<Works>().clone();
@@ -1146,7 +1146,7 @@ fn a_factory_waits_while_too_many_of_its_machines_live() {
                 *of.entry(m).or_insert(0) += 1;
             }
         }
-        assert!(of.values().all(|&n| n <= t::MOST_BUILT + 1), "{of:?}");
+        assert!(of.values().all(|&n| return n <= t::MOST_BUILT + 1), "{of:?}");
     }
 }
 
@@ -1176,7 +1176,7 @@ fn water_stops_tanks_and_land_stops_boats() {
             continue;
         }
         let w = g.w();
-        let list: Vec<(FoeKind, Vec3, Vec3)> = w.query::<(&Foe, &Body)>().iter(w).map(|(f, b)| (f.kind, b.pos, f.vel)).collect();
+        let list: Vec<(FoeKind, Vec3, Vec3)> = w.query::<(&Foe, &Body)>().iter(w).map(|(f, b)| return (f.kind, b.pos, f.vel)).collect();
         let land = w.resource::<Terrain>();
         for (kind, at, vel) in list {
             let h = land.surface(at.truncate());
@@ -1206,9 +1206,9 @@ fn broken(kind: FoeKind, number: u32) -> (u32, u32) {
     let mut said = 0;
     for _ in 0..6 {
         g.0.update();
-        said += g.w().resource_mut::<Messages<Fx>>().drain().map(|f| if let Fx::Coins { gold, .. } = f { gold } else { 0 }).sum::<u32>();
+        said += g.w().resource_mut::<Messages<Fx>>().drain().map(|f| if let Fx::Coins { gold, .. } = f { return gold } else { return 0 }).sum::<u32>();
     }
-    (g.gold(), said)
+    return (g.gold(), said)
 }
 #[test]
 fn breaking_pays_unless_a_factory_made_it() {
@@ -1227,19 +1227,19 @@ fn what_a_factory_makes_wears_a_number_and_nothing_else_does() {
     let mut g = Game::whole();
     let count = |g: &mut Game| {
         let w = g.w();
-        w.query::<&Foe>().iter(w).map(|f| f.number).collect::<Vec<u32>>()
+        return w.query::<&Foe>().iter(w).map(|f| return f.number).collect::<Vec<u32>>()
     };
     let first = count(&mut g);
-    assert!(first.len() > 40 && first.iter().all(|&n| n == 0));
+    assert!(first.len() > 40 && first.iter().all(|&n| return n == 0));
     // Nobody takes off: the factories work on, and only what they make is new.
     g.run(100.0);
-    let mut made: Vec<u32> = count(&mut g).into_iter().filter(|&n| n > 0).collect();
+    let mut made: Vec<u32> = count(&mut g).into_iter().filter(|&n| return n > 0).collect();
     let all = g.w().resource::<Works>().count;
     made.sort();
     let len = made.len();
     made.dedup();
     assert!(len > 8 && made.len() == len, "every one has a number of its own");
     assert!(*made.last().unwrap() <= all);
-    let zero = count(&mut g).into_iter().filter(|&n| n == 0).count();
+    let zero = count(&mut g).into_iter().filter(|&n| return n == 0).count();
     assert!(zero <= first.len(), "a machine without a number appeared");
 }

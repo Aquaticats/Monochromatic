@@ -8,7 +8,7 @@ import {
   DATA_IMAGES_DIR,
   WINDOWS_DESKTOP_DISK_SIZE,
 } from './config.ts';
-import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { pathExists, } from './path-exists.ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 

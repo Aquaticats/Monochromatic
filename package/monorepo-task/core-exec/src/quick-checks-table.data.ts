@@ -370,7 +370,7 @@ const PACKAGE_SERVER_CONFIG_CHECK_COMMAND: Command = [
 const CORE_EXEC_BUILD_TARGET = '//package/monorepo-task/core-exec:build';
 
 /**
- Builds what the unit tests of `mvm` read.
+ Builds what the unit tests of the recipe package read.
  */
 const DEV_TOOLS_RECIPE_BUILD_TARGET = '//package/mvm/dev-tools-recipe:build.js.node';
 
