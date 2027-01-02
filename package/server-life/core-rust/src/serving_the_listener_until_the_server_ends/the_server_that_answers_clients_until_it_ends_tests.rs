@@ -26,6 +26,7 @@ use super::*;
 /// import { receiveAnswer, sendBuild } from './the_build_the_settings_and_the_end_of_a_server.js';
 /// ```
 use super::super::the_build_the_settings_and_the_end_of_a_server::{
+    Build,
     receive_answer,
     send_build,
 };
