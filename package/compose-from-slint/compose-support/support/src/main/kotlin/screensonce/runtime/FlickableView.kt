@@ -271,8 +271,13 @@ private fun SlintFlickableSurface(
     val deviceLayoutDirection = LocalLayoutDirection.current
     // Initial offsets read from bound content-x and content-y before the runtime takes over;
     // an unbound offset reads the stored value so scrolling does not recompose the surface.
-    val initialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
-    val initialY = if (element.contentY.hasBinding()) element.contentY.value else element.storedContentY
+    val rawInitialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
+    val rawInitialY = if (element.contentY.hasBinding()) element.contentY.value else element.storedContentY
+    // What: `initialX` and `initialY` are the finite starting offsets, or zero before the element has a measured size.
+    // Why: a scroll expression that reads an assigned height before the first measure is not a number, and rounding
+    // that offset for the Compose scroll state stopped the screen drawing.
+    val initialX = if (rawInitialX.isFinite()) rawInitialX else 0f
+    val initialY = if (rawInitialY.isFinite()) rawInitialY else 0f
     // One saved Compose scroll state per axis.
     val scrollX = rememberScrollState(initial = max(0, (-initialX * density.density).roundToInt()))
     val scrollY = rememberScrollState(initial = max(0, (-initialY * density.density).roundToInt()))
@@ -284,7 +289,11 @@ private fun SlintFlickableSurface(
     runtime.bindScrollStates(scrollX, scrollY, scope, density.density)
     runtime.updateDensity(density.density)
     // A bound content-x follows later binding changes into the scroll state.
-    val boundX = if (element.contentX.hasBinding()) element.contentX.value else null
+    // What: a bound offset is kept only while it is a number.
+    // Why: an offset computed from an assigned size before the first measure is not a number, and a NaN effect key
+    // restarts the effect on every composition.
+    val rawBoundX = if (element.contentX.hasBinding()) element.contentX.value else null
+    val boundX = if (rawBoundX != null && rawBoundX.isFinite()) rawBoundX else null
     val appliedBoundX = remember { mutableStateOf(boundX) }
     LaunchedEffect(boundX) {
         if (boundX != null && boundX != appliedBoundX.value) {
@@ -293,7 +302,11 @@ private fun SlintFlickableSurface(
         }
     }
     // A bound content-y follows later binding changes into the scroll state.
-    val boundY = if (element.contentY.hasBinding()) element.contentY.value else null
+    // What: a bound offset is kept only while it is a number.
+    // Why: an offset computed from an assigned height before the first measure is not a number, and a NaN effect key
+    // restarts the effect on every composition.
+    val rawBoundY = if (element.contentY.hasBinding()) element.contentY.value else null
+    val boundY = if (rawBoundY != null && rawBoundY.isFinite()) rawBoundY else null
     val appliedBoundY = remember { mutableStateOf(boundY) }
     LaunchedEffect(boundY) {
         if (boundY != null && boundY != appliedBoundY.value) {
@@ -302,8 +315,13 @@ private fun SlintFlickableSurface(
         }
     }
     // Read content and viewport sizes so a change clamps the offset.
-    val contentWidth = element.contentWidth.value
-    val contentHeight = element.contentHeight.value
+    // What: `contentWidth` and `contentHeight` are zero until the content size is known.
+    // Why: a content size bound to an assigned size before the first measure is not a number, and the effect keys and
+    // size comparisons need a finite length.
+    val rawContentWidth = element.contentWidth.value
+    val rawContentHeight = element.contentHeight.value
+    val contentWidth = if (rawContentWidth.isFinite()) rawContentWidth else 0f
+    val contentHeight = if (rawContentHeight.isFinite()) rawContentHeight else 0f
     val viewportWidth = runtime.viewportWidthPx
     val viewportHeight = runtime.viewportHeightPx
     // Whether the content overflows each axis, so only a scrollable axis can take a drag from its children.

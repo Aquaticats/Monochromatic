@@ -51,6 +51,7 @@ export type PictureDifference = {
   readonly picture: Picture;
 };
 
+
 /**
  Compares two pictures of one size and builds the difference picture.
 
@@ -69,6 +70,49 @@ export type PictureDifference = {
  comparePictures({ slint: a, compose: b, channelTolerance: 24 }).differingPixels;
  ```
  */
+/**
+ Tells whether a picture is one solid colour, which is an empty drawing.
+
+ @param picture - decoded picture
+
+ @returns whether every pixel has the same colour
+
+ @example
+ ```ts
+ pictureIsOneColour(picture);
+ ```
+ */
+export function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean {
+  /**
+   Channels in one RGBA pixel.
+   */
+  const channels = 4;
+  /**
+   Bytes of the picture's pixel buffer.
+   */
+  const total = picture.rgba
+    .length;
+  if (total === 0) return true;
+  /**
+   First pixel's channel values, the colour every other pixel is compared with.
+   */
+  const first = picture.rgba
+    .subarray(
+    0,
+    channels,
+    );
+  for (
+    let offset = channels;
+    offset < total;
+    offset += channels
+  ) {
+    for (let channel = 0; channel < channels; channel += 1) {
+      if (picture.rgba[offset + channel] !== first[channel]) return false;
+    }
+  }
+  return true;
+}
+
 export function comparePictures({
   slint,
   compose,

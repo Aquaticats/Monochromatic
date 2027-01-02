@@ -32,6 +32,7 @@ import {
 } from './failure_pictures.ts';
 import {
   decodePng,
+  pictureIsOneColour,
 } from './png.ts';
 import {
   measureSlint,
@@ -87,6 +88,10 @@ export type ExampleComparison = {
    Why Compose did not draw this variant, when it threw.
    */
   readonly composeError?: string;
+  /**
+   The not-drawn line naming a side whose picture is missing, when a side did not draw.
+   */
+  readonly notDrawn?: string;
 };
 
 /**
@@ -98,49 +103,6 @@ export type ExampleComparison = {
  rented machine and the 600 ms settle wait the Slint side adds.
  */
 const DRAW_LIMIT_MS = 30_000;
-
-/**
- Tells whether a picture is one solid colour, which is an empty drawing.
-
- @param picture - decoded picture
-
- @returns whether every pixel has the same colour
-
- @example
- ```ts
- pictureIsOneColour(picture);
- ```
- */
-function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean {
-  /**
-   Channels in one RGBA pixel.
-   */
-  const channels = 4;
-  /**
-   Bytes of the picture's pixel buffer.
-   */
-  const total = picture.rgba
-    .length;
-  if (total === 0) return true;
-  /**
-   First pixel's channel values, the colour every other pixel is compared with.
-   */
-  const first = picture.rgba
-    .subarray(
-    0,
-    channels,
-    );
-  for (
-    let offset = channels;
-    offset < total;
-    offset += channels
-  ) {
-    for (let channel = 0; channel < channels; channel += 1) {
-      if (picture.rgba[offset + channel] !== first[channel]) return false;
-    }
-  }
-  return true;
-}
 
 /**
  One example's drawings, comparisons and timings.
@@ -324,6 +286,10 @@ export async function drawAndCompareExample({
      */
     const failures: string[] = [];
     /**
+     Reasons a side has no picture for this variant.
+     */
+    const missingPictures: string[] = [];
+    /**
      Empty measurements standing in when one side did not draw.
      */
     const empty = {
@@ -343,7 +309,7 @@ export async function drawAndCompareExample({
       ? empty
       : slintAnswer ?? empty;
     if ((typeof slintAnswer) === 'string') {
-      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint did not draw: ${slintAnswer}`);
+      missingPictures.push(`Slint picture not drawn: ${slintAnswer}`,);
     }
     if (composeResult === undefined) {
       throw new Error(`Compose gave no answer for ${example.name} ${variant.name}`,);
@@ -355,9 +321,13 @@ export async function drawAndCompareExample({
      */
     const composeError = composeResult.error;
     if (composeError !== undefined) {
-      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose did not draw: ${composeError
-        .split('\n',)[0]}`);
+      missingPictures.push(`Compose picture not drawn: ${composeError
+        .split('\n',)[0] ?? ''}`,);
     }
+    /**
+     The not-drawn line for a missing picture of this variant.
+     */
+    const notDrawn = missingPictures.length === 0 ? undefined : missingPictures.join('; ',);
     /**
      Comparison of both sides with its failure lines.
      */
@@ -441,9 +411,10 @@ export async function drawAndCompareExample({
     comparisons.push({
       ...comparison,
       failures,
-      passed: failures.length === 0,
+      passed: failures.length === 0 && notDrawn === undefined,
       ...(slintError === undefined ? {} : { slintError, }),
       ...(composeError === undefined ? {} : { composeError, }),
+      ...(notDrawn === undefined ? {} : { notDrawn, }),
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -471,7 +442,10 @@ export async function drawAndCompareExample({
       ...comparison.failures,
       ...(extraFailures.get(comparison.variant,) ?? []),
     ];
-    if (failures.length === 0) {
+    if (comparison.notDrawn !== undefined) {
+      console.log(`NOT DRAWN ${comparison.slintFile} element=window variant=${comparison.variant}: ${comparison.notDrawn}`,);
+    }
+    if (failures.length === 0 && comparison.notDrawn === undefined) {
       console.log(`PASS ${example.name} ${comparison.variant}`,);
     } else {
       for (const line of failures) console.log(line,);
@@ -499,7 +473,7 @@ export async function drawAndCompareExample({
     comparisons[index] = {
       ...comparison,
       failures,
-      passed: failures.length === 0,
+      passed: failures.length === 0 && comparison.notDrawn === undefined,
     };
   }
   /* oxlint-enable eslint/no-await-in-loop */
