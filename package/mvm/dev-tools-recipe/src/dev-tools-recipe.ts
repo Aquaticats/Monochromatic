@@ -62,7 +62,7 @@ export type DevToolsRecipe = {
    */
   readonly script: string;
   /**
-   Finished archives the script installs instead of compiling Git and OpenSSH.
+   Finished archive the script installs instead of compiling Git.
    */
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
 };

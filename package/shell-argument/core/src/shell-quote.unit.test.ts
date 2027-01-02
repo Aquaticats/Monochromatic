@@ -16,6 +16,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { adversarialValues } from './adversarial-fixture.ts';
 import { ShellArgumentError } from './error.ts';
 import {
+  powerShellQuote,
   shellQuote,
   shellQuoteForShell,
   type ShellName,
@@ -150,7 +151,9 @@ function argumentHexFromShell(
   /**
    The value under test as the shell's one argument.
    */
-  const word = shellQuoteForShell({ value, shell: shell.name, },);
+  const word = (shell.name === 'pwsh')
+    ? powerShellQuote(value,)
+    : shellQuoteForShell({ value, shell: shell.name, },);
   /**
    The command line each shell reads, with `&` before a quoted program path in PowerShell.
    */

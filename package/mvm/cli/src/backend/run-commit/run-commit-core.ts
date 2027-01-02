@@ -44,6 +44,7 @@ import {
 } from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 import { runCommitStartLine, } from './run-commit-kept-template-line.ts';
+import { prepareMachineNameFile, } from './machine-name-file.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -97,6 +98,16 @@ export async function runCommitWithPorts({
     l,
   },);
   if ((typeof validateName) !== 'function') throw new TypeError('run-commit needs a name validator',);
+  /**
+   Absolute path of the machine-name file, checked and cleared before anything is rented.
+   */
+  const machineNameFile: { path?: string; } = {};
+  if (args.writeMachineName !== undefined) {
+    machineNameFile.path = await prepareMachineNameFile({
+      file: args.writeMachineName,
+      root,
+    },);
+  }
   /**
    Local preflight, names, result targets and guest script.
    */
@@ -346,6 +357,7 @@ export async function runCommitWithPorts({
       commandScript,
       machineCreateMilliseconds: performance.now() - createStartedAt,
       machineName: chosen.machineName,
+      ...(machineNameFile.path === undefined ? {} : { machineNameFile: machineNameFile.path, }),
       pushes: plan.pushes,
       quietReport: args.quietReport === true,
       results: plan.results,

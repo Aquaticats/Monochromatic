@@ -43,7 +43,6 @@ use crate::remote_prepare_downloaded_release_constants::{
 use crate::remote_prepare_downloaded_release_lines::{
     git_lfs_lines_of,
     git_manual_pages_lines_of,
-    openssh_lines_of,
     pants_lines_of,
     pnpm_lines_of,
     pwsh_lines_of,
@@ -242,7 +241,6 @@ fn beside_steps_lines_of(
     ));
     lines.extend(step_beside_lines_of("pants", pants_lines_of(&pins.pants)));
     lines.extend(step_beside_lines_of("pwsh", pwsh_lines_of(&pins.pwsh)));
-    lines.extend(step_beside_lines_of("openssh", openssh_lines_of()));
     // Later lines of this shell read the toolchain's folder, which a step beside cannot set for them.
     lines.push(format!(
         "if dev_tools_has rust {}; then export RUSTUP_HOME={DEV_TOOLS_RUSTUP_HOME}; else export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup; fi",
@@ -283,13 +281,7 @@ fn beside_steps_wait_lines_of(fetched_commit: Option<&RentedFetchedCommit>) -> V
     if fetched_commit.is_some() {
         lines.push(String::from("step_collect commit-fetch"));
     }
-    for name in [
-        "git-manual-pages",
-        "pants",
-        "pwsh",
-        "openssh",
-        "rust-toolchain",
-    ] {
+    for name in ["git-manual-pages", "pants", "pwsh", "rust-toolchain"] {
         lines.push(step_wait_line_of(name));
     }
     for name in GATE_PIECE_NAMES {

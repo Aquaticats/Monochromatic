@@ -2,6 +2,7 @@
  UTM base folders and the old bases that leave once no machine stands on them.
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -18,7 +19,6 @@ import {
 } from './utm-base-record.ts';
 
 import {
-  posixQuote,
   runUtmctl,
 } from './utmctl.ts';
 
@@ -100,7 +100,7 @@ export async function baseFolderStands({
    */
   const answer = await runMacScript({
     alias,
-    script: `if [ -d ${posixQuote(baseBundleOf(folder,),)} ]; then printf YES; else printf NO; fi`,
+    script: `if [ -d ${shellQuote(baseBundleOf(folder,),)} ]; then printf YES; else printf NO; fi`,
   },);
   return answer.trim() === 'YES';
 }
@@ -184,7 +184,7 @@ export async function baseFoldersOf({
    */
   const printed = await runMacScript({
     alias,
-    script: `for d in ${posixQuote(root,)}/base ${posixQuote(root,)}/base-*; do if [ -d "$d" ]; then printf '%s\\n' "$d"; fi; done`,
+    script: `for d in ${shellQuote(root,)}/base ${shellQuote(root,)}/base-*; do if [ -d "$d" ]; then printf '%s\\n' "$d"; fi; done`,
   },);
   return printed.split('\n',)
     .map(function trimmed(line,) {
@@ -379,7 +379,7 @@ export async function removeOldBases({
       }
       await runMacScript({
         alias,
-        script: `rm -rf -- ${posixQuote(baseFolder,)}`,
+        script: `rm -rf -- ${shellQuote(baseFolder,)}`,
       },);
       return `removed the old UTM base ${baseFolder} on host ${alias}`;
     },),);
