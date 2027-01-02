@@ -27,6 +27,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -138,6 +139,35 @@ class WholeWindowActionCountsWiringTest {
     /** Goes back as the system's button does. */
     private fun goBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    /**
+     * Turning the tablet upright lays the window out once for its new size.
+     *
+     * Every part that stands once in the window composes at most once, and the two app-drawn lists compose once too.
+     * The limit follows from one window of the new size, not from a measured count.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun turningUprightComposesEachPartOfTheWindowOnce() {
+        showHost()
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        windowSize = UPRIGHT_WINDOW
+        composeTestRule.waitForIdle()
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        /** Counts of the app's own composables in the turn. */
+        val app: Map<String, Int> = CompositionTestHook.snapshot()
+        for (part in listOf(
+            "trackListPane",
+            "wholeWindowFolders",
+            "wholeWindowHeaders",
+            "wholeWindowFrame",
+            "wholeWindowDrawing",
+            "wholeWindowTracks",
+        )) {
+            assertTrue("$part composed ${app[part] ?: 0} times in one turn: $app", (app[part] ?: 0) <= 1)
+        }
     }
 
     /** Each action of a listener, one after the other. */
