@@ -538,6 +538,88 @@ fn assert_the_server_still_runs(child: &mut Child) {
 }
 
 /// What:
+///     The descriptor numbers the server child of `pid` holds open now.
+/// Why:
+///     The one-free-place control sets the limit so exactly one of these numbers is free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openDescriptorNumbersOf = (pid: number): Set<bigint> => new Set(readdirSync(`/proc/${pid}/fd`).map(Number));
+/// ```
+fn open_descriptor_numbers_of(pid: u32) -> std::io::Result<std::collections::BTreeSet<u64>> {
+    let mut open: std::collections::BTreeSet<u64> = std::collections::BTreeSet::new();
+    for entry in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
+        let name = entry?.file_name();
+        if let Some(number) = name
+            .to_str()
+            .and_then(|text| return text.parse::<u64>().ok())
+        {
+            open.insert(number);
+        }
+    }
+    return Ok(open);
+}
+
+/// What:
+///     The soft and hard open-file limits the server child of `pid` has now.
+/// Why:
+///     The control lowers the soft limit and later puts this value back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openFileLimitOf = (pid: number) => prlimit(pid, RLIMIT_NOFILE).old;
+/// ```
+fn saved_open_file_limit_of(pid: u32) -> std::io::Result<libc::rlimit> {
+    let mut saved = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    let target = i32::try_from(pid).expect("a process number fits in i32");
+    // SAFETY: `prlimit` reads a null new-limit pointer and writes only this local rlimit record.
+    if unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut saved,
+        )
+    } != 0
+    {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(saved);
+}
+
+/// What:
+///     Sets the server child of `pid` to `limit`'s open-file limits.
+/// Why:
+///     The control sets one free descriptor number and restores the saved limit afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setOpenFileLimitOf = (pid: number, limit: Rlimit) => prlimit(pid, RLIMIT_NOFILE, { current: limit.current, maximum: limit.maximum });
+/// ```
+fn set_open_file_limit_of(
+    pid: u32,
+    limit: libc::rlimit,
+) -> std::io::Result<()> {
+    let target = i32::try_from(pid).expect("a process number fits in i32");
+    // SAFETY: `prlimit` reads this local limit record and is given no old-value pointer.
+    if unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            &raw const limit,
+            std::ptr::null_mut(),
+        )
+    } != 0
+    {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(());
+}
+
+/// What:
 ///     Connects a real client to the server of `folder`.
 /// Why:
 ///     Every control is a real client that sends the fixed first message.
@@ -715,6 +797,46 @@ fn a_run_whose_client_left_keeps_the_server_from_being_idle() -> std::io::Result
     std::thread::sleep(Duration::from_millis(450));
     assert_the_server_still_runs(&mut child);
     std::fs::remove_file(folder.join("work"))?;
+    assert_eq!(wait_for_the_end(child, &folder)?, "idle");
+    return Ok(());
+}
+
+/// What:
+///     A client is served when the server has exactly one free descriptor number left.
+/// Why:
+///     A handler must use the connection's one open file,
+///     so a second handle for the same connection fails its client with no room left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a client is served with one free descriptor left', () => { });
+/// ```
+#[test]
+fn a_client_is_served_with_only_one_free_descriptor_left() -> std::io::Result<()> {
+    let folder = fixture("sl-end-one-place");
+    let child = start_the_server(&folder, 150, 5_000, 7, "build-one", false, false)?;
+    wait_for_a_file(&folder.join("bound"));
+    std::fs::write(folder.join("go"), b"")?;
+    let pid = child.id();
+    let saved = saved_open_file_limit_of(pid)?;
+    let open = open_descriptor_numbers_of(pid)?;
+    let mut free: u64 = 0;
+    while open.contains(&free) {
+        free += 1;
+    }
+    let one_free_place = libc::rlimit {
+        rlim_cur: free + 1,
+        rlim_max: saved.rlim_max,
+    };
+    set_open_file_limit_of(pid, one_free_place)?;
+    let mut client = connect_to(&folder)?;
+    let answer = ask_the_server(&mut client, 7, "build-one");
+    set_open_file_limit_of(pid, saved)?;
+    assert_eq!(
+        answer?,
+        Some(BuildAnswer::Same),
+        "the server serves the client with one free descriptor left"
+    );
     assert_eq!(wait_for_the_end(child, &folder)?, "idle");
     return Ok(());
 }
