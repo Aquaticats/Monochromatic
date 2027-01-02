@@ -143,10 +143,8 @@ fn manifest_paths_of<G: GitQueries + ?Sized>(
 ) -> Result<BTreeSet<String>, String> {
     // What: Git's answer for every path in the tested commit.
     // Why:  one question names every manifest instead of one question per changed file.
-    let outcome: GitQueryOutcome = git.query(
-        worktree,
-        &["ls-tree", "-r", "--name-only", "-z", commit],
-    );
+    let outcome: GitQueryOutcome =
+        git.query(worktree, &["ls-tree", "-r", "--name-only", "-z", commit]);
     if outcome.status != 0 {
         return Err(format!(
             "could not read the package manifests at {commit}: git ls-tree exited {}",

@@ -242,12 +242,7 @@ impl TryFixture {
             )
             .expect("extra changed source is written");
         }
-        git_output(&[
-            "-C",
-            worktree_text.as_str(),
-            "add",
-            "package/demo/src",
-        ]);
+        git_output(&["-C", worktree_text.as_str(), "add", "package/demo/src"]);
         git_output(&[
             "-C",
             worktree_text.as_str(),
@@ -306,10 +301,7 @@ impl TryFixture {
             .env("HOME", self.home.as_path())
             .env("TMPDIR", temporary.as_path())
             .env("FAKE_MVM_ARGS", self.mvm_arguments.as_path())
-            .env(
-                "TRY_PROGRAM_LOG",
-                self.scratch.path().join("programs.txt"),
-            )
+            .env("TRY_PROGRAM_LOG", self.scratch.path().join("programs.txt"))
             .env_remove("DBUS_SESSION_BUS_ADDRESS");
         return output_of_within_bound(&mut command, Duration::from_secs(COMMAND_BOUND_SECONDS))
             .expect("the try program ends within its bound");
