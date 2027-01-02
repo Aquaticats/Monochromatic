@@ -979,10 +979,8 @@ fn the_walk_opens_an_output_folder_and_its_direct_children_and_nothing_deeper() 
     let fixture: Fixture = Fixture::new();
     fixture.write("build.gradle.kts", b"\n");
     fixture.mkdir("build/consumer/.gradle");
-    let mut deep: String = String::from("build");
     for index in 0..1000 {
-        deep = format!("{deep}/level_{index}");
-        fixture.mkdir(deep.as_str());
+        fixture.mkdir(format!("build/tree/leaf_{index}").as_str());
     }
     fixture.track(&["build.gradle.kts"]);
 
