@@ -25,6 +25,7 @@ export {
   plainUbuntuSpec,
 } from './dev-tools-image.ts';
 export { withVirtualizationTools, } from './dev-tools-virtualization.ts';
+export { ensureTemplateAt, } from './template.ts';
 export {
   CARGO_SHADOW_SOURCE_FOLDERS,
   cargoShadowBuildFromMainLinesOf,

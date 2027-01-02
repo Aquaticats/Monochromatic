@@ -598,7 +598,7 @@ async function seedPodmanCurrent(current: string,): Promise<void> {
     JSON.stringify({
       builds: [],
       containers: [],
-      images: [{ Created: 1, RepoTags: [current,], },],
+      images: [{ Created: Math.floor(Date.now() / 1_000), RepoTags: [current,], },],
     }),
   );
 }
@@ -952,6 +952,73 @@ await describe({
              */
             const ubuntuBasePath = join(IMAGES_DIR, UBUNTU.fileName,);
             expect(await contentOf(ubuntuBasePath,),).toBe(replacement,);
+          },
+        },),
+        it({
+          name: 'leaves a dev-tools template older than a day when its base image and recipe stand still',
+          fn: async ctx => {
+            await resetWorld();
+            /**
+             Seeded base image bytes of Ubuntu.
+             */
+            const before = baseBytesOf(UBUNTU,);
+            await writeFile(
+              join(
+                IMAGES_DIR,
+                UBUNTU.fileName,
+              ),
+              before,
+            );
+            setFixedDigest(
+              ctx,
+              UBUNTU,
+              before,
+            );
+            /**
+             Current dev-tools recipe digest of the copied lock.
+             */
+            const { digest, } = withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+              system: 'ubuntu',
+            },);
+            /**
+             Standing dev-tools template older than a day.
+             */
+            const oldTemplate = join(
+              IMAGES_DIR,
+              `template-ubuntu-2020-01-01T00-00-00.000Z-${digest}.qcow2`,
+            );
+            await writeFile(
+              oldTemplate,
+              'aged dev-tools template bytes\n',
+            );
+            await writeTemplateBakeRecord({
+              record: {
+                bakeRecipeDigest: digest,
+                bakedAt: '2020-01-01T00:00:00.000Z',
+                baseImageDigest: sha256Of(before,),
+                version: TEMPLATE_BAKE_RECORD_VERSION,
+              },
+              templatePath: oldTemplate,
+            },);
+            await writeScenario('virsh-state-ubuntu-aged',);
+            /**
+             Scripted answers: the publisher offers the same bytes as the cache.
+             */
+            const fetched = scriptedFetch(new Map<string, string>(),);
+            ctx.sinon.stub(globalThis, 'fetch',)
+              .callsFake(fetched.fetch,);
+            await using _only = await onlyImages('ubuntu',);
+
+            await update({ onlyWhatChanged: true, },);
+
+            expect(await conversionsRan(),).toBe(0,);
+            /**
+             Dev-tools templates standing after the update.
+             */
+            const installed = await installedFixedImageTemplates(UBUNTU,);
+            expect(installed,).toHaveLength(1,);
+            expect(installed[0]?.path,).toBe(oldTemplate,);
           },
         },),
         it({

@@ -13,6 +13,7 @@ import {
   noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
+  devToolsAgedTemplateLine,
   devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   startDevToolsTemplateBake,
@@ -34,8 +35,10 @@ import {
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
 import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
+import {
+  localDevToolsTemplateAge,
+} from './local-dev-tools-image-age.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
-import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import {
   NO_RECIPE_DIGEST,
   storedImageChoiceOf,
@@ -45,7 +48,6 @@ import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 import type {
   FixedImageSpec,
   LinuxImageSpec,
-  ResolvedImage,
 } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { ensureWindowsTemplate, } from './template-windows.ts';
@@ -82,17 +84,24 @@ const l = tagged({ tag: 'mvm', },);
  
  @param spec - Image specification from the registry
  
+ @param nowMs - current clock reading, in milliseconds since the Unix epoch
+ 
  @returns Absolute path to the template qcow2 image
  
  @throws Error when template creation fails
  
  @example
  ```ts
- const linuxTemplate = await ensureTemplate(IMAGES['ubuntu']);
- const windowsTemplate = await ensureTemplate(IMAGES['windows']);
+ const linuxTemplate = await ensureTemplateAt({ nowMs: Date.now(), spec: IMAGES['ubuntu'] });
  ```
  */
-export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
+export async function ensureTemplateAt({
+  nowMs = Date.now(),
+  spec,
+}: {
+  readonly nowMs?: number;
+  readonly spec: FixedImageSpec;
+},): Promise<string> {
   /**
    Tagged logger so template-baking messages name the call site.
    */
@@ -203,39 +212,49 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
         templatePath: chosen.path,
         templateReleases,
       },),);
-      if (offMain) {
-        if (startBake) {
-          rl.info(devToolsOtherRecipeLine({
-            offMain,
-            root,
-            started: false,
-            system,
-            templatePath: chosen.path,
-          },),);
-        }
-      }
-      else if (startBake) {
+      /**
+       Age of the chosen template and whether it is older than a day.
+       */
+      const {
+        ageWords,
+        tooOld,
+      } = await localDevToolsTemplateAge({
+        nowMs,
+        templatePath: chosen.path,
+      },);
+      if (startBake || tooOld) {
         /**
          Whether an earlier bake of this recipe failed and is not tried again.
          */
-        const failedBefore = (await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest;
+        const failedBefore = (!offMain) && ((await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest);
         /**
          Whether the background dev-tools bake unit started.
          */
-        const started = failedBefore
+        const started = (failedBefore || offMain)
           ? false
           : await startDevToolsTemplateBake({
             rl,
             root,
             system,
           },);
-        rl.info(devToolsOtherRecipeLine({
-          failedBefore,
-          root,
-          started,
-          system,
-          templatePath: chosen.path,
-        },),);
+        rl.info(startBake
+          ? devToolsOtherRecipeLine({
+            ...(tooOld ? { ageWords, } : {}),
+            failedBefore,
+            offMain,
+            root,
+            started,
+            system,
+            templatePath: chosen.path,
+          },)
+          : devToolsAgedTemplateLine({
+            ageWords,
+            failedBefore,
+            offMain,
+            started,
+            system,
+            templatePath: chosen.path,
+          },),);
       }
       return chosen.path;
     }
@@ -283,6 +302,30 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   }
 
   return await bakeTemplate(spec,);
+}
+
+/**
+ Ensures a template image exists for the given image spec, judging a standing
+ dev-tools template at the current clock.
+
+ {@inheritDoc ensureTemplateAt}
+
+ @param spec - Image specification from the registry
+
+ @returns Absolute path to the template qcow2 image
+
+ @throws Error when template creation fails
+
+ @example
+ ```ts
+ const linuxTemplate = await ensureTemplate(IMAGES['ubuntu']);
+ ```
+ */
+export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
+  return await ensureTemplateAt({
+    nowMs: Date.now(),
+    spec,
+  },);
 }
 
 /**
@@ -459,40 +502,4 @@ async function bakeTemplate(spec: FixedImageSpec,): Promise<string> {
     === 'windows')
     return await ensureWindowsTemplate(spec,);
   return await ensureLinuxTemplate(spec,);
-}
-
-/**
- The template a create makes its guest's disk over, and what the create should say
- about it: a registry image's baked template, the ReactOS build a create chose
- (`reactos-templates.ts`), or a person's own template file.
-
- @param resolved - the image as `resolveImage` answered it
-
- @returns the template's path and the sentences to print about it
-
- @throws Error when a template cannot be had
-
- @example
- ```ts
- const { notes, templatePath } = await templateForCreate(await resolveImage('reactos'));
- ```
- */
-export async function templateForCreate(resolved: ResolvedImage,): Promise<{
-  readonly notes: readonly string[];
-  readonly templatePath: string;
-}> {
-  if (resolved.kind === 'custom') {
-    return {
-      notes: [],
-      templatePath: resolved.customTemplatePath,
-    };
-  }
-  if (resolved.spec
-    .osFamily
-    === 'reactos')
-    return await reactosTemplateForCreate({ spec: resolved.spec, },);
-  return {
-    notes: [],
-    templatePath: await ensureTemplate(resolved.spec,),
-  };
 }
