@@ -187,6 +187,15 @@ GTK's 6 px on the tree side would cover the scroll bar's thumb in columns `W-6` 
 Three columns on each side would still clear the thumb and the arrow buttons;
 four would cover the buttons' last column.
 
+### Path above the source
+
+The header draws the displayed path as two texts,
+the folder and the file's name (`src/native/file_label.rs`),
+because a text can only be cut at its end.
+A path longer than the header loses the end of its folder and keeps its name whole;
+the name is cut only when it alone is wider than the header.
+Assistive tools read the whole path as one text.
+
 ### Differences from editord
 
 editord's `<file-tree>` starts at `16rem`,
