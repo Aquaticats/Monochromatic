@@ -531,7 +531,7 @@ fn rust_answers(
                 let root = case["root"].as_str().expect("a root");
                 let fixture = fixtures
                     .iter()
-                    .find(|fixture| fixture.root == root)
+                    .find(|fixture| return fixture.root == root)
                     .expect("every root is one fixture");
                 let prefix = case["prefix"].as_str();
                 let input = WorktreeWordsInput {
@@ -547,7 +547,7 @@ fn rust_answers(
                 let root = case["root"].as_str().expect("a root");
                 let fixture = fixtures
                     .iter()
-                    .find(|fixture| fixture.root == root)
+                    .find(|fixture| return fixture.root == root)
                     .expect("every root is one fixture");
                 let canonical = fixture.canonical.as_deref().expect("a repository root");
                 json!({ "ok": true, "value": worktree_digest_of(canonical) })
@@ -556,7 +556,7 @@ fn rust_answers(
                 let root = case["root"].as_str().expect("a root");
                 let fixture = fixtures
                     .iter()
-                    .find(|fixture| fixture.root == root)
+                    .find(|fixture| return fixture.root == root)
                     .expect("every root is one fixture");
                 let canonical = fixture.canonical.as_deref().expect("a repository root");
                 rust_result(legacy_worktree_machine_name_of(
@@ -622,8 +622,8 @@ fn names_match_typescript() {
     let rust_for = |kind: &str| -> Vec<Value> {
         return from_rust
             .iter()
-            .filter(|(tag, _)| tag == kind)
-            .map(|(_, answer)| answer.clone())
+            .filter(|(tag, _)| return tag == kind)
+            .map(|(_, answer)| return answer.clone())
             .collect();
     };
     let (_, words_ts) = pick("words");

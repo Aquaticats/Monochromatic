@@ -87,8 +87,8 @@ fn worktree_top_of(
 ///     names the words.
 fn basename_of(path: &str) -> String {
     match Path::new(path).file_name() {
-        Some(name) => name.to_string_lossy().into_owned(),
-        None => String::new(),
+        Some(name) => return name.to_string_lossy().into_owned(),
+        None => return String::new(),
     }
 }
 
@@ -122,7 +122,10 @@ fn thinned_tokens_of(
             } else {
                 format!("{walk}/{name}")
             };
-            if package_folders.iter().any(|folder| folder == &candidate) {
+            if package_folders
+                .iter()
+                .any(|folder| return folder == &candidate)
+            {
                 matched_width = width;
                 walk = candidate;
                 break;
@@ -142,7 +145,7 @@ fn thinned_tokens_of(
     let kept: Vec<&str> = without_scope
         .iter()
         .copied()
-        .filter(|token| !SMALL_WORDS.contains(token) && !BRANCH_KIND_WORDS.contains(token))
+        .filter(|token| return !SMALL_WORDS.contains(token) && !BRANCH_KIND_WORDS.contains(token))
         .collect();
     if !kept.is_empty() {
         return kept.join("-");

@@ -14,6 +14,18 @@
 /// Import NFD decomposition so accents fold to their plain ASCII letter.
 use unicode_normalization::UnicodeNormalization;
 
+/// What:
+///     `const HYPHEN: u16 = 0x2D;` is the hyphen as one UTF-16 unit.
+/// Why:
+///     Names are cut where JavaScript counts them,
+///     in UTF-16 units.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HYPHEN = '-'.charCodeAt(0);
+/// ```
+const HYPHEN: u16 = 0x2D;
+
 /// Lowest combining mark left after NFD decomposition that is dropped.
 const COMBINING_MARK_LOW: u32 = 0x0300;
 
@@ -78,16 +90,14 @@ pub(super) fn cut_at_a_word(
     if all.len() <= budget_units {
         return String::from(words);
     }
-    let mut hyphen_at: i64 = -1;
-    for index in 0..=budget_units.min(all.len() - 1) {
-        if all[index] == 0x2D {
-            hyphen_at = index as i64;
-        }
-    }
-    let end = if hyphen_at > 0 {
-        hyphen_at as usize
-    } else {
-        budget_units
+    // What: the last hyphen up to and with the unit right behind the budget.
+    // Why:  a word that ends exactly at the budget stays whole; a hyphen in front of everything cuts nothing.
+    let last_hyphen = all[..=budget_units]
+        .iter()
+        .rposition(|unit| return *unit == HYPHEN);
+    let end = match last_hyphen {
+        Some(at) if at > 0 => at,
+        Some(_) | None => budget_units,
     };
     return match String::from_utf16(&all[..end]) {
         Ok(cut) => cut,
