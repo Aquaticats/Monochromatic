@@ -5,6 +5,22 @@
 //! a stop event,
 //! so a stalled peer or a quitting owner never holds a thread past its bound.
 
+/// What:
+///     `waiting_on_pipe_events` holds the wait calls and what ended each wait.
+/// Why:
+///     A read,
+///     a write and the listener share those waits from a sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ConnectWait, WaitResult, waitOnConnectOrGather, waitOnEventOrStop } from './waiting_on_pipe_events';
+/// ```
+pub(crate) use super::waiting_on_pipe_events::{
+    ConnectWait,
+    WaitResult,
+    wait_on_connect_or_gather,
+    wait_on_event_or_stop,
+};
 /// Imports the deadline type.
 /// What:
 ///     `Instant` is a monotonic point in time,
@@ -18,22 +34,6 @@
 /// // performance.now() milliseconds.
 /// ```
 use std::time::Instant;
-/// What:
-///     `waiting_on_pipe_events` holds the wait calls and what ended each wait.
-/// Why:
-///     A read,
-///     a write and the listener share those waits from a sibling file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { ConnectWait, WaitResult, waitOnConnectOrGather, waitOnEventOrStop } from './waiting_on_pipe_events';
-/// ```
-pub(crate) use waiting_on_pipe_events::{
-    ConnectWait,
-    WaitResult,
-    wait_on_connect_or_gather,
-    wait_on_event_or_stop,
-};
 /// Imports the Win32 handle and close call.
 /// What:
 ///     `CloseHandle` releases a kernel handle;
