@@ -1120,6 +1120,17 @@ stays a zombie until the application exits.
 with the reaping and with the fixed 50 ms pause it replaced;
 `doc/troubleshooting/tokio-dropped-child-zombie-after-last-park.md` has the source trace and the measurements.
 
+### `BUILD` files of Pants
+
+Helix reads a file named `BUILD` as Starlark and configures `starpls` (Bazel) and `buck2` for it.
+Neither knows the targets of Pants:
+`starpls` answered this package's own `BUILD` with 95 errors such as `"adhoc_tool" is not defined`
+(measured on 2027-01-02),
+and Pants has no language server.
+In a folder with a `pants.toml` at or above it Starlark files therefore have no server configured
+(`src/language/config/pants.rs`),
+and show no notice about one.
+
 ### Servers from the toolchain
 
 When the project folder sits in a worktree that carries a `chromapm.plan.jsonc` at or above it,
@@ -1127,8 +1138,7 @@ the language servers are looked up in the tool directories that the worktree's `
 and started from there;
 a folder without one keeps the plain `PATH` lookup.
 The desktop launcher's `PATH` is a snapshot of the login session:
-it holds neither the machine's toolchain root nor the worktree's tool directory,
-and a leftover mise shim run inside the sandbox stops with "No version is set for shim".
+it holds neither the machine's toolchain root nor the worktree's tool directory.
 The plan file name and the program path are published (`package/chromapm/cli/README.md`) and named in the code;
 no tool list and no server name is.
 `src/language/toolchain.rs` has the decision,
@@ -1505,9 +1515,10 @@ and the remedy:
   and,
   when displaying the file again can help,
   that servers are looked up again when a file is displayed;
-- a server runs but offers no hover or no inlay hints:
-  `Inlay hints are not offered by slint-lsp, so none are shown.`
-  `slint-lsp` and `qmlls` both announce no inlay hints on this host;
+- a server runs but offers no hover:
+  `Hover is not offered by NAME, so none is shown.`
+  A server without inlay hints gets no entry,
+  because most languages have none and nobody can repair that;
 - a server runs and a request failed:
   `The inlay hint request to typescript-native failed: the server answered with error -32603: ...`,
   or `the server did not answer in time` after the retries the worker makes on its own.

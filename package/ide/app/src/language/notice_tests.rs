@@ -254,7 +254,7 @@ fn a_server_that_offers_everything_gives_no_entry() {
 }
 
 #[test]
-fn a_running_server_without_hints_is_named() {
+fn a_running_server_without_hints_gives_no_entry() {
     let shown = lines(
         &status(vec![row(
             "slint-lsp",
@@ -266,9 +266,25 @@ fn a_running_server_without_hints_is_named() {
         )]),
         &[],
     );
+    assert!(shown.is_empty(), "{shown:?}");
+}
+
+#[test]
+fn a_running_server_without_hover_is_named() {
+    let shown = lines(
+        &status(vec![row(
+            "slint-lsp",
+            ServerState::Ready,
+            Some(Features {
+                hover: false,
+                ..everything()
+            }),
+        )]),
+        &[],
+    );
     assert_eq!(
         shown,
-        ["Inlay hints are not offered by slint-lsp, so none are shown."]
+        ["Hover is not offered by slint-lsp, so none is shown."]
     );
 }
 

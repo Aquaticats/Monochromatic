@@ -126,14 +126,6 @@ fn offers_hover(row: &ServerStatus) -> bool {
     };
 }
 
-/// True when the server reported that it offers inlay hints.
-fn offers_hints(row: &ServerStatus) -> bool {
-    return match row.features {
-        Some(found) => found.inlay_hints,
-        None => false,
-    };
-}
-
 /// What:
 ///  The lines of the entry for the displayed file,
 ///  or none when nothing is wrong or the servers are still starting.
@@ -201,11 +193,9 @@ pub(super) fn lines(
             "Hover is not offered by {names}, so none is shown."
         ));
     }
-    if !offering(&ready, offers_hints) {
-        lines.push(format!(
-            "Inlay hints are not offered by {names}, so none are shown."
-        ));
-    }
+    // A running server without inlay hints gets no line: most languages have none at all,
+    //  nobody can repair that,
+    //  and the line stood over line 1 of every Markdown, TOML, JSON and Slint file.
     for row in &ready {
         let mut found_trouble = None;
         for (known, trouble) in troubles {
