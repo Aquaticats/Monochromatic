@@ -619,6 +619,10 @@ the [generator](bake/Cargo.toml) and the [Android library](phone/Cargo.toml) hav
 After changing the manifests,
 run `pants --no-pantsd run //package/game/gold-inside-out:lock` and review all affected locks.
 
+What did not look right when the code was explained,
+and was left as it is:
+[the list](doc/what-looked-wrong-while-the-code-was-explained.md).
+
 ### Android
 
 Run `pants --no-pantsd export-codegen //package/game/gold-inside-out:build.android` on Linux.

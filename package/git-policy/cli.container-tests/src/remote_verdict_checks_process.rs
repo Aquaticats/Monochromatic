@@ -153,7 +153,7 @@ use crate::remote_verdict_script_constants::{
 /// Import the question whether an interrupt is ending this call.
 use crate::remote_verification_machine_interrupt_watch::an_interrupt_is_ending_this_call;
 /// Import the bound of a fetch.
-use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 
 /// How long between two looks at the child.
 const LOOK_EVERY: Duration = Duration::from_millis(200);

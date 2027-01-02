@@ -6134,6 +6134,16 @@ files(
     sources=["package/chromapm/cli/tests/what_other_programs_read/**"],
 )
 
+files(
+    name="external_inputs_package_git-policy_rented-try",
+    sources=[
+        "package/fix-packages-after-copying-a-folder/core-rust/**",
+        "package/git-policy/cli.container-tests/**",
+        "package/git-policy/cli.fuzz/**",
+        "package/git-policy/cli/**",
+    ],
+)
+
 files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
 
 files(
@@ -6637,8 +6647,8 @@ files(
         "package/cargo-shadow/cli/Cargo.lock",
         "package/cargo-shadow/cli/Cargo.toml",
         "package/cargo-shadow/cli/a/Cargo.toml",
-        "package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs",
-        "package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_machine_constants.rs",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
@@ -6685,7 +6695,7 @@ files(
 )
 
 files(
-    name="external_inputs_package_mvm_run-commit-rust",
+    name="external_inputs_package_run-commit_core-rust",
     sources=[
         "package/mvm/dev-tools-recipe/src/**/*.ts",
         "package/mvm/machine-traces/src/**",
@@ -6733,6 +6743,7 @@ files(
         "package/git-policy/cli/README.md",
         "package/git-policy/cli/src/**",
         "package/test-fixture/oxlint-test-import/case/standard/package.json",
+        "package/waits-logs-and-checksums/core-rust/src/**",
     ],
 )
 

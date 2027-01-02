@@ -47,7 +47,7 @@ use crate::remote_ready_program_build::{
     ready_program_of,
 };
 /// Import the plain Git the tree is asked with.
-use crate::rented_commit_git_query::PlainGit;
+use git_policy_rented_try::rented_commit_git_query::PlainGit;
 
 /// How long removing an abandoned build container may take.
 const REMOVE_DEADLINE_MILLISECONDS: u64 = 60_000;

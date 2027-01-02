@@ -12,9 +12,6 @@
 /// log folder and provider records directory as paths.
 use std::path::PathBuf;
 
-/// Import the guest backend record and kind and their helpers,
-/// which give the provider name and the sizing kind of a resolved backend.
-use crate::guest_options_backend::GuestBackend;
 /// Import the backend word reader and resolver that turn the call's words and `MVM_BACKEND` into the backend record.
 use crate::guest_options_backend_resolution::{
     guest_backend_word_of,
@@ -58,8 +55,6 @@ use crate::remote_verdict_gate_call::{
 use crate::remote_verdict_machine_end::finish_the_machine;
 /// Import the machine operations trait the call runs its machine steps through.
 use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
-/// Import the plain Git query that reads the branch and commit the snapshot is made from.
-use crate::rented_commit_git_query::PlainGit;
 /// Import the commit source record and its reader that decide which commit the machine fetches.
 use crate::rented_commit_source::{
     RentedCommitSource,
@@ -80,6 +75,11 @@ use crate::rented_options_machine_size::{
     GateFlavorVerdict,
     gate_flavor_verdict,
 };
+/// Import the guest backend record and kind and their helpers,
+/// which give the provider name and the sizing kind of a resolved backend.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the plain Git query that reads the branch and commit the snapshot is made from.
+use git_policy_rented_try::rented_commit_git_query::PlainGit;
 
 /// The environment the gate call reads,
 /// injected rather than process-wide.

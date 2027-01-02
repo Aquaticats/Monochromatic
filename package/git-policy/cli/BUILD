@@ -11742,11 +11742,12 @@ run_shell_command(
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
     name="native.rented.try",
-    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_remote_try -- \"$@\"",
+    command="exec cargo run --locked --offline --quiet --manifest-path ../rented-try/Cargo.toml --bin run_remote_try -- \"$@\"",
     execution_dependencies=[
         ":sources",
         "//:gitignore",
         "//package/git-policy/cli.container-tests:sources",
+        "//package/git-policy/rented-try:sources",
     ],
     workdir=".",
 )

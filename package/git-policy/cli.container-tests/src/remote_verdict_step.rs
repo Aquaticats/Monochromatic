@@ -3,10 +3,10 @@
 //! its length in seconds and the status it ended with,
 //! printed on one stage line.
 
-/// Import the JavaScript-compatible number printer so the step length prints with `toString()`'s spelling.
-use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Re-export the step-seconds rounding helper so callers of this module reach it through one path.
 pub use crate::rented_options_step_seconds::seconds_rounded;
+/// Import the JavaScript-compatible number printer so the step length prints with `toString()`'s spelling.
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 
 /// The bound one step of the gate program is given:
 /// two hours.

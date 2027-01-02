@@ -13,9 +13,9 @@
 //! ```
 
 /// Import the Git program word that every generated Git line names.
-use crate::rented_commit_git_query::GIT_PROGRAM;
+use git_policy_rented_try::rented_commit_git_query::GIT_PROGRAM;
 /// Import the single-quote word spelling used for commit and remote URL.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// The environment a machine's shell exports so its Git fetch is anonymous.
 ///

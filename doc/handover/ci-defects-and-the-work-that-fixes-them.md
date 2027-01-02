@@ -54,6 +54,10 @@ one that a restart cut off is started again.
 Being worked on:
 
 - The long checks people wait for move to Namespace machines.
+  This was overtaken on 2026-12-31:
+  the plan ends on 2027-01-26 and is not renewed,
+  and these jobs go to rented machines
+  ([who moves what](what-is-open-in-the-work-against-waste.md#away-from-namespace-by-2027-01-26)).
   The owner,
   on 2026-12-26:
   "I just bought Namespace.so "Business" plan and logged in to nsc.
@@ -65,10 +69,6 @@ Being worked on:
   what runs there and what it costs stand in [the CI provider decision](../decision/ci-provider.md)
   and in [core-exec's README](../../package/monorepo-task/core-exec/README.md).
   Still open:
-  - Count the empty cache volumes again on 2026-12-28,
-    and the units of that day with them;
-    if more than one in five is still empty,
-    try a compiler cache that lies on no single computer (`nsc cache sccache`).
   - The namespaced Cargo test of `cargo-shadow/cli` failed once at GitHub without saying why
     (run 52042551878);
     every such failure now prints its last lines,
@@ -278,15 +278,6 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   Open.
 
 ## Left over
-
-- The nightly run of the ZFS worktree tests has not rented its machines at Google yet.
-  A run started by hand has (run 53161438941),
-  and Google accepts the nightly one by the same rule
-  ([how a job signs in](../decision/ci-provider.md#how-a-job-signs-in-to-google)).
-  The first one after 2027-01-01T16:13Z shows it:
-  the job "run the ZFS add suite on a machine rented at Google" says "Signed in to Google for this job.".
-  If it was refused,
-  the tests ran on GitHub's machines instead.
 
 - Most packages that `npm-publish.yml` offers cannot publish yet.
   It offers every public package,
