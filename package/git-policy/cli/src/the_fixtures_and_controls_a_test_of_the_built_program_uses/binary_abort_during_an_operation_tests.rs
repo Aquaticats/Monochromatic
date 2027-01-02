@@ -38,7 +38,10 @@
 /// import { OsStr } from 'node:os';
 /// ```
 use std::ffi::OsStr;
-use super::support::bounded_for;
+use super::support::{
+    bounded,
+    bounded_for,
+};
 /// What:
 ///  The corpus and fixtures of the word-level second merge pass.
 /// Why:
@@ -67,7 +70,10 @@ use crate::support_fixture_directories::{
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
-use crate::support_observation::Observed;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -3356,4 +3362,194 @@ fn an_abort_refuses_another_file_resolved_by_hand_beside_a_second_pass_file() {
         );
         remove(&fixture);
     }
+}
+
+/// How many joined files the small counted abort merges.
+/// Why:
+///  Three files already need one query per file when the comparison asks each path separately,
+///  and thirty show how the count grows with the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FEW_JOINED_FILES = 3;
+/// ```
+const FEW_JOINED_FILES: usize = 3;
+
+/// How many joined files the large counted abort merges.
+/// Why:
+///  The count is the same shape as `FEW_JOINED_FILES` and a different order of magnitude,
+///  so a per-file Git start changes the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MANY_JOINED_FILES = 30;
+/// ```
+const MANY_JOINED_FILES: usize = 30;
+
+/// What:
+///  The repository-relative path of joined file `number`.
+/// Why:
+///  Each counted file needs its own name,
+///  and the number is the only part that differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joinedFile = (number: number) => `joined-${String(number).padStart(2, '0')}.md`;
+/// ```
+fn joined_file(number: usize) -> String {
+    return format!("joined-{number:02}.md");
+}
+
+/// What:
+///  A repository ready for a merge of `count` files that all conflict on `ADJACENT` and all word-resolve.
+/// Why:
+///  The abort counts Git starts per file the second pass joined,
+///  which needs the same conflict in every one of the counted files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repo = preparedWithJoinedFiles(fixture, count);
+/// ```
+fn prepared_with_joined_files(
+    fixture: &Fixture,
+    count: usize,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let write = |extension: &str| {
+        for number in 0..count {
+            std::fs::write(repo.join(joined_file(number)), corpus(ADJACENT, extension))
+                .expect("a joined input");
+        }
+    };
+    let commit_all = |message: &str| {
+        git(fixture, repo.as_path(), &["add", "--all"]);
+        git(
+            fixture,
+            repo.as_path(),
+            &["commit", "--quiet", format!("--message={message}").as_str()],
+        );
+    };
+    write("base");
+    commit_all("base");
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    write("theirs");
+    commit_all("theirs");
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    write("ours");
+    commit_all("ours");
+    return repo;
+}
+
+/// What:
+///  A stand-in for real Git that logs each start's arguments before running the real program.
+/// Why:
+///  The abort's Git starts are what the count reads,
+///  and every start must still be real Git's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [shim, log] = recordingRealGit(fixture);
+/// ```
+fn recording_real_git(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let directory: PathBuf = fixture.root.join("shim");
+    std::fs::create_dir(directory.as_path()).expect("shim directory");
+    let log: PathBuf = fixture.root.join("git-starts.log");
+    let shim: PathBuf = directory.join("git");
+    executable(
+        shim.as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+            log.display()
+        )
+        .as_bytes(),
+    );
+    return (shim, log);
+}
+
+/// What:
+///  Run `git merge --abort` through the wrapper with the recording Git first on its search path.
+/// Why:
+///  The log then names every Git process the abort itself started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const observed = abortWithRecordedGit(fixture, repo, shim);
+/// ```
+fn abort_with_recorded_git(
+    fixture: &Fixture,
+    repo: &Path,
+    shim: &Path,
+) -> Observed {
+    let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
+    path.push(":");
+    path.push(shim.parent().expect("the shim's directory").as_os_str());
+    path.push(":/bin");
+    let mut command: Command = bounded(
+        fixture,
+        fixture.root.join("bin/git").as_path(),
+        path.as_os_str(),
+    );
+    command.current_dir(repo).args(["merge", "--abort"]);
+    return observe(&mut command, b"");
+}
+
+/// What:
+///  An abort starts Git the same number of times whether the second pass joined three files or thirty.
+/// Why:
+///  One `ls-files --stage` and one worktree comparison answer for all paths together,
+///  so the number of Git processes does not grow with the files the pass joined.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(startsFor(3).length).toBe(startsFor(30).length);
+/// ```
+#[test]
+fn an_abort_starts_git_the_same_number_of_times_for_three_and_for_thirty_joined_files() {
+    let mut counted: Vec<(usize, Vec<String>)> = Vec::new();
+    for count in [FEW_JOINED_FILES, MANY_JOINED_FILES] {
+        let fixture: Fixture = fixture(format!("abort-joined-{count}").as_str());
+        let repo: PathBuf = prepared_with_joined_files(&fixture, count);
+        let merged: Observed = run_wrapped(
+            &fixture,
+            repo.as_path(),
+            &["merge", "--no-commit", "--no-edit", "topic"],
+        );
+        let merged_said: String = stderr_of(&merged);
+        assert_eq!(merged.code, Some(0), "{count} files: {merged_said}");
+        assert_eq!(
+            unmerged(&fixture, repo.as_path()),
+            Vec::<String>::new(),
+            "{count} files: {merged_said}"
+        );
+        let (shim, log): (PathBuf, PathBuf) = recording_real_git(&fixture);
+        let aborted: Observed = abort_with_recorded_git(&fixture, repo.as_path(), shim.as_path());
+        let said: String = stderr_of(&aborted);
+        assert_eq!(aborted.code, Some(0), "{count} files: {said}");
+        let starts: Vec<String> = std::fs::read_to_string(log.as_path())
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect();
+        assert!(
+            !starts.is_empty(),
+            "{count} files: the recording Git saw the abort's starts: {said}"
+        );
+        counted.push((count, starts));
+        remove(&fixture);
+    }
+    let few: &[String] = counted[0].1.as_slice();
+    let many: &[String] = counted[1].1.as_slice();
+    assert_eq!(
+        few.len(),
+        many.len(),
+        "{} files started {} Git processes and {} files started {}: few {few:?}, many {many:?}",
+        FEW_JOINED_FILES,
+        few.len(),
+        MANY_JOINED_FILES,
+        many.len()
+    );
 }
