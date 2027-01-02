@@ -84,8 +84,8 @@ import { waitForLinuxTemplateBake, } from './wait-for-a-linux-template-bake.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Outer bound of a dev-tools Linux template bake, whose recipe builds Git and
- OpenSSH from source: a deadline for a failed bake, never a measured duration.
+ Outer bound of a dev-tools Linux template bake, whose recipe builds Git from
+ source: a deadline for a failed bake, never a measured duration.
  A plain bake has none, and ends only on what its guest says or stops doing
  (`wait-for-a-linux-template-bake.ts`).
  */

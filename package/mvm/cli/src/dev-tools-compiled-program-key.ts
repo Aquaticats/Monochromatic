@@ -1,6 +1,6 @@
 /**
- The identity, cache key, folder and delivery names of the programs the
- dev-tools recipe compiles (Git and OpenSSH).
+ The identity, cache key, folder and delivery names of the program the
+ dev-tools recipe compiles (Git).
 
  The key binds the target image base (`base`), the program name, its release,
  the source archive address and digest, the lines that build it and the build
@@ -45,9 +45,6 @@ export const COMPILED_PROGRAMS = {
   git: {
     archivePath: '/root/mvm-compiled-git.tar.gz',
   },
-  openssh: {
-    archivePath: '/root/mvm-compiled-openssh.tar.gz',
-  },
 } as const;
 
 /**
@@ -61,13 +58,6 @@ export const COMPILED_PROGRAM_DELIVERY_FILES = [
     isoArchiveName: 'mvm_git_tar_gz',
     isoChecksumName: 'mvm_git_sha256',
     program: 'git',
-  },
-  {
-    archiveName: 'openssh.tar.gz',
-    checksumName: 'openssh.tar.gz.sha256',
-    isoArchiveName: 'mvm_openssh_tar_gz',
-    isoChecksumName: 'mvm_openssh_sha256',
-    program: 'openssh',
   },
 ] as const;
 

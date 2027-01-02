@@ -93,7 +93,7 @@ export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
  Memory one step of the image build may use.
 
  The steps of a whole build reached 1,573 MiB at most, on a workstation with 30 processors on 2026-12-23
- (`doc/ubuntu-dev-tools-bake-measurements.md`). Git and OpenSSH are compiled with one job for each processor, so a larger
+ (`doc/ubuntu-dev-tools-bake-measurements.md`). Git is compiled with one job for each processor, so a larger
  machine needs more, and the limit leaves room for more than twice the measured peak. The build keeps every processor,
  because its weight already puts it behind all other work.
  */

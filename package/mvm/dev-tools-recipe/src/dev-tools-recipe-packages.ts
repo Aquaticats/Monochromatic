@@ -18,7 +18,8 @@
  `cmake` for crates that build one in their build script,
  `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig, and
  `dbus-user-session` and `libpam-systemd`, which give a normal account a systemd
- user manager that `run-commit --as-normal-user` starts. The apt `git-lfs` package
+ user manager that `run-commit --as-normal-user` starts, and `zstd` for the
+ CachyOS image write script's decompression. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -96,6 +97,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'zlib1g-dev',
   'zip',
   'zsh',
+  'zstd',
 ];
 
 /**

@@ -1,6 +1,6 @@
 //! What:
-//!     The POSIX shell lines that install Git or OpenSSH from a finished
-//!     archive a local bake carries,
+//!     The POSIX shell lines that install Git from a finished archive a local
+//!     bake carries,
 //!     verifying its recorded sha256 before extracting it.
 //! Why:
 //!     A bake that built the program already hands back its archive,
@@ -23,17 +23,14 @@
 /// ```
 use super::dev_tools_release_pins::DevToolsRecipePins;
 
-/// Import the paths the folder's paths file owns,
-/// because the download and OpenSSH prefix appear in the generated lines.
+/// Import the download path the folder's paths file owns,
+/// because the generated lines download into it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DEV_TOOLS_DOWNLOAD_PATH, DEV_TOOLS_OPENSSH_PREFIX } from './dev-tools-recipe-paths.ts';
+/// import { DEV_TOOLS_DOWNLOAD_PATH } from './dev-tools-recipe-paths.ts';
 /// ```
-use super::paths_inside_a_dev_tools_image::{
-    DEV_TOOLS_DOWNLOAD_PATH,
-    DEV_TOOLS_OPENSSH_PREFIX,
-};
+use super::paths_inside_a_dev_tools_image::DEV_TOOLS_DOWNLOAD_PATH;
 
 /// What:
 ///     The folder inside a baked image where the recipe reads the finished
@@ -111,52 +108,5 @@ pub fn git_compiled_lines_of(
         ),
         // The line removing the downloaded manual pages tarball.
         format!("rm --force {DEV_TOOLS_DOWNLOAD_PATH}"),
-    ];
-}
-
-/// What:
-///     `openssh_compiled_lines_of` returns the lines that verify and extract
-///     the finished OpenSSH archive.
-/// Why:
-///     A bake that built OpenSSH hands back this archive,
-///     and the recipe installs it with the recorded digest check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// opensshCompiledLinesOf({ pins, sha256 }): readonly string[]
-/// ```
-pub fn openssh_compiled_lines_of(
-    pins: &DevToolsRecipePins,
-    sha256: &str,
-) -> Vec<String> {
-    // The delivery folder reused from the git builder.
-    let delivery = COMPILED_PROGRAM_GUEST_DIR;
-    // What:     `vec![ ... ]` builds the owned OpenSSH lines in the order the
-    //           recipe joins them; `format!` fills the release, digest and
-    //           folders.
-    // Why:      The recipe installs the finished OpenSSH archive from here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return [ `echo ...`, `printf ...`, /* ... */ ];
-    // ```
-    return vec![
-        // The line naming the OpenSSH release installed.
-        format!(
-            "echo 'mvm dev tools: installing OpenSSH {} from its finished archive'",
-            pins.openssh.release
-        ),
-        // The line checking the OpenSSH archive digest.
-        format!(
-            "printf '%s  %s\\n' {sha256} {delivery}/openssh.tar.gz | sha256sum --check --strict -"
-        ),
-        // The line extracting the OpenSSH archive over the tool root.
-        format!(
-            "tar --extract --gzip --file {delivery}/openssh.tar.gz --directory /opt/mvm-dev-tools"
-        ),
-        // The line removing the archive and its checksum file.
-        format!("rm --force {delivery}/openssh.tar.gz {delivery}/openssh.tar.gz.sha256"),
-        // The line creating the privilege separation folder.
-        format!("install --directory --mode=0755 {DEV_TOOLS_OPENSSH_PREFIX}/var/empty"),
     ];
 }

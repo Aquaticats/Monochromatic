@@ -1,6 +1,6 @@
 //! What:
 //!     The identity,
-//!     cache key and delivery names of the programs the dev-tools recipe compiles (Git and OpenSSH).
+//!     cache key and delivery names of the program the dev-tools recipe compiles (Git).
 //! Why:
 //!     The key binds the target image base,
 //!     the program name,
@@ -78,7 +78,7 @@ pub const COMPILED_PROGRAM_GUEST_DIR: &str = "/root/mvm-dev-tools-compiled";
 
 /// What:
 ///     One program the dev-tools recipe compiles,
-///     either Git or OpenSSH.
+///     Git.
 ///     The sibling a reader might expect is a plain `&str`,
 ///     which would let a misspelt program reach the delivery names.
 /// Why:
@@ -87,34 +87,30 @@ pub const COMPILED_PROGRAM_GUEST_DIR: &str = "/root/mvm-dev-tools-compiled";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type CompiledProgramName = 'git' | 'openssh';
+/// export type CompiledProgramName = 'git';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CompiledProgramName {
     /// Git,
     /// compiled from its source release.
     Git,
-    /// OpenSSH,
-    /// compiled from its source release.
-    OpenSsh,
 }
 
 /// The word and archive path of each compiled program,
 /// decided in the one place the recipe's texts read them.
 impl CompiledProgramName {
     // What:     The lower-case word the TypeScript program uses for this
-    //           program, `git` or `openssh`.
+    //           program, `git`.
     // Why:      Cache keys and delivery file lists spell the program name this
     //           way, so one method decides it.
     //
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// program; // 'git' | 'openssh'
+    /// program; // 'git'
     /// ```
     pub fn word(self) -> &'static str {
         return match self {
             CompiledProgramName::Git => "git",
-            CompiledProgramName::OpenSsh => "openssh",
         };
     }
 
@@ -130,7 +126,6 @@ impl CompiledProgramName {
     pub fn archive_path(self) -> &'static str {
         return match self {
             CompiledProgramName::Git => "/root/mvm-compiled-git.tar.gz",
-            CompiledProgramName::OpenSsh => "/root/mvm-compiled-openssh.tar.gz",
         };
     }
 }
@@ -168,13 +163,13 @@ pub struct CompiledProgramDeliveryFile {
 }
 
 /// What:
-///     The delivery file names for Git and OpenSSH.
+///     The delivery file names for Git.
 /// Why:
-///     Every image delivery and seed ISO reads these two rows.
+///     Every image delivery and seed ISO reads this row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const COMPILED_PROGRAM_DELIVERY_FILES = [ /* git and openssh rows */ ];
+/// export const COMPILED_PROGRAM_DELIVERY_FILES = [ /* git row */ ];
 /// ```
 pub const COMPILED_PROGRAM_DELIVERY_FILES: &[CompiledProgramDeliveryFile] = &[
     CompiledProgramDeliveryFile {
@@ -183,13 +178,6 @@ pub const COMPILED_PROGRAM_DELIVERY_FILES: &[CompiledProgramDeliveryFile] = &[
         iso_archive_name: "mvm_git_tar_gz",
         iso_checksum_name: "mvm_git_sha256",
         program: CompiledProgramName::Git,
-    },
-    CompiledProgramDeliveryFile {
-        archive_name: "openssh.tar.gz",
-        checksum_name: "openssh.tar.gz.sha256",
-        iso_archive_name: "mvm_openssh_tar_gz",
-        iso_checksum_name: "mvm_openssh_sha256",
-        program: CompiledProgramName::OpenSsh,
     },
 ];
 
@@ -213,7 +201,7 @@ pub const COMPILED_PROGRAM_DELIVERY_FILES: &[CompiledProgramDeliveryFile] = &[
 #[derive(Clone, Copy, Debug)]
 pub struct DevToolsCompiledProgramInput<'a> {
     /// The program name word,
-    /// such as `git` or `openssh`.
+    /// such as `git`.
     pub name: &'a str,
     /// The base the target image and the rented build both use,
     /// bound into the key so an archive of one base is never delivered to another.
