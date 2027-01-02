@@ -265,7 +265,7 @@ fn wait_for_marker(world: &World, prefix: &str) -> bool {
     return false;
 }
 
-fn finish_child(mut child: Child) -> Output {
+fn finish_child(world: &World, mut child: Child) -> Output {
     let deadline: Instant = Instant::now() + CHILD_WAIT;
     while Instant::now() < deadline {
         if child.try_wait().expect("ask the child").is_some() {
@@ -274,7 +274,19 @@ fn finish_child(mut child: Child) -> Output {
         std::thread::sleep(Duration::from_millis(10));
     }
     let _ignored: std::io::Result<()> = child.kill();
-    panic!("a command started together did not end within {CHILD_WAIT:?}");
+    let output: Output = child.wait_with_output().expect("collect the killed output");
+    let log: String = fs::read_to_string(&world.log).unwrap_or_default();
+    let gates: Vec<String> = fs::read_dir(&world.gates)
+        .expect("list gates")
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .collect();
+    panic!(
+        "a command started together did not end within {CHILD_WAIT:?}: pid {} stdout {} stderr {} log {log} gates {gates:?}",
+        child.id(),
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 /// Runs the named crates' metadata commands together,
@@ -299,7 +311,7 @@ fn run_together(world: &World, names: &[&str]) -> Vec<Output> {
     );
     let _metadata_gate: std::io::Result<()> =
         fs::write(world.gates.join("metadata-go"), "go");
-    return children.into_iter().map(finish_child).collect();
+    return children.into_iter().map(|child| return finish_child(world, child)).collect();
 }
 
 #[test]
