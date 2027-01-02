@@ -50,6 +50,16 @@
 //! - `server_pages_kept_in_memory_on_linux.rs`:
 //!   the keeper thread that runs after each window closes.
 
+/// The server program's name.
+/// What:
+///     `SERVER_PROGRAM_NAME` is the file name this server program has.
+/// Why:
+///     The address this server binds is made from the program's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM_NAME } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 
 /// Gives this test binary an empty home before main.

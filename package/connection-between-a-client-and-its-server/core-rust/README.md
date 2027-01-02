@@ -15,8 +15,7 @@ On Linux the socket is abstract,
 held by the kernel,
 so nothing stays behind when a server dies.
 On macOS it is a socket file in a private folder of the account,
-and a dead server's file is replaced
-the way the Git program replaces its commit service's.
+and a dead server's file is replaced the way the Git program replaces its commit service's.
 On Windows nothing is built yet:
 every call answers with that sentence.
 

@@ -1,25 +1,12 @@
-//! The connection between a client and its server on Linux and macOS.
-//!
-//! On Linux it is an abstract Unix socket:
-//! a name the kernel holds and no file,
-//! so nothing stays behind when a process dies.
-//! On macOS it is a socket file in a private folder of the account,
-//! replacing the file of a dead server the way the Git program does.
-//!
-//! Everything about the connection stands here:
-//! its address,
-//! listening,
-//! accepting,
-//! connecting,
-//! which user is on the other end,
-//! and passing open files across.
+//! One end of the connection between a client and its server on Unix,
+//! and the client's side of connecting:
+//! who is at the other end,
+//! bounded open files passed across,
+//! and an end noticed at once.
 
 /// The standard library's input and output.
 /// What:
-///     The module `std::io`,
-/// brought in under its own name `io`;
-///     `io::Result` is "a value,
-/// or why reading or writing failed".
+///     `io` is the module whose `Result` carries a read or write failure.
 /// Why:
 ///     Every step on a socket can fail.
 ///
@@ -50,150 +37,24 @@ use std::io::Read;
 /// import type { Writable } from 'node:stream';
 /// ```
 use std::io::Write;
-/// The operating system's text as bytes.
+/// Borrow a raw file descriptor number.
 /// What:
-///     `OsStrExt` gives the bytes of a path.
+///     `AsRawFd` gives the number behind a file on macOS's calls.
 /// Why:
-///     The address is made from the bytes of the account's folder and the program's name.
+///     macOS's peer check and descriptor flags take the raw number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Buffer } from 'node:buffer';
+/// // Built in, so there is nothing to import: a number from `fs.openSync`.
 /// ```
-use std::os::unix::ffi::OsStrExt;
-/// The address of a Unix socket.
-/// What:
-///     `SocketAddr` here is the address of a socket on this machine.
-/// Why:
-///     On Linux the abstract name is such an address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `type Address = string`.
-/// ```
-#[cfg(target_os = "linux")]
-use std::os::unix::net::SocketAddr;
-/// A socket that waits for connections.
-/// What:
-///     `UnixListener` is a socket bound to an address that hands out connections.
-/// Why:
-///     The server listens with one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createServer } from 'node:net';
-/// ```
-use std::os::unix::net::UnixListener;
-/// One end of a connection.
-/// What:
-///     `UnixStream` is a connection over a socket on this machine.
-/// Why:
-///     The client and the server talk over one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Socket } from 'node:net';
-/// ```
-use std::os::unix::net::UnixStream;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     The folder the address is made from is only read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
-/// An owned path.
-/// What:
-///     `PathBuf` is a path this value owns.
-/// Why:
-///     The runtime folder is read from the environment and handed to the caller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::PathBuf;
-/// Share a value between threads.
-/// What:
-///     `Arc` is a counted reference,
-/// freed when the last clone goes.
-/// Why:
-///     The thread that stops accepting and the accepting thread share the stop flag and its signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: every object is a shared reference.
-/// ```
-use std::sync::Arc;
-/// A value that is set once and can be waited for.
-/// What:
-///     `OnceLock` holds nothing until set,
-/// and `wait` blocks a thread until then.
-/// Why:
-///     Whoever stops the listener waits until its socket is closed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A promise with its resolver: `Promise.withResolvers<void>()`.
-/// ```
-use std::sync::OnceLock;
-/// A true or false that threads can change safely.
-/// What:
-///     `AtomicBool` is a boolean several threads may read and write at once.
-/// Why:
-///     One flag needs no lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `let asked = false`.
-/// ```
-use std::sync::atomic::AtomicBool;
-/// How strongly a change to a shared flag is ordered.
-/// What:
-///     `Ordering` says what other threads must see together with the change.
-/// Why:
-///     The accepting thread must see the flag set when its waking connection arrives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No 1:1 equivalent: JavaScript runs one thread on a value.
-/// ```
-use std::sync::atomic::Ordering;
-
-/// The one-call form of the fingerprint.
-/// What:
-///     `Digest` gives `Sha256` its `digest` function.
-/// Why:
-///     The whole input is at hand,
-/// so one call does it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// createHash('sha256').update(bytes).digest('hex');
-/// ```
-use sha2::Digest;
-/// A fingerprint of bytes.
-/// What:
-///     `Sha256` turns bytes into 32 bytes that differ for different input.
-/// Why:
-///     A program's name and the account's folder are turned into a short name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createHash } from 'node:crypto';
-/// ```
-use sha2::Sha256;
+#[cfg(target_os = "macos")]
+use std::os::fd::AsRawFd;
 /// A borrowed open file descriptor.
 /// What:
 ///     `BorrowedFd` is a borrowed handle to an open file,
-/// which is not closed when dropped.
-///     Its sibling `OwnedFd` closes the file when dropped.
+/// not closed when dropped.
 /// Why:
-///     The caller keeps ownership of the file it sends.
+///     The caller keeps ownership of the files it sends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,50 +72,37 @@ use std::os::fd::BorrowedFd;
 /// // Built in, so there is nothing to import: a number.
 /// ```
 use std::os::fd::OwnedFd;
-/// Make an abstract socket address.
+/// One end of a connection.
 /// What:
-///     `SocketAddrExt` gives the Linux address `from_abstract_name`.
+///     `UnixStream` is a connection over a socket on this machine.
 /// Why:
-///     The server's address on Linux is such a name.
+///     The client and the server talk over one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // In Node an abstract name is a path that starts with a zero byte: `\0name`.
+/// import type { Socket } from 'node:net';
 /// ```
-#[cfg(target_os = "linux")]
-use std::os::linux::net::SocketAddrExt;
-
-/// The writer of a server's own lines,
-/// from this crate.
-/// What:
-///     `crate::` starts a path at this crate's own top.
-/// Why:
-///     A refused connection is worth a line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeLine } from './lines_written_to_standard_error.ts';
-/// ```
-use crate::lines_written_to_standard_error::write_line;
+use std::os::unix::net::UnixStream;
 
 /// What:
-///     The start of a socket's readable part.
-///     `&str` is borrowed text,
-///     the sibling of the owned `String`.
+///     The address and its inside,
+///     from the address file beside this one.
 /// Why:
-///     It separates a connection's socket from any other program's.
-///     The fingerprint keeps the name under the Linux limit of 107 bytes.
+///     Connecting takes the platform's address shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NAME_START = 'monochromatic-';
+/// import { Bind } from './connection_address_on_unix.ts';
 /// ```
-const NAME_START: &str = "monochromatic-";
+use crate::connection_address_on_unix::{
+    Address,
+    Bind,
+};
 
 /// What:
 ///     The most open files one call passes across.
 ///     The sibling of `MAX_MESSAGE_BYTES`:
-///     this bounds file descriptors,
+///     this bounds descriptors,
 ///     that bounds message bytes.
 /// Why:
 ///     The receiving buffer is fixed,
@@ -265,190 +113,6 @@ const NAME_START: &str = "monochromatic-";
 /// const MAX_OPEN_FILES = 64;
 /// ```
 const MAX_OPEN_FILES: usize = 64;
-
-/// What:
-///     Where the server listens and the client connects.
-///     `struct` wraps the platform's address in a type of its own,
-///     whose inside other files cannot reach.
-/// Why:
-///     Other files hold and pass an address without knowing what it is made of.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type Address = { readonly name: string };
-/// ```
-#[derive(Clone)]
-pub struct Address(
-    /// The platform's address:
-    /// an abstract name on Linux,
-    /// a file path on macOS.
-    Bind,
-);
-
-/// What:
-///     The platform's own address.
-///     The Linux variant wraps a kernel abstract name;
-///     the macOS variant wraps a path.
-/// Why:
-///     Each system's socket call takes its own shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Bind = { kind: 'abstract', addr: SocketAddr } | { kind: 'path', path: string };
-/// ```
-#[derive(Clone)]
-enum Bind {
-    /// Linux's kernel-held abstract name.
-    #[cfg(target_os = "linux")]
-    Abstract(SocketAddr),
-    /// macOS's socket file path.
-    #[cfg(target_os = "macos")]
-    Path(PathBuf),
-}
-
-/// What:
-///     A short hexadecimal fingerprint of `program_name` and `folder`.
-/// Why:
-///     A program and the account's folder make one address,
-///     and different programs or accounts never meet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fingerprint = (program: string, folder: string) =>
-///   createHash('sha256').update(`${program}\0${folder}`).digest('hex');
-/// ```
-fn fingerprint(
-    program_name: &str,
-    folder: &Path,
-) -> String {
-    // `Sha256::new()` starts a running fingerprint; `.update` feeds it bytes in order.
-    let mut hasher = Sha256::new();
-    hasher.update(program_name.as_bytes());
-    hasher.update([0]);
-    hasher.update(folder.as_os_str().as_bytes());
-    // `.finalize()` answers the 32 bytes; each is written as two hexadecimal digits.
-    let digest = hasher.finalize();
-    let mut text = String::new();
-    for byte in digest {
-        text.push_str(&format!("{byte:02x}"));
-    }
-    return text;
-}
-
-/// What:
-///     The address of `program_name`'s server in `folder`.
-///     `&Path` is a path lent to read.
-/// Why:
-///     The caller names the program and the account's private folder;
-///     both sides build the same address from them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function address_for(programName: string, folder: string): Address;
-/// ```
-pub fn address_for(
-    program_name: &str,
-    folder: &Path,
-) -> io::Result<Address> {
-    // What: `.as_os_str().as_bytes()` views the path as bytes before it is folded into the fingerprint.
-    // Why:  A path need not be UTF-8.
-    let hash = fingerprint(program_name, folder);
-    // What: On Linux the whole name goes into an abstract address; `?` returns at once when it fails.
-    // Why:  The name lives in the kernel and leaves no file.
-    #[cfg(target_os = "linux")]
-    {
-        // What: `let mut name = ... .to_owned()` copies the fixed start into text that can grow.
-        // Why:  The fingerprint is appended to it.
-        let mut name: String = NAME_START.to_owned();
-        name.push_str(&hash);
-        // What: `SocketAddr::from_abstract_name` builds a name that is no file; `Ok(...)` wraps the success.
-        // Why:  This is the address.
-        return Ok(Address(Bind::Abstract(SocketAddr::from_abstract_name(
-            name.as_bytes(),
-        )?)));
-    }
-    // What: On macOS the name is a file in the folder; the first half of the fingerprint keeps the path short.
-    // Why:  A socket path has a small byte limit.
-    #[cfg(target_os = "macos")]
-    {
-        // `.get(..32)` is the first 32 hexadecimal digits; `.unwrap_or(&hash)` keeps the whole text if shorter.
-        let short = hash.get(..32).unwrap_or(&hash);
-        // `folder.join(...)` appends the socket file's name; `Ok(...)` wraps the success.
-        return Ok(Address(Bind::Path(folder.join(format!("m-{short}.sock")))));
-    }
-}
-
-/// What:
-///     The folder the login keeps its private temporary files in,
-///     read from `XDG_RUNTIME_DIR`.
-///     `io::Result<PathBuf>` is "the path,
-///     or why there is none".
-/// Why:
-///     The address is made from it,
-///     and so is the path of a display named without its folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runtimeFolder(): string; // throws when there is none
-/// ```
-pub fn runtime_folder() -> io::Result<PathBuf> {
-    // What: `std::env::var_os` reads one variable as "a value or nothing"; `.map(PathBuf::from)` turns it into a
-    //       path and `.filter(|folder| ...)` keeps only a full path.
-    // Why:  A relative folder would name a different place in every current folder.
-    let named = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .filter(|folder| return folder.is_absolute());
-    // What: On Linux the variable is the folder; `.ok_or_else` turns "nothing" into the failure that says which.
-    // Why:  Without it there is no address.
-    #[cfg(target_os = "linux")]
-    {
-        return named.ok_or_else(|| {
-            return io::Error::new(
-                io::ErrorKind::NotFound,
-                "XDG_RUNTIME_DIR is not set to a full path",
-            );
-        });
-    }
-    // What: On macOS a login usually has no such variable, so a private folder under its home takes its place,
-    //       made readable by its owner alone (`0o700`).
-    // Why:  A socket file must stand in a folder only this account can enter.
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(folder) = named {
-            return Ok(folder);
-        }
-        // `HOME` is the account's home folder.
-        let home = std::env::var_os("HOME").map(PathBuf::from).ok_or_else(|| {
-            return io::Error::new(
-                io::ErrorKind::NotFound,
-                "neither XDG_RUNTIME_DIR nor HOME is set",
-            );
-        })?;
-        // `.join(...)` names the private folder inside the home folder.
-        let folder = home.join("Library/Caches/monochromatic-connection");
-        // `DirBuilder` makes a folder; `.recursive(true)` accepts one already there and `.mode(0o700)` closes it to
-        // other accounts before `.create(&folder)?` makes it.
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&folder)?;
-        return Ok(folder);
-    }
-}
-
-/// What:
-///     The address of `program_name`'s server for this login.
-/// Why:
-///     The server and the client ask for it without naming what it is made from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function address_of_this_login(programName: string): Address;
-/// ```
-pub fn address_of_this_login(program_name: &str) -> io::Result<Address> {
-    // `&runtime_folder()?` lends the folder and returns at once when there is none.
-    return address_for(program_name, &runtime_folder()?);
-}
 
 /// What:
 ///     One end of a conversation between the client and the server.
@@ -463,7 +127,7 @@ pub fn address_of_this_login(program_name: &str) -> io::Result<Address> {
 /// ```
 pub struct Connection(
     /// The socket's end.
-    UnixStream,
+    pub(crate) UnixStream,
 );
 
 /// The steps on a connection besides reading and writing.
@@ -520,7 +184,6 @@ impl Connection {
         // On macOS the local peer's process number is its own socket option.
         #[cfg(target_os = "macos")]
         {
-            use std::os::fd::AsRawFd;
             // `pid` is filled by the kernel; `length` says how many bytes of it it may write.
             let mut pid: libc::pid_t = 0;
             let mut length: libc::socklen_t = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
@@ -608,8 +271,7 @@ impl Connection {
                 "too many open files to pass",
             ));
         }
-        // `rustix::cmsg_space!` sizes the control buffer for the most descriptors one call may pass; each slot
-        // starts unset.
+        // `cmsg_space!` sizes the control buffer; each slot starts unset.
         let mut space =
             [std::mem::MaybeUninit::<u8>::uninit(); rustix::cmsg_space!(ScmRights(MAX_OPEN_FILES))];
         // `SendAncillaryBuffer::new` views the space; `.push` adds the descriptors, refusing when it does not fit.
@@ -683,12 +345,9 @@ impl Connection {
             }
         }
         #[cfg(target_os = "macos")]
-        {
-            use std::os::fd::AsRawFd;
-            for file in &files {
-                // SAFETY: `file` is this open descriptor; setting its close-on-exec flag changes no bytes.
-                let _ = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) };
-            }
+        for file in &files {
+            // SAFETY: `file` is this open descriptor; setting its close-on-exec flag changes no bytes.
+            let _ = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) };
         }
         return Ok(files);
     }
@@ -756,7 +415,7 @@ fn is_this_user(uid: rustix::process::RawUid) -> bool {
 /// ```ts
 /// function otherEndIsThisUser(socket: Socket): boolean;
 /// ```
-fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
+pub(crate) fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
     // On Linux `SO_PEERCRED` records the user when the connection is made.
     #[cfg(target_os = "linux")]
     let uid = {
@@ -766,7 +425,6 @@ fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
     // On macOS `getpeereid` asks the local peer the same.
     #[cfg(target_os = "macos")]
     let uid = {
-        use std::os::fd::AsRawFd;
         // `peer_uid` and `peer_gid` are filled by the kernel from the peer's credentials.
         let mut peer_uid: libc::uid_t = 0;
         let mut peer_gid: libc::gid_t = 0;
@@ -792,7 +450,7 @@ fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
 /// export function connect(address: Address): Connection; // throws when nobody listens
 /// ```
 pub fn connect(address: &Address) -> io::Result<Connection> {
-    // Each system's bind takes its own address shape.
+    // Each system's connect takes its own address shape.
     let stream = match &address.0 {
         #[cfg(target_os = "linux")]
         Bind::Abstract(socket) => UnixStream::connect_addr(socket)?,
@@ -819,7 +477,7 @@ pub fn connect(address: &Address) -> io::Result<Connection> {
 /// ```ts
 /// function connectRaw(address: Address): void
 /// ```
-fn connect_raw(address: &Address) -> io::Result<UnixStream> {
+pub(crate) fn connect_raw(address: &Address) -> io::Result<UnixStream> {
     return match &address.0 {
         #[cfg(target_os = "linux")]
         Bind::Abstract(socket) => Ok(UnixStream::connect_addr(socket)?),
@@ -828,258 +486,7 @@ fn connect_raw(address: &Address) -> io::Result<UnixStream> {
     };
 }
 
-/// What:
-///     The server's listening socket,
-///     with the handle that stops it.
-/// Why:
-///     Accepting and stopping belong together.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type Listener = { socket: Server; stop: Stop };
-/// ```
-pub struct Listener {
-    /// The bound socket;
-    /// its name is free again when this is dropped.
-    socket: UnixListener,
-    /// How another thread stops the accepting.
-    stop: Stop,
-}
-
-/// What:
-///     A handle another thread keeps to stop the accepting.
-///     Each field is shared (`Arc`) with the listener.
-/// Why:
-///     The accepting thread is blocked in the kernel and has to be woken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type Stop = { asked: { value: boolean }; closed: PromiseWithResolvers<void>; address: Address };
-/// ```
-#[derive(Clone)]
-pub struct Stop {
-    /// Set when somebody wants no more connections accepted.
-    asked: Arc<AtomicBool>,
-    /// Set once the listening socket is closed.
-    closed: Arc<OnceLock<()>>,
-    /// Where to connect to wake the accepting thread.
-    address: Address,
-}
-
-/// Stopping the listener.
-impl Stop {
-    /// What:
-    ///     Asks the listener to close its socket and returns once it is closed.
-    /// Why:
-    ///     A server of a newer build can take the address as soon as this returns.
-    /// Gotcha:
-    ///     The listener must be serving on another thread,
-    ///     or this waits for good.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// async stopAndWait(): Promise<void>
-    /// ```
-    pub fn stop_and_wait(&self) {
-        // `.get()` answers `Some` once set; a second stop finds the work done.
-        if self.closed.get().is_some() {
-            return;
-        }
-        // `store(true, SeqCst)` sets the shared flag the accepting thread reads.
-        self.asked.store(true, Ordering::SeqCst);
-        // A connection to the listener's own address wakes the accepting thread; its answer is discarded.
-        let _ = connect_raw(&self.address);
-        // `.wait()` blocks this thread until the value is set.
-        self.closed.wait();
-    }
-}
-
-/// What:
-///     Claims the right to replace a stale socket file,
-///     one process at a time.
-/// Why:
-///     Two servers meeting one stale file could both remove and bind,
-///     leaving one on a name no path holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Claim = { path: string }; // removed on drop
-/// ```
-#[cfg(target_os = "macos")]
-struct TakeoverClaim(
-    /// The lock file this claim made;
-    /// the file is removed when the claim drops.
-    PathBuf,
-);
-
-/// Releases the claim when it goes out of scope.
-#[cfg(target_os = "macos")]
-impl Drop for TakeoverClaim {
-    fn drop(&mut self) {
-        // The lock file's path is removed; a failure leaves an old lock a later claim ignores by age.
-        let _ = std::fs::remove_file(&self.0);
-    }
-}
-
-/// What:
-///     Binds a socket file,
-///     taking over one a dead server left.
-/// Why:
-///     A killed server's socket file refuses connections and blocks the next bind,
-///     while a live server's file answers and is left alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function bind_path(path: string): Listener | undefined;
-/// ```
-#[cfg(target_os = "macos")]
-fn bind_path(path: &Path) -> io::Result<Option<UnixListener>> {
-    use std::os::unix::fs::FileTypeExt;
-    // First try the plain bind; a free path returns at once.
-    let listener = match UnixListener::bind(path) {
-        Ok(listener) => return Ok(Some(listener)),
-        Err(error) if error.kind() == io::ErrorKind::AddrInUse => error,
-        Err(error) => return Err(error),
-    };
-    // What: Another process taking the address over owns a lock file beside it; this one leaves it alone.
-    // Why:  Unlinking now would remove the socket the other process is binding.
-    let lock_path = path.with_extension("sock.taking-over");
-    let claim = match std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&lock_path)
-    {
-        Ok(file) => {
-            drop(file);
-            TakeoverClaim(lock_path)
-        }
-        // An existing lock means another process is taking over now.
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    // Only a socket file is taken over, and any other file is the person's.
-    let is_socket = match std::fs::symlink_metadata(path) {
-        Ok(meta) => meta.file_type().is_socket(),
-        Err(_) => false,
-    };
-    // Only a refused connection proves no server holds the socket.
-    let refused = matches!(
-        UnixStream::connect(path),
-        Err(error) if error.kind() == io::ErrorKind::ConnectionRefused
-    );
-    if !is_socket || !refused {
-        drop(claim);
-        return Ok(None);
-    }
-    // Remove the dead server's file and bind this server's own; the claim guards the three calls.
-    std::fs::remove_file(path)?;
-    let bound = UnixListener::bind(path)?;
-    drop(claim);
-    return Ok(Some(bound));
-}
-
-/// What:
-///     Binds the server's socket.
-///     `io::Result<Option<Listener>>` is "a listener,
-///     nothing because another server holds the address,
-///     or a failure".
-/// Why:
-///     Binding is atomic,
-///     so of two servers that start at once exactly one gets the address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function listen(address: Address): Listener | undefined;
-/// ```
-pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
-    // Each system's bind takes its own address shape.
-    let bound_socket = match &address.0 {
-        #[cfg(target_os = "linux")]
-        Bind::Abstract(address_name) => match UnixListener::bind_addr(address_name) {
-            Ok(bound) => bound,
-            Err(error) if error.kind() == io::ErrorKind::AddrInUse => return Ok(None),
-            Err(error) => return Err(error),
-        },
-        #[cfg(target_os = "macos")]
-        Bind::Path(path) => match bind_path(path)? {
-            Some(bound) => bound,
-            None => return Ok(None),
-        },
-    };
-    // `Arc::new` shares the flag and the close signal; `address.clone()` copies the address into the record.
-    return Ok(Some(Listener {
-        socket: bound_socket,
-        stop: Stop {
-            asked: Arc::new(AtomicBool::new(false)),
-            closed: Arc::new(OnceLock::new()),
-            address: address.clone(),
-        },
-    }));
-}
-
-/// Accepting connections.
-impl Listener {
-    /// What:
-    ///     A handle that stops this listener from another thread.
-    /// Why:
-    ///     The listener itself moves to the accepting thread.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// stopHandle(): Stop
-    /// ```
-    pub fn stop_handle(&self) -> Stop {
-        // `.clone()` copies the handle; its parts are shared, not copied.
-        return self.stop.clone();
-    }
-
-    /// What:
-    ///     Hands each connection from this user to `handle` until a stop is asked,
-    ///     then closes the socket.
-    /// Why:
-    ///     One thread accepts from start to end,
-    ///     and the name is free when it is done.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// async serve(handle: (connection: Connection) => void): Promise<void>
-    /// ```
-    pub fn serve(
-        self,
-        mut handle: impl FnMut(Connection),
-    ) -> io::Result<()> {
-        // `loop` repeats until `break value`, and the loop has that value.
-        let outcome = loop {
-            // `.accept()` blocks until somebody connects and answers the stream and its address.
-            let stream = match self.socket.accept() {
-                Ok((stream, _)) => stream,
-                Err(error) => break Err(error),
-            };
-            if self.stop.asked.load(Ordering::SeqCst) {
-                break Ok(());
-            }
-            match other_end_is_this_user(&stream) {
-                Ok(true) => handle(Connection(stream)),
-                Ok(false) => write_line("refused a connection from another user"),
-                // `format!` builds the line; `{error}` puts the failure's text into it.
-                Err(error) => write_line(&format!(
-                    "refused a connection whose user could not be read: {error}"
-                )),
-            }
-        };
-        // `drop` frees the socket now; `.set(())` tells whoever waits that it is closed.
-        drop(self.socket);
-        #[cfg(target_os = "macos")]
-        if let Bind::Path(path) = &self.stop.address.0 {
-            // A path socket leaves its file behind on close, so the server removes its own.
-            let _ = std::fs::remove_file(path);
-        }
-        let _ = self.stop.closed.set(());
-        return outcome;
-    }
-}
-
-/// The tests of this file stand beside it.
+/// The tests of the connection stand beside it.
 #[cfg(test)]
 #[path = "connection_tests.rs"]
 mod connection_tests;

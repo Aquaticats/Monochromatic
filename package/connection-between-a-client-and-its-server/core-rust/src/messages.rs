@@ -103,9 +103,15 @@ fn number_bytes(length: usize) -> io::Result<[u8; NUMBER_SIZE]> {
     // ```ts
     // if (length > 0xffff_ffff) throw new Error('the message is too long');
     // ```
-    let number = u32::try_from(length).map_err(|_| {
-        return io::Error::new(io::ErrorKind::InvalidInput, "the message is too long");
-    })?;
+    let number = match u32::try_from(length) {
+        Ok(number) => number,
+        Err(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the message is too long",
+            ));
+        }
+    };
     // What: `to_le_bytes` gives the bytes with the smallest first, and `Ok` marks the result as a success.
     // Why:  Both sides must agree on one order.
     //
@@ -252,7 +258,10 @@ pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> 
     // ```ts
     // if (count > MAX_FIELDS) throw new Error('the message is too long');
     // ```
-    let field_count: usize = usize::try_from(count).map_err(|_| return too_long())?;
+    let field_count: usize = match usize::try_from(count) {
+        Ok(field_count) => field_count,
+        Err(_) => return Err(too_long()),
+    };
     if field_count > MAX_FIELDS {
         return Err(too_long());
     }
@@ -264,16 +273,20 @@ pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> 
     // ```ts
     // let remaining = MAX_MESSAGE_BYTES - 4; // the count's own four bytes
     // ```
-    let mut remaining: u64 =
-        u64::try_from(MAX_MESSAGE_BYTES - NUMBER_SIZE).map_err(|_| return too_long())?;
+    let mut remaining: u64 = match u64::try_from(MAX_MESSAGE_BYTES - NUMBER_SIZE) {
+        Ok(remaining) => remaining,
+        Err(_) => return Err(too_long()),
+    };
     for _ in 0..field_count {
         // `ok_or_else` turns "nothing" into the failure, because a promised field has to come.
         let length = u64::from(read_number(reader)?.ok_or_else(cut_off)?);
         // What: `checked_sub` and the comparison take this field's length number and its bytes off the budget.
         // Why:  A message may claim any length; over the bound is refused without waiting for the bytes.
-        remaining = remaining
-            .checked_sub(u64::try_from(NUMBER_SIZE).map_err(|_| return too_long())?)
-            .ok_or_else(too_long)?;
+        let length_number: u64 = match u64::try_from(NUMBER_SIZE) {
+            Ok(length_number) => length_number,
+            Err(_) => return Err(too_long()),
+        };
+        remaining = remaining.checked_sub(length_number).ok_or_else(too_long)?;
         if length > remaining {
             return Err(too_long());
         }

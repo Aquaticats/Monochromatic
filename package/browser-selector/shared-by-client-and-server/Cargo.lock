@@ -23,8 +23,6 @@ version = "0.1.0"
 dependencies = [
  "connection-between-a-client-and-its-server",
  "monochromatic-empty-home",
- "rustix",
- "sha2",
 ]
 
 [[package]]

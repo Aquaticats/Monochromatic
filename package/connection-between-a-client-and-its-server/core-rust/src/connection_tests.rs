@@ -5,26 +5,15 @@
 /// The functions under test,
 /// from the file this one belongs to.
 /// What:
-///     `super::` starts a path at the module that declares this one.
+///     `crate::` starts a path at this crate's own top.
 /// Why:
 ///     The tests call them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addressForRuntimeFolder } from './connection_between_client_and_server_on_linux.ts';
+/// import { addressFor } from './connection_address_on_unix.ts';
 /// ```
-use super::address_for;
-/// Connect as a client.
-/// What:
-///     `connect` of the file under test.
-/// Why:
-///     The client's side of each test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { connect } from './connection_between_client_and_server_on_linux.ts';
-/// ```
-use super::connect;
+use crate::connection_address_on_unix::address_for;
 /// Listen as a server.
 /// What:
 ///     `listen` of the file under test.
@@ -33,9 +22,31 @@ use super::connect;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { listen } from './connection_between_client_and_server_on_linux.ts';
+/// import { listen } from './connection_listener_on_unix.ts';
 /// ```
-use super::listen;
+use crate::connection_listener_on_unix::listen;
+/// Connect as a client.
+/// What:
+///     `connect` of the file under test.
+/// Why:
+///     The client's side of each test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { connect } from './connection_on_unix.ts';
+/// ```
+use crate::connection_on_unix::connect;
+/// Open and create the test's file.
+/// What:
+///     `OpenOptions` builds the flags for opening a file.
+/// Why:
+///     The client opens the file the server writes into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::OpenOptions;
 /// The reading and writing methods.
 /// What:
 ///     `Read` gives `read_to_end`.
@@ -58,6 +69,17 @@ use std::io::Read;
 /// import type { Writable } from 'node:stream';
 /// ```
 use std::io::Write;
+/// Borrow an open file's handle.
+/// What:
+///     `AsFd` gives the borrowed descriptor of an open file.
+/// Why:
+///     The client passes its file across the connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a number from `fs.openSync`.
+/// ```
+use std::os::fd::AsFd;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -388,8 +410,6 @@ fn only_this_processes_user_is_this_user() -> std::io::Result<()> {
 /// ```
 #[test]
 fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
-    use std::fs::OpenOptions;
-    use std::os::fd::AsFd;
     let address = address_for(PROGRAM, Path::new(&unused_folder("open-file")))?;
     let listener = listen(&address)?.expect("a free address");
     let stop = listener.stop_handle();

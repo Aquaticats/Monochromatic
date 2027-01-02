@@ -14,8 +14,7 @@
 //! held by the kernel,
 //! so nothing stays behind when a server dies.
 //! On macOS it is a socket file in a private folder of the account,
-//! and a dead server's file is replaced
-//! the way the Git program replaces its commit service's.
+//! and a dead server's file is replaced the way the Git program replaces its commit service's.
 //! On Windows nothing is built yet,
 //! and every call answers with that sentence.
 //!
@@ -29,36 +28,63 @@
 //!   a program's own lines.
 //! - `messages.rs`:
 //!   how a list of fields travels.
-//! - `connection_on_unix.rs` / `connection_on_windows.rs`:
-//!   the socket and who is on it,
-//!   behind the one module name `connection`.
-//! - `connection_tests.rs` and `messages_tests.rs`:
-//!   the tests of the files they belong to,
-//!   kept beside them.
+//! - `connection_address_on_unix.rs`:
+//!   the address made from a program's name and the account's folder.
+//! - `connection_on_unix.rs`:
+//!   one connection,
+//!   passing open files,
+//!   who is on the other end and connecting.
+//! - `connection_listener_on_unix.rs`:
+//!   the listening socket,
+//!   taking over a dead server's socket file and accepting clients.
+//! - `connection_on_windows.rs`:
+//!   the Windows connection,
+//!   not built yet.
+//! - `connection.rs`:
+//!   the `connection` module every system's programs call.
 
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
 
-/// The connection between a client and its server.
+/// The address of a program's server on Unix.
 /// What:
-///     `#[path = "..."] pub mod name;` makes the named file a module of this crate under that module name,
-///     and `pub` offers it to the programs.
+///     `#[path = "..."] mod name;` makes the named file a module under that name.
 /// Why:
-///     Each file's name says which system takes it,
+///     The file's name says which system takes it,
 /// and the module's name does not.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as connection from './connection_on_unix.ts';
+/// import * as connectionAddress from './connection_address_on_unix.ts';
 /// ```
 #[cfg(unix)]
+#[path = "connection_address_on_unix.rs"]
+mod connection_address_on_unix;
+/// The listening side on Unix.
+#[cfg(unix)]
+#[path = "connection_listener_on_unix.rs"]
+mod connection_listener_on_unix;
+/// One connection on Unix.
+#[cfg(unix)]
 #[path = "connection_on_unix.rs"]
-pub mod connection;
+mod connection_on_unix;
 /// The Windows connection,
 /// not built yet.
 #[cfg(windows)]
 #[path = "connection_on_windows.rs"]
+mod connection_on_windows;
+
+/// The connection between a client and its server.
+/// What:
+///     `pub mod connection;` makes the file `connection.rs` a module and offers its re-exports.
+/// Why:
+///     Programs call it `connection` on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as connection from './connection.ts';
+/// ```
 pub mod connection;
 /// A program's own lines on standard error.
 pub mod lines_written_to_standard_error;
