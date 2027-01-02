@@ -180,8 +180,9 @@ pub(crate) struct ProviderRecord {
 pub(crate) enum RecordReading {
     /// One record with every field in the plain shape.
     Plain {
-        /// The record fields.
-        record: ProviderRecord,
+        /// The record fields,
+        /// boxed because the two other answers hold nothing.
+        record: Box<ProviderRecord>,
     },
     /// A value today's `isProviderRecord` refuses silently.
     NotARecord,
@@ -263,7 +264,7 @@ pub(crate) fn record_of_value(value: &Value) -> RecordReading {
     }
     return match serde_json::from_value::<ProviderRecord>(value.clone()) {
         Ok(record) => RecordReading::Plain {
-            record,
+            record: Box::new(record),
         },
         Err(_) => RecordReading::Uncertain,
     };

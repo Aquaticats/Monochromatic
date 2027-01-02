@@ -416,7 +416,7 @@ pub(crate) fn records_in(records_dir: &Path) -> Option<Vec<ProviderRecord>> {
         match record_of_value(&value) {
             RecordReading::Plain {
                 record,
-            } => records.push(record),
+            } => records.push(*record),
             RecordReading::NotARecord => {}
             RecordReading::Uncertain => return None,
         }

@@ -38,6 +38,13 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
 
+/// A folder of one test,
+/// below the empty home its run has.
+fn disposable_folder() -> tempfile::TempDir {
+    return tempfile::tempdir_in(std::env::var_os("HOME").expect("the empty home of this test"))
+        .expect("a disposable folder");
+}
+
 /// One identity with fixed words,
 /// so both programs write the same record.
 fn fixed_identity() -> RecordOwnerIdentity {
@@ -102,7 +109,7 @@ fn a_ready_record_keeps_the_attempt() {
 /// A second creating claim for one name is refused and the first stands.
 #[test]
 fn a_second_creating_claim_is_refused() {
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = disposable_folder();
     let dir = folder.path();
     write_creating(dir, &creating()).expect("the first claim writes");
     let refused = write_creating(dir, &creating());
@@ -513,7 +520,7 @@ fn records_read_whole_in_both_directions() {
 #[test]
 fn second_writer_and_refused_names_match_todays() {
     let answers: &Value = today();
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = disposable_folder();
     let dir = folder.path();
     let creating: ProviderRecord = creating_of(&case_named("none"));
     write_creating(dir, &creating).expect("the first claim writes");
@@ -561,7 +568,7 @@ fn second_writer_and_refused_names_match_todays() {
 #[test]
 fn temporary_file_left_by_a_killed_writer_matches_todays() {
     let answers: &Value = today();
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = disposable_folder();
     let dir = folder.path();
     fs::write(dir.join(".dev-01.crashed.tmp"), "half a record").expect("plant the dead temp file");
     fs::write(dir.join("dev-02.json"), "{ this is not json").expect("plant the corrupt record");
@@ -604,9 +611,8 @@ fn owner_identity_names_this_process() {
     let identity: RecordOwnerIdentity = record_owner_identity();
     assert_eq!(identity.pid, i64::from(std::process::id()));
     assert_eq!(identity.computer, computer_mark());
-    match identity.process_namespace.as_deref() {
-        Some(namespace) => assert!(namespace.starts_with("pid:[")),
-        None => {}
+    if let Some(namespace) = identity.process_namespace.as_deref() {
+        assert!(namespace.starts_with("pid:["));
     }
 }
 
@@ -720,7 +726,7 @@ fn record_of_value_decides_every_checked_shape() {
 /// The reader's pending sweep check and owner check answer the plain cases.
 #[test]
 fn sweep_and_owner_checks_answer_the_plain_cases() {
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = disposable_folder();
     let dir = folder.path();
     assert_eq!(sweep_line_waits_for(dir, "beam"), Some(false));
     let messages = dir.join("run-sweep-messages");
@@ -746,7 +752,7 @@ fn lone_surrogate_record_hands_over() {
     assert_eq!(entry.get("isRecord"), Some(&Value::Bool(true)));
     let creating_text: &str = text_field(entry, "creatingText");
     assert!(creating_text.contains("\\ud800"));
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = disposable_folder();
     fs::write(folder.path().join("dev-01.json"), creating_text).expect("the record file writes");
     assert_eq!(records_in(folder.path()), None);
 }
