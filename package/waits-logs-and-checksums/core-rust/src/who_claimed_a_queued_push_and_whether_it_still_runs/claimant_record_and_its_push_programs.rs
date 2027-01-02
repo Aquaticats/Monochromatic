@@ -531,7 +531,7 @@ pub fn claimant_of(
 /// ```ts
 /// claimantTagOfGeneration(generation) // generation.slice(0, 16) when its length is 48
 /// ```
-pub(crate) fn claimant_tag_of_generation(generation: &str) -> Option<&str> {
+pub fn claimant_tag_of_generation(generation: &str) -> Option<&str> {
     // What: A generation of another length is one an earlier release made.
     // Why:  It names no process.
     if generation.len() != TAG_LENGTH + RANDOM_LENGTH {
