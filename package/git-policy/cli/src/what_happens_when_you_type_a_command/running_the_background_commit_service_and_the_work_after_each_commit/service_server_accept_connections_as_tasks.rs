@@ -59,7 +59,10 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 /// Why:
 ///  Giving the reserve up and opening it again later leaves its number free for another thread's open,
 ///  after which the service answers nobody new.
-use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    look_once,
+};
 use std::os::unix::net::UnixListener;
 /// What:
 ///  `Cell` holds one value per thread,
@@ -438,18 +441,32 @@ async fn accept_connections(
                 SILENT_CONNECTIONS.set(held);
             }
             Err(error) if no_descriptor_left(&error) && reserve.is_held() => {
-                service_error_line(format!(
-                    "a connection could not be accepted because no descriptor was left, so the reserved descriptor is given up to tell the waiting client the service cannot serve it now: {error}"
-                ).as_str());
+                // What:
+                //  Looks once whether a client is in line.
+                // Why:
+                //  Linux says that no descriptor is left before it looks for a client,
+                //  so this happens after every refusal although nobody waits,
+                //  and an accept that waited here would leave the reserve given up until the next client comes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const connection = lookOnce(listener.accept());
+                // ```
                 reserve.give_up();
-                match listener.accept().await {
-                    Ok((connection, _address)) => {
+                match look_once(listener.accept()).await {
+                    Some(Ok((connection, _address))) => {
+                        service_error_line(format!(
+                            "a connection was accepted with the reserved descriptor to tell its client the service cannot serve it now, because no descriptor was left: {error}"
+                        ).as_str());
                         refuse_when_no_descriptor_is_left(connection, &shared, &reserve).await;
                     }
-                    Err(second) => {
+                    Some(Err(second)) => {
                         service_error_line(format!(
                             "a connection could not be accepted even after the reserved descriptor was given up: {second}"
                         ).as_str());
+                        let _recovered: bool = win_the_reserve_back(&reserve).await;
+                    }
+                    None => {
                         let _recovered: bool = win_the_reserve_back(&reserve).await;
                     }
                 }
