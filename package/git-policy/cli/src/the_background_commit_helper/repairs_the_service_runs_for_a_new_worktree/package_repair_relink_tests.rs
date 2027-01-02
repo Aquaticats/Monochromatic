@@ -8,6 +8,7 @@ use super::{
     Reach,
     WrittenRecord,
     hand_over_for_a_merge_with,
+    hand_over_install_with,
     hand_over_with,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
@@ -86,6 +87,7 @@ fn entry(root: &Path) -> RelinkEntry {
         search_path: SearchPathOfTheAdd::NotRecorded,
         tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
 }
 
@@ -158,6 +160,7 @@ fn both_tools_round_trip_through_the_payload() {
                 search_path: search_path.clone(),
                 tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
                 proof,
+                same_allowance_as: None,
             };
             let text: String = encode(&written).expect("the payload");
             assert_eq!(
@@ -205,6 +208,7 @@ fn a_payload_that_names_no_known_tool_is_refused() {
             search_path: SearchPathOfTheAdd::NotRecorded,
             tools: Vec::new(),
             proof: RelinkProof::LinkedWorktree,
+            same_allowance_as: None,
         })
         .is_err(),
         "a relink of no tool is no work"
@@ -1101,6 +1105,7 @@ fn a_search_path_that_cannot_be_written_names_no_record() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let recorded: Result<WorkItem, String> =
@@ -1139,6 +1144,7 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let item: WorkItem =
@@ -1157,6 +1163,133 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         named,
         root.join("bin"),
         "the record names a directory other than the one the add resolved the entry in"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A new worktree's install record carries the tool names the previous release's service reads,
+///  and the source folder this release's service hands to chromapm.
+/// Why:
+///   A record written by this release is claimed by a service of either release while both run:
+///   the previous release decodes it and runs its tools,
+///   and this release treats its source folder as the install's one ask.
+///  A record of no tool would be refused by the previous release before anything ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = handOverInstallWith({ destination, source, reach: noReach });
+/// const written = decode(readPending(held));
+/// assert(written.tools === ['pnpm', 'toolchain']);
+/// assert(written.sameAllowanceAs === source);
+/// assert(decode(written.parent) === written);
+/// ```
+#[test]
+fn a_new_worktrees_install_record_carries_both_releases_tools_and_the_source() {
+    let root: PathBuf = fixture("relink-install-record");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    let source: PathBuf = root.join("source-checkout");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    std::fs::create_dir_all(&source).expect("the source folder");
+    let refused: Result<WrittenRecord, String> = hand_over_install_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        source.as_path(),
+        SearchPathOfTheAdd::NotRecorded,
+        &no_reach(),
+        &Ok(PathBuf::from(Path::new("/"))),
+    );
+    assert!(
+        refused.is_err(),
+        "nothing listens on the injected reach: {refused:?}"
+    );
+    let pending_dir: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
+    let queued: Vec<String> = pending_names(pending_dir.as_path());
+    assert_eq!(queued.len(), 1, "the record stays pending: {queued:?}");
+    let pending: PathBuf = pending_dir.join(queued[0].as_str());
+    let text: String = std::fs::read_to_string(pending.as_path()).expect("the pending record");
+    let item: WorkItem = WorkItem::decode(text.as_str()).expect("the queued item");
+    let written: RelinkEntry = decode(item.parent.as_str()).expect("the queued entry");
+    assert_eq!(
+        written.tools,
+        vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+        "the previous release's service reads its two tools: {}",
+        item.parent
+    );
+    assert_eq!(written.same_allowance_as.as_deref(), Some(source.as_path()));
+    assert_eq!(written.root, destination);
+    remove(root.as_path());
+}
+
+/// What:
+///  A new worktree's install hand-over asks for its service's one start when nothing listens.
+/// Why:
+///   The record is written before the service is asked to exist,
+///   so a machine with no service manager still gets the install through the service that drains it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = []; handOverInstallWith({ destination, source, reach: reachWith(recordingStarter) });
+/// assert(asked === [serviceBinary]);
+/// ```
+#[test]
+fn a_new_worktrees_install_starts_the_service_itself_when_nothing_listens() {
+    let root: PathBuf = fixture("relink-install-starts");
+    let common: PathBuf = root.join("common");
+    let destination: PathBuf = root.join("topic");
+    let source: PathBuf = root.join("source-checkout");
+    std::fs::create_dir_all(&common).expect("the common directory");
+    std::fs::create_dir_all(&destination).expect("the worktree");
+    std::fs::create_dir_all(&source).expect("the source folder");
+    let runtime: PathBuf = root.join("runtime");
+    std::fs::create_dir_all(runtime.as_path()).expect("a runtime directory of this control's own");
+    let program: PathBuf = root.join("programs/monochromatic-git-policy-cli");
+    std::fs::create_dir_all(program.parent().expect("the program's folder"))
+        .expect("the program's folder");
+    std::fs::write(program.as_path(), b"program").expect("the wrapper's own executable");
+    let host: ServiceHost = ServiceHost {
+        runtime_dir: runtime.clone(),
+        state_dir: root.join("state"),
+        service_binary: program.clone(),
+        git: PathBuf::from("/usr/bin/git"),
+        instance: String::from("1234567890fedcba9876543210fedcba"),
+        git_dir: common.clone(),
+        named_runtime_dir: Some(runtime.clone()),
+        bus_address: None,
+    };
+    let route: Route = Route {
+        address: Bind::Abstract(format!("relink-install-starts-{}", std::process::id())),
+        host: Some(host),
+    };
+    let router = |_git: &Path, _directory: &Path| return Some(route.clone());
+    let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+    let recording = |asked_host: &ServiceHost| -> Result<
+        (),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
+    let reason: Result<WrittenRecord, String> = hand_over_install_with(
+        git_context().real_git.as_path(),
+        common.as_path(),
+        destination.as_path(),
+        source.as_path(),
+        SearchPathOfTheAdd::NotRecorded,
+        &reach(&router, &recording),
+        &Ok(PathBuf::from(Path::new("/"))),
+    );
+    assert!(
+        reason.is_err(),
+        "nothing listens at this address, so the wake fails: {reason:?}"
+    );
+    assert_eq!(
+        asked.borrow().clone(),
+        vec![program],
+        "the install hand-over asks for this worktree's own start, once"
     );
     remove(root.as_path());
 }

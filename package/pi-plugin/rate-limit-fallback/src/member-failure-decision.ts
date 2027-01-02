@@ -39,7 +39,10 @@ import {
   NO_TRANSPORT_CODE,
 } from './provider-wire-text.ts';
 import {
+  blockedByLabelOf,
+  hasBlockedByLabelOpening,
   hasOpenAiPolicyOpening,
+  hasOpenAiPolicyOpeningAnywhere,
   isBackendFailure,
   isCompletionFailure,
   isNoResponseInTimeFailure,
@@ -108,11 +111,39 @@ type DecisionFacts = Readonly<{
    */
   poolId: string;
   /**
+   Exact label of the next member the pool asks, so a policy move names both members.
+   */
+  nextLabel?: string;
+  /**
    Caller options, for the refusal-time quota read and for cancellation.
    */
   options?: SimpleStreamOptions;
 }>;
 
+
+/**
+ Exact provider and model of the member a recorded stop names.
+
+ @param provider - provider the stopped answer came from
+
+ @param model - model the stopped answer came from
+
+ @returns label in the form the pool and Pi name a member
+
+ @example
+ ```ts
+ labelOfStoppedMember({ provider: 'openrouter', model: 'meta/muse-ember-1.1', }); // 'openrouter/meta/muse-ember-1.1'
+ ```
+ */
+function labelOfStoppedMember({
+  model,
+  provider,
+}: {
+  readonly model: string;
+  readonly provider: string;
+},): string {
+  return `${provider}/${model}`;
+}
 
 /**
  Decide what one member's terminal failure means, and record what the request learns from it.
@@ -147,6 +178,8 @@ type DecisionFacts = Readonly<{
 
  @param poolId - selected pool, so a logged decision names the selection the caller made
 
+ @param nextLabel - exact label of the next member the pool asks, so a policy move names both
+
  @param options - caller options, for the refusal-time quota read and for cancellation
 
  @returns the event that ends the request here, or {@link MOVES_ON}
@@ -169,6 +202,7 @@ export async function failureDecision({
   registry,
   model,
   poolId,
+  nextLabel,
   options,
 }: DecisionFacts,): Promise<AttemptDecision> {
   /**
@@ -200,6 +234,19 @@ export async function failureDecision({
     transient: refusal.transient,
   },)) {
     /**
+     Member that stopped this request first, when an earlier member already moved it on.
+     */
+    const firstStop = observations.policyStop;
+    /**
+     Labels that stopped the request, the first one and this one when a second member also stopped it.
+     */
+    const memberLabels = firstStop === undefined
+      ? [label,]
+      : [
+        labelOfStoppedMember(firstStop.error,),
+        label,
+      ];
+    /**
      Terminal record naming the member and keeping the advisory, with retry wording removed so Pi's
      own retry classifier does not restart this request.
      */
@@ -208,7 +255,7 @@ export async function failureDecision({
       error: {
         ...event.error,
         errorMessage: policyStopMessage({
-          memberLabel: label,
+          memberLabels,
           message: event.error
             .errorMessage
             ?? '',
@@ -221,16 +268,38 @@ export async function failureDecision({
     const terminalItems = event.error
       .content
       .length;
-    if ((!afterOutput) && (terminalItems === 0)
-      && (provider === 'openai')
-      && hasOpenAiPolicyOpening(event.error,))
-      {
-      // Pi has seen no output, so the same transcript may still be answered further along. Only the
-      // OpenAI provider's own opening moves on; another member's content stop, even one that opens
-      // with the same sentence, ends the request at that member.
-      rl.debug(`${poolId}: ${label} stopped the request under its content policy before output; trying the next member: ${event.error
-        .errorMessage
-        ?? ''}`,);
+    /**
+     Whether this member's own block wording stopped the request.
+     */
+    const blockedByLabel = hasBlockedByLabelOpening(event.error,);
+    /**
+     Whether this member's own policy opening stopped the request.
+     */
+    const ownOpening = hasOpenAiPolicyOpening(event.error,)
+      || blockedByLabel;
+    if (ownOpening)
+      capacity.policyBlocked = true;
+    /**
+     Whether the stop may hand the request on: every policy stop does, except one that only quotes
+     OpenAI's sentence inside another refusal.
+     */
+    const movesOn = ownOpening || (!hasOpenAiPolicyOpeningAnywhere(event.error,));
+    /**
+     Whether nothing of this answer was shown yet and no other member stopped the request before.
+     */
+    const isFirstStopBeforeOutput = (!afterOutput)
+      && (terminalItems === 0)
+      && (firstStop === undefined);
+    if (movesOn && isFirstStopBeforeOutput) {
+      // Pi has seen no output, so the same transcript may still be answered further along. The
+      // member that stopped it is not asked again this session.
+      /**
+       What the move log names as the stop's label, never the provider message or its request id.
+       */
+      const moveLabel = blockedByLabel
+        ? `blocked by label '${blockedByLabelOf(event.error,)}'`
+        : 'a content-policy stop';
+      rl.info(`${poolId}: moving the request from ${label} to ${nextLabel ?? 'no later member'} after ${moveLabel}`,);
       observations.policyStop = stopped;
       return MOVES_ON;
     }
