@@ -152,7 +152,7 @@ async function installStandIns(state: StandIns,): Promise<Record<string, string>
       '    exit 3',
       '    ;;',
       '  show)',
-      '    [ -f "$FAKE_STATE/state/no_cgroup" ] || printf "/../../../../%s\\n" "$FAKE_STATE"',
+      String.raw`    [ -f "$FAKE_STATE/state/no_cgroup" ] || printf "/../../../../%s\n" "$FAKE_STATE"`,
       '    ;;',
       '  stop)',
       '    if [ ! -f "$FAKE_STATE/state/stays_active" ] && [ -f "$FAKE_STATE/state/stop_ends" ]; then',
