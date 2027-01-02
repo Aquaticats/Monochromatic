@@ -127,6 +127,7 @@ export async function runExecCommand({
       }
       : {}),
     standardInput: args.standardInput ? 'forward' : 'end',
+    startWhereRunWorked: true,
     words: args.words,
   },);
   if (result.streamed === true) {
