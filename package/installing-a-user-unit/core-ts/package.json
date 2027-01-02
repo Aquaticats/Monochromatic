@@ -14,7 +14,9 @@
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*"
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
