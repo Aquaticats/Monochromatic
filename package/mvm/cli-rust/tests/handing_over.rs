@@ -1527,7 +1527,7 @@ fn hands_a_run_commit_no_machine_status_over() {
 /// not the one that built the executable.
 ///
 /// In TS you'd write (pseudocode):
-/// 
+///
 #[test]
 fn hands_over_to_the_typescript_program_of_the_callers_checkout() {
     let built: FakeCheckout = fake_checkout("hand-over-built-checkout-");
