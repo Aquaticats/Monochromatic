@@ -759,3 +759,24 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["test-harness/empty-home-rust"], files_of=["time-growth-with-input-size/core-rust"])
+check_clippy("--all-features")
+check_rustfmt()
+check_nextest("--all-features")
+check_script("check.test.shared-fixtures", """
+const { createHash } = await import('node:crypto')
+const { readFile } = await import('node:fs/promises')
+const { resolve } = await import('node:path')
+const root = resolve(process.cwd(), '../../..')
+const canonical = resolve(root, 'package/jsonc-edit/core-ts.conformance/fixtures/jsonc-conformance.json')
+const copy = resolve(root, 'package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json')
+const digest = async (path) => createHash('sha256').update(await readFile(path)).digest('hex')
+const canonicalDigest = await digest(canonical)
+const copyDigest = await digest(copy)
+if (canonicalDigest !== copyDigest) { throw new Error(`shared JSONC conformance fixture drift: ${canonicalDigest} != ${copyDigest}`) }
+console.log(`shared JSONC conformance fixture matches: ${canonicalDigest}`)
+""")
+check_repository_lint()

@@ -278,3 +278,12 @@ try {
     ],
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads()
+check_nextest(needs=[":generate.art"])
+check("check.test.bake", "cargo nextest run --manifest-path bake/Cargo.toml --locked")
+check("check.test.graphics", "cargo nextest run --locked --test bars --run-ignored ignored-only", needs=[":generate.art"])
+check("check.test.balance", "cargo nextest run --locked --test balance --run-ignored ignored-only", needs=[":generate.art"])
+check_repository_lint(needs=[":generate.art"])

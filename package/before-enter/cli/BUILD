@@ -797,3 +797,11 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["desktop-notification/core-rust", "jsonc-edit/core-rust", "putting-a-hook-into-every-shell/core-rust", "rewrite-template/core-rust"], for_own_checks=["config/typescript", "reading-a-shells-screen/core-rust", "speed-comparison-in-turns/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["logger/core", "test-harness/core", "test-harness/core-expect"])
+check_clippy()
+check_rustfmt()
+check_nextest("-E 'not binary(/how_fast_a_check_is$/)'")
+check_repository_lint()
