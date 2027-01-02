@@ -113,6 +113,60 @@ use crate::{
 /// ```
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
+/// How many control conversations run at once.
+///
+/// What:
+///      `pub const MAX_CONVERSATIONS: usize = 8;`.
+///  A capped count of simultaneous control clients;
+///  `usize` is the standard size for a count and index on this platform,
+///  where `u32` would cap clients below any practical limit and `u64` would need casts for `Vec` lengths.
+/// Why:
+///       One client must not starve every other client,
+///  while an unbounded number of clients would hold unbounded sockets and threads.
+///  A client above this cap is told the session is busy and closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_CONVERSATIONS = 8;
+/// ```
+pub const MAX_CONVERSATIONS: usize = 8;
+
+/// How long a control client may stay silent between bytes.
+///
+/// What:
+///      `pub const CLIENT_IO_BOUND: Duration = Duration::from_secs(5);`.
+///  The longest wait for one request line or one write to finish;
+///  its sibling `Instant` is a moment on a clock,
+///  and `Duration` states the unit in the type.
+/// Why:
+///       A client that says nothing or stops mid-line must not hold a conversation for good,
+///  and five seconds matches the other bounded control and bus waits in this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CLIENT_IO_BOUND_MS = 5000;
+/// ```
+pub const CLIENT_IO_BOUND: Duration = Duration::from_secs(5);
+
+/// How long a control conversation waits for the compositor event loop.
+///
+/// What:
+///      `pub const EVENT_LOOP_WAIT_BOUND: Duration = Duration::from_secs(10);`.
+///  The longest wait for the event loop to finish one client request;
+///  its sibling `Instant` is a moment on a clock,
+///  and `Duration` states the unit in the type.
+/// Why:
+///       The longest thing the event loop rightly does for one client is a bounded D-Bus or
+///  accessibility step of five seconds (`BUS_STEP_BOUND` and `READ_BUDGET`),
+///  so ten seconds leaves room for the work and still tells a client when the loop is stuck.
+///  A timed sequence or speech read answers later from the loop's timer and is not this wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EVENT_LOOP_WAIT_BOUND_MS = 10000;
+/// ```
+pub const EVENT_LOOP_WAIT_BOUND: Duration = Duration::from_secs(10);
+
 /// A command forwarded from the control thread to the main thread,
 ///  with a reply channel.
 ///

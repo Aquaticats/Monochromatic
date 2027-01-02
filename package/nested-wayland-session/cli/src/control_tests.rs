@@ -4,6 +4,7 @@ use std::{
     io::{
         BufRead,
         BufReader,
+        Read,
         Write,
     },
     os::unix::net::{
@@ -18,7 +19,9 @@ use std::{
 /// the channel constructor,
 /// and the control thread.
 use super::{
+    CLIENT_IO_BOUND,
     ControlRequest,
+    MAX_CONVERSATIONS,
     channel,
     control_thread,
 };
@@ -74,6 +77,14 @@ const ERROR_SETTLE: Duration = Duration::from_millis(100);
 /// Time allowed for the waiting client to read its reply.
 const REPLY_LIMIT: Duration = Duration::from_secs(5);
 
+/// How long a test waits for a silent client's close line,
+///  twice the server's silence bound.
+const QUIET_CLIENT_REPLY_LIMIT: Duration = Duration::from_secs(CLIENT_IO_BOUND.as_secs() * 2);
+
+/// How long a test waits for a reply that must arrive at once,
+///  shorter than the server's silence bound.
+const QUICK_REPLY_LIMIT: Duration = Duration::from_secs(2);
+
 /// A nonblocking listener produces a transient accept error;
 ///  the control thread must keep accepting and serve the next client.
 #[test]
@@ -117,4 +128,110 @@ fn accept_error_does_not_end_the_control_thread() {
         reply.starts_with("err compositor is shutting down"),
         "unexpected reply after the accept error: {reply:?}"
     );
+}
+
+/// Starts a control thread whose event loop receiver is already dropped.
+fn control_thread_without_event_loop(scratch: &Scratch) -> PathBuf {
+    let path = scratch.socket();
+    let listener = UnixListener::bind(&path).expect("binding the control socket");
+    let (sender, receiver) = channel::<ControlRequest>();
+    drop(receiver);
+    let _control_thread = std::thread::Builder::new()
+        .name("nws-control-test".to_string())
+        .spawn(move || control_thread(listener, sender))
+        .expect("spawning the control thread");
+    return path;
+}
+
+/// A silent or partial client does not stop a new client from being served.
+#[test]
+fn a_silent_or_partial_client_does_not_stop_a_new_client_being_served() {
+    let scratch = Scratch::new("quiet-does-not-block");
+    let path = control_thread_without_event_loop(&scratch);
+    let _silent = UnixStream::connect(&path).expect("connecting the silent client");
+    let mut partial = UnixStream::connect(&path).expect("connecting the partial client");
+    partial
+        .write_all(b"pi")
+        .expect("sending half a request line");
+    let mut probe = UnixStream::connect(&path).expect("connecting the probe client");
+    probe
+        .set_read_timeout(Some(QUICK_REPLY_LIMIT))
+        .expect("bounding the probe read");
+    probe
+        .write_all(b"ping\n")
+        .expect("sending the probe's ping");
+    let mut reader = BufReader::new(probe);
+    let mut reply = String::new();
+    reader.read_line(&mut reply).unwrap_or_else(|error| {
+        return panic!(
+            "a new client got no reply while silent and partial clients were held: {error}"
+        );
+    });
+    assert!(
+        reply.starts_with("err compositor is shutting down"),
+        "unexpected probe reply: {reply:?}"
+    );
+}
+
+/// Clients that say nothing or stop mid-line are closed with a line after the bound.
+#[test]
+fn clients_that_say_nothing_or_stop_mid_line_are_closed_after_the_bound() {
+    let scratch = Scratch::new("quiet-closed");
+    let path = control_thread_without_event_loop(&scratch);
+    let mut silent = UnixStream::connect(&path).expect("connecting the silent client");
+    silent
+        .set_read_timeout(Some(QUIET_CLIENT_REPLY_LIMIT))
+        .expect("bounding the silent client read");
+    let mut partial = UnixStream::connect(&path).expect("connecting the partial client");
+    partial
+        .set_read_timeout(Some(QUIET_CLIENT_REPLY_LIMIT))
+        .expect("bounding the partial client read");
+    partial
+        .write_all(b"pi")
+        .expect("sending half a request line");
+    for (kind, stream) in [("silent", silent), ("partial", partial)] {
+        let mut reader = BufReader::new(stream);
+        let mut reply = String::new();
+        reader.read_line(&mut reply).unwrap_or_else(|error| {
+            return panic!(
+                "the {kind} client was not closed with a line within {QUIET_CLIENT_REPLY_LIMIT:?}: {error}"
+            );
+        });
+        assert!(
+            reply.starts_with("err "),
+            "the {kind} client got an unexpected line: {reply:?}"
+        );
+    }
+}
+
+/// A client above the conversation cap hears that the session is busy and is closed.
+#[test]
+fn clients_above_the_conversation_cap_are_told_the_session_is_busy_and_closed() {
+    let scratch = Scratch::new("at-capacity");
+    let path = control_thread_without_event_loop(&scratch);
+    let mut held = Vec::with_capacity(MAX_CONVERSATIONS);
+    for _index in 0..MAX_CONVERSATIONS {
+        held.push(UnixStream::connect(&path).expect("connecting a silent client up to the cap"));
+    }
+    let mut extra = UnixStream::connect(&path).expect("connecting above the cap");
+    extra
+        .set_read_timeout(Some(QUICK_REPLY_LIMIT))
+        .expect("bounding the extra client read");
+    extra
+        .write_all(b"ping\n")
+        .expect("sending the extra client's ping");
+    let mut reader = BufReader::new(&extra);
+    let mut reply = String::new();
+    reader.read_line(&mut reply).unwrap_or_else(|error| {
+        return panic!("a client above the conversation cap got no reply: {error}");
+    });
+    assert!(
+        reply.starts_with("err session busy"),
+        "unexpected reply above the cap: {reply:?}"
+    );
+    let mut tail = [0u8; 1];
+    let read = reader
+        .read(&mut tail)
+        .expect("reading the closed connection's end");
+    assert_eq!(read, 0, "the busy client was not closed after its line");
 }

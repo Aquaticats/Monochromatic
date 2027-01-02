@@ -152,6 +152,9 @@ features = [
 # introspected names and signatures are compared with the real files instead of a hand-written copy.
 # It is maintained by the zbus project and already shares winnow, zvariant, and zbus_names with zbus.
 [dev-dependencies]
+# Checks that the control socket takes a connection and says something in each of the six states
+# the decision record names (tests/control_socket_always_takes_connections.rs).
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust" }
 # Takes turns of a headless session's first answer and the compositor's `--version` and judges the ratio
