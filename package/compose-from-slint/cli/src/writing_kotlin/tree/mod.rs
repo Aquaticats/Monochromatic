@@ -104,6 +104,18 @@ use self::wrappers_and_models::{
 };
 
 /// What:
+/// `use super::element_layout_info_contribution::element_is_layout;` imports the layout check.
+/// Why:
+/// a component whose root is a layout places itself as a written layout does,
+/// so wrapping it in SlintPlace would apply its written x and y twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementIsLayout } from './element_layout_info_contribution';
+/// ```
+use super::element_layout_info_contribution::element_is_layout;
+
+/// What:
 /// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
 /// Why:
 /// placing an element depends on whether it is a layout,
@@ -362,13 +374,15 @@ impl Writer {
                 return format!("{view_name}_LayoutCell({state_var}, {view_path})");
             }
             if has_place_bindings(&owner) {
-                if deferred {
-                    return format!(
-                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
-                    );
-                }
+                // What: `width` and `height` are the scope's fixed lengths, or NaN for an axis that fills the parent.
+                // Why: a deferred place must tell an unassigned or parent-filled axis apart from a written zero length.
                 let (width, height, fill_arguments) =
                     slint_place_size_arguments(&state_var, &owner);
+                if deferred {
+                    return format!(
+                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {width} }}, {{ {height} }}) {{\n{call}\n}}"
+                    );
+                }
                 return format!(
                     "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
                 );
@@ -430,12 +444,13 @@ impl Writer {
         }
         // The base type decides whether the element places itself.
         let base_type = field.element.borrow().base_type.clone();
-        // A layout places itself, a popup places itself and a timer draws nothing;
-        // other placed elements get SlintPlace around them.
-        let self_placing = matches!(
-            base_type,
-            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "PopupWindow" | "Timer")
-        );
+        // A layout, including a component whose root is a layout, places itself; a popup places itself and a timer
+        // draws nothing; other placed elements get SlintPlace around them.
+        let self_placing = element_is_layout(&field.element)
+            || matches!(
+                base_type,
+                ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "PopupWindow" | "Timer")
+            );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.element, &field.field, &call);
         }

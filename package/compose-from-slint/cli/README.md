@@ -1272,6 +1272,11 @@ a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
 which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
+The same holds for `SlintPlaced`,
+which places every element of a component with an animation:
+a finite width or height fixes that axis,
+zero included,
+and only a length that is not a number fills the parent.
 
 A binding that reads an element's `x` or `y` gets the place its layout gave it,
 relative to the immediate layout and including that layout's padding,

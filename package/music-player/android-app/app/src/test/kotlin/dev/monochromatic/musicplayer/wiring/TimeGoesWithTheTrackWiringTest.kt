@@ -78,16 +78,28 @@ class TimeGoesWithTheTrackWiringTest {
         }
     }
 
+    /** Drawn pixels of the placed Play button, so the test judges the picture rather than its delayed semantics. */
+    private fun playButtonPixels(): IntArray {
+        val bounds: Rect = composeTestRule
+            .onAllNodesWithContentDescription("Play")
+            .fetchSemanticsNodes()
+            .first { node -> node.layoutInfo.isPlaced }
+            .boundsInRoot
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val left: Int = bounds.left.toInt().coerceIn(0, pixels.width - 1)
+        val top: Int = bounds.top.toInt().coerceIn(0, pixels.height - 1)
+        val right: Int = bounds.right.toInt().coerceIn(left + 1, pixels.width)
+        val bottom: Int = bounds.bottom.toInt().coerceIn(top + 1, pixels.height)
+        return IntArray((right - left) * (bottom - top)) { at ->
+            pixels[left + at % (right - left), top + at / (right - left)].toArgb()
+        }
+    }
+
     /** Ink pixels of the placed clock cell [tag] shows: every pixel past the cell's own corner colour. */
     private fun clockInk(tag: String): Int {
         val drawn: IntArray = clockPixels(tag)
         return drawn.count { it != drawn.first() }
     }
-
-    private fun playSwitchedOff(): Boolean = composeTestRule
-        .onAllNodesWithContentDescription("Play")
-        .fetchSemanticsNodes()
-        .any { node -> node.layoutInfo.isPlaced && node.config.contains(SemanticsProperties.Disabled) }
 
     @Test(timeout = CASE_LIMIT_MS)
     fun theTimeGoesInTheFrameInWhichTheLastTrackGoes() {
@@ -115,6 +127,7 @@ class TimeGoesWithTheTrackWiringTest {
         assertEquals("the total clock is drawn before", true, clockInk("total-text") > 0)
         /** Elapsed clock pixels while the track stands at one second; the same pixels after would be its time lingering. */
         val elapsedBefore: IntArray = clockPixels("elapsed-text")
+        val playBefore: IntArray = playButtonPixels()
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.runOnUiThread {
             controller.openLibrary(emptyList())
@@ -126,8 +139,8 @@ class TimeGoesWithTheTrackWiringTest {
         var framesWithoutTrack = 0
         for (frame in 0 until FRAMES_AFTER) {
             composeTestRule.mainClock.advanceTimeByFrame()
-            // A frame shows the track gone once its Play button is switched off; the time may not stand beside that.
-            if (playSwitchedOff()) {
+            // A drawn frame shows the track gone once its Play button picture has changed; the time may not stand beside that.
+            if (!playButtonPixels().contentEquals(playBefore)) {
                 framesWithoutTrack += 1
                 val speech: String? = sliderSpeech()
                 val totalLingers: Boolean = clockInk("total-text") > 0
