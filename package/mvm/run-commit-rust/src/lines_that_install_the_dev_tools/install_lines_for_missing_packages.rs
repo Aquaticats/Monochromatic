@@ -38,47 +38,47 @@ use super::systems_the_recipe_prepares::{
 /// ```
 fn ubuntu_install_lines_of(packages: &[&str]) -> Vec<String> {
     // What:     The packages joined by single spaces into one shell word.
-    /// Why:
-    ///      The loop lists every package the recipe wants.
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const word = packages.join(' ');
-    /// ```
+    // Why:
+    //      The loop lists every package the recipe wants.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const word = packages.join(' ');
+    // ```
     let packages_word: String = packages.join(" ");
     // What:     The lines in one owned vector, each a fresh `String` copy,
-    ///           because the joined word is a runtime value that no borrowed
-    ///           slice can hold.
-    /// Why:
-    ///      The caller assembles these into the recipe script.
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const lines: string[] = [];
-    /// ```
+    //           because the joined word is a runtime value that no borrowed
+    //           slice can hold.
+    // Why:
+    //      The caller assembles these into the recipe script.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = [];
+    // ```
     let lines: Vec<String> = vec![
         // What:     A copy of the literal as an owned string.
-        /// Why:
-        ///                This line is constant,
-        ///           and the vector must own every line it holds.
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// "missing_packages=''"
-        /// ```
+        // Why:
+        //                This line is constant,
+        //           and the vector must own every line it holds.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // "missing_packages=''"
+        // ```
         String::from("missing_packages=''"),
         // What:     One line built from the joined package word.
-        /// Why:
-        ///      The shell loops over exactly the recipe's packages.
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// `for package in ${packages.join(' ')}; do`
-        /// ```
+        // Why:
+        //      The shell loops over exactly the recipe's packages.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // `for package in ${packages.join(' ')}; do`
+        // ```
         format!("for package in {packages_word}; do"),
         // What:     The tests for an installed package.
-        /// Why:
-        ///      Only a missing package must be collected for the install.
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// '  if ! dpkg-query --list "$package" 2>/dev/null | grep --quiet \'^ii\'; then'
-        /// ```
+        // Why:
+        //      Only a missing package must be collected for the install.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // '  if ! dpkg-query --list "$package" 2>/dev/null | grep --quiet \'^ii\'; then'
+        // ```
         String::from(
             "  if ! dpkg-query --list \"$package\" 2>/dev/null | grep --quiet '^ii'; then",
         ),
@@ -131,21 +131,21 @@ fn ubuntu_install_lines_of(packages: &[&str]) -> Vec<String> {
 /// ```
 fn cachyos_install_lines_of(packages: &[&str]) -> Vec<String> {
     // What:     The packages joined by single spaces into one shell word, the
-    ///           same question as in the Ubuntu lines above.
-    /// Why:
-    ///      The loop lists every package the recipe wants.
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const word = packages.join(' ');
-    /// ```
+    //           same question as in the Ubuntu lines above.
+    // Why:
+    //      The loop lists every package the recipe wants.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const word = packages.join(' ');
+    // ```
     let packages_word: String = packages.join(" ");
     // What:     The lines in one owned vector.
-    /// Why:
-    ///      The caller assembles these into the recipe script.
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const lines: string[] = [];
-    /// ```
+    // Why:
+    //      The caller assembles these into the recipe script.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines: string[] = [];
+    // ```
     let lines: Vec<String> = vec![
         String::from("missing_packages=''"),
         format!("for package in {packages_word}; do"),

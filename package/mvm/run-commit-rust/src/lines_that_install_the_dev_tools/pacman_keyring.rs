@@ -44,15 +44,15 @@ pub enum PacmanKeyringMaker {
 /// The word of each maker,
 /// decided in the one place a caller's texts read it.
 impl PacmanKeyringMaker {
-    /// What:
-    ///     The lower-case word the TypeScript program uses for this
-    ///     maker,
-    ///     `boot-service` or `image-build`.
-    /// Why:
-    ///     A caller that names makers in text reads the same words
-    ///     as today's program,
-    ///     so one method decides them.
-    ///
+    // What:
+    //     The lower-case word the TypeScript program uses for this
+    //     maker,
+    //     `boot-service` or `image-build`.
+    // Why:
+    //     A caller that names makers in text reads the same words
+    //     as today's program,
+    //     so one method decides them.
+    //
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// maker; // 'boot-service' | 'image-build'

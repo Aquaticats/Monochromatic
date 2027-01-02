@@ -102,15 +102,15 @@ pub const DEV_TOOLS_SYSTEMS: &[DevToolsSystem] = &[DevToolsSystem::Ubuntu, DevTo
 /// The word of each system,
 /// decided in the one place the recipe's texts read it.
 impl DevToolsSystem {
-    /// What:
-    ///     The lower-case word the TypeScript program uses for this system,
-    ///     `cachyos` or `ubuntu`.
-    /// Why:
-    ///     The recipe digest,
-    ///     manifest and command line name systems by this
-    ///     word,
-    ///     so one method decides it.
-    ///
+    // What:
+    //     The lower-case word the TypeScript program uses for this system,
+    //     `cachyos` or `ubuntu`.
+    // Why:
+    //     The recipe digest,
+    //     manifest and command line name systems by this
+    //     word,
+    //     so one method decides it.
+    //
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// system; // 'cachyos' | 'ubuntu'
@@ -126,15 +126,15 @@ impl DevToolsSystem {
 /// The word of each architecture,
 /// decided in the one place the recipe's texts read it.
 impl DevToolsArchitecture {
-    /// What:
-    ///     The lower-case word the TypeScript program uses for this
-    ///     architecture,
-    ///     `x64` or `arm64`.
-    /// Why:
-    ///     The pins object carries the architecture word into the recipe
-    ///     digest,
-    ///     so one method decides it.
-    ///
+    // What:
+    //     The lower-case word the TypeScript program uses for this
+    //     architecture,
+    //     `x64` or `arm64`.
+    // Why:
+    //     The pins object carries the architecture word into the recipe
+    //     digest,
+    //     so one method decides it.
+    //
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// architecture; // 'arm64' | 'x64'

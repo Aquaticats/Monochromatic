@@ -55,13 +55,13 @@ pub enum ShellHistoryShell {
 /// The word of each shell,
 /// decided in the one place a caller's texts read it.
 impl ShellHistoryShell {
-    /// What:
-    ///     The lower-case word the TypeScript program uses for this shell.
-    /// Why:
-    ///     A caller that names shells in text reads the same words
-    ///     as today's program,
-    ///     so one method decides them.
-    ///
+    // What:
+    //     The lower-case word the TypeScript program uses for this shell.
+    // Why:
+    //     A caller that names shells in text reads the same words
+    //     as today's program,
+    //     so one method decides them.
+    //
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// shell; // 'bash' | 'fish' | 'powershell' | 'pwsh' | 'zsh'
