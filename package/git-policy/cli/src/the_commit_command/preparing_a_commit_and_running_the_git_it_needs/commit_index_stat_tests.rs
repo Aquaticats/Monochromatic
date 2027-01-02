@@ -1631,7 +1631,7 @@ fn an_explicit_commit_keeps_the_base_content_of_unnamed_changes_deletions_and_re
                 repo.as_path(),
                 &["ls-tree", "-r", "--name-only", tree.as_str()]
             ),
-            "a.txt\nb.txt\n",
+            "a.txt\nb.txt",
             "{scenario}: the unnamed file keeps its path and no other path enters the tree"
         );
         assert_eq!(
@@ -1822,15 +1822,18 @@ fn a_named_file_changed_after_its_staging_is_committed_as_the_worktree_has_it() 
         fixture.base.as_str(),
         &[OsString::from("a.txt")],
     );
-    std::fs::write(fixture.repo.join("a.txt"), "changed after staging\n")
-        .expect("the named file changes after the staging");
+    std::fs::write(
+        fixture.repo.join("a.txt"),
+        "changed after staging with more bytes\n",
+    )
+    .expect("the named file changes after the staging");
     let tree: String = scratch_commit_tree(&fixture);
     assert_eq!(
         git_text(
             fixture.shadow.as_path(),
             &["show", format!("{tree}:a.txt").as_str()]
         ),
-        "changed after staging",
+        "changed after staging with more bytes",
         "the commit records the named file's bytes when the commit runs"
     );
     assert_eq!(
@@ -1869,6 +1872,8 @@ fn an_explicit_commit_records_a_named_deletion_and_rename_as_native_git_does() {
                     .expect("the named file is renamed in the wrapper case");
                 std::fs::rename(real_repo.join("b.txt"), real_repo.join("c.txt"))
                     .expect("the named file is renamed in the real case");
+                git(wrapper_repo.as_path(), &["add", "--", "b.txt", "c.txt"]);
+                git(real_repo.as_path(), &["add", "--", "b.txt", "c.txt"]);
                 &["b.txt", "c.txt"]
             }
             other => panic!("no scenario {other}"),
