@@ -450,32 +450,54 @@ the last refusal is returned unchanged,
 and while every member is held that way the pool asks them anyway rather than refusing a request none of them answered,
 so Pi's own retry can ride the outage out.
 
-A policy stop follows the same exposure rule,
-and only the OpenAI provider can move a request on.
+A policy stop follows the same exposure rule.
+Before any output,
+a stop moves the request to the next member with the same transcript,
+once per request.
 A member registered as provider `openai` whose refusal opens
-with `This content was flagged for possible cybersecurity risk`,
-and which shows no text,
-thinking,
-or tool output before it,
-moves the request to the next member with the same transcript.
-Any other member's content stop ends the request there,
-and so does a refusal that merely quotes the sentence or carries it inside a 429 body.
+with `This content was flagged for possible cybersecurity risk`
+does so,
+as does any member whose own answer opens with a provider's block wording,
+`Response content blocked by label`,
+whatever the label
+(`'Jailbreak'` and `'MultiSeverity_SelfHarmScore'` in the captures of 2027-01-01).
+A refusal that merely quotes such wording,
+or carries OpenAI's sentence inside a 429 body,
+ends the request there instead.
 Once output was shown,
 the stop ends the request and the message names the member and keeps the advisory.
-A move is logged with the member's name and the stop's text,
+If a second member also stops the request before output,
+the run ends with one sentence naming both members
+and saying to start a fresh run.
+A member that answered with its own opening,
+the block wording included,
+is not asked again this session:
+the transcript that drew the block stays in the session,
+so later requests stay with a member that answered.
+A move is logged in one line naming the member stopped,
+the next member and the block's label alone,
 worded apart from a rate-limit move,
+never with the provider message or its request id,
 and the assistant record names the member that answered;
 a stop that ends the request is not logged.
 Neither pool has an OpenAI member since 2026-11-19,
-so this move cannot fire unless one is added,
+so the OpenAI move cannot fire unless one is added,
 and the rule stays for that case.
 
-The project decided this on 2026-11-19,
+The project decided the OpenAI move on 2026-11-19,
 recorded with its owner answers in [the handover that carries the provider work][handover]:
 the stop moves the request on automatically ("Automatic (Recommended)").
 The decision was about OpenAI's filter alone.
 The rule that once made the same move by hand is retired on `main`,
 so the pool carries it.
+On 2027-01-01 the owner widened it to every provider's own block:
+"Ask the next model (Recommended)",
+only when nothing of the answer was shown yet,
+written to the log,
+and only once per request;
+if the second provider blocks it too,
+the run ends and says so
+([the decision record](../../../doc/decision/a-request-a-providers-filter-blocked-goes-to-the-next-model.md)).
 
 These rules rest on unit tests that drive the built plugin against stand-in members,
 and on the installed Responses adapter reporting the recorded stop text byte for byte over an in-memory stream.
@@ -492,15 +514,14 @@ even if the advisory following it is truncated or changes punctuation,
 so a 429 or 503 body
 that quotes it ends the request instead of moving it.
 The shorter `possible risk` wording and generic policy labels identify a stop only when
-there is no 429 and no transient provider status,
-and they never move a request on:
-such a stop ends it.
-A 503,
-a Cloudflare status or a server error whose body carries only those words
-therefore moves the request on like any other transient refusal;
-one that also carries OpenAI's opening ends the request at that member,
+there is no 429 and no transient provider status.
+Before output such a stop moves the request on once,
+like any other policy stop;
+a 429 or a transient status whose body carries only those words
+keeps the rule for its status and moves on as a refusal,
+while one that also carries OpenAI's opening ends at that member,
 like a 429 quoting it.
-A stop that ends the request names the member
+A stop that ends the request names the member or both members
 and preserves the advisory,
 including OpenAI's remediation.
 It replaces only the spans matched by Pi's transient-error classifier,
@@ -597,8 +618,8 @@ and each has its capture in `doc/captures.md`:
   one of the six codes Pi's own adapters report and no status,
   read from the measured transport failures;
 - a policy stop,
-  which only OpenAI's provider may move on from,
-  read from the capture of OpenAI's policy stop;
+  OpenAI's own opening or a provider's block by label at the start of its message,
+  read from the captures of OpenAI's policy stop and of the block by label;
 - a spent balance,
   HTTP 402,
   read from the capture of Synthetic's spent-balance answer;
@@ -614,9 +635,10 @@ and each has its capture in `doc/captures.md`:
   read from the capture of that answer.
 
 Before any output each of them moves the request on with the same transcript,
-and holds or remembers the member as its own paragraph says,
-except a policy stop,
-which ends the request at that member for every provider but OpenAI.
+and holds or remembers the member as its own paragraph says.
+A policy stop moves on once per request only:
+a second stop in the same request ends it,
+naming both members.
 After output a 429,
 a status,
 a spent balance,
@@ -1076,7 +1098,9 @@ No production code reads credential files or logs credential values,
 raw quota bodies,
 or transcripts.
 What it does log is a routing decision's member and outcome,
-and the text of a policy stop that moved a request on.
+and,
+for a policy move,
+both members and the block's label alone.
 The plugin's logger writes those records as JSONL to the nearest `node_modules/.monochromatic/<day>/` folder,
 or to `~/.local/state/monochromatic/log` when no project tree is above the working folder.
 
