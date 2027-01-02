@@ -117,7 +117,7 @@ class FolderRailSharedRuleWiringTest {
 
     /** One invented track whose folder is [name], so the library lists that one folder. */
     private fun trackInFolder(name: String): Track =
-        Track(uri = "content://invented/rail/$name/document/0", displayPath = "$name/${titleOf(0)}.mp3")
+        Track(uri = "content://invented/tree/rail/$name/document/0", displayPath = "$name/${titleOf(0)}.mp3")
 
     /** Matches a node inside either copy of the folder picker in the generated window. */
     private fun inPicker(): SemanticsMatcher = hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))

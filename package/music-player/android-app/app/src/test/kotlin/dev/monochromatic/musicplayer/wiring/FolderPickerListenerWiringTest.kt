@@ -113,7 +113,7 @@ class FolderPickerListenerWiringTest {
 
     /** One invented track whose folder is [name]. */
     private fun trackInFolder(name: String): Track =
-        Track(uri = "content://invented/listener/$name/document/0", displayPath = "$name/${titleOf(0)}.mp3")
+        Track(uri = "content://invented/tree/listener/$name/document/0", displayPath = "$name/${titleOf(0)}.mp3")
 
     /** Shows the window over [library] with [current] open and opens the folder picker on the folded cover. */
     private fun showPicker(
