@@ -9,7 +9,7 @@
 //! ```
 
 /// Import the answer type the sentence reads.
-use crate::gcloud::gcloud_https_client::GcloudAnswer;
+use crate::gcloud::gcloud_answer::GcloudAnswer;
 
 /// Import the disk sentence under test.
 ///
