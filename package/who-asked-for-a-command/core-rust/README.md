@@ -19,7 +19,7 @@ so no function reads the process's environment,
 working folder,
 home,
 signal state or output streams by itself.
-`WhoAsked::of_this_process()` makes the one value for a program's own process,
+`WhoAsked::of_this_process()` makes a value from a program's own process as it stands at that call,
 `WhoAsked::from_parts` makes one from parts a server or a test gives it,
 and `with_standard_input` attaches one caller's input to that value.
 
@@ -41,5 +41,6 @@ and the value made from this process.
 ## Speed test
 
 No speed test of this crate stands:
-its own cost is one copy of the environment when the program makes its process value,
+its own cost is one copy of the environment at each call to `WhoAsked::of_this_process()`,
+which a program makes once and hands on,
 and its controls count and compare values rather than time.

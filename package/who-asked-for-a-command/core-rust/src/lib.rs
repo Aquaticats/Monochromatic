@@ -91,20 +91,6 @@ use std::sync::atomic::{
     Ordering,
 };
 
-/// Import the once cell that makes the process's value once.
-/// What:
-///     `OnceLock` holds a value that the first caller makes and every later caller reads.
-///     Its sibling `Mutex` would lock the value on every read.
-/// Why:
-///     Every call that still uses this process's facts shares one environment copy
-///     instead of copying the whole environment each time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let processWhoAsked: WhoAsked | undefined;
-/// ```
-use std::sync::OnceLock;
-
 /// Import the reference-counted pointer shared by cloned values and reader threads.
 /// What:
 ///     `Arc` keeps one value alive for every holder and frees it when the last holder ends.
@@ -227,20 +213,6 @@ use std::env;
 /// let processEndingSignal = 0;
 /// ```
 static PROCESS_ENDING_SIGNAL: AtomicI32 = AtomicI32::new(0);
-
-/// The one value made from this process.
-/// What:
-///     `PROCESS_WHO_ASKED` holds the first `WhoAsked` built from this process's facts.
-///     Its sibling is none:
-/// every caller shares this one environment copy.
-/// Why:
-///     A compatibility path still reading process facts copies the environment once instead of each call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let processWhoAsked: WhoAsked | undefined;
-/// ```
-static PROCESS_WHO_ASKED: OnceLock<WhoAsked> = OnceLock::new();
 
 /// Remember that an ending signal arrived at this process.
 /// What:
@@ -773,24 +745,22 @@ impl WhoAsked {
     ///     Its sibling is `from_parts`,
     /// which a server and a test use.
     /// Why:
-    ///     A program makes its process value once in `main`,
-    ///     and every later process-wide read shares that one copy of the environment.
+    ///     A program makes its process value once in `main` and hands it on,
+    ///     and a compatibility path still reading process facts reads the environment as it stands at that call.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function ofThisProcess() { return { words: process.argv.slice(2), env: process.env, cwd: process.cwd(), home: os.homedir(), stdout: process.stdout, stderr: process.stderr }; }
     /// ```
     pub fn of_this_process() -> Self {
-        // What: the one value this process made, made now if this is the first call.
-        // Why:  copying the whole environment once stays cheap for every later call.
+        // What: a value built now from this process's current facts.
+        // Why:  a test or a compatibility path that set an environment variable reads the change.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let value = processWhoAsked; if (value === undefined) { value = build(); processWhoAsked = value; } return value;
+        // return build();
         // ```
-        return PROCESS_WHO_ASKED
-            .get_or_init(build_who_asked_of_this_process)
-            .clone();
+        return build_who_asked_of_this_process();
     }
 
     /// Make who asked from the pieces a server or a test gives.
@@ -1034,7 +1004,7 @@ fn columns_of_terminal_size(size: (Width, terminal_size::Height)) -> usize {
 ///     standard output and standard error into one value.
 ///     Its sibling `WhoAsked::from_parts` takes the same pieces as arguments.
 /// Why:
-///     The first process-wide caller makes this one value and every later caller shares it.
+///     A compatibility path still reading process facts reads this process's current facts at its call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1050,7 +1020,7 @@ fn build_who_asked_of_this_process() -> WhoAsked {
     // ```
     let mut environment: HashMap<OsString, OsString> = HashMap::new();
     // What: each name and value this process's environment holds.
-    // Why:  the map is built once before any command runs.
+    // Why:  the map is built now, so an environment change since the last call shows.
     //
     // In TS you'd write (pseudocode):
     // ```ts

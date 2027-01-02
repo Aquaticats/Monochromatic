@@ -47,6 +47,24 @@ use crate::answering_commands::command_line_answer::{
     answer as answer_command_line,
 };
 
+/// Import the Podman command reader and the call that an ending signal may stop.
+/// What:
+///     `parse_podman_command` reads one caller's configured Podman command,
+///     and `run_with_stop` runs a call that who asked's ending request can stop.
+///     Their sibling is `run_with`,
+/// which knows no ending request.
+/// Why:
+///     This control proves a stopping Podman call watches the caller's own ending request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parsePodmanCommand, runWithStop } from './podman-command.ts';
+/// ```
+use super::podman_command::{
+    parse_podman_command,
+    run_with_stop,
+};
+
 /// Import the map that holds one command's environment.
 use std::collections::HashMap;
 
@@ -429,4 +447,39 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
     assert!(second_answer.0.contains("wa-b") && second_answer.0.contains("running"));
     assert!(!first_answer.0.contains("wa-b"));
     assert!(!second_answer.0.contains("wa-a"));
+}
+
+/// A Podman call stops when its own caller asked to end,
+/// and not only when this process's signal arrived.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a podman call watches its own caller ending request', () => { ... });
+/// ```
+#[test]
+fn a_stopping_call_watches_its_own_callers_ending_request() {
+    let scratch_parent: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/tmp");
+    fs::create_dir_all(scratch_parent.as_path()).expect("the test temp folder must be creatable");
+    let root: TempDir = Builder::new()
+        .prefix("mvm-podman-who-ending-")
+        .tempdir_in(scratch_parent.as_path())
+        .expect("the case folder must be creatable");
+    let records: PathBuf = root.path().join("records");
+    fs::create_dir_all(records.as_path()).expect("the records folder must be creatable");
+    let script: PathBuf = root.path().join("holding.sh");
+    fs::write(script.as_path(), "#!/bin/sh\nsleep 5\n")
+        .expect("the stand-in script must be writable");
+    let mut permissions = fs::metadata(script.as_path())
+        .expect("the stand-in script must exist")
+        .permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(script.as_path(), permissions).expect("the stand-in must be executable");
+    let who: WhoAsked = who_for_listing(root.path(), script.as_path(), records.as_path());
+    who.ask_to_end(libc::SIGTERM);
+    let command = parse_podman_command(&who).expect("the configured Podman command must parse");
+    match run_with_stop(&who, &command, &["ps"], 10_000) {
+        Ok(Option::None) => {}
+        Ok(Some(_)) => panic!("the call must stop when its own caller asked to end"),
+        Err(message) => panic!("the call must stop, not fail: {message}"),
+    }
 }
