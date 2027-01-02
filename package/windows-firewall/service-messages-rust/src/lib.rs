@@ -188,7 +188,7 @@ mod values_wfwc_and_its_service_agree_on;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { ClientError, PipeConnection, callChange, callChangeWithProgress, callRead, connectChange, connectRead } from './client.ts';
+/// export { ClientError, PipeConnection, callChange, callChangeWithProgress, callRead, callReadWithStillWorking, connectChange, connectRead } from './client.ts';
 /// ```
 #[cfg(windows)]
 pub use client::{
@@ -197,6 +197,7 @@ pub use client::{
     call_change,
     call_change_with_progress,
     call_read,
+    call_read_with_still_working,
     connect_change,
     connect_read,
 };

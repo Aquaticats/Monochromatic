@@ -442,24 +442,25 @@ impl Drop for PipeConnection {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class PipeConnection {
-///   call(request: Request, onProgress: (found: number) => void): Reply
+///   call(request: Request, onProgress: (found: number) => void, onStillWorking: () => void): Reply
 /// }
 /// ```
 impl PipeConnection {
     /// What:
     ///     `call` sends one request and returns its final reply,
-    ///     calling `on_progress` for searching counts.
+    ///     calling `on_progress` for searching counts and `on_still_working` for a still-working word.
     /// Why:
-    ///     One client entry handles progress frames and the final value with the one time limit.
+    ///     One client entry skips every word on the way and waits for the final value with the one time limit.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// call(request: Request, onProgress: (found: number) => void): Reply
+    /// call(request: Request, onProgress: (found: number) => void, onStillWorking: () => void): Reply
     /// ```
     pub fn call(
         &mut self,
         request: Request,
         mut on_progress: impl FnMut(u32),
+        mut on_still_working: impl FnMut(),
     ) -> Result<Reply, ClientError> {
         // What: Build a `ClientMessage` from the current protocol version and this request.
         // Why: Every frame the service accepts has this versioned envelope.
@@ -581,8 +582,9 @@ impl PipeConnection {
             let reply = decode_server_message(reply_body.as_slice()).map_err(ClientError::Frame)?;
             // What: `match reply.reply` picks the reply variant;
             // `StillSearching { found }` destructures the count,
+            // `StillWorking` reports the word on the way,
             // and `other => return Ok(other)` is the catch-all final-reply arm.
-            // Why: Progress frames are reported then skipped;
+            // Why: Progress and still-working frames are reported then skipped;
             // every other reply ends the call.
             // Gotcha: `other` moves the matched value, so it can be returned directly.
             //
@@ -590,6 +592,7 @@ impl PipeConnection {
             // ```ts
             // switch (reply.reply.kind) {
             //   case 'still_searching': onProgress(reply.reply.found); break;
+            //   case 'still_working': onStillWorking(); break;
             //   default: return reply.reply;
             // }
             // ```
@@ -605,6 +608,16 @@ impl PipeConnection {
                     // onProgress(found);
                     // ```
                     on_progress(found);
+                }
+                Reply::StillWorking => {
+                    // What: Call the caller's still-working callback.
+                    // Why: A slow taken request shows one line while the client waits for its real answer.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // onStillWorking();
+                    // ```
+                    on_still_working();
                 }
                 // What: `Ok(other)` wraps any final reply as success and returns it.
                 // Why: The service has answered the request completely.
@@ -757,6 +770,22 @@ fn message_error(error: &windows::core::Error) -> String {
 /// function callRead(request: Request): Reply
 /// ```
 pub fn call_read(request: Request) -> Result<Reply, ClientError> {
+    return call_read_with_still_working(request, || {});
+}
+
+/// What:
+///     `call_read_with_still_working` sends one read request and reports each still-working word.
+/// Why:
+///     A command shows the word once while it keeps waiting for the read request's real answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callReadWithStillWorking(request: Request, onStillWorking: () => void): Reply
+/// ```
+pub fn call_read_with_still_working(
+    request: Request,
+    on_still_working: impl FnMut(),
+) -> Result<Reply, ClientError> {
     // What: Connect to the read pipe and propagate the failure if it cannot.
     // Why: `call` needs a live connection with a wait event.
     //
@@ -771,9 +800,9 @@ pub fn call_read(request: Request) -> Result<Reply, ClientError> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return connection.call(request, () => {});
+    // return connection.call(request, () => {}, onStillWorking);
     // ```
-    return connection.call(request, |_found| {});
+    return connection.call(request, |_found| {}, on_still_working);
 }
 
 /// What:
@@ -794,28 +823,32 @@ pub fn call_change(request: Request) -> Result<Reply, ClientError> {
     // let connection: PipeConnection = connectChange();
     // ```
     let mut connection: PipeConnection = connect_change()?;
-    // What: Pass a no-op progress closure and return the call's result.
+    // What: Pass no-op progress closures and return the call's result.
     // Why: A changing caller that wants no progress needs only the final reply.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return connection.call(request, () => {});
+    // return connection.call(request, () => {}, () => {});
     // ```
-    return connection.call(request, |_found| {});
+    return connection.call(request, |_found| {}, || {});
 }
 
 /// What:
-///     `call_change_with_progress` sends one changing request and reports searching progress.
+///     `call_change_with_progress` sends one changing request and reports searching progress
+///     and still-working words.
 /// Why:
-///     A slow folder search tells the person it is still going with the number found so far.
+///     A slow folder search tells the person it is still going,
+///     and a taken change stays visibly worked on until its real answer arrives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function callChangeWithProgress(request: Request, onProgress: (found: number) => void): Reply
+/// function callChangeWithProgress(request: Request, onProgress: (found: number) => void,
+///   onStillWorking: () => void): Reply
 /// ```
 pub fn call_change_with_progress(
     request: Request,
     on_progress: impl FnMut(u32),
+    on_still_working: impl FnMut(),
 ) -> Result<Reply, ClientError> {
     // What: Connect to the changing pipe and propagate a connect failure.
     // Why: The changing request needs the administrator-only channel.
@@ -825,14 +858,14 @@ pub fn call_change_with_progress(
     // let connection: PipeConnection = connectChange();
     // ```
     let mut connection: PipeConnection = connect_change()?;
-    // What: Hand the caller's `on_progress` callback to `call` and return its result.
-    // Why: A slow folder search reports the number found so far to the caller.
+    // What: Hand the caller's callbacks to `call` and return its result.
+    // Why: A slow search and a still-working word both reach their caller.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return connection.call(request, onProgress);
+    // return connection.call(request, onProgress, onStillWorking);
     // ```
-    return connection.call(request, on_progress);
+    return connection.call(request, on_progress, on_still_working);
 }
 
 /// What:

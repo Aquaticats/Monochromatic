@@ -17,7 +17,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PendingChange = { request: Request; observed: ObservedTarget; folderScan: PresentFile[] | null; signatureCache: SignatureCacheEntry[]; reply: Sender<JobReply>; cancelled: AtomicBool };
+/// type PendingChange = { request: Request; observed: ObservedTarget; folderScan: PresentFile[] | null; signatureCache: SignatureCacheEntry[]; reply: Sender<JobReply>; cancelled: AtomicBool; clientHandle: AtomicUsize };
 /// ```
 pub struct PendingChange {
     /// The changing request the person sent.
