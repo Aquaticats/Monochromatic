@@ -35,7 +35,7 @@ export {
   gitFoldersTheFilesName,
   gitPathFromAnswer,
 } from './checkout-of-a-command.ts';
-export { errorCodeOf, } from './error-code-of.ts';
+export { errorCodeOf, } from '@monochromatic-dev/caught-value-core/ts';
 export {
   INTERPRETER_NAME,
   renderedTemplateOf,

@@ -30,14 +30,14 @@ fn app(step: TimeUpdateStrategy) -> App {
     app.insert_resource(land()).add_plugins((MinimalPlugins, StatesPlugin, RulesPlugin, BotPlugin)).insert_resource(step).init_resource::<Trace>();
     app.add_systems(FixedUpdate, trace.after(Step::Last).run_if(in_state(Mode::Fly)));
     one_thread(&mut app);
-    app
+    return app
 }
 fn start(app: &mut App) {
     app.update();
     app.world_mut().resource_mut::<NextState<Mode>>().set(Mode::Fly);
 }
 fn heights(app: &App) -> u64 {
-    app.world().resource::<Terrain>().h.iter().fold(7u64, |m, h| (m ^ *h as u64).wrapping_mul(0x100_0000_01b3))
+    return app.world().resource::<Terrain>().h.iter().fold(7u64, |m, h| return (m ^ *h as u64).wrapping_mul(0x100_0000_01b3))
 }
 
 /// Let the autopilot play with two planes for a while and write down its keys.
@@ -50,7 +50,7 @@ fn record(steps: usize) -> (Tape, Vec<u64>, u64) {
     }
     let h = heights(&app);
     let w = app.world_mut();
-    (w.resource::<Recorder>().0.clone(), std::mem::take(&mut w.resource_mut::<Trace>().0), h)
+    return (w.resource::<Recorder>().0.clone(), std::mem::take(&mut w.resource_mut::<Trace>().0), h)
 }
 
 /// Play a tape with frames of these lengths,
@@ -82,7 +82,7 @@ fn play(tape: &Tape, steps: usize, frames: &[f32], pause: bool) -> (Vec<u64>, u6
     let h = heights(&app);
     // A frame can hold several steps, so the last one may go a little further.
     let v = std::mem::take(&mut app.world_mut().resource_mut::<Trace>().0);
-    (v, h)
+    return (v, h)
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn the_same_keys_give_the_same_game_at_any_frame_rate() {
             s.spawn(move || {
                 let (got, h) = play(tape, steps, frames, pause);
                 assert!(got.len() + 2 >= steps, "{name}: over after {} steps, not {steps}", got.len());
-                let wrong = (0..steps.min(got.len())).find(|&i| got[i] != truth[i]);
+                let wrong = (0..steps.min(got.len())).find(|&i| return got[i] != truth[i]);
                 assert_eq!(wrong, None, "{name}: the games part at this step");
                 if got.len() == steps {
                     assert_eq!(h, land, "{name}: the land differs");
@@ -130,7 +130,7 @@ fn a_second_game_is_like_the_first() {
     let second = std::mem::take(&mut app.world_mut().resource_mut::<Trace>().0);
     let n = first.len().min(second.len());
     assert!(n > 1400);
-    assert_eq!((0..n).find(|&i| first[i] != second[i]), None);
+    assert_eq!((0..n).find(|&i| return first[i] != second[i]), None);
 }
 
 #[test]
@@ -153,16 +153,23 @@ fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() {
     // order of things in memory either.
     let banned = [".sin()", ".cos()", ".tan()", ".atan()", ".atan2(", ".asin()", ".acos()", ".exp()", ".powf(", ".powi(", ".ln()", ".sin_cos()", ".tanh()", ".hypot(", ".cbrt()", "HashMap", "HashSet", "Instant", "SystemTime", "rand::", ".index()", ".index_u32()"];
     let mut bad = Vec::new();
-    for dir in ["src/game", "src/game/arms", "src/world"] {
+    // Every folder below the rules and the land is read, so a file that becomes a folder is not missed.
+    let mut folders = vec![std::path::PathBuf::from("src/game"), std::path::PathBuf::from("src/world")];
+    while let Some(dir) = folders.pop() {
         for f in std::fs::read_dir(dir).unwrap() {
             let f = f.unwrap().path();
             if f.is_dir() {
-                assert_eq!(f, std::path::Path::new("src/game/arms"), "a folder that this test does not know");
+                folders.push(f);
+                continue;
+            }
+            let is_sidecar = f.file_name().is_some_and(|name| return name.to_string_lossy().ends_with("_tests.rs"));
+            if is_sidecar {
+                // A sidecar file holds only tests, which may use those functions.
                 continue;
             }
             let text = std::fs::read_to_string(&f).unwrap();
             // Its own tests may.
-            for (n, line) in text.lines().take_while(|l| !l.starts_with("#[cfg(test)]")).enumerate() {
+            for (n, line) in text.lines().take_while(|l| return !l.starts_with("#[cfg(test)]")).enumerate() {
                 let code = line.split("//").next().unwrap();
                 for b in banned {
                     if code.contains(b) {
@@ -192,23 +199,23 @@ fn whole_game(bot: Bot) -> (Mode, Goals, u32, Vec<u64>, Tape) {
         }
     }
     let w = app.world_mut();
-    (mode, *w.resource::<Goals>(), w.resource::<Wallet>().gold, std::mem::take(&mut w.resource_mut::<Trace>().0), w.resource::<Recorder>().0.clone())
+    return (mode, *w.resource::<Goals>(), w.resource::<Wallet>().gold, std::mem::take(&mut w.resource_mut::<Trace>().0), w.resource::<Recorder>().0.clone())
 }
 
 #[test]
 fn the_computer_wins_a_new_game_by_itself_and_the_same_way_each_time() {
     let ((mode, goals, gold, one, tape), (_, _, _, two, _)) = std::thread::scope(|s| {
-        let a = s.spawn(|| whole_game(Bot::new()));
-        let b = s.spawn(|| whole_game(Bot::new()));
-        (a.join().unwrap(), b.join().unwrap())
+        let a = s.spawn(|| return whole_game(Bot::new()));
+        let b = s.spawn(|| return whole_game(Bot::new()));
+        return (a.join().unwrap(), b.join().unwrap())
     });
     println!("{mode:?} after {:.0} s, {} planes lost, {gold} gold left", goals.seconds, goals.planes_lost);
     assert_eq!(mode, Mode::Won);
     assert_eq!(one.len(), two.len());
-    assert_eq!((0..one.len()).find(|&i| one[i] != two[i]), None);
+    assert_eq!((0..one.len()).find(|&i| return one[i] != two[i]), None);
     // Its keys alone give the same game, without the computer thinking again.
     let (again, _) = play(&tape, one.len(), &[1000.0 / 60.0], false);
-    assert_eq!((0..one.len()).find(|&i| one[i] != again[i]), None);
+    assert_eq!((0..one.len()).find(|&i| return one[i] != again[i]), None);
 }
 
 /// It takes off a little later each time,
@@ -222,19 +229,19 @@ fn the_computer_wins_most_new_games() {
     let won: Vec<bool> = std::thread::scope(|s| {
         let games: Vec<_> = (0..8)
             .map(|i| {
-                s.spawn(move || {
+                return s.spawn(move || {
                     let mut bot = Bot::new();
                     bot.late = (i * 7) as f32 / 60.0;
                     let (mode, goals, gold, ..) = whole_game(bot);
                     println!("{i}: {mode:?} after {:.0} s, {} buildings, {} planes lost, {gold} gold left", goals.seconds, goals.wrecked, goals.planes_lost);
                     assert!(matches!(mode, Mode::Won | Mode::Lost), "game {i} never ended: {mode:?}");
-                    mode == Mode::Won
+                    return mode == Mode::Won
                 })
             })
             .collect();
-        games.into_iter().map(|g| g.join().unwrap()).collect()
+        return games.into_iter().map(|g| return g.join().unwrap()).collect()
     });
-    assert!(won.iter().filter(|w| **w).count() >= 6, "{won:?}");
+    assert!(won.iter().filter(|w| return **w).count() >= 6, "{won:?}");
 }
 
 #[test]
@@ -251,7 +258,7 @@ fn handing_the_stick_over_in_the_middle_of_a_flight_breaks_nothing() {
             app.insert_resource(Bot::new());
         } else if !auto && *app.world().resource::<State<Mode>>().get() == Mode::Fly {
             app.world_mut().remove_resource::<Bot>();
-            *app.world_mut().resource_mut::<Pilot>() = Pilot { steer: ((n / 40) % 3) as f32 - 1.0, climb: if n % 80 < 50 { 0.5 } else { -0.2 }, throttle: 0.0, guns: true, bombs: n % 100 < 3, swap: n % 300 == 0, aim: (n % 70 < 50).then(|| Vec2::new((n % 90) as f32 * 0.7 - 31.0, (n % 50) as f32 * 0.3 - 9.0)), prime: None };
+            *app.world_mut().resource_mut::<Pilot>() = Pilot { steer: ((n / 40) % 3) as f32 - 1.0, climb: if n % 80 < 50 { 0.5 } else { -0.2 }, throttle: 0.0, guns: true, bombs: n % 100 < 3, swap: n % 300 == 0, aim: (n % 70 < 50).then(|| return Vec2::new((n % 90) as f32 * 0.7 - 31.0, (n % 50) as f32 * 0.3 - 9.0)), prime: None };
         }
         app.update();
         n += 1;
@@ -262,7 +269,7 @@ fn handing_the_stick_over_in_the_middle_of_a_flight_breaks_nothing() {
     let tape = w.resource::<Recorder>().0.clone();
     assert!(truth.len() > 60 * 40, "{}", truth.len());
     let (got, _) = play(&tape, truth.len(), &[1000.0 / 60.0, 1000.0 / 40.0], true);
-    assert_eq!((0..truth.len()).find(|&i| got[i] != truth[i]), None);
+    assert_eq!((0..truth.len()).find(|&i| return got[i] != truth[i]), None);
 }
 
 /// The next game begins on whole land again,
@@ -276,7 +283,7 @@ fn the_valley_heals_between_games() {
     let w = app.world_mut();
     let was = w.resource::<Terrain>().clone();
     let mut land = w.resource_mut::<Terrain>();
-    let site = land.sites.iter().position(|s| s.kind == gold_inside_out::world::buildings::Kind::Spire).unwrap();
+    let site = land.sites.iter().position(|s| return s.kind == gold_inside_out::world::buildings::Kind::Spire).unwrap();
     land.start_fall(site);
     land.set_fall(site, 1.0);
     land.blast(Vec2::new(20.0, 400.0), 6.0, 3.0, 12.0);
