@@ -73,14 +73,19 @@ function replaceCreateServer(
 async function completeChannel(
   { channel, }: { readonly channel: Awaited<ReturnType<typeof createAnswerChannel>>; },
 ): Promise<HelperCompletion> {
+  const controller = new AbortController();
+  const completion = channel.wait({ signal: controller.signal, },);
+  const settled = Promise.allSettled([completion,],);
   const helper = createConnection({ host: channel.host, port: channel.port, },);
-  using cleanup = { [Symbol.dispose](): void {
+  await using cleanup = { async [Symbol.asyncDispose](): Promise<void> {
+    controller.abort();
     helper.destroy();
+    await settled;
   }, };
   helper.resume();
   await once(helper, 'connect',);
   helper.end(`${channel.token}\n{"status":"cancelled"}`,);
-  return await channel.wait({},);
+  return await completion;
 }
 
 //endregion Server stand-in
