@@ -172,8 +172,16 @@ and gets a small cap apart from honest clients;
 when even that is unknown all such clients share one small key.
 A slow folder search or signature read runs off the state thread,
 reports `still searching` with the number found so far,
-and keeps answering other clients;
-a client that leaves before the change begins leaves nothing changed.
+and keeps answering other clients.
+A request the runtime loop does not take within five seconds is refused and withdrawn,
+so it never runs later.
+A taken request that stays quiet for two seconds hears that it is still being worked on,
+and hears it again every two seconds until its real answer arrives however long that takes;
+`wfwc` shows that word once as a line,
+keeps waiting,
+and ends only when the service says nothing at all for its ten-second bound or the person presses Ctrl+C.
+A client that leaves before its change is applied cancels the look and leaves the firewall unchanged,
+and from the moment the change is applied it runs to its end although its client has gone.
 
 ## The pop-up window
 
