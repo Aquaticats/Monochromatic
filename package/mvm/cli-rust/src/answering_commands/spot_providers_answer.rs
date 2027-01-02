@@ -55,11 +55,24 @@ use std::time::{
     UNIX_EPOCH,
 };
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The log folder and test clock come from the caller's environment rather than this process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the log reader and its constants.
 /// What:
 ///     `ends_in_folder`,
 /// `newest_end_of` and `format_iso_millis` read the lines and write the window's end,
-///     `spot_machine_log_dir` names the folder,
+///     `spot_machine_log_dir_for` names the folder,
 ///     and `SpotMachineEnd` is one valid line.
 ///     Their siblings are today's summary formatter and the TypeScript writer that stays.
 /// Why:
@@ -76,7 +89,7 @@ use crate::files_and_records_of_this_computer::spot_machine_log::{
     ends_in_folder,
     format_iso_millis,
     newest_end_of,
-    spot_machine_log_dir,
+    spot_machine_log_dir_for,
 };
 
 /// Environment variable fixing the moment a test judges the log at,
@@ -135,7 +148,7 @@ struct SpotProviderSummary {
 /// Answer every line `mvm spot-providers` prints,
 /// newline terminated.
 /// What:
-///     `pub(crate) fn answer() -> String` judges the log at the clock and prints one line per provider,
+///     `pub(crate) fn answer(who: &WhoAsked) -> String` judges the log of who asked at the clock and prints one line per provider,
 ///     or the empty-log sentence.
 ///     Its sibling is `spot_provider_summaries`,
 /// which builds the fields.
@@ -146,23 +159,23 @@ struct SpotProviderSummary {
 /// ```ts
 /// async function printSpotProviders(): Promise<void> { ... console.log(...) }
 /// ```
-pub(crate) fn answer() -> String {
-    // What: the instant every age is judged at, fixed by the test clock when one is set.
+pub(crate) fn answer(who: &WhoAsked) -> String {
+    // What: the instant every age is judged at, fixed by the caller's test clock when one is set.
     // Why:  both programs can then be compared at one moment.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const now = clockMs();
     // ```
-    let now: i64 = clock_ms();
-    // What: `spot_machine_log_dir()` names the folder both files live in.
-    // Why:  the environment override applies to every read.
+    let now: i64 = clock_ms(who);
+    // What: `spot_machine_log_dir_for(who)` names the folder both files live in for this caller.
+    // Why:  the caller's environment override applies to every read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const dir = spotMachineLogDir();
     // ```
-    let dir: PathBuf = spot_machine_log_dir();
+    let dir: PathBuf = spot_machine_log_dir_for(who);
     let summaries: Vec<SpotProviderSummary> = spot_provider_summaries(now, dir.as_path());
     // What: `String::new()` starts the owned standard output text.
     // Why:  every printed line is appended before `main` writes it once.
@@ -341,7 +354,7 @@ fn spot_provider_summaries(
 
 /// Read the moment every age is judged at.
 /// What:
-///     `fn clock_ms() -> i64` reads `MVM_TEST_CLOCK_MS` when it holds a whole number,
+///     `fn clock_ms(who: &WhoAsked) -> i64` reads `MVM_TEST_CLOCK_MS` from who asked when it holds a whole number,
 ///     else the system clock's milliseconds since 1970.
 ///     Its sibling `system_clock_ms` reads the wall clock alone.
 /// Why:
@@ -355,8 +368,8 @@ fn spot_provider_summaries(
 ///   return fixed === undefined || fixed === '' ? Date.now() : Number(fixed);
 /// }
 /// ```
-fn clock_ms() -> i64 {
-    if let Some(value) = std::env::var_os(TEST_CLOCK_MS_ENV)
+fn clock_ms(who: &WhoAsked) -> i64 {
+    if let Some(value) = who.environment_variable(TEST_CLOCK_MS_ENV)
         && !value.is_empty()
         && let Some(text) = value.to_str()
         && let Ok(fixed) = text.parse::<i64>()
