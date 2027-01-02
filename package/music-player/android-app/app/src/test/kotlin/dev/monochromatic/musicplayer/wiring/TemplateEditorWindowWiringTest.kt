@@ -248,6 +248,13 @@ class TemplateEditorWindowWiringTest {
         composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNode(selectedTemplateRow("Playing track")).assertExists()
-        assertEquals("Playing track keeps its draft", EDITED_TEMPLATE, fieldText())
+        /** Full semantics config of the field node at the final check. */
+        val finalNode = fieldNode().fetchSemanticsNode()
+        /** The layout the field hands out at the final check. */
+        val finalLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        finalNode.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(finalLayouts)
+        /** The text of that layout, which is what is drawn. */
+        val finalLayoutText = finalLayouts.firstOrNull()?.layoutInput?.text?.text
+        assertEquals("PROBE editable=${fieldText()} layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size} config=${finalNode.config}", EDITED_TEMPLATE, fieldText())
     }
 }
