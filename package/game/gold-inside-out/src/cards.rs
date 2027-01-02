@@ -1,13 +1,53 @@
 //! Which graphics card draws the game.
 //! Usually the system's own choice.
-//! When that card is short of free
-//! memory,
+//! When that card is short of free memory,
 //! another one draws,
 //! or the same one with smaller pictures.
 //! Chosen once,
 //! when the game starts.
+//!
+//! What:
+//!     The card chooser:
+//!     it reads every Vulkan device's kind,
+//!     memory and ability to show a window on this screen,
+//!     then picks one and says why in one line.
+//! Why:
+//!     The game takes a lot of graphics memory,
+//!     and a card that is already full would stutter or fail to start,
+//!     so the game picks another card or smaller pictures before the window opens.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type Card = { name: string; sort: Sort; total: number; free: number | null; shows: boolean; usual: boolean };
+//! function choose(cards: Card[]): Choice | null;
+//! ```
+/// What:
+///     `Resource` is Bevy's trait for a value that is stored once in the game's world,
+///     where any system can reach it.
+///     Deriving it with `#[derive(Resource)]` is like a module-level singleton that Bevy owns.
+/// Why:
+///     `Wanted` must be a resource so Bevy can insert it in the app before the renderer starts,
+///     and the derive needs the trait in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Resource {}
+/// ```
 use bevy::prelude::Resource;
 
+/// What:
+///     `Sort` names the kind of device that a graphics card is.
+///     It is a Rust enum,
+///     a type whose value is exactly one of its listed variants,
+///     like a TypeScript union of string literals.
+/// Why:
+///     `choose` prefers a card with memory of its own over a built-in one,
+///     and puts software drawing last however much memory is free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Sort = 'Card' | 'BuiltIn' | 'Other' | 'Software';
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sort {
     /// A card with memory of its own.
@@ -15,6 +55,7 @@ pub enum Sort {
     /// Part of the processor.
     /// It shares the computer's memory.
     BuiltIn,
+    /// A device that is neither a card nor built into the processor.
     Other,
     /// No card at all:
     /// the processor draws.
@@ -22,10 +63,38 @@ pub enum Sort {
 }
 /// A graphics card as it is at the start.
 /// Memory is in megabytes.
+///
+/// What:
+///     `Card` is a record of one Vulkan device:
+///     its name,
+///     its kind,
+///     its total and free memory,
+///     whether it can show a window on this screen,
+///     and whether it is the one the system itself would take.
+///     `u64` is the unsigned 64-bit integer,
+///     a sibling of `usize` (address-sized) and `u32` (smaller).
+/// Why:
+///     The chooser compares cards by these numbers before any window exists,
+///     and `line` prints them in the report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Card = {
+///   name: string;
+///   sort: Sort;
+///   total: number;
+///   free: number | null;
+///   shows: boolean;
+///   usual: boolean;
+/// };
+/// ```
 #[derive(Clone, PartialEq, Debug)]
 pub struct Card {
+    /// The name that the graphics driver reports for the card.
     pub name: String,
+    /// Which kind of device it is.
     pub sort: Sort,
+    /// Megabytes of memory on the card in total.
     pub total: u64,
     /// Nothing when the driver does not say.
     pub free: Option<u64>,
@@ -34,30 +103,61 @@ pub struct Card {
     /// The one that the system would take.
     pub usual: bool,
 }
+/// What:
+///     `Why` says which rule picked the card.
+///     Its variants are the possible reasons,
+///     like a tag on a TypeScript union.
+/// Why:
+///     `line` writes the reason into the one-line report,
+///     and `look` uses it to tell an explicitly requested card from a chosen one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Why = 'Usual' | 'Another' | 'Smaller' | 'BuiltIn' | 'Most';
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Why {
     /// The usual card has room,
     /// or does not say how much it has.
     Usual,
+    /// A different card with memory of its own had room for full pictures.
     Another,
+    /// The usual card draws with pictures of half the size.
     Smaller,
+    /// A built-in or other shared-memory device draws.
     BuiltIn,
     /// Nothing has room:
     /// the one with the most.
     Most,
 }
+/// What:
+///     `Choice` is the result of `choose`:
+///     which card to draw with,
+///     whether to draw small pictures,
+///     and the reason why.
+/// Why:
+///     `look` turns it into renderer settings and into the printed line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Choice = { card: number; small: boolean; why: Why };
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Choice {
+    /// Index into the list of cards that the chooser was given.
+    /// `usize` is the address-sized unsigned integer,
+    /// a sibling of `u32` and of `u64`,
+    /// and it indexes a slice directly without a cast.
     pub card: usize,
     /// Draw with pictures of half the size.
     pub small: bool,
+    /// The rule that picked this card.
     pub why: Why,
 }
 
 /// Megabytes that the game takes with its full pictures,
 /// and with small ones,
-/// with some to spare for
-/// everything else on the screen.
+/// with some to spare for everything else on the screen.
 /// Measured:
 /// 455 and 180 for the pictures and the land,
 /// and about 95 bytes
@@ -66,12 +166,12 @@ pub struct Choice {
 pub const FULL: u64 = 1200;
 /// The pictures and the land of these.
 pub const OWN: u64 = 455;
+/// Megabytes that the game takes with small pictures and some to spare.
 pub const SMALL: u64 = 800;
 
 /// The card to draw with.
 /// Nothing when no card is known to show a window:
-/// then all stays as the system
-/// has it.
+/// then all stays as the system has it.
 pub fn choose(cards: &[Card]) -> Option<Choice> {
     let room = |i: usize, need: u64| cards[i].free.is_some_and(|f| f >= need);
     let most = |sort: &dyn Fn(Sort) -> bool, need: u64| (0..cards.len()).filter(|&i| cards[i].shows && !cards[i].usual && sort(cards[i].sort) && room(i, need)).max_by_key(|&i| (cards[i].free, std::cmp::Reverse(i)));
@@ -129,28 +229,153 @@ pub static LEFT: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
 /// What the player asks for with `--gpu`:
 /// part of a card's name.
 #[derive(Resource, Clone, Default)]
-pub struct Wanted(pub Option<String>);
+pub struct Wanted(/** Part of a card's name from `--gpu` or nothing when not asked. */ pub Option<String>);
 
+/// What:
+///     `pub use linux::prepare;` re-exports the Linux card chooser under the name `prepare`.
+///     A `use` makes a name from another module available here,
+///     and `pub` passes that name on so `start` can call `cards::prepare`.
+///     The attribute above it compiles the line only on Linux.
+/// Why:
+///     Only the Linux build can inspect Vulkan devices and the Wayland screen;
+///     other systems keep Bevy's own renderer setup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { prepare } from './linux';
+/// ```
 #[cfg(target_os = "linux")]
 pub use linux::prepare;
 
+/// What:
+///     `mod linux` is a private module that exists only in Linux builds.
+///     It holds the Vulkan device probe and the Wayland screen check,
+///     written inline between its braces.
+/// Why:
+///     `cards` also compiles for Android,
+///     so the Linux-only system libraries and calls sit behind `#[cfg(target_os = "linux")]`,
+///     away from the shared chooser above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The whole block below is compiled only when process.platform === 'linux'.
+/// ```
 #[cfg(target_os = "linux")]
 mod linux {
+    /// What:
+    ///     `use super::*;` brings every name of the parent module `cards` into this module:
+    ///     the types `Card`,
+    ///     `Choice`,
+    ///     `Sort` and `Why`,
+    ///     the constants `FULL`,
+    ///     `OWN` and `SMALL`,
+    ///     and the functions `choose`,
+    ///     `line` and `prepare`.
+    /// Why:
+    ///     This module is nested inside `cards.rs` and builds `Card` and `Choice` values;
+    ///     the glob keeps those names short,
+    ///     and `prepare` itself lives here and is re-exported above.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import * as parent from '../cards';
+    /// ```
     use super::*;
+    /// What:
+    ///     `ash` is Rust bindings to the Vulkan graphics API,
+    ///     and `vk` is a short name for its `vk` module of raw Vulkan types and functions.
+    ///     Examples used below are `vk::PhysicalDevice`,
+    ///     `vk::MemoryHeapFlags` and `vk::PhysicalDeviceMemoryProperties2`.
+    /// Why:
+    ///     wgpu does not expose the per-heap memory budget,
+    ///     so `card` reaches the raw Vulkan calls through ash to read total and free memory.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import * as vk from 'ash/vk';
+    /// ```
     use ash::vk;
+    /// What:
+    ///     Five types that Bevy uses to describe a renderer built by hand:
+    ///     `RenderDevice` is the Vulkan device,
+    ///     `RenderQueue` the queue that sends work to it,
+    ///     `RenderAdapterInfo` the card name and backend,
+    ///     `RenderAdapter` the chosen graphics card,
+    ///     and `RenderInstance` the Vulkan instance that owns them.
+    /// Why:
+    ///     `open` builds a `RenderCreation::manual(...)` from these
+    ///     when the game picks a card other than Bevy's usual one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { RenderAdapter, RenderAdapterInfo, RenderDevice, RenderInstance, RenderQueue } from '@bevy/render/renderer';
+    /// ```
     use bevy::render::renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice, RenderInstance, RenderQueue};
+    /// What:
+    ///     Three Bevy renderer settings types:
+    ///     `WgpuSettings` is the renderer configuration that the game asks for,
+    ///     `RenderCreation` is the result that says whether Bevy chooses a card or uses a manual one,
+    ///     and `WgpuFeatures` is a bit mask of optional GPU features.
+    /// Why:
+    ///     `prepare` receives the asked settings and returns a `RenderCreation`,
+    ///     and `open` copies the asked features and limits into the manual device request.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { RenderCreation, WgpuFeatures, WgpuSettings } from '@bevy/render/settings';
+    /// ```
     use bevy::render::settings::{RenderCreation, WgpuFeatures, WgpuSettings};
+    /// What:
+    ///     `block_on` runs an async task to completion on the current thread and returns its result.
+    ///     It is a sibling of `futures::executor::block_on` and of `tokio::runtime::Runtime::block_on`.
+    /// Why:
+    ///     wgpu's adapter enumeration and device request are async,
+    ///     and the game's startup code that chooses a card is a synchronous function.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const adapters = await instance.enumerateAdapters(wgpu.Backends.VULKAN);
+    /// ```
     use bevy::tasks::block_on;
+    /// What:
+    ///     Three C language types for calling a C library:
+    ///     `CStr` is a borrowed NUL-terminated C string,
+    ///     a sibling of Rust's `String` and `&str` that adds a final zero byte,
+    ///     `c_char` is a C character whose signedness depends on the platform,
+    ///     and `c_void` is the opaque target of a C `void *` pointer.
+    /// Why:
+    ///     The Wayland library and the Vulkan extension lookups take C strings and return `void *` pointers,
+    ///     and these are the types those functions are declared with.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type c_char = number; // one byte, signed or unsigned by platform
+    /// type c_void = unknown; // opaque pointer target
+    /// declare function dlopen(name: Uint8Array): unknown;
+    /// ```
     use std::ffi::{CStr, c_char, c_void};
 
+    /// What:
+    ///     `type Vulkan = ...` is a type alias:
+    ///     a short name for the type that marks wgpu's Vulkan backend.
+    ///     Its siblings are wgpu's other backend marker types for Metal,
+    ///     DirectX and OpenGL,
+    ///     which the game does not request.
+    /// Why:
+    ///     `as_hal::<Vulkan>()` needs the marker type as a generic argument to reach the raw Vulkan handles,
+    ///     and the alias keeps that long path from being repeated.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Vulkan = wgpu.hal.api.Vulkan;
+    /// ```
     type Vulkan = wgpu::hal::api::Vulkan;
 
     /// How to ask for the renderer,
     /// and whether to use small pictures.
     /// Looks at the cards,
     /// chooses,
-    /// and
-    /// says so in one line.
+    /// and says so in one line.
     /// When anything about that fails,
     /// all stays as it would be without it.
     pub fn prepare(asked: WgpuSettings, wanted: &Wanted) -> (RenderCreation, bool) {
@@ -166,6 +391,36 @@ mod linux {
         }
     }
 
+    /// What:
+    ///     `look` inspects every Vulkan adapter and picks the card to draw with.
+    ///     It creates a Vulkan instance,
+    ///     enumerates all adapters and asks wgpu which one it would choose by itself,
+    ///     opens the Wayland screen,
+    ///     and turns each adapter into a `Card`.
+    ///     Then it matches the `--gpu` name from `wanted` or calls `choose`,
+    ///     prints one line,
+    ///     records the name and free memory in `CHOSEN` and `LEFT`,
+    ///     and builds a manual renderer only when the chosen card is not the usual one.
+    ///     It returns `None` when the screen cannot be opened,
+    ///     when any adapter cannot be described,
+    ///     or when no card can show a window.
+    /// Why:
+    ///     `prepare` keeps the startup path unchanged when this returns `None`,
+    ///     so a driver that answers strangely falls back to Bevy's own choice instead of failing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function look(asked: WgpuSettings, wanted: Wanted): [RenderCreation | null, boolean] | null {
+    ///   const instance = new wgpu.Instance({ backends: VULKAN });
+    ///   const all = await instance.enumerateAdapters();
+    ///   const usual = (await instance.requestAdapter()).rawPhysicalDevice();
+    ///   const screen = Screen.open();
+    ///   const cards = all.map((a) => card(a, usual, screen));
+    ///   const choice = matchWantedName(wanted) ?? choose(cards);
+    ///   print(line(cards, choice));
+    ///   return choice.card === usual ? [null, choice.small] : [open(instance, all[choice.card]), choice.small];
+    /// }
+    /// ```
     fn look(asked: &WgpuSettings, wanted: &Wanted) -> Option<(Option<RenderCreation>, bool)> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends: wgpu::Backends::VULKAN, flags: asked.instance_flags, memory_budget_thresholds: asked.instance_memory_budget_thresholds, display: None, backend_options: default() });
         let all = block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
@@ -259,6 +514,20 @@ mod linux {
         .ok()?;
         Some(RenderCreation::manual(RenderDevice::from(device), RenderQueue::new(queue), RenderAdapterInfo::new(info), RenderAdapter::new(adapter), RenderInstance::new(instance)))
     }
+    /// What:
+    ///     `fn default<T: Default>() -> T` returns `T::default()`,
+    ///     the value a type gives when nothing else is said.
+    ///     `<T: Default>` declares a generic type parameter `T` that must implement the `Default` trait,
+    ///     like a TypeScript `<T extends Default>`.
+    ///     `T::default()` calls the associated function `default` on that type.
+    /// Why:
+    ///     `look` fills only a few fields of `wgpu::InstanceDescriptor` with `..default()`,
+    ///     and the struct literal needs this explicit function call to produce the rest.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function defaultOf<T extends { default(): T }>(): T { return T.default(); }
+    /// ```
     fn default<T: Default>() -> T {
         T::default()
     }
@@ -269,9 +538,47 @@ mod linux {
     /// yet,
     /// but a card can be asked whether it could show one here.
     enum Screen {
-        Wayland { display: *mut c_void, close: unsafe extern "C" fn(*mut c_void), _lib: libloading::Library },
+        /// A connection to the Wayland display that the window will use.
+        Wayland { /** The pointer returned by `wl_display_connect`. */ display: *mut c_void, /** The `wl_display_disconnect` function that closes that pointer. */ close: unsafe extern "C" fn(*mut c_void), /** The loaded `libwayland-client.so.0` library kept alive while the pointers are used. */ _lib: libloading::Library },
     }
+    /// What:
+    ///     `impl Screen` is an inherent implementation block:
+    ///     Rust puts a type's methods inside `impl Type { ... }`,
+    ///     like methods of a TypeScript class.
+    /// Why:
+    ///     Both methods belong to the screen connection,
+    ///     and `shown_by` uses the loaded library and display pointer that `open` holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class Screen {
+    ///   static open(): Screen | null;
+    ///   shownBy(entry: Entry, vk: Instance, phys: PhysicalDevice): boolean;
+    /// }
+    /// ```
     impl Screen {
+        /// What:
+        ///     `Screen::open` connects to the Wayland display before any window exists.
+        ///     It checks the environment variables `WAYLAND_SOCKET` and `WAYLAND_DISPLAY`,
+        ///     loads `libwayland-client.so.0` through `libloading`,
+        ///     resolves `wl_display_connect` and `wl_display_disconnect`,
+        ///     and calls connect through `patient`.
+        ///     It returns `None` when the display is not Wayland,
+        ///     when `WAYLAND_SOCKET` is set because that line can be used only once,
+        ///     or when loading the library or connecting fails.
+        /// Why:
+        ///     `shown_by` must ask Vulkan whether a card can present to the same display the window will use,
+        ///     and the window itself does not exist yet at this point.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// function open(): Screen | null {
+        ///   if (env.WAYLAND_SOCKET || !env.WAYLAND_DISPLAY) return null;
+        ///   const lib = dlopen('libwayland-client.so.0');
+        ///   const display = patient(() => connect(null));
+        ///   return display ? { display, close, lib } : null;
+        /// }
+        /// ```
         fn open() -> Option<Self> {
             let set = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
             if set("WAYLAND_SOCKET") {
@@ -290,6 +597,24 @@ mod linux {
                 return (!display.is_null()).then_some(Screen::Wayland { display, close, _lib: lib });
             }
         }
+        /// What:
+        ///     `Screen::shown_by` asks whether this card can present pictures to this screen.
+        ///     It asks the Vulkan instance and physical device,
+        ///     It needs the swapchain extension,
+        ///     the instance function `vkGetPhysicalDeviceWaylandPresentationSupportKHR`,
+        ///     and a yes from that function for the display's first queue family.
+        /// Why:
+        ///     A card that cannot show a window here is never chosen,
+        ///     even when it has the most free memory.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// function shownBy(self: Screen, entry: Entry, vk: Instance, phys: PhysicalDevice): boolean {
+        ///   if (!hasExtension(phys, 'VK_KHR_swapchain')) return false;
+        ///   if (!hasInstanceProc(entry, 'vkGetPhysicalDeviceWaylandPresentationSupportKHR')) return false;
+        ///   return presentSupport(phys, 0, self.display);
+        /// }
+        /// ```
         fn shown_by(&self, entry: &ash::Entry, vk: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
             // The renderer uses the first family of queues, and it has to be able to put pictures into a window.
             unsafe {
@@ -315,7 +640,29 @@ mod linux {
         }
         std::ptr::null_mut()
     }
+    /// What:
+    ///     `impl Drop for Screen` implements Rust's destructor trait:
+    ///     the `drop` method runs by itself when a `Screen` value goes out of scope,
+    ///     like a `finally` block attached to a value.
+    /// Why:
+    ///     The Wayland display connection is a resource outside Rust's memory,
+    ///     and without this it would stay open until the whole process ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // class Screen { close() { closeDisplay(this.display); } } // called on disposal
+    /// ```
     impl Drop for Screen {
+        /// What:
+        ///     `Screen::drop` calls the `wl_display_disconnect` function pointer that `open` loaded,
+        ///     with the display pointer that `wl_display_connect` returned.
+        /// Why:
+        ///     Close the Wayland connection once the card checks are finished.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// function drop(self: Screen): void { self.close(self.display); }
+        /// ```
         fn drop(&mut self) {
             // Safety: opened above, and closed only here.
             unsafe {
