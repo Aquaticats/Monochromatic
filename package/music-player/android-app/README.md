@@ -300,7 +300,9 @@ A word of one or two letters never ends a line of the headline or the sentence
 No message is decided before the held folder has been read,
 so none flashes up and goes.
 The words come from [`core/FirstRunState.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FirstRunState.kt).
-When the area is too short for the message and its buttons,
+When the area leaves two headline lines above two button rows,
+the words scroll and the buttons stay in view under them.
+When the area is too short for that,
 the whole pane scrolls,
 headline first.
 A screen reader hears headline and sentence as one element,

@@ -211,25 +211,48 @@ class PlayerWithoutTracksWiringTest {
 
     private fun tagBounds(tag: String): DpRect = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
+    /** The one placed node among [nodes], or a failure naming every candidate and where it stands. */
+    private fun theOnePlaced(nodes: List<SemanticsNode>, what: String): SemanticsNode {
+        val placed = nodes.filter { node -> node.layoutInfo.isPlaced }
+        if (placed.size == 1) {
+            return placed.single()
+        }
+        val dump = nodes.joinToString(separator = "\n") { node ->
+            val descriptions = node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            val tag = node.config.getOrElse(SemanticsProperties.TestTag) { "" }
+            "id=${node.id} placed=${node.layoutInfo.isPlaced} bounds=${node.boundsInRoot} " +
+                "testTag=$tag contentDescription=$descriptions"
+        }
+        throw AssertionError("$what: ${placed.size} placed of ${nodes.size} candidates:\n$dump")
+    }
+
     /** Where the Open action stands, whether it shows its label or its icon alone. */
     private fun openBounds(): Rect {
-        val node: SemanticsNode = composeTestRule
-            .onAllNodes(hasClickAction() and hasContentDescription("Open folder"))
-            .fetchSemanticsNodes()
-            .single { node -> node.layoutInfo.isPlaced }
+        val node: SemanticsNode = theOnePlaced(
+            composeTestRule
+                .onAllNodes(hasClickAction() and hasContentDescription("Open folder"))
+                .fetchSemanticsNodes(),
+            "the Open action",
+        )
         return Rect(offset = node.positionInRoot, size = node.size.toSize())
     }
 
     /** Where the header and every playback control stand. */
     private fun frame(): Map<String, Rect> {
-        // A short window has no deck under the list: its round button (D162) is what has to stay where it is.
+        // A short window has no deck under the list: its round button (D162) is what has to stay where it is. The
+        // deck's own transport buttons carry the same test tag (their Slint element id), so the round button is
+        // told apart by the spoken name only it has, and a placed tag match without that name is the docked deck.
         val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
             .filter { node -> node.layoutInfo.isPlaced }
+            .filter { node ->
+                node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                    .any { spoken -> spoken.startsWith("Playback controls") }
+            }
         val controls: Map<String, Rect> = if (button.isEmpty()) {
             FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
         } else {
             (FIXED_CONTROLS - PLAYBACK_CONTROLS.toSet()).associateWith { name -> boundsOf(name) } +
-                ("round button" to button.single().boundsInRoot)
+                ("round button" to theOnePlaced(button, "the round button").boundsInRoot)
         }
         return controls + ("Open" to openBounds())
     }
