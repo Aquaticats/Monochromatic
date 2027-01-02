@@ -7,7 +7,9 @@
 //!     the second must be answered by that same server without opening a new provider connection,
 //!     both must print the bytes and status of the client-only answer,
 //!     a newer build must get a new server,
-//!     and a server must end after its idle time.
+//!     a server must end after its idle time,
+//!     a client that goes away must leave the server and another command alone,
+//!     and the server must keep no folder or open file of a client once its command ended.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,13 +38,28 @@ use std::net::{
     TcpStream,
 };
 
+/// Import the process-group call that puts one client in a group of its own
+/// and the signal number a wait answers.
+use std::os::unix::process::{
+    CommandExt,
+    ExitStatusExt,
+};
+
+/// Import the borrowed path type the server's log is found by on Linux.
+#[cfg(target_os = "linux")]
+use std::path::Path;
+
 /// Import the owned path type of the sandbox and the built program.
 use std::path::PathBuf;
 
-/// Import the process builder that starts the built program.
+/// Import the process builder that starts the built program,
+/// the child it starts,
+/// and the stream choice of a client that writes into a file.
 use std::process::{
+    Child,
     Command,
     Output,
+    Stdio,
 };
 
 /// Import the shared stop flag and the recorded connections and requests.
@@ -166,8 +183,9 @@ fn machine_types_body() -> String {
 }
 
 /// Start a keep-alive stand-in answering zones,
-/// instances and machine types.
-fn start_server() -> TestServer {
+/// instances and machine types,
+/// each answer after `delay`.
+fn start_server(delay: Duration) -> TestServer {
     let listener: TcpListener =
         TcpListener::bind("127.0.0.1:0").expect("the stand-in server must bind a free port");
     let port: u16 = listener
@@ -197,7 +215,7 @@ fn start_server() -> TestServer {
                     let stop_for_connection: Arc<AtomicBool> = Arc::clone(&worker_stop);
                     let log_for_connection: Arc<Mutex<ServerLog>> = Arc::clone(&worker_log);
                     thread::spawn(move || {
-                        handle_connection(stream, stop_for_connection, log_for_connection);
+                        handle_connection(stream, stop_for_connection, log_for_connection, delay);
                     });
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -215,11 +233,13 @@ fn start_server() -> TestServer {
     };
 }
 
-/// Read requests from one connection and answer each one while keeping it open.
+/// Read requests from one connection and answer each one while keeping it open,
+/// after `delay`.
 fn handle_connection(
     mut stream: TcpStream,
     stop: Arc<AtomicBool>,
     log: Arc<Mutex<ServerLog>>,
+    delay: Duration,
 ) {
     use std::io::{
         Read,
@@ -274,6 +294,7 @@ fn handle_connection(
             "HTTP/1.1 {status} OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
             body.len()
         );
+        thread::sleep(delay);
         let _ = stream.write_all(response.as_bytes());
         let _ = stream.flush();
     }
@@ -397,7 +418,7 @@ fn take_counts(log: &Arc<Mutex<ServerLog>>) -> (usize, Vec<String>) {
 /// and both answers match the client-only answer byte for byte.
 #[test]
 fn second_call_is_answered_by_one_server_without_a_new_provider_connection() {
-    let server: TestServer = start_server();
+    let server: TestServer = start_server(Duration::ZERO);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-one-");
     let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
     let (baseline_connections, _baseline_requests): (usize, Vec<String>) = take_counts(&server.log);
@@ -451,7 +472,7 @@ fn second_call_is_answered_by_one_server_without_a_new_provider_connection() {
 /// so a call after that time gets a new server and a new provider connection.
 #[test]
 fn an_idle_server_ends_and_the_next_call_starts_a_new_one() {
-    let server: TestServer = start_server();
+    let server: TestServer = start_server(Duration::ZERO);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-idle-");
     let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
     let _ = take_counts(&server.log);
@@ -482,7 +503,7 @@ fn an_idle_server_ends_and_the_next_call_starts_a_new_one() {
 /// whose answer matches the client-only answer.
 #[test]
 fn a_newer_build_gets_its_own_server() {
-    let server: TestServer = start_server();
+    let server: TestServer = start_server(Duration::ZERO);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-build-");
     let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
     let _ = take_counts(&server.log);
@@ -518,6 +539,213 @@ fn a_newer_build_gets_its_own_server() {
     assert_eq!(
         kept_connections, 0,
         "the new build's second call must use the new build's server"
+    );
+    thread::sleep(Duration::from_millis(1700));
+}
+
+/// Whether the stand-in has already recorded one request.
+fn stand_in_was_asked(log: &Arc<Mutex<ServerLog>>) -> bool {
+    let held = log.lock().unwrap_or_else(|error| return error.into_inner());
+    return !held.requests.is_empty();
+}
+
+/// A client that presses Ctrl-C or whose terminal closes ends only its own command:
+/// the server it started keeps running and answers the next command over the connection it kept.
+#[test]
+fn a_client_that_ends_by_a_signal_leaves_the_server_and_another_command_alone() {
+    let server: TestServer = start_server(Duration::from_millis(200));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-leaves-");
+    let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
+    let _ = take_counts(&server.log);
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, "build-leaves"),
+    ];
+    let mut command: Command = program_command(&sandbox, server.api_url.as_str(), &env);
+    command.process_group(0);
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::null());
+    let mut interrupted: Child = command.spawn().expect("the interrupted client must start");
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(20);
+    while std::time::Instant::now() < deadline && !stand_in_was_asked(&server.log) {
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        stand_in_was_asked(&server.log),
+        "the interrupted client's command must reach the provider before the signal"
+    );
+    let group = rustix::process::Pid::from_raw(interrupted.id() as i32)
+        .expect("the client's process number must fit the process group type");
+    rustix::process::kill_process_group(group, rustix::process::Signal::Int)
+        .expect("the signal must reach the client's own group");
+    let ended = interrupted
+        .wait()
+        .expect("the interrupted client must be waited for");
+    assert_eq!(
+        ended.signal(),
+        Some(rustix::process::Signal::Int.as_raw()),
+        "the client must end by the interrupt it was sent"
+    );
+    thread::sleep(Duration::from_millis(700));
+    let _ = take_counts(&server.log);
+    let after: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_same_answer(
+        &after,
+        &baseline,
+        "the answer after a client ended by a signal",
+    );
+    let (connections_after, requests_after): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        connections_after, 0,
+        "the next command must be answered by the server the interrupted client started: requests={requests_after:?}"
+    );
+    assert!(
+        !requests_after.is_empty(),
+        "the next command must still ask the provider over the kept connection"
+    );
+    thread::sleep(Duration::from_millis(1700));
+}
+
+/// Every target the open files of `process` name.
+#[cfg(target_os = "linux")]
+fn open_files_of(process: u32) -> Vec<PathBuf> {
+    let mut targets: Vec<PathBuf> = Vec::new();
+    let Ok(entries) = fs::read_dir(format!("/proc/{process}/fd")) else {
+        return targets;
+    };
+    for entry in entries.flatten() {
+        if let Ok(target) = fs::read_link(entry.path()) {
+            targets.push(target);
+        }
+    }
+    return targets;
+}
+
+/// The process whose open files name `file`.
+#[cfg(target_os = "linux")]
+fn process_holding_file(file: &Path) -> Option<u32> {
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return None;
+    };
+    for entry in entries.flatten() {
+        let name: std::ffi::OsString = entry.file_name();
+        let Some(text) = name.to_str() else {
+            continue;
+        };
+        let Ok(process) = text.parse::<u32>() else {
+            continue;
+        };
+        if open_files_of(process)
+            .iter()
+            .any(|target| return target == file)
+        {
+            return Some(process);
+        }
+    }
+    return None;
+}
+
+/// Wait until the server no longer names `file` among its open files,
+/// up to five seconds.
+#[cfg(target_os = "linux")]
+fn wait_until_the_server_closes(
+    process: u32,
+    file: &Path,
+) {
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if !open_files_of(process)
+            .iter()
+            .any(|target| return target == file)
+        {
+            return;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// The server keeps no folder and no open file of a client after its command ended,
+/// and answers the next command from that command's own environment.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_server_holds_no_folder_or_open_file_of_a_client_after_its_command_ends() {
+    let server: TestServer = start_server(Duration::ZERO);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-holds-");
+    let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
+    let _ = take_counts(&server.log);
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, "build-holds"),
+    ];
+    let first: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_same_answer(&first, &baseline, "the first answer");
+    let log_path: PathBuf = server_log_path(&sandbox);
+    let server_process: u32 = process_holding_file(log_path.as_path())
+        .expect("the started server must hold its own log open");
+    let working_directory: PathBuf = fs::read_link(format!("/proc/{server_process}/cwd"))
+        .expect("the server's working folder must be readable");
+    assert_eq!(
+        working_directory,
+        PathBuf::from("/"),
+        "the server must stand in no client's folder"
+    );
+    let client_output: PathBuf = sandbox._root.path().join("client-output");
+    let output_file: fs::File = fs::File::create(client_output.as_path())
+        .expect("the client's own output file must be creatable");
+    let second: Output = program_command(&sandbox, server.api_url.as_str(), &env)
+        .stdout(Stdio::from(output_file))
+        .output()
+        .expect("the built program must start");
+    assert_eq!(
+        second.status.code(),
+        baseline.status.code(),
+        "the answer written into the client's own file must end as the baseline does"
+    );
+    assert_eq!(
+        second.stderr, baseline.stderr,
+        "the answer written into the client's own file must report the same errors as the baseline"
+    );
+    assert_eq!(
+        fs::read(client_output.as_path()).expect("the client's file must be readable"),
+        baseline.stdout,
+        "the server must write the answer into the file the client opened"
+    );
+    wait_until_the_server_closes(server_process, client_output.as_path());
+    let held: Vec<PathBuf> = open_files_of(server_process);
+    assert!(
+        !held.contains(&client_output),
+        "the server must hold no file of the client after its command ended: {held:?}"
+    );
+    let other_project: &str = "green-example-project";
+    let other_env: [(&str, &str); 2] = [
+        (SERVER_SWITCH_ENV, "1"),
+        ("MVM_GCLOUD_PROJECT", other_project),
+    ];
+    let _ = take_counts(&server.log);
+    let third: Output = run(&sandbox, server.api_url.as_str(), &other_env);
+    assert_same_answer(
+        &third,
+        &baseline,
+        "the answer of the client that names another project",
+    );
+    let (connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        connections, 0,
+        "the third command must be answered by the same server"
+    );
+    assert!(
+        requests
+            .iter()
+            .any(|target| return target.contains(other_project)),
+        "the server must ask the provider for the third client's own project: requests={requests:?}"
+    );
+    assert!(
+        !requests
+            .iter()
+            .any(|target| return target.contains(PROJECT)),
+        "the server must not use the project of a client whose command ended: requests={requests:?}"
     );
     thread::sleep(Duration::from_millis(1700));
 }
