@@ -175,6 +175,7 @@ fn make_world(crate_names: &[&str]) -> World {
     fs::write(&fake, FAKE_CARGO).expect("write the fake cargo");
     fs::set_permissions(&fake, fs::Permissions::from_mode(0o755))
         .expect("make the fake cargo executable");
+    fs::create_dir_all(&repository).expect("make the repository directory");
     fs::write(
         repository.join("rust-catalog.toml"),
         "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 0\n\n[catalog]\n",
