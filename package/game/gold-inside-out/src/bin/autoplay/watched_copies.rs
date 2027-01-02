@@ -349,7 +349,7 @@ pub(super) fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) 
         c.near += dt;
         c.seen += dt * ((lo + 2.0..hi + 2.0).contains(&(b.pos.y - y))) as u32 as f32;
         c.behind += dt * (d.y < 0.0) as u32 as f32;
-        c.bare += dt * marks.iter().any(|m| return think::in_sights(m, b.pos, f.stats().size * f.stats().hit) > 0.5) as u32 as f32;
+        c.bare += dt * marks.iter().any(|mark| return think::in_sights(mark, b.pos, f.stats().size * f.stats().hit) > 0.5) as u32 as f32;
         c.ready += dt * (f.cool <= 0.0 && f.burst == 0) as u32 as f32;
         if fired || lost > 0.0 || f.burst > 0 {
             (c.quiet, c.sum) = (0.0, Vec3::ZERO);

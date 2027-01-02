@@ -444,11 +444,11 @@ impl Watch {
         let Some(i) = self.now.take().filter(|_| return !stamps.is_empty()) else { return };
         let (buffer, busy) = &self.back[i];
         busy.store(1, Relaxed);
-        let (from, busy, tick) = (buffer.clone(), busy.clone(), self.tick);
+        let (from, busy_flag, tick) = (buffer.clone(), busy.clone(), self.tick);
         buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| {
             if r.is_ok() {
                 if let Ok(bytes) = from.slice(..).get_mapped_range() {
-                    let at = |i: usize| return u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
+                    let at = |index: usize| return u64::from_le_bytes(bytes[index * 8..index * 8 + 8].try_into().expect("a card timestamp is eight bytes"));
                     let mut sum = [0.0; STAGES.len() + 1];
                     for (k, s) in stamps.iter().enumerate() {
                         sum[*s as usize] += at(k + 1).saturating_sub(at(k)) as f32 * tick;
@@ -457,7 +457,7 @@ impl Watch {
                 }
                 from.unmap();
             }
-            busy.store(0, Relaxed);
+            busy_flag.store(0, Relaxed);
         });
     }
 }

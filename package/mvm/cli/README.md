@@ -163,6 +163,10 @@ including a create Google already accepted that the listing does not show yet,
 and leaves every other machine standing;
 when none stands it says so in one line and succeeds,
 and a machine that could not be ended is named and the command fails.
+When one of the two lists it reads cannot be read,
+it still ends the machines the other list named,
+then fails naming the list it could not read and saying a machine may still be on its way;
+when both lists cannot be read it ends nothing and says so.
 Other backends refuse `--by run-name` in one sentence.
 
 `mvm destroy --all` needs `--prefix <words>` to end only the machines whose name begins that round's prefix,

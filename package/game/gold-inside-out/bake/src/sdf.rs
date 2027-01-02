@@ -396,14 +396,14 @@ impl Wing {
         // Slopes of the edges make the raw distance too large; scale it back.
         let slope = ((self.front.1 - self.front.0) / (self.tip - self.root)).abs().max(((self.back.1 - self.back.0) / (self.tip - self.root)).abs()) + self.bow.abs() * 3.0;
         let q = ((s - 1.0 + self.round) / self.round.max(1e-3)).clamp(0.0, 1.0);
-        let slope = slope + q * q * 1.6;
-        let dy = ((p.y - mid).abs() - half) / (1.0 + slope * slope).sqrt();
+        let adjusted = slope + q * q * 1.6;
+        let dy = ((p.y - mid).abs() - half) / (1.0 + adjusted * adjusted).sqrt();
         let dx = (p.x - self.tip).max(self.root - p.x);
         // Lens-shaped section.
         let c = ((p.y - mid) / half).clamp(-1.0, 1.0);
         let dz = (p.z - z).abs() - th * (1.0 - 0.72 * c * c);
-        let q = vec3(dx, dy, dz);
-        return (q.max(V::ZERO).length() + q.max_element().min(0.0) - 0.006) * 0.82
+        let offset = vec3(dx, dy, dz);
+        return (offset.max(V::ZERO).length() + offset.max_element().min(0.0) - 0.006) * 0.82
     }
 }
 
@@ -429,12 +429,12 @@ pub fn noise3(p: V) -> f32 {
     };
     let f = p.floor();
     let t = p - f;
-    let t = t * t * (V::splat(3.0) - 2.0 * t);
+    let smooth = t * t * (V::splat(3.0) - 2.0 * t);
     let (x, y, z) = (f.x as i32, f.y as i32, f.z as i32);
-    let l = |a: f32, b: f32, t: f32| return a + (b - a) * t;
+    let l = |a: f32, b: f32, along: f32| return a + (b - a) * along;
     return l(
-        l(l(h(x, y, z), h(x + 1, y, z), t.x), l(h(x, y + 1, z), h(x + 1, y + 1, z), t.x), t.y),
-        l(l(h(x, y, z + 1), h(x + 1, y, z + 1), t.x), l(h(x, y + 1, z + 1), h(x + 1, y + 1, z + 1), t.x), t.y),
-        t.z,
+        l(l(h(x, y, z), h(x + 1, y, z), smooth.x), l(h(x, y + 1, z), h(x + 1, y + 1, z), smooth.x), smooth.y),
+        l(l(h(x, y, z + 1), h(x + 1, y, z + 1), smooth.x), l(h(x, y + 1, z + 1), h(x + 1, y + 1, z + 1), smooth.x), smooth.y),
+        smooth.z,
     )
 }

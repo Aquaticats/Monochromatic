@@ -341,8 +341,8 @@ pub fn read(text: &str) -> (Quality, Full, Auto) {
     };
     let (mut q, mut f, mut a) = (Quality::default(), Full::default(), Auto::default());
     for line in text.lines() {
-        let Some((k, v)) = line.split_once('=') else { continue };
-        let (k, v) = (k.trim(), v.trim());
+        let Some((left, right)) = line.split_once('=') else { continue };
+        let (k, v) = (left.trim(), right.trim());
         let on = v == "on";
         match k {
             "size" if v == "auto" => (q.auto, q.scale) = (true, Quality::default().scale),
@@ -640,8 +640,8 @@ fn keep_pace(time: Res<Time<Real>>, mut q: ResMut<Quality>, mut x: ResMut<Extras
             let on = |want| if want == Want::On { return 1.0 } else { return 0.0 };
             *x = Extras { glow: on(q.glow), water: on(q.reflections), granted: 0 };
         }
-        let sizes = |q: &Quality| return (q.auto, if q.auto { 0.0 } else { q.scale });
-        if set.is_none_or(|s| return sizes(&s) != sizes(&q)) && q.auto {
+        let sizes = |quality: &Quality| return (quality.auto, if quality.auto { 0.0 } else { quality.scale });
+        if set.is_none_or(|previous| return sizes(&previous) != sizes(&q)) && q.auto {
             q.scale = (START / between_bars(w.physical_size()).1.element_product() as f32).sqrt().clamp(LEAST, 1.0);
         }
         (*p, *from, *left, *set) = (Pace::default(), None, 1.0, Some(*q));
@@ -657,8 +657,8 @@ fn keep_pace(time: Res<Time<Real>>, mut q: ResMut<Quality>, mut x: ResMut<Extras
     if *left > 0.0 {
         return;
     }
-    let beat = beat.0.unwrap_or(1000.0 / 60.0);
-    let seen = from.and_then(|f| return frames::since(f, beat));
+    let beat_ms = beat.0.unwrap_or(1000.0 / 60.0);
+    let seen = from.and_then(|f| return frames::since(f, beat_ms));
     (*from, *left) = (Some(frames::newest().wrapping_add(1)), 1.0);
     let now = Load { scale: q.scale, extras: x.granted.min(open.extras) };
     if let Some(to) = seen.and_then(|r| return p.step(1.0, &r, now, open)) {

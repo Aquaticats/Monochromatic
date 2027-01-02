@@ -48,11 +48,11 @@ fn bullets_glance_off_water_and_land_and_lose_force() {
         assert_eq!(s.damage, 5.0);
         assert!(s.vel.z > -10.0 && s.vel.y > 100.0, "{}", s.vel);
         // The second time it is spent.
-        let mut g = Game::new();
-        g.put(0.0, p.y - 60.0, HIGH, 0.0);
-        let e = bullet(&mut g, p.extend(land.surface(p) + 6.0), vec3(0.0, 180.0, -60.0), 0, 0.5);
-        g.run(0.25);
-        assert!(g.w().get_entity(e).is_err());
+        let mut bounced = Game::new();
+        bounced.put(0.0, p.y - 60.0, HIGH, 0.0);
+        let bounced_shot = bullet(&mut bounced, p.extend(land.surface(p) + 6.0), vec3(0.0, 180.0, -60.0), 0, 0.5);
+        bounced.run(0.25);
+        assert!(bounced.w().get_entity(bounced_shot).is_err());
     }
     // Straight down into the water there is nothing to glance off.
     let mut g = Game::new();
@@ -67,7 +67,7 @@ fn a_bullet_hits_one_enemy_and_goes_on_to_the_next() {
     let mut g = Game::new();
     g.put(-40.0, 600.0, HIGH, 0.0);
     let a = g.foe(FoeKind::Scarab, vec3(0.0, 660.0, HIGH));
-    let hull = |g: &mut Game, e: Entity| return g.w().get::<Foe>(e).unwrap().hull;
+    let hull = |game: &mut Game, e: Entity| return game.w().get::<Foe>(e).unwrap().hull;
     let before = hull(&mut g, a);
     // A little left of the middle: it leaves to the left.
     let e = bullet(&mut g, vec3(-4.0, 640.0, HIGH), vec3(0.0, 200.0, 0.0), 2, 0.8);
@@ -77,9 +77,9 @@ fn a_bullet_hits_one_enemy_and_goes_on_to_the_next() {
     assert!(s.vel.x < -20.0, "{}", s.vel);
     let at = g.pos(e);
     let b = g.foe(FoeKind::Scarab, at + s.vel * 0.12);
-    let before = hull(&mut g, b);
+    let second_before = hull(&mut g, b);
     g.run(0.25);
-    assert!((before - hull(&mut g, b) - 8.0).abs() < 0.01, "the second hit has the force that was left");
+    assert!((second_before - hull(&mut g, b) - 8.0).abs() < 0.01, "the second hit has the force that was left");
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn every_step_changes_what_the_weapon_does() {
         let row: Vec<Entity> = (0..7).map(|i| return g.foe(FoeKind::Scarab, vec3(0.0, 645.0 + i as f32 * apart, HIGH))).collect();
         *g.w().resource_mut::<Pilot>() = Pilot { guns: true, ..default() };
         g.run(2.0 / 60.0);
-        return row.into_iter().filter(|e| return g.w().get::<Foe>(*e).unwrap().hull < t::SCARAB.hull).count()
+        return row.into_iter().filter(|each| return g.w().get::<Foe>(*each).unwrap().hull < t::SCARAB.hull).count()
     };
     for k in 0..4 {
         assert_eq!(struck([k, 0, 0], 20.0), t::ARC_JUMPS[k] as usize);
@@ -182,13 +182,13 @@ fn pilots_shoot_around_cover_with_bullets_that_bounce() {
         let f = g.foe(FoeKind::Crystal { site: 0 }, foe);
         let Some(way) = choice(&mut g) else { continue };
         found += 1;
-        let before = g.w().get::<Foe>(f).map(|f| return f.hull);
+        let before = g.w().get::<Foe>(f).map(|target| return target.hull);
         for _ in 0..30 {
             *g.w().resource_mut::<Pilot>() = Pilot { guns: true, aim: Some(angles_of(way)), ..default() };
             g.run(1.0 / 60.0);
         }
         g.run(0.6);
-        hurt += (g.w().get::<Foe>(f).map(|f| return f.hull) < before) as u32;
+        hurt += (g.w().get::<Foe>(f).map(|target| return target.hull) < before) as u32;
     }
     println!("{found} shots around cover, {hurt} of them hit");
     assert!(found >= 5 && hurt * 10 >= found * 6, "{hurt} of {found}");
