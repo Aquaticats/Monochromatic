@@ -32,8 +32,6 @@ unicode-normalization = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
-# Parses the JSON answers the Node comparison script prints (tests/names_of_a_run.rs).
-serde_json = { workspace = true }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
