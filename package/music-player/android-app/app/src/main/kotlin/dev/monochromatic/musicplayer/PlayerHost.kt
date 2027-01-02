@@ -2514,6 +2514,16 @@ fun playerHost(
             if (wholeWindowFromSlintIsOn) {
                 /** The generated window, kept as long as this host stands. */
                 val window: WholeWindow = checkNotNull(wholeWindowState)
+                wholeWindowFocus(
+                    window = window,
+                    zoneFocused = keyZone,
+                    pendingFocus = pendingFocus,
+                    requestFocusZone = { zone -> pendingFocus = zone },
+                    reportZone = reportKeyZone,
+                    settingsListShown = route == PlayerRoute.Settings || route == PlayerRoute.Licenses ||
+                        route == PlayerRoute.TextSize || route == PlayerRoute.Memory ||
+                        route == PlayerRoute.Permissions,
+                )
                 wholeWindowInsets(window = window)
                 wholeWindowDeck(
                     window = window,

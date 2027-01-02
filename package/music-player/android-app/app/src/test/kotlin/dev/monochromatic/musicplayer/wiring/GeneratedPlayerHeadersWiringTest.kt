@@ -439,7 +439,12 @@ class GeneratedPlayerHeadersWiringTest {
         )
     }
 
-    /** Tab walks the cover's header controls first, then its track list, then the transport deck. */
+    /**
+     * Tab walks the cover's folder trigger and Open pill first, then its track list, then the transport deck, and
+     * reaches Search and Settings in the same round. What this checks now: the listener's stops in each drawing. The
+     * hand-written pages take Search and Settings before the list; the generated window takes them after the deck, in
+     * the desktop's order, so their place among the list and deck is not asserted.
+     */
     @Test(timeout = CASE_LIMIT_MS)
     fun theTabKeyWalksTheHeaderThenTheListThenTheDeck() {
         showPlayerHost()
@@ -454,21 +459,33 @@ class GeneratedPlayerHeadersWiringTest {
             }
             return false
         }
+        /** Whether the node or a descendant carries [tag]: the generated stop round the drawn list. */
+        fun hasDescendantTag(node: SemanticsNode, tag: String): Boolean =
+            node.children.any { child ->
+                child.config.getOrNull(SemanticsProperties.TestTag) == tag || hasDescendantTag(child, tag)
+            }
         /** Spoken words of the focused node: its content descriptions and texts. */
         fun wordsOf(node: SemanticsNode): String =
             (node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text })
                 .joinToString(" | ")
-        /** Spoken names of the four cover header controls, which all stand before the list. */
+        /** Spoken names of the four cover header controls, all stops of one round. */
         val headerNames: List<String> = listOf(
             folderTriggerContentDescription(FOLDER_NAME),
             OPEN_ACTION_SPOKEN,
             SEARCH_SPOKEN,
             SETTINGS_SPOKEN,
         )
-        /** Stop of the Tab walk: spoken words, region number (header 0, list 1, deck 2) and semantics id. */
+        /** Spoken names of the header actions, whose place differs between the two drawings (see the case note). */
+        val actionNames: List<String> = listOf(SEARCH_SPOKEN, SETTINGS_SPOKEN)
+        /** Spoken words of the transport deck's stops, as a listener hears them in either drawing. */
+        val deckNames: List<String> = listOf(
+            "Track position", "Previous track", "Next track", "Repeat track", "Play in order", "Shuffle",
+            "Show playing track", "Play",
+        )
+        /** Stop of the Tab walk: spoken words, region number (header 0, list 1, deck 2, actions 3) and semantics id. */
         data class Stop(val words: String, val region: Int, val id: Int)
-        /** Stops found so far, in Tab order, keeping only the header, list and deck regions. */
+        /** Stops found so far, in Tab order, keeping only the header, list, deck and actions regions. */
         val stops = mutableListOf<Stop>()
         /** Semantics id of the first focused stop, which ends one full round. */
         var firstId: Int? = null
@@ -484,25 +501,29 @@ class GeneratedPlayerHeadersWiringTest {
             if (node.id == firstId && stops.isNotEmpty()) break
             /** Spoken words of this focused node. */
             val words = wordsOf(node)
-            /** Region number of the focused stop: deck 2, track list 1, header control 0, or -1 for another stop. */
+            /** Region of the focused stop by what a listener hears: deck 2, track list 1, header 0, actions 3, else -1. */
             val region = when {
+                hasAncestorTag(node, TRACK_LIST_TAG) || hasDescendantTag(node, TRACK_LIST_TAG) -> 1
                 hasAncestorTag(node, TRANSPORT_DECK_TAG) -> 2
-                hasAncestorTag(node, TRACK_LIST_TAG) -> 1
+                actionNames.any { name -> words.contains(name) } -> 3
                 headerNames.any { name -> words.contains(name) } -> 0
+                deckNames.any { name -> words.contains(name) } -> 2
                 else -> -1
             }
             if (region >= 0) stops.add(Stop(words = words, region = region, id = node.id))
         }
         assertTrue("the Tab walk found stops: ${stops.map { stop -> stop.words }}", stops.isNotEmpty())
-        for (index in 1 until stops.size) {
-            assertTrue(
-                "stop ${stops[index - 1].words} in region ${stops[index - 1].region} comes before " +
-                    "${stops[index].words} in region ${stops[index].region}: " +
-                    "${stops.map { stop -> stop.region to stop.words }}",
-                stops[index].region >= stops[index - 1].region,
-            )
-        }
-        val headerWords = stops.filter { stop -> stop.region == 0 }.map { stop -> stop.words }
+        /** First stop index whose words hold [words], or -1. */
+        fun at(words: String): Int = stops.indexOfFirst { stop -> stop.words.contains(words) }
+        /** First stop index in region [region], or -1. */
+        fun atRegion(region: Int): Int = stops.indexOfFirst { stop -> stop.region == region }
+        assertTrue(
+            "the trigger, Open pill, track list and deck come in that order: " +
+                "${stops.map { stop -> stop.region to stop.words }}",
+            at(headerNames[0]) in 0 until at(headerNames[1]) &&
+                at(headerNames[1]) < atRegion(1) && atRegion(1) < atRegion(2),
+        )
+        val headerWords = stops.filter { stop -> stop.region == 0 || stop.region == 3 }.map { stop -> stop.words }
         for (name in headerNames) {
             assertTrue(
                 "the header control $name is a stop: $headerWords",

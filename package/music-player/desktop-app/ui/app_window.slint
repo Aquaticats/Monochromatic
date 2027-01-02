@@ -171,6 +171,10 @@ export component AppWindow inherits Window {
     in-out property <int> folder-page-rows: 8;
     // Fired when a list gains keyboard focus (1 folder list, 2 track list).
     callback list-focused(int);
+    // True when the app draws its own lazy song list inside the window (Android), so the stop round that drawn list is
+    // the one Tab visits and reports the track zone; false on the desktop, whose own list stop inside TrackListPane is
+    // the stop there and the round stop never takes focus.
+    in property <bool> host-track-list: false;
 
     // Folder picker and library view models.
     in property <string> folder-title: "";
@@ -808,8 +812,28 @@ export component AppWindow inherits Window {
             page-rows(n) => { root.folder-page-rows = n; }
             focused => { root.list-focused(1); }
         }
-        if root.first-run-state == 0 && !root.picker-open : TrackListPane {
+        if root.first-run-state == 0 && !root.picker-open : FocusScope {
             vertical-stretch: 1;
+            // Android's drawn list is no scope of this window, so this stop stands in for its own on Android only.
+            focus-on-click: false;
+            focus-on-tab-navigation: root.host-track-list;
+            enabled: !root.host-track-list || Focus.player-active;
+            focus-gained => {
+                if (root.host-track-list) {
+                    Focus.zone = 2;
+                    Focus.label = "track-list";
+                    root.list-focused(2);
+                }
+            }
+            focus-lost => {
+                if (root.host-track-list && Focus.zone == 2) {
+                    Focus.zone = 0;
+                    Focus.label = "";
+                }
+            }
+            folded-track-list := TrackListPane {
+            width: parent.width;
+            height: parent.height;
             bottom-inset: root.under-button;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
@@ -829,6 +853,7 @@ export component AppWindow inherits Window {
             open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
             page-rows(n) => { root.track-page-rows = n; }
             focused => { root.list-focused(2); }
+            }
         }
         deck := TransportDeck {
             // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
@@ -955,12 +980,32 @@ export component AppWindow inherits Window {
             left-inset: max(root.first-run-left-inset, root.pane-clearance);
             right-inset: root.first-run-right-inset + root.safe-right;
         }
-        if root.first-run-state == 0 : TrackListPane {
+        if root.first-run-state == 0 : FocusScope {
             layout-order: 4;
+            // Android's drawn list is no scope of this window, so this stop stands in for its own on Android only.
+            focus-on-click: false;
+            focus-on-tab-navigation: root.host-track-list;
+            enabled: !root.host-track-list || Focus.player-active;
+            focus-gained => {
+                if (root.host-track-list) {
+                    Focus.zone = 2;
+                    Focus.label = "track-list";
+                    root.list-focused(2);
+                }
+            }
+            focus-lost => {
+                if (root.host-track-list && Focus.zone == 2) {
+                    Focus.zone = 0;
+                    Focus.label = "";
+                }
+            }
             // The track pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The track pane takes the height the track header leaves in the right column, down to the window foot.
             height: max(0px, root.player-height - unfolded-track-header.height);
+            wide-track-list := TrackListPane {
+            width: parent.width;
+            height: parent.height;
             start-clearance: root.pane-clearance;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
@@ -980,6 +1025,7 @@ export component AppWindow inherits Window {
             open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
             page-rows(n) => { root.track-page-rows = n; }
             focused => { root.list-focused(2); }
+            }
         }
         // The left column's deck place keeps the deck's content height while the card travels in, and collapses to
         // nothing in a short window so the folder list takes the room and the round button floats over it (D162). It
