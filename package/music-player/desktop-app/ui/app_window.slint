@@ -906,6 +906,8 @@ export component AppWindow inherits Window {
         }
         deck := TransportDeck {
             accessible-role: groupbox;
+            // The folded deck spans the window, so its height for width is known before its first drawing.
+            width: root.width;
             accessible-item-index: 2;
             // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
             // content height and the layout places it at the foot.
@@ -1247,6 +1249,8 @@ export component AppWindow inherits Window {
         }
 
         card-deck := TransportDeck {
+            // The card's deck takes the deck place's width, so its height for width is known before its first drawing.
+            width: root.unfolded ? root.pane-split-x : root.width;
             changed keyboard-mode-bottom => {
                 deck-button.show-segment(self.keyboard-mode-bottom, self.mode-control-height);
             }
