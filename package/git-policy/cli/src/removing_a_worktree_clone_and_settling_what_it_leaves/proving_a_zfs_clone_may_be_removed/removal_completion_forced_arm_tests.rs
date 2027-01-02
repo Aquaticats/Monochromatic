@@ -3581,17 +3581,22 @@ fn two_forces_scan_before_the_head_of_a_clone_with_no_snapshot_of_its_own() {
     // const holder = aHolderOfThisControl();
     // ```
     let (mut holder, task) = a_holder_of_this_control();
-    // What: a healthy pool whose clone list holds no snapshot of its own,
-    //       so the removal sends no chunk and runs no scan before a chunk.
-    // Why:  the healthy pool's two own snapshots would add the chunk scan,
+    // What: a healthy pool whose lists hold no snapshot at all,
+    //       neither the clone's own two nor the origin dataset's one,
+    //       so the removal sends no chunk, no scan before a chunk,
+    //       and no origin cleanup request after the head.
+    // Why:  the healthy pool's own snapshots would add the chunk scan,
+    //  and its origin snapshot would add the cleanup request beside the head,
     //  and this control is about the head scan standing alone after the act.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const pool = LivePool.healthy(ORIGIN_OWN_NAME); pool.lists[0].clear();
+    // const pool = LivePool.healthy(ORIGIN_OWN_NAME); for (const list of pool.lists) list.clear();
     // ```
     let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
-    pool.lists.borrow_mut()[0].1.clear();
+    for listed in pool.lists.borrow_mut().iter_mut() {
+        listed.1.clear();
+    }
     // What: the holder at the read before the unmount and at the act,
     //       and a clear scan at the head, after the act ended that holder.
     // Why:  the act is handed the holder once, after the plan;
