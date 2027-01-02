@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.requiredSize
 import dev.monochromatic.composeslints.player.TemplateEditor
@@ -56,9 +58,13 @@ class TemplateEditorLayoutProbeTest {
         }
         composeTestRule.waitForIdle()
         val before = sizes(state)
+        val supportBefore = composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val headingBefore = composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
         composeTestRule.waitForIdle()
         val after = sizes(state)
-        throw AssertionError("BEFORE $before\nAFTER $after")
+        val supportAfter = composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val headingAfter = composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        throw AssertionError("BEFORE $before support=$supportBefore heading=$headingBefore\nAFTER $after support=$supportAfter heading=$headingAfter")
     }
 }
