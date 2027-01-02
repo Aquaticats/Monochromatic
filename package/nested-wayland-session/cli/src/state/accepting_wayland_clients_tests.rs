@@ -53,9 +53,9 @@ use smithay::reexports::wayland_server::ListeningSocket;
 ///  and `WAYLAND_ERROR_IMPLEMENTATION` is the refusal code.
 /// Why:
 ///  The tests use the production thread and its constants.
+use super::super::refusing_wayland_clients::WAYLAND_ERROR_IMPLEMENTATION;
 use super::{
     HandedOffClient,
-    WAYLAND_ERROR_IMPLEMENTATION,
     start_accepting_wayland_clients,
 };
 
