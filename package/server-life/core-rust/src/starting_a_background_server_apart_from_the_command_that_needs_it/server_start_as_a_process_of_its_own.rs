@@ -54,6 +54,7 @@
 /// ```ts
 /// import { theActionInPlace, putTheActionBack } from '../a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry.js';
 /// ```
+#[cfg(unix)]
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
     put_the_action_back,
     the_action_in_place,
@@ -72,6 +73,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// ```ts
 /// // Built in, so there is nothing to import: a string is handed to `child_process.spawn` as it is.
 /// ```
+#[cfg(unix)]
 use std::ffi::CString;
 /// Import the borrowed form of the operating system's text.
 /// What:
@@ -112,6 +114,7 @@ use std::ffi::OsString;
 /// ```ts
 /// import type { FileHandle } from 'node:fs/promises';
 /// ```
+#[cfg(unix)]
 use std::os::fd::OwnedFd;
 /// Import the view of a path or an argument as its bytes.
 /// What:
@@ -123,6 +126,7 @@ use std::os::fd::OwnedFd;
 /// ```ts
 /// Buffer.from(text);
 /// ```
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
 /// Import the permission bits of a file that is being created.
 /// What:
@@ -134,6 +138,7 @@ use std::os::unix::ffi::OsStrExt;
 /// ```ts
 /// openSync(path, 'a', 0o600);
 /// ```
+#[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 /// Import the borrowed path type.
 /// What:
@@ -164,6 +169,7 @@ use std::path::PathBuf;
 /// It forks and exits,
 /// which is a few system calls;
 /// a bound keeps a stopped machine from holding a command at a wait nobody watches.
+#[cfg(unix)]
 pub(crate) const MIDDLE_PROCESS_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// What:
@@ -232,6 +238,7 @@ pub struct BackgroundServer {
 /// ```ts
 /// startAsAProcessOfItsOwn(server) // throws only when nothing could be started
 /// ```
+#[cfg(unix)]
 pub fn start_as_a_process_of_its_own(server: &BackgroundServer) -> std::io::Result<Option<i32>> {
     // What: the null device is opened for reading, `?` hands an error to the caller, and `.into()` turns the opened
     //       file into the bare descriptor that owns it (`OwnedFd`).
@@ -341,6 +348,7 @@ pub fn start_as_a_process_of_its_own(server: &BackgroundServer) -> std::io::Resu
 
 /// The program pointer as an integer,
 /// because a pointer is not `Send` and the fork's child reads it after the split.
+#[cfg(unix)]
 fn program_ptr(program: *const libc::c_char) -> usize {
     return program as usize;
 }
@@ -361,6 +369,7 @@ fn program_ptr(program: *const libc::c_char) -> usize {
 /// ```ts
 /// try { close_range(3, ~0, 0) } catch { for (let fd = 3; fd < 1024; fd++) close(fd) }
 /// ```
+#[cfg(unix)]
 fn close_every_descriptor_above_the_standard_three() {
     // The call's three arguments, typed as the kernel declares them.
     let first: libc::c_uint = 3;
@@ -388,6 +397,7 @@ fn close_every_descriptor_above_the_standard_three() {
 /// ```ts
 /// const middle = fork(); if (middle === 0) { const server = fork(); if (server === 0) become(program, argv, nullFd, logFd); _exit(0); } waitpid(middle);
 /// ```
+#[cfg(unix)]
 fn spawn_twice(
     program: usize,
     pointers: Vec<*const libc::c_char>,
@@ -440,6 +450,7 @@ fn spawn_twice(
 /// The decimal text of a process number,
 /// written into `buffer` from its end,
 /// which allocates nothing.
+#[cfg(unix)]
 fn decimal_of(
     number: libc::pid_t,
     buffer: &mut [u8; 24],
@@ -469,6 +480,7 @@ fn decimal_of(
 /// ```ts
 /// readTheNumber(fd) // poll 2 s, read at most 24 bytes, parse
 /// ```
+#[cfg(unix)]
 fn read_the_number(reading: libc::c_int) -> Option<i32> {
     let deadline: std::time::Instant = std::time::Instant::now() + MIDDLE_PROCESS_WAIT;
     loop {
@@ -518,6 +530,7 @@ fn read_the_number(reading: libc::c_int) -> Option<i32> {
 /// ```ts
 /// setsid(); chdir('/'); dup2(nullFd, 0); dup2(logFd, 1); dup2(logFd, 2); close_range(3, ~0); const before = actionInPlace(SIGPIPE); execv(program, argv); putTheActionBack(SIGPIPE, before); _exit(127);
 /// ```
+#[cfg(unix)]
 fn become_the_server(
     program: usize,
     pointers: *const *const libc::c_char,
@@ -558,6 +571,7 @@ fn become_the_server(
 /// ```ts
 /// const deadline = now + MIDDLE_PROCESS_WAIT; while (now < deadline) { if (waitpid(middle, WNOHANG).done) return; sleep(1ms); }
 /// ```
+#[cfg(unix)]
 fn wait_for_the_middle_process(middle: libc::pid_t) -> std::io::Result<()> {
     let deadline: std::time::Instant = std::time::Instant::now() + MIDDLE_PROCESS_WAIT;
     let mut status: libc::c_int = 0;

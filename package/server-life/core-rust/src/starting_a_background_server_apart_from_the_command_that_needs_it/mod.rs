@@ -45,12 +45,14 @@ pub mod server_start_as_a_process_of_its_own;
 /// The enhancement of that start:
 /// where there is a service manager that can be asked,
 /// the server is started as something that manager looks after.
+#[cfg(unix)]
 pub mod server_start_through_the_service_manager;
 
 /// Both starts in the order a caller wants them,
 /// with the wait for the server to answer:
 /// the manager first where one can be asked,
 /// and the plain start in every other case.
+#[cfg(unix)]
 pub mod server_start_that_waits_until_the_server_answers;
 
 //endregion The files of this folder

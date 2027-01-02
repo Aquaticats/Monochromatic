@@ -32,8 +32,20 @@ use super::the_starter_claim_and_the_build_answer::read_answer;
 /// ```ts
 /// import { Build, send_ask_to_end } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::Build;
+/// Import the answer words and request writer Unix code reads.
+/// What:
+///     `BuildAnswer` is the server's same or giving-way word,
+///     and `send_ask_to_end` writes the request.
+/// Why:
+///     The Unix branch sends the request and reads the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BuildAnswer, sendAskToEnd } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
+/// ```
+#[cfg(unix)]
 use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
-    Build,
     BuildAnswer,
     send_ask_to_end,
 };
@@ -116,7 +128,8 @@ use std::time::Instant;
 /// ```
 pub fn ask_the_server_to_end(
     address: &Address,
-    build: &Build,
+    #[cfg(unix)] build: &Build,
+    #[cfg(windows)] _build: &Build,
     wait: Duration,
 ) -> io::Result<()> {
     #[cfg(windows)]

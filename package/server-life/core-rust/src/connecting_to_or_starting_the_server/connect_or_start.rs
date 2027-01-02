@@ -129,8 +129,10 @@ use super::connecting_on_unix::connect_or_start_on_unix;
 /// ```
 pub fn connect_or_start(
     address: &Address,
-    server: &BackgroundServer,
-    build: &Build,
+    #[cfg(unix)] server: &BackgroundServer,
+    #[cfg(windows)] _server: &BackgroundServer,
+    #[cfg(unix)] build: &Build,
+    #[cfg(windows)] _build: &Build,
     wait: Duration,
 ) -> io::Result<Connection> {
     #[cfg(windows)]
