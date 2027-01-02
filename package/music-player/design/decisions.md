@@ -8478,3 +8478,36 @@ and the player uses about half a percent.
   asking PipeWire for a turn at once repeated a part of the sound.
 - A sound device that cannot pause (some with ALSA) keeps running as before.
 - A device that leaves while the output rests is noticed on Play at the latest.
+
+### D226. Where the two apps still looked different, the shared screens follow what was already decided (2027-01-01T19:22:15-05:00)
+
+Every screen of the Android app was drawn again from the desktop's files,
+and each was compared with its old drawing.
+What follows is **written by Claude**,
+open to a veto.
+None of it is a new choice:
+each point follows an answer the owner gave before.
+
+- The folder title at the top of the window is cut in the middle when it is too long,
+  in both apps.
+  The owner chose that cut for the names in the player's heading
+  ("cut in the middle of each name that still overflows")
+  and for the folder on the Shuffle button (D1).
+  The end of a folder's name often tells two of them apart.
+- The button beside it reads "Open folder",
+  then "Open",
+  then shows its picture alone,
+  as the room gets less (D217).
+- The song menu is pure white or pure black with an outline and no shadow,
+  which D119 allows.
+  It may be up to 360 wide,
+  the song's name stays in view while the rows scroll,
+  and the letter for "Move to trash" is T.
+- The round button stays 56 wide at every text size:
+  "56px is enough" (D162).
+- The second button of the first start takes its colors from the theme both apps share.
+- The template page keeps its room under the field free,
+  so nothing below jumps when a help line or a mistake appears.
+- Tab goes through the top of the window in the order D106 gave the desktop.
+- Android keeps its own line heights,
+  and shows the keys beside a menu's rows only while a keyboard is in use.
