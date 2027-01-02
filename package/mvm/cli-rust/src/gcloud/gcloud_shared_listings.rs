@@ -499,9 +499,13 @@ fn read_google_listing(
         let mut wanted: Vec<(String, String)> = Vec::with_capacity(read.machines.len());
         for machine in read.machines.as_slice() {
             wanted.push((machine.machine_type.clone(), machine.zone.clone()));
-            if !machine_zones.iter().any(|zone| {
-                return zone == &machine.zone;
-            }) {
+            let mut zone_known: bool = false;
+            for zone in machine_zones.as_slice() {
+                if zone == &machine.zone {
+                    zone_known = true;
+                }
+            }
+            if !zone_known {
                 machine_zones.push(machine.zone.clone());
             }
         }
@@ -513,9 +517,13 @@ fn read_google_listing(
                 // Why:  today's filter asks Google Cloud for only these names.
                 let mut names: Vec<String> = Vec::new();
                 for machine in read.machines.as_slice() {
-                    if !names.iter().any(|name| {
-                        return name == &machine.machine_type;
-                    }) {
+                    let mut name_known: bool = false;
+                    for name in names.as_slice() {
+                        if name == &machine.machine_type {
+                            name_known = true;
+                        }
+                    }
+                    if !name_known {
                         names.push(machine.machine_type.clone());
                     }
                 }
