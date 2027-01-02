@@ -518,28 +518,22 @@ function localHostPath({
   }
   if (!path.startsWith('/',))
     throw new Error(`the host path ${path} names no whole path below the folder the test gave the stand-in`,);
-  /**
-   Path with every separator spelled `/`.
-   */
-  const normalized = path
-    .split('\\')
-    .join('/');
-  if ((normalized === MAC_HOST_ROOT)
-    || normalized.startsWith(`${MAC_HOST_ROOT}/`,)) {
+  if ((path === MAC_HOST_ROOT)
+    || path.startsWith(`${MAC_HOST_ROOT}/`,)) {
     if ((state === '') || (!isAbsolute(state,)))
       throw new Error(`the host path ${path} names no folder the test gave the stand-in`,);
     return resolve(
       join(
         home,
         'host-files',
-        normalized.slice(1,),
+        path.slice(1,),
       ),
     );
   }
   /**
    Local path the host path names.
    */
-  const resolved = resolve(normalized,);
+  const resolved = resolve(path,);
   /**
    Host root folder the test named, empty when it named none.
    */
