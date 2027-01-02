@@ -23,11 +23,11 @@ import {
   theManagerStillHoldsThese,
   theOlderWordsSentence,
   waitForTheManagerToLetGo,
+  writeFileOnlyWhenItDiffers,
 } from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 import {
   mkdir,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { complaintOf, } from './reading-the-main-checkout-before-a-refresh.ts';
@@ -162,13 +162,13 @@ export async function installTheUnits({
     string,
     string
   ],) {
-    await writeFile(
-      join(
+    await writeFileOnlyWhenItDiffers({
+      path: join(
         unitDirectory,
         unitName,
       ),
       text,
-    );
+    },);
   },),);
   /**
    What a failure before the manager is asked to change anything leaves standing: the files are written, and no unit of the account was

@@ -48,8 +48,8 @@ use std::path::Path;
 /// import { runSsh } from "./ssh-command-run.ts";
 /// ```
 use super::{
-    HostSsh,
     client::run_ssh,
+    host_ssh_caller::HostSsh,
 };
 
 /// Markers OpenSSH prints when the call never reached the host,

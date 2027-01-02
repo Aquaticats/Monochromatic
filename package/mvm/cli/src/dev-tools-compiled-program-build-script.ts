@@ -15,7 +15,7 @@ import {
   COMPILED_PROGRAMS,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
-import { DEV_TOOLS_ROOT, } from './dev-tools-recipe-paths.ts';
+import { DEV_TOOLS_ROOT, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 
 //region Build steps
 

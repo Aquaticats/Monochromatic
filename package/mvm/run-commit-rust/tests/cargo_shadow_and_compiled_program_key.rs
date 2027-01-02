@@ -189,7 +189,7 @@ struct NodeAnswer {
 const NODE_READER: &str = r#"
 import { CACHE_DIR } from './src/config.ts';
 import * as key from './src/dev-tools-compiled-program-key.ts';
-import * as shadow from './src/dev-tools-recipe-cargo-shadow.ts';
+import * as shadow from './../dev-tools-recipe/src/dev-tools-recipe-cargo-shadow.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);

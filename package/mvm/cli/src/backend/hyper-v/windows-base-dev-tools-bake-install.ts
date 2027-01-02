@@ -25,7 +25,7 @@ import {
   windowsToolsInstallGuestScript,
   windowsToolsInstallHostScript,
 } from './windows-base-dev-tools-scripts.ts';
-import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from '../../windows-dev-tools-pins.ts';
+import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-pins.ts';
 
 //region Constants
 

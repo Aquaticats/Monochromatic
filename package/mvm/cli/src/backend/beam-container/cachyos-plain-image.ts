@@ -53,7 +53,7 @@ import {
 import { join, } from 'node:path';
 
 import { CACHE_DIR, } from '../../config.ts';
-import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-container.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/pacman-hooks-in-a-container.ts';
 import { BeamCreateFailureError, } from '../beam-failure.ts';
 import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
