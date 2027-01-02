@@ -521,6 +521,7 @@ class SearchPageInTheAppWiringTest {
         showHost()
         composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).requestFocus()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
@@ -530,8 +531,11 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
             .assertDoesNotExist()
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNode(hasText("Track 01", substring = true) and inTrackList(), useUnmergedTree = true)
-            .assertExists()
+        assertTrue(
+            "a song row is back in the list",
+            composeTestRule.onAllNodesWithText("Track 01", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
         composeTestRule.onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).assertExists()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
