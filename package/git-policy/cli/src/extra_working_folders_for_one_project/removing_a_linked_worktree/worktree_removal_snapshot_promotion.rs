@@ -27,6 +27,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::record_of_a_failed_backup_push::record_lost_push;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+    Claimant,
+    claimant_of,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    CLAIMED,
+    parse_claim_name,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -88,6 +98,69 @@ fn saved_record_text(path: &Path) -> std::io::Result<String> {
     return String::from_utf8(bytes).map_err(std::io::Error::other);
 }
 
+/// What:
+///  Whether a file in a snapshot's `work` folder is a claimed push whose process still runs.
+/// Why:
+///  A snapshot keeps a claimed push until the process the claim names has ended,
+///  and only then does the next command report it as one that may not have finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// snapshotClaimedPushRuns(workDir, name) // name starts with 'claimed-push-' and claimantOf(workDir, generation) is 'runs' or 'push-runs'
+/// ```
+pub(crate) fn snapshot_claimed_push_runs(
+    work_directory: &Path,
+    name: &str,
+) -> bool {
+    // What: The claim's own file name behind the snapshot's state prefix.
+    // Why:  the generation sits in the claim's name, which is the snapshot's prefix followed by the state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefix = `${CLAIMED}-`; const claim = name.startsWith(prefix) ? name.slice(prefix.length) : undefined;
+    // ```
+    let prefix: String = format!("{CLAIMED}-");
+    let Some(claim) = name.strip_prefix(prefix.as_str()) else {
+        return false;
+    };
+    if !claim.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
+        return false;
+    }
+    // What: The generation of the claim and the clock reading it was stamped with,
+    // or nothing for a name of an earlier release.
+    // Why:  the generation names the folder of the process that holds the claim,
+    //       and the reading says whether that process belonged to a boot this machine has left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = parseClaimName(claim); if (parsed === undefined) return false; const [generation, heldSince] = parsed;
+    // ```
+    let Some((generation, held_since)) = parse_claim_name(claim) else {
+        return false;
+    };
+    // What: Whether the claim was stamped in another boot of this machine.
+    // Why:  a restart ends every process of the boot before it, so no process the claim names can still run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ClaimTime.read().isPastTheBootOf(heldSince)) return false;
+    // ```
+    if ClaimTime::read().is_past_the_boot_of(&held_since) {
+        return false;
+    }
+    // What: Whether the process the claim names still runs, or a push program it started does.
+    // Why:  a file alone is no proof a push runs; a claim without a living process is settled and reported.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ['runs', 'push-runs'].includes(claimantOf(workDirectory, generation));
+    // ```
+    return matches!(
+        claimant_of(work_directory, generation),
+        Claimant::Runs | Claimant::PushRuns
+    );
+}
+
 /// Moves one saved notice to the notices any worktree shows;
 /// a notice another command already moved is not a failure.
 pub(crate) fn promote_notice(
@@ -135,7 +208,12 @@ pub(crate) fn promote(
             problems.push(said);
         }
     }
-    for path in files_of(snapshot.join(WORK).as_path()) {
+    let work_directory: PathBuf = snapshot.join(WORK);
+    for path in files_of(work_directory.as_path()) {
+        if snapshot_claimed_push_runs(work_directory.as_path(), name_of(path.as_path()).as_str()) {
+            complete = false;
+            continue;
+        }
         // A plain file, so a name that holds a named pipe is a record that cannot be read rather than a wait with no end.
         let text: String = match saved_record_text(path.as_path()) {
             Ok(read) => read,
