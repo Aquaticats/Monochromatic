@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-02T02:03:00-05:00.
+State of 2027-01-02T03:18:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -109,20 +109,43 @@ on the shared branch or on branches based on it:
   the old frame and its switch are deleted,
   and every test draws the new window.
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
+  The whole Android suite there,
+  with no class left out,
+  is green at `36c0548cd4f`,
+  which holds `main` of 03:38:
+  2,918 tests,
+  lint and detekt without a finding.
+  The desktop is green at `ab3dc29c445`,
+  which holds `main` of 02:15:
+  2,853 tests on Linux,
+  and Windows and Mac (run 53264995252).
+  The generator and its Compose suites are green (303 and 107).
+  Parts of the window kept an old state:
+  the song list stayed away after Search,
+  titles in Search were cut beside an empty half row,
+  the heading "Fields" and the template field did not follow their text,
+  and the play bar could stand too low.
+  Compose 1.13.1 lost the change each time,
+  in two ways:
+  - a part being composed that reads plain and derived states loses a change
+    ([page](../troubleshooting/compose-1-13-1-loses-a-change-for-a-part-that-reads-plain-and-derived-states.md),
+    on that branch until it lands).
+    A kept value counts as changed for parts being composed (`KeptDerivedState.kt`);
+  - a layout that reads a kept size while its children write theirs is forgotten.
+    It reads again at the end of its measuring (`SlintSizesReadWhileMeasuring.kt`);
+    an agent writes its page
+    (`docs/troubleshooting-compose-forgets-a-layout-that-reads-a-derived-state-while-states-are-written`).
   What is left:
-  - the whole Android suite on that branch has not answered yet;
-  - the heading "Fields" stays where it is when the help above it grows
-    (`fix/compose-from-slint-a-kept-size-hears-of-a-change-deep-inside-it`,
-    an agent).
-    A first repair worked and was not taken:
-    it worked out every size again in each measuring.
-  After Search the song list and the Search and Settings buttons were gone,
-  because Compose 1.13.1 can lose a change for a part that reads plain and derived states together
-  (`insertIfMissing` in its `GapComposer.kt`).
-  `SlintComponent` reads `visible` in a part of its own since `b4b7c0577ed`,
-  and both are back.
-  An agent shows the fault with Compose alone and writes its page
-  (`docs/troubleshooting-compose-loses-a-change-for-a-part-that-reads-plain-and-derived-states`).
+  - **Search is slower than in the old app** (found 2027-01-02T03:44 on the tablet).
+    Each letter typed takes 37 to 428 ms until its slowest frame is done,
+    against 17 to 49,
+    and a typical frame while the matches scroll takes 14 ms against 9.
+    The time goes into building and measuring the rows of matches;
+    the alpha waits for its repair;
+  - the other lists and pages have not been timed beside the old app yet:
+    folders,
+    Settings,
+    opening a page and turning the screen.
   Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
   since `1f525fd0246` a typical frame is level with it (14,
     9 and 14 ms against 9,
@@ -141,9 +164,9 @@ on the shared branch or on branches based on it:
     in the released app too (`048465d3c81`);
   - each text of a row was laid out four times (`7f1dd92f8d4`).
   Still open there:
-  five of about 200 frames are late against two in the old app.
-  Every running animation made every other animated value work in each frame until `aafd67488d2`;
-  the next measurement shows what that changes.
+  the song list is level with the old app since `ad1421511af`:
+  in six rounds taken in turns 9 frames were late against 8.
+  This holds for the song list only.
   The tablet was toured at system text sizes 1.3 and 2.0 beside the old app on 2027-01-02,
   and what it showed is mended:
   the number boxes of Text size,

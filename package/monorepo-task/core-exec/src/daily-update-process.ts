@@ -18,6 +18,7 @@ import {
 import { runUpdateWithChecks, } from './daily-update-check-phase.ts';
 import { realEffects, } from './daily-update-effects.ts';
 import { updateMvmImages, } from './daily-update-image-updates.ts';
+import { throwAwayLargePantsStore, } from './daily-update-large-pants-store.ts';
 import { renewMeasuredTimesForUpdate, } from './daily-update-renew-measured-times.ts';
 import { takeRunLock, } from './daily-update-lock.ts';
 import { DAILY_UPDATE_LOCK_FILE, } from './cache-folder-paths.ts';
@@ -215,5 +216,17 @@ export async function main(argv: readonly string[],): Promise<number> {
       },);
     },
   },);
+  try {
+    effects.log(await throwAwayLargePantsStore({ store: join(
+      homedir(),
+      '.cache',
+      'pants',
+      'lmdb_store',
+    ), },),);
+  }
+  catch (error) {
+    // The store only takes room, so the update's own outcome stands.
+    effects.log(`Pants store: ${String(error,)}`,);
+  }
   return result.exitCode;
 }
