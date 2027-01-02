@@ -188,17 +188,22 @@ pub fn read_message<R: Read>(stream: &mut R) -> Result<ElevatedResult, RaisedErr
     // `bytes` is the raw frame body read from the stream.
     let bytes: Vec<u8> = read_frame_with_wait(stream)?;
     // `text` is the body decoded as UTF-8 message text.
-    let text: String = String::from_utf8(bytes).map_err(|_| {
-        return RaisedError::Failed(
-            "the raised part sent an answer this command cannot read".to_string(),
-        );
-    })?;
+    let text: String = match String::from_utf8(bytes) {
+        Ok(value) => value,
+        Err(_) => {
+            return Err(RaisedError::Failed(
+                "the raised part sent an answer this command cannot read".to_string(),
+            ));
+        }
+    };
     // `decode_elevated_result` parses the typed result or answers `None`.
-    return decode_elevated_result(text.as_str()).ok_or_else(|| {
-        return RaisedError::Failed(
+    let Some(parsed) = decode_elevated_result(text.as_str()) else {
+        return Err(RaisedError::Failed(
             "the raised part sent an answer this command cannot read".to_string(),
-        );
-    });
+        ));
+    };
+    // `Ok(parsed)` hands the decoded raised result to the caller.
+    return Ok(parsed);
 }
 
 /// What:

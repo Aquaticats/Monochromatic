@@ -127,16 +127,25 @@ use std::time::Instant;
 /// ```
 use crate::raised_copy_answer_wait::ANSWER_WAIT_LIMIT;
 /// What:
-///     `crate::raised_copy_answer_wait::{ RaisedError, change_answer_from_raised_error }`
-///     are the raised endings and the mapping into a change answer.
+///     `crate::raised_copy_answer_wait::RaisedError` is why talking to the raised copy stopped.
+/// Why:
+///     The setup session and the change path share this raised ending value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RaisedError } from '../raised_copy_answer_wait.ts';
+/// ```
+pub use crate::raised_copy_answer_wait::RaisedError;
+/// What:
+///     `crate::raised_copy_answer_wait::change_answer_from_raised_error` maps one raised ending
+///     to the command's change answer.
 /// Why:
 ///     The answer wait and its outcome mapping are plain decisions tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RaisedError, changeAnswerFromRaisedError } from '../raised_copy_answer_wait.ts';
+/// import { changeAnswerFromRaisedError } from '../raised_copy_answer_wait.ts';
 /// ```
-pub use crate::raised_copy_answer_wait::RaisedError;
 use crate::raised_copy_answer_wait::change_answer_from_raised_error;
 /// What:
 ///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
