@@ -19,6 +19,7 @@
 //! const value = withoutTheTerminator(await git(args)); const dir = pathAnswer(value);
 //! ```
 
+/// The current and earlier names of the wrapper's data folder.
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The two names the wrapper's shadow hooks-off path spells.
 use crate::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
@@ -34,6 +35,7 @@ use crate::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hoo
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` one owned and built from bytes here.
 use std::ffi::OsStr;
+/// The borrowed and owned path types used to inspect and build pathnames.
 use std::path::{
     Path,
     PathBuf,
@@ -95,6 +97,7 @@ pub fn without_trailing_newlines(bytes: &[u8]) -> &[u8] {
 /// ```
 #[cfg(unix)]
 pub fn path_answer(bytes: &[u8]) -> PathBuf {
+    /// Gives `OsStr` the `from_bytes` constructor for Git's raw pathname bytes.
     use std::os::unix::ffi::OsStrExt;
     return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
 }

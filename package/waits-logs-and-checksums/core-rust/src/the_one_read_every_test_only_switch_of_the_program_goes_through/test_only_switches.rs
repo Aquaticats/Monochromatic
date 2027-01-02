@@ -19,6 +19,7 @@
 //! function text(variable: string): string | undefined // undefined in a release build
 //! ```
 
+/// The raw operating-system text a switch holds before it is read as text.
 use std::ffi::OsString;
 
 /// What:

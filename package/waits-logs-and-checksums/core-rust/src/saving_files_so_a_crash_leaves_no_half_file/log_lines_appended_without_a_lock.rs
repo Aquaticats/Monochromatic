@@ -26,13 +26,17 @@
 //! appendLine(path, line); appendEntry(privateLogPath, entry);
 //! ```
 
+/// Writes the debug line when a log write or its move aside fails.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The log retention policy and the calls that install and trim old generations.
 use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LogRetention,
     install_generation,
     schedule_trim,
 };
+/// The trait that writes a line's bytes into a log file.
 use std::io::Write;
+/// The borrowed and owned paths of the log files.
 use std::path::{
     Path,
     PathBuf,
@@ -283,6 +287,7 @@ fn open_private_log_file(target: &Path) -> std::io::Result<std::fs::File> {
     #[cfg(unix)]
     {
         // The trait adds `.mode` and `.custom_flags` to open options on Unix.
+        /// Adds the permission mode and custom flags to open options.
         use std::os::unix::fs::OpenOptionsExt;
         options
             .mode(crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
@@ -300,6 +305,7 @@ fn ends_with_newline(
     file: &std::fs::File,
     length: u64,
 ) -> bool {
+    /// Gives files the `read_exact_at` call for reading one byte at an offset.
     use std::os::unix::fs::FileExt;
     let mut last: [u8; 1] = *b"\n";
     return file.read_exact_at(&mut last, length - 1).is_err() || last[0] == b'\n';
@@ -373,7 +379,9 @@ pub trait RotationObserver {
 
 /// Every function-like value with the right shape is an observer:
 /// `at` just calls it.
+/// Lets any function-like value observe rotation steps.
 impl<Act: FnMut(RotationStep)> RotationObserver for Act {
+    /// Calls the observed function with the step.
     fn at(
         &mut self,
         step: RotationStep,
@@ -386,7 +394,9 @@ impl<Act: FnMut(RotationStep)> RotationObserver for Act {
 /// which does nothing at any instant.
 struct NoObserver;
 
+/// The observer that ignores every rotation step.
 impl RotationObserver for NoObserver {
+    /// Does nothing at the step.
     fn at(
         &mut self,
         _step: RotationStep,
@@ -407,6 +417,7 @@ impl RotationObserver for NoObserver {
 /// ```
 fn private_name(target: &Path) -> PathBuf {
     // A counter that only goes up, shared by every thread of the process.
+    /// The counter that makes each private move-aside name unique in this process.
     static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let call: u64 = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut name: std::ffi::OsString = target.as_os_str().to_os_string();
@@ -492,6 +503,7 @@ pub fn move_aside_between(
     opened: &std::fs::File,
     at_step: &mut dyn RotationObserver,
 ) -> std::io::Result<()> {
+    /// Adds the device and inode numbers to file metadata for the same-file check.
     use std::os::unix::fs::MetadataExt;
     let Ok(named) = std::fs::metadata(target) else {
         return Ok(());

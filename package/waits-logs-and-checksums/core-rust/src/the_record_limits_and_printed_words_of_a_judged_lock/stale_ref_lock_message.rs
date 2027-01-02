@@ -14,7 +14,10 @@
 //! process.stderr.write(outcome.notice()); // "monochromatic-git-policy-cli: left the reference lock ... alone: ...\nmonochromatic-git-policy-cli:   rm -- '...'\n"
 //! ```
 
+/// Formats the lock's birth time as an ISO timestamp in the notice.
 use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
+/// The lock pass's findings and their verdicts,
+/// which the notice describes.
 use crate::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::{
     Found,
     Outcome,
@@ -22,8 +25,13 @@ use crate::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_
     Proof,
     Verdict,
 };
+/// Adds `.as_bytes()` to `OsStr` so a path can be quoted byte for byte.
 use std::os::unix::ffi::OsStrExt;
+/// A borrowed filesystem path:
+/// the lock and companion paths the notice quotes.
 use std::path::Path;
+/// `Duration` is the lock's age;
+/// `SystemTime` is the wall-clock time it was made.
 use std::time::{
     Duration,
     SystemTime,
@@ -106,6 +114,7 @@ fn clearing_words(found: &Found) -> String {
     return paths.join(" ");
 }
 
+/// Turns the pass's outcome into the lines the wrapper prints.
 impl Outcome {
     /// What the wrapper prints for this pass,
     /// as lines that each start with `monochromatic-git-policy-cli: `;

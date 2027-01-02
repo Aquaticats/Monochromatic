@@ -17,14 +17,21 @@
 //! const bytes = readEntry(folder, 'record', 262538); // at most that many bytes, or a refusal
 //! ```
 
+/// Why reading an entry can be refused.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+/// The borrowed and owned operating-system text types of entry names.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// The trait that reads an entry's bytes from an open file.
 use std::io::Read;
+/// Gives `OsStr` the `from_bytes` constructor for raw entry name bytes.
 use std::os::unix::ffi::OsStrExt;
+/// Adds the no-follow and permission mode flags to open options.
 use std::os::unix::fs::OpenOptionsExt;
+/// A borrowed filesystem path:
+/// the folder to open.
 use std::path::Path;
 
 /// What:

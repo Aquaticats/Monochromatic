@@ -33,6 +33,7 @@
 //! const processes = processNamespaceStanding('/proc');
 //! ```
 
+/// A borrowed filesystem path to the process table root.
 use std::path::Path;
 
 /// What:

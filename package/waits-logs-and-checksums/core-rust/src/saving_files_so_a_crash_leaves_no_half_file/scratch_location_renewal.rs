@@ -16,10 +16,18 @@
 //! await utimes(path, new Date(), new Date())
 //! ```
 
+/// The age a sweep removes a scratch entry at,
+/// which sets the refresh interval.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+/// The module tag the renewal's debug lines are written under.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
+/// Writes a debug line when a scratch directory cannot be renewed.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// A borrowed filesystem path:
+/// the scratch directory to renew.
 use std::path::Path;
+/// `Duration` is the length of the refresh interval;
+/// `SystemTime` is the wall-clock time written to the directory.
 use std::time::{
     Duration,
     SystemTime,

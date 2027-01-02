@@ -109,6 +109,7 @@ pub struct StandardErrorOffTheCallingThread<H: FnMut(&[u8]) -> HandedOver> {
     unwritten: bool,
 }
 
+/// Builds the stream whose hand is this process's standard error.
 impl StandardErrorOffTheCallingThread<StandardErrorHand> {
     /// What:
     ///  The stream of this process's standard error.
@@ -129,6 +130,7 @@ impl StandardErrorOffTheCallingThread<StandardErrorHand> {
     }
 }
 
+/// Makes the default stream the same one `new` builds.
 impl Default for StandardErrorOffTheCallingThread<StandardErrorHand> {
     /// What:
     ///  The same stream `new` makes,
@@ -146,6 +148,7 @@ impl Default for StandardErrorOffTheCallingThread<StandardErrorHand> {
     }
 }
 
+/// Builds a stream that hands every whole line to the caller's function.
 impl<H: FnMut(&[u8]) -> HandedOver> StandardErrorOffTheCallingThread<H> {
     /// What:
     ///  The stream that hands every whole line to `hand`,
@@ -244,6 +247,7 @@ impl<H: FnMut(&[u8]) -> HandedOver> StandardErrorOffTheCallingThread<H> {
     }
 }
 
+/// Buffers bytes into whole lines and hands each line to the stream's hand.
 impl<H: FnMut(&[u8]) -> HandedOver> Write for StandardErrorOffTheCallingThread<H> {
     /// Append the bytes,
     /// hand over each whole line they complete,

@@ -35,9 +35,13 @@
 /// The line a refused thread writes where it is said,
 /// which the hand-over below writes when that thread is gone.
 use crate::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::write_where_it_is_said;
+/// A line waiting in the queue with its ticket number and bytes.
 use crate::lines_printed_for_the_person::the_queue_and_its_thread::Pending;
+/// The locked queue state that tracks lines written and lost.
 use crate::lines_printed_for_the_person::the_queue_and_its_thread::Queue;
+/// The shared handle to the queue and its writer thread.
 use crate::lines_printed_for_the_person::the_queue_and_its_thread::SharedQueue;
+/// How often the end's wait asks the writer thread again.
 use crate::lines_printed_for_the_person::the_queue_and_its_thread::THE_END_ASKS_AGAIN_EVERY;
 
 /// What:

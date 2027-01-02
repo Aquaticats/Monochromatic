@@ -36,18 +36,23 @@ use crate::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::open_folder,
     publishing_entries_in_one_open_folder::create_new_entry,
 };
+/// The flags and mode type for opening a record file with `openat`.
 use rustix::fs::{
     Mode,
     OFlags,
     openat,
 };
+/// The owned operating-system text of a record name.
 use std::ffi::OsString;
+/// The open file type of a record.
 use std::fs::File;
+/// The write error types and the trait that writes record lines.
 use std::io::{
     Error,
     ErrorKind,
     Write,
 };
+/// Adds the link count to file metadata for the single-link record check.
 use std::os::unix::fs::MetadataExt;
 
 /// Match the Unix creation mode of `std::fs::OpenOptions` before the caller's umask is applied.
@@ -152,6 +157,7 @@ pub fn note_child_started(pid: u32) {
 /// let claimed = false; const first = !claimed && (claimed = true);
 /// ```
 fn the_self_record_is_this_processs_once() -> bool {
+    /// Whether this process has already written its own record.
     static CLAIMED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     return !CLAIMED.swap(true, std::sync::atomic::Ordering::SeqCst);
 }

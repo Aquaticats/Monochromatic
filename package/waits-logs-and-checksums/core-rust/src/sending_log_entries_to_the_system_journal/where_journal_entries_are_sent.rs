@@ -12,7 +12,9 @@
 //! const target = Target.journal(); // or Target.parse('@name') in a test
 //! ```
 
+/// Adds the abstract-name constructor `from_abstract_name` to `SocketAddr`.
 use std::os::linux::net::SocketAddrExt;
+/// The Unix socket address type built from a path or an abstract name.
 use std::os::unix::net::SocketAddr;
 /// The socket journald reads native entries from.
 pub const JOURNAL_SOCKET: &str = "/run/systemd/journal/socket";
@@ -21,12 +23,13 @@ pub const JOURNAL_SOCKET: &str = "/run/systemd/journal/socket";
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Target {
     /// A socket file.
-    Path(String),
+    Path(/** The socket file path as text. */ String),
     /// An abstract name,
     /// which a test uses.
-    Abstract(String),
+    Abstract(/** The abstract name without its leading `@`. */ String),
 }
 
+/// Builds an address and turns it into a `SocketAddr` for sending.
 impl Target {
     /// The journal's own socket.
     pub fn journal() -> Self {

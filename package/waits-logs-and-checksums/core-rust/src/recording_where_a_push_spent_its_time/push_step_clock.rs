@@ -252,6 +252,7 @@ pub struct PushTimes {
     git_lfs: &'static str,
 }
 
+/// Turns each closed clock's times into the fields of the timing line.
 impl PushTimes {
     /// What:
     ///     The fields of the line:
@@ -310,6 +311,7 @@ fn whole_milliseconds(nanoseconds: u64) -> u64 {
     return nanoseconds / 1_000_000;
 }
 
+/// Starts the clock and records and closes the steps of the push.
 impl PushStepClock {
     /// What:
     ///     A clock that starts now,

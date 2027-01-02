@@ -25,7 +25,7 @@
 /// class RandomSourceError extends Error {}
 /// ```
 #[derive(Debug)]
-pub struct RandomSourceError(pub String);
+pub struct RandomSourceError(/** The operating system's own failure text. */ pub String);
 
 /// What:
 ///  Format 16 bytes as a version-4 UUID in canonical lowercase layout.

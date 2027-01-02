@@ -28,6 +28,7 @@
 /// and the guard that clears it.
 /// A small text file read without ever waiting on a named pipe.
 use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+/// The thread-local slot that holds the detail of the next write.
 use std::cell::RefCell;
 /// A write of one whole file by a rename.
 use std::io::Write;
@@ -268,7 +269,9 @@ fn the_next_write() -> Option<String> {
 /// Clears the detail when the work it describes is over.
 pub struct DetailGuard;
 
+/// Clears the detail of the next write when its guard is dropped.
 impl Drop for DetailGuard {
+    /// Clears the stored detail of the next write on this thread.
     fn drop(&mut self) {
         let _cleared: Option<()> = THE_NEXT_WRITE.try_with(clear_next_write).ok();
     }
@@ -351,7 +354,10 @@ pub struct StepGuard {
     around: Option<String>,
 }
 
+/// Restores the outer step record or removes the file when the write ends.
 impl Drop for StepGuard {
+    /// Gives back the record of the step around this one,
+    /// or removes the step file when there is none.
     fn drop(&mut self) {
         // What: `match` runs one branch for a record to give back and the other for none.
         // Why:  the outer step is still under way, with the moment it began.

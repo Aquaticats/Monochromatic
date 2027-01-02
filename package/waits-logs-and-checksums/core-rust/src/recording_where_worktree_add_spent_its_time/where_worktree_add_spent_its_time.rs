@@ -35,19 +35,31 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
+/// Writes the debug line when the timing record cannot be appended.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The retention for a log whose generations pin nothing.
 use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+/// Appends the record's one JSON line to its file.
 use crate::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+/// The current filename of the add timing log in the common Git directory.
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
+/// Takes and clears the longest quiet gaps the add's steps left.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain;
+/// Holds the steps and facts of one add and builds its JSON line.
 use crate::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
+/// The module tag the add timing diagnostics carry.
 use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::TAG;
+/// The shared notice slot and worker-thread work list,
+/// and the taker of the active recording.
 use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     NOTICE,
     WORK,
     take_recording,
 };
+/// The owned path of the timing file to append the line to.
 use std::path::PathBuf;
+/// `Instant` is the monotonic clock that starts a step;
+/// `Duration` is a measured work span.
 use std::time::{
     Duration,
     Instant,

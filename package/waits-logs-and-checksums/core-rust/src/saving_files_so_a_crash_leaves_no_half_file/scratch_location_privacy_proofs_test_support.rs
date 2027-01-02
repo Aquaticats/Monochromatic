@@ -18,7 +18,9 @@
 //! // a module that exists only in test builds
 //! export const proofs = { note, forget, proved };
 //! ```
+/// The interior-mutable cell holding the per-thread list of proved paths.
 use std::cell::RefCell;
+/// The borrowed and owned path types of the recorded proofs.
 use std::path::{
     Path,
     PathBuf,

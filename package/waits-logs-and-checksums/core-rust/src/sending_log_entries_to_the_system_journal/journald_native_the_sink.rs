@@ -33,19 +33,27 @@
 //! if (sameFile(process.env.JOURNAL_STREAM, stderr)) socket.send(`PRIORITY=6\nMESSAGE=${line}\n`); else console.error(line);
 //! ```
 
+/// Builds the native protocol datagram bytes of one entry.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram;
+/// The severity that becomes the entry's `PRIORITY` field.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+/// Identifies standard error and matches it against the journal stream variable.
 use crate::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::{
     stderr_identity,
     stream_matches,
 };
+/// The journal socket or test address the sink sends entries to.
 use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
+/// The trait that writes a plain line to standard error.
 use std::io::Write;
+/// The socket address type and the unconnected datagram socket the sink uses.
 use std::os::unix::net::{
     SocketAddr,
     UnixDatagram,
 };
+/// Protects the unfinished rest of a line written to the journal stream.
 use std::sync::Mutex;
+/// The counter of dropped entries and its memory ordering.
 use std::sync::atomic::{
     AtomicU64,
     Ordering,
@@ -125,6 +133,7 @@ pub struct Sink {
     pub(crate) lost: AtomicU64,
 }
 
+/// Builds the sink and sends entries and notices through it.
 impl Sink {
     /// What:
     ///  The sink for a process whose `$JOURNAL_STREAM` is `variable`,
@@ -263,6 +272,7 @@ impl Sink {
     /// The raw descriptor and socket address a signal handler sends its entry with,
     /// when this sink is native.
     pub fn signal_target(&self) -> Option<(std::os::fd::RawFd, &SocketAddr)> {
+        /// Gives the socket the raw descriptor a signal handler can send with.
         use std::os::fd::AsRawFd;
         let socket: &UnixDatagram = self.native.as_ref()?;
         let address: &SocketAddr = self.address.as_ref()?;

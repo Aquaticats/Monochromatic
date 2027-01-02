@@ -116,6 +116,7 @@ pub struct AClaimedTree {
     claim: HeldTree,
 }
 
+/// Gives the claimed tree's path and hands out its path with the claim.
 impl AClaimedTree {
     /// Where the tree is.
     pub fn path(&self) -> &Path {
@@ -146,11 +147,11 @@ impl AClaimedTree {
 pub enum ClaimOnAMadeTree {
     /// The tree is this holder's until the claim goes,
     ///  and a sweep that arrives meanwhile is refused.
-    Claimed(AClaimedTree),
+    Claimed(/** The path and held claim of the tree. */ AClaimedTree),
     /// The volume cannot say who holds it,
     ///  so the tree is kept by its modification time alone,
     ///  as every tree was before the claim existed.
-    TheVolumeCannotSay(std::path::PathBuf),
+    TheVolumeCannotSay(/** The path of the tree kept by age alone. */ std::path::PathBuf),
 }
 
 /// What:
@@ -211,7 +212,10 @@ pub fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, T
 pub enum SweptRemoval {
     /// The claim was taken and the removal ran;
     ///  the removal says whether the tree is gone.
-    Removed(crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal),
+    Removed(
+        /** The result saying whether the tree is gone. */
+        crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
+    ),
     /// A live holder has the tree,
     ///  so nothing was removed and the next sweep asks again.
     HeldByALiveProcess,
@@ -252,6 +256,7 @@ where
             Option<HeldTree>,
         ) -> crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
 {
+    /// Runs the closure that removes the tree.
     fn remove(
         self,
         path: &Path,
@@ -336,7 +341,7 @@ where
 #[derive(Debug)]
 enum ClaimTaken {
     /// The claim is this holder's until the value goes.
-    Yes(HeldTree),
+    Yes(/** The held claim on the tree. */ HeldTree),
     /// A sweep holds it exclusively,
     ///  so it is being removed.
     BeingTaken,
@@ -490,6 +495,7 @@ enum Share {
     Alone,
 }
 
+/// Turns each share of the claim into its flock flag.
 impl Share {
     /// What:
     ///  The kernel's flag for this share of the claim.
@@ -585,7 +591,9 @@ fn lock_now(
     tree: &Path,
     share: Share,
 ) -> std::io::Result<std::fs::File> {
+    /// Gives the open file the raw descriptor that `flock` takes.
     use std::os::fd::AsRawFd as _;
+    /// Adds the custom no-follow and non-blocking flags to open options.
     use std::os::unix::fs::OpenOptionsExt as _;
     // The open must not wait either: an entry whose open waits for a writer is one a control stands in for the volume
     //  with, and a name that is a link is not this program's tree, so the claim refuses both rather than waiting or
