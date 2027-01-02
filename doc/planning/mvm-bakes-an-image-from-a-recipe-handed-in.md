@@ -588,7 +588,7 @@ but it makes all four callers depend on one pre-bake window that a 24-hour expir
   and the local libvirt create uses the local default.
 - `native.rented.try`:
   it asks `beam` then `gcloud` for `run-commit` with no image and no commit established elsewhere
-  (`package/git-policy/cli.container-tests/src/remote_try_providers.rs:35`,
+  (`package/git-policy/rented-try/src/remote_try_providers.rs:35`,
   `:106`),
   and reads the same `/opt/mvm-dev-tools` paths
   (`remote_prepare_dev_tools.rs:16`,

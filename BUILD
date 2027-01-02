@@ -6647,8 +6647,8 @@ files(
         "package/cargo-shadow/cli/Cargo.lock",
         "package/cargo-shadow/cli/Cargo.toml",
         "package/cargo-shadow/cli/a/Cargo.toml",
-        "package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs",
-        "package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs",
+        "package/git-policy/rented-try/src/remote_prepare_machine_constants.rs",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
 )
