@@ -268,7 +268,7 @@ export {
   readToolchainPins,
   TOOLCHAIN_LOCK_FILE_NAME,
   type ToolchainPins,
-} from '../run-commit/toolchain-pins.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
 export { createMayStandSentence, } from './create-failure.ts';
 /**
  Beam stored dev-tools template helpers, exposed for built-artifact verification.

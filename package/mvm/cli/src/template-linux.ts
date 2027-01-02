@@ -30,16 +30,16 @@ import {
   devToolsCompiledProgramInputsOf,
   ensureDevToolsCompiledPrograms,
 } from './dev-tools-compiled-programs.ts';
-import {
-  DEV_TOOLS_GUEST_SCRIPT_PATH,
-  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
-} from './dev-tools-recipe-paths.ts';
-import { devToolsPinsOf, } from './dev-tools-recipe-pins.ts';
+import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import { devToolsPinsOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
 import {
   devToolsRecipeOf,
-  machineTracesRemovalScript,
   type DevToolsRecipe,
-} from './dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import {
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+  machineTracesRemovalScript,
+} from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import { writeDevToolsTemplateReleases, } from './dev-tools-template-releases.ts';
 import { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 import {
