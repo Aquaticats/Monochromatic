@@ -281,12 +281,7 @@ fn beside_steps_wait_lines_of(fetched_commit: Option<&RentedFetchedCommit>) -> V
     if fetched_commit.is_some() {
         lines.push(String::from("step_collect commit-fetch"));
     }
-    for name in [
-        "git-manual-pages",
-        "pants",
-        "pwsh",
-        "rust-toolchain",
-    ] {
+    for name in ["git-manual-pages", "pants", "pwsh", "rust-toolchain"] {
         lines.push(step_wait_line_of(name));
     }
     for name in GATE_PIECE_NAMES {

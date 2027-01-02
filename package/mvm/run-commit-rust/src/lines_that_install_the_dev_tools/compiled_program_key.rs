@@ -171,15 +171,14 @@ pub struct CompiledProgramDeliveryFile {
 /// ```ts
 /// export const COMPILED_PROGRAM_DELIVERY_FILES = [ /* git row */ ];
 /// ```
-pub const COMPILED_PROGRAM_DELIVERY_FILES: &[CompiledProgramDeliveryFile] = &[
-    CompiledProgramDeliveryFile {
+pub const COMPILED_PROGRAM_DELIVERY_FILES: &[CompiledProgramDeliveryFile] =
+    &[CompiledProgramDeliveryFile {
         archive_name: "git.tar.gz",
         checksum_name: "git.tar.gz.sha256",
         iso_archive_name: "mvm_git_tar_gz",
         iso_checksum_name: "mvm_git_sha256",
         program: CompiledProgramName::Git,
-    },
-];
+    }];
 
 /// What:
 ///     What one compiled program is built from and on which base it is built.

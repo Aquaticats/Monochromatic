@@ -164,9 +164,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
         "the image folder changed"
     );
     assert!(
-        stdout.contains(
-            "used from image: packages git git-lfs pnpm pants pwsh rust cargo-nextest"
-        ),
+        stdout.contains("used from image: packages git git-lfs pnpm pants pwsh rust cargo-nextest"),
         "{stdout}"
     );
     assert!(stdout.contains("installed: none"), "{stdout}");
