@@ -83,10 +83,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
@@ -481,11 +479,18 @@ class UndoTrashedSongWiringTest {
     }
 
     /** Finds whether [text] is drawn inside the deck or one of its descendants. */
-    private fun deckHas(text: String): Boolean =
-        composeTestRule.onAllNodes(
-            hasText(text) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
+    private fun deckHas(text: String): Boolean {
+        /** Names of the deck in both frames: the hand-written wrapper and the generated window's own decks. */
+        val deckTags: List<String> = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
+        /** Matcher for any of those deck names as an ancestor. */
+        val inDeck: SemanticsMatcher = deckTags
+            .map { tag -> hasAnyAncestor(hasTestTag(tag)) }
+            .reduce { all, next -> all or next }
+        return composeTestRule.onAllNodes(
+            (hasText(text) or hasContentDescription(text, substring = true)) and inDeck,
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
+    }
 
     /** Waits until [title] is the marked current row of the track list. */
     private fun awaitChosenRow(title: String) {
@@ -550,7 +555,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         pressUndo()
         awaitTwoSongs()
@@ -590,7 +595,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         composeTestRule.runOnIdle { controller.playIndex(0) }
         composeTestRule.waitForIdle()
@@ -614,7 +619,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         provider.renamedOnCreate = RENAMED_NAME
         pressUndo()
@@ -655,7 +660,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         composeTestRule.runOnIdle {
             controller.selectIndex(0)

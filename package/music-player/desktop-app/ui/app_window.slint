@@ -59,6 +59,19 @@ export component AppWindow inherits Window {
     out property <length> pane-split-x: Fold.split-x(root.width, root.height, root.width / 2);
     // Distance each pane keeps from the fold centre (E2); zero when no upright fold crosses the window.
     out property <length> pane-clearance: Fold.crease-half(root.width, root.height);
+    // Room the system bars and a camera cutout keep at each window edge; zero on a desktop, which has none.
+    in property <length> safe-top: 0px;
+    in property <length> safe-right: 0px;
+    in property <length> safe-bottom: 0px;
+    in property <length> safe-left: 0px;
+    // Height of the on-screen keyboard at the window's foot; zero on a desktop and while the keyboard is hidden.
+    in property <length> keyboard-height: 0px;
+    // Bottom room a page that lifts above the keyboard keeps: the taller of the keyboard and the bars.
+    property <length> keyboard-bottom: max(root.safe-bottom, root.keyboard-height);
+    // Height left above the on-screen keyboard for the player page, whose Search pane lifts the whole row.
+    property <length> player-height: root.height - (root.route == 1 ? root.keyboard-height : 0px);
+    // Room a docked deck keeps at its foot: the keyboard is already taken off the height that lifts the deck.
+    property <length> deck-bottom-inset: root.route == 1 && root.unfolded ? max(0px, root.safe-bottom - root.keyboard-height) : root.safe-bottom;
     // Side inset of the feedback messages: today's 12 px, raised by the fold clearance when an upright fold crosses a pane (E2).
     property <length> feedback-side-inset: max(12px, root.unfolded ? root.pane-clearance : 0px);
     // Top edge of the track list pane in window coordinates, so the song list's tabletop band is measured from the window.
@@ -193,7 +206,7 @@ export component AppWindow inherits Window {
     // The top row and the headers: as high as their text makes them, at least the 48 px target with its 4 px room above
     // and below. Neither the deck nor the card the button opens covers them.
     property <length> top-row-height: max(folded-header.height, unfolded-folders-header.height, unfolded-track-header.height);
-    property <length> room-above-deck: root.height - root.top-row-height - (root.unfolded ? side-deck.full-height : deck.full-height);
+    property <length> room-above-deck: root.player-height - root.top-row-height - (root.unfolded ? side-deck.full-height : deck.full-height);
     property <bool> was-short;
     out property <bool> deck-short: root.height > 0px
         && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
@@ -312,6 +325,9 @@ export component AppWindow inherits Window {
     in property <string> memory-label: "Memory for track levels";
     // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
     in property <string> memory-summary: "";
+    // The line under the Permissions and Licenses rows' titles: the desktop words here, Android's own on Android.
+    in property <string> permissions-row-supporting: "What the player may access";
+    in property <string> licenses-row-supporting: "Third-party notices";
     // Whole MB the Memory page shows, its limits and the step assistive technology reports.
     in property <int> memory-value: 0;
     in property <int> memory-minimum: 1;
@@ -329,6 +345,23 @@ export component AppWindow inherits Window {
     // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
     // the page.
     in-out property <bool> number-editing: false;
+    // Changes when the host's Back while typing puts the open number field's old number back, as Android's system Back
+    // does.
+    in property <int> cancel-number-editing-tick: 0;
+    // Spoken name of a Settings subpage's Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> page-back-spoken-name: "Back";
+    // Words the Licenses page shows while the host reads the notices, and when the notices cannot be read: empty on
+    // the desktop, whose notices are in the program.
+    in property <string> licenses-loading-text: "";
+    in property <string> licenses-failure-text: "";
+    // True when the host ships Slint, whose Royalty-free licence asks for the mark on the Licenses page: Android
+    // says false and its page goes on without the mark as it does today (D213).
+    in property <bool> licenses-shows-about-slint: true;
+    // The Licenses page's text inset from each window edge: 24 px on the desktop, 16 px on Android.
+    in property <length> licenses-text-inset: 24px;
+    // True so Tab onto the Memory number starts typing at once; false leaves it at rest until a key opens it, as
+    // Android's row did.
+    in property <bool> memory-tab-starts-editing: true;
     // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
     in-out property <int> number-page-leave-tick: 0;
     // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
@@ -397,6 +430,16 @@ export component AppWindow inherits Window {
     // Note that the rows keep the last valid template; empty while the typed template applies.
     in property <string> editor-kept-note: "";
     in property <bool> editor-can-reset: false;
+    // Caret and selection anchor the host places in the template field after a host text change, as UTF-8 byte offsets.
+    // -1 leaves the field's own selection, which is the desktop's way; Android sets them so an inserted field or Reset
+    // keeps the caret the shared state computed.
+    in property <int> editor-selection-anchor-byte: -1;
+    in property <int> editor-selection-cursor-byte: -1;
+    // True when the system keyboard leaves template text as typed, without suggestions or auto-capitalisation; Android
+    // sets it for template text and the desktop leaves it false.
+    in property <bool> editor-plain-keyboard: false;
+    // Name assistive technology reads for the editor's Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> editor-back-spoken-name: "Back";
 
     // Track menu view model; the popup is shown from the row's request.
     in property <string> menu-title: "";
@@ -533,6 +576,8 @@ export component AppWindow inherits Window {
     // Whether the Permissions page has its music row, which no desktop system asks for, and what it says.
     in property <bool> music-row: false;
     in property <string> music-status: "";
+    // The Permissions page's notification sentence from the host; empty keeps the shared desktop sentence.
+    in property <string> permissions-notifications-explanation: "";
     // The music row was pressed; a system that asks for the permission answers here.
     callback music-pressed();
     // Whether the Permissions page has its notification row (macOS and Windows), and what it says of the permission.
@@ -667,6 +712,7 @@ export component AppWindow inherits Window {
         folded-header := CoverTopRow {
             accessible-role: groupbox;
             accessible-item-index: 0;
+            top-inset: root.safe-top;
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
@@ -758,6 +804,9 @@ export component AppWindow inherits Window {
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
             folder-missing: root.folder-missing;
+            bottom-inset: root.deck-bottom-inset;
+            start-clearance: root.safe-left;
+            end-clearance: root.safe-right;
         }
     }
 
@@ -771,8 +820,8 @@ export component AppWindow inherits Window {
         visible: root.unfolded && root.route < 2;
         // The flexbox takes the window's full width so its two columns fit the pane split.
         width: root.width;
-        // The flexbox takes the window's full height so its cells wrap into the two columns at the window's foot.
-        height: root.height;
+        // The flexbox takes the height left above the keyboard so its cells wrap into the two columns there.
+        height: root.player-height;
         flex-direction: column;
         flex-wrap: wrap;
         spacing: 0px;
@@ -783,6 +832,7 @@ export component AppWindow inherits Window {
             accessible-role: groupbox;
             accessible-item-index: root.route == 1 ? 1 : 0;
             layout-order: 0;
+            top-inset: root.safe-top;
             // The left header spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
             // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
@@ -802,7 +852,7 @@ export component AppWindow inherits Window {
             width: root.pane-split-x;
             // The folder pane takes the height its header and the deck's place leave in the left column, so it ends at
             // the deck's top and at the window foot when the deck collapses in a short window.
-            height: max(0px, root.height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.full-height));
+            height: max(0px, root.player-height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.full-height));
             end-clearance: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
@@ -827,6 +877,7 @@ export component AppWindow inherits Window {
             accessible-item-index: 2;
             visible: root.route == 0 || root.covered-pane-stays-accessible;
             layout-order: 3;
+            top-inset: root.safe-top;
             // The track header spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
@@ -846,12 +897,15 @@ export component AppWindow inherits Window {
             // The first-run pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The first-run pane takes the height the track header leaves in the right column, down to the window foot.
-            height: max(0px, root.height - unfolded-track-header.height);
+            height: max(0px, root.player-height - unfolded-track-header.height);
             state: root.first-run-state;
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
             primary => { root.first-run-primary(); }
+            bottom-inset: root.safe-bottom;
+            left-inset: max(16px, root.pane-clearance);
+            right-inset: 16px + root.safe-right;
         }
         if root.first-run-state == 0 : TrackListPane {
             accessible-role: groupbox;
@@ -861,7 +915,7 @@ export component AppWindow inherits Window {
             // The track pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The track pane takes the height the track header leaves in the right column, down to the window foot.
-            height: max(0px, root.height - unfolded-track-header.height);
+            height: max(0px, root.player-height - unfolded-track-header.height);
             start-clearance: root.pane-clearance;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
@@ -901,6 +955,8 @@ export component AppWindow inherits Window {
                 // The deck fills the height of the place the left column reserved for it.
                 height: parent.height;
                 end-clearance: root.pane-clearance;
+                bottom-inset: root.deck-bottom-inset;
+                start-clearance: root.safe-left;
                 title: root.deck-title;
                 folder: root.deck-folder;
                 subtitle: root.deck-subtitle;
@@ -932,12 +988,12 @@ export component AppWindow inherits Window {
         accessible-item-index: root.unfolded ? 2 : 0;
         // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
         x: 0px;
-        // The buttons follow the header row down when a lying fold moves it (E3).
-        y: root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift;
+        // The buttons follow the header row down when a lying fold moves it (E3), below the top system inset.
+        y: root.safe-top + (root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift);
         // The actions row spans the window so its stretch pushes the buttons to the end edge.
         width: root.width;
-        // The active header row's height without its lying-fold strip, so the actions stay centred in it.
-        height: root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift;
+        // The active header row's height without its lying-fold strip or top inset, so the actions stay centred in it.
+        height: (root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift) - root.safe-top;
         visible: root.route == 0;
         show-search: root.library-available;
         // The folded header puts the Open pill between the search and settings targets.
@@ -958,9 +1014,11 @@ export component AppWindow inherits Window {
         y: 0px;
         // Search takes the right pane's width, or the whole window when folded.
         width: root.unfolded ? root.width - root.pane-split-x : root.width;
-        // Search takes the window's full height so it covers the player.
-        height: root.height;
+        // Search takes the height above the keyboard so it covers the player there.
+        height: root.unfolded ? root.height - root.keyboard-height : root.height;
         compact: !root.unfolded;
+        top-inset: root.safe-top;
+        bottom-inset: root.unfolded ? root.safe-bottom : root.keyboard-bottom;
         content-start-x: root.unfolded ? max(16px, root.pane-clearance) : 16px;
         rows: root.search-rows;
         query: root.search-query;
@@ -992,6 +1050,8 @@ export component AppWindow inherits Window {
         height: root.height;
         visible: (root.route == 0 || (root.route == 1 && root.unfolded)) && !root.deck-in-place;
         open: root.deck-short ? root.deck-open : true;
+        bottom-inset: root.route == 1 ? root.keyboard-bottom : root.safe-bottom;
+        keyboard-inset: root.route == 1 ? root.keyboard-height : 0px;
         reduced-motion: root.reduced-motion;
         deck-width: root.unfolded ? root.pane-split-x : root.width;
         kept-above: root.top-row-height;
@@ -1047,6 +1107,9 @@ export component AppWindow inherits Window {
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
             folder-missing: root.folder-missing;
+            bottom-inset: root.deck-bottom-inset;
+            start-clearance: root.safe-left;
+            end-clearance: root.unfolded ? root.pane-clearance : root.safe-right;
         }
     }
 
@@ -1078,6 +1141,8 @@ export component AppWindow inherits Window {
             horizontal-stretch: 0;
             opacity: root.unfolded ? 1 : root.page-enter;
             end-clearance: root.unfolded ? root.pane-clearance : 0px;
+            top-inset: root.safe-top;
+            bottom-inset: root.keyboard-height + root.safe-bottom;
             rows: root.settings-rows;
             wants-focus: root.focus-request == 3;
             focus-tick: root.focus-tick;
@@ -1100,6 +1165,8 @@ export component AppWindow inherits Window {
             text-size-summary: root.text-size-summary;
             text-size-spoken: root.text-size-spoken;
             memory-summary: root.memory-summary;
+            permissions-supporting: root.permissions-row-supporting;
+            licenses-supporting: root.licenses-row-supporting;
             keystore-notice: root.keystore-notice;
             keyring-waiting-line: root.keyring-waiting-line;
             unlock-keyring => { root.settings-unlock-keyring(); }
@@ -1161,8 +1228,16 @@ export component AppWindow inherits Window {
             horizontal-stretch: 1;
             min-width: 0px;
             embedded: root.unfolded;
+            embedded-start-inset: root.licenses-text-inset;
             opacity: root.page-enter;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
+            back-spoken-name: root.page-back-spoken-name;
+            shows-about-slint: root.licenses-shows-about-slint;
+            text-inset: root.licenses-text-inset;
+            loading-text: root.licenses-loading-text;
+            failure-text: root.licenses-failure-text;
+            top-inset: root.safe-top;
+            bottom-inset: root.safe-bottom;
             blocks: root.licenses-blocks;
             back => { root.licenses-back(); }
         }
@@ -1178,9 +1253,13 @@ export component AppWindow inherits Window {
             opacity: root.page-enter;
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
+            top-inset: root.safe-top;
+            bottom-inset: root.safe-bottom;
             text-sizes-default: root.text-sizes-default;
+            back-spoken-name: root.page-back-spoken-name;
             number-editing <=> root.number-editing;
             leave-tick: root.number-page-leave-tick;
+            cancel-tick-from-host: root.cancel-number-editing-tick;
             step-text-size(index, step) => { root.settings-step-text-size(index, step); }
             set-text-size(index, value) => { root.settings-set-text-size(index, value); }
             reset-text-sizes => { root.settings-reset-text-sizes(); }
@@ -1198,6 +1277,8 @@ export component AppWindow inherits Window {
             opacity: root.page-enter;
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
+            top-inset: root.safe-top;
+            bottom-inset: root.keyboard-height + root.safe-bottom;
             label: root.memory-label;
             value: root.memory-value;
             minimum: root.memory-minimum;
@@ -1209,8 +1290,11 @@ export component AppWindow inherits Window {
             can-increase: root.memory-can-increase;
             memory-chosen: root.memory-chosen;
             reset-line: root.memory-reset-line;
+            back-spoken-name: root.page-back-spoken-name;
+            tab-starts-editing: root.memory-tab-starts-editing;
             number-editing <=> root.number-editing;
             leave-tick: root.number-page-leave-tick;
+            cancel-tick-from-host: root.cancel-number-editing-tick;
             step-memory(step) => { root.settings-step-memory(step); }
             set-memory(value) => { root.settings-set-memory(value); }
             reset-memory => { root.settings-reset-memory(); }
@@ -1228,12 +1312,16 @@ export component AppWindow inherits Window {
             opacity: root.page-enter;
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
+            top-inset: root.safe-top;
+            bottom-inset: root.safe-bottom;
             back => { root.permissions-back(); }
+            back-spoken-name: root.page-back-spoken-name;
             music-row: root.music-row;
             music-status: root.music-status;
             press-music => { root.music-pressed(); }
             notifications-row: root.notifications-row;
             notifications-status: root.notifications-status;
+            notifications-explanation-override: root.permissions-notifications-explanation;
             press-notifications => { root.notifications-pressed(); }
             init => { root.permissions-page-shown(); }
         }
@@ -1249,6 +1337,8 @@ export component AppWindow inherits Window {
             min-width: 0px;
             embedded: root.route == 2 && root.unfolded;
             start-inset: root.route == 2 && root.unfolded ? root.pane-clearance : 0px;
+            top-inset: root.safe-top;
+            bottom-inset: root.keyboard-bottom;
             pane-opacity: root.route == 2 && root.unfolded ? root.settings-pane-opacity * root.page-enter : root.page-enter;
             title: root.editor-title;
             text: root.editor-text;
@@ -1262,6 +1352,10 @@ export component AppWindow inherits Window {
             notes: root.editor-notes;
             kept-note: root.editor-kept-note;
             can-reset: root.editor-can-reset;
+            selection-anchor-byte: root.editor-selection-anchor-byte;
+            selection-cursor-byte: root.editor-selection-cursor-byte;
+            plain-keyboard: root.editor-plain-keyboard;
+            back-spoken-name: root.editor-back-spoken-name;
             text-edited(t, start, end) => { root.editor-text-edited(t, start, end); }
             focus-changed(focused) => { root.editor-focus-changed(focused); }
             insert-field(i) => { root.editor-insert-field(i); }
@@ -1284,18 +1378,18 @@ export component AppWindow inherits Window {
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
         // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.
-        x: root.unfolded ? root.pane-split-x + root.feedback-side-inset : root.feedback-side-inset;
+        x: root.unfolded ? root.pane-split-x + root.feedback-side-inset : max(root.feedback-side-inset, root.safe-left);
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons. The stack's height
         // leaves out the fold strip, so a strip moves the messages down instead of moving their bottom edge up.
-        y: max(8px, (!root.deck-short ? (root.unfolded ? root.height : deck.y)
+        y: max(max(8px, root.safe-top), (!root.deck-short ? (root.unfolded ? root.height : deck.y)
                 // Above the button, and above the card while the button's deck is open.
                 : root.deck-open && !root.unfolded ? deck-button.card-y
                 : root.unfolded ? root.height : root.height - deck-button.button-room)
-            - self.content-height - Theme.feedback-owner-separation);
+            - self.content-height - Theme.feedback-owner-separation - (root.unfolded ? root.safe-bottom : 0px));
         // Today's 12 px end inset; the start inset adds the fold clearance through feedback-side-inset.
-        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - 12px;
-        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - 12px;
+        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - max(12px, root.safe-right);
+        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - max(12px, root.safe-right);
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }
@@ -1305,6 +1399,10 @@ export component AppWindow inherits Window {
     // This stays inside the key scope so the list keeps its focus when the dialog closes.
     details-panel := FileDetailsDialog {
         visible: root.details-open;
+        top-inset: root.safe-top;
+        bottom-inset: root.keyboard-bottom;
+        left-inset: root.safe-left;
+        right-inset: root.safe-right;
         details: root.file-details;
         facts: root.file-facts;
         cell-width: root.file-fact-cell-width;

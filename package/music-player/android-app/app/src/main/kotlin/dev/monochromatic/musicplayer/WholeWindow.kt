@@ -15,13 +15,11 @@ package dev.monochromatic.musicplayer
 // import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalWindowInfo
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.AppWindow
@@ -70,6 +68,9 @@ internal class WholeWindow {
         initialCellKey = null,
     )
 
+    /** What the open page does with a key before the window sees it, or null; true when the key was for the page. */
+    var previewKey: ((KeyEvent) -> Boolean)? = null
+
     /** The song list, which the app draws. */
     val trackList: WholeWindowTrackList = WholeWindowTrackList()
 
@@ -97,8 +98,11 @@ internal fun wholeWindowDrawing(
 ) {
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            AppWindow(state = window.state, modifier = Modifier.fillMaxSize())
-        }
+        AppWindow(
+            state = window.state,
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { event -> window.previewKey?.invoke(event) == true },
+        )
     }
 }

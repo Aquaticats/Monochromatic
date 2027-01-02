@@ -40,7 +40,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -57,6 +61,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.LayoutDirection
@@ -132,6 +137,9 @@ class DeckButtonWiringTest {
     /** Holds focus as the host's root does, so keys have somewhere to go. */
     private val focus = FocusRequester()
 
+    /** Input-mode switch of the test window, which a keyboard case turns to keyboard input. */
+    private lateinit var inputModes: InputModeManager
+
     private var state = DeckButtonState(restoredShort = null, restoredOpen = false)
 
     /** Folder name the test's invented song stands in. */
@@ -171,6 +179,7 @@ class DeckButtonWiringTest {
                     } else {
                         Modifier.fillMaxWidth().height(heightDp.dp)
                     }
+                    inputModes = LocalInputModeManager.current
                     LaunchedEffect(Unit) { focus.requestFocus() }
                     Box(modifier = size.closesDeckButton(state).focusRequester(focus).focusable()) {
                         playerContent(
@@ -276,6 +285,31 @@ class DeckButtonWiringTest {
         assertEquals("the disc stays round", button.width, button.height, 1f)
         assertEquals("the end edge stays clear", screen.right - margin, button.right, 1f)
         assertEquals("the foot stays clear", screen.bottom - margin, button.bottom, 1f)
+    }
+
+    @Test
+    fun aKeyboardFocusShowsTheRoundRingAroundTheButton() {
+        show()
+        /** Bounds of the round button, whose top edge the ring hugs. */
+        val button: Rect = bounds(DECK_BUTTON_TAG)
+        /** Pixel just above the top of the disc, where the near ring band stands. */
+        fun ringPixel(): Int {
+            val pixels = rule.onRoot().captureToImage().toPixelMap()
+            return pixels[button.center.x.toInt(), (button.top - 1f).toInt()].toArgb()
+        }
+        /** Ring pixel before focus, which is the list behind the button in the resting state. */
+        val resting: Int = ringPixel()
+        rule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        rule.onNodeWithTag(DECK_BUTTON_TAG).requestFocus()
+        rule.waitForIdle()
+        /** Ring pixel while the button holds keyboard focus. */
+        val focused: Int = ringPixel()
+        assertTrue(
+            "the near ring paints primary over the resting pixel: " +
+                Integer.toHexString(resting) + " became " + Integer.toHexString(focused),
+            focused != resting &&
+                (focused shr 16 and 0xFF) < (focused and 0xFF) - 20,
+        )
     }
 
     @Test

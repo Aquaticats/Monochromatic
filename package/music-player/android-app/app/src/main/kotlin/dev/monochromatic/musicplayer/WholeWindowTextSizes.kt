@@ -17,18 +17,20 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import dev.monochromatic.musicplayer.core.TEXT_SIZE_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.TextSizeElement
 import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.textSizeSpokenSummary
 import dev.monochromatic.musicplayer.core.textSizeSummary
 import dev.monochromatic.musicplayer.generated.TextSize
 
-// What:     `fun wholeWindowTextSizes(window, sizes, onSizesChange, onBack)` hands the chosen text sizes over and takes each change.
-// Why:      The host saves them.
+// What:     `fun wholeWindowTextSizes(window, sizes, onSizesChange, settingsIsWide, onGo)` hands the chosen text sizes
+//           over and takes each change.
+// Why:      The host saves them, and wide Settings returns to the player while a narrow page returns to the list.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowTextSizes(window, sizes, onSizesChange, onBack): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowTextSizes(window, sizes, onSizesChange, settingsIsWide, onGo): void { useEffect(() => { /* write each property that differs */ }); }
 // ```
 /** Hands [sizes] to [window] and sends the Text size page's changes to the host. */
 @Composable
@@ -39,10 +41,13 @@ internal fun wholeWindowTextSizes(
     sizes: TextSizes,
     // Saves other sizes.
     onSizesChange: (TextSizes) -> Unit,
-    // Leaves the page.
-    onBack: () -> Unit,
+    // Whether Settings shows its pages beside its list.
+    settingsIsWide: Boolean,
+    // Opens another page.
+    onGo: (PlayerRoute) -> Unit,
 ) {
     SideEffect {
+        window.state.pageBackSpokenName.setIfChanged(TEXT_SIZE_BACK_DESCRIPTION)
         window.state.textSizeSummary.setIfChanged(textSizeSummary(sizes))
         window.state.textSizeSpoken.setIfChanged(textSizeSpokenSummary(sizes))
         window.state.textSizesDefault.setIfChanged(sizes.isDefault())
@@ -57,6 +62,13 @@ internal fun wholeWindowTextSizes(
             TextSizeElement.fromIndex(index)?.let { element -> onSizesChange(sizes.with(element, value)) }
         }
         window.state.settingsResetTextSizes.f = { onSizesChange(TextSizes.Default) }
-        window.state.textSizeBack.f = { onBack() }
+        window.state.textSizeBack.f = {
+            if (settingsIsWide) {
+                closeWideSettingsFromSubPage(window = window, onGo = onGo)
+            } else {
+                window.state.settingsStartOnTextSize.setIfChanged(true)
+                onGo(PlayerRoute.Settings)
+            }
+        }
     }
 }

@@ -79,6 +79,9 @@ export component SettingsPage inherits Rectangle {
     in property <bool> announce-selected: false;
     // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
+    // Room above the header and below the list kept clear for the system bars and the on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
     property <length> hinge-half: root.end-clearance > 0px && Fold.occluding ? max(0px, Fold.right - Fold.left) / 2 : 0px;
     // Width of the scrollbar's grab zone (D22), reserved beside a hiding hinge.
@@ -353,12 +356,12 @@ export component SettingsPage inherits Rectangle {
     page := VerticalLayout {
         // The page layout fills the page so the header sits on top and the list takes the height left below.
         x: 0px;
-        // The page layout starts at the page's top edge.
-        y: 0px;
+        // The page layout starts below the top system inset.
+        y: root.top-inset;
         // The page layout spans the page's width.
         width: root.width;
-        // The page layout spans the page's height.
-        height: root.height;
+        // The page layout spans the height the top and bottom insets leave.
+        height: max(0px, root.height - root.top-inset - root.bottom-inset);
         spacing: 0px;
 
         // Shared Settings header: the Back target and the page title, drawn on the canvas with no band and no divider.
