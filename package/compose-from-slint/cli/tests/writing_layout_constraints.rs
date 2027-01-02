@@ -252,7 +252,10 @@ fn a_component_inheriting_a_layout_is_placed_once() {
     // The parent calls the layout-root component without a second place around it.
     assert!(text.contains("LayoutRow(state.layoutRow)"), "text: {text}");
     assert!(!text.contains("SlintPlace(state.layoutRow"), "text: {text}");
-    assert!(!text.contains("SlintPlaced({ state.layoutRow"), "text: {text}");
+    assert!(
+        !text.contains("SlintPlaced({ state.layoutRow"),
+        "text: {text}"
+    );
     // The child draws through its own layout, which applies the written y once.
     assert!(
         text.contains("SlintHorizontalLayout(state, modifier)"),
