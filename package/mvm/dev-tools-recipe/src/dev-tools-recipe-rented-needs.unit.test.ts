@@ -5,17 +5,20 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { spawnSync, } from 'node:child_process';
+import { lstat, mkdir, mkdtemp, readFile, symlink, writeFile, } from 'node:fs/promises';
+import { dirname, join, } from 'node:path';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   devToolsPinsOf,
   devToolsRecipeOf,
+  pinnedToolsLinesOf,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
 
@@ -81,9 +84,160 @@ await describe({
       fn: async () => {
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
         const withNeed = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
-        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile --compile-on-this-computer',);
         expect(withNeed.script,).toContain('BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT',);
         expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
+    it({
+      name: 'clears the sudo caller identity from every chromapm call so chromapm stays root under /root',
+      fn: async () => {
+        const { script, } = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        const calls = script
+          .split('\n',)
+          .filter(function callsChromapm(line: string,): boolean {
+            return line.includes('package/monorepo-task/core-exec/src/chromapm.ts',);
+          },);
+        expect(calls.length,).toBeGreaterThan(0,);
+        for (const line of calls) {
+          expect(line,).toContain('env --unset=SUDO_UID --unset=SUDO_GID --unset=SUDO_USER HOME=',);
+        }
+      },
+    },),
+    it({
+      name: 'ends the setup with the tool and its reason when a pinned tool is missing',
+      fn: async () => {
+        /**
+         Throwaway home the pinned-tools lines run in.
+         */
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-pinned-tools-missing-',),);
+        /**
+         Stand-in chromapm the recipe lines call. The failure text is the format
+         string of the distribution install row at
+         package/chromapm/cli/src/toolchain/system_packages/distribution_installs.rs:258.
+         */
+        const chromapmScript = join(home, 'package', 'monorepo-task', 'core-exec', 'src', 'chromapm.ts',);
+        await mkdir(dirname(chromapmScript,), { recursive: true, },);
+        await writeFile(
+          chromapmScript,
+          [
+            "const args = process.argv.slice(2);",
+            "if (args[0] === 'bin') {",
+            "  console.log((process.env.HOME ?? '') + '/.local/share/monochromatic-dev/toolchain/bin');",
+            '  process.exit(0);',
+            '}',
+            "if (args[0] === 'list') {",
+            "  console.log('drift   node  locked=26.15.1  observed=(absent)');",
+            '  process.exit(1);',
+            '}',
+            "console.error('chromapm install: node failed: the distribution package nodejs was installed but /usr/bin does not hold node from that package, so no archive was installed');",
+            'process.exit(1);',
+            '',
+          ].join('\n',),
+        );
+        /**
+         Recipe lines pointed at the throwaway home.
+         */
+        const script = pinnedToolsLinesOf([])
+          .join('\n',)
+          .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
+          .replaceAll('/usr/local/bin', join(home, 'bin',),)
+          .replaceAll('/usr/bin', join(home, 'usr', 'bin',),);
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', script,],
+          {
+            cwd: home,
+            encoding: 'utf8',
+            env: {
+              HOME: home,
+              PATH: `${dirname(process.execPath)}:${process.env.PATH ?? ''}`,
+            },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('node failed',);
+        expect(answer.stderr,).toContain('does not hold node from that package',);
+      },
+    },),
+    it({
+      name: 'replaces the /usr/bin/node symlink with a file chromapm accepts as the nodejs package',
+      fn: async () => {
+        /**
+         Throwaway home whose /usr/bin/node is a symlink to Node under /opt.
+         */
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-pinned-tools-node-',),);
+        const nodeBinary = join(home, 'opt', 'node', 'bin', 'node',);
+        await mkdir(dirname(nodeBinary,), { recursive: true, },);
+        await writeFile(nodeBinary, '#!/bin/sh\necho v26.15.1\n', { mode: 0o755, },);
+        const usrBin = join(home, 'usr', 'bin',);
+        await mkdir(usrBin, { recursive: true, },);
+        const nodeLink = join(usrBin, 'node',);
+        await symlink(nodeBinary, nodeLink,);
+        /**
+         Stand-in chromapm that refuses /usr/bin/node while it is a symlink.
+         */
+        const chromapmScript = join(home, 'package', 'monorepo-task', 'core-exec', 'src', 'chromapm.ts',);
+        await mkdir(dirname(chromapmScript,), { recursive: true, },);
+        await writeFile(
+          chromapmScript,
+          [
+            "const args = process.argv.slice(2);",
+            "if (args[0] === 'bin') {",
+            "  console.log((process.env.HOME ?? '') + '/.local/share/monochromatic-dev/toolchain/bin');",
+            '  process.exit(0);',
+            '}',
+            "if (args[0] === 'list') {",
+            "  console.log('chromapm list: every tool in sync with chromapm.lock.json');",
+            '  process.exit(0);',
+            '}',
+            "const stat = process.getBuiltinModule('node:fs').lstatSync(process.env.TEST_NODE_PATH);",
+            'if (stat.isSymbolicLink()) {',
+            "  console.error('chromapm install: node failed: /usr/bin/node is a symlink outside /usr');",
+            '  process.exit(1);',
+            '}',
+            'process.exit(0);',
+            '',
+          ].join('\n',),
+        );
+        /**
+         Stand-in chown, which succeeds without root in the throwaway home.
+         */
+        const fakeChown = join(home, 'fake-bin', 'chown',);
+        await mkdir(dirname(fakeChown,), { recursive: true, },);
+        await writeFile(fakeChown, '#!/bin/sh\nexit 0\n', { mode: 0o755, },);
+        const script = pinnedToolsLinesOf([])
+          .join('\n',)
+          .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
+          .replaceAll('/usr/local/bin', join(home, 'bin',),)
+          .replaceAll('/usr/bin', join(home, 'usr', 'bin',),);
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', script,],
+          {
+            cwd: home,
+            encoding: 'utf8',
+            env: {
+              HOME: home,
+              PATH: `${dirname(fakeChown)}:${dirname(process.execPath)}:${process.env.PATH ?? ''}`,
+              TEST_NODE_PATH: nodeLink,
+            },
+          },
+        );
+        expect(answer.status,).toBe(0,);
+        expect((await lstat(nodeLink,)).isSymbolicLink(),).toBe(false,);
+        /**
+         A later chown of /opt/mvm-dev-tools to the normal account must not
+         carry /usr/bin/node with it: chromapm requires the system program to
+         be owned by root
+         (package/chromapm/cli/src/toolchain/system_packages/linux/finding_the_package_manager.rs:98-115).
+         */
+        await writeFile(nodeBinary, '#!/bin/sh\necho v22.22.1\n', { mode: 0o755, },);
+        /**
+         What /usr/bin/node now runs.
+         */
+        const version = spawnSync(nodeLink, [], { encoding: 'utf8', },);
+        expect(version.stdout.trim(),).toBe('v26.15.1',);
       },
     },),
     it({

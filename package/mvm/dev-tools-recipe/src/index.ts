@@ -88,6 +88,9 @@ export {
   devToolsPodmanArchiveOf,
 } from './dev-tools-recipe-paths.ts';
 export {
+  pinnedToolsLinesOf,
+} from './dev-tools-recipe-pinned-tools-lines.ts';
+export {
   devToolsPinsOf,
   type DevToolsRecipePins,
   type DevToolsRelease,
