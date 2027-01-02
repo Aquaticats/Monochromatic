@@ -938,7 +938,7 @@ fn open_files_of(service: &RunningService) -> u64 {
 /// Why:
 /// The service opens a file for a moment while it starts,
 /// so its table can look full and have a free place again.
-/// The newest client is the last one the door takes,
+/// The newest client asks and is the last one the door takes,
 /// so its refusal says that no client waits before the probes.
 ///
 /// In TS you'd write (pseudocode):
@@ -955,12 +955,14 @@ fn fill_the_file_table(
         silent.push(service.command());
     }
     loop {
-        let mut newest: UnixStream = service.command();
+        let newest: UnixStream = service.command();
         newest
-            .set_read_timeout(Some(NOTHING_COMES))
+            .set_read_timeout(Some(ANSWER_WITHIN))
             .expect("can be set");
-        let refused: bool = read_one_line(&mut newest).is_ok();
-        silent.push(newest);
+        let refused: bool = matches!(
+            ask_on(newest, &Question::Status {}),
+            Ok(Answer::Refused { .. })
+        );
         let open_count: u64 = open_files_of(service);
         if refused && open_count >= limit {
             return silent;
@@ -970,6 +972,7 @@ fn fill_the_file_table(
             "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
             service.stderr_text()
         );
+        silent.push(service.command());
     }
 }
 

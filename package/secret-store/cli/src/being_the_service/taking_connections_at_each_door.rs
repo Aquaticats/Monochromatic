@@ -371,12 +371,24 @@ where
             return None;
         }
         reserve.give_up();
-        match tokio::time::timeout(BREATHER, accept()).await {
+        // What:
+        // Looks once whether a client is in line.
+        // Why:
+        // Linux says that no file is left before it looks for a client,
+        // so this happens after every refusal although nobody waits.
+        // A client is in line already or not at all,
+        // and while the reserve is given up another opening can take its number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const connection = acceptNowOrNot();
+        // ```
+        match tokio::time::timeout(Duration::ZERO, accept()).await {
             Ok(Ok(connection)) => return Some(connection),
             // Another opening took the freed number first, so the reserve is won back and given up once more.
             Ok(Err(again)) if no_open_file_is_left(&again) => continue,
             Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
-            Err(_) => remark("a connection did not wait for the freed slot"),
+            Err(_) => {}
         }
         restore_the_reserve(held, reserve).await;
         return None;
