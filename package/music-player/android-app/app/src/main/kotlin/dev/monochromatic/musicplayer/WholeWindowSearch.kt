@@ -75,8 +75,8 @@ internal fun wholeWindowSearch(
     /** Whether leaving Search asked for the keyboard to go back to the button that opened it (D79). */
     val searchButton: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
     // What:     `var returnFocusPending` holds the ask until the returning header has laid its Search button out.
-    // Why:      The header row exists only on the player page, so returning from Search makes a new button, and it waits
-    //           one frame to be laid out before its focus stop can take the keyboard.
+    // Why:      The header row exists only on the player page, so returning from Search makes a new button, and it
+    //           waits one frame to be laid out before its focus stop can take the keyboard.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -85,11 +85,15 @@ internal fun wholeWindowSearch(
     /** True while returning from Search waits a frame to focus the returning header's Search button. */
     var returnFocusPending: Boolean by remember { mutableStateOf(false) }
     // What:     `LaunchedEffect(returnFocusPending, open)` runs the focus ask after one frame once the player shows.
-    // Why:      The generated header composes and lays its button out during the return, so the focus ask waits a frame.
+    // Why:      The generated header composes and lays its button out during the return, so the ask waits a frame.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => { if (returnFocusPending && !open) { requestAnimationFrame(() => { stop?.focus(); set(false); }); } }, [returnFocusPending, open]);
+    // useEffect(() => {
+    //   if (returnFocusPending && !open) {
+    //     requestAnimationFrame(() => { stop?.focus(); setReturnFocusPending(false); });
+    //   }
+    // }, [returnFocusPending, open]);
     // ```
     LaunchedEffect(returnFocusPending, open) {
         if (returnFocusPending && !open) {

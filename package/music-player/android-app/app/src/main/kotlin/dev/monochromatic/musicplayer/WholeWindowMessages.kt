@@ -31,6 +31,12 @@ internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
 /** Test tag of the error message's warning glyph, whose layout box the size and gap constants set. */
 internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
 
+/** Air around the message lines in dp, which Android's old Material card kept. */
+private const val MESSAGE_TEXT_INSET_DP: Float = 8f
+
+/** Side padding inside the Undo control in dp, which Android's old Material card kept. */
+private const val MESSAGE_ACTION_PADDING_DP: Float = 12f
+
 // What:     `private fun slintFeedbackOf(messages)` turns the visible messages into the shared feedback records.
 // Why:      The generated overlay draws the same messages the hand-written one does.
 //
@@ -107,10 +113,10 @@ internal fun wholeWindowMessages(
         // two-and-a-half-line floor in the text box, a tight row with no gaps between the text and controls, and
         // 12 dp side padding inside the Undo control. The names of the dismiss control come from the message kind.
         overlay.animateEnter.setIfChanged(true)
-        overlay.messageTextInset.setIfChanged(8f)
+        overlay.messageTextInset.setIfChanged(MESSAGE_TEXT_INSET_DP)
         overlay.messageTextMinHeight.setIfChanged(0f)
         overlay.messageControlGap.setIfChanged(0f)
-        overlay.messageActionPadding.setIfChanged(12f)
+        overlay.messageActionPadding.setIfChanged(MESSAGE_ACTION_PADDING_DP)
         overlay.readerMessageId.setIfChanged(readerMessageId)
         /** Whether the visible messages changed this frame. */
         val messagesChanged: Boolean = drawnItems != items

@@ -559,6 +559,7 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 // ```ts
 // const hostKeyRouteOf = (route: PlayerRoute): HostKeyRoute => (route.kind === "template" ? "editor" : route.kind);
 // ```
+/** Maps a host route to the route kind that the keyboard rules use. */
 private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Player -> HostKeyRoute.PLAYER
     PlayerRoute.Search -> HostKeyRoute.SEARCH

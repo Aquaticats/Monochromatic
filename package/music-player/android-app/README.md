@@ -1614,10 +1614,11 @@ Asking for notifications here counts as the one ask of D107.
 Nothing elsewhere in the app points to the page.
 [`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
 and the rules,
-[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android,
-carries out a press,
-and wraps the generated page in the frame that keeps the status bar,
-the navigation bar and the crease clear;
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt)
+reads Android,
+and the generated window's Permissions part,
+[`WholeWindowPermissions.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowPermissions.kt),
+reads those answers into the page;
 the page itself is generated from the desktop's
 [`permissions_page.slint`](../desktop-app/ui/permissions_page.slint)
 ([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
@@ -1826,16 +1827,16 @@ whose heading,
 seek row and controls group each hop whole rather than laying their texts over each other.
 The band reaches every surface through the `LocalTabletopBand` composition local
 ([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
-which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
+which [`PlayerHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHost.kt)
 widens to the floor and provides.
 
 Every other surface that draws text in the tabletop window moves its text out of the same band,
 and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
 `theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
-([`SettingsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsAccess.kt),
-which wraps the generated [`settings.slint`](../desktop-app/ui/settings.slint) form),
+([`WholeWindowSettings.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowSettings.kt),
+which fills the generated [`settings.slint`](../desktop-app/ui/settings.slint) form),
 `theTemplateEditorHopsTheBlockTheBandCuts` for the template editor on its page and in the wide form's right pane
-([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
+([`WholeWindowEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowEditor.kt),
 whose headings,
 preview rows,
 notes,
@@ -1966,7 +1967,8 @@ is in [the record of the trial](../../../doc/audit/music-player-android-a-sound-
 The texts and situations for a folder the app cannot write to live in
 [`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt),
 and the Settings line with its link lives in
-[`SettingsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsAccess.kt)
+[`WholeWindowSettings.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowSettings.kt),
+[`PlayerHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHost.kt)
 and the shared [`folder_write_failure_notice.slint`](../desktop-app/ui/folder_write_failure_notice.slint).
 The wording follows the design in
 [`doc/planning/music-player-cache-in-the-music-folder.md`](../../../doc/planning/music-player-cache-in-the-music-folder.md):
@@ -2283,7 +2285,8 @@ help and Settings lines from one snapshot call.
 The transient feedback messages
 are the generated `FeedbackOverlay` from
 [`overlays.slint`](../desktop-app/ui/overlays.slint),
-wrapped by [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
+drawn inside the generated `AppWindow` and filled by
+[`WholeWindowMessages.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowMessages.kt):
 the `Move to trash` Undo,
 errors and notices.
 They float over the list,
@@ -2291,40 +2294,33 @@ not at the player's bottom edge (D29,
 D83).
 Every message grows with its text and is never cut off:
 the shared file wraps it to as many lines as it needs,
-without an ellipsis,
-where the old hand-written card capped most messages at two lines.
+without an ellipsis.
 At 100 percent a one-line message is a 48 dp card,
 and each further line makes the card one line taller;
 controls that would squeeze the text below ten body text sizes move below it together (D214).
 A new message fades in over `Theme.motion-enter` (120 ms);
 with animator animations switched off it appears at once.
-The shared card has no drop shadow,
-where the old hand-written card drew a 3 dp elevation;
+The shared card has no drop shadow;
 its 24 dp corners and colour roles stay.
 On Android the message text takes Material's body line height and the Undo label its label line height;
 the desktop keeps the font's own.
 A tap on a message's words or empty space stays on the card:
-the shared card's touch-area shield keeps it from the list row underneath,
-where the old hand-written card let the tap through.
+the shared card's touch-area shield keeps it from the list row underneath.
 Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
-[`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-in one column the container is aligned to the bottom start edge of the page and padded
-16 dp above the transport deck's **measured** top edge,
-16 dp from the start and end edges,
-and the messages inside it stay at their content width and left alignment.
-The deck reports its own height through `Modifier.reportsDeckHeight`
-(`playerContent` hands it up),
-because the deck takes its content height and never caps it:
+The generated window places its messages from the deck's plain height and the shared
+`Theme.feedbackOwnerSeparation`,
+in one column at the bottom of the page and in the two-pane form over the right pane.
+[`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) places the notification
+question's reason message the same way,
+16 dp above the deck's place and 16 dp from the start and end edges.
+The deck takes its content height and never caps it:
 it grows when the mode control takes more rows or the text size grows,
 and it grows **upward**,
-because the deck sits at the page's bottom edge and the mode control is its last group.
-`transportDeck` lays the deck out as the heading group,
-the seek row,
-then the controls group,
-whose stacked form ends with the mode control,
-so a fixed or stale offset is short by however much the deck grew and the message lands on the deck's top strip:
+because the deck sits at the page's bottom edge and the mode control is its last group,
+so a fixed or stale offset would be short by however much the deck grew and the message would land on the deck's top
+strip:
 the heading and the seek row.
 Before the overlay floated above the deck,
 the `Undo` message covered the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
@@ -2403,12 +2399,12 @@ for a pill,
 the pointer over any part of it,
 a finger held down on it,
 and the id the screen reader rests on (`reader-message-id`).
-[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+[`WholeWindowMessages.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowMessages.kt)
 copies the messages,
 the available width,
-the tabletop band and the screen reader's message id into the generated state after composition,
+the tabletop band and the screen reader's message id into the generated window state after composition,
 sets Android's per-kind dismiss words,
-and reports each change through `onInUseChange`,
+and reports each change through `pill-in-use`,
 which `PlayerHost` passes to the host's `hold` and `release`.
 It also releases any id still held when the overlay leaves.
 The shared card's `shown-id` report keeps a replacement message under the pointer or focus held too.
@@ -3024,13 +3020,13 @@ The picture-alone button keeps its 48 dp target and the words `Open folder` as i
 Where the full deck would leave fewer than two usual track rows in view,
 a round button stands in the lower end corner of the area the deck takes,
 16 dp from its edges (D162,
-`core/DeckButtonModel.kt` decides the short window and `DeckButtonStage.kt` places the pieces).
+`core/DeckButtonModel.kt` decides the short window and the generated `AppWindow` places the pieces).
 The button and its travelling card are the generated `DeckAsAButton` from the desktop's
 `deck_as_a_button.slint`,
-hosted by [`GeneratedDeckCard.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedDeckCard.kt),
+hosted inside the generated `AppWindow` and its deck state,
 which fills its insets,
 fold,
-face and motion and draws the hand-written deck in its children slot.
+face and motion and draws the shared deck in its children slot.
 The disc is 56 dp at ordinary text and grows with its letters at larger text sizes.
 Its four quarters show the first shown character of the folder,
 the first shown character of the title,
@@ -3385,9 +3381,10 @@ The `Sp` table's `to` side holds what Android's own text curve makes of each bas
 and the generated area draws under a density with the same pixel density and a font scale of one,
 so line heights,
 row heights and insets grow with the letters and no letter is enlarged twice.
-The generated `TransportDeck` is drawn by `transportDeck` in `GeneratedTransportDeck.kt`,
-which passes the playback snapshot and actions,
-seeds the root width before the first frame,
+The generated `TransportDeck` is drawn inside the generated `AppWindow`,
+which the host fills through
+[`WholeWindowDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowDeck.kt)
+with the playback snapshot and actions,
 keeps the panel's foldless height while a crossed row hops below a lying fold's band inside its scroll,
 and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
 It hands the reading direction to the shared deck,
@@ -3424,8 +3421,8 @@ a lying and an upright fold,
 reduced motion,
 and arrow keys through the results.
 The generated Text size page reads its four values from the generated `TextSize` global,
-which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
-settings and updates after every stepper press,
+which [`WholeWindowTextSizes.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowTextSizes.kt) fills
+from the saved settings and updates after every stepper press,
 typed number and reset;
 its own frame keeps the status bar and navigation bar clear,
 and Android's Back while a number is typed restores the old number and stays on the page.
@@ -3440,21 +3437,19 @@ TalkBack's order and words in every state,
 the sentence's line height,
 an even headline break on a narrow phone,
 and right-to-left alignment.
-The generated FeedbackOverlay is wrapped by
-[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt),
+The generated FeedbackOverlay is filled by
+[`WholeWindowMessages.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowMessages.kt),
 which supplies the width the placement leaves,
 the lying fold's band,
 Android's per-kind dismiss words (`name-dismiss-by-kind`),
 the screen reader's message id (`reader-message-id`,
 read from `rememberScreenReaderFocusName`),
-and releases any still-held timer when the overlay leaves.
+and releases any still-held timer when the window leaves.
 The shared `overlays.slint` holds those two Android-only properties,
 the finger-held pill and the explicit widths its root needs as a placed component,
 with the desktop's defaults keeping its own look.
-The wrapper calls `generatedScreenHost` only while a message is visible,
-so no generated class of the overlay is touched before the first message appears;
 [`FeedbackOverlayFirstMessageWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayFirstMessageWiringTest.kt)
-checks that on a fresh class loader.
+checks that the first song list shows before any message and the first message's card after it.
 [`FeedbackOverlayWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayWiringTest.kt)
 draws the overlay through the real host:
 its touch hold,
@@ -3468,11 +3463,11 @@ right-to-left order,
 the painted fade and both card fills in their theme roles in light and dark,
 and the error card's keyboard hold.
 The generated Memory for track levels page reads its value and limits from
-[`MemoryAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MemoryAccess.kt),
+[`WholeWindowMemory.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowMemory.kt),
 opens from the Memory group row in Settings,
 sends each step,
 typed number and reset through the same runtime and applier as before,
-keeps Tab on the number at rest as the hand-written row did,
+keeps Tab on the number at rest until a key opens it,
 and keeps the control above the software keyboard while typing.
 [`MemoryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/MemoryWiringTest.kt)
 opens it through the real app and checks those actions,
@@ -3520,11 +3515,13 @@ right to left,
 reduced motion,
 and 100 and 200 percent text.
 The player's three top bars come from `bars.slint` too:
-[`PlayerHeadersFromSlint.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHeadersFromSlint.kt)
-fills `CoverTopRow`,
+the generated `AppWindow` draws `CoverTopRow`,
 `UnfoldedFoldersHeader` and `UnfoldedTrackHeader` and lays the shared `HeaderActions` over the action targets each
 header reserves,
-as the desktop window lays them.
+as the desktop window lays them,
+and the host fills their values and callbacks through
+[`WholeWindowHeaders.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowHeaders.kt)
+and [`WholeWindowFolders.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowFolders.kt).
 What only Android has is a property in `bars.slint` that the desktop leaves at its default:
 `top-inset` (the status bar and camera cutout inset,
 zero on a desktop),

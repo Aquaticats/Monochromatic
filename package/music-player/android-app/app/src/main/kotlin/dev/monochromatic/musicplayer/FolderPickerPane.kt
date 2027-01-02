@@ -129,7 +129,8 @@ internal class GeneratedFolderNamesApp(
     /** Draws the lazy list of shared folder name rows. */
     @Composable
     override fun FolderNames(state: FolderNamesState, modifier: Modifier) {
-        // The whole window builds both layouts; only the one on screen draws, so the two copies never share one scroll state.
+        // The whole window builds both layouts; only the one on screen draws, so the two copies never share one scroll
+        // state.
         if (!state.active.value) {
             Box(modifier)
             return
