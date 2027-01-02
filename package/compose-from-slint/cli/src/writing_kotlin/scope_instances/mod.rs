@@ -114,7 +114,7 @@ use std::fmt::Write;
 /// What:
 /// `impl Writer` here writes scope text metrics setup and layout cell lambda bodies.
 /// Why:
-/// every scope installs the measurer so child components are measured before a parent binding reads their height,
+/// only a scope that draws text installs a measurer,
 /// and layout cells list static children,
 /// rows and conditionals in one order.
 ///
@@ -123,6 +123,39 @@ use std::fmt::Write;
 /// // methods on Writer emitting scope metrics and layout cells
 /// ```
 impl Writer {
+    /// What:
+    /// `scope_has_text(ctx, scope_index)` says whether a scope or a nested scope below it draws text.
+    /// Why:
+    /// only that composable needs a text measurer installed on its state and row states.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scopeHasText(ctx: ComponentCtx, scopeIndex: number): boolean
+    /// ```
+    pub(crate) fn scope_has_text(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> bool {
+        // A text, styled text or text input state field in this scope needs metrics.
+        let direct = ctx.scopes[scope_index].fields.iter().any(|field| {
+            return matches!(
+                field.state_class.as_str(),
+                "TextState" | "StyledTextState" | "TextInputState"
+            );
+        });
+        if direct {
+            return true;
+        }
+        // A nested scope below this one may hold the text.
+        for nested in &ctx.scopes[scope_index].nested {
+            if self.scope_has_text(ctx, *nested) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// What:
     /// `emit_scope_composable_metrics_and_sync(ctx, scope_index, out, indent)` writes the top lines of a scope composable.
     /// Why:
@@ -139,32 +172,33 @@ impl Writer {
         out: &mut String,
         indent: &str,
     ) {
-        // Install the text measurer before any binding or child component reads a size, including a child the
-        // caller's layout asks for its height for width.
-        writeln!(out, "{indent}val metrics = rememberSlintTextMetrics()")
-            .expect("writing into a String cannot fail");
-        writeln!(out, "{indent}state.applyTextMetrics(metrics)")
-            .expect("writing into a String cannot fail");
-        // Keep the direct text field assignments the text field and room tests look for.
-        let text_fields: Vec<String> = ctx.scopes[scope_index]
-            .fields
-            .iter()
-            .filter(|field| {
-                return matches!(
-                    field.state_class.as_str(),
-                    "TextState" | "StyledTextState" | "TextInputState"
-                );
-            })
-            .map(|field| {
-                if field.is_root {
-                    return "state".to_string();
-                }
-                return format!("state.{}", field.field);
-            })
-            .collect();
-        for target in text_fields {
-            writeln!(out, "{indent}{target}.metrics = metrics")
+        // Install the text measurer when this scope or one below it draws text.
+        if self.scope_has_text(ctx, scope_index) {
+            writeln!(out, "{indent}val metrics = rememberSlintTextMetrics()")
                 .expect("writing into a String cannot fail");
+            writeln!(out, "{indent}state.applyTextMetrics(metrics)")
+                .expect("writing into a String cannot fail");
+            // Keep the direct text field assignments the text field and room tests look for.
+            let text_fields: Vec<String> = ctx.scopes[scope_index]
+                .fields
+                .iter()
+                .filter(|field| {
+                    return matches!(
+                        field.state_class.as_str(),
+                        "TextState" | "StyledTextState" | "TextInputState"
+                    );
+                })
+                .map(|field| {
+                    if field.is_root {
+                        return "state".to_string();
+                    }
+                    return format!("state.{}", field.field);
+                })
+                .collect();
+            for target in text_fields {
+                writeln!(out, "{indent}{target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
         }
         // Bring every nested `if` and `for` instance in line with its model before the tree reads it.
         writeln!(out, "{indent}state.syncSlintScopes()")
