@@ -36,7 +36,8 @@
 
 use super::source_code_places_tests::is_code;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    both_classified_sources, read_source_text,
+    both_classified_sources,
+    read_source_text,
 };
 
 /// What:

@@ -121,6 +121,48 @@ pub(crate) fn both_release_sources() -> Result<Vec<String>, String> {
     return Ok(found);
 }
 
+/// Every classified source of both crates with its text,
+/// read one file at a time.
+/// What:
+///  One file's identity and its text,
+/// for the scans that judge the whole tree.
+/// Why:
+///  A whole-tree check reads both crates and never holds the whole tree in memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function bothClassifiedSourcesWithText(): [SourceFile, string][]
+/// ```
+pub(crate) fn both_classified_sources_with_text() -> Result<Vec<(SourceFile, String)>, String> {
+    let mut found: Vec<(SourceFile, String)> = Vec::new();
+    for file in both_classified_sources()? {
+        let text: String = read_source_text(file.path.as_str())?;
+        found.push((file, text));
+    }
+    return Ok(found);
+}
+
+/// Every release source of both crates with its text,
+/// read one file at a time.
+/// What:
+///  One release file's identity and its text,
+/// for the bans that judge the whole release tree.
+/// Why:
+///  A whole-tree release ban reads both crates and never holds the whole tree in memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function bothReleaseSourcesWithText(): [string, string][]
+/// ```
+pub(crate) fn both_release_sources_with_text() -> Result<Vec<(String, String)>, String> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    for path in both_release_sources()? {
+        let text: String = read_source_text(path.as_str())?;
+        found.push((path, text));
+    }
+    return Ok(found);
+}
+
 /// The source root every identity is relative to,
 /// as the manifest spells it.
 pub(crate) const SOURCE_PREFIX: &str = "src/";

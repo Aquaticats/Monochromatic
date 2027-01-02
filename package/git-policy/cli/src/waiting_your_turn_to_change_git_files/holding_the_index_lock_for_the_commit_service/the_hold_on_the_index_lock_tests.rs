@@ -2772,9 +2772,9 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
     assert_eq!(refused.raw_os_error(), Some(libc::EINVAL));
     let before: u64 = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(Ordering::SeqCst);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     sync_file(&writer).expect("a pipe's flush is handed over like any other file's, so the step that asked for it goes on");
-    let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     assert_eq!(
         events,
         vec![format!("sync-queued:{LOCK_MARKER_SYNC}")],

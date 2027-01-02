@@ -5396,7 +5396,7 @@ fn a_gate_refusing_between_the_two_reads_keeps_the_commit_local() {
         monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the push is held while its gate runs");
-    let (reached, let_go) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point(
+    let (reached, let_go) = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_the_point(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
     );
     let item: WorkItem = stage.item.clone();

@@ -36,7 +36,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     RecoveryReport,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 use crate::the_background_commit_helper::landing_commits::service_journal::{
     Recovery,
     write_intent,

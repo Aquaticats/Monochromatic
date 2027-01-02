@@ -197,7 +197,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
         .journal
         .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // The journal's read answers only when this control lets it go.
-    let (reached, let_go) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point(
+    let (reached, let_go) = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_the_point(
         read_at_a_start_point(plans.as_path()).as_str(),
     );
     let listener: UnixListener = UnixListener::bind(world.socket()).expect("bind");

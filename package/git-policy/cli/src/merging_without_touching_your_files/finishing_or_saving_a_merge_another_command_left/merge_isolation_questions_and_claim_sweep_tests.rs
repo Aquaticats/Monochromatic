@@ -465,7 +465,7 @@ fn recovery_reads_a_record_again_under_its_claim() {
         .expect("the record");
     let git_directory = world.git_dir.clone();
     let rewritten = intent.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "recovery-owners-planned",
         std::rc::Rc::new(move || {
             let new_side_ref: &str = "refs/cli-git/kept/14";
@@ -486,7 +486,7 @@ fn recovery_reads_a_record_again_under_its_claim() {
         world.git_dir.as_path(),
         &mut out,
     );
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     settled.expect("recovery");
     let said: String = String::from_utf8_lossy(out.as_slice()).into_owned();
     assert!(

@@ -28,7 +28,7 @@ use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_ha
     protect_path,
 };
 use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };

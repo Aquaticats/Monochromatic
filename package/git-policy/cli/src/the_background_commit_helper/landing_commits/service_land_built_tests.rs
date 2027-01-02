@@ -177,7 +177,7 @@ fn every_object_a_built_commit_adds_must_be_there_as_rev_list_demands() {
         ],
     );
     let repo: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(repo.join(".git/objects").join(&blob[..2]).join(&blob[2..]))
@@ -593,7 +593,7 @@ fn a_built_commit_removed_between_the_checks_is_refused() {
     let built: CommitRequest = built_request(&world, "typed", "typed.txt", &[base.as_str()]);
     let commit: String = built.commit.clone().unwrap_or_default();
     let repo: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-connectivity",
         std::rc::Rc::new(move || {
             std::fs::remove_file(

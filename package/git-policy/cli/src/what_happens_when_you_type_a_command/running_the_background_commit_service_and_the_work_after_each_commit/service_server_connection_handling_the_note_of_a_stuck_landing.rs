@@ -151,7 +151,7 @@ fn note_from_the_board(
     #[cfg(test)]
     {
         let held_point: String = note_read_point(request);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
     }
     // A client whose own request is in the group being landed is told so when the write starts, because its commit may be on
     // the branch already; the key changes when the longer words of a minute's stuck write replace the first ones.

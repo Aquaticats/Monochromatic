@@ -347,7 +347,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     }];
     // The program that kept its descriptor writes at the instant the scan has just finished.
     let written: PathBuf = aside.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "aside-scanned",
         std::rc::Rc::new(move || {
             let mut file: std::fs::File = std::fs::File::options()
@@ -360,7 +360,7 @@ fn a_write_that_arrives_after_the_holder_scan_is_seen_by_the_last_look() {
     );
     let mut said: Vec<u8> = Vec::new();
     let outcome = finish_asides(&place(&world), world.repo.as_path(), &entries, &mut said);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     outcome.expect("the asides are finished");
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
     assert!(aside.exists(), "a file written after the scan is kept");
@@ -626,7 +626,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     git(world.repo.as_path(), &["branch", "--quiet", "other"]);
     let repository: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -637,7 +637,7 @@ fn a_worktree_that_switches_before_the_branch_write_keeps_the_record_and_the_bra
     );
     let mut said: Vec<u8> = Vec::new();
     let attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let refused = attempted.expect_err("a switched worktree stops the command");
     assert!(
         refused.0.contains("refs/heads/other"),
@@ -810,7 +810,7 @@ fn a_put_back_after_the_branch_moved_leaves_the_new_head_in_the_checkout() {
         "refs/cli-git/kept/37",
     );
     let repo_for_hook: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-the-branch-write",
         std::rc::Rc::new(move || {
             git(
@@ -821,7 +821,7 @@ fn a_put_back_after_the_branch_moved_leaves_the_new_head_in_the_checkout() {
     );
     let mut said: Vec<u8> = Vec::new();
     let _attempted = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let moved: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
     assert_ne!(
         moved.trim(),

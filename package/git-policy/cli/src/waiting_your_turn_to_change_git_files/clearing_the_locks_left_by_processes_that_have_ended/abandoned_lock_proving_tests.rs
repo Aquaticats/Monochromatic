@@ -1256,7 +1256,7 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
     let pid_file: PathBuf = pid_file_beside(lock.as_path());
     let (new_pid, _new_identity, _holder) = live_holder();
     let taken: PathBuf = common_dir.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         UNLINKED_THE_LOCK,
         std::rc::Rc::new(move || {
             // The removal's last look starts here, so the arm answers every read of the PID file from this point as one
@@ -1322,7 +1322,7 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
     let ended: Ended = crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_metadata_arm::with_arm(arm, || {
         return looked(common_dir.as_path(), "index.lock");
     });
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     return TakenName {
         common_dir,
         lock,

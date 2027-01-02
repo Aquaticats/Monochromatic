@@ -203,7 +203,7 @@ pub fn start(common_dir: &Path) {
         // A control holds this collection at its beginning, on the thread that runs it, so "while it collects" is a state
         //  and not a duration.
         #[cfg(test)]
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(
             collection_point(owned.as_path()).as_str(),
         );
         let removed: usize = sweep_repository_scratch(owned.as_path(), SCRATCH_PLACES);

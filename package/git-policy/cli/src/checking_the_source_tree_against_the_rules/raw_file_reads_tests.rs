@@ -30,6 +30,8 @@ use super::release_sources_in;
 /// the source root and a fixture writer.
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
+    both_release_sources,
+    both_release_sources_with_text,
     real_roots,
     source_root,
     write_tree,
@@ -48,7 +50,7 @@ const CALLS_THAT_CAN_WAIT: &[&str] = &["fs::read_to_string(", "fs::read("];
 /// by its path relative to the source root.
 ///  It is the reader this check exists to point at,
 /// so a change that reads a file inside it is the reader's own business and not a bypass.
-const THE_PLAIN_FILE_READER: &str = "waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs";
+const THE_PLAIN_FILE_READER: &str = "package/waits-logs-and-checksums/core-rust/src/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/plain_file.rs";
 
 /// One class of raw read that stays,
 /// and the reason the reader that cannot wait is not used there.
@@ -111,7 +113,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/adding_the_lines_of_an_earlier_log_to_the_current_log/the_lines_of_a_log_compared_and_appended.rs",
+        "package/waits-logs-and-checksums/core-rust/src/adding_the_lines_of_an_earlier_log_to_the_current_log/the_lines_of_a_log_compared_and_appended.rs",
         1,
         "own-record",
     ),
@@ -121,7 +123,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/started_as_git_the_process_chain.rs",
+        "package/waits-logs-and-checksums/core-rust/src/the_chain_of_starts_and_the_cached_git_version/started_as_git_the_process_chain.rs",
         2,
         "system",
     ),
@@ -136,7 +138,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/service_index_identity.rs",
+        "package/waits-logs-and-checksums/core-rust/src/the_proof_that_says_which_process_holds_a_lock/service_index_identity.rs",
         1,
         "system",
     ),
@@ -241,7 +243,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/reading_paths_and_listening_sockets_from_the_machine/earlier_unix_sockets_that_listen.rs",
+        "package/waits-logs-and-checksums/core-rust/src/reading_paths_and_listening_sockets_from_the_machine/earlier_unix_sockets_that_listen.rs",
         2,
         "system",
     ),
@@ -281,7 +283,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "own-record",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/file_steps_that_report_why_they_failed.rs",
+        "package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file/file_steps_that_report_why_they_failed.rs",
         1,
         "own-record",
     ),
@@ -499,23 +501,31 @@ fn calls_in(text: &str) -> usize {
 /// ```ts
 /// const counts = releaseSources(root).map((p) => [p, callsIn(readFileSync(p))]).filter(([, n]) => n > 0)
 /// ```
+fn counts_of(sources: &[(String, String)]) -> Vec<(String, usize)> {
+    let mut found: Vec<(String, usize)> = Vec::new();
+    for (path, text) in sources {
+        if path == THE_PLAIN_FILE_READER {
+            continue;
+        }
+        let counted: usize = calls_in(text.as_str());
+        if counted > 0 {
+            found.push((path.clone(), counted));
+        }
+    }
+    return found;
+}
+
 fn counts_in(
     root: &Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<(String, usize)>, String> {
-    let mut found: Vec<(String, usize)> = Vec::new();
+    let mut sources: Vec<(String, String)> = Vec::new();
     for path in release_sources_in(root, roots)? {
-        if path == THE_PLAIN_FILE_READER {
-            continue;
-        }
         let text: String = std::fs::read_to_string(root.join(path.as_str()))
             .map_err(|error| return format!("cannot read {path}: {error}"))?;
-        let counted: usize = calls_in(text.as_str());
-        if counted > 0 {
-            found.push((path, counted));
-        }
+        sources.push((path, text));
     }
-    return Ok(found);
+    return Ok(counts_of(sources.as_slice()));
 }
 
 /// What:
@@ -562,12 +572,11 @@ fn listed() -> Vec<(String, usize)> {
 /// ```ts
 /// const found = countsIn(root); const allowed = new Map(entries); return [...drift, ...entries.filter(([p]) => !found.has(p))]
 /// ```
-fn findings_in(
-    root: &Path,
-    roots: &[CrateRoot],
+fn findings_of(
+    sources: &[(String, String)],
     allowed: &[(String, usize)],
-) -> Result<Vec<String>, String> {
-    let counted: Vec<(String, usize)> = counts_in(root, roots)?;
+) -> Vec<String> {
+    let counted: Vec<(String, usize)> = counts_of(sources);
     let mut findings: Vec<String> = Vec::new();
     for (path, calls) in counted.iter() {
         let allowed_here: usize = allowed
@@ -596,12 +605,31 @@ fn findings_in(
             "{path}: the list gives {allowed_here} call(s) and the file makes none"
         ));
     }
-    return Ok(findings);
+    return findings;
 }
 
-/// The findings in this crate's own sources.
+fn findings_in(
+    root: &Path,
+    roots: &[CrateRoot],
+    allowed: &[(String, usize)],
+) -> Result<Vec<String>, String> {
+    let mut sources: Vec<(String, String)> = Vec::new();
+    for path in release_sources_in(root, roots)? {
+        let text: String = std::fs::read_to_string(root.join(path.as_str()))
+            .map_err(|error| return format!("cannot read {path}: {error}"))?;
+        sources.push((path, text));
+    }
+    return Ok(findings_of(sources.as_slice(), allowed));
+}
+
+/// The findings in both crates' release sources.
 fn findings() -> Vec<String> {
-    return findings_in(&source_root(), &real_roots(), &listed()).expect("the crate's sources");
+    return findings_of(
+        both_release_sources_with_text()
+            .expect("the release sources")
+            .as_slice(),
+        &listed(),
+    );
 }
 
 /// Nothing outside the plain-file reader reads a file with a call that can wait.
@@ -656,8 +684,7 @@ fn every_listed_class_carries_a_reason_and_keeps_a_site() {
 /// so a file that moved or became test-only does not go on excusing a count.
 #[test]
 fn every_listed_file_is_a_release_source() {
-    let sources: Vec<String> =
-        release_sources_in(&source_root(), &real_roots()).expect("the crate's sources");
+    let sources: Vec<String> = both_release_sources().expect("the release sources");
     let stale: Vec<String> = listed()
         .into_iter()
         .filter(|(path, _total)| return !sources.iter().any(|file| return file == path))

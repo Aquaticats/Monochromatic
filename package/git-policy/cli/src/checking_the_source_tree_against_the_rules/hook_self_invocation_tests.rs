@@ -70,9 +70,9 @@ use super::{
     modules_the_scope_no_longer_reads,
     pinned_code_lines,
 };
-/// The one walk of this crate's release sources,
+/// The one walk of both crates' release sources,
 /// which the scope below filters by module name and by the ban's words.
-use crate::checking_the_source_tree_against_the_rules::the_plan_the_placement_data_gives_each_file_tests::sources_with_text;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::both_release_sources_with_text;
 
 /// The executable entry point,
 /// whole.
@@ -372,16 +372,15 @@ const MAY_HOLD: &[MayHold] = &[
 /// const commitPathSources = () => sourcesWithText(sourceRoot()).filter(([file, text]) => THE_COMMIT_PATH_MODULES.some((name) => moduleNameOf(file) === name) || THE_COMMIT_PATH_WORDS.some((word) => text.includes(word)));
 /// ```
 fn commit_path_sources() -> Vec<(String, String)> {
-    let root: std::path::PathBuf = super::source_scan_tests::source_root();
-    // What: every release source of the crate with its text, read one file at a time through the one walk.
+    // What: every release source of both crates with its text, read one file at a time through the one walk.
     // Why:  the lane and the named modules are two readings of the same list, so the tree is read once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const sources = sourcesWithText(sourceRoot());
+    // const sources = bothReleaseSourcesWithText();
     // ```
     let sources: Vec<(String, String)> =
-        sources_with_text(root.as_path()).expect("this crate's release sources");
+        both_release_sources_with_text().expect("the release sources");
     // What: the pairs the ban reads: a module the ban names, or a file that says one of the ban's words.
     // Why:  a violation writes one of the words, and a file the ban is about is found by its module name.
     //

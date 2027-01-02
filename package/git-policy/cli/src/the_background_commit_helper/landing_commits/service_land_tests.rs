@@ -147,10 +147,10 @@ fn land_with_failed_index_in_a_landing(
     seq: u64,
     requests: &[CommitRequest],
 ) {
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::fail_at("build-index");
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::fail_at("build-index");
     let outcomes = land_batch(&world.context, seq, requests)
         .expect("the commits land whatever the index does");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear_failures();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear_failures();
     assert!(
         outcomes.iter().all(|outcome| {
             return matches!(outcome, Outcome::Landed { .. });
@@ -1174,14 +1174,14 @@ fn a_restart_keeps_the_commit_of_a_batch_that_did_not_land_and_removes_its_scrat
     // The kill, at the instant a real service is killed at (`service_fault::FAULT_POINTS`, "after-intent"): the objects are
     //  imported, the intent is written and the process ends before the branch write. A control cannot kill itself and go on,
     //  so the landing ends there instead, which leaves the same files behind.
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-ref",
         std::rc::Rc::new(|| panic!("the service was killed before its branch write")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&mine));
     }));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -1271,14 +1271,14 @@ fn a_restart_keeps_the_commit_of_a_batch_whose_intent_was_never_written_and_remo
     let world: World = world("service-land-killed-import-scratch");
     let mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "after-objects",
         std::rc::Rc::new(|| panic!("the service was killed between the import and its intent")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&mine));
     }));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -1366,14 +1366,14 @@ fn a_restart_keeps_the_commit_of_a_batch_whose_intent_was_never_written_and_remo
 fn a_kept_reference_that_names_another_commit_leaves_the_scratch_branch_and_its_record() {
     let world: World = world("service-land-killed-import-kept-clash");
     let mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "after-objects",
         std::rc::Rc::new(|| panic!("the service was killed between the import and its intent")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&mine));
     }));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -3500,7 +3500,7 @@ fn a_switch_after_the_last_check_leaves_the_index_of_the_new_branch_alone() {
     let mine: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let repo: PathBuf = world.repo.clone();
     let before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("index");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "before-ref",
         std::rc::Rc::new(move || {
             git(
@@ -3548,10 +3548,10 @@ fn a_switch_after_the_last_check_leaves_the_index_of_the_new_branch_alone() {
 fn the_installed_index_and_the_finished_batch_are_recorded_in_the_order_a_restart_relies_on() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-durable");
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let landed: CommitRequest = request(&world, "landed", "landed.txt", "landed\n");
         land_batch(&world.context, 1, &[landed]).expect("landed");
-        let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let at = |name: &str| -> usize {
             return events
                 .iter()
@@ -3613,7 +3613,7 @@ fn syncs_of(events: &[String]) -> (Vec<String>, Vec<String>) {
 fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-syncs");
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let before: u64 =
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
                 .load(std::sync::atomic::Ordering::SeqCst);
@@ -3623,7 +3623,7 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
             matches!(outcome.as_slice(), [Outcome::Landed { .. }]),
             "{outcome:?}"
         );
-        let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let (waited, queued) = syncs_of(events.as_slice());
         // Positive control: the records are synced, only elsewhere, so a landing that stopped reporting its syncs fails here.
         assert!(
@@ -3672,10 +3672,10 @@ fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does()
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-core-fsync");
         git(world.repo.as_path(), &["config", "core.fsync", "added"]);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let landed: CommitRequest = request(&world, "landed", "landed.txt", "landed\n");
         land_batch(&world.context, 1, &[landed]).expect("landed");
-        let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let (waited, queued) = syncs_of(events.as_slice());
         assert_eq!(
             waited,
@@ -3713,13 +3713,13 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         on_objects_written: None,
         lock_ceiling: SHORT_CEILING,
     };
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     let before: u64 = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(std::sync::atomic::Ordering::SeqCst);
     let answered = crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         return land_batch(&context, 1, &[request]);
     });
-    let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     assert!(
         matches!(&answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
         "the commit is held at its ceiling: {answered:?}"
@@ -3946,10 +3946,10 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
             .git
             .overlay
             .extend(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off());
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let by_git: CommitRequest = request(&world, "by-git", "by-git.txt", "x\n");
         land_batch(&world.context, 1, &[by_git]).expect("landed");
-        let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let (waited, _queued) = syncs_of(events.as_slice());
         assert_eq!(
             waited,
@@ -3962,7 +3962,7 @@ fn the_release_flushes_a_copy_git_wrote_and_not_one_the_update_already_flushed()
         });
         let in_process: CommitRequest = request(&world, "in-process", "in-process.txt", "x\n");
         land_batch(&world.context, 2, &[in_process]).expect("landed");
-        let in_process_events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+        let in_process_events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
         let (in_process_waited, in_process_queued) = syncs_of(in_process_events.as_slice());
         assert!(
             in_process_queued.contains(&String::from("index-dir")),

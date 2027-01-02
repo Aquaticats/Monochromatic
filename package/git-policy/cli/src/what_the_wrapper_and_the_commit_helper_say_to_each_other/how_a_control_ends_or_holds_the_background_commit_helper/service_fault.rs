@@ -447,9 +447,3 @@ pub fn pinned_first_batch() -> Option<u64> {
         None => None,
     };
 }
-
-/// Hooks a control sets to run its own code at a point of a landing,
-/// on the thread that reaches the point;
-/// never part of the release executable.
-#[cfg(test)]
-pub(crate) use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;

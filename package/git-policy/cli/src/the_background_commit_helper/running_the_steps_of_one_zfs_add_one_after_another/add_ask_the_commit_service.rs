@@ -232,7 +232,7 @@ pub(crate) fn queue_a_try_again(
         // What: the point a control holds before this try's record is written.
         // Why: a second look can then write its record first and show whether two pending records stand.
         let held_point: String = before_a_try_record_is_written_point(common_dir, slot);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
     }
     let _enqueued: Result<Enqueued, String> =
         enqueue_unfinished_add_try_again(work.as_path(), &item, pause);
@@ -241,7 +241,7 @@ pub(crate) fn queue_a_try_again(
         // What: the point a control holds after the record is published with its pause already set.
         // Why: a drain can look at the published record while the look still holds this point.
         let held_point: String = after_a_try_record_is_published_point(common_dir, slot);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
     }
 }
 
