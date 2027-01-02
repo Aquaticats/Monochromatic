@@ -23,6 +23,11 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   and the pnpm relink of a copied folder,
   and `fetch status [--folder <folder>]` reports that worker's work (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
+  `install --failed-tools-keep-their-rows-of <old lock file> --write-failed-tools <json file>`
+  puts back in the lock the row each tool that could not be installed has in `<old lock file>`
+  (a tool the old lock does not name loses its row) while every other row stays new,
+  always writes the failed tools and their reasons to `<json file>` as JSON,
+  and ends 0 when every failed tool was held back this way.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
@@ -2651,11 +2656,6 @@ A row that fails is printed as one line,
 whether or not the command line named that row,
 and a failure on any row ends the command with exit code 1,
 the rows that did install left installed.
-When any row failed,
-the report prints one JSON line naming each failed row and its reason,
-`{"chromapmInstall":{"failed":[{"id":"<tool id>","reason":"<message>"}]}}`,
-so another program reads which rows failed without parsing the prose lines;
-a successful install prints no JSON line.
 The frozen switch changes only whether a plan ahead of the lock is resolved or refused,
 never what is installed.
 No verb of this tool installs a tool on request and nothing else:
