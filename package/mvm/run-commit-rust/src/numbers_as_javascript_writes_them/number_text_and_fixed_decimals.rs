@@ -2,7 +2,8 @@
 //!     Writing numbers as JavaScript does:
 //!     `String(value)` and `value.toFixed(decimals)`.
 //! Why:
-//!     The plain line names counts with `String`
+//!     The summary lines,
+//!     the size line and the record text name counts with `String`
 //!     and costs,
 //!     times and peaks with fixed decimals,
 //!     and Rust's formatting agrees everywhere

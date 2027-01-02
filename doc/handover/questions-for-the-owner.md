@@ -30,6 +30,41 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May `file-enforcer` get a pre-release, so the nested session can be released
+
+Written by Claude on 2027-01-01.
+It waits here because the music player's alpha does not depend on it.
+
+You said yes to version 0.8.0 of `monochromatic-nested-wayland-session`.
+It stopped before anything was published:
+its `Cargo.toml` names two test helpers of ours with a version,
+and cargo looks for them on crates.io,
+where they never go.
+Without the version the crate can be packed
+(tried on 2027-01-01).
+The version is there because `file-enforcer` demands it.
+That is mended on `main`,
+but the check that runs on each push still uses the released `file-enforcer`,
+`0.1.4-alpha.14`,
+which would turn red for everybody once the line is changed.
+
+- Release `0.1.4-alpha.15` of `file-enforcer` (recommended):
+  a pre-release on GitHub only.
+  After it the nested session is released,
+  and so can 21 other crates of ours be that would stop at the same place.
+- Leave it:
+  nothing changes for anybody,
+  and the nested session stays at 0.7.1
+  until `file-enforcer` is released for another reason.
+
+Ranking:
+release it,
+then leave it,
+because only the first lets the version you said yes to come out.
+
+Your rule lets a session publish a pre-release by itself only for a critical bug,
+and whether this is one is yours to say.
+
 ## How jobs of GitHub reach the Mac
 
 Nothing to answer now.

@@ -38,7 +38,7 @@ mod holding_file_pages;
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 /// The status a program ends with.
 /// What:
 ///     `ExitCode` is the number the operating system gets when the program ends:

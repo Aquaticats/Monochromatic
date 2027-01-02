@@ -1087,8 +1087,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 TS = ROOT + "/package/mvm/cli/src"
 RS = ROOT + "/package/mvm/cli-rust/src"
 RUST_FILES = {name: os.path.join(folder, name) for folder, _, names in os.walk(RS) for name in names}
-DONE_PIECES = ["2 needs", "3a lock and pins", "4 guest scripts", "5 status words", "7b Beam create machine"]
-DONE_FILES = ["dev-tools-recipe-systems.ts", "dev-tools-recipe-paths.ts", "dev-tools-recipe-packages.ts", "shell-history-locations.ts", "pacman-hooks-in-a-container.ts", "pacman-keyring.ts"]
+DONE_PIECES = ["2 needs", "3a lock and pins", "3b recipe pins", "4 guest scripts", "5 status words", "7b Beam create machine", "9b report"]
+DONE_FILES = ["dev-tools-recipe-pins.ts", "dev-tools-recipe-systems.ts", "dev-tools-recipe-paths.ts", "dev-tools-recipe-packages.ts", "dev-tools-recipe-compiled-lines.ts", "dev-tools-recipe-cargo-shadow.ts", "shell-history-locations.ts", "pacman-hooks-in-a-container.ts", "pacman-keyring.ts", "dev-tools-compiled-program-key.ts", "run-commit-recorded-size.ts", "recorded-size-choice.ts", "size-choice-from-run-records.ts", "size-choice-from-run-records-parts.ts"]
 def code_lines(text):
     text = re.sub(r"/\*[\s\S]*?\*/", "", text)
     return sum(1 for l in text.split("\n") if l.strip() and not l.strip().startswith("//"))
