@@ -9,14 +9,6 @@
 //! import { runTheGateCallAfterTheMachine } from './remote_verdict_gate_call';
 //! ```
 
-/// Import the guest backend record and kind and their helpers,
-/// which give the provider name and the sizing kind of a resolved backend.
-use git_policy_rented_try::guest_options_backend::{
-    GuestBackend,
-    GuestBackendKind,
-    kind_word,
-    machine_provider_name_of,
-};
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the wait for the program built here and its copy.
@@ -88,6 +80,14 @@ use crate::rented_options_machine_image::{
 use crate::rented_options_machine_size::{
     gate_machine_size_line_of,
     ovh_flavor_in_effect,
+};
+/// Import the guest backend record and kind and their helpers,
+/// which give the provider name and the sizing kind of a resolved backend.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+    kind_word,
+    machine_provider_name_of,
 };
 
 /// Map the resolved backend kind to the sizing and image functions' kind.

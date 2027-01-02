@@ -37,6 +37,11 @@ use crate::container_image_gate_limits::{
     gate_container_bounds,
     gate_limits_for_cpus,
 };
+/// Import the program bounds record and the syscall profile the bounds builder appends.
+use crate::remote_verdict_program_operations::{
+    ProgramContainerBounds,
+    SyscallProfile,
+};
 /// What:
 ///     `RENTED_BTRFS_ROOT` is the absolute host folder where the rented machine mounts its btrfs fixture filesystem.
 /// Why:
@@ -47,11 +52,6 @@ use crate::container_image_gate_limits::{
 /// import { RENTED_BTRFS_ROOT } from './native-rented-machine-constants.ts';
 /// ```
 use git_policy_rented_try::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
-/// Import the program bounds record and the syscall profile the bounds builder appends.
-use crate::remote_verdict_program_operations::{
-    ProgramContainerBounds,
-    SyscallProfile,
-};
 
 /// Label every container of one gate run carries.
 const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";

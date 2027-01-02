@@ -9,8 +9,6 @@
 //! import { finishTheMachine } from './remote_verdict_machine_end';
 //! ```
 
-/// Import the guest backend record that spells the machine's words for deleting a machine.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the report reads for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the console trait the report prints its lines through.
@@ -22,6 +20,8 @@ use crate::remote_verdict_machine_operations::{
 };
 /// Import the delete command builder and the log file pull the report reads the machine's logs with.
 use crate::remote_verdict_run::delete_request_of;
+/// Import the guest backend record that spells the machine's words for deleting a machine.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 
 /// Keep or destroy the call's machine,
 /// print what became of it,

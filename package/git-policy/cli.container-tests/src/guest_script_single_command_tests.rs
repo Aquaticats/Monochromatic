@@ -10,7 +10,8 @@ fn backend() -> GuestScriptBackendWords {
         guest_shared_folder: String::from("/mnt/shared"),
         push_destination_prefix: String::from("/shared/"),
         makes_the_shared_folder: None,
-        hostname_rule: git_policy_rented_try::guest_script_backend_words::GuestHostnameRule::TheNameItself,
+        hostname_rule:
+            git_policy_rented_try::guest_script_backend_words::GuestHostnameRule::TheNameItself,
     };
 }
 

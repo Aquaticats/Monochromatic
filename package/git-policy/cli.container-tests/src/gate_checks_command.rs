@@ -48,13 +48,6 @@ use std::time::Duration;
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::gate_verdict_error::NativeGateError;
-/// Import the last-lines formatter shared with the guest step ending.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { lastLines } from './native-release-host-control-requirements.ts';
-/// ```
-use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import the shared supervisor's bounded client start and captured output reader.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,6 +58,13 @@ use crate::scope_accounting_program_exit::{
     StartScopeClientInput,
     start_scope_client,
 };
+/// Import the last-lines formatter shared with the guest step ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lastLines } from './native-release-host-control-requirements.ts';
+/// ```
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 
 /// Milliseconds in one second,
 /// unused here because deadlines arrive in milliseconds.

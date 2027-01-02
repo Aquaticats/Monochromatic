@@ -14,12 +14,12 @@
 //! // import { startDetachedGuestScript } from './mvm-guest-detached-script-the-guest-log-files.ts';
 //! ```
 
-/// Import the backend words record that spells the guest's shared folder and push destination for the two pushed files.
-use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record naming the guest and the host log folder the step-start record lands in.
 use crate::guest_script_chosen_run::GuestChosen;
 /// Import the argument-word builder that pushes one host file into the guest's shared folder.
 use crate::guest_script_detached_log_files::push_into_shared_folder_argument_words;
+/// Import the backend words record that spells the guest's shared folder and push destination for the two pushed files.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the POSIX join helper so the host-side file paths are built the captured way.
 use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the guest driver refusal type the start answers when a file write or a launcher status fails.

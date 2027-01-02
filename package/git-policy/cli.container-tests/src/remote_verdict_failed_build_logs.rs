@@ -2,12 +2,8 @@
 //! one log at a time,
 //! and the whole output of each build the gate log says failed.
 
-/// Import the guest backend record that spells the machine's words for reaching it.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and the log folder written into.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the POSIX path helper that joins a machine path and a host path.
-use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the names of the files a failed image build keeps on the machine.
 use crate::remote_prepare_gate_images_failed_build::FAILED_BUILD_LOGS;
 /// Import the gate's refusal type a pull answers with.
@@ -18,6 +14,10 @@ use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
 use crate::remote_verdict_run::pull_machine_log_file;
 /// Import the folder on the machine where the gate's own logs stand.
 use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
+/// Import the guest backend record that spells the machine's words for reaching it.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the POSIX path helper that joins a machine path and a host path.
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// Which promised log could not be copied off the machine,
 /// and why.

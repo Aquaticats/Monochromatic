@@ -21,11 +21,6 @@ use crate::fuzz_options_paths::{
     resolve_lexically,
 };
 /// What:
-/// imports git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
-/// What:
 /// imports crate::guest_script_chosen_run::GuestChosen.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
@@ -71,6 +66,11 @@ use crate::remote_prepare_snapshot_host::{
     SnapshotPushError,
     write_snapshot_list,
 };
+/// What:
+/// imports git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// What:
 /// imports git_policy_rented_try::rented_commit_error::RentedMachineError.
 /// Why:

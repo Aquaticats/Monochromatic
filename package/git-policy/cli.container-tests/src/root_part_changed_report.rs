@@ -9,13 +9,6 @@
 //! // const answer = await rootPartAnswerOf({ git, repository, from, to });
 //! ```
 
-/// Import the Git query seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import type { GitQueries } from './rented-commit-git-query.ts';
-/// ```
-use git_policy_rented_try::rented_commit_git_query::GitQueries;
 /// Import the Git reads and the crate source path.
 ///
 /// In TS you'd write (pseudocode):
@@ -49,6 +42,13 @@ use crate::root_part_changed_source_tree::{
     reach_of,
     repository_path_of,
 };
+/// Import the Git query seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { GitQueries } from './rented-commit-git-query.ts';
+/// ```
+use git_policy_rented_try::rented_commit_git_query::GitQueries;
 /// Import the ordered set type for the reached paths.
 ///
 /// In TS you'd write (pseudocode):

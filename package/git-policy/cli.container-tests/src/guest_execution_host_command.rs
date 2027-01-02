@@ -38,15 +38,15 @@ use crate::guest_options_recipe_step::{
     recipe_step_request_for_chosen,
 };
 
-/// Import the backend record:
-/// a recipe step names the backend it prepares for.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts and log folder records each host helper reads its guest name,
 /// timeout and log directory from.
 use crate::guest_options_guest_facts::{
     GuestFacts,
     GuestLogFolder,
 };
+/// Import the backend record:
+/// a recipe step names the backend it prepares for.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 
 /// Import the two captured bounds and the shared owner-only folder mode:
 /// a logged host command's bound,

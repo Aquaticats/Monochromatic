@@ -10,11 +10,6 @@
 //! const cleanup = machineCleanupOf({ ... }); // async dispose destroys and lists
 //! ```
 
-/// Import the backend record and kind word.
-use git_policy_rented_try::guest_options_backend::{
-    GuestBackend,
-    kind_word,
-};
 /// Import the prefix-listing name reader.
 use crate::guest_options_listing::names_of_the_prefix_in_a_listing;
 /// Import JavaScript UTF-16 slicing.
@@ -31,6 +26,11 @@ use crate::remote_branch_commands::{
 use crate::remote_branch_error::RemoteBranchError;
 /// Import the state record for whether both listings proved the prefixes empty.
 use crate::remote_branch_mask::mask_machine_text;
+/// Import the backend record and kind word.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    kind_word,
+};
 /// Import JavaScript whitespace trimming.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 

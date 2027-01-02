@@ -17,17 +17,6 @@
 /// which the account has to own.
 use crate::image_retention_scratch::NATIVE_SCRATCH_RELATIVE_PATH;
 /// What:
-/// imports RENTED_ACCOUNT_HOME,
-/// RENTED_MACHINE_ROOT,
-/// RENTED_PNPM_PREFIX.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
-    RENTED_ACCOUNT_HOME,
-    RENTED_MACHINE_ROOT,
-    RENTED_PNPM_PREFIX,
-};
-/// What:
 /// imports checks_start_lines_of,
 /// mark_line_of,
 /// sampler_lines_of.
@@ -62,19 +51,6 @@ use crate::remote_prepare_gate_script_words::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_tree_lines::gate_tree_lines_of;
-/// What:
-/// imports RENTED_CRATE_DIR,
-/// RENTED_GIT_PREFIX,
-/// RENTED_NODE_PREFIX,
-/// RENTED_REPOSITORY_DIR.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::remote_prepare_machine_constants::{
-    RENTED_CRATE_DIR,
-    RENTED_GIT_PREFIX,
-    RENTED_NODE_PREFIX,
-    RENTED_REPOSITORY_DIR,
-};
 /// Import the lines that record the podman shadow proof in the gate and checks logs.
 use crate::remote_prepare_podman_shadow_lines::{
     RENTED_PODMAN_SHADOW_LOCAL_BIN,
@@ -98,15 +74,39 @@ use crate::remote_ready_program_delivery::PROGRAM_START_MARK;
 /// Import the mark a checks script writes its commit behind.
 use crate::remote_verdict_checks_machine::CHECKS_COMMIT_MARK;
 /// What:
-/// imports git_policy_rented_try::rented_commit_shell_quote::shell_quote.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
-/// What:
 /// imports crate::rented_commit_source::RentedFetchedCommit.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// What:
+/// imports RENTED_ACCOUNT_HOME,
+/// RENTED_MACHINE_ROOT,
+/// RENTED_PNPM_PREFIX.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
+    RENTED_ACCOUNT_HOME,
+    RENTED_MACHINE_ROOT,
+    RENTED_PNPM_PREFIX,
+};
+/// What:
+/// imports RENTED_CRATE_DIR,
+/// RENTED_GIT_PREFIX,
+/// RENTED_NODE_PREFIX,
+/// RENTED_REPOSITORY_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::remote_prepare_machine_constants::{
+    RENTED_CRATE_DIR,
+    RENTED_GIT_PREFIX,
+    RENTED_NODE_PREFIX,
+    RENTED_REPOSITORY_DIR,
+};
+/// What:
+/// imports git_policy_rented_try::rented_commit_shell_quote::shell_quote.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// What:
 ///  `check_crates_lines_of` returns the line that writes the account's Cargo settings,

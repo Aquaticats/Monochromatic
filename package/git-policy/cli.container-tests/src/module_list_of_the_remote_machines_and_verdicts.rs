@@ -12,22 +12,15 @@
 //! // export * from "./module_list_of_the_remote_machines_and_verdicts";
 //! ```
 
-
 /// The shell functions that run a rented machine script's steps one after another or beside each other,
 /// and the reader of their timeline marks.
 #[path = "remote_prepare_steps_beside_each_other.rs"]
 pub mod remote_prepare_steps_beside_each_other;
 
-
 /// The preparation script of a gate or checks call,
 /// whose steps run beside each other.
 #[path = "remote_prepare_gate_call_script.rs"]
 pub mod remote_prepare_gate_call_script;
-
-
-
-
-
 
 /// The preparation script of a GitHub runner that runs the release check.
 #[path = "remote_prepare_runner_prepare_script.rs"]
@@ -232,7 +225,6 @@ pub mod remote_prepare_gate_images_vendor;
 #[path = "remote_prepare_gate_images_context.rs"]
 pub mod remote_prepare_gate_images_context;
 
-
 /// Building the rented gate's test image and its public image helpers.
 #[path = "remote_prepare_gate_images.rs"]
 pub mod remote_prepare_gate_images;
@@ -384,7 +376,6 @@ pub mod remote_machine_options;
 #[path = "remote_machine_machines_of_a_round.rs"]
 pub mod remote_machine_machines_of_a_round;
 
-
 /// Backend listing reads and listing refusal sentences.
 #[path = "remote_machine_listing.rs"]
 pub mod remote_machine_listing;
@@ -392,7 +383,6 @@ pub mod remote_machine_listing;
 /// One guest recipe step through the injected runner.
 #[path = "remote_machine_recipe_step.rs"]
 pub mod remote_machine_recipe_step;
-
 
 /// Masking of provider-sensitive words in one recipe step's reported line.
 #[path = "remote_machine_step_text_masking.rs"]

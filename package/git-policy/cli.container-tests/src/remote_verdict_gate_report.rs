@@ -6,15 +6,8 @@
 use crate::gate_podman_shadow_record::podman_shadow_verdict_lines_of;
 /// Import the reader that prints the recorded shells and refuses a new record missing one.
 use crate::gate_shells_record::report_shells_verdict_of;
-/// Import the guest backend record that spells the machine's words for deleting a machine.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the report reads for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the POSIX path helpers that join a log path and take its base name.
-use git_policy_rented_try::guest_script_host_paths::{
-    basename_posix,
-    join_posix,
-};
 /// Import the reader that turns the timeline's step marks into report lines.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,6 +78,13 @@ use crate::rented_options_summary::{
     pid_namespace_control_lines_of,
     pid_namespace_controls_ran,
     stage_lines_of,
+};
+/// Import the guest backend record that spells the machine's words for deleting a machine.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the POSIX path helpers that join a log path and take its base name.
+use git_policy_rented_try::guest_script_host_paths::{
+    basename_posix,
+    join_posix,
 };
 
 /// The log texts one call pulled from its machine.

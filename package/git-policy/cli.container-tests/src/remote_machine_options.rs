@@ -1,11 +1,11 @@
 //! Options and account wrapping for one rented machine call.
 
-/// Import the guest backend record whose word is stripped before the call's own words are read.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the rented machine refusal type a bad command line answers with.
 use crate::remote_machine_error::RentedMachineError;
 /// Import the account name a machine's commands are wrapped to run as.
 use crate::remote_machine_layout::RENTED_MACHINE_ACCOUNT;
+/// Import the guest backend record whose word is stripped before the call's own words are read.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the borrowed path type the default log folder is built from.
 use std::path::Path;
 

@@ -12,20 +12,6 @@
 //! ```
 
 /// What:
-///  `javascript_number_to_string` formats numbers the way JavaScript's `String()` does.
-/// Why:
-///  Stage seconds and highest memory are printed through `String(...)`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { javascript_number_to_string, safe_integer_of, parse_javascript_number, trim_javascript_whitespace } from './rented_options_javascript_text.rs';
-/// ```
-use git_policy_rented_try::rented_options_javascript_text::{
-    javascript_number_to_string,
-    parse_javascript_number,
-    safe_integer_of,
-};
-/// What:
 ///  `machine_samples_of` and `timed_lines_of` parse the machine's two files.
 /// Why:
 ///  Every summary function begins by reading the timestamped files.
@@ -79,6 +65,20 @@ use crate::rented_options_timeline::{
     MemoryPeak,
     gate_stages_of,
     highest_memory_mib_of,
+};
+/// What:
+///  `javascript_number_to_string` formats numbers the way JavaScript's `String()` does.
+/// Why:
+///  Stage seconds and highest memory are printed through `String(...)`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { javascript_number_to_string, safe_integer_of, parse_javascript_number, trim_javascript_whitespace } from './rented_options_javascript_text.rs';
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::{
+    javascript_number_to_string,
+    parse_javascript_number,
+    safe_integer_of,
 };
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;

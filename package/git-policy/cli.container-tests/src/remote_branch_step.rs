@@ -12,8 +12,6 @@
 //! const result = await runRentedStep({ request, settings, createLogPath, logDirectory, runTask, print, now, sleep });
 //! ```
 
-/// Import the backend kind spelling.
-use git_policy_rented_try::guest_options_backend::kind_word;
 /// Import the shared log mode.
 use crate::guest_options_bounds::LOG_FILE_MODE;
 /// Import the branch command seam and task request.
@@ -46,6 +44,8 @@ use crate::remote_branch_task::{
     account_is_full_of_file,
     step_log_name_of,
 };
+/// Import the backend kind spelling.
+use git_policy_rented_try::guest_options_backend::kind_word;
 /// Import filesystem helpers.
 use std::fs;
 /// Import `OpenOptions` to create the step's masked log file under the log directory.

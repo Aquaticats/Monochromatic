@@ -1,6 +1,11 @@
 //! The injected program runner,
 //! its bounded CLI adapter and step command logs.
 
+/// Import the command outcome record and its runner that the adapter executes real commands through.
+use crate::bounded_command::{
+    CommandOutcome,
+    run_command,
+};
 /// Import the POSIX join helper so a step's log path is built the captured way.
 use crate::guest_script_host_paths::join_posix;
 /// Import the guest script refusal type the step runner answers on failure.
@@ -10,11 +15,6 @@ use crate::guest_script_step_ending::{
     GuestStepCommandRequest,
     step_text_of,
     timeout_refusal,
-};
-/// Import the command outcome record and its runner that the adapter executes real commands through.
-use crate::bounded_command::{
-    CommandOutcome,
-    run_command,
 };
 /// Import the live log tailer that passes a running recipe's lines on.
 use crate::remote_machine_live_log_lines::LogTail;

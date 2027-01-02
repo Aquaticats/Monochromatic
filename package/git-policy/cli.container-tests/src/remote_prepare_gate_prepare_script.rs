@@ -13,6 +13,22 @@
 //! // gatePreparationScriptOf({ pins })
 //! ```
 
+/// Import the lines that install the newest podman-shadow release from its release.
+use crate::remote_prepare_podman_shadow_lines::{
+    RENTED_PODMAN_SHADOW_LOCAL_BIN,
+    podman_shadow_preparation_lines_of,
+};
+/// Import the step functions,
+/// which time and name each of this script's steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stepFunctionLinesOf, stepHereLinesOf } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{
+    step_function_lines_of,
+    step_here_lines_of,
+};
 /// What:
 /// imports DEV_TOOLS_LINTER_DIR,
 /// DEV_TOOLS_NODE_DIR,
@@ -51,11 +67,6 @@ use git_policy_rented_try::remote_prepare_machine_constants::{
     RENTED_PODMAN_TARBALL_SHA256,
     RENTED_PODMAN_TARBALL_URL,
 };
-/// Import the lines that install the newest podman-shadow release from its release.
-use crate::remote_prepare_podman_shadow_lines::{
-    RENTED_PODMAN_SHADOW_LOCAL_BIN,
-    podman_shadow_preparation_lines_of,
-};
 /// What:
 /// imports DownloadedRelease,
 /// RentedMachinePins.
@@ -64,17 +75,6 @@ use crate::remote_prepare_podman_shadow_lines::{
 use git_policy_rented_try::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
-};
-/// Import the step functions,
-/// which time and name each of this script's steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { stepFunctionLinesOf, stepHereLinesOf } from './remote_prepare_steps_beside_each_other';
-/// ```
-use crate::remote_prepare_steps_beside_each_other::{
-    step_function_lines_of,
-    step_here_lines_of,
 };
 
 /// What:

@@ -164,8 +164,9 @@ pub fn checks_start_lines_for_tasks_of(
         let account_line: String = line_as_the_account(&format!(
             "env {path_assignment} timeout {checks_deadline_seconds} {command}"
         ));
-        let quoted_repository: String =
-            shell_quote(git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR);
+        let quoted_repository: String = shell_quote(
+            git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR,
+        );
         lines.push(format!(
             "( set -o pipefail; check_status=0; cd {quoted_repository} && {account_line} 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_CHECKS_LOG} || check_status=$?; printf '\\n%s %s %s %s\\n' \"$(date +%s)\" '{CHECK_END_MARK}' '{source_name}' \"$check_status\" | tee --append {RENTED_GATE_CHECKS_LOG} > /dev/null ) & {checks_process}=\"${{{checks_process}}} $!\""
         ));

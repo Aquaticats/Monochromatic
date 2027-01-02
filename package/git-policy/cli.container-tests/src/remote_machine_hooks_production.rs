@@ -35,18 +35,12 @@ use crate::fuzz_options_snapshot::CrateSnapshotEntries;
 use crate::fuzz_options_snapshot::snapshot_entries_of;
 /// Import the backend-words builder that turns a guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
-/// Import the guest backend record whose kind and words the hooks read.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest driver refusal type that a guest script refusal maps onto.
 use crate::guest_options_error::GuestDriverError;
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the guest script backend words record the snapshot push takes.
-use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record the snapshot push takes as guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
-/// Import the refusal kind that decides whether a guest script refusal is a guest driver error or a plain error.
-use git_policy_rented_try::guest_script_refusal::GuestScriptRefusalKind;
 /// Import the shared-folder preparation state the hooks keep across pushes.
 use crate::guest_script_shared_folder::PreparedGuests;
 /// Import the failure type this hooks trait answers with and the rented machine refusal it wraps.
@@ -59,17 +53,8 @@ use crate::remote_machine_hooks_snapshot_hosts::RunnerSnapshotHosts;
 /// Import the hooks trait these production hooks implement,
 /// which the machine call invokes.
 use crate::remote_machine_main::RemoteMachineHooks;
-/// Import the injectable program runner trait the machine preparation and snapshot push run through.
-use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the shared machine preparation that runs the prepare script and records its steps.
 use crate::remote_machine_steps::prepare_the_machine;
-/// Import the prepare script builder that turns the pins into the shell script the guest runs.
-use git_policy_rented_try::remote_prepare_prepare_script::prepare_script_of;
-/// Import the downloaded release and rented machine pins records the prepare script takes.
-use git_policy_rented_try::remote_prepare_release_types::{
-    DownloadedRelease,
-    RentedMachinePins,
-};
 /// Import what a handed table is pushed with.
 /// What:
 ///  `rented_snapshot_entries_after` adds the root files and the sidecar to wrapper entries.
@@ -97,6 +82,21 @@ use crate::remote_prepare_snapshot_host::SnapshotPushError;
 use crate::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 /// Import the snapshot push step that runs over the host-command seam.
 use crate::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
+/// Import the guest backend record whose kind and words the hooks read.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the guest script backend words record the snapshot push takes.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the refusal kind that decides whether a guest script refusal is a guest driver error or a plain error.
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusalKind;
+/// Import the injectable program runner trait the machine preparation and snapshot push run through.
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the prepare script builder that turns the pins into the shell script the guest runs.
+use git_policy_rented_try::remote_prepare_prepare_script::prepare_script_of;
+/// Import the downloaded release and rented machine pins records the prepare script takes.
+use git_policy_rented_try::remote_prepare_release_types::{
+    DownloadedRelease,
+    RentedMachinePins,
+};
 /// Import the borrowed path type the snapshot root is handed to the push as.
 use std::path::Path;
 

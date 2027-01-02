@@ -1,18 +1,105 @@
 //! The command outcome and the bounded one-shot runner rented machine calls use.
 
+/// What:
+///  Imports the one-shot watched run so release smoke children stop at their
+///  ceiling and have their pipes read through the shared process library.
+///  The sibling shape is calling `std::process::Command::output` directly,
+///  which has no ceiling and no output bound.
+/// Why:
+///  The repository requires program control to use `starting-and-watching-programs/core-rust`,
+///  and this is that library's bounded one-shot entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnWatched } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within;
+
+/// What:
+///  Imports `WatchTerms`,
+///  the library's bundle of quiet window,
+///  notice cadence,
+///  notice sink and the variable and prefix its notices use.
+///  The sibling types are `StepBound` and `Cadence`,
+///  which do not carry the whole watch configuration.
+/// Why:
+///  `output_watched_within` needs these terms even when notices go to a sink
+///  and the only active bound is the step's ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WatchTerms } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+
+/// What:
+///  Imports the step bound choices and the ceiling predicate.
+///  `StepBound::EndAt` is the one variant this runner uses;
+///  the siblings `LeaveRunning` and `Unbounded` describe a write that cannot be ended.
+/// Why:
+///  Every release smoke route has a deadline,
+///  and `is_ceiling` distinguishes a step the ceiling ended from a child the kernel refused to start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type StepBound, isCeiling } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::{
     StepBound,
     is_ceiling,
 };
+
+/// What:
+///  Imports the standard process builder used to start a route.
+///  The sibling `Duration` carries the deadline span.
+/// Why:
+///  The library takes a prepared `std::process::Command` and a `Duration` ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Command,
     Stdio,
 };
+
+/// What:
+///  Imports the duration type the runner converts the caller's millisecond deadline into.
+/// Why:
+///  `WatchTerms` takes the deadline as a `Duration` ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const timeout = deadlineMilliseconds;
+/// ```
 use std::time::Duration;
 
+/// What:
+///  The directory the release smoke step names in notices,
+///  which is not a user variable in the TypeScript but is required by the watch library.
+/// Why:
+///  `WatchTerms` asks every caller for the variable its timeout notice names;
+///  this constant keeps that spelling in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEADLINE_VARIABLE = 'NATIVE_RELEASE_SMOKE_DEADLINE';
+/// ```
 const DEADLINE_VARIABLE: &str = "NATIVE_RELEASE_SMOKE_DEADLINE";
+
+/// What:
+///  The text prefix the shared watcher would print before a notice.
+///  Its sibling choice would be the program path,
+///  which is not stable across machines.
+/// Why:
+///  Notices are sent to `std::io::sink` here,
+///  yet `WatchTerms` still requires a prefix so the library names no program of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MESSAGE_PREFIX = 'native-release-smoke';
+/// ```
 const MESSAGE_PREFIX: &str = "native-release-smoke";
 
 /// What:

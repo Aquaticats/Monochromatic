@@ -15,8 +15,6 @@
 //! const status = await main({ argv, root, environment, landingCommand, runRentedTask, runLandingCommand, print, now, sleep, logDirectory });
 //! ```
 
-/// Import the backend resolution and backend record.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the backend resolver that turns the run's backend word and environment into the backend record the rented steps read.
 use crate::guest_options_backend_resolution::resolve_guest_backend;
 /// Import lexical path resolution.
@@ -69,6 +67,8 @@ use crate::remote_branch_worktree::{
     main_checkout_of,
     remove_made_worktree,
 };
+/// Import the backend resolution and backend record.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import filesystem path helpers.
 use std::path::Path;
 /// Import the owned path type the settings path,

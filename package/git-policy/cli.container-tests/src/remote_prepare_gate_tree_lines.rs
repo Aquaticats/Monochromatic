@@ -11,15 +11,6 @@
 //! ```
 
 /// What:
-/// imports RENTED_MACHINE_ACCOUNT,
-/// RENTED_MACHINE_ROOT.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
-    RENTED_MACHINE_ACCOUNT,
-    RENTED_MACHINE_ROOT,
-};
-/// What:
 /// imports ACCOUNT_WORDS,
 /// line_as_the_account.
 /// Why:
@@ -28,11 +19,6 @@ use crate::remote_prepare_gate_script_words::{
     ACCOUNT_WORDS,
     line_as_the_account,
 };
-/// What:
-/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 /// What:
 /// imports CommitCheckoutOptions,
 /// commit_checkout_lines_of.
@@ -47,6 +33,20 @@ use crate::rented_commit_checkout::{
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// What:
+/// imports RENTED_MACHINE_ACCOUNT,
+/// RENTED_MACHINE_ROOT.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
+    RENTED_MACHINE_ACCOUNT,
+    RENTED_MACHINE_ROOT,
+};
+/// What:
+/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 
 /// What:
 ///  `GATE_REPOSITORY_DIR` is the tree's folder inside the machine,

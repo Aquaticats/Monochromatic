@@ -1,7 +1,5 @@
 //! One guest recipe step started through the injected program runner.
 
-/// Import the guest backend record that spells the recipe step's `mvm` words.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the bound the recipe step runs under,
 /// longer than a host command's own bound.
 use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
@@ -12,6 +10,12 @@ use crate::guest_options_recipe_step::{
     GuestRecipeStepRequest,
     guest_recipe_argument_words,
 };
+/// Import the command outcome record the runner answers with.
+use crate::release_smoke_running_a_command::CommandOutcome;
+/// Import the masking helper that hides provider identities in one reported line.
+use crate::remote_machine_step_text_masking::mask_step_line;
+/// Import the guest backend record that spells the recipe step's `mvm` words.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the failed-step last-lines reader and the step text builders.
 ///
 /// What:
@@ -30,12 +34,8 @@ use git_policy_rented_try::guest_script_step_ending::{
     step_text_of,
     timeout_refusal,
 };
-/// Import the command outcome record the runner answers with.
-use crate::release_smoke_running_a_command::CommandOutcome;
 /// Import the injectable program runner trait the recipe step runs through.
 use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
-/// Import the masking helper that hides provider identities in one reported line.
-use crate::remote_machine_step_text_masking::mask_step_line;
 /// Import the filesystem path type used to find the logs the recipe named.
 use std::path::Path;
 

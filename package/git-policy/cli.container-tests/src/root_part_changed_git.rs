@@ -19,6 +19,13 @@ use crate::release_smoke_running_a_command::{
     CommandOutcome,
     run_command,
 };
+/// Import the crate tree record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { CrateTree } from './root-part-changed-source-tree.ts';
+/// ```
+use crate::root_part_changed_source_tree::CrateTree;
 /// Import the Git query seam and its deadline.
 ///
 /// In TS you'd write (pseudocode):
@@ -30,13 +37,6 @@ use git_policy_rented_try::rented_commit_git_query::{
     GitQueries,
     GitQueryOutcome,
 };
-/// Import the crate tree record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import type { CrateTree } from './root-part-changed-source-tree.ts';
-/// ```
-use crate::root_part_changed_source_tree::CrateTree;
 /// Import the ordered map type.
 ///
 /// In TS you'd write (pseudocode):

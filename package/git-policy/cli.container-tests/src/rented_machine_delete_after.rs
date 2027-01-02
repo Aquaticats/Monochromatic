@@ -54,6 +54,19 @@ use crate::remote_machine_steps::{
     FOLLOW_FINISH_MARGIN_MS,
     PREPARE_TIMEOUT_MS,
 };
+/// What:
+///     `GuestBackendKind` is the typed word for which provider a call uses.
+///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.
+/// Why:
+///     Only Google Cloud gets a deletion time,
+///     so the words builder branches on this kind,
+///     the one the machine size words already take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
+/// ```
+use crate::rented_options_guest_backend_kind::GuestBackendKind;
 /// Import the bound of fetching the commit.
 /// What:
 ///     `GIT_DEADLINE_MILLISECONDS` bounds one Git command,
@@ -68,19 +81,6 @@ use crate::remote_machine_steps::{
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query.rs';
 /// ```
 use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
-/// What:
-///     `GuestBackendKind` is the typed word for which provider a call uses.
-///     Its sibling in `guest_options_backend` has the same name and is the one the create step reads.
-/// Why:
-///     Only Google Cloud gets a deletion time,
-///     so the words builder branches on this kind,
-///     the one the machine size words already take.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
-/// ```
-use crate::rented_options_guest_backend_kind::GuestBackendKind;
 
 /// What:
 ///     the longest run time Google Cloud accepts,

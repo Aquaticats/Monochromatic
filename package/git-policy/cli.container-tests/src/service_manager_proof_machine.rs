@@ -12,18 +12,6 @@
 //! ```
 
 /// What:
-///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
-///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
-///  Their sibling Rust's `to_string` and `trim` would word numbers and strip whitespace differently.
-/// Why:
-///  the machine's readiness loop compares printed numbers and trims its answers as its TypeScript form did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(units); text.trim();
-/// ```
-use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
-/// What:
 ///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account and its runtime folder inside the container,
 ///  `MANAGER_LOG_PATH` is the log file the fixture's user manager writes,
 ///  `MEMORY_LIMIT` is the memory cap of a proof container,
@@ -91,6 +79,18 @@ use crate::service_manager_proof_machine_types::{
     Machine,
     container_name_of,
 };
+/// What:
+///  `javascript_number_to_string` prints a number the way JavaScript's `String(number)` does,
+///  and `trim_javascript_whitespace` trims both ends by JavaScript's whitespace set.
+///  Their sibling Rust's `to_string` and `trim` would word numbers and strip whitespace differently.
+/// Why:
+///  the machine's readiness loop compares printed numbers and trims its answers as its TypeScript form did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(units); text.trim();
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:

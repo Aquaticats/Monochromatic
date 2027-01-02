@@ -3,17 +3,10 @@
 //! the gate or checks script,
 //! and copying one machine file onto the host.
 
-/// Import the guest backend record that spells the machine's `mvm` words and shared folder.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound the machine file pull runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the POSIX path helpers that take a log file's base name and join its host path.
-use git_policy_rented_try::guest_script_host_paths::{
-    basename_posix,
-    join_posix,
-};
 /// Import the gate's refusal type the steps answer with.
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the machine operations trait and its request and answer records every step calls.
@@ -34,6 +27,13 @@ use crate::remote_verdict_script_constants::{
 };
 /// Import the fetched commit record that the gate or checks script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// Import the guest backend record that spells the machine's `mvm` words and shared folder.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the POSIX path helpers that take a log file's base name and join its host path.
+use git_policy_rented_try::guest_script_host_paths::{
+    basename_posix,
+    join_posix,
+};
 
 /// The log name the gate preparation writes inside the shared folder.
 pub const GATE_PREPARE_LOG: &str = "rented-gate-prepare.log";

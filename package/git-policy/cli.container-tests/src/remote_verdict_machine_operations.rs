@@ -11,8 +11,6 @@
 /// Import the borrowed path type the evidence directory is handed in as.
 use std::path::Path;
 
-/// Import the guest backend record that spells the machine's `mvm` words.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import which machines a destroy call ends.
@@ -29,6 +27,8 @@ use crate::remote_verdict_checks_machine::{
 use crate::remote_verdict_error::RemoteVerdictError;
 /// Import the fetched commit record that a gate script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// Import the guest backend record that spells the machine's `mvm` words.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 
 /// One host command request built by a gate step.
 #[derive(Debug, Clone, PartialEq, Eq)]

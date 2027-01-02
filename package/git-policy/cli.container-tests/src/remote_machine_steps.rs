@@ -1,7 +1,5 @@
 //! Per-step orchestration of a rented machine call.
 
-/// Import the guest backend record that spells the machine's `mvm` words.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the rented action type and the cargo words builder the action script starts with.
@@ -43,16 +41,18 @@ use crate::remote_machine_pins::{
     RentedMachinePins,
     rented_machine_pins,
 };
-/// Import the injectable program runner trait every step command runs through.
-use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the action script builder that the machine runs for one action.
 use crate::remote_machine_script::action_script_of;
 /// Import the commit fetch script builder that the fetch step runs inside the machine.
 use crate::rented_commit_checkout::commit_fetch_script_of;
-/// Import the Git deadline the commit fetch inside the machine runs under.
-use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 /// Import the fetched commit record that the later steps check out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// Import the guest backend record that spells the machine's `mvm` words.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
+/// Import the injectable program runner trait every step command runs through.
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the Git deadline the commit fetch inside the machine runs under.
+use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
 
 /// How much longer the log follower waits past an action's own timeout,
 /// so the step's own timeout refusal is read before the follower gives up.

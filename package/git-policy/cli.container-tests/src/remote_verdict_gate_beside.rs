@@ -12,20 +12,6 @@
 //! import { ChecksBeside } from './remote_verdict_gate_beside';
 //! ```
 
-/// Import the backend record.
-/// What:
-///  `GuestBackend` holds the provider's words.
-/// Why:
-///  the second machine is on the gate machine's provider.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestBackend, kindWord } from './guest_options_backend';
-/// ```
-use git_policy_rented_try::guest_options_backend::{
-    GuestBackend,
-    kind_word,
-};
 /// Import the machine record.
 /// What:
 ///  `GuestFacts` names one machine and the log folder of its call.
@@ -84,6 +70,20 @@ use crate::rented_commit_source::RentedCommitSource;
 use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the parsed words of the gate call.
 use crate::rented_options_command_line::RentedGateOptions;
+/// Import the backend record.
+/// What:
+///  `GuestBackend` holds the provider's words.
+/// Why:
+///  the second machine is on the gate machine's provider.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestBackend, kindWord } from './guest_options_backend';
+/// ```
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    kind_word,
+};
 /// Import the JavaScript number text the seconds are written with.
 use git_policy_rented_try::rented_options_javascript_text::javascript_number_to_string;
 

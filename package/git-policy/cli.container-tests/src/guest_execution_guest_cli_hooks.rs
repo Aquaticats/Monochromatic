@@ -72,6 +72,9 @@ use crate::guest_options_backend_resolution::{
     resolve_guest_backend,
 };
 
+/// Import the chosen guest record that names the guest,
+/// its log folder and its backend to every hook below.
+use crate::guest_script_chosen_run::GuestChosen;
 /// Import the chosen guest record and the existing backend-words record.
 /// Why:
 /// The older pure guest helpers take these two smaller models.
@@ -85,9 +88,6 @@ use git_policy_rented_try::guest_script_backend_words::{
     GuestHostnameRule,
     GuestScriptBackendWords,
 };
-/// Import the chosen guest record that names the guest,
-/// its log folder and its backend to every hook below.
-use crate::guest_script_chosen_run::GuestChosen;
 
 /// Import the single guest script command builder and refusal.
 /// Why:

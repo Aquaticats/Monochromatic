@@ -10,6 +10,57 @@
 //! export function gateCallPrepareScriptOf({ pins, fetchedCommit }): string {}
 //! ```
 
+/// Import the gate's own pieces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_gate_prepare_script } from './remote_prepare_gate_prepare_script';
+/// ```
+use crate::remote_prepare_gate_prepare_script::{
+    GATE_PIECE_NAMES,
+    gate_pieces_of,
+};
+/// Import the words that run a command as the account,
+/// and the timeline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_gate_script_words } from './remote_prepare_gate_script_words';
+/// ```
+use crate::remote_prepare_gate_script_words::{
+    ACCOUNT_WORDS,
+    RENTED_GATE_TIMELINE,
+};
+/// Import the step functions of a rented machine script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remote_prepare_steps_beside_each_other } from './remote_prepare_steps_beside_each_other';
+/// ```
+use crate::remote_prepare_steps_beside_each_other::{
+    step_beside_lines_of,
+    step_function_lines_of,
+    step_here_lines_of,
+    step_wait_line_of,
+};
+/// Import the builder of the lines that check out a commit,
+/// and its options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rented_commit_checkout } from './rented_commit_checkout';
+/// ```
+use crate::rented_commit_checkout::{
+    CommitCheckoutOptions,
+    commit_checkout_lines_of,
+};
+/// Import the commit a call fetches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RentedFetchedCommit } from './rented_commit_source';
+/// ```
+use crate::rented_commit_source::RentedFetchedCommit;
 /// Import where the dev tools image keeps its Git and its rustup homes,
 /// and the image marker's log line.
 ///
@@ -46,27 +97,6 @@ use git_policy_rented_try::remote_prepare_downloaded_release_lines::{
     pants_lines_of,
     pnpm_lines_of,
     pwsh_lines_of,
-};
-/// Import the gate's own pieces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_gate_prepare_script } from './remote_prepare_gate_prepare_script';
-/// ```
-use crate::remote_prepare_gate_prepare_script::{
-    GATE_PIECE_NAMES,
-    gate_pieces_of,
-};
-/// Import the words that run a command as the account,
-/// and the timeline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_gate_script_words } from './remote_prepare_gate_script_words';
-/// ```
-use crate::remote_prepare_gate_script_words::{
-    ACCOUNT_WORDS,
-    RENTED_GATE_TIMELINE,
 };
 /// Import where the machine's checkout stands.
 ///
@@ -105,29 +135,6 @@ use git_policy_rented_try::remote_prepare_release_types::RentedMachinePins;
 /// import { rust_toolchain_lines_of } from './remote_prepare_rust_toolchain_lines';
 /// ```
 use git_policy_rented_try::remote_prepare_rust_toolchain_lines::rust_toolchain_lines_of;
-/// Import the step functions of a rented machine script.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { remote_prepare_steps_beside_each_other } from './remote_prepare_steps_beside_each_other';
-/// ```
-use crate::remote_prepare_steps_beside_each_other::{
-    step_beside_lines_of,
-    step_function_lines_of,
-    step_here_lines_of,
-    step_wait_line_of,
-};
-/// Import the builder of the lines that check out a commit,
-/// and its options.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { rented_commit_checkout } from './rented_commit_checkout';
-/// ```
-use crate::rented_commit_checkout::{
-    CommitCheckoutOptions,
-    commit_checkout_lines_of,
-};
 /// Import the bound of one Git command.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,13 +142,6 @@ use crate::rented_commit_checkout::{
 /// import { GIT_DEADLINE_MILLISECONDS } from './rented_commit_git_query';
 /// ```
 use git_policy_rented_try::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
-/// Import the commit a call fetches.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RentedFetchedCommit } from './rented_commit_source';
-/// ```
-use crate::rented_commit_source::RentedFetchedCommit;
 
 /// What:
 ///  `commit_fetch_beside_lines_of` returns the lines that fetch and check out the call's commit

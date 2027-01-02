@@ -12,6 +12,31 @@
 //! await commitSourceOf({ root });
 //! ```
 
+/// Import remote name lookup,
+/// branch lookup and the plain push command.
+use crate::rented_commit_remote::branch_holding_of;
+/// What:
+///  `push_command_of` builds the plain `git push` sentence a refusal hands a person.
+///  Its sibling naming a bare remote without a branch would push the wrong ref.
+/// Why:
+///  the refusal names a command that pushes the very commit the machine was waiting for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const command = pushCommandOf({ remote, commit, branch });
+/// ```
+use crate::rented_commit_remote::push_command_of;
+/// What:
+///  `remote_name_of` follows Git's push order to name the remote a repository pushes to.
+///  Its sibling reading only `origin` would miss a branch's own `pushRemote`.
+/// Why:
+///  the publication question is asked of the remote Git would push the commit to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remote = await remoteNameOf({ root });
+/// ```
+use crate::rented_commit_remote::remote_name_of;
 /// Import anonymous URL derivation for the configured remote URL.
 use git_policy_rented_try::rented_commit_address::AnonymousRemoteUrl;
 /// What:
@@ -77,31 +102,6 @@ use git_policy_rented_try::rented_commit_published::is_published_at_remote_of;
 /// const refs = await remoteRefsOf({ root, remote });
 /// ```
 use git_policy_rented_try::rented_commit_published::remote_refs_of;
-/// Import remote name lookup,
-/// branch lookup and the plain push command.
-use crate::rented_commit_remote::branch_holding_of;
-/// What:
-///  `push_command_of` builds the plain `git push` sentence a refusal hands a person.
-///  Its sibling naming a bare remote without a branch would push the wrong ref.
-/// Why:
-///  the refusal names a command that pushes the very commit the machine was waiting for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const command = pushCommandOf({ remote, commit, branch });
-/// ```
-use crate::rented_commit_remote::push_command_of;
-/// What:
-///  `remote_name_of` follows Git's push order to name the remote a repository pushes to.
-///  Its sibling reading only `origin` would miss a branch's own `pushRemote`.
-/// Why:
-///  the publication question is asked of the remote Git would push the commit to.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const remote = await remoteNameOf({ root });
-/// ```
-use crate::rented_commit_remote::remote_name_of;
 
 /// One commit a machine can fetch from its anonymous remote:
 /// its full hash and its URL.

@@ -15,10 +15,10 @@
 //! // import { ensureTheGuestSharedFolder, forgetPreparedGuests } from './mvm-guest-shared-folder.ts';
 //! ```
 
-/// Import the backend words record whose folder-making command prepares the share and whose shared folder names it.
-use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record naming the guest the folder is prepared in and its log folder.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the backend words record whose folder-making command prepares the share and whose shared folder names it.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the POSIX join helper so the folder command's log path is built the captured way.
 use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the guest driver refusal type a failed folder preparation answers.

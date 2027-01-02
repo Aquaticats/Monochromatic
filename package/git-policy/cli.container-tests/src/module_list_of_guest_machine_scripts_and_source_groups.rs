@@ -88,7 +88,6 @@ pub mod guest_options_options;
 #[path = "guest_options_listing.rs"]
 pub mod guest_options_listing;
 
-
 /// Resolving the run's backend word and environment to a typed backend.
 /// What:
 ///     The module holds `resolve_guest_backend`,
@@ -330,12 +329,6 @@ pub mod rented_options_not_run_controls;
 #[path = "rented_options_summary.rs"]
 pub mod rented_options_summary;
 
-
-
-
-
-
-
 /// Remote name lookup,
 /// branch holding lookup and the plain push command.
 #[path = "rented_commit_remote.rs"]
@@ -350,14 +343,9 @@ pub mod rented_commit_checkout;
 #[path = "rented_commit_source.rs"]
 pub mod rented_commit_source;
 
-
-
 /// The chosen guest name and host log folder one run uses.
 #[path = "guest_script_chosen_run.rs"]
 pub mod guest_script_chosen_run;
-
-
-
 
 /// Pulled guest arm log line,
 /// marker and text questions.
@@ -368,7 +356,6 @@ pub mod guest_script_arm_log;
 /// once per guest name and process.
 #[path = "guest_script_shared_folder.rs"]
 pub mod guest_script_shared_folder;
-
 
 /// One guest script command through `mvm exec`.
 #[path = "guest_script_single_command.rs"]

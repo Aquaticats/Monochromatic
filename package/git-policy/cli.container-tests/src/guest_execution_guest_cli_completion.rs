@@ -14,8 +14,6 @@ use crate::guest_execution_guest_cli_hooks::complete_detached_guest_script;
 /// Import the injectable runner trait whose logged,
 /// quiet and host methods the two reader closures share here.
 use crate::guest_execution_program_runner::ProgramRunner;
-/// Import the backend words record that tells whether the shared folder is mounted for this backend.
-use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the chosen guest record naming the guest,
 /// log folder and backend a detached run belongs to.
 use crate::guest_script_chosen_run::GuestChosen;
@@ -26,6 +24,10 @@ use crate::guest_script_detached_log_files::{
     last_line_from_the_guest,
     pull_guest_log,
 };
+/// Import the wall clock the last-line reader stamps a missing-machine answer with.
+use crate::remote_branch_options::system_now_milliseconds;
+/// Import the backend words record that tells whether the shared folder is mounted for this backend.
+use git_policy_rented_try::guest_script_backend_words::GuestScriptBackendWords;
 /// Import the guest driver refusal type the completion step answers on failure.
 use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// Import the three request records the runner handle's methods pass through to the runner.
@@ -34,8 +36,6 @@ use git_policy_rented_try::guest_script_step_ending::{
     GuestQuietCommandRequest,
     GuestStepCommandRequest,
 };
-/// Import the wall clock the last-line reader stamps a missing-machine answer with.
-use crate::remote_branch_options::system_now_milliseconds;
 
 /// A shared mutable runner behind interior mutability for two reader closures.
 ///

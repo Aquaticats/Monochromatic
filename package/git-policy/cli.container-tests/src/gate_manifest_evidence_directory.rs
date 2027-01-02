@@ -60,16 +60,6 @@ use crate::gate_manifest::GateContainerRole;
 /// ```
 use crate::gate_manifest_io_error::GateManifestIoError;
 /// What:
-///  `join_posix(parts)` joins path parts with Node's POSIX rules.
-/// Why:
-///  The container ID file path joins the evidence directory and role file name the same way Node's `join` does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use git_policy_rented_try::guest_script_host_paths::join_posix;
-/// What:
 ///  `is_missing(error)` reports the kernel's ENOENT answer.
 /// Why:
 ///  This module treats only ENOENT as an absent file;
@@ -80,6 +70,16 @@ use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// import { isMissing } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/fs-guards.ts';
 /// ```
 use crate::scope_accounting_file_error_codes::is_missing;
+/// What:
+///  `join_posix(parts)` joins path parts with Node's POSIX rules.
+/// Why:
+///  The container ID file path joins the evidence directory and role file name the same way Node's `join` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// What:
 ///  `javascript_trimmed(text)` trims ECMAScript whitespace.
 /// Why:

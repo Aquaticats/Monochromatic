@@ -16,14 +16,14 @@ use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
     RENTED_GATE_CHECK_TASKS,
 };
+/// Import the timed line reader that keeps each log line's time beside its text.
+use crate::rented_options_log_lines::timed_lines_of;
 /// Import the JavaScript-compatible number printer,
 /// the trimmer and the ASCII digit rule for the printed check lines.
 use git_policy_rented_try::rented_options_javascript_text::{
     is_ascii_digits,
     javascript_number_to_string,
 };
-/// Import the timed line reader that keeps each log line's time beside its text.
-use crate::rented_options_log_lines::timed_lines_of;
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 

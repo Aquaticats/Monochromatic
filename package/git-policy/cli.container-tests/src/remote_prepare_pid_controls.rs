@@ -24,11 +24,6 @@ use crate::remote_prepare_gate_command::{
     PlainGateCommands,
 };
 /// What:
-/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR;
-/// What:
 /// imports CONTROL_DEADLINE_MILLISECONDS,
 /// CONTROL_FAILED_MARK,
 /// CONTROL_PASSED_MARK,
@@ -46,6 +41,11 @@ use crate::remote_prepare_pid_control_words::{
     controls_ran_line_of,
     running_as_root,
 };
+/// What:
+/// imports git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_CRATE_DIR;
 /// What:
 /// imports monochromatic_javascript_text::trim_javascript.
 /// Why:

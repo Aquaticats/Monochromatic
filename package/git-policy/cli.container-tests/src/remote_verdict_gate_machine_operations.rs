@@ -20,8 +20,6 @@ use super::SystemMachineOperations;
 use crate::fuzz_options_paths::path_text;
 /// Import the backend-words builder that turns the guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
-/// Import the guest backend record every machine operation receives.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the host command bound the kernel-release query runs under.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the guest facts record naming the guest and log folder every operation works for.
@@ -88,6 +86,8 @@ use crate::remote_verification_machine_binding_helpers::{
 use crate::remote_verification_machine_interrupt_watch::install_machine_interrupt_watch;
 /// Import the fetched commit record the fetch step receives.
 use crate::rented_commit_source::RentedFetchedCommit;
+/// Import the guest backend record every machine operation receives.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the JavaScript-compatible trimmer so the kernel release loses the whitespace the guest command prints.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 

@@ -5,9 +5,6 @@
 
 /// Import the copy words of a backend.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
-/// Import the backend record,
-/// which names the machine tool's words and the shared folder.
-use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the bound of one host command.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the machine's name and log folder.
@@ -29,6 +26,9 @@ use crate::remote_verdict_machine_operations::{
 };
 /// Import the reader of the timeline's stamped lines.
 use crate::rented_options_log_lines::timed_lines_of;
+/// Import the backend record,
+/// which names the machine tool's words and the shared folder.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 
 /// The words every line starts with that says the machine builds the program itself.
 pub const MACHINE_BUILDS_MARK: &str =

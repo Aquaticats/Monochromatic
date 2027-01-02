@@ -12,17 +12,6 @@
 //! const status = await runTheActionInAContainer({ action: 'check', backend, fetched, root });
 //! ```
 
-/// The backend a call resolved,
-/// whose kind says whether a container may be rented at all.
-use git_policy_rented_try::guest_options_backend::{
-    GuestBackend,
-    GuestBackendKind,
-};
-/// Quotes the remote's address and the commit for the container's shell.
-use git_policy_rented_try::guest_script_script_text::shell_quote;
-/// The command as a person would type it,
-/// for a refusal that names it.
-use git_policy_rented_try::guest_script_step_ending::step_text_of;
 /// What one run of `mvm` answered.
 use crate::release_smoke_running_a_command::CommandOutcome;
 /// The same Cargo words the rented virtual machine runs,
@@ -40,11 +29,22 @@ use crate::remote_machine_error::{
 };
 /// The Rust release this checkout pins.
 use crate::remote_machine_pins::rented_machine_pins;
+/// The pushed commit the container fetches.
+use crate::rented_commit_source::RentedFetchedCommit;
+/// The backend a call resolved,
+/// whose kind says whether a container may be rented at all.
+use git_policy_rented_try::guest_options_backend::{
+    GuestBackend,
+    GuestBackendKind,
+};
+/// Quotes the remote's address and the commit for the container's shell.
+use git_policy_rented_try::guest_script_script_text::shell_quote;
+/// The command as a person would type it,
+/// for a refusal that names it.
+use git_policy_rented_try::guest_script_step_ending::step_text_of;
 /// Starts `mvm`,
 /// or a test's stand-in for it.
 use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
-/// The pushed commit the container fetches.
-use crate::rented_commit_source::RentedFetchedCommit;
 
 /// What:
 ///  The image the container starts from.
