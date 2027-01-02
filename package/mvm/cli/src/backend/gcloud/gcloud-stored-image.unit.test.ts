@@ -234,8 +234,8 @@ const CURRENT_DIGEST = withVirtualizationTools({
 },).digest;
 
 /**
- Machine types the stand-in worlds offer, a small E2 type first that the bake
- machine asks for.
+ Machine types the stand-in worlds offer for create choices, a small E2 type
+ first.
  */
 const MACHINE_TYPES = [
   {
@@ -2036,7 +2036,7 @@ await describe({
         const createCall = calls.find(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(createCall,).toContain('--machine-type=e2-medium',);
+        expect(createCall,).toContain('--machine-type=n4-highcpu-2',);
         expect(createCall,).toContain('--provisioning-model=SPOT',);
         expect(createCall,).toContain('--instance-termination-action=DELETE',);
         expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
