@@ -73,31 +73,26 @@ use std::thread;
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
 
-/// Import the plan type.
+/// Import the host caller,
+/// its address plan and its reach outcome.
 /// What:
 ///     `HostPlan` holds hostname,
-/// port and host key alias.
-///     Its sibling is today's `HostAddressPlan`.
+/// port and host key alias,
+/// `HostSsh` holds the settings and cached plans and reaches,
+///     and `HostReach` is the outcome this probe answers.
+///     Their sibling is today's `HostAddressPlan` and module-level maps.
 /// Why:
-///     The probe uses this plan and the ssh options name it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // type HostAddressPlan = { hostKeyAlias: string; hostname: string; port: number };
-/// ```
-use super::HostPlan;
-/// Import the host caller whose settings and plan cache the reach reads.
-/// What:
-///     `HostSsh` holds the settings and cached plans and reaches.
-///     Its sibling is today's module-level maps.
-/// Why:
-///     One alias is asked once and its reach reused by every host command of the call.
+///     The probe uses the plan and caches its reach in the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // const REACH_BY_ALIAS = new Map();
 /// ```
-use super::HostSsh;
+use super::host_ssh_caller::{
+    HostPlan,
+    HostReach,
+    HostSsh,
+};
 
 /// The default SSH port when `ssh -G` prints none,
 /// copied from `DEFAULT_SSH_PORT` in `package/mvm/cli/src/backend/hosts/host-address-that-answers.ts:56`.
@@ -116,35 +111,6 @@ const DEFAULT_SSH_PORT: u16 = 22;
 /// const LOOKUP_AGAIN_INTERVAL_MS = 500;
 /// ```
 const LOOKUP_AGAIN_INTERVAL_MS: u64 = 500;
-
-/// What reaching one alias came to.
-/// What:
-///     `Answered` carries the address and the ssh options for it,
-/// `NoneAnswered` means no address answered before the deadline,
-///     and `AsBefore` means ssh keeps the alias unchanged.
-///     Its sibling is today's `HostReach` type.
-/// Why:
-///     A direct call names the host as asleep only when no address answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HostReach = { kind: 'answered'; address: string; options: string[] } | { kind: 'none-answered' } | { kind: 'as-before' };
-/// ```
-#[derive(Clone)]
-pub(crate) enum HostReach {
-    /// An address answered,
-    /// with the ssh options that hand it to ssh.
-    Answered {
-        /// Address that stood.
-        address: String,
-        /// OpenSSH options naming the address and the host key alias.
-        options: Vec<String>,
-    },
-    /// No address of the name answered before the deadline.
-    NoneAnswered,
-    /// The alias goes to ssh as it is today.
-    AsBefore,
-}
 
 /// Whether one resolved IPv6 address is valid only together with a network card.
 /// What:

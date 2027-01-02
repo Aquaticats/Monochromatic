@@ -188,6 +188,17 @@ pub(crate) fn make_world() -> World {
     let shadow_directory: PathBuf = guard.path().join("shadow");
     let fake_directory: PathBuf = guard.path().join("fake");
     let workspace: PathBuf = guard.path().join("workspace");
+    // What: `fs::write(path, "")` makes an empty workspace file at the top of the world.
+    // Why: the shim looks for a workspace in every folder above the one it is started in.
+    //      Where Cargo builds inside this repository that search would end at the repository's own file,
+    //      which names a store folder that the shim then hands to pnpm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(guard.path, 'pnpm-workspace.yaml'), '');
+    // ```
+    std::fs::write(guard.path().join("pnpm-workspace.yaml"), "")
+        .expect("write the workspace file that bounds the world");
     // What: the home and runtime folders the shadow is given, beside the three above.
     // Why: a run that was given neither would make its start's folder in the person's own runtime or cache folder.
     //
