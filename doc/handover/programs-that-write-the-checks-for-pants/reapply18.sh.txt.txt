@@ -1,0 +1,25 @@
+exec 2>&1; cd @HOME@/Monochromatic/.claude/worktrees/checks-run-through-pants-test; git fetch --quiet origin main; echo "no change of the program"
+cd @HOME@/Monochromatic/.claude/worktrees/checks-run-through-pants-test || exit 1
+git add package/monorepo-task/pants-build/src/give-the-machine-what-the-checks-need.ts; git commit --quiet --message 'feat(pants-build): one program gives the machine what the checks of all packages need
+
+It installs the sum of what the jobs of today install for each package, from the same lists.' -- package/monorepo-task; echo "own commit $?"
+git status --short | head -n 5; git fetch --quiet origin main
+B=$(git merge-base HEAD origin/main); echo "since the check lines: $(git diff --name-only 637492cb0a4 HEAD -- BUILD ':(glob)**/BUILD' | tr '\n' ' ')"
+git diff --name-only $B -- BUILD ':(glob)**/BUILD' | while read -r f; do git show $B:$f > $f; done
+git commit --quiet --message 'build(pants): take the check lines out before main is merged' -- BUILD package; echo "commit out $?"
+git merge --no-edit --quiet origin/main 2>&1 | tail -n 3; echo "merge $?"; git status --short | head -n 5; git log -1 --format=tformat:'%h %s'
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/to-checks-final15.py --apply | head -n 1
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/after-apply11.py
+true; git diff --stat HEAD | tail -n 1
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/cmds.py | tail -n 5 | cut -c 1-200
+node package/monorepo-task/pants-build/src/a-package-names-what-it-uses.unit.test.ts > @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply18-guard.txt 2>&1; echo "guard $?"; grep -vE 'PASS' @HOME@/temp/agent/waste-which-topic-first-2026-12-31/reapply18-guard.txt | head -n 20 | cut -c 1-240
+for p in package/copied-functions/core-rust package/monorepo-task/pants-build; do echo "== $p"; grep -nE '^(package_reads|check)' $p/BUILD; done
+git commit --quiet --message 'build(pants): the check lines for main as it stands on 2 January' -- BUILD package; echo "commit $?"; git status --short | head -n 4
+echo "== who needs the whole site"; git grep -n 'aquati.cat:build"' -- 'package/*/BUILD' | grep 'check' | head -n 4; grep -n '^check' package/ssg/aquati.cat/BUILD | cut -c 1-160
+echo "== a job told apart from a computer"; git grep -l -E 'GITHUB_JOB|ciJobRunsWithoutAContainer' -- package ':!package/monorepo-task' ':!*.md' | head -n 20; echo "checks in all: $(git grep -h -c -E '^check[a-z_]*\(' -- '*BUILD' | paste -sd+ | bc)"
+echo ENDEDREAPPLY18
+python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/hook-prelude.py; git diff --stat | tail -n 1; git commit --quiet --message 'build(pants-build): the program of the builds has its list of files' -- package/monorepo-task/pants-build/BUILD; grep -c 'check_repository_lint()' <(git grep -h 'check_repository_lint()' -- 'package/*/BUILD')
+export CI=true CARGO_BUILD_JOBS=8 CONTAINER_LIMIT_DISK_WEIGHT=off XDG_RUNTIME_DIR=/run/user/$(id --user)
+pants --no-pantsd --no-watch-filesystem --process-execution-local-parallelism=6 test package/music-player/android-app:check.uniffi-bindgen.clippy package/music-player/android-app:check.uniffi-bindgen.rustfmt package/forbidden-strings/cli:check.lint.fuzzing > @HOME@/temp/agent/waste-which-topic-first-2026-12-31/root-checks.txt; echo "root checks $?"; grep -E '^(✓|✕)' @HOME@/temp/agent/waste-which-topic-first-2026-12-31/root-checks.txt | cut -c 1-130; grep -A 8 'Exception encountered' @HOME@/temp/agent/waste-which-topic-first-2026-12-31/root-checks.txt | cut -c 1-300
+echo "== compared"; python3 -I @HOME@/temp/agent/waste-which-topic-first-2026-12-31/compare-jobs-with-checks.py | grep -vE "^lint.types \\| .* -e ''" | cut -c 1-200
+echo ENDEDALL18
