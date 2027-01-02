@@ -88,6 +88,7 @@ use crate::scripts_that_run_in_the_machine::fetch_and_ignored_files::{
 /// ```
 use crate::scripts_that_run_in_the_machine::normal_user_lines::{
     normal_user_account_lines_of,
+    normal_user_manager_lines_of,
     normal_user_ownership_lines_of,
 };
 
@@ -260,6 +261,7 @@ pub fn run_commit_setup_script_of(setup: SetupScriptOf) -> String {
     lines.extend(setup.preparation.iter().cloned());
     if setup.as_normal_user {
         lines.extend(normal_user_account_lines_of());
+        lines.extend(normal_user_manager_lines_of());
         let temporary_folders: Vec<&str> = match setup.fresh_temporary {
             Some(fresh) => vec![fresh.directory, fresh.mount_point],
             None => vec!["/tmp"],

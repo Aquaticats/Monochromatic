@@ -14,7 +14,9 @@
  compiler packages `run-commit` needs, `ca-certificates`, `curl` and
  `uidmap` for the downloads, TLS and rootless Podman, `zip` for the
  Android invented-library test tool's APK assembly, and `bubblewrap`,
- `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start. The apt `git-lfs` package
+ `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start, and
+ `dbus-user-session` and `libpam-systemd`, which give a normal account a systemd
+ user manager that `run-commit --as-normal-user` starts. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -34,6 +36,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'curl',
   'dash',
   'dbus',
+  'dbus-user-session',
   'desktop-file-utils',
   'dwarves',
   'fish',
@@ -58,6 +61,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libgbm1',
   'libicu-dev',
   'libinput10',
+  'libpam-systemd',
   'libssl-dev',
   'libtirpc-dev',
   'libtool',

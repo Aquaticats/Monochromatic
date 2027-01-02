@@ -686,6 +686,9 @@ await describe({
           'catatonit',
           'dbus',
           'sqlite3',
+          // Packages that give the normal account a systemd user manager.
+          'dbus-user-session',
+          'libpam-systemd',
         ]);
         expected.delete('git-lfs',);
         expect([...DEV_TOOLS_PACKAGES,].toSorted(function ordered(left, right,) {

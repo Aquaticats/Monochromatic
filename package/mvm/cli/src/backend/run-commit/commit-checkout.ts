@@ -19,6 +19,7 @@ import { runCommitCheckoutLinesOf, } from './commit-checkout-lines.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
+  normalUserManagerLinesOf,
   normalUserOwnershipLinesOf,
 } from './normal-user.ts';
 import {
@@ -173,6 +174,7 @@ export function runCommitScriptOf({
         `export CARGO_HOME="\${CARGO_HOME:-${home}/.cargo}"`,
         `export RUSTUP_HOME="\${RUSTUP_HOME:-${DEV_TOOLS_RUSTUP_HOME}}"`,
         ...normalUserAccountLinesOf(),
+        ...normalUserManagerLinesOf(),
         ...normalUserOwnershipLinesOf({
           checkoutDirectory: repositoryDir,
           gitConfigPath: `${home}/.mvm/gitconfig`,
