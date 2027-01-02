@@ -430,7 +430,7 @@ fn pixel(m: &Model, (f, u, v): (Vec3, Vec3, Vec3), (x, y): (usize, usize), size:
 ///     with `ss` by `ss` samples in every pixel.
 /// Why:
 ///     The picture generator draws every sheet picture with it,
-///     and the game's close-up drawing turns its rows into pixels.
+///     and the leaves example draws its truth pictures with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -447,7 +447,7 @@ pub fn draw(m: &Model, i: u32, j: u32, size: usize, ss: usize) -> Vec<Px> {
 ///     `pub fn draw_from(m: &Model, way, size, ss) -> Vec<Px>` is `draw` with the view given directly as the direction towards the viewer and the picture's right and up,
 ///     rather than as a column and row of the model's views.
 /// Why:
-///     The lit check picture draws a model from a chosen direction,
+///     The leaves example draws a model from a chosen direction with it,
 ///     and `draw` itself goes through this function.
 ///
 /// In TS you'd write (pseudocode):

@@ -139,7 +139,7 @@ use bevy::render::settings::{MemoryHints, WgpuFeatures, WgpuLimits, WgpuSettings
 ///     `wanted` is the card name the player asked for or nothing,
 ///     and `log` is Bevy's logging plugin.
 /// Why:
-///     `main` and the tests both start the game through this one function,
+///     `main` starts the game through this one function,
 ///     so the desktop and the phone build the same set of plugins in the same order.
 ///
 /// In TS you'd write (pseudocode):

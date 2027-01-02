@@ -93,8 +93,8 @@ fn reach(y: f32) -> f32 {
 ///     `first` is the valley position of the first row in samples,
 ///     and `sun` is the vector that points to the light.
 /// Why:
-///     The ground shader darkens every spot that lies below this height while the sun moves,
-///     and it recomputes the block only when the light has moved enough.
+///     `render::stream` calls it for a stretch of the land's ring every quarter hour of the valley,
+///     and the shader darkens every spot that lies below the height it gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
