@@ -280,10 +280,12 @@ async function refuseAFailedConnection({
 export async function awsExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -291,6 +293,7 @@ export async function awsExec({
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   await requireSessionPlugin();

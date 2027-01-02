@@ -110,3 +110,41 @@ a stand-in gcloud command,
 gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
+
+## `gcloud remove-template`
+
+`--backend gcloud remove-template <name>` is answered here for the plain case:
+a valid name whose labelled template disk no machine attaches,
+with no other expired kept disk awaiting today's background sweep.
+The program refuses an invalid name in today's words before any request,
+lists the disks and machines,
+holds the run-commit lock of a leftover disk's run while it deletes,
+sends one disk delete per matching disk over HTTPS with one request id,
+waits for each operation by its name,
+reads the disk listing until two reads in a row omit the disk,
+and prints today's removal line per disk.
+A disk a machine attaches,
+a disk another data folder left whose live run holds no lock,
+and a name two zones hold all keep today's answers:
+the first is refused,
+the other two are removed.
+A delete that got no answer is asked again only where today's program asks it again,
+with the same request id and growing pauses,
+and a repeat that answers not found counts as done;
+a refused delete is not asked again.
+The info lines,
+refusal words,
+exit status and requests match today's program,
+except the moment inside each info line,
+which each program reads from its own clock,
+and the request id,
+which each program makes random.
+Before the first changing request,
+the call is handed over whole for `--verbose`,
+`--host`,
+another logger level or destination,
+an expired kept disk another template awaits the background sweep for,
+a stand-in gcloud command,
+gcloud's auth setting,
+an unreadable configuration or project,
+and a project id or sign-in this program cannot read.

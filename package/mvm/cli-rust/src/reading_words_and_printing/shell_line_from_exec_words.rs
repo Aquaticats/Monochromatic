@@ -72,3 +72,45 @@ pub(crate) fn shell_line_from_words(words: &[String]) -> String {
     // Why:  the shell splits them at those spaces into the caller's words again.
     return quoted.join(" ");
 }
+
+/// Build the line a typed `exec` sends a POSIX guest that may be a `run-commit` machine.
+/// What:
+///     `pub(crate) fn typed_exec_shell_line_from_words(words: &[String]) -> String` builds the caller's line as
+///     `shell_line_from_words` does,
+///     then puts one short prefix before it and keeps it after the prefix:
+///     `f=/usr/local/lib/mvm-start-where-the-run-works; [ -x "$f" ] && exec "$f" '<line>'; <line>`.
+///     The quoted copy is one word for the start file,
+///     so a line holding a quote,
+///     a newline,
+///     a here-document,
+///     a comment or a trailing `&` reaches it whole.
+///     Its sibling is `shell_line_from_words` without the prefix,
+///     which mvm's own calls keep.
+/// Why:
+///     A `run-commit` setup writes that start file executable,
+///     naming the account and checkout its command ran in,
+///     and the file itself switches account and folder before running the line.
+///     A guest without the file falls through to the same line unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// shellLineFromWords({ osFamily: 'linux', startWhereRunWorked: true, words });
+/// ```
+pub(crate) fn typed_exec_shell_line_from_words(words: &[String]) -> String {
+    // What: the caller's line as today's program builds it.
+    // Why:  both copies of it, quoted and raw, are that one line.
+    let line: String = shell_line_from_words(words);
+    // What: the prefix, the caller's line quoted as one word, and the line again.
+    // Why:  the start file runs the quoted copy when it stands,
+    //       and the shell runs the raw copy when it does not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // `f=${START_WHERE_THE_RUN_WORKED_PATH}; [ -x "$f" ] && exec "$f" ${posixQuotedWord(line)}; ${line}`
+    // ```
+    return format!(
+        "f=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" {}; {}",
+        posix_quoted_word(line.as_str()),
+        line
+    );
+}

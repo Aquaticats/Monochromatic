@@ -10,7 +10,10 @@ import {
   discardFailedCreateSentence,
   discardFailedGcloudCreate,
 } from './create-cleanup.ts';
-import { gcloudFamilyQuotaRefusalLine, } from './create-failure-messages.ts';
+import {
+  gcloudFamilyQuotaRefusalLine,
+  gcloudQuotaRefusalWords,
+} from './create-failure-messages.ts';
 import type {
   GcloudCreateAttempt,
   GcloudCreateOption,
@@ -98,7 +101,12 @@ export async function recordGcloudFamilyQuotaRefusal({
   /**
    Refusal sentence this refusal adds to the create's collected refusals.
    */
-  const sentence = `${attempt.machineType} in ${attempt.zone} (${model}): Quota '${quota.metric}' is full in region ${region}${outcomeSentence}`;
+  const sentence = `${attempt.machineType} in ${attempt.zone} (${model}): ${
+    gcloudQuotaRefusalWords({
+      quota,
+      region,
+    },)
+  }${outcomeSentence}`;
   refusals.push(sentence,);
   if (!quiet) {
     rl.info(gcloudFamilyQuotaRefusalLine({
