@@ -661,13 +661,26 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
         bound: Some(CHECK_BOUND),
     };
     if let Err(error) = a_server_always_takes_connections(server) {
-        let log_path = held(&state).log_path.clone();
-        let log = fs::read_to_string(&log_path).unwrap_or_default();
-        let lines: Vec<&str> = log.lines().collect();
-        let start = lines.len().saturating_sub(40);
+        let mut logs: Vec<(String, String)> = Vec::new();
+        if let Ok(entries) = fs::read_dir(&runtime) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if !name.starts_with("session-") || !name.ends_with(".log") {
+                    continue;
+                }
+                let log = fs::read_to_string(entry.path()).unwrap_or_default();
+                let lines: Vec<&str> = log.lines().collect();
+                let start = lines.len().saturating_sub(20);
+                logs.push((name, lines[start..].join("\n")));
+            }
+        }
+        logs.sort_by(|left, right| left.0.cmp(&right.0));
+        let mut tails: String = String::new();
+        for (name, tail) in logs {
+            tails.push_str(&format!("--- {name}\n{tail}\n"));
+        }
         panic!(
-            "the AT Driver door did not take a new client in every state:\n{error}\nsession log tail:\n{}",
-            lines[start..].join("\n")
+            "the AT Driver door did not take a new client in every state:\n{error}\nsession log tails:\n{tails}"
         );
     }
 }
