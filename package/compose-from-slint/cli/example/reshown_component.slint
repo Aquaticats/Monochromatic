@@ -10,6 +10,7 @@ component HeaderBar inherits Rectangle {
 // Search and settings buttons of a header, standing in a plain Rectangle so the window has a component node of
 // its own around the row.
 component ActionRow inherits Rectangle {
+    in property <bool> show-search: true;
     callback search();
 
     HorizontalLayout {
@@ -21,6 +22,12 @@ component ActionRow inherits Rectangle {
         Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
+        }
+        if root.show-search : TouchArea {
+            width: 32px;
+            height: 48px;
+            accessible-role: button;
+            accessible-label: "Open folder";
         }
         search-button := TouchArea {
             width: 48px;
@@ -58,6 +65,7 @@ export component ReshownComponent inherits Window {
         width: root.width;
         height: header.height;
         visible: root.show-actions;
+        show-search: root.show-actions;
         search => { root.presses += 1; }
     }
 }
