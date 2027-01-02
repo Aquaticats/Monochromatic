@@ -129,16 +129,26 @@ async function swipe(x: number, y1: number, y2: number,): Promise<void> {
   await pause(400,);
 }
 
+/**
+ Time between two looks of Android's recorder at what the app runs.
+ At 500 microseconds the recorder stopped the app for good while Search built its rows,
+ in every recording of it on a Samsung Galaxy Tab S4 on 2027-01-02;
+ at this interval the same input was recorded whole.
+ */
+const SAMPLING_MICROSECONDS = 1000;
+
 /** Starts a named profile recording on the running app. */
 async function startRecording(name: string,): Promise<void> {
-  shell(`am profile start --sampling 500 ${APP_ID} ${guestTrace(name,)}`,);
+  shell(`am profile start --sampling ${String(SAMPLING_MICROSECONDS,)} ${APP_ID} ${guestTrace(name,)}`,);
   await pause(500,);
 }
 
 /**
  Longest wait for Android to finish writing one trace.
- The Search trace was still empty three seconds after its recording had stopped,
+ The traces of a start and of two lists were written whole within three seconds
  on a Samsung Galaxy Tab S4 on 2027-01-02.
+ A trace that is still empty after this wait belongs to a recorder that hangs,
+ and the error says so.
  */
 const TRACE_WRITTEN_DEADLINE_MILLISECONDS = 60_000;
 
@@ -193,7 +203,7 @@ async function recordTraces(): Promise<{ startup: string; folders: string; songs
   shell(`pm grant ${APP_ID} android.permission.POST_NOTIFICATIONS`,);
   shell(`am force-stop ${APP_ID}`,);
   const { width, height, } = screenSize();
-  shell(`am start-activity --start-profiler ${guestTrace('startup',)} --sampling 500 -n ${APP_ID}/.MainActivity`,);
+  shell(`am start-activity --start-profiler ${guestTrace('startup',)} --sampling ${String(SAMPLING_MICROSECONDS,)} -n ${APP_ID}/.MainActivity`,);
   await pause(5000,);
   const startup = await stopRecording('startup',);
   await startRecording('folders',);
