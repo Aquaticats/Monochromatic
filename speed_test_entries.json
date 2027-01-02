@@ -515,6 +515,9 @@
       "reason": "its cost is the caller's: the speed test of package/test-harness/core runs through it."
     }
   },
+  "package/test-harness/a-server-always-takes-connections-rust": {
+    "test-still-to-be-written": "its cost is the time it waits out a bound, and its speed test is still to be written."
+  },
   "package/test-harness/empty-home-rust": {
     "test-still-to-be-written": "its cost is the start of a test process, which the crates that take it in own; its speed test is still to be written."
   },
