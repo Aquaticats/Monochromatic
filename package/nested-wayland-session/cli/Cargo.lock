@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "a-server-always-takes-connections"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1091,6 +1098,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-nested-wayland-session"
 version = "0.8.0"
 dependencies = [
+ "a-server-always-takes-connections",
  "anyhow",
  "clap",
  "crossbeam-channel",
