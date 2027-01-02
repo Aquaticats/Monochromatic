@@ -277,6 +277,22 @@ fn send_answer(
 }
 
 /// What:
+///     Logs a failed poll for a waiting client and answers that nobody was shown waiting.
+/// Why:
+///     The accept loop reads this as no client queued and asks again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noClientAfterAPollFailure = (problem: Error) => { writeLine(`... ${problem}`); return false; };
+/// ```
+fn no_client_waits_after_a_failed_poll(problem: &io::Error) -> bool {
+    write_line(&format!(
+        "the listening socket could not be polled for a waiting client: {problem}"
+    ));
+    return false;
+}
+
+/// What:
 ///     The server's listening socket,
 ///     with the handle that stops it
 ///     and one open file held in reserve for a moment with no open file left.
@@ -612,15 +628,8 @@ impl Listener {
                         // const waiting = aClientWaits(socket, RETRY_WITHOUT_A_DESCRIPTOR);
                         // if (waiting && reserve.giveUp()) { /* next loop accepts with the freed number */ }
                         // ```
-                        let waiting: bool =
-                            a_client_waits(&socket, RETRY_WITHOUT_A_DESCRIPTOR).unwrap_or_else(
-                                |problem| {
-                                    write_line(&format!(
-                                        "the listening socket could not be polled for a waiting client: {problem}"
-                                    ));
-                                    return false;
-                                },
-                            );
+                        let waiting: bool = a_client_waits(&socket, RETRY_WITHOUT_A_DESCRIPTOR)
+                            .unwrap_or_else(no_client_waits_after_a_failed_poll);
                         // Giving up the reserved file frees one slot for the next loop's accept.
                         if waiting && reserve.give_up() {
                             continue;
