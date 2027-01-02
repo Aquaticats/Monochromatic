@@ -6743,6 +6743,7 @@ files(
         "package/git-policy/cli/README.md",
         "package/git-policy/cli/src/**",
         "package/test-fixture/oxlint-test-import/case/standard/package.json",
+        "package/waits-logs-and-checksums/core-rust/src/**",
     ],
 )
 
