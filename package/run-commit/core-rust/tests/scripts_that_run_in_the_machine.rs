@@ -14,7 +14,7 @@ use monochromatic_empty_home as _;
 
 /// Import the shell word line,
 /// the script builders and the status parser under test.
-use monochromatic_mvm_run_commit::scripts_that_run_in_the_machine::{
+use monochromatic_run_commit::scripts_that_run_in_the_machine::{
     CheckoutScriptOf,
     ClaimedPhaseScriptsOf,
     CommandScriptOf,
@@ -35,7 +35,7 @@ use monochromatic_mvm_run_commit::scripts_that_run_in_the_machine::{
     shell_line_from_words,
 };
 /// Import the fixed guest paths and limits the scripts write.
-use monochromatic_mvm_run_commit::scripts_that_run_in_the_machine::{
+use monochromatic_run_commit::scripts_that_run_in_the_machine::{
     GUEST_EARLY_WRITEBACK_BYTES,
     RUN_COMMIT_FETCH_ATTEMPTS,
     RUN_COMMIT_FETCH_LOW_SPEED_TIME_SECONDS,
