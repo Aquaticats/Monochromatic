@@ -309,13 +309,17 @@ fn tracked_files_asked_in(trace: &str) -> usize {
         // A tracked file's path under `many/` ends `.txt`, whether the call names it directly or through a descriptor.
         let mut rest: &str = call;
         while let Some(at) = rest.find("many/") {
-            let from: &str = &rest[at..];
-            let Some(found) = from.find(".txt") else {
-                break;
-            };
-            let end: usize = found + ".txt".len();
-            files.insert(from[..end].to_string());
-            rest = &from[end..];
+            let tail: &str = &rest[at + "many/".len()..];
+            let end: usize = tail
+                .find(|c: char| {
+                    return !(c.is_ascii_alphanumeric() || c == '/' || c == '.' || c == '-' || c == '_');
+                })
+                .unwrap_or(tail.len());
+            let path: &str = &tail[..end];
+            if path.ends_with(".txt") {
+                files.insert(format!("many/{path}"));
+            }
+            rest = &tail[end..];
         }
     }
     return files.len();
