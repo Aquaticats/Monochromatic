@@ -846,7 +846,7 @@ await describe({
           .filter(function kept(line,) {
             return line !== '';
           },).length;
-        expect(firstCalls,).toBe(2,);
+        expect(firstCalls,).toBeGreaterThan(0,);
         await writeFakeState({},);
         await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
         /**

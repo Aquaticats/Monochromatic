@@ -198,3 +198,12 @@ the gate script's `launcher-build` step is now `build-context-folder` with only 
 the checks script has no such step,
 and each check line sets only `PATH` with the repository's `node_modules/.bin` first.
 `gateScriptCases` and `checksScriptCases` follow those builders.
+
+## Without the OpenSSH build
+
+On 2027-01-02 `scripts.json` and `pid-namespace-controls.json` were edited over the parsed JSON,
+not recaptured:
+the OpenSSH release constants and lines and the `CLI_GIT_OPENSSH_DIRECTORY` environment word are gone,
+and `index.json` carries the new digests and lengths.
+The preparation and the four terminal controls use the machine's own `sshd`,
+which asks whether it reads `PerSourcePenalties` before writing the keyword.

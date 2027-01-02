@@ -30,20 +30,55 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## How jobs of GitHub reach the Mac
+## May a session use administrator rights on the Mac once more
 
-Nothing to answer now.
-On 2027-01-01 the owner chose how the program signs in (an app of its own)
-and when jobs may use the Mac (whenever memory is free).
-On which way a job takes they said:
+Asked on 2027-01-02;
+nobody was at the computer,
+so nothing was done and nothing waits for it except the Mac.
 
-> I suggest to prototype each option.
-> Even when a vendor says something works,
-> we can't just take them at their word.
+On 2027-01-01 the owner chose a user of its own on the Mac for the jobs,
+and that a session creates it with administrator rights used once.
+That one use was on 2027-01-02 at 00:50.
+The script stopped half way and no user came out of it.
+It was repaired since.
+The command below then ran from beginning to end,
+character by character,
+in a virtual Mac that was set up like the real one:
+the user stood there afterwards,
+could open its own files and could not open those of anybody else.
 
-The three ways are being tried that day
-([the plan](../planning/github-jobs-on-the-mac-through-mvm.md#what-the-owner-answered-on-2027-01-01)).
-The question comes back with what really happened.
+- Yes,
+  once more (recommended).
+  The session runs one command on the Mac,
+  `set-up-macos-job-user.ts ghjob`,
+  whose files already lie on the Mac's large disk.
+  It makes the user,
+  its folder on the large disk and the key it signs in with,
+  and one more command removes all of it again.
+  The owner types nothing.
+  For it:
+  GitHub's Mac jobs then run on this Mac instead of rented ones.
+  Against it:
+  administrator rights are used a second time.
+- Not now.
+  The files stay where they are.
+  For it:
+  nothing changes on the Mac.
+  Against it:
+  Mac jobs go on needing rented machines,
+  and the rented plan ends on 2027-01-26.
+- Another way.
+  Every job gets a virtual Mac of its own and no user is made.
+  For it:
+  no administrator rights.
+  Against it:
+  slower to start,
+  and the Mac's memory holds one such machine at a time.
+
+Ranking:
+yes > not now > another way,
+because the first is tried and can be taken back with one command,
+and waiting costs less than a way that gives up most of the speed.
 
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 

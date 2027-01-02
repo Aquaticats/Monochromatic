@@ -121,6 +121,10 @@ export async function applyAddedNeeds({
       reasons
         .qml
         .add(`--needs ${value}`,);
+    else if (value === 'desktop')
+      reasons
+        .desktop
+        .add(`--needs ${value}`,);
     else if ((!value.startsWith('package/',)) && (!isKnownNeedName(value,)))
       throw unknownNeedError(value,);
   }

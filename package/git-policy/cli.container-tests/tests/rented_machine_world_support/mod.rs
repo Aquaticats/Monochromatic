@@ -12,7 +12,6 @@
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::{
     RENTED_GIT_LFS_RELEASE,
     RENTED_GIT_RELEASE,
-    RENTED_OPENSSH_RELEASE,
 };
 use git_policy_cli_container_tests::remote_prepare_machine_constants::{
     RENTED_PODMAN_RELEASE,
@@ -53,10 +52,6 @@ pub fn wanted_releases(pins: &RentedMachinePins) -> Vec<(String, String)> {
         (
             String::from("git-lfs"),
             String::from(RENTED_GIT_LFS_RELEASE),
-        ),
-        (
-            String::from("openssh"),
-            String::from(RENTED_OPENSSH_RELEASE),
         ),
         (String::from("pnpm"), pins.pnpm.release.clone()),
         (String::from("pants"), pins.pants.release.clone()),
@@ -127,10 +122,9 @@ pub fn log_program(
 ///  and their calls prove which tool and Rust homes were used.
 pub fn write_image_tree(world: &World) {
     let image = world.root.join("opt/mvm-dev-tools");
-    let tools: [&str; 17] = [
+    let tools: [&str; 16] = [
         "git/bin/git",
         "git-lfs/git-lfs",
-        "openssh/sbin/sshd",
         "node/bin/node",
         "node/bin/npm",
         "node/bin/npx",
@@ -184,7 +178,6 @@ pub fn write_stand_ins(world: &World) {
         "cargo",
         "rustc",
         "rustup",
-        "sshd",
     ] {
         write_program(
             programs.join(name).as_path(),
@@ -266,18 +259,6 @@ pub fn write_stand_ins(world: &World) {
         )
         .as_str(),
     );
-    let openssh_dir = world
-        .root
-        .join(format!("root/openssh-{RENTED_OPENSSH_RELEASE}"));
-    fs::create_dir_all(openssh_dir.as_path()).expect("openssh source dir");
-    write_program(
-        openssh_dir.join("configure").as_path(),
-        format!(
-            "#!/bin/sh\nprintf 'configure %s\\n' \"$*\" >> '{}'\nprefix=\nfor arg in \"$@\"; do case \"$arg\" in --prefix=*) prefix=\"${{arg#--prefix=}}\" ;; esac; done\nif test -n \"$prefix\"; then mkdir --parents \"$prefix/sbin\"; printf '#!/bin/sh\\nexit 0\\n' > \"$prefix/sbin/sshd\"; chmod 0755 \"$prefix/sbin/sshd\"; fi\nexit 0\n",
-            world.calls.to_string_lossy()
-        )
-        .as_str(),
-    );
     let git_dir = world.root.join(format!("root/git-{RENTED_GIT_RELEASE}"));
     fs::create_dir_all(git_dir.as_path()).expect("git source dir");
     let git_lfs_file = world
@@ -336,10 +317,6 @@ pub fn new_world(prefix: &str) -> World {
     };
     write_image_tree(&world);
     write_stand_ins(&world);
-    write_program(
-        world.root.join("usr/sbin/sshd").as_path(),
-        log_program("sshd", world.calls.as_path()).as_str(),
-    );
     return world;
 }
 
@@ -386,7 +363,7 @@ pub fn rewrite_paths(
     root: &Path,
 ) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
-    let replacements: [(&str, String); 20] = [
+    let replacements: [(&str, String); 19] = [
         (
             "/opt/mvm-dev-tools",
             format!("{root_text}/opt/mvm-dev-tools"),
@@ -394,7 +371,6 @@ pub fn rewrite_paths(
         ("/home/ubuntu", format!("{root_text}/home/ubuntu")),
         ("/opt/pwsh", format!("{root_text}/opt/pwsh")),
         ("/opt/git-lfs", format!("{root_text}/opt/git-lfs")),
-        ("/opt/openssh", format!("{root_text}/opt/openssh")),
         ("/opt/git", format!("{root_text}/opt/git")),
         (
             "/opt/podman-static",

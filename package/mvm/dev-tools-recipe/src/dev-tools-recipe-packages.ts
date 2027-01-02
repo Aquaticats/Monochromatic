@@ -16,9 +16,12 @@
  Android invented-library test tool's APK assembly, `bubblewrap`,
  `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start,
  `cmake` for crates that build one in their build script,
- `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig, and
- `dbus-user-session` and `libpam-systemd`, which give a normal account a systemd
- user manager that `run-commit --as-normal-user` starts. The apt `git-lfs` package
+ `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig, the small
+ graphics libraries and font every window test needs (`libdrm-dev`, Mesa's EGL
+ and DRI libraries, `libgles2`, `libvulkan1`, `fonts-dejavu-core`), `libglib2.0-bin`
+ for the desktop tools, `dbus-user-session` and `libpam-systemd`, which give
+ a normal account a systemd user manager that `run-commit --as-normal-user`
+ starts, and `zstd` for the CachyOS image write script's decompression. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -45,6 +48,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'fish',
   'flex',
   'fontconfig',
+  'fonts-dejavu-core',
   'g++',
   'gawk',
   'gcc',
@@ -57,7 +61,10 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libblkid-dev',
   'libc6-dev',
   'libcurl4-openssl-dev',
+  'libdrm-dev',
   'libegl-dev',
+  'libegl-mesa0',
+  'libegl1',
   'libelf-dev',
   'libexpat1-dev',
   'libfontconfig-dev',
@@ -65,6 +72,9 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libfreetype6',
   'libgbm-dev',
   'libgbm1',
+  'libgl1-mesa-dri',
+  'libgles2',
+  'libglib2.0-bin',
   'libglib2.0-dev',
   'libicu-dev',
   'libinput10',
@@ -75,6 +85,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libtirpc-dev',
   'libtool',
   'libudev-dev',
+  'libvulkan1',
   'libwayland-dev',
   'libxkbcommon-dev',
   'libxkbcommon0',
@@ -96,6 +107,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'zlib1g-dev',
   'zip',
   'zsh',
+  'zstd',
 ];
 
 /**
@@ -142,6 +154,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'kmod',
   'ksh',
   'libaio',
+  'libdrm',
   'libelf',
   'libglvnd',
   'libinput',
@@ -163,8 +176,10 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'sqlite',
   'strace',
   'systemd-libs',
+  'ttf-dejavu',
   'unzip',
   'util-linux-libs',
+  'vulkan-icd-loader',
   'wayland',
   'xz',
   'zlib-ng-compat',
@@ -240,6 +255,77 @@ export const DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES: readonly string[] = [
   'libvirt',
   'qemu-base',
   'virtiofsd',
+];
+
+/**
+ Ubuntu packages that let a machine run the desktop, font, media and
+ accessibility tests the repository's check runners need. Kept out of every
+ image because only some jobs need them.
+ */
+export const DEV_TOOLS_DESKTOP_PACKAGES: readonly string[] = [
+  'at-spi2-core',
+  'fcitx5',
+  'fcitx5-chinese-addons',
+  'ffmpeg',
+  'fonts-noto-cjk',
+  'fonts-noto-core',
+  'fonts-noto-extra',
+  'gettext',
+  'gir1.2-gtk-4.0',
+  'gtk-update-icon-cache',
+  'imagemagick',
+  'itstool',
+  'kwin-wayland',
+  'libatk-bridge2.0-dev',
+  'libatspi2.0-dev',
+  'libkf6config-bin',
+  'mesa-vulkan-drivers',
+  'meson',
+  'orca',
+  'pandoc',
+  'python-gi-dev',
+  'python3-gi',
+  'qml6-module-qtquick-controls',
+  'qml6-module-qtquick-templates',
+  'qt6-wayland',
+  'speech-dispatcher',
+  'wireguard-tools',
+  'wl-clipboard',
+  'xdg-user-dirs',
+  'zenity',
+];
+
+/**
+ The same desktop, font, media and accessibility tools as
+ {@link DEV_TOOLS_DESKTOP_PACKAGES}, named as pacman names them.
+ */
+export const DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES: readonly string[] = [
+  'at-spi2-core',
+  'fcitx5',
+  'fcitx5-chinese-addons',
+  'ffmpeg',
+  'gettext',
+  'gtk-update-icon-cache',
+  'gtk4',
+  'imagemagick',
+  'itstool',
+  'kconfig',
+  'kwin',
+  'meson',
+  'noto-fonts',
+  'noto-fonts-cjk',
+  'noto-fonts-extra',
+  'orca',
+  'pandoc-cli',
+  'python-gobject',
+  'qt6-declarative',
+  'qt6-wayland',
+  'speech-dispatcher',
+  'vulkan-swrast',
+  'wireguard-tools',
+  'wl-clipboard',
+  'xdg-user-dirs',
+  'zenity',
 ];
 
 //endregion Packages

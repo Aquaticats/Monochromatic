@@ -814,7 +814,10 @@ fn git(
     let output: Output = Command::new("git")
         .args(arguments)
         .current_dir(working)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG,
+        )
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .output()
         .expect("run git");

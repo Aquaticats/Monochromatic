@@ -63,7 +63,7 @@ use super::words_of_a_command::push_once;
 /// ```ts
 /// const RUN_COMMIT_NEED_NAMES = ['rust', 'npm', 'android', 'pinned-tools'] as const;
 /// ```
-const RUN_COMMIT_NEED_NAMES: [&str; 7] = [
+const RUN_COMMIT_NEED_NAMES: [&str; 8] = [
     "rust",
     "npm",
     "android",
@@ -71,6 +71,7 @@ const RUN_COMMIT_NEED_NAMES: [&str; 7] = [
     "java",
     "windows-target",
     "qml",
+    "desktop",
 ];
 
 /// What:
@@ -152,6 +153,10 @@ impl std::error::Error for UnknownNeed {}
 pub struct NeedReasons {
     /// What asked for the Android SDK and Java.
     pub android: Vec<String>,
+    /// What asked for the desktop,
+    /// font,
+    /// media and accessibility packages.
+    pub desktop: Vec<String>,
     /// What asked for only the JDK.
     pub java: Vec<String>,
     /// What asked for the repository's npm packages.
@@ -192,6 +197,27 @@ impl NeedReasons {
         reason: String,
     ) {
         push_once(&mut self.android, reason);
+    }
+
+    /// What:
+    ///     Add one reason for the desktop,
+    ///     font,
+    ///     media and accessibility packages,
+    ///     keeping first-asked order.
+    ///     Its sibling would be a boolean flag,
+    ///     which would lose the line naming what asked for the packages.
+    /// Why:
+    ///     `--needs desktop` asks for that preparation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.desktop.add(reason);
+    /// ```
+    pub(crate) fn add_desktop(
+        &mut self,
+        reason: String,
+    ) {
+        push_once(&mut self.desktop, reason);
     }
 
     /// What:
