@@ -354,10 +354,7 @@ pub fn run_closure_step_at_with(
     }
     let targets: Targets = targets_of(plans);
     let search: OsString = std::env::var_os("PATH").unwrap_or_default();
-    let shared_root: Option<PathBuf> = match site.scratch.as_ref() {
-        Some(scratch) => Some(shared_cache_root(scratch)),
-        None => None,
-    };
+    let shared_root: Option<PathBuf> = site.scratch.as_deref().map(shared_cache_root);
     let mut shared_noted: bool = false;
     for package in &grouping.packages {
         if gaps_hold_library(gaps.gaps.as_slice(), &package.library) {
