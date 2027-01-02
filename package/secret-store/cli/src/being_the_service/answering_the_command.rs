@@ -247,9 +247,8 @@ async fn read_and_answer(
     // ```ts
     // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT - begun.elapsed())]);
     // ```
-    let mut reader = BufReader::new(
-        (&mut connection).take(LONGEST_QUESTION.saturating_sub(line.len())),
-    );
+    let read_ahead: u64 = u64::try_from(line.len()).expect("one byte fits in u64");
+    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION.saturating_sub(read_ahead)));
     let reading = reader.read_until(b'\n', &mut line);
     let rest_left: std::time::Duration = WAITING_LIMIT.saturating_sub(begun.elapsed());
     let arrived_in_time = tokio::time::timeout(rest_left, reading).await;
