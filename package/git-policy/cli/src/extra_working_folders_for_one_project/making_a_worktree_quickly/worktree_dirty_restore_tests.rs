@@ -363,14 +363,13 @@ fn the_proof_accepts_commit_caused_filter_differences_and_refuses_edits_and_mode
 }
 
 /// The restore lists the stage's ignored paths,
-/// then runs a captured `clean --force -d`,
-/// then `read-tree --reset -u <commit>` through the lifecycle's runner,
+/// starts no `clean` when the listing names no untracked path,
+/// then runs `read-tree --reset -u <commit>` through the lifecycle's runner,
 /// in that order,
 /// each in the stage under the new worktree's Git directory;
-/// nothing else is run through the runner,
-/// and the `clean` carries neither `--quiet` nor `-q`.
+/// nothing else is run through the runner.
 #[test]
-fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_the_stage() {
+fn the_restore_runs_read_tree_through_the_runner_and_starts_no_clean_when_nothing_is_untracked() {
     let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("restore-steps");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
@@ -471,8 +470,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
             });
         })
         .collect();
-    assert_eq!(cleans.len(), 1, "one captured clean: {cleans:?}");
-    assert!(cleans[0].ends_with("clean --force -d"), "{cleans:?}");
+    assert_eq!(cleans.len(), 0, "no clean starts, the listing named nothing: {cleans:?}");
     assert_eq!(
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
             log.as_path()
@@ -1498,6 +1496,178 @@ fn a_restore_ends_at_the_clean_it_cannot_finish() {
 }
 
 /// What:
+///  Every path below `at`,
+///  repository-relative and sorted,
+/// leaving out every entry named `.git`.
+/// Why:
+///  The clean cases compare the trees two arms leave,
+/// and a Git directory is not a file either arm's clean decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = treePaths(root); // throws nothing
+/// ```
+fn tree_paths(
+    root: &Path,
+    at: &Path,
+    paths: &mut Vec<String>,
+) {
+    for listed in std::fs::read_dir(at).expect("a folder of the tree lists") {
+        let entry: std::fs::DirEntry = listed.expect("an entry of the tree");
+        if entry.file_name() == ".git" {
+            continue;
+        }
+        let relative: PathBuf = entry.path();
+        let relative: &Path = relative.strip_prefix(root).expect("below the root");
+        let shown: String = relative.to_string_lossy().into_owned();
+        if entry.file_type().expect("the entry's kind").is_dir() {
+            paths.push(format!("{shown}/"));
+            tree_paths(root, entry.path().as_path(), paths);
+        } else {
+            paths.push(shown);
+        }
+    }
+}
+
+/// What:
+///  The tree paths of the worktree at `root`,
+///  sorted.
+/// Why:
+///  Two arms are compared by the paths they leave,
+///  in one order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = sortedTreePaths(worktree);
+/// ```
+fn sorted_tree_paths(root: &Path) -> Vec<String> {
+    let mut paths: Vec<String> = Vec::new();
+    tree_paths(root, root, &mut paths);
+    paths.sort();
+    return paths;
+}
+
+/// What:
+///  Stand in `worktree` the untracked shapes a collapsed listing cannot tell apart:
+/// a folder with an empty folder below it,
+/// a folder holding an ignored folder,
+/// a folder holding a repository of its own,
+/// and three names a pattern or an option would misread.
+/// Why:
+///  Each shape is one the whole-tree clean and a clean over only the listed paths must leave alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// populateCleanCases(worktree);
+/// ```
+fn populate_the_clean_cases(worktree: &Path) {
+    std::fs::create_dir_all(worktree.join("collapsed/emptyBelow")).expect("the collapsed folder");
+    std::fs::write(worktree.join("collapsed/file.txt"), b"u\n").expect("the untracked file");
+    std::fs::create_dir_all(worktree.join("withIgnored/ignored")).expect("the folder holding an ignored folder");
+    std::fs::write(worktree.join("withIgnored/u.txt"), b"u\n").expect("the untracked file");
+    std::fs::write(worktree.join("withIgnored/ignored/data.bin"), b"d\n").expect("the ignored file");
+    std::fs::create_dir_all(worktree.join("hasNested/innerRepo")).expect("the folder holding a repository");
+    std::fs::write(worktree.join("hasNested/top.txt"), b"u\n").expect("the untracked file");
+    git(worktree.join("hasNested/innerRepo").as_path(), &["init", "--quiet"]);
+    std::fs::write(worktree.join("hasNested/innerRepo/keep.txt"), b"k\n").expect("the repository's file");
+    std::fs::write(worktree.join("-dash.txt"), b"u\n").expect("the name that reads as an option");
+    std::fs::write(worktree.join("star*file.txt"), b"u\n").expect("the name that reads as a pattern");
+    std::fs::write(worktree.join("line\nbreak.txt"), b"u\n").expect("the name holding a newline");
+}
+
+/// What:
+///  A restore over a stage holding the collapsed shapes and the hostile names
+/// starts one captured `clean --force -d` naming exactly the listed paths as literal pathspecs,
+/// and leaves the same tree a whole-tree `git clean --force -d` leaves on the same shapes:
+/// the collapsed folder and its empty folder below go,
+/// the ignored file and the nested repository stay,
+/// and the proof then refuses the repository as still untracked.
+/// Why:
+///  The listing collapses a wholly untracked folder and names no empty folder below one,
+/// so only Git walking the named folder can leave the same tree;
+/// a name holding `-`,
+///  `*` or a newline reaches Git as one literal pathspec argument or not at all,
+/// and that tree equality is what lets the clean stop walking the whole clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = await expect(restoreDirty(...)).rejects.toContain('still untracked');
+/// expect(treePaths(worktree)).toEqual(treePaths(wholeCleanControl));
+/// expect(log).toContain('clean --force -d -- :(top,literal)-dash.txt');
+/// ```
+#[test]
+fn a_restore_cleans_only_the_listed_paths_and_leaves_the_tree_a_whole_clean_leaves() {
+    let root: PathBuf = fixture("restore-clean-listed");
+    let (_repo, worktree, source, target) = same_commit_fixture(root.as_path());
+    populate_the_clean_cases(worktree.as_path());
+    let (recording, log) =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
+            root.as_path(),
+        );
+    let mut steps = real_steps(root.as_path());
+    let refusal: String = restore_dirty(
+        &source,
+        &target,
+        worktree.as_path(),
+        &mut steps,
+        &recording,
+        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
+    )
+    .expect_err("the proof names the nested repository as still untracked");
+    assert!(
+        refusal.contains("hasNested") && refusal.contains("still untracked"),
+        "{refusal}"
+    );
+    let listed_tree: Vec<String> = sorted_tree_paths(worktree.as_path());
+    assert_eq!(
+        listed_tree,
+        vec![
+            ".gitignore",
+            "a.txt",
+            "folder/",
+            "folder/b.txt",
+            "hasNested/",
+            "hasNested/innerRepo/",
+            "hasNested/innerRepo/keep.txt",
+            "withIgnored/",
+            "withIgnored/ignored/",
+            "withIgnored/ignored/data.bin",
+        ],
+        "the collapsed folder and its empty folder below go, the ignored file and the repository stay"
+    );
+    let control_root: PathBuf = fixture("restore-clean-whole");
+    let (_control_repo, control, _control_source, _control_target) =
+        same_commit_fixture(control_root.as_path());
+    populate_the_clean_cases(control.as_path());
+    git(control.as_path(), &["clean", "--force", "-d"]);
+    assert_eq!(
+        sorted_tree_paths(control.as_path()),
+        listed_tree,
+        "a clean over only the listed paths leaves the tree a whole-tree clean leaves"
+    );
+    let words: String = String::from_utf8_lossy(
+        std::fs::read(log.as_path()).expect("the recorded starts").as_slice(),
+    )
+    .into_owned();
+    assert_eq!(
+        words.matches("clean --force -d").count(),
+        1,
+        "one clean start over the listed paths: {words}"
+    );
+    for spec in [
+        "clean --force -d -- :(top,literal)-dash.txt",
+        ":(top,literal)star*file.txt",
+        ":(top,literal)line\nbreak.txt",
+        ":(top,literal)collapsed",
+        ":(top,literal)hasNested",
+    ] {
+        assert!(words.contains(spec), "the clean was handed {spec:?}: {words}");
+    }
+    remove(root.as_path());
+    remove(control_root.as_path());
+}
+
+/// What:
 ///  A clean source repository with a committed `.gitignore`,
 ///  `a.txt` and `folder/b.txt`,
 ///  a linked worktree checked out at that commit,
@@ -1807,9 +1977,9 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
-    let (_, tracked_agrees) =
-        super::stage_status_questions(&recording, &target, destination.as_path())
-            .expect("the stage status runs");
+    let tracked_agrees: bool = super::stage_questions(&recording, &target, destination.as_path())
+        .expect("the stage questions run")
+        .tracked_agrees;
     assert!(
         tracked_agrees,
         "the status agrees with diff-files on the submodule's untracked files"

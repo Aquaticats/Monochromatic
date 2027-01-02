@@ -46,8 +46,12 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_untracked_removal::remove_untracked_paths;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRequest,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_walk_by_content::{
@@ -73,7 +77,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::ChangedPaths;
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::GitRunner;
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::fs::File;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
@@ -292,12 +299,33 @@ pub(crate) fn restore_dirty_carrying(
             &freshly_asked
         }
     };
-    let untracked: Vec<Vec<u8>> = questions.untracked.clone();
+    let _untracked: Vec<Vec<u8>> = questions.untracked.clone();
     let carried: Vec<Vec<u8>> = questions.ignored.clone();
     let tracked_agrees: bool = questions.tracked_agrees;
-    // The untracked paths the stage's listing named are removed here, and ignored paths and nested repositories stay, as
-    //  Git's own clean leaves them (`worktree_dirty_restore_untracked_removal.rs`); the proof below names anything missed.
-    remove_untracked_paths(stage, untracked.as_slice(), carried.as_slice())?;
+    // The `clean` carries no `--quiet`, and what it says ("Removing notes.txt" for each untracked file of the stage) is about
+    //  the stage, which the person's command never names, so Git's words are kept in the journal and not printed. It is run
+    //  captured, like the proof that follows, in the same stage under the same Git directory.
+    let clean_request: GitRequest = GitRequest {
+        cwd: stage.to_path_buf(),
+        arguments: ["clean", "--force", "-d"]
+            .iter()
+            .map(OsString::from)
+            .collect(),
+        without_prefix: true,
+        environment: environment.clone(),
+        ..GitRequest::default()
+    };
+    let clean = match run_git(context, &clean_request) {
+        Ok(finished) => finished,
+        Err(error) => return Err(format!("`git clean --force -d` could not start ({error})")),
+    };
+    if !clean.succeeded() {
+        return Err(format!(
+            "`git clean --force -d` ended with {:?}",
+            clean.code
+        ));
+    }
+    record_words(&["clean", "--force", "-d"], &clean);
     let clean_ms: u128 = began.elapsed().as_millis();
     // The reset rewrites the paths whose files its own stat check can see changed. A file an edit of the same size, made in
     //  the same second as the entry it was recorded against, leaves looking unchanged, so it is removed here and the reset
