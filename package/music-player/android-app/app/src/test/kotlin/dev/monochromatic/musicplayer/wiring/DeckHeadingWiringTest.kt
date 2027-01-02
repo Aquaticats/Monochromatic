@@ -1,8 +1,11 @@
 // Reproduce issue 7020 by reading the folder, slash and track ink in the player panel of the generated window.
 package dev.monochromatic.musicplayer.wiring
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -44,8 +47,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Width in dp of the reporting phone whose turning line items the case draws. */
+private const val PHONE_WIDTH_DP: Int = 486
+
+/** Height in dp of the reporting phone. */
+private const val PHONE_HEIGHT_DP: Int = 1080
+
 /** Rounded-up width of a 1080 px screen at the reporting Pixel's 356 dpi. */
-private const val PHONE = "w486dp-h1080dp-356dpi"
+private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-356dpi"
 
 /** Short, single-line name in the report. */
 private const val FOLDER = "Music"
@@ -144,11 +153,13 @@ class DeckHeadingWiringTest {
                     LocalThemePalette provides HEADING_PALETTE,
                     LocalDensity provides Density(base.density, scale.value),
                 ) {
-                    playerHost(
-                        controller = controller,
-                        feedback = FeedbackHostState(),
-                        onChooseFolder = { },
-                    )
+                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                        )
+                    }
                 }
             }
         }
@@ -175,11 +186,13 @@ class DeckHeadingWiringTest {
                     LocalThemePalette provides HEADING_PALETTE,
                     LocalDensity provides Density(base.density, scale.value),
                 ) {
-                    playerHost(
-                        controller = controller,
-                        feedback = FeedbackHostState(),
-                        onChooseFolder = { },
-                    )
+                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                        )
+                    }
                 }
             }
         }
