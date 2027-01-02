@@ -656,11 +656,11 @@ pub(crate) fn answer_on_server(
     }
     write_message(&mut connection, borrowed.as_slice()).ok()?;
     connection.set_read_limit(SERVER_WAIT).ok()?;
-    let answer_fields: Option<Vec<Vec<u8>>> = match read_message(&mut connection) {
-        Ok(loaded) => loaded,
+    let answer_fields: Vec<Vec<u8>> = match read_message(&mut connection) {
+        Ok(Some(loaded)) => loaded,
+        Ok(None) => return None,
         Err(_) => return None,
     };
-    let answer_fields: Vec<Vec<u8>> = answer_fields?;
     match answer_fields.as_slice() {
         [word, status] if word.as_slice() == ANSWERED_WORD => {
             let text: &str = std::str::from_utf8(status.as_slice()).ok()?;
