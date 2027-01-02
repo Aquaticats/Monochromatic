@@ -227,7 +227,7 @@ where
 /// ```ts
 /// function runStreamingChildFor(who, executable, leading, remedy, args, deadlineMs, stdinFile, watchEnding, readStderr, onFirstOutput) { ... }
 /// ```
-fn run_streaming_child_for<F>(
+fn run_streaming_child_for<'a, F>(
     who: &WhoAsked,
     executable: &str,
     leading: &[String],
@@ -235,9 +235,9 @@ fn run_streaming_child_for<F>(
     args: &[String],
     deadline_ms: u64,
     stdin_file: Option<File>,
-    abort: Option<&mut dyn FnMut() -> bool>,
+    abort: Option<&'a mut dyn FnMut() -> bool>,
     read_stderr: F,
-    on_first_output: Option<&mut dyn FnMut()>,
+    on_first_output: Option<&'a mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String>
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
