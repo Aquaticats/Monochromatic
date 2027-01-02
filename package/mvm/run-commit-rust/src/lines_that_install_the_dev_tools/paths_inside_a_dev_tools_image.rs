@@ -257,6 +257,18 @@ pub const DEV_TOOLS_SLINT_VIEWER_DIR: &str = "/opt/mvm-dev-tools/slint-viewer";
 pub const DEV_TOOLS_DYLINT_LINK_DIR: &str = "/opt/mvm-dev-tools/dylint-link";
 
 /// What:
+///     The folder holding the cargo-ndk release installed through
+///     cargo-binstall.
+/// Why:
+///     cargo-binstall is told to place the release here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_CARGO_NDK_DIR = `${DEV_TOOLS_ROOT}/cargo-ndk`;
+/// ```
+pub const DEV_TOOLS_CARGO_NDK_DIR: &str = "/opt/mvm-dev-tools/cargo-ndk";
+
+/// What:
 ///     The folder holding the ripgrep archive contents,
 ///     with the `rg` program.
 /// Why:

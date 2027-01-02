@@ -128,8 +128,12 @@ await describe({
         expect(recipe.script,).toContain('https://api.github.com/repos/actions/runner-images/releases?per_page=50',);
         expect(recipe.script,).toContain('sdk install "ndk/$ndk_version"',);
         expect(recipe.script,).toContain("sdk install 'platforms/android-37.2'",);
+        expect(recipe.script,).toContain('--disable-strategies compile,quick-install',);
+        expect(recipe.script,).toContain('--root /opt/mvm-dev-tools/cargo-ndk cargo-ndk',);
+        expect(recipe.script,).toContain('link_tool /opt/mvm-dev-tools/cargo-ndk/bin/cargo-ndk /usr/local/bin/cargo-ndk',);
         const withoutNdk = await devToolsRecipeOf({ needs: ['android',], root: REPO_ROOT, },);
         expect(withoutNdk.script,).not.toContain('actions/runner-images',);
+        expect(withoutNdk.script,).not.toContain('/opt/mvm-dev-tools/cargo-ndk',);
       },
     },),
     it({

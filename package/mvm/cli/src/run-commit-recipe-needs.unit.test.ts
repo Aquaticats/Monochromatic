@@ -61,9 +61,8 @@ await describe({
         },);
         expect(needs.needsDesktop,).toBe(true,);
         expect(needs.needsToolchain,).toBe(true,);
-        const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
         const script = (await runCommitPreparationScriptOf({
-          androidDigest,
           needsDesktop: true,
           needsWorkspace: false,
           pins,
@@ -136,20 +135,20 @@ await describe({
         },)).join('\n',);
         expect(ndkScript,).toContain('actions/runner-images/releases?per_page=50',);
         expect(ndkScript,).toContain('sdk install "ndk/$ndk_version"',);
+        expect(ndkScript,).toContain('--root /opt/mvm-dev-tools/cargo-ndk cargo-ndk',);
+        expect(androidScript,).not.toContain('/opt/mvm-dev-tools/cargo-ndk',);
       },
     },),
     it({
       name: 'installs the repository\'s pinned tools in the recipe when --needs pinned-tools asks for them',
       fn: async () => {
-        const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
         const without = (await runCommitPreparationScriptOf({
-          androidDigest,
           needsWorkspace: false,
           pins,
           root: REPO_ROOT,
         },)).join('\n',);
         const withNeed = (await runCommitPreparationScriptOf({
-          androidDigest,
           needsPinnedTools: true,
           needsWorkspace: false,
           pins,

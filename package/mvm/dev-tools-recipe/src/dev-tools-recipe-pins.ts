@@ -222,6 +222,7 @@ export type DevToolsRecipePins = {
   readonly age: DevToolsRelease;
   readonly fileEnforcer: DevToolsRelease;
   readonly cargoBinstall: DevToolsRelease;
+  readonly cargoNdk: DevToolsReleaseVersion;
   readonly slintViewer: DevToolsReleaseVersion;
   readonly dylintLink: DevToolsReleaseVersion;
   readonly ripgrep: DevToolsRelease;
@@ -387,6 +388,21 @@ export async function devToolsPinsOf({
     },),
   };
   /**
+   cargo-ndk release word from the lock's `cargo:cargo-ndk` row, whose
+   cargo-binstall route names no archive of its own.
+   */
+  const cargoNdk: DevToolsReleaseVersion = {
+    release: textInLock({
+      lock,
+      names: [
+        'tools',
+        'cargo:cargo-ndk',
+        'version',
+      ],
+      what: 'the cargo:cargo-ndk version',
+    },),
+  };
+  /**
    ripgrep release and archive of the chosen architecture, from the lock's
    `ripgrep` row, whose archive holds the `rg` program.
    */
@@ -401,6 +417,7 @@ export async function devToolsPinsOf({
     androidSdk: pins.androidSdk,
     architecture,
     cargoBinstall,
+    cargoNdk,
     cargoShadow,
     dylintLink,
     fileEnforcer,

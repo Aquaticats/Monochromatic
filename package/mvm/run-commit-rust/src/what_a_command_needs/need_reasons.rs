@@ -66,7 +66,7 @@ use super::words_of_a_command::push_once;
 /// ```ts
 /// const RUN_COMMIT_NEED_NAMES = ['rust', 'npm', 'android', 'pinned-tools'] as const;
 /// ```
-const RUN_COMMIT_NEED_NAMES: [&str; 8] = [
+const RUN_COMMIT_NEED_NAMES: [&str; 9] = [
     "rust",
     "npm",
     "android",

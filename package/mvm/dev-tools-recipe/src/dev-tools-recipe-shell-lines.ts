@@ -179,6 +179,7 @@ export function devToolsRecipeTemplateOf({
     },),
     ...lockComponentLinesOf({
       componentValues,
+      needs,
       pins,
     },),
     ...componentLinesOf({
