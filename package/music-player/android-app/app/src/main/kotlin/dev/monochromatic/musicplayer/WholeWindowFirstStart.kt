@@ -43,7 +43,9 @@ private val FIRST_RUN_TOP: Dp = 12.dp
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowFirstStart(window, message, loading): void { useEffect(() => { /* write each property that differs */ }); }
+// function wholeWindowFirstStart(window, message, loading): void {
+//   useEffect(() => { /* write each property that differs */ });
+// }
 // ```
 /** Hands the message of a player without tracks to [window], or takes it away when [message] is null. */
 @Composable
@@ -55,9 +57,9 @@ internal fun wholeWindowFirstStart(
     // True while the open library is still being read.
     loading: Boolean,
 ) {
-    // True while nothing but the running load can be said, so the notice is the only thing shown after its wait.
+    /** True while nothing but the running load can be said, so the notice is the only thing shown after its wait. */
     val reading: Boolean = message == null && loading
-    // Whether the load lasted long enough to be worth naming.
+    /** Whether the load lasted long enough to be worth naming. */
     var loadingShown: Boolean by remember { mutableStateOf(false) }
     LaunchedEffect(reading) {
         loadingShown = false
@@ -66,27 +68,27 @@ internal fun wholeWindowFirstStart(
             loadingShown = true
         }
     }
-    // Label of the loading notice while it shows, or empty for none.
+    /** Label of the loading notice while it shows, or empty for none. */
     val loadingLabel: String = if (reading && loadingShown) LOADING_NOTICE_TEXT else ""
-    // Headline as drawn, with short words tied to the word after them.
+    /** Headline as drawn, with short words tied to the word after them. */
     val drawnTitle: String = message?.let { shown -> tieShortWords(shown.copy.title) }.orEmpty()
-    // Sentence as drawn, with short words tied, so no line ends in a word of one or two letters.
+    /** Sentence as drawn, with short words tied, so no line ends in a word of one or two letters. */
     val drawnBody: String = message?.let { shown -> tieShortWords(shown.copy.body) }.orEmpty()
-    // Words a screen reader hears for the message, with the spaces as written.
+    /** Words a screen reader hears for the message, with the spaces as written. */
     val spokenLabel: String = message?.let { shown -> spokenMessage(shown.copy) }.orEmpty()
-    // Reading direction of the window, which decides which physical edge the pane clearance is on.
+    /** Reading direction of the window, which decides which physical edge the pane clearance is on. */
     val direction: LayoutDirection = LocalLayoutDirection.current
-    // Inset at the pane's reading start.
+    /** Inset at the pane's reading start. */
     val startInset: Dp = paneStartInset(FIRST_RUN_INSET)
-    // Inset at the pane's reading end.
+    /** Inset at the pane's reading end. */
     val endInset: Dp = paneEndInset(FIRST_RUN_INSET)
-    // Inset on the physical left edge the shared pane pads.
+    /** Inset on the physical left edge the shared pane pads. */
     val leftInset: Dp = if (direction == LayoutDirection.Rtl) endInset else startInset
-    // Inset on the physical right edge the shared pane pads.
+    /** Inset on the physical right edge the shared pane pads. */
     val rightInset: Dp = if (direction == LayoutDirection.Rtl) startInset else endInset
-    // Window density and system text scale, which the measured distances use.
+    /** Window density and system text scale, which the measured distances use. */
     val density = LocalDensity.current
-    // Space above the message that centres the headline's first line on the first track title's line.
+    /** Space above the message that centres the headline's first line on the first track title's line. */
     val wordsTop: Dp = with(density) {
         (
             FIRST_RUN_TOP + (
