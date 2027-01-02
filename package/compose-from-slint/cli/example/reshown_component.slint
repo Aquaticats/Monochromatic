@@ -1,6 +1,12 @@
 // Shows a component with a Rectangle root that hides and then shows again, so the test can check that its button
 // comes back to the screen and to the screen reader and answers a press again.
 
+// The header row whose height the action row takes, hidden and shown with the action row as the player's header is.
+component HeaderBar inherits Rectangle {
+    height: 48px;
+    background: #EEEEEE;
+}
+
 // Search and settings buttons of a header, standing in a plain Rectangle so the window has a component node of
 // its own around the row.
 component ActionRow inherits Rectangle {
@@ -39,11 +45,18 @@ export component ReshownComponent inherits Window {
     height: 100px;
     background: white;
 
+    header := HeaderBar {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        visible: root.show-actions;
+    }
+
     actions := ActionRow {
         x: 0px;
         y: 0px;
-        width: 200px;
-        height: 48px;
+        width: root.width;
+        height: header.height;
         visible: root.show-actions;
         search => { root.presses += 1; }
     }
