@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import dev.monochromatic.musicplayer.toComposeColor
 import kotlin.math.abs
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -20,7 +19,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -28,18 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
+import dev.monochromatic.musicplayer.toComposeColor
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.queue.PlaybackMode
-import dev.monochromatic.musicplayer.theme.RoleSet
-import dev.monochromatic.musicplayer.theme.Srgb8
-import dev.monochromatic.musicplayer.theme.ThemePalette
-import dev.monochromatic.musicplayer.theme.fromRgbInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,7 +50,7 @@ private const val PHONE_WIDTH_DP: Int = 486
 private const val PHONE_HEIGHT_DP: Int = 1080
 
 /** Rounded-up width of a 1080 px screen at the reporting Pixel's 356 dpi. */
-private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-mdpi"
+private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-356dpi"
 
 /** Short, single-line name in the report. */
 private const val FOLDER = "Music"
@@ -72,40 +66,10 @@ private const val LONG = "02 Through the Night 【春の光】 Galaxy Ensemble �
 private const val CJK = "花譜"
 
 /** The system text scale from the report and the scales on either side. */
-private val SCALES = listOf(1.3f)
+private val SCALES = listOf(1.3f, 1.5f, 2f)
 
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
-
-/** Magenta role used to pick the heading's ink out of the drawn pixels. */
-private val MAGENTA: Srgb8 = Srgb8.fromRgbInt(0xFF00FF)
-
-/** Roles with black deck and magenta text so ink tests ignore the background and button hit areas. */
-private val HEADING_ROLES: RoleSet = FALLBACK_BASELINE_PALETTE.light.let { role ->
-    RoleSet(
-        canvas = role.canvas,
-        deck = Srgb8.fromRgbInt(0),
-        currentRow = role.currentRow,
-        surfaceHigh = role.surfaceHigh,
-        onSurface = MAGENTA,
-        onSurfaceVariant = MAGENTA,
-        outline = role.outline,
-        outlineVariant = role.outlineVariant,
-        primary = role.primary,
-        onPrimary = role.onPrimary,
-        secondaryContainer = role.secondaryContainer,
-        secondaryContainerHovered = role.secondaryContainerHovered,
-        secondaryContainerPressed = role.secondaryContainerPressed,
-        onSecondaryContainer = MAGENTA,
-        matchFill = role.matchFill,
-        error = role.error,
-        errorContainer = role.errorContainer,
-        onErrorContainer = role.onErrorContainer,
-    )
-}
-
-/** Both schemes use the ink roles of the heading test. */
-private val HEADING_PALETTE: ThemePalette = ThemePalette(dark = HEADING_ROLES, light = HEADING_ROLES)
 
 /** Renders the player panel of the generated window with the two reveal actions enabled. */
 @RunWith(RobolectricTestRunner::class)
@@ -124,12 +88,6 @@ class DeckHeadingWiringTest {
 
     /** Counts the libraries opened so each one gets fresh URIs. */
     private var songSerial: Int = 0
-
-    /** Density the test window reported inside composition. */
-    private var seenDensity: Float = 0f
-
-    /** Container size the test window reported inside composition, in dp. */
-    private var seenContainer: String = ""
 
     /** Opens a one-song library whose folder and title are [folder] and [title], playing that song. */
     private fun setSong(folder: String, title: String) {
@@ -153,14 +111,13 @@ class DeckHeadingWiringTest {
     /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
     private fun show() {
         setSong(FOLDER, SHORT)
-        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
         compose.setContent {
             /** Density the test window uses before it applies the scale under test. */
             val base = LocalDensity.current
-            seenDensity = base.density
-            seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
-                run {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, scale.value),
+                ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
                             controller = controller,
@@ -189,10 +146,10 @@ class DeckHeadingWiringTest {
         compose.setContent {
             /** Density the test window uses before it applies the scale under test. */
             val base = LocalDensity.current
-            seenDensity = base.density
-            seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
             playerTheme {
-                run {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, scale.value),
+                ) {
                     Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
                         playerHost(
                             controller = controller,
@@ -217,7 +174,7 @@ class DeckHeadingWiringTest {
         val distance: Float = abs(color.red - deckBackground.red) +
             abs(color.green - deckBackground.green) +
             abs(color.blue - deckBackground.blue)
-        return color.alpha > 0.5f && distance > 0.1f
+        return color.alpha > 0.5f && distance > 0.6f
     }
 
     /** Matches a node inside one of the window's player panels. */
@@ -271,25 +228,7 @@ class DeckHeadingWiringTest {
     }
 
     /** The ink rectangle of the one line or separator node carrying [tag]. */
-    private fun inkOfTag(tag: String): IntRect {
-        /** The placed node carrying the tag. */
-        val node = placedWithTag(tag).single()
-        try {
-            return inkBounds(node)
-        } catch (error: AssertionError) {
-            /** Bounds of the root semantics node. */
-            val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            /** Bounds of each placed deck root. */
-            val decks = compose.onAllNodes(hasTestTag("deck"), useUnmergedTree = true).fetchSemanticsNodes()
-                .map { placed -> placed.boundsInRoot to placed.size to placed.layoutInfo.isPlaced }
-            /** Bounds of the heading pieces for a readable failure. */
-            val pieces = listOf("folder-text", "sep-text", "title-text").map { piece ->
-                val all = compose.onAllNodes(hasTestTag(piece), useUnmergedTree = true).fetchSemanticsNodes()
-                piece to all.map { placed -> placed.boundsInRoot to placed.size }
-            }
-            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} size=${node.fetchSemanticsNode().size} root=$root decks=$decks pieces=$pieces seenDensity=$seenDensity seenContainer=$seenContainer ruleDensity=${compose.density.density}: ${error.message}")
-        }
-    }
+    private fun inkOfTag(tag: String): IntRect = inkBounds(placedWithTag(tag).single())
 
     /** The middle row of all drawn ink in the node carrying [tag]. */
     private fun inkCenterY(tag: String): Float {
@@ -387,7 +326,7 @@ class DeckHeadingWiringTest {
         }
     }
 
-    /** Clicks reveal different things, and a track without a directory has no slash or stray folder action. */
+    /** The folder and title targets stay separate and keep their full names spoken. */
     @Test
     fun revealTargetsStayIndependentAndKeepTheFullNames() {
         show()
