@@ -11,7 +11,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
 import {
   downloadInLock,
@@ -328,7 +328,7 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
         `rm --recursive --force ${stageDir}`,
         `mkdir --parents ${stageDir}`,
         extract,
-        `pinned_tools_program="$(find ${stageDir} -type f -name ${quotedWord(tool.program,)} | head --lines=1)"`,
+        `pinned_tools_program="$(find ${stageDir} -type f -name ${shellQuote(tool.program,)} | head --lines=1)"`,
         `install --mode=0755 "$pinned_tools_program" ${binDir}/${tool.program}`,
         `rm --force ${archivePath}`,
         `rm --recursive --force ${stageDir}`,
@@ -336,10 +336,10 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     }
   }
   return [
-    `echo ${quotedWord('mvm dev tools: installing the pinned tools',)}`,
+    `echo ${shellQuote('mvm dev tools: installing the pinned tools',)}`,
     `mkdir --parents ${dataHome} ${binDir}`,
     ...installLines,
-    `printf '%s\\n' ${quotedWord(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
+    `printf '%s\\n' ${shellQuote(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
     // A tool the lock names that no download can install, here cargo:ssimulacra2_rs whose crate publishes no prebuilt archive, must not end the whole preparation.
     'pinned_tools_install_status=0',
     `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile || pinned_tools_install_status=$?`,
