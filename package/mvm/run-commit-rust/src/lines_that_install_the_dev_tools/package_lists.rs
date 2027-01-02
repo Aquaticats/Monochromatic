@@ -56,6 +56,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "build-essential",
     "ca-certificates",
     "catatonit",
+    "cmake",
     "curl",
     "dash",
     "dbus",
@@ -78,6 +79,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "libcurl4-openssl-dev",
     "libelf-dev",
     "libexpat1-dev",
+    "libfontconfig-dev",
     "libfontconfig1",
     "libfreetype6",
     "libgbm1",
@@ -151,6 +153,7 @@ pub const DEV_TOOLS_CACHYOS_PACKAGES: &[&str] = &[
     "btrfs-progs",
     "ca-certificates",
     "catatonit",
+    "cmake",
     "curl",
     "dash",
     "dbus",
@@ -195,6 +198,57 @@ pub const DEV_TOOLS_CACHYOS_PACKAGES: &[&str] = &[
     "zsh",
     "zstd",
 ];
+
+/// What:
+///     The borrowed slice of Ubuntu packages that let Rust link a program for
+///     Windows:
+///     the MinGW linker and its runtime,
+///     which the
+///     `x86_64-pc-windows-gnu` target asks for at link time.
+/// Why:
+///     Only a machine whose need names the Windows target installs them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_WINDOWS_TARGET_PACKAGES: readonly string[] = ['gcc-mingw-w64-x86-64'];
+/// ```
+pub const DEV_TOOLS_WINDOWS_TARGET_PACKAGES: &[&str] = &["gcc-mingw-w64-x86-64"];
+
+/// What:
+///     The same Windows linker tools named as pacman names them.
+/// Why:
+///     CachyOS install lines use the same words on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES: readonly string[] = ['mingw-w64-gcc'];
+/// ```
+pub const DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES: &[&str] = &["mingw-w64-gcc"];
+
+/// What:
+///     The Ubuntu package that provides the Qt 6 QML runtime
+///     (`/usr/lib/qt6/bin/qml`),
+///     kept out of every image because one check
+///     package wants it.
+/// Why:
+///     Only a machine whose need names `qml` installs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_QML_PACKAGES: readonly string[] = ['qml-qt6'];
+/// ```
+pub const DEV_TOOLS_QML_PACKAGES: &[&str] = &["qml-qt6"];
+
+/// What:
+///     The same Qt 6 QML runtime named as pacman names it.
+/// Why:
+///     CachyOS install lines use the same words on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const DEV_TOOLS_CACHYOS_QML_PACKAGES: readonly string[] = ['qt6-declarative'];
+/// ```
+pub const DEV_TOOLS_CACHYOS_QML_PACKAGES: &[&str] = &["qt6-declarative"];
 
 /// What:
 ///     The borrowed slice of Ubuntu packages that let an image start virtual

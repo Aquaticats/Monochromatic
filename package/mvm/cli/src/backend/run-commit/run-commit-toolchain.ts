@@ -110,7 +110,11 @@ function workspaceLinesOf({
 export async function runCommitPreparationScriptOf({
   androidDigest = '',
   architecture = 'x64',
+  javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsJava = false,
+  needsQmlRuntime = false,
+  needsWindowsTarget = false,
   needsWorkspace,
   pins,
   root,
@@ -118,7 +122,11 @@ export async function runCommitPreparationScriptOf({
 }: {
   readonly androidDigest?: string;
   readonly architecture?: DevToolsArchitecture;
+  readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsJava?: boolean;
+  readonly needsQmlRuntime?: boolean;
+  readonly needsWindowsTarget?: boolean;
   readonly needsWorkspace: boolean;
   readonly pins: ToolchainPins;
   readonly root: string;
@@ -129,6 +137,10 @@ export async function runCommitPreparationScriptOf({
    */
   const recipe = await devToolsRecipeOf({
     architecture,
+    needs: [
+      ...((needsQmlRuntime) ? ['qml',] as const : []),
+      ...((needsWindowsTarget) ? ['windows-target',] as const : []),
+    ],
     root,
   },);
   /**
@@ -153,10 +165,12 @@ export async function runCommitPreparationScriptOf({
     `MVM_DEV_TOOLS_PREPARATION=1 sh ${recipeScriptPath}`,
     `rm --force ${recipeScriptPath}`,
     ...cargoShadowReadyLinesOf(),
-    ...(needsAndroidSdk
+    ...((needsAndroidSdk || needsJava)
       ? await androidSdkInstallLinesOf({
         androidDigest,
         home,
+        javaDigest,
+        javaOnly: !needsAndroidSdk,
         pins,
       },)
       : []),

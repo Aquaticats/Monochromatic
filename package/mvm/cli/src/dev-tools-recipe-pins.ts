@@ -36,9 +36,13 @@ export {
 } from './dev-tools-recipe-paths.ts';
 export {
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_CACHYOS_QML_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
+  DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES,
   DEV_TOOLS_PACKAGES,
+  DEV_TOOLS_QML_PACKAGES,
   DEV_TOOLS_VIRTUALIZATION_PACKAGES,
+  DEV_TOOLS_WINDOWS_TARGET_PACKAGES,
 } from './dev-tools-recipe-packages.ts';
 
 //region Releases
@@ -231,6 +235,7 @@ export type DevToolsRecipePins = {
   readonly fileEnforcer: DevToolsRelease;
   readonly cargoBinstall: DevToolsRelease;
   readonly slintViewer: DevToolsReleaseVersion;
+  readonly dylintLink: DevToolsReleaseVersion;
   readonly ripgrep: DevToolsRelease;
   readonly sops: DevToolsRelease;
   readonly rust: {
@@ -375,6 +380,21 @@ export async function devToolsPinsOf({
     },),
   };
   /**
+   dylint-link release word from the lock's `cargo:dylint-link` row, whose
+   cargo-binstall route names no archive of its own.
+   */
+  const dylintLink: DevToolsReleaseVersion = {
+    release: textInLock({
+      lock,
+      names: [
+        'tools',
+        'cargo:dylint-link',
+        'version',
+      ],
+      what: 'the cargo:dylint-link version',
+    },),
+  };
+  /**
    ripgrep release and archive of the chosen architecture, from the lock's
    `ripgrep` row, whose archive holds the `rg` program.
    */
@@ -389,6 +409,7 @@ export async function devToolsPinsOf({
     architecture,
     cargoBinstall,
     cargoShadow,
+    dylintLink,
     fileEnforcer,
     git: {
       release: GIT_RELEASE,

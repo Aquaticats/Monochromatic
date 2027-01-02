@@ -13,8 +13,10 @@
  `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
  compiler packages `run-commit` needs, `ca-certificates`, `curl` and
  `uidmap` for the downloads, TLS and rootless Podman, `zip` for the
- Android invented-library test tool's APK assembly, and `bubblewrap`,
- `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start. The apt `git-lfs` package
+ Android invented-library test tool's APK assembly, `bubblewrap`,
+ `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start,
+ `cmake` for crates that build one in their build script, and
+ `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -31,6 +33,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'build-essential',
   'ca-certificates',
   'catatonit',
+  'cmake',
   'curl',
   'dash',
   'dbus',
@@ -53,6 +56,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libcurl4-openssl-dev',
   'libelf-dev',
   'libexpat1-dev',
+  'libfontconfig-dev',
   'libfontconfig1',
   'libfreetype6',
   'libgbm1',
@@ -108,6 +112,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'btrfs-progs',
   'ca-certificates',
   'catatonit',
+  'cmake',
   'curl',
   'dash',
   'dbus',
@@ -151,6 +156,39 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'zip',
   'zsh',
   'zstd',
+];
+
+/**
+ Ubuntu packages that let Rust link a program for Windows: the MinGW linker
+ and its runtime, which the `x86_64-pc-windows-gnu` target asks for at link
+ time.
+ */
+export const DEV_TOOLS_WINDOWS_TARGET_PACKAGES: readonly string[] = [
+  'gcc-mingw-w64-x86-64',
+];
+
+/**
+ The same Windows linker tools as {@link DEV_TOOLS_WINDOWS_TARGET_PACKAGES},
+ named as pacman names them.
+ */
+export const DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES: readonly string[] = [
+  'mingw-w64-gcc',
+];
+
+/**
+ Ubuntu packages that provide the Qt 6 QML runtime (`/usr/lib/qt6/bin/qml`),
+ kept out of every image because one check package wants it.
+ */
+export const DEV_TOOLS_QML_PACKAGES: readonly string[] = [
+  'qml-qt6',
+];
+
+/**
+ The same Qt 6 QML runtime as {@link DEV_TOOLS_QML_PACKAGES}, named as pacman
+ names it.
+ */
+export const DEV_TOOLS_CACHYOS_QML_PACKAGES: readonly string[] = [
+  'qt6-declarative',
 ];
 
 /**

@@ -171,6 +171,11 @@ const CARGO_BINSTALL_ARM64_URL = 'https://example.invalid/cargo-binstall-arm64.t
 const SLINT_VIEWER_LOCK_RELEASE = '1.19.100';
 
 /**
+ Release word the stand-in lock records for `cargo:dylint-link`.
+ */
+const DYLINT_LINK_LOCK_RELEASE = '6.8.100';
+
+/**
  Release word the stand-in lock records for `ripgrep`.
  */
 const RIPGREP_LOCK_RELEASE = '16.100.0';
@@ -321,6 +326,10 @@ async function rootWithNextestArtifacts(): Promise<string> {
       'cargo:slint-viewer': {
         artifacts: {},
         version: SLINT_VIEWER_LOCK_RELEASE,
+      },
+      'cargo:dylint-link': {
+        artifacts: {},
+        version: DYLINT_LINK_LOCK_RELEASE,
       },
       'ripgrep': {
         artifacts: {
@@ -678,6 +687,8 @@ await describe({
           'make',
           'python3',
           'ca-certificates',
+          'cmake',
+          'libfontconfig-dev',
           'uidmap',
           'unzip',
           'zip',
@@ -750,6 +761,8 @@ await describe({
         expect(arm64.cargoBinstall.url,).toBe(CARGO_BINSTALL_ARM64_URL,);
         expect(x64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
         expect(arm64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
+        expect(x64.dylintLink.release,).toBe(DYLINT_LINK_LOCK_RELEASE,);
+        expect(arm64.dylintLink.release,).toBe(DYLINT_LINK_LOCK_RELEASE,);
       },
     },),
     it({

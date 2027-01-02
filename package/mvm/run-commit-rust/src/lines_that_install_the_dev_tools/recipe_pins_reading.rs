@@ -241,6 +241,19 @@ pub fn dev_tools_pins_of(
         &["tools", "cargo:slint-viewer", "version"],
         "the cargo:slint-viewer version",
     )?;
+    // What:     `text_in_lock` reads the dylint-link version word.
+    // Why:      The row names no archive of its own,
+    //           so only its release word is pinned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dylintLink = { release: textInLock({ lock, names: ['tools', 'cargo:dylint-link', 'version'], what: 'the cargo:dylint-link version' }) };
+    // ```
+    let dylint_link = text_in_lock(
+        &lock,
+        &["tools", "cargo:dylint-link", "version"],
+        "the cargo:dylint-link version",
+    )?;
     // What:     `download_in_lock` reads the ripgrep row of the lock.
     // Why:      The archive holds the `rg` program the recipe installs.
     //
@@ -285,6 +298,7 @@ pub fn dev_tools_pins_of(
         file_enforcer,
         cargo_binstall,
         slint_viewer,
+        dylint_link,
         ripgrep,
         sops,
         rust: DevToolsRustPins {

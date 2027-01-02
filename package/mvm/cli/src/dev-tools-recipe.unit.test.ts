@@ -139,6 +139,10 @@ async function rootWithFixedLock(): Promise<string> {
         artifacts: {},
         version: '1.19.1',
       },
+      'cargo:dylint-link': {
+        artifacts: {},
+        version: '6.8.0',
+      },
       'ripgrep': {
         artifacts: {
           'linux-x64': {

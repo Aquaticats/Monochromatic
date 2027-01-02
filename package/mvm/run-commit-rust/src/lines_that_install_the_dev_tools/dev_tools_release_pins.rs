@@ -281,6 +281,9 @@ pub struct DevToolsRecipePins {
     /// The slint-viewer version word of the lock.
     /// The lock names no archive for it.
     pub slint_viewer: String,
+    /// The dylint-link version word of the lock.
+    /// The lock names no archive for it.
+    pub dylint_link: String,
     /// The ripgrep row of the lock.
     pub ripgrep: DownloadedRelease,
     /// The sops row of the lock.

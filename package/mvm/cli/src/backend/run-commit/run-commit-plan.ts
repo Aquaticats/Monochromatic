@@ -323,12 +323,17 @@ export async function prepareRunCommitPlan({
      */
     const {
       androidDigest,
+      javaDigest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
     return await runCommitPreparationScriptOf({
       androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
+      javaDigest,
       needsAndroidSdk: needs.needsAndroidSdk,
+      needsJava: needs.needsJava,
+      needsQmlRuntime: needs.needsQmlRuntime,
+      needsWindowsTarget: needs.needsWindowsTarget,
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,

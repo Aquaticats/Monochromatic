@@ -318,9 +318,12 @@ impl Case {
         };
         return NeedReasons {
             android: one("android"),
+            java: one("java"),
             npm: one("npm"),
             pinned_tools: one("pinned-tools"),
+            qml: one("qml"),
             rust: one("rust"),
+            windows_target: one("windows-target"),
         };
     }
 

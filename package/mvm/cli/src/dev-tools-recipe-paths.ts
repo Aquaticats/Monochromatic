@@ -129,6 +129,11 @@ export const DEV_TOOLS_FILE_ENFORCER_DIR: string = `${DEV_TOOLS_ROOT}/file-enfor
 export const DEV_TOOLS_SLINT_VIEWER_DIR: string = `${DEV_TOOLS_ROOT}/slint-viewer`;
 
 /**
+ Folder holding the dylint-link release installed through cargo-binstall.
+ */
+export const DEV_TOOLS_DYLINT_LINK_DIR: string = `${DEV_TOOLS_ROOT}/dylint-link`;
+
+/**
  Folder holding the ripgrep archive contents, with the `rg` program.
  */
 export const DEV_TOOLS_RIPGREP_DIR: string = `${DEV_TOOLS_ROOT}/ripgrep`;
