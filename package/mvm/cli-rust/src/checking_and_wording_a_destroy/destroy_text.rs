@@ -93,19 +93,18 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::files_and_records_of_this_computer::spot_machine_log::format_iso_millis;
 
-/// Import the stdout writer and flush call.
+/// Import who asked for a command.
 /// What:
-///     `std::io::Write` gives `write_all` and `flush` to stdout's locked handle.
-///     Its sibling `std::fmt::Write` writes into a `String` instead of a stream.
+///     `WhoAsked` holds the caller's standard output destination.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Each info line reaches a reader at once,
-/// and a closed output is ignored instead of ending the destroy.
+///     Each info line reaches the output of the command's caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.stdout.write(text).
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::io::Write;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the clock types for logger timestamps.
 /// What:
@@ -124,22 +123,21 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Write one today's logger info line with the given tags and flush it.
+/// Write one today's logger info line to the output of who asked and flush it.
 /// What:
-///     `fn write_info_line(tags: &str, message: String)` writes one line with the ISO moment and the tags
-///     to standard output,
-///     flushes it,
-/// and ignores a failed write or flush.
-///     Its siblings are `say_info_line` and `say_mvm_info_line`,
+///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
+///     and ignores a failed write or flush.
+///     Its siblings are `say_info_line_for` and `say_mvm_info_line_for`,
 /// which build the tags.
 /// Why:
-///     Today's logger writes the same shape for root-tagged and command-tagged lines.
+///     Each info line reaches the output of the caller this command serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeInfoLine(tags: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] ${tags} ${message}\n`); }
+/// function writeInfoLineFor(who, tags, message) { ... }
 /// ```
-pub(crate) fn write_info_line(
+pub(crate) fn write_info_line_for(
+    who: &WhoAsked,
     tags: &str,
     message: String,
 ) {
@@ -152,53 +150,49 @@ pub(crate) fn write_info_line(
     // What: the line's text with the moment in `toISOString`'s shape.
     // Why:  every other byte matches today's logged line.
     let line: String = format!("[info] [{}] {tags} {message}\n", format_iso_millis(millis));
-    // What: stdout's locked handle, written and flushed now.
-    // Why:  a line held in a buffer would not reach the person while the delete runs.
-    let mut out = std::io::stdout().lock();
     // What: the write's result, discarded.
     // Why:  a closed output stops no destroy.
-    let _ = out.write_all(line.as_bytes());
-    // What: the flush's result, discarded.
-    // Why:  a closed output stops no destroy.
-    let _ = out.flush();
+    let _ = who.write_output(line.as_bytes());
 }
 
-/// Write one today's logger info line with the `mvm` root tag and a caller's tag.
+/// Write one today's logger info line with the `mvm` root tag for who asked.
 /// What:
-///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
-///     the `mvm` tag and the caller's tag to standard output.
-///     Its sibling is `say_mvm_info_line`,
+///     `say_info_line_for` writes the line with the ISO moment,
+///     the `mvm` tag and the caller's tag to who asked's output.
+///     Its sibling is `say_mvm_info_line_for`,
 /// for a line carrying only the root tag.
 /// Why:
-///     Today's destroy prints each line when it becomes true,
-///     and a reader whose pipe is closed still leaves the machine to be ended.
+///     Two commands in one server print their info lines to their own outputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayInfoLine(tag: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
+/// function sayInfoLineFor(who, tag, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
 /// ```
-pub(crate) fn say_info_line(
+pub(crate) fn say_info_line_for(
+    who: &WhoAsked,
     tag: &str,
     message: String,
 ) {
-    return write_info_line(format!("[mvm] [{tag}]").as_str(), message);
+    return write_info_line_for(who, format!("[mvm] [{tag}]").as_str(), message);
 }
 
-/// Write one today's logger info line carrying only the `mvm` root tag.
+/// Write one today's logger info line carrying only the `mvm` root tag to who asked's output.
 /// What:
-///     `pub(crate) fn say_mvm_info_line(message: String)` writes the line with the ISO moment
-///     and `[mvm]` to standard output.
-///     Its sibling is `say_info_line`,
-/// for a command-tagged line.
+///     `say_mvm_info_line_for` writes the line with the ISO moment and `[mvm]` to who asked's standard output.
+///     Its sibling is `say_info_line_for`,
+///for a command-tagged line.
 /// Why:
-///     Today's HTTPS write logs its success line through the root logger.
+///     Each HTTPS write logs its success line to the output of the caller this command serves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayMvmInfoLine(message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] ${message}\n`); }
+/// function sayMvmInfoLineFor(who, message) { who.output.write(`[info] [${new Date().toISOString()}] [mvm] ${message}\n`); }
 /// ```
-pub(crate) fn say_mvm_info_line(message: String) {
-    return write_info_line("[mvm]", message);
+pub(crate) fn say_mvm_info_line_for(
+    who: &WhoAsked,
+    message: String,
+) {
+    return write_info_line_for(who, "[mvm]", message);
 }
 
 /// Build today's answer for a failure message.

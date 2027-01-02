@@ -255,6 +255,14 @@ export type RunCommitPort = {
     readonly words: readonly string[];
   },) => Promise<number>;
   /**
+   Pushes one file into the machine, as `mvm push` does for this provider.
+   */
+  readonly pushFile?: (input: {
+    readonly name: string;
+    readonly hostPath: string;
+    readonly guestPath: string;
+  },) => Promise<string>;
+  /**
    Pulls one file out of the machine.
    */
   readonly pullFile: (input: {
@@ -332,6 +340,31 @@ export type RunCommitPort = {
    Words that stream one guest script through this port's own interpreter.
    */
   readonly guestScriptWordsOf?: (script: string,) => readonly string[];
+  /**
+   Writes a guest script to a file of the machine, runs it from that file,
+   and removes it afterwards; absent for ports that hand the script to the shell.
+   */
+  readonly scriptFile?: {
+    /**
+     Writes one script's text to a file only its user may read.
+     */
+    readonly write: (input: {
+      readonly content: string;
+      readonly guestPath: string;
+      readonly name: string;
+    },) => Promise<void>;
+    /**
+     Removes the script file, also after the script failed.
+     */
+    readonly remove: (input: {
+      readonly guestPath: string;
+      readonly name: string;
+    },) => Promise<void>;
+    /**
+     Wraps the script text written to the file, when the port's stream needs it.
+     */
+    readonly textOf?: (script: string,) => string;
+  };
 };
 
 /**

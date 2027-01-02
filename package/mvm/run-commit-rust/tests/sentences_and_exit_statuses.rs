@@ -19,41 +19,31 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
-/// Import the crate's statuses,
-/// sentences and decisions under test.
+/// Import the shared fate status and gone reason under test.
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
+    MACHINE_MAY_STILL_STAND_EXIT_STATUS,
+    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
+    RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+    RunCommitMachineGoneReason,
+};
+/// Import this crate's decisions and sentences under test.
 use monochromatic_mvm_run_commit::sentences_and_exit_statuses::{
-    CONNECTION_LOST_EXIT_STATUS,
-    GuestCommandOutcome,
     KeepMachineAsk,
     KeepMachineAskDefaults,
     KeepMachineCall,
     KeptTemplateWords,
     LOSSES_BEFORE_NO_SPOT,
     LostMachine,
-    MACHINE_MAY_STILL_STAND_EXIT_STATUS,
     NEEDS_VM_HINT,
     NeedReasons,
-    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
-    RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
-    RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-    RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
-    RUN_COMMIT_NO_RECORD_EXIT_STATUS,
-    RunCommitMachineGoneReason,
     RunCommitNoMachineError,
     RunCommitTemplateState,
-    connection_broke_unanswered_sentence,
-    connection_broke_while_running_sentence,
-    connection_lost_sentence,
-    guest_command_outcome_of,
     keep_machine_ask_difference_of,
     keep_machine_ask_of,
     machine_may_still_stand_sentence,
-    no_record_sentence,
     provider_took_the_machine,
-    run_commit_command_was_lost,
     run_commit_end_line,
     run_commit_exhausted_message,
-    run_commit_machine_gone_sentence,
     run_commit_no_offer_message,
     run_commit_start_line,
     starts_again_after_a_loss,
@@ -144,18 +134,6 @@ fn hostile_texts() -> Vec<String> {
         String::from("one\ntwo"),
         "x".repeat(LONG_REPETITIONS),
     ];
-}
-
-/// The word a provider side hands in for a spot machine it took back,
-/// standing in for `SPOT_PROVIDER_NAMES` in
-/// `package/mvm/cli/src/backend/run-commit/machine-gone.ts`.
-fn spot_taken_back_by(provider: &str) -> String {
-    return match provider {
-        "aws" => String::from("Amazon"),
-        "beam" => String::from("Beam"),
-        "gcloud" => String::from("Google"),
-        other => String::from(other),
-    };
 }
 
 /// The defaults a provider side hands in,
@@ -318,9 +296,12 @@ impl Case {
         };
         return NeedReasons {
             android: one("android"),
+            java: one("java"),
             npm: one("npm"),
             pinned_tools: one("pinned-tools"),
+            qml: one("qml"),
             rust: one("rust"),
+            windows_target: one("windows-target"),
         };
     }
 
@@ -363,60 +344,6 @@ impl Case {
     fn rust_answer(&self) -> Vec<String> {
         let one = |text: String| return vec![text];
         return match self.kind {
-            "gone" => one(run_commit_machine_gone_sentence(
-                self.a.as_str(),
-                self.b.as_str(),
-                spot_taken_back_by(self.b.as_str()).as_str(),
-                self.reason().as_ref(),
-            )),
-            "outcome" => match guest_command_outcome_of(
-                self.n1 as i32,
-                if self.p & 1 != 0 {
-                    Some(self.a.as_str())
-                } else {
-                    None
-                },
-            ) {
-                GuestCommandOutcome::Exited {
-                    code,
-                } => {
-                    vec![
-                        String::from("exited"),
-                        format!("{code}"),
-                        String::new(),
-                        String::new(),
-                    ]
-                }
-                GuestCommandOutcome::ConnectionLost {
-                    code,
-                    gone_reason,
-                    detail,
-                } => vec![
-                    String::from("connection-lost"),
-                    code.map(|held| return format!("{held}"))
-                        .unwrap_or_default(),
-                    gone_reason
-                        .map(|_| return String::from("gone"))
-                        .unwrap_or_default(),
-                    detail,
-                ],
-            },
-            "was-lost" => one(run_commit_command_was_lost(self.n1 as i32).to_string()),
-            "no-record" => one(no_record_sentence(
-                self.a.as_str(),
-                self.n1,
-                self.b.as_str(),
-            )),
-            "connection-lost-sentence" => one(connection_lost_sentence(
-                self.a.as_str(),
-                self.n1,
-                self.b.as_str(),
-            )),
-            "broke-running" => one(connection_broke_while_running_sentence(self.a.as_str())),
-            "broke-unanswered" => one(connection_broke_unanswered_sentence(
-                self.a.as_str(),
-                self.b.as_str(),
-            )),
             "may-still-stand" => one(machine_may_still_stand_sentence(
                 self.a.as_str(),
                 self.b.as_str(),
@@ -511,13 +438,9 @@ impl Case {
                 },
             )),
             "constants" => vec![
-                format!("{RUN_COMMIT_MACHINE_GONE_EXIT_STATUS}"),
                 format!("{RUN_COMMIT_NO_MACHINE_EXIT_STATUS}"),
-                format!("{RUN_COMMIT_NO_RECORD_EXIT_STATUS}"),
-                format!("{RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS}"),
                 format!("{RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS}"),
                 format!("{MACHINE_MAY_STILL_STAND_EXIT_STATUS}"),
-                format!("{CONNECTION_LOST_EXIT_STATUS}"),
                 format!("{LOSSES_BEFORE_NO_SPOT}"),
                 String::from(NEEDS_VM_HINT),
             ],
@@ -541,9 +464,6 @@ fn typescript_records(cases: &[Case]) -> Vec<Vec<String>> {
     let script = r#"
 const base = process.env.TS_SRC + '/';
 const goneM = await import(base + 'backend/run-commit/machine-gone.ts');
-const lostM = await import(base + 'backend/run-commit/connection-lost.ts');
-const gaveM = await import(base + 'backend/run-commit/connection-gave-up.ts');
-const wasM = await import(base + 'backend/run-commit/command-was-lost.ts');
 const notM = await import(base + 'backend/run-commit/command-not-started.ts');
 const errM = await import(base + 'backend/run-commit/no-machine-error.ts');
 const refM = await import(base + 'backend/run-commit/run-commit-refusal-message.ts');
@@ -562,20 +482,13 @@ const reasonOf = (c) => {
 };
 const needsOf = (c) => {
   const has = (n) => c.la.includes(n);
-  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsCCompiler: has('rust'), needsToolchain: true, needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], rust: has('rust') ? ['x'] : [] } };
+  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsCCompiler: has('rust'), needsJava: has('java'), needsQmlRuntime: has('qml'), needsToolchain: true, needsWindowsTarget: has('windows-target'), needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], java: has('java') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], qml: has('qml') ? ['x'] : [], rust: has('rust') ? ['x'] : [], windowsTarget: has('windows-target') ? ['x'] : [] } };
 };
 const portOf = (c) => ({ kind: c.a, keptTemplateLifetimeOf: (c.p & 1) ? () => c.c : undefined, noKeptTemplateReason: (c.p & 2) ? c.d : undefined });
 const lines = [];
 for (const c of input.cases) {
   let fields;
   switch (c.kind) {
-    case 'gone': fields = [goneM.runCommitMachineGoneSentence({ fullName: c.a, provider: c.b, reason: reasonOf(c) })]; break;
-    case 'outcome': { const o = lostM.guestCommandOutcomeOf({ code: c.n1, ...((c.p & 1) ? { detail: c.a } : {}) }); fields = o.kind === 'exited' ? ['exited', String(o.code), '', ''] : ['connection-lost', o.code === undefined ? '' : String(o.code), o.goneReason === undefined ? '' : 'gone', o.detail]; break; }
-    case 'was-lost': fields = [String(wasM.runCommitCommandWasLost(c.n1))]; break;
-    case 'no-record': fields = [gaveM.noRecordSentence({ fullName: c.a, giveUpMs: c.n1, sshWords: c.b })]; break;
-    case 'connection-lost-sentence': fields = [gaveM.connectionLostSentence({ fullName: c.a, giveUpMs: c.n1, sshWords: c.b })]; break;
-    case 'broke-running': fields = [gaveM.connectionBrokeWhileRunningSentence({ fullName: c.a })]; break;
-    case 'broke-unanswered': fields = [(c.b === 'Amazon' ? gaveM.connectionBrokeAmazonUnansweredSentence({ fullName: c.a }) : gaveM.connectionBrokeBeamUnansweredSentence({ fullName: c.a }))]; break;
     case 'may-still-stand': fields = [standM.machineMayStillStandSentence({ kind: c.a, name: c.b })]; break;
     case 'no-offer': fields = [refM.runCommitNoOfferMessage({ machineName: c.a, passovers: c.la })]; break;
     case 'exhausted': fields = [refM.runCommitExhaustedMessage({ fullName: c.a, passovers: c.lb, refusals: c.la })]; break;
@@ -586,7 +499,7 @@ for (const c of input.cases) {
     case 'ask-difference': fields = [askM.keepMachineAskDifferenceOf({ asked: { commandUser: c.c, image: c.d, memoryGiB: c.n3, vcpus: c.n4, needs: c.lb }, kept: { commandUser: c.a, image: c.b, memoryGiB: c.n1, vcpus: c.n2, needs: c.la }, name: c.e })]; break;
     case 'kept-start': fields = [keptM.runCommitStartLine({ port: portOf(c), templateName: c.b, templatePresent: c.b1 })]; break;
     case 'kept-end': fields = [keptM.runCommitEndLine({ port: portOf(c), templateName: c.b, templateState: { saved: c.b1, ...((c.p & 4) ? { noKeepReason: c.e } : {}) } })]; break;
-    case 'constants': fields = [String(goneM.RUN_COMMIT_MACHINE_GONE_EXIT_STATUS), String(goneM.RUN_COMMIT_NO_MACHINE_EXIT_STATUS), String(gaveM.RUN_COMMIT_NO_RECORD_EXIT_STATUS), String(gaveM.RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS), String(notM.RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS), String(standM.MACHINE_MAY_STILL_STAND_EXIT_STATUS), String(lostM.CONNECTION_LOST_EXIT_STATUS), String(againM.LOSSES_BEFORE_NO_SPOT), refM.NEEDS_VM_HINT]; break;
+    case 'constants': fields = [String(goneM.RUN_COMMIT_NO_MACHINE_EXIT_STATUS), String(notM.RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS), String(standM.MACHINE_MAY_STILL_STAND_EXIT_STATUS), String(againM.LOSSES_BEFORE_NO_SPOT), refM.NEEDS_VM_HINT]; break;
     default: throw new Error('unknown kind ' + c.kind);
   }
   lines.push(fields.map((field) => JSON.stringify(String(field))).join(sep));
@@ -683,110 +596,18 @@ fn statuses_and_the_no_machine_error_are_kept() {
 }
 
 /// What:
-///     The gone sentence and the lost-connection outcome match for every
-///     reason,
-///     provider and hostile name.
+///     The may-still-stand sentence matches for every hostile name.
 /// Why:
-///     A run that lost its machine must say the same words as today,
-///     whatever the name or reason holds.
+///     This line goes to standard error where a person acts on it,
+///     so its words must not drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('prints the same gone sentence', () => { ... });
+/// it('prints the same may-still-stand sentence', () => { ... });
 /// ```
 #[test]
-fn the_gone_sentence_and_the_lost_outcome_match() {
+fn the_may_still_stand_sentence_matches() {
     let mut cases: Vec<Case> = Vec::new();
-    for provider in ["aws", "beam", "gcloud", "ovh", ""] {
-        for bits in [0u8, 1, 5, 9, 17, 21] {
-            let mut case = Case::of("gone");
-            case.a = String::from("mvm-wt-e1a2b3c4");
-            case.b = String::from(provider);
-            case.c = String::from("the provider reported it");
-            case.p = bits;
-            cases.push(case);
-        }
-    }
-    for name in hostile_texts() {
-        for provider in [String::from("beam"), name.clone()] {
-            let mut gone_case = Case::of("gone");
-            gone_case.a = name.clone();
-            gone_case.b = provider;
-            gone_case.c = name.clone();
-            gone_case.p = 17;
-            cases.push(gone_case);
-        }
-        let mut spot_case = Case::of("gone");
-        spot_case.a = name.clone();
-        spot_case.b = String::from("gcloud");
-        spot_case.p = 5;
-        cases.push(spot_case);
-        let mut outcome = Case::of("outcome");
-        outcome.n1 = 255.0;
-        outcome.p = 1;
-        outcome.a = name.clone();
-        cases.push(outcome);
-    }
-    for code in [255.0, 0.0, 1.0, 254.0, 256.0, -1.0, 121.0] {
-        let mut case = Case::of("outcome");
-        case.n1 = code;
-        cases.push(case);
-        let mut detailed = Case::of("outcome");
-        detailed.n1 = code;
-        detailed.p = 1;
-        detailed.a = String::from("ssh: connect to host closed");
-        cases.push(detailed);
-        let mut lost = Case::of("was-lost");
-        lost.n1 = code;
-        cases.push(lost);
-    }
-    assert_same(cases);
-}
-
-/// What:
-///     The gave-up sentences,
-///     the broke-off sentences and the
-///     may-still-stand sentence match for every hostile name.
-/// Why:
-///     These lines go to standard error where a person acts on them,
-///     so their words must not drift.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('prints the same gave-up sentences', () => { ... });
-/// ```
-#[test]
-fn the_connection_sentences_match() {
-    let mut cases: Vec<Case> = Vec::new();
-    for words in ["", "Permission denied", "one\ntwo \"quoted\""] {
-        for give_up_ms in [0.0, 30_000.0, 1.5] {
-            for kind in ["no-record", "connection-lost-sentence"] {
-                let mut case = Case::of(kind);
-                case.a = String::from("mvm-wt-e1a2b3c4");
-                case.b = String::from(words);
-                case.n1 = give_up_ms;
-                cases.push(case);
-            }
-        }
-    }
-    for name in hostile_texts() {
-        for kind in ["no-record", "connection-lost-sentence"] {
-            let mut gave_up = Case::of(kind);
-            gave_up.a = name.clone();
-            gave_up.b = name.clone();
-            gave_up.n1 = 30_000.0;
-            cases.push(gave_up);
-        }
-        let mut broke = Case::of("broke-running");
-        broke.a = name.clone();
-        cases.push(broke);
-        for provider_word in [String::from("Beam"), String::from("Amazon")] {
-            let mut unanswered = Case::of("broke-unanswered");
-            unanswered.a = name.clone();
-            unanswered.b = provider_word;
-            cases.push(unanswered);
-        }
-    }
     for kind_word in ["ovh", "gcloud", ""] {
         for name in [String::from("ephemeral-example"), String::new()] {
             let mut case = Case::of("may-still-stand");

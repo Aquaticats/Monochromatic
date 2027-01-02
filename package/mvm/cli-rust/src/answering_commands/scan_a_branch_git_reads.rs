@@ -10,6 +10,19 @@
 //! // branch-scan-what-a-branch-adds.ts and branch-scan-tree.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Every Git read of the scan runs with the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the borrowed and owned filesystem path types.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
@@ -146,8 +159,8 @@ pub(crate) struct BranchText {
 }
 
 /// What:
-///     `pub(crate) fn git_what_the_branch_adds(base: &str, head: &str, repo: &str) -> Result<BranchText, String>`
-///     runs the three Git reads of what a branch adds.
+///     `pub(crate) fn git_what_the_branch_adds(who: &WhoAsked, base: &str, head: &str, repo: &str) -> Result<BranchText, String>`
+///     runs the three Git reads of what a branch adds for who asked.
 /// Why:
 ///     The scan needs the branch's added lines,
 ///     new file names and commit messages.
@@ -158,6 +171,7 @@ pub(crate) struct BranchText {
 /// async function gitWhatTheBranchAdds({ base, head, repo }): Promise<BranchText>
 /// ```
 pub(crate) fn git_what_the_branch_adds(
+    who: &WhoAsked,
     base: &str,
     head: &str,
     repo: &str,
@@ -192,7 +206,7 @@ pub(crate) fn git_what_the_branch_adds(
     // Why:  a trailing newline would count as a line the branch's text does not hold.
     // What: `?` unwraps an `Ok` answer and returns an `Err` early.
     // Why:  a failed read's message is the refusal the scan prints.
-    let diff: String = run_git_answer(diff_args.as_slice(), GIT_READ_MILLISECONDS)?;
+    let diff: String = run_git_answer(who, diff_args.as_slice(), GIT_READ_MILLISECONDS)?;
     let names_args: Vec<String> = vec![
         String::from("-C"),
         repo.to_owned(),
@@ -203,7 +217,7 @@ pub(crate) fn git_what_the_branch_adds(
         three_dot,
     ];
     // The same early return for the new file names.
-    let names: String = run_git_answer(names_args.as_slice(), GIT_READ_MILLISECONDS)?;
+    let names: String = run_git_answer(who, names_args.as_slice(), GIT_READ_MILLISECONDS)?;
     let log_args: Vec<String> = vec![
         String::from("-C"),
         repo.to_owned(),
@@ -212,7 +226,7 @@ pub(crate) fn git_what_the_branch_adds(
         two_dot,
     ];
     // The same early return for the commit messages.
-    let log: String = run_git_answer(log_args.as_slice(), GIT_READ_MILLISECONDS)?;
+    let log: String = run_git_answer(who, log_args.as_slice(), GIT_READ_MILLISECONDS)?;
     // What: `BranchText { ... }` builds the three answers as one owned value.
     // Why:  the caller reads all three through one result.
     //
@@ -228,7 +242,7 @@ pub(crate) fn git_what_the_branch_adds(
 }
 
 /// What:
-///     `pub(crate) fn places_holding_live_names(names: &[String], repo: &str, revision: &str) -> Result<Vec<TreeLabelPlace>, String>`
+///     `pub(crate) fn places_holding_live_names(who: &WhoAsked, names: &[String], repo: &str, revision: &str) -> Result<Vec<TreeLabelPlace>, String>`
 ///     asks Git which lines of the branch's tree hold a standing machine's name.
 /// Why:
 ///     A branch publishes its whole tree,
@@ -240,6 +254,7 @@ pub(crate) fn git_what_the_branch_adds(
 /// async function placesHoldingLiveNames({ names, repo, revision }): Promise<TreeLabelPlace[]>
 /// ```
 pub(crate) fn places_holding_live_names(
+    who: &WhoAsked,
     names: &[String],
     repo: &str,
     revision: &str,
@@ -264,7 +279,7 @@ pub(crate) fn places_holding_live_names(
     args.push(revision.to_owned());
     args.push(String::from("--"));
     args.push(String::from("."));
-    let answer: String = match run_git(args.as_slice(), TREE_READ_MILLISECONDS) {
+    let answer: String = match run_git(who, args.as_slice(), TREE_READ_MILLISECONDS) {
         Ok(answer) => answer,
         Err(error) => {
             if error.exit_code == Some(NO_MATCH_STATUS) {

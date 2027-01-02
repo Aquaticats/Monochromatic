@@ -11,6 +11,25 @@
 //! // }
 //! ```
 
+/// Import who asked for this command.
+/// What:
+///     `WhoAsked` holds one caller's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and wish to end.
+///     Its sibling is this provider's answer,
+/// which does not read it yet.
+/// Why:
+///     The dispatcher hands every provider the same asker,
+/// and each provider moves onto it in turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed options of one command.
 use clap::ArgMatches;
 
@@ -43,17 +62,18 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "list" | "ls".
         // Why:  the provider's own module decides the answer or hand-over.
-        "list" | "ls" => Some(libvirt_list_answer(matches, raw_words)),
+        "list" | "ls" => Some(libvirt_list_answer(matches, raw_words, who)),
         // What: the same for "destroy" | "rm".
         // Why:  the provider's own module decides the answer or hand-over.
-        "destroy" | "rm" => Some(libvirt_destroy_answer(matches, raw_words)),
+        "destroy" | "rm" => Some(libvirt_destroy_answer(matches, raw_words, who)),
         // What: the same for "exec".
         // Why:  the provider's own module decides the answer or hand-over.
-        "exec" => Some(libvirt_exec_answer(matches, raw_words)),
+        "exec" => Some(libvirt_exec_answer(matches, raw_words, who)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,

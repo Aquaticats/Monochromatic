@@ -87,6 +87,13 @@ export type WorldMachineType = {
   readonly guestCpus: number;
   readonly memoryMb: number;
   readonly architecture?: string;
+  /**
+   Graphics cards built into the type, as Google Cloud's record names them.
+   */
+  readonly accelerators?: readonly {
+    readonly guestAcceleratorType: string;
+    readonly guestAcceleratorCount: number
+  }[];
 };
 
 /**
@@ -168,6 +175,7 @@ export type GcloudWorld = {
   readonly serialReadsBeforeHalted?: number;
   readonly guestNeverHalts?: boolean;
   readonly haltSshExitCode?: number;
+  readonly clearingConnectionFails?: string;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandHeldContains?: string;

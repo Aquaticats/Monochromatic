@@ -9,8 +9,18 @@
 //! // package/logger/core/src/sink/console.ts
 //! ```
 
-/// Import the environment readers that decide whether warnings are printed.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each command reads its own logger suppression settings from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the clock that stamps the warning line.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
@@ -18,31 +28,28 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 /// Import the timestamp formatter that writes today's ISO shape.
 use crate::files_and_records_of_this_computer::spot_machine_log::format_iso_millis;
 
-/// Format one warning line,
-/// or nothing when the caller dropped warnings.
+/// Format one warning line for who asked.
 /// What:
-///     `pub(crate) fn warning_line(prefix: &str, message: &str) -> Option<String>` answers nothing
-///     when `MONOCHROMATIC_WARN` is `false` or `MONOCHROMATIC_LOG_CONSOLE` is `off`,
+///     `warning_line_for` answers nothing when who asked drops warnings or silences the logger,
 ///     and otherwise today's logger line ending in a newline.
 ///     Its sibling is the logger itself,
 /// which buffers records before writing them.
 /// Why:
-///     Tests that compare both programs set the suppression variables the same way.
+///     Two commands in one server may suppress warnings differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function warningLine(prefix: string, message: string): string | undefined { ... }
+/// function warningLineFor(who, prefix, message) { ... }
 /// ```
-pub(crate) fn warning_line(
+pub(crate) fn warning_line_for(
+    who: &WhoAsked,
     prefix: &str,
     message: &str,
 ) -> Option<String> {
-    let warned: String = env::var("MONOCHROMATIC_WARN").unwrap_or_default();
-    if warned == "false" {
+    if who.environment_text("MONOCHROMATIC_WARN") == Some("false") {
         return None;
     }
-    let destination: String = env::var("MONOCHROMATIC_LOG_CONSOLE").unwrap_or_default();
-    if destination == "off" {
+    if who.environment_text("MONOCHROMATIC_LOG_CONSOLE") == Some("off") {
         return None;
     }
     // What: the current moment in milliseconds, as the logger stamps it.

@@ -64,7 +64,7 @@ use crate::beam::beam_create_text::beam_failure_text;
 /// ```ts
 /// // Built in: import { name } from './module.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line_for;
 
 /// Import the cleanup calls a quota refusal runs.
 /// What:
@@ -123,17 +123,19 @@ use crate::beam::beam_create_quota::{
 /// import { beamQuotaWaitHolders } from './backend/beam/quota-wait.ts';
 /// ```
 use crate::beam::beam_create_quota_holders::read_quota_holders;
-/// Import names this module uses below.
+/// Import who asked for this command and its ending request.
 /// What:
-///     The line below brings the named items of one module into this file.
+///     `WhoAsked` holds the caller's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
 /// Why:
-///     The code below calls them under their own names.
+///     The quota wait checks the caller's asker between lines and while it sleeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: import { name } from './module.ts';
+/// heard.signal !== undefined;
 /// ```
-use crate::ending_a_started_program::the_signal_that_came::asked_to_end;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// What follows the quota refusal when its deadline has passed.
 ///
@@ -159,6 +161,7 @@ fn waited_text(seconds: u64) -> String {
 /// async function reportQuotaWait({ description, forced, now, state }) { ... }
 /// ```
 fn report_quota_wait(
+    who: &WhoAsked,
     command: &BeamCommand,
     name: &str,
     description: &crate::beam::beam_create_quota::QuotaWaitDescription,
@@ -176,7 +179,7 @@ fn report_quota_wait(
     // What: processors held now, or why the listing could not be read.
     // Why:  the line names who holds processors now.
     let holders = read_quota_holders(name, &|| {
-        return run_with(command, &["vm", "list"], list_timeout_ms());
+        return run_with(who, command, &["vm", "list"], list_timeout_ms(who));
     });
     // What: the line this report prints, full the first time and short later.
     // Why:  today's first line carries the full facts and later ones only changes.
@@ -185,7 +188,7 @@ fn report_quota_wait(
     } else {
         quota_wait_first_line(description, &holders, now, state, deadline_seconds)
     };
-    say_info_line("beamCreate", line);
+    say_info_line_for(who, "beamCreate", line);
     record_quota_line(state, description, now);
 }
 
@@ -219,6 +222,7 @@ pub(crate) enum QuotaNext {
 /// async function handleAccountQuotaRefusal({ ... }) { ... }
 /// ```
 pub(crate) fn handle_account_quota_refusal(
+    who: &WhoAsked,
     command: &BeamCommand,
     answer: &ProgramAnswer,
     full_name: &str,
@@ -255,19 +259,24 @@ pub(crate) fn handle_account_quota_refusal(
         if let Some(deadline) = deadline_at
             && started_at >= deadline
         {
-            return Err(account_quota_refusal_text(command, answer, full_name, name));
+            return Err(account_quota_refusal_text(
+                who, command, answer, full_name, name,
+            ));
         }
         // What: what removing any machine this refusal left came to.
         // Why:  a failed removal ends the wait with today's account quota sentence.
-        let removed: String = discard_failed_create(command, full_name, name);
+        let removed: String = discard_failed_create(who, command, full_name, name);
         if removed.contains("also failed") {
-            return Err(account_quota_refusal_text(command, answer, full_name, name));
+            return Err(account_quota_refusal_text(
+                who, command, answer, full_name, name,
+            ));
         }
         state.started_at_ms = Some(started_at);
         state.deadline_at_ms = deadline_at;
         state.told = true;
         state.tries = 1;
         report_quota_wait(
+            who,
             command,
             name,
             &description,
@@ -282,17 +291,20 @@ pub(crate) fn handle_account_quota_refusal(
         if let Some(deadline) = state.deadline_at_ms
             && now >= deadline
         {
-            let message: String = account_quota_refusal_text(command, answer, full_name, name);
+            let message: String = account_quota_refusal_text(who, command, answer, full_name, name);
             return Err(format!(
                 "{message}{}",
                 waited_text(quota_wait_seconds.unwrap_or(0))
             ));
         }
-        let removed: String = discard_failed_create(command, full_name, name);
+        let removed: String = discard_failed_create(who, command, full_name, name);
         if removed.contains("also failed") {
-            return Err(account_quota_refusal_text(command, answer, full_name, name));
+            return Err(account_quota_refusal_text(
+                who, command, answer, full_name, name,
+            ));
         }
         report_quota_wait(
+            who,
             command,
             name,
             &description,
@@ -302,7 +314,7 @@ pub(crate) fn handle_account_quota_refusal(
             state,
         );
     }
-    if asked_to_end() {
+    if who.asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     // What: milliseconds left before this wait's deadline, or one retry interval when none.
@@ -322,7 +334,7 @@ pub(crate) fn handle_account_quota_refusal(
         // Why:  the sleep ends early when an ending signal arrives.
         let started_sleep: i64 = wait_now_ms();
         loop {
-            if asked_to_end() {
+            if who.asked_to_end() {
                 return Ok(QuotaNext::Interrupted);
             }
             let slept: i64 = wait_now_ms() - started_sleep;
@@ -333,13 +345,13 @@ pub(crate) fn handle_account_quota_refusal(
             std::thread::sleep(std::time::Duration::from_millis(left.min(5)));
         }
     }
-    if asked_to_end() {
+    if who.asked_to_end() {
         return Ok(QuotaNext::Interrupted);
     }
     if let Some(deadline) = state.deadline_at_ms
         && wait_now_ms() >= deadline
     {
-        let message: String = account_quota_refusal_text(command, answer, full_name, name);
+        let message: String = account_quota_refusal_text(who, command, answer, full_name, name);
         return Err(format!(
             "{message}{}",
             waited_text(quota_wait_seconds.unwrap_or(0))

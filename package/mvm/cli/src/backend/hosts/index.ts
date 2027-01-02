@@ -156,6 +156,35 @@ export {
   type HostMachineStateAnswer,
 } from './host-machine.ts';
 export {
+  createMacosJobUser,
+  type CreateJobUserOptions,
+} from './create-macos-job-user.ts';
+export {
+  DEFAULT_JOB_USER_ROOT,
+  DEFAULT_MARKER_DIR,
+  isJobUserName,
+  type JobUserMarker,
+} from './macos-job-user-marker.ts';
+export {
+  defaultRunner,
+  type CommandAnswer,
+  type CommandRunner,
+} from './run-a-macos-job-user-command.ts';
+export {
+  DIRECTORY_RECORD_POLL_MS,
+  GROUP_RECORD_WAIT_MS,
+  USER_RECORD_WAIT_MS,
+  type DirectoryRecordWait,
+} from './macos-job-user-directory-record.ts';
+export { jobUserSandboxProfile, } from './macos-job-user-sandbox-profile.ts';
+export { macosJobUserRunnerCommand, } from './macos-job-runner-command.ts';
+export { endMacosJobAndRemoveFolder, } from './one-macos-job-folder.ts';
+export { endMacosJobUserProcesses, } from './end-macos-job-user-processes.ts';
+export {
+  removeMacosJobUser,
+  type RemoveJobUserOptions,
+} from './remove-macos-job-user.ts';
+export {
   hostBackend,
   refuseHostBackendOperation,
   type HostBackendOperations,

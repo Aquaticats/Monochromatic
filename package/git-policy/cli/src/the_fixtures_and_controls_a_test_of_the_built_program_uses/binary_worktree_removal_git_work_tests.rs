@@ -1307,7 +1307,7 @@ fn a_cut_off_add_after_the_clone_is_kept_without_a_force() {
         "the unmounted clone is kept without a force: {said}"
     );
     assert!(
-        said.contains("is unmounted from its slot"),
+        said.contains("is not mounted"),
         "the refusal says why nothing could be read: {said}"
     );
     assert!(

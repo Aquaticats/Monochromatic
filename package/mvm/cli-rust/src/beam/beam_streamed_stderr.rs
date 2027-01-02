@@ -12,18 +12,18 @@
 //! // package/mvm/cli/src/backend/beam/beam-stream-stderr.ts and beam-client-end.ts
 //! ```
 
-/// Import the stream reader trait.
+/// Import who asked for a command.
 /// What:
-///     `Read::read` fills a byte buffer from one pipe.
-///     Its sibling `BufRead` reads whole lines as text.
+///     `WhoAsked` holds the caller's standard-error destination.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     Standard error is read byte for byte before its marker is searched for.
+///     Forwarded standard error reaches the caller's error stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Node readable streams deliver Buffer chunks.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::io::Read;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the standard-error pipe handle.
 /// What:
@@ -45,6 +45,7 @@ use std::process::ChildStderr;
 ///     `StreamedStderr` holds the marker fields and bounded tail,
 ///     `append_and_keep_tail` bounds a text tail,
 ///     `write_stderr_bytes` writes and flushes forwarded bytes,
+///     `read_pipe_chunk` reads one chunk while recording the wait,
 ///     `READ_CHUNK_BYTES` sizes one pipe read,
 ///     and `STREAMED_STDERR_TAIL_CHARS` bounds the kept tail.
 ///     Their sibling is the shared runner that starts this reader beside the program.
@@ -61,7 +62,8 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     STREAMED_STDERR_TAIL_CHARS,
     StreamedStderr,
     append_and_keep_tail,
-    write_stderr_bytes,
+    read_pipe_chunk,
+    write_stderr_bytes_for,
 };
 
 /// Sentinel the streaming wrapper prints on standard error after the guest script ends,
@@ -122,6 +124,15 @@ struct StderrFilter {
     refusal_check_ended: bool,
     /// Bytes held while a possible refusal awaits the marker.
     held_back: Vec<u8>,
+    /// Whether client diagnostics after the end marker reach the caller too.
+    /// What:
+    ///     `forward_client_lines` is true for today's run-commit streaming sending,
+    ///     which forwards standard error unchanged,
+    ///     and false for plain `exec`,
+    ///     which prints its own sentence instead of Beam's words.
+    /// Why:
+    ///     Both sendings read standard error through this filter but word the refusal differently.
+    forward_client_lines: bool,
 }
 
 /// Find one byte run inside another.
@@ -241,15 +252,33 @@ pub(crate) fn is_beam_output_too_large(text: &str) -> bool {
 /// function emit(bytes: Buffer): void { if (bytes.length === 0) return; ... target.write(bytes); }
 /// ```
 impl StderrFilter {
+    /// Build one filter for the chosen forwarding rule.
+    /// What:
+    ///     `fn new` sets whether client lines after the end marker are forwarded to the caller.
+    /// Why:
+    ///     Plain `exec` and today's streaming sending share the marker and tail
+    ///     bookkeeping but differ in what reaches the caller.
+    fn new(forward_client_lines: bool) -> StderrFilter {
+        // What: the filter state with default fields.
+        // Why:  only the forwarding rule differs between the two sendings.
+        return StderrFilter {
+            forward_client_lines,
+            ..StderrFilter::default()
+        };
+    }
+
     /// Write held-back bytes to standard error now.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function flushHeld(): void { target.write(held); held = Buffer.alloc(0); }
     /// ```
-    fn flush_held_back(&mut self) {
+    fn flush_held_back(
+        &mut self,
+        who: &WhoAsked,
+    ) {
         if !self.held_back.is_empty() {
-            write_stderr_bytes(self.held_back.as_slice());
+            write_stderr_bytes_for(who, self.held_back.as_slice());
             self.held_back.clear();
         }
     }
@@ -257,6 +286,7 @@ impl StderrFilter {
     /// Emit one run of bytes that carried no end marker.
     fn emit(
         &mut self,
+        who: &WhoAsked,
         bytes: &[u8],
     ) {
         if bytes.is_empty() {
@@ -270,6 +300,17 @@ impl StderrFilter {
                 text.as_str(),
                 STREAMED_STDERR_TAIL_CHARS,
             );
+            // What: client diagnostics forwarded when the sending forwards all of standard error.
+            // Why:  today's run-commit sending passes Beam's own lines through unchanged.
+            if self.forward_client_lines {
+                write_stderr_bytes_for(who, bytes);
+            }
+            return;
+        }
+        // What: standard error forwarded at once when the sending forwards every line.
+        // Why:  today's run-commit sending never holds bytes for a refusal check.
+        if self.forward_client_lines {
+            write_stderr_bytes_for(who, bytes);
             return;
         }
         if !self.refusal_check_ended {
@@ -290,13 +331,13 @@ impl StderrFilter {
             self.refusal_check_ended = true;
             let mut to_print: Vec<u8> = std::mem::take(&mut self.held_back);
             to_print.extend_from_slice(bytes);
-            write_stderr_bytes(to_print.as_slice());
+            write_stderr_bytes_for(who, to_print.as_slice());
             return;
         }
-        // What: standard error's locked handle,
+        // What: the caller's error stream,
         //       written and flushed now.
         // Why:  a held buffer would hide a first line until the command ends.
-        write_stderr_bytes(bytes);
+        write_stderr_bytes_for(who, bytes);
     }
 
     /// Remove markers from pending bytes,
@@ -309,11 +350,12 @@ impl StderrFilter {
     /// ```
     fn filter_bytes(
         &mut self,
+        who: &WhoAsked,
         final_chunk: bool,
     ) {
         if final_chunk {
             let remaining: Vec<u8> = std::mem::take(&mut self.pending);
-            self.emit(remaining.as_slice());
+            self.emit(who, remaining.as_slice());
             return;
         }
         loop {
@@ -321,10 +363,10 @@ impl StderrFilter {
                 break;
             };
             let before: Vec<u8> = self.pending[..at].to_vec();
-            self.emit(before.as_slice());
+            self.emit(who, before.as_slice());
             self.saw_marker = true;
             self.after_marker.clear();
-            self.flush_held_back();
+            self.flush_held_back(who);
             self.pending
                 .drain(..at + BEAM_STREAM_END_MARKER_BYTES.len());
         }
@@ -332,41 +374,78 @@ impl StderrFilter {
         let emit_length: usize = self.pending.len() - held;
         if emit_length > 0 {
             let visible: Vec<u8> = self.pending[..emit_length].to_vec();
-            self.emit(visible.as_slice());
+            self.emit(who, visible.as_slice());
             self.pending.drain(..emit_length);
         }
     }
 }
 
-/// Read standard error to its end,
-/// filtering markers and forwarding visible bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function forwardBeamStderr({ stream, streams, target }): void { ... }
-/// ```
-pub(crate) fn stream_stderr(
+/// Read standard error to its end with the chosen filter.
+/// What:
+///     `fn read_filtered_stderr` reads one chunk at a time through the shared pipe reader,
+///     strips the end marker and answers the filter's tails.
+/// Why:
+///     Both streaming sendings need the same read loop and differ only in the filter.
+fn read_filtered_stderr(
+    who: &WhoAsked,
     mut pipe: ChildStderr,
     progress: &ReaderProgress,
+    mut filter: StderrFilter,
 ) -> StreamedStderr {
-    let mut filter = StderrFilter::default();
+    // What: one reusable read buffer.
+    // Why:  each pipe chunk is read into it before the filter searches for the marker.
     let mut buffer = [0u8; READ_CHUNK_BYTES];
     loop {
-        progress.begin_read();
-        let read_result = pipe.read(buffer.as_mut_slice());
-        progress.end_read();
-        let count: usize = match read_result {
-            Ok(0) => break,
-            Ok(found) => found,
-            Err(_) => break,
-        };
+        // What: bytes read in this chunk, or zero at the pipe's end.
+        // Why:  zero ends the reading loop.
+        let count: usize = read_pipe_chunk(&mut pipe, buffer.as_mut_slice(), progress);
+        if count == 0 {
+            break;
+        }
         filter.pending.extend_from_slice(&buffer[..count]);
-        filter.filter_bytes(false);
+        filter.filter_bytes(who, false);
     }
-    filter.filter_bytes(true);
+    filter.filter_bytes(who, true);
     return StreamedStderr {
         saw_marker: filter.saw_marker,
         after_marker: filter.after_marker,
         tail: filter.tail,
     };
+}
+
+/// Read standard error to its end for who asked,
+/// filtering markers and forwarding visible bytes while holding a possible refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forwardBeamStderr({ who, stream, streams, target }): void { ... }
+/// ```
+pub(crate) fn stream_stderr_for(
+    who: &WhoAsked,
+    pipe: ChildStderr,
+    progress: &ReaderProgress,
+) -> StreamedStderr {
+    return read_filtered_stderr(who, pipe, progress, StderrFilter::default());
+}
+
+/// Read standard error to its end for today's run-commit streaming sending.
+/// What:
+///     `pub(crate) fn stream_stderr_forwarding_client_lines_for` forwards every byte that is not the end marker,
+///     including Beam's own lines after the marker,
+///     and holds no bytes back for a refusal check.
+///     Its sibling is `stream_stderr_for`,
+///     which keeps client lines from plain `exec`'s caller.
+/// Why:
+///     Today's `streamBeamCommand` forwards all of standard error unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forwardBeamStderr({ who, stream, streams, target, wake });
+/// ```
+pub(crate) fn stream_stderr_forwarding_client_lines_for(
+    who: &WhoAsked,
+    pipe: ChildStderr,
+    progress: &ReaderProgress,
+) -> StreamedStderr {
+    return read_filtered_stderr(who, pipe, progress, StderrFilter::new(true));
 }

@@ -13,18 +13,18 @@
 //! // package/mvm/cli/src/backend/machine-name-rules.ts, backend/beam/destroy-and-list.ts and logger console.ts
 //! ```
 
-/// Import the environment reader for HOME and the logger switches.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     The logging switches and HOME come from the same variables today's program reads.
+///     The logger settings and home folder belong to the caller of this command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the error kind that reports an absent path.
 /// What:
@@ -115,14 +115,6 @@ const BEAM_FULL_NAME_MAX_CHARS: usize = 24;
 /// ```
 const MVM_VMS_FOLDER_PARTS: [&str; 4] = [".local", "share", "mvm", "vms"];
 
-/// Environment variable of the home folder today's `os.homedir` reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.env.HOME;
-/// ```
-const HOME_ENV: &str = "HOME";
-
 /// Env var today's logger probes for debug level,
 /// copied from `detectVerbose` in `package/logger/core/src/sink/console.ts:55`.
 ///
@@ -141,10 +133,10 @@ const VERBOSE_ENV: &str = "MONOCHROMATIC_VERBOSE";
 /// ```
 const LOG_CONSOLE_ENV: &str = "MONOCHROMATIC_LOG_CONSOLE";
 
-/// Whether the logger would print debug lines or route lines elsewhere.
+/// Whether the logger would print debug lines or route lines elsewhere for who asked.
 /// What:
-///     `pub(crate) fn logging_differs_from_plain() -> bool` checks `MONOCHROMATIC_VERBOSE` for `true`
-///     and `MONOCHROMATIC_LOG_CONSOLE` for `off` or `stderr`.
+///     `logging_differs_from_plain_for` checks who asked's `MONOCHROMATIC_VERBOSE` for `true`
+///     and its `MONOCHROMATIC_LOG_CONSOLE` for `off` or `stderr`.
 ///     Its sibling is `info_line`,
 /// which prints only the plain stdout info line.
 /// Why:
@@ -153,19 +145,19 @@ const LOG_CONSOLE_ENV: &str = "MONOCHROMATIC_LOG_CONSOLE";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function loggingDiffersFromPlain(): boolean { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
+/// function loggingDiffersFromPlainFor(who) { ... }
 /// ```
-pub(crate) fn logging_differs_from_plain() -> bool {
+pub(crate) fn logging_differs_from_plain_for(who: &WhoAsked) -> bool {
     // What: whether verbose mode was asked through the environment.
     // Why:  today's logger then prints debug lines this program does not build.
-    if env::var(VERBOSE_ENV).as_deref() == Ok("true") {
+    if who.environment_text(VERBOSE_ENV) == Some("true") {
         return true;
     }
     // What: the console destination setting, or an absent value.
     // Why:  only `off` and `stderr` send today's info lines somewhere else.
-    return match env::var(LOG_CONSOLE_ENV) {
-        Ok(setting) => setting == "off" || setting == "stderr",
-        Err(_) => false,
+    return match who.environment_text(LOG_CONSOLE_ENV) {
+        Some(setting) => setting == "off" || setting == "stderr",
+        None => false,
     };
 }
 
@@ -219,31 +211,32 @@ pub(crate) fn valid_record_name(name: &str) -> bool {
     return gcloud_name_error(name).is_none();
 }
 
-/// Read the HOME folder today's data folder and host folders stand under.
+/// Read the HOME folder of who asked.
 /// What:
-///     `pub(crate) fn home_folder() -> Option<PathBuf>` answers HOME when it is set
-///     and not empty,
+///     `home_folder_for` answers who asked's home when it is text and not empty,
 /// and nothing otherwise.
-///     Its sibling is `provider_records_dir`,
-/// which reads the same variable.
+///     Its sibling is `provider_records_dir_for`,
+/// which reads the same folder.
 /// Why:
-///     An unset HOME is not the plain case,
-/// so the call is handed over before anything changes.
+///     Two commands in one server have homes of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function homeFolder(): string | undefined { const home = process.env.HOME ?? ''; return home === '' ? undefined : home; }
+/// function homeFolderFor(who) { ... }
 /// ```
-pub(crate) fn home_folder() -> Option<PathBuf> {
-    // What: the HOME value as text, or nothing when it is unset or not UTF-8.
+pub(crate) fn home_folder_for(who: &WhoAsked) -> Option<PathBuf> {
+    // What: the caller's home folder, when one is known.
     // Why:  an unset home leaves the host folder unknown.
-    let home: String = env::var(HOME_ENV).ok()?;
-    if home.is_empty() {
+    let home: &Path = who.home()?;
+    // What: the home folder as UTF-8 text.
+    // Why:  today's reader refuses a home that is not text.
+    let home_text: &str = home.to_str()?;
+    if home_text.is_empty() {
         return None;
     }
     // What: the home folder as a path.
     // Why:  the vms folder is joined under it.
-    return Some(PathBuf::from(home));
+    return Some(PathBuf::from(home_text));
 }
 
 /// Build the account's `vms` folder under HOME.

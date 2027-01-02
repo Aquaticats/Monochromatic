@@ -254,6 +254,7 @@ const PRICES: GcloudPriceListRead = {
  */
 const TYPES: readonly GcloudMachineType[] = [
   {
+    accelerators: [],
     memoryGiB: 16,
     name: 'e2-standard-4',
     region: 'us-central1',
@@ -261,6 +262,7 @@ const TYPES: readonly GcloudMachineType[] = [
     zone: ZONE,
   },
   {
+    accelerators: [],
     memoryGiB: 15,
     name: 'n1-standard-4',
     region: 'us-central1',
@@ -268,6 +270,7 @@ const TYPES: readonly GcloudMachineType[] = [
     zone: ZONE,
   },
   {
+    accelerators: [],
     memoryGiB: 30,
     name: 'n1-standard-8',
     region: 'us-central1',
@@ -275,6 +278,7 @@ const TYPES: readonly GcloudMachineType[] = [
     zone: ZONE,
   },
   {
+    accelerators: [],
     memoryGiB: 16,
     name: 'g2-standard-4',
     region: 'us-central1',

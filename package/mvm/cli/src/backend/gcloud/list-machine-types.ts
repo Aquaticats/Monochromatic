@@ -34,11 +34,10 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- The `--format` asking for the fields mvm reads and no others. The listing
- measured on 2026-12-25, 38,633 records, was 22,479,386 bytes with every field;
- `gcloud`'s own printer writes 5,099,186 bytes for these fields of those records.
+ The `--format` asking for the fields mvm reads, including the accelerators
+ built into a type, and no others.
  */
-const MACHINE_TYPE_FIELDS_FORMAT = '--format=json(name,zone,guestCpus,memoryMb,architecture)';
+const MACHINE_TYPE_FIELDS_FORMAT = '--format=json(name,zone,guestCpus,memoryMb,architecture,accelerators)';
 
 /**
  Whether a word can stand inside a `gcloud` filter's list of names as it is.

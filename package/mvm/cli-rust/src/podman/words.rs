@@ -21,6 +21,19 @@
 /// ```
 use crate::podman::podman_create_disk_weight::disk_weight_arguments;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and standard error destination.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The shared disk-weight arguments read the caller's switch and write its absence note there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Container allocation floor for vCPUs when the caller wrote none,
 /// copied from `DEFAULT_FLOOR_VCPUS` in `package/mvm/cli/src/backend/size-request.ts:198`.
 ///
@@ -112,6 +125,7 @@ pub(crate) fn status_word(status: Option<i32>) -> String {
 /// const words = ['create', '--name', fullName, '--label', 'mvm=true', '--label', `mvm-name=${name}`, '--cpus', String(processors), '--memory', `${memoryMiB}m`, ...diskWeightArguments(), image, 'sleep', 'infinity'];
 /// ```
 pub(crate) fn create_words(
+    who: &WhoAsked,
     name: &str,
     full_name: &str,
     vcpus: u64,
@@ -131,7 +145,7 @@ pub(crate) fn create_words(
         String::from("--memory"),
         memory_word(memory_gib),
     ];
-    let weight_arguments: Vec<String> = disk_weight_arguments();
+    let weight_arguments: Vec<String> = disk_weight_arguments(who);
     for argument in weight_arguments {
         words.push(argument);
     }

@@ -127,11 +127,12 @@ pub(crate) fn declares_need(
 /// What:
 ///     `fn machine_types_that_meet_the_needs(named, needs, types) -> Result<Vec<&KeptMachineType>, String>`
 ///     refuses a named type that cannot attach a needed card or has no `/dev/kvm`,
-///     answers every type when the job declares neither need,
+///     refuses a type with cards built in when no card was asked for,
 ///     and filters the rest by both needs.
 ///     Its sibling is the create's attempt filter.
 /// Why:
-///     The listing offers only machines a job with those needs may run on.
+///     The listing offers only machines a job with those needs may run on,
+/// and a type with cards built in is left out while its price excludes them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,8 +170,24 @@ pub(crate) fn machine_types_that_meet_the_needs<'a>(
             series.join(", ",)
         ));
     }
-    if !wants_kvm && !wants_card {
-        return Ok(types);
+    // What: whether the named type is offered with graphics cards built into it.
+    // Why:  such a type must be refused when no card was asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // let namedHasBuiltInCards = false;
+    // if (!wantsCard && named !== '') for (const type of types) if (type.name === named && type.accelerators.length > 0) namedHasBuiltInCards = true;
+    let mut named_has_built_in_cards: bool = false;
+    if !wants_card && !named.is_empty() {
+        for machine_type in types.as_slice() {
+            if machine_type.name == named && !machine_type.accelerators.is_empty() {
+                named_has_built_in_cards = true;
+            }
+        }
+    }
+    if named_has_built_in_cards {
+        return Err(format!(
+            "nothing was rented: the Google Cloud machine type {named} has graphics cards built in and its price does not include them; name another type or name none and let the floors choose one"
+        ));
     }
     if !named.is_empty() && wants_kvm && !has_nested_virtualization(named) {
         // What: the series whose guest had `/dev/kvm`, in today's order.
@@ -190,6 +207,9 @@ pub(crate) fn machine_types_that_meet_the_needs<'a>(
     // return types.filter((type) => canMeetNeeds(type));
     let mut kept: Vec<&KeptMachineType> = Vec::new();
     for machine_type in types {
+        if !wants_card && !machine_type.accelerators.is_empty() {
+            continue;
+        }
         if wants_kvm && !has_nested_virtualization(machine_type.name.as_str()) {
             continue;
         }

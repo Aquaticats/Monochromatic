@@ -24,18 +24,18 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the environment reader for the retry interval variable.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     A test shortens the wait through `MVM_BEAM_QUOTA_RETRY_MS`.
+///     The quota retry delay comes from the caller's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.env.MVM_BEAM_QUOTA_RETRY_MS;
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the shared create text helpers.
 /// What:
@@ -497,10 +497,13 @@ pub(crate) fn quota_wait_report_due(
 /// ```ts
 /// function beamQuotaRetryIntervalMs() { ... }
 /// ```
-pub(crate) fn quota_retry_interval_ms() -> u64 {
-    // What: the variable's text value, empty when unset.
+pub(crate) fn quota_retry_interval_ms(who: &WhoAsked) -> u64 {
+    // What: the variable's text value in the caller's environment, empty when unset.
     // Why:  an empty value parses to zero and keeps today's default.
-    let raw: String = env::var(QUOTA_RETRY_INTERVAL_ENV).unwrap_or_default();
+    let raw: String = who
+        .environment_text(QUOTA_RETRY_INTERVAL_ENV)
+        .unwrap_or_default()
+        .to_owned();
     let trimmed: &str = trim_javascript(raw.as_str());
     // What: the parsed number, or NaN when the text is not one.
     // Why:  only a finite positive number overrides today's default.

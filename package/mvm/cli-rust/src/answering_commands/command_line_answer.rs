@@ -47,6 +47,24 @@ use clap::error::{
     ErrorKind,
 };
 
+/// Import who asked for this command.
+/// What:
+///     `WhoAsked` holds one caller's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and wish to end.
+///     Its sibling is one provider's `answer`,
+/// which receives the same value.
+/// Why:
+///     The dispatcher reads the caller's words and backend default from this value instead of this process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the one description of `mvm` and all its commands.
 ///
 /// In TS you'd write (pseudocode):
@@ -239,7 +257,7 @@ struct IssuedCommandLine {
 /// a refusal,
 /// or a hand-over.
 /// What:
-///     `pub(crate) fn answer(arguments: &[OsString]) -> Answer` reads the words,
+///     `pub(crate) fn answer(who: &WhoAsked) -> Answer` reads the caller's words,
 ///     lets clap parse them,
 ///     and checks the backend word only after clap accepts the call.
 ///     Its sibling would return the rendered text itself and lose clap's stream choice.
@@ -250,15 +268,15 @@ struct IssuedCommandLine {
 /// ```ts
 /// function answer(args: readonly OsString[]): Answer { ... }
 /// ```
-pub(crate) fn answer(arguments: &[OsString]) -> Answer {
-    // What: `read(arguments)?` gives the text words and returns nothing for a non-UTF-8 argument.
+pub(crate) fn answer(who: &WhoAsked) -> Answer {
+    // What: `read(who.words())?` gives the text words and returns nothing for a non-UTF-8 argument.
     // Why:  a word that is not UTF-8 names no option or command, so it is handed over.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const issued = readIssuedCommandLine(arguments); if (issued === undefined) return { kind: 'handOver' };
+    // const issued = readIssuedCommandLine(who.words); if (issued === undefined) return { kind: 'handOver' };
     // ```
-    let Some(issued) = read(arguments) else {
+    let Some(issued) = read(who.words()) else {
         return Answer::HandOver;
     };
     // What: a hidden worker word starts its own worker in today's program.
@@ -286,7 +304,7 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
         .map(is_scan_a_branch)
         .unwrap_or(false)
     {
-        return match scan_a_branch_answer(&issued.kept_words[1..]) {
+        return match scan_a_branch_answer(who, &issued.kept_words[1..]) {
             ScanAnswer::HandOver => Answer::HandOver,
             ScanAnswer::Answered {
                 stdout,
@@ -360,7 +378,7 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             // ```
             if matches.subcommand_name() == Some("spot-providers") {
                 return Answer::Answered {
-                    stdout: spot_providers_answer(),
+                    stdout: spot_providers_answer(who),
                     stderr: String::new(),
                     status: 0,
                 };
@@ -379,13 +397,13 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match backend_refusal(issued.backend_value.as_str()) {
+                None => match backend_refusal(who, issued.backend_value.as_str()) {
                     Some(sentence) => Answer::Backend {
                         sentence,
                     },
                     // A sizes or Beam listing call answered here was answered here,
                     // and anything else stays handed over unchanged.
-                    None => command_answer_of(&issued, &matches).unwrap_or(Answer::HandOver),
+                    None => command_answer_of(&issued, &matches, who).unwrap_or(Answer::HandOver),
                 },
             };
         }
@@ -440,12 +458,16 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
 fn command_answer_of(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
+    who: &WhoAsked,
 ) -> Option<Answer> {
     // What: the backend word the call names, the flag winning over the environment variable.
     // Why:  the kept files belong to the backend this call names.
     let mut backend_word: String = issued.backend_value.clone();
     if backend_word.is_empty() {
-        backend_word = std::env::var("MVM_BACKEND").unwrap_or_default();
+        backend_word = who
+            .environment_text("MVM_BACKEND")
+            .unwrap_or_default()
+            .to_owned();
     }
     // What: the parsed command word and its options, or nothing for any other command.
     // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
@@ -459,6 +481,7 @@ fn command_answer_of(
         backend_word.as_str(),
         subcommand.1,
         issued.raw_words.as_slice(),
+        who,
     )?;
     return match found {
         // The kept files were missing or old, so today's program answers.

@@ -42,6 +42,8 @@
 //!   wrapper script and gone or broke sentences of one Beam exec.
 //! - `beam_exec_answer.rs`:
 //!   Answers mvm --backend beam exec <name> -- <command…> from one streaming Beam call,
+//! - `beam_command_sending.rs`:
+//!   Sends one guest script once to a Beam machine and answers what came of it,
 //! - `beam_list_answer.rs`:
 //!   Answers mvm --backend beam list and its ls alias from one beam vm list call,
 //! - `beam_destroy_answer.rs`:
@@ -74,6 +76,12 @@
 /// Answers the commands this folder names,
 /// and returns nothing for any other command.
 pub(crate) mod answer_the_commands_it_names;
+/// Sends one guest script once to a Beam machine and answers what came of it.
+/// Nothing calls it yet:
+/// the start watch and resend that call it are the second half of this work,
+/// and its tests call it until then.
+#[allow(dead_code)]
+pub(crate) mod beam_command_sending;
 /// Answers mvm --backend beam create <name> from Beam's create answers.
 pub(crate) mod beam_create_answer;
 /// Tries Beam's tiers for one create.
@@ -130,3 +138,8 @@ pub(crate) mod beam_streamed_stderr;
 /// Answers the commands this folder names,
 /// and returns nothing for any other command.
 pub(crate) use answer_the_commands_it_names::answer;
+
+/// Controls for two Beam commands at once in one process.
+#[cfg(test)]
+#[path = "who_asked_tests.rs"]
+mod who_asked_tests;

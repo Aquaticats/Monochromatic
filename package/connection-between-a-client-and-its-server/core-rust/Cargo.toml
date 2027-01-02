@@ -11,11 +11,11 @@ name = "connection_between_a_client_and_its_server"
 path = "src/lib.rs"
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, features = ["net", "process"] }
-sha2 = { workspace = true }
-
-[target.'cfg(target_os = "macos")'.dependencies]
+# The kernel's error numbers for accept and the process limits the tests ask about, which the standard library
+# does not name all of.
 libc = { workspace = true }
+rustix = { workspace = true, features = ["fs", "net", "process"] }
+sha2 = { workspace = true }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

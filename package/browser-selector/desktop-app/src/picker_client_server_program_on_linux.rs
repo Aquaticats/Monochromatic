@@ -231,6 +231,20 @@ use std::time::Duration;
 const SERVER_WAIT: Duration = Duration::from_secs(10);
 
 /// What:
+///     How long one connect to the picker server may wait.
+/// Why:
+///     The server accepts a connection as soon as its program runs,
+///     and the measurement beside `SERVER_WAIT` has the slowest answer of thirty starts at 5.2 ms.
+///     A server that stopped accepting leaves a full queue where a connect waits for ever,
+///     so one second is far above the measurement while leaving the rest of `SERVER_WAIT` to the start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CONNECT_WAIT = 1_000;
+/// ```
+const CONNECT_WAIT: Duration = Duration::from_secs(1);
+
+/// What:
 ///     The folder,
 ///     inside this login's runtime folder,
 ///     that holds the server's log.
@@ -353,9 +367,9 @@ impl ServerTheCallerKnows for StartedServer<'_> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { this.connected = connect(this.address); return true; } catch { return false; }
+        // try { this.connected = connect(this.address, CONNECT_WAIT); return true; } catch { return false; }
         // ```
-        match connection::connect(self.address) {
+        match connection::connect(self.address, CONNECT_WAIT) {
             Ok(connected) => {
                 self.connected.set(Some(connected));
                 return true;
@@ -445,12 +459,16 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { return connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
+    // try { return connect(address, CONNECT_WAIT); } catch (error) { if (error.code === 'EACCES') throw error; }
     // ```
-    match connection::connect(address) {
+    match connection::connect(address, CONNECT_WAIT) {
         Ok(connected) => return Ok(connected),
         Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
             return Err(error.to_string());
+        }
+        // A full server is there already, so starting another would only find its address taken.
+        Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+            return Err("the picker server is full".to_owned());
         }
         Err(_nobody_listens) => {}
     }
@@ -517,12 +535,16 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { return connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
+            // try { return connect(address, CONNECT_WAIT); } catch (error) { if (error.code === 'EACCES') throw error; }
             // ```
-            match connection::connect(address) {
+            match connection::connect(address, CONNECT_WAIT) {
                 Ok(connected) => return Ok(connected),
                 Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
                     return Err(error.to_string());
+                }
+                // A full server is still there and busy, so the picker runs on its own instead.
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    return Err("the picker server is full".to_owned());
                 }
                 Err(_nobody_listens) => {
                     return Err(format!(

@@ -172,9 +172,10 @@ pants --no-pantsd run //package/mvm/cli-rust:install -- --program package/mvm/cl
 pants --no-pantsd run //package/mvm/cli-rust:install -- --back
 ```
 
-The program goes to `~/.local/share/mvm/program/<hash>/mvm`,
-`current` is switched to it by one rename,
-older programs but the last two go,
+The program that runs is `~/.local/share/mvm/program/current/mvm`,
+the same path for every build,
+so a firewall that allows programs by path asks about it once;
+a copy of the last two builds stays at `~/.local/share/mvm/program/<hash>/mvm`,
 and the checkout's `.cache/mvm-bin/mvm` links to `current/mvm`.
 `--back` removes only that link;
 the TypeScript shim runs again.

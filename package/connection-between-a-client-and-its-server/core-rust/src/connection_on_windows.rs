@@ -303,15 +303,19 @@ impl Write for Connection {
 }
 
 /// What:
-///     Connects to the server at `address`.
+///     Connects to the server at `address`,
+///     waiting no longer than `within`.
 /// Why:
 ///     The client's side of the connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function connect(address: Address): Connection;
+/// export function connect(address: Address, within: number): Connection;
 /// ```
-pub fn connect(_address: &Address) -> io::Result<Connection> {
+pub fn connect(
+    _address: &Address,
+    _within: std::time::Duration,
+) -> io::Result<Connection> {
     return Err(not_built());
 }
 
@@ -383,16 +387,18 @@ impl Listener {
 
     /// What:
     ///     Hands each connection from this user to `handle` until a stop is asked.
+    ///     `_most_handlers` is the number of handlers that may run at once.
     /// Why:
     ///     One thread accepts from start to end.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// async serve(handle: (connection: Connection) => void): Promise<void>
+    /// async serve(mostHandlers: number, handle: (connection: Connection) => void): Promise<void>
     /// ```
     pub fn serve(
         self,
-        _handle: impl FnMut(Connection),
+        _most_handlers: usize,
+        _handle: impl Fn(Connection) + Send + Sync + 'static,
     ) -> io::Result<()> {
         return Err(not_built());
     }

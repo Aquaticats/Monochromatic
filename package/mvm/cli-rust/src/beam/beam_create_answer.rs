@@ -28,19 +28,6 @@
 /// ```
 use clap::ArgMatches;
 
-/// Import the stdout writer trait for the interruption's error line.
-/// What:
-///     `std::io::Write` gives `write_all` and `flush` to stderr's locked handle.
-///     Its sibling `std::fmt::Write` writes into a `String` instead of a stream.
-/// Why:
-///     Today's program writes the interruption sentence before it raises the signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stderr.write(`mvm: the create of ${fullName} was interrupted by ${signal}.${suffix}\n`);
-/// ```
-use std::io::Write;
-
 /// Import the answer type shared with the command line dispatcher.
 /// What:
 ///     `SizesAnswer` says whether the call was answered or is handed over.
@@ -69,7 +56,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::{
     refused,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import the plan of one create call.
@@ -122,13 +109,12 @@ use crate::beam::beam_create_attempts::{
 /// ```
 use crate::beam::beam_create_cleanup::discard_failed_create;
 
-/// Import the signal watcher and the signal ending.
+/// Import who asked for this command and its ending request.
 /// What:
-///     `watch_ending_signals` installs the handlers,
-///     `signal_that_came` reads the arrived signal,
-///     `signal_name` names it,
-///     and `end_this_process_with_the_signal_that_came` ends this process with it.
-///     Their sibling is today's `watchingBeamCreateSignals` and `process.kill`.
+///     `WhoAsked` holds this process's ending request,
+///     installs its signal handlers and answers the signal that came.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
 /// Why:
 ///     A stopped create removes what Beam may have made and then ends with that signal.
 ///
@@ -136,11 +122,23 @@ use crate::beam::beam_create_cleanup::discard_failed_create;
 /// ```ts
 /// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
 /// ```
-use crate::ending_a_started_program::the_signal_that_came::{
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the program entry's signal name and signal ending.
+/// What:
+///     `signal_name` names the signal,
+///     and `end_this_process_with_the_signal_that_came` ends this process with it.
+///     Their sibling is today's `watchingBeamCreateSignals` and `process.kill`.
+/// Why:
+///     A stopped create names the signal and ends this process by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
+/// ```
+use crate::ending_this_process::the_signal_that_ended_this_process::{
     end_this_process_with_the_signal_that_came,
     signal_name,
-    signal_that_came,
-    watch_ending_signals,
 };
 
 /// Import names this module uses below.
@@ -174,7 +172,7 @@ use crate::beam::beam_create_text::beam_no_tier_message;
 /// Answer a `create` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches, raw_words)` plans the call,
+///     `pub(crate) fn answer(matches, raw_words, who)` plans the call,
 ///     hands over every form outside the plain case,
 ///     runs the tier attempts,
 ///     removes what a failed or interrupted create left,
@@ -190,10 +188,11 @@ use crate::beam::beam_create_text::beam_no_tier_message;
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: what this create call's checks planned.
     // Why:  a hand-over and a refusal end before anything is printed or asked.
-    let chosen_plan: CreatePlan = crate::beam::beam_create_plan::plan(matches, raw_words);
+    let chosen_plan: CreatePlan = crate::beam::beam_create_plan::plan(matches, raw_words, who);
     // What: the prepared facts of the plain case.
     // Why:  only that case reaches the attempt loop.
     let plan_box: Box<CreatePlanReady> = match chosen_plan {
@@ -217,7 +216,7 @@ pub(crate) fn answer(
         fresh,
         boot_template,
     } = *plan_box;
-    if let Err(message) = watch_ending_signals() {
+    if let Err(message) = who.watch_for_ending() {
         return refused(message);
     }
     // What: the longest this create waits for quota room, when a deadline was named.
@@ -229,6 +228,7 @@ pub(crate) fn answer(
     // What: the tier loop's result, or the refusal that ended the create.
     // Why:  a refusal is printed with exit status one.
     let attempts = match run_attempts(CreateAttempts {
+        who,
         command: &command,
         name: name.as_str(),
         full_name: full_name.as_str(),
@@ -244,11 +244,12 @@ pub(crate) fn answer(
     // What: the machine made, its tier and each tier refusal.
     // Why:  the final lines and no-tier refusal read them.
     let (made, made_tier, state_level_refusals) = attempts;
-    if let Some(signal) = signal_that_came() {
+    if let Some(signal) = who.ending_signal() {
         // What: the signal's name as today's sentences spell it.
         // Why:  the interruption line and ending line name it.
         let sig_name: &str = signal_name(signal);
-        say_info_line(
+        say_info_line_for(
+            who,
             "beamCreate",
             format!(
                 "received {sig_name} while creating {full_name}; removing any machine of that name this create left"
@@ -256,7 +257,8 @@ pub(crate) fn answer(
         );
         // What: what removing any machine this create left came to.
         // Why:  the sentence on standard error names whether anything stayed.
-        let removed: String = discard_failed_create(&command, full_name.as_str(), name.as_str());
+        let removed: String =
+            discard_failed_create(who, &command, full_name.as_str(), name.as_str());
         // What: the ending clause, naming the removal or that nothing stayed.
         // Why:  today's sentence appends exactly this clause.
         let suffix: String = if removed.is_empty() {
@@ -265,13 +267,11 @@ pub(crate) fn answer(
             removed
         };
         // What: the sentence written before the signal is raised.
-        // Why:  the caller reads it on standard error as today's program writes it.
+        // Why:  the caller reads it on its error stream as today's program writes it.
         let line: String =
             format!("mvm: the create of {full_name} was interrupted by {sig_name}.{suffix}\n");
-        let mut error_out = std::io::stderr().lock();
-        let _ = error_out.write_all(line.as_bytes());
-        let _ = error_out.flush();
-        end_this_process_with_the_signal_that_came();
+        let _ = who.write_error(line.as_bytes());
+        end_this_process_with_the_signal_that_came(who);
     }
     // What: the machine Beam made, or the refusal naming every tier's words.
     // Why:  a create no tier took failed.
@@ -317,7 +317,8 @@ pub(crate) fn answer(
     } else {
         "spot"
     };
-    say_info_line(
+    say_info_line_for(
+        who,
         "beamCreate",
         beam_size_line(
             made_vcpus,
@@ -328,7 +329,8 @@ pub(crate) fn answer(
             tier_word.as_str(),
         ),
     );
-    say_info_line(
+    say_info_line_for(
+        who,
         "beamCreate",
         beam_ready_line(name.as_str(), tier_word.as_str()),
     );

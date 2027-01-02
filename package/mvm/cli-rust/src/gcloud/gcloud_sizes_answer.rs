@@ -28,18 +28,20 @@
 /// ```
 use clap::ArgMatches;
 
-/// Import the environment reader for the machine type variable.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     A machine type named outright comes from the same variable today's program reads.
+///     The machine type,
+/// project,
+/// cache folder and zones come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the owned path type.
 /// What:
@@ -130,8 +132,8 @@ use crate::prices_and_sizes::size_floors::{
 /// import { resolveGcloudProject } from './runner.ts'; import { resolveGcloudZones } from './zones.ts';
 /// ```
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
-    cache_dir,
-    price_lists_dir,
+    cache_dir_for,
+    price_lists_dir_for,
     system_clock_ms,
 };
 /// Import more names from the shared module.
@@ -273,7 +275,10 @@ pub(crate) use crate::reading_words_and_printing::answer_of_a_command::SizesAnsw
 /// ```ts
 /// async function gcloudSizes(request: SizesRequest): Promise<SizesAnswer> { ... }
 /// ```
-pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
+pub(crate) fn answer(
+    matches: &ArgMatches,
+    who: &WhoAsked,
+) -> SizesAnswer {
     // What: the option values clap validated, each absent when the caller did not write it.
     // Why:  the listing's numbers, image, needs and rental come from these.
     //
@@ -311,7 +316,10 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         // The option was written; even an empty word names no type and hides the variable.
         Some(word) => word,
         // Without the option the environment variable may name one.
-        None => env::var(GCLOUD_MACHINE_TYPE_ENV).unwrap_or_default(),
+        None => who
+            .environment_text(GCLOUD_MACHINE_TYPE_ENV)
+            .unwrap_or_default()
+            .to_owned(),
     };
     // What: the option words naming a machine type outright, in today's refusal wording.
     // Why:  both the refusal and the missing-type sentence name them.
@@ -348,7 +356,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     //
     // In TS you'd write (pseudocode):
     // const project = await resolveGcloudProject();
-    let Some(project) = project_id() else {
+    let Some(project) = project_id(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the account's mvm cache folder, or nothing when HOME is unset.
@@ -356,7 +364,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     //
     // In TS you'd write (pseudocode):
     // const cacheDir = join(userCacheHome({ home: homedir(), xdgCacheHome: process.env.XDG_CACHE_HOME ?? '' }), 'mvm');
-    let Some(cache_dir) = cache_dir() else {
+    let Some(cache_dir) = cache_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the kept machine-types folder both kept files and the printed line name.
@@ -373,6 +381,7 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     // In TS you'd write (pseudocode):
     // const zones = await keptGcloudZones({ location, project });
     let zones: Vec<String> = match selected_zones(
+        who,
         location.as_deref(),
         kept_dir.as_path(),
         project.as_str(),
@@ -390,8 +399,8 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     //
     // In TS you'd write (pseudocode):
     // const pricePath = join(priceListsDir(), 'gcloud-compute.json');
-    let price_path: PathBuf =
-        price_lists_dir(cache_dir.as_path()).join(format!("{GCLOUD_PRICE_LIST_NAME}.json"));
+    let price_path: PathBuf = price_lists_dir_for(who, cache_dir.as_path())
+        .join(format!("{GCLOUD_PRICE_LIST_NAME}.json"));
     // What: the price list read from disk, or nothing when it is damaged.
     // Why:  a damaged copy is refreshed by today's program, which this cannot do.
     //

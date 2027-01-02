@@ -5,18 +5,30 @@
  @module
  */
 
+import { Buffer, } from 'node:buffer';
+import { spawnSync, } from 'node:child_process';
 import {
+  chmod,
+  mkdir,
   mkdtempDisposable,
   readFile,
+  unlink,
+  writeFile,
 } from 'node:fs/promises';
-import { join, resolve as resolvePath, } from 'node:path';
+import { dirname, join, resolve as resolvePath, } from 'node:path';
 import { setImmediate, } from 'node:timers/promises';
+import { fileURLToPath, } from 'node:url';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  environmentACheckChildIsGiven,
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -52,6 +64,183 @@ const NOT_FOUND_STATUS = 127;
 const OVERLAP_DEADLINE_MILLISECONDS = 1_000;
 
 /**
+ The quick-checks program on this branch, started from source as the landing command does.
+ */
+const QUICK_CHECKS_PROGRAM = fileURLToPath(new URL('quick-checks-before-main.ts', import.meta.url,),);
+
+/**
+ How many changed files the count test adds for its second run.
+ */
+const COUNT_TEST_CHANGED_FILES = 20;
+
+/**
+ Milliseconds the count test waits for the quick-checks program.
+ */
+const QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS = 60_000;
+
+/**
+ The picture's bytes: no UTF-8, with a NUL byte and a line feed among them.
+ */
+const PICTURE_BYTES = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0x80, 0x0A],);
+
+/**
+ Source of a Git program that logs every start and then runs the standing Git.
+
+ @returns the program's source
+ */
+function gitCountingProgramOf(): string {
+  return `#!/usr/bin/env node
+const { appendFileSync } = require('node:fs')
+const { spawnSync } = require('node:child_process')
+appendFileSync(process.env.GIT_START_LOG, process.argv.slice(2).join(' ') + '\\n')
+const result = spawnSync(${JSON.stringify(standingGitProgram,)}, process.argv.slice(2), { stdio: 'inherit', env: process.env })
+process.exit(result.status ?? 1)
+`;
+}
+
+/**
+ Runs one Git command of the fixture repository and answers its trimmed standard output.
+
+ @param options - the repository, the arguments after `git` and the environment Git gets
+
+ @returns what Git wrote, trimmed
+
+ @throws Error when Git failed
+ */
+function fixtureGit({ repo, args, environment }: {
+  readonly repo: string;
+  readonly args: readonly string[];
+  readonly environment: NodeJS.ProcessEnv;
+},): string {
+  const result = spawnSync(standingGitProgram, args, {
+    cwd: repo,
+    env: environment,
+    encoding: 'utf8',
+  },);
+  if (result.status !== 0) throw new Error(`git ${args.join(' ',)} failed: ${result.stderr}`,);
+  return result.stdout.trim();
+}
+
+/**
+ The folders and environment of one throwaway checkout whose Git logs every start.
+
+ @param folder - the fixture's own folder
+
+ @returns the repository, the log of Git starts and the environment its programs get
+ */
+async function loggingCheckoutOf(folder: string,): Promise<{
+  readonly repo: string;
+  readonly log: string;
+  readonly environment: NodeJS.ProcessEnv;
+}> {
+  const home = join(folder, 'home',);
+  const runtime = join(folder, 'runtime',);
+  const temporary = join(folder, 'tmp',);
+  const programs = join(folder, 'programs',);
+  const repo = join(folder, 'repo',);
+  const log = join(folder, 'git-starts.log',);
+  await Promise.all([
+    mkdir(home, { recursive: true, },),
+    mkdir(runtime, { recursive: true, },),
+    mkdir(temporary, { recursive: true, },),
+    mkdir(programs, { recursive: true, },),
+    mkdir(repo, { recursive: true, },),
+  ],);
+  await writeFile(join(programs, 'git',), gitCountingProgramOf(),);
+  await chmod(join(programs, 'git',), 0o755,);
+  const environment: NodeJS.ProcessEnv = {
+    ...environmentACheckChildIsGiven({ folder, home, runtime, temporary, },),
+    ...fixtureGitEnvironment({ runtimeDirectory: runtime, leadingSearchDirectories: [programs,], },),
+    GIT_AUTHOR_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_NAME: 'Fixture',
+    GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+    GIT_START_LOG: log,
+  };
+  return { repo, log, environment, };
+}
+
+/**
+ Runs the quick-checks command over one change holding a binary picture between two text files and checks that the
+ container ledger check, named by the text of the last one, passed.
+
+ @param binaryAtBase - whether the picture is in the base commit only, rather than added at the head
+
+ @throws Error when the command failed or did not select the ledger check
+ */
+async function expectLedgerCheckPassedOverPicture(binaryAtBase: boolean,): Promise<void> {
+  await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-binary-file-',),);
+  const { repo, environment, } = await loggingCheckoutOf(fixture.path,);
+  const ledger = QUICK_CHECKS.find(function isLedger(check,) {
+    return check.name.includes('podman or docker',);
+  },);
+  if (ledger === undefined) throw new Error('the quick checks have no container ledger check',);
+  fixtureGit({ repo, args: ['init', '--quiet', '--initial-branch=main', '.'], environment, },);
+  const discovery = join(repo, 'package', 'monorepo-task', 'core-exec', 'src', 'root-unit-test-discovery.ts',);
+  await mkdir(dirname(discovery,), { recursive: true, },);
+  // A stand-in for the discovery program: it ends green without running a test the fixture does not hold.
+  await writeFile(discovery, 'process.exit(0);\n',);
+  await writeFile(join(repo, 'a.txt',), 'first text\n',);
+  await writeFile(join(repo, 'c.txt',), 'last text\n',);
+  if (binaryAtBase) await writeFile(join(repo, 'b.png',), PICTURE_BYTES,);
+  fixtureGit({ repo, args: ['add', '--all',], environment, },);
+  fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'base',], environment, },);
+  const base = fixtureGit({ repo, args: ['rev-parse', 'HEAD',], environment, },);
+  await writeFile(join(repo, 'a.txt',), 'first text changed\n',);
+  await writeFile(join(repo, 'c.txt',), 'docker run --rm\n',);
+  await (binaryAtBase ? unlink(join(repo, 'b.png',),) : writeFile(join(repo, 'b.png',), PICTURE_BYTES,));
+  fixtureGit({ repo, args: ['add', '--all',], environment, },);
+  fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'head',], environment, },);
+  const result = spawnSync(process.execPath, [QUICK_CHECKS_PROGRAM, '--base', base, '--only', ledger.name,], {
+    cwd: repo,
+    env: environment,
+    encoding: 'utf8',
+    timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS,
+  },);
+  if (result.status !== 0) {
+    throw new Error(`quick-checks-before-main exited ${String(result.status,)}: ${result.stderr}`,);
+  }
+  const resultLine = result.stdout
+    .split('\n',)
+    .find(function namesLedger(line: string,): boolean {
+      return line.endsWith(ledger.name,);
+    },);
+  expect(resultLine,).toBeDefined();
+  expect(resultLine?.startsWith('passed ',),).toBe(true,);
+}
+
+/**
+ Runs the quick-checks program over one change and counts the Git programs it started.
+
+ @param options - the repository, the base commit, the start log and the environment
+
+ @returns the number of Git starts
+
+ @throws Error when the program failed
+ */
+async function gitStartsOfQuickChecks({ repo, base, log, environment }: {
+  readonly repo: string;
+  readonly base: string;
+  readonly log: string;
+  readonly environment: NodeJS.ProcessEnv;
+},): Promise<number> {
+  await writeFile(log, '',);
+  const result = spawnSync(process.execPath, [QUICK_CHECKS_PROGRAM, '--base', base,], {
+    cwd: repo,
+    env: environment,
+    encoding: 'utf8',
+    timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS,
+  },);
+  if (result.status !== 0) throw new Error(`quick-checks-before-main exited ${String(result.status,)}: ${result.stderr}`,);
+  return (await readFile(log, 'utf8',))
+    .split('\n',)
+    .filter(function hasLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .length;
+}
+
+/**
  A change with the given paths and no file text.
 
  @param paths - repository-relative changed paths
@@ -68,8 +257,10 @@ function changeOf(paths: readonly string[],): Change {
     base: 'base-commit',
     head: 'head-commit',
     paths,
-    textAt: async function noText() {
-      return ['', '',];
+    textsAt: async function noText(asked: readonly string[],) {
+      return new Map(asked.map(function entryOf(path: string,): [string, readonly string[]] {
+        return [path, ['', '',],];
+      },),);
     },
   };
 }
@@ -89,8 +280,10 @@ function changeOf(paths: readonly string[],): Change {
 function changeNamingProgramOf(text: string,): Change {
   return {
     ...changeOf(['package/a/b/src/run.ts',],),
-    textAt: async function changedText() {
-      return [text, text,];
+    textsAt: async function changedText(asked: readonly string[],) {
+      return new Map(asked.map(function entryOf(path: string,): [string, readonly string[]] {
+        return [path, [text, text,],];
+      },),);
     },
   };
 }
@@ -209,7 +402,7 @@ await describe({
                   base: 'base',
                   head: 'head',
                   paths: [path,],
-                  textAt: async () => [before, after,],
+                  textsAt: async () => new Map([[path, [before, after,],],]),
                 },
               },);
               return chosen.some(function isProgramsCheck(check,) {
@@ -288,6 +481,56 @@ await describe({
     },),
 
     //endregion Choosing the checks a change calls for
+
+    //region Programs started deciding the checks
+
+    describe({
+      name: 'the quick-checks command',
+      children: [
+        it({
+          name: 'starts a number of Git programs that does not grow with the changed files',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-git-start-count-',),);
+            const { repo, log, environment, } = await loggingCheckoutOf(fixture.path,);
+            fixtureGit({ repo, args: ['init', '--quiet', '--initial-branch=main', '.'], environment, },);
+            await writeFile(join(repo, 'base.txt',), 'base\n',);
+            fixtureGit({ repo, args: ['add', '--all',], environment, },);
+            fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'base',], environment, },);
+            const base = fixtureGit({ repo, args: ['rev-parse', 'HEAD',], environment, },);
+            await mkdir(join(repo, 'doc',), { recursive: true, },);
+            await writeFile(join(repo, 'doc', 'change-0.txt',), 'changed\n',);
+            fixtureGit({ repo, args: ['add', '--all',], environment, },);
+            fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'one change',], environment, },);
+            const oneFile = await gitStartsOfQuickChecks({ repo, base, log, environment, },);
+            await Promise.all(Array.from({ length: COUNT_TEST_CHANGED_FILES - 1, }, async function add(_: unknown, index: number,) {
+              await writeFile(join(repo, 'doc', `change-${String(index + 1,)}.txt`,), 'changed\n',);
+            },),);
+            fixtureGit({ repo, args: ['add', '--all',], environment, },);
+            fixtureGit({ repo, args: ['commit', '--quiet', '--message', 'many changes',], environment, },);
+            const manyFiles = await gitStartsOfQuickChecks({ repo, base, log, environment, },);
+            expect(oneFile,).toBeGreaterThan(0,);
+            expect(manyFiles,).toBe(oneFile,);
+          },
+          timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
+        },),
+        it({
+          name: 'reads the text after a binary file the change adds',
+          fn: async () => {
+            await expectLedgerCheckPassedOverPicture(false,);
+          },
+          timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
+        },),
+        it({
+          name: 'reads the text after a binary file that exists at the base only',
+          fn: async () => {
+            await expectLedgerCheckPassedOverPicture(true,);
+          },
+          timeout: QUICK_CHECKS_PROGRAM_TIMEOUT_MILLISECONDS + OVERLAP_DEADLINE_MILLISECONDS,
+        },),
+      ],
+    },),
+
+    //endregion Programs started deciding the checks
 
     //region Running and reporting the checks
 
@@ -395,6 +638,32 @@ await describe({
             expect(missing?.reasons.join('\n',),).toContain('stand-in-missing',);
             expect(results.results.find((result,) => result.name === 'green',)?.status,).toBe('passed',);
             expect(results.failed,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'says in plain words when the computer refused to start a check program (EAGAIN)',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-start-refused-',),);
+            const results = await runQuickChecks({
+              checks: [
+                standInCheckOf({
+                  name: 'refused',
+                  reads: ['package/a/b/',],
+                  command: ['node', 'stand-in-refused',],
+                },),
+              ],
+              change: changeOf(['package/a/b/src/index.ts',],),
+              root: fixture.path,
+              runProgram: async (): Promise<QuickCheckProgramResult> => ({
+                status: NOT_FOUND_STATUS,
+                stdout: '',
+                stderr: '',
+                startErrorCode: 'EAGAIN',
+              }),
+            },);
+            const refused = results.results.find((result,) => result.name === 'refused',);
+            expect(refused?.reasons.join('\n',),).toContain('$ node stand-in-refused',);
+            expect(refused?.reasons.join('\n',),).toContain('the computer refused to start another program (EAGAIN)',);
           },
         },),
         it({

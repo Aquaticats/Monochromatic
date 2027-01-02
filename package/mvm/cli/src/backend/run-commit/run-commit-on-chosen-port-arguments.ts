@@ -12,6 +12,7 @@ import type { RunJob, } from '../run-report/job.ts';
  Arguments one run-commit call passes to the chosen provider's run.
  */
 export type RunOnChosenPortArguments = {
+  readonly asNormalUser: boolean;
   readonly chosen: {
     readonly attempt: RunCommitAttempt;
     readonly created: CreatedMachine;
@@ -21,6 +22,10 @@ export type RunOnChosenPortArguments = {
   readonly job?: RunJob;
   readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly pushes: readonly {
+    readonly guestPath: string;
+    readonly localPath: string;
+  }[];
   readonly quietReport: boolean;
   readonly results: readonly {
     readonly guestPath: string;

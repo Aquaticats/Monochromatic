@@ -303,6 +303,7 @@ Rust through rustup,
 `age` with `age-keygen`,
 `file-enforcer`,
 `slint-viewer`,
+`dylint-link`,
 `sops`,
 `ripgrep` with its `rg` program,
 static Podman,
@@ -310,10 +311,13 @@ PowerShell 7,
 git-lfs,
 Git and OpenSSH,
 and `desktop-file-validate` from the distribution's `desktop-file-utils` package.
+The distribution packages also carry `cmake` and `libfontconfig-dev` for crates whose build scripts ask for them.
+The Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs qml` or `--needs windows-target` asks for them.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,
 so no Ubuntu or CachyOS target goes without it.
+`dylint-link` comes from the lock's `cargo:dylint-link` row through the locked `cargo-binstall` install at the version that row names.
 `age` with `age-keygen` and `file-enforcer` come from their locked release archives,
 which name both a `linux-x64` and a `linux-arm64` archive.
 `slint-viewer` comes from the lock's `cargo:slint-viewer` row through the locked `cargo-binstall` install;
@@ -659,6 +663,9 @@ Google Cloud and AWS add the virtualization tools and read the lock on `main` fi
 Beam adds neither.
 A fresh image of another recipe is used and kept whole until its day ends,
 so two checkouts with different recipes do not remove each other's images each turn.
+A bake that finds the newest fresh stored image already carries its own recipe digest,
+logs one line saying no bake is needed and ends at once,
+so no second bake starts for a worktree whose recipe differs from the checkout that runs the bake.
 A missing `chromapm.lock.json` leaves no digest to compare:
 the create or run boots the newest fresh image and starts no bake.
 What a bake writes and what a sweep removes:
