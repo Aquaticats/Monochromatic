@@ -46,6 +46,17 @@ mod language;
 /// ```
 mod lexer;
 /// What:
+///     The readers of raw strings and character literals.
+/// Why:
+///     Only Rust has them,
+///     and the lexer asks them how far a literal reaches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as rustLiterals from './rust-literals.ts';
+/// ```
+mod rust_literals;
+/// What:
 ///     The one-pass function scanner and its checksum.
 /// Why:
 ///     It is the crate's only public operation.

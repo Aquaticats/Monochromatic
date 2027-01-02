@@ -14,8 +14,7 @@ The caller decides how large a file may be.
 
 ## What it answers
 
-`functions_in(source: &[u8], language: Language, fewest_code_lines: usize)`
-returns a list of `Function` records.
+`functions_in(source: &[u8], language: Language, fewest_code_lines: usize)` returns a list of `Function` records.
 Each record holds:
 
 - `name`:
@@ -91,8 +90,7 @@ It reads the source in one pass and uses no recursion:
   character literals and lifetimes,
   and TypeScript comments,
   quoted strings and template literals are recognized.
-- A declaration starts at a line whose trimmed masked text begins
-  `fn` with Rust visibility and qualifiers,
+- A declaration starts at a line whose trimmed masked text begins `fn` with Rust visibility and qualifiers,
   or `function` with TypeScript `export`,
   `default`,
   `declare`,
