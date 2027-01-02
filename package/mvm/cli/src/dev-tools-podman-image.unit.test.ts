@@ -19,6 +19,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -27,6 +28,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type { SystemdRunCall, } from './fixture.cli-harness.ts';
@@ -545,6 +547,96 @@ await describe({
           },),
         ).toBe(true,);
         expect((await listPodmanDevToolsImages()).length,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'uses the plain image and starts a bake when only a dev-tools image older than a day stands',
+      fn: async ctx => {
+        await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Recipe the current image carries.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        /**
+         Clock reading this create judges the image by.
+         */
+        const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
+        await writeFakeState({
+          images: [{
+            Created: Math.floor((nowMs - (25 * MS_PER_HOUR)) / 1_000,),
+            RepoTags: [current,],
+          },],
+        },);
+        /**
+         Lines the create logged.
+         */
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',)
+          .callsFake(function capture(message: unknown,): void {
+            logged.push(String(message,),);
+          },);
+        expect(await ensureDefaultPodmanImage({ nowMs, },),).toBe(PODMAN_BASE_IMAGE,);
+        expect(logged.some(function namesExpired(line,) {
+          return line.includes(current,) && line.includes('older than a day',);
+        },),).toBe(true,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
+        const unitCall = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
+        },);
+        expect(unitCall,).toContain('bake-dev-tools-image',);
+      },
+    },),
+    it({
+      name: 'renews a current dev-tools image on the nightly update before it is a day old, and leaves a fresh one',
+      fn: async () => {
+        await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        /**
+         Recipe the current image carries.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        /**
+         Clock reading the update judges the image by.
+         */
+        const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
+        /**
+         Creation time of an image made thirteen hours before that reading.
+         */
+        const agedCreated = Math.floor((nowMs - (13 * MS_PER_HOUR)) / 1_000,);
+        await writeFakeState({
+          images: [{
+            Created: agedCreated,
+            RepoTags: [current,],
+          },],
+        },);
+        expect(await updatePodmanDevToolsImage({ nowMs, },),).toBe(current,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(1,);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        await writeFakeState({
+          images: [{
+            Created: Math.floor((nowMs - MS_PER_HOUR) / 1_000,),
+            RepoTags: [current,],
+          },],
+        },);
+        expect(await updatePodmanDevToolsImage({ nowMs, },),).toBe(current,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
       },
     },),
     it({

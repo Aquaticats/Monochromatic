@@ -30,6 +30,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
@@ -561,6 +562,64 @@ await describe({
         expect(line,).not.toContain('\n',);
         expect(line,).toContain(chosen,);
         expect(line,).toContain('mvm-libvirt-dev-tools-template-bake',);
+      },
+    },),
+    it({
+      name: 'uses the plain template and starts a bake when only a dev-tools template older than a day stands',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-expired-dev-tools',);
+        await writeQemuImg();
+        /**
+         Lock root the create reads.
+         */
+        const lockRoot = await writeLockRoot('lock-expired-dev-tools',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Recipe choice the lock root names.
+         */
+        const choice = await devToolsImageChoiceOf({ spec: devToolsUbuntuSpec(), },);
+        if (choice.kind !== 'dev-tools')
+          throw new Error('the lock root names no dev-tools recipe',);
+        /**
+         Clock reading this create judges the template by.
+         */
+        const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
+        /**
+         Standing dev-tools template more than a day old.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: choice.digest,
+          when: new Date(nowMs - (25 * MS_PER_HOUR),),
+        },);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(), { nowMs, },);
+        expect(chosen,).not.toBe(standing,);
+        expect(await readFile(standing, 'utf8',),).toBe(WHOLE_TEMPLATE,);
+        /**
+         One line the create logs about the template older than a day.
+         */
+        const line = devToolsPlainFallbackLine({
+          expiredTemplatePath: standing,
+          plainTemplatePath: chosen,
+          root: lockRoot,
+          started: true,
+        },);
+        expect(line,).toContain(standing,);
+        expect(line,).toContain('older than a day',);
+        /**
+         Recorded systemd-run unit start.
+         */
+        const call = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: 'mvm-libvirt-dev-tools-template-bake',
+        },);
+        expect(call,).toContain('bake-dev-tools-template',);
+        await rm(standing, { force: true, },);
+        await rm(chosen, { force: true, },);
       },
     },),
     it({

@@ -32,6 +32,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
@@ -932,6 +933,83 @@ await describe({
              */
             const ubuntuBasePath = join(IMAGES_DIR, UBUNTU.fileName,);
             expect(await contentOf(ubuntuBasePath,),).toBe(replacement,);
+          },
+        },),
+        it({
+          name: 'renews the Ubuntu dev-tools template once it is half a day old even when its base image and recipe stand still',
+          fn: async ctx => {
+            await resetWorld();
+            /**
+             Seeded base image bytes of Ubuntu.
+             */
+            const before = baseBytesOf(UBUNTU,);
+            await writeFile(
+              join(
+                IMAGES_DIR,
+                UBUNTU.fileName,
+              ),
+              before,
+            );
+            setFixedDigest(
+              ctx,
+              UBUNTU,
+              before,
+            );
+            /**
+             Current dev-tools recipe digest of the copied lock.
+             */
+            const { digest, } = withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+              system: 'ubuntu',
+            },);
+            /**
+             Clock reading the update judges the template by.
+             */
+            const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
+            /**
+             Moment thirteen hours before that reading, before a whole day.
+             */
+            const bakedMoment = new Date(nowMs - (13 * MS_PER_HOUR),);
+            /**
+             Standing dev-tools template the update must renew before it is a day old.
+             */
+            const oldTemplate = join(
+              IMAGES_DIR,
+              `template-ubuntu-${stampOf(bakedMoment,)}-${digest}.qcow2`,
+            );
+            await writeFile(
+              oldTemplate,
+              'aged dev-tools template bytes\n',
+            );
+            await writeTemplateBakeRecord({
+              record: {
+                bakeRecipeDigest: digest,
+                bakedAt: bakedMoment.toISOString(),
+                baseImageDigest: sha256Of(before,),
+                version: TEMPLATE_BAKE_RECORD_VERSION,
+              },
+              templatePath: oldTemplate,
+            },);
+            await writeScenario('virsh-state-ubuntu-aged',);
+            /**
+             Scripted answers: the publisher offers the same bytes as the cache.
+             */
+            const fetched = scriptedFetch(new Map<string, string>(),);
+            ctx.sinon.stub(globalThis, 'fetch',)
+              .callsFake(fetched.fetch,);
+            await using _only = await onlyImages('ubuntu',);
+
+            await update({ nowMs, onlyWhatChanged: true, },);
+
+            expect(await conversionsRan(),).toBe(1,);
+            /**
+             Dev-tools templates standing after the renewal.
+             */
+            const installed = await installedFixedImageTemplates(UBUNTU,);
+            expect(installed,).toHaveLength(1,);
+            expect(installed[0]?.path,).not.toBe(oldTemplate,);
+            if (installed[0] !== undefined)
+              expect(await contentOf(installed[0].path,),).toBe(WHOLE_TEMPLATE,);
           },
         },),
         it({
