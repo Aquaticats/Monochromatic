@@ -51,7 +51,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// ```ts
 /// type HoldersAfterTheUnmount =
 ///   | { kind: 'clear'; incomplete }
-///   | { kind: 'using'; lines; incomplete }
 ///   | { kind: 'mount-only'; lines; incomplete };
 /// ```
 pub(super) enum HoldersAfterTheUnmount {
@@ -76,7 +75,7 @@ pub(super) enum HoldersAfterTheUnmount {
 /// Why:
 ///  A missing or mismatched root scan still stops the removal;
 ///  an incomplete read of a task is not proof of use and stops no removal;
-///  and only a removal with no force takes the owed path.
+///  and only a removal without a force reaches here and takes the owed path.
 ///
 /// # Throws
 /// The root scan refusal,
@@ -90,11 +89,6 @@ pub(super) fn holders_after_the_unmount(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<HoldersAfterTheUnmount, RemovalStop> {
-    if input.force.is_given() {
-        return Ok(HoldersAfterTheUnmount::Clear {
-            incomplete: 0,
-        });
-    }
     // What: scan until no user of the clone stands or the removal's short while ends; the loop's value is the
     //       scan that still shows one.
     // Why:  a process that is leaving must not cancel the removal (issue 7256).
@@ -107,7 +101,7 @@ pub(super) fn holders_after_the_unmount(
         let scan = input
             .holders
             .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
-        if let Err(report) = input.holders.unmount_scan_holders(
+        if let Err(report) = input.holders.check_the_unmount_scan(
             plan.facts.clone_guid,
             &plan.facts.unmount_nonce,
             plan.facts.clone_dataset.as_str(),
@@ -169,15 +163,14 @@ pub(super) fn holders_after_the_unmount(
 }
 
 /// What:
-///  One fresh all-namespace scan before one destroy,
-///  which refuses the holders it sees and reports the reads it could not finish,
-///  and which hands those holders to the forced arm when two forces were given.
+///  One holder check before a snapshot destroy,
+///  which refuses the holders it sees and reports the reads it could not finish.
 /// Why:
 ///  A holder the scan sees blocks destruction even when the slot is clear,
 ///  and an incomplete read is the residual the destroy-anyway decision accepts,
 ///  so the two answers travel apart.
-///  Two forces are the count that ends a holder,
-///  so the arm is asked at that count alone and a smaller one never reaches it.
+///  Every chunk runs a fresh scan before it,
+///  because OpenZFS deletes a clone's snapshot while another namespace still mounts the clone.
 ///
 /// # Throws
 /// Holders the scan named,
@@ -185,13 +178,42 @@ pub(super) fn holders_after_the_unmount(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unfinished = refuseTheHolders(input, plan, forced);
+/// const unfinished = refuseTheHoldersBeforeASnapshot(input, plan);
 /// ```
-pub(super) fn refuse_the_holders(
+pub(super) fn refuse_the_holders_before_a_snapshot(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<usize, RemovalStop> {
     return refuse_the_holders_with_record(input, plan);
+}
+
+/// What:
+///  The root scan check before the head destroy.
+/// Why:
+///  `ZFS_IOC_DESTROY` itself answers `EBUSY` while anything holds the dataset,
+///  and the removal already waits on that answer and searches for who keeps it busy,
+///  so the head needs no second full all-namespace scan.
+///  Two forces end whoever holds the clone,
+///  and only the scan hands the holders to the arm that ends them,
+///  so there the scan stays.
+///
+/// # Throws
+/// The root scan refusal,
+/// and with two forces the forced arm's own refusal of the holders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// refuseTheHoldersBeforeTheHead(input, plan);
+/// ```
+pub(super) fn refuse_the_holders_before_the_head(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> Result<(), RemovalStop> {
+    if input.force.is_twice() {
+        refuse_the_holders_with_record(input, plan)?;
+        return Ok(());
+    }
+    return verify_the_root_scan(input, plan);
 }
 
 /// Write the held-worktree record for the holders a scan named,
@@ -221,12 +243,12 @@ pub(super) fn remember_held_holders(
     }
 }
 
-/// The holders refusal,
-/// with the scan written into the held-worktree record.
-fn refuse_the_holders_with_record(
+/// Check the root unmount scan before a delete,
+/// recording only holders a fresh scan sees now when it refuses.
+fn verify_the_root_scan(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
-) -> Result<usize, RemovalStop> {
+) -> Result<(), RemovalStop> {
     // A successful receipt from an older service can coexist with a private mount.
     // Preserve its evidence even when this account cannot see that namespace.
     if let Err(report) = input.holders.check_the_unmount_scan(
@@ -257,6 +279,16 @@ fn refuse_the_holders_with_record(
             cancellation: cancelled_at(&the).map(Box::new),
         });
     }
+    return Ok(());
+}
+
+/// The holders refusal,
+/// with the scan written into the held-worktree record.
+fn refuse_the_holders_with_record(
+    input: &RemovalCompletion<'_>,
+    plan: &DestructionPlan,
+) -> Result<usize, RemovalStop> {
+    verify_the_root_scan(input, plan)?;
     let (scan, lines) = loop {
         let scan = input
             .holders

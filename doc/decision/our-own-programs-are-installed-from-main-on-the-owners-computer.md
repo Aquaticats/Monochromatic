@@ -73,3 +73,26 @@ because it leaves a complete version folder as it is.
 The next version in the lock replaces it by itself.
 
 A command of chromapm for these steps is being built.
+
+## How it is done for mvm
+
+This part is Claude's choice.
+
+1.  A program built from `main` anywhere is handed in as a file:
+    `pants --no-pantsd run //package/mvm/cli-rust:install -- --program <file> --commit <hash>`.
+    The target asks it for `--version` and `--help` first,
+    copies it to `~/.local/share/mvm/program/<hash>/mvm`
+    (the data folder of `package/mvm/cli/src/config.ts`),
+    and switches `~/.local/share/mvm/program/current` to that folder by one rename of a link.
+    Older programs but the last two go.
+2.  `.cache/mvm-bin/mvm` in the checkout links to `~/.local/share/mvm/program/current/mvm`,
+    and `.cache/mvm-bin` stands in `chromapm.plan.jsonc` under `environment.folders` before `node_modules/.bin`.
+    Where nothing is installed the folder is absent and the TypeScript shim runs as today.
+3.  A call the Rust program does not answer hands over to the TypeScript program of the checkout the caller stands in,
+    else of the main checkout whose cache link started it,
+    else of the checkout it was built in.
+4.  The way back removes only the link:
+    `pants --no-pantsd run //package/mvm/cli-rust:install -- --back`.
+
+Steps to run by hand:
+[install the Rust mvm from main](../runbook/install-the-rust-mvm-from-main.md).

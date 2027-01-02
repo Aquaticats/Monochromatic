@@ -40,6 +40,10 @@ import {
   listBeamTemplates,
   removeBeamTemplate,
 } from './run-commit-template.ts';
+import {
+  BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
+  startBeamRunCommitTemplateSweep,
+} from './run-commit-template-sweep.ts';
 import { streamBeamCommand, } from './stream-beam-command.ts';
 
 export {
@@ -67,6 +71,8 @@ export const beamRunCommitPort: RunCommitPort = {
     return kindOfBeamCreateFailure(error,) === 'name-taken';
   },
   async createMachine(request: RunCommitCreateRequest,) {
+    // Every run at Beam makes a machine, also one that keeps nothing and so never asks for stored templates.
+    await startBeamRunCommitTemplateSweep();
     return await beamCreate({
       ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
       ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
@@ -84,7 +90,9 @@ export const beamRunCommitPort: RunCommitPort = {
     worktree,
   },) {
     await createBeamTemplate({
-      ...((worktree === undefined) ? {} : { description: `mvm worktree ${worktree}`, }),
+      ...((worktree === undefined)
+        ? {}
+        : { description: `${BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX}${worktree}`, }),
       machineName,
       templateName,
     },);
@@ -106,6 +114,9 @@ export const beamRunCommitPort: RunCommitPort = {
     return (kind === 'capacity') || (kind === 'account-quota')
       || (kind === 'outage')
       || (kind === 'shared-size');
+  },
+  keptTemplateLifetimeOf(templateName: string,) {
+    return `the template expires 24 hours after it was made, or remove it sooner with \`mvm --backend beam remove-template ${templateName}\``;
   },
   async listTemplates() {
     return await listBeamTemplates();
