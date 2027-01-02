@@ -40,8 +40,7 @@
 //! - `command_normalising.rs`:
 //!   removing commit hashes and temporary machine names from a command line.
 //! - `job.rs`:
-//!   naming the job and a run's record file key,
-//!   and anonymizing a remote URL.
+//!   naming the job and a run's record file key.
 //! - `run_record_shape.rs`:
 //!   the record shape,
 //!   its version and the kept count.
@@ -90,38 +89,15 @@ pub mod run_summary_lines;
 /// Combining one guest reading with the host create time into the run's usage.
 pub mod run_usage;
 
-/// Placeholder a normalized command carries where a commit hash stood.
-pub use command_normalising::COMMIT_PLACEHOLDER;
-/// Placeholder a normalized command carries where a temporary machine name stood.
-pub use command_normalising::MACHINE_PLACEHOLDER;
-/// Remove commit hashes and temporary machine names from a command line.
-pub use command_normalising::normalised_command;
-/// Splitting one guest reading into command,
-/// after-command and flush spans.
-pub use command_spans::{
-    CommandSpans,
-    command_spans_of,
-    seconds_from_milliseconds,
-};
-/// Format version the guest writes on the first line of its metrics file.
-pub use guest_metrics_parsing::GUEST_METRICS_VERSION;
 /// What one guest metrics file states,
 /// after parsing.
 pub use guest_metrics_parsing::GuestMetricsReading;
 /// Parse the metrics file a guest script wrote.
 pub use guest_metrics_parsing::parse_guest_metrics;
-/// Processor seconds from `/proc/stat` ticks.
-pub use guest_processor_ticks::busy_tick_seconds_of;
 /// Identity of one job a run belongs to.
 pub use job::RunJob;
-/// The anonymous URL of a configured remote,
-/// without credentials,
-/// query or fragment.
-pub use job::anonymous_remote_url_of;
-/// Stable file key of one job.
-pub use job::job_key_of;
 /// The job identity of one run from folder,
-/// command and Git answers.
+/// command and the finished repository word.
 pub use job::job_of_run;
 /// Machine facts the create answered that a report reads.
 pub use machine_facts::CreatedMachineFacts;
@@ -131,20 +107,8 @@ pub use machine_facts::HourlyPrice;
 pub use machine_facts::RecordSize;
 /// The size and price facts of one created machine.
 pub use machine_facts::RunMachineSize;
-/// The two memory-kill counts a metrics file carried.
-pub use memory_kill_counts::MemoryKillCounts;
-/// Read the two memory-kill counts from metrics text.
-pub use memory_kill_counts::memory_kill_counts_from_metrics;
-/// How many memory kills the command added.
-pub use memory_kill_counts::memory_kills_of;
 /// Build the plain line printed when a process died for memory.
 pub use memory_kill_line::memory_kill_line_if_any;
-/// Write a number as JavaScript's `String(value)` does.
-pub use numbers::javascript_to_string;
-/// Record format version written into each file.
-pub use run_record_shape::RUN_RECORD_VERSION;
-/// Newest records kept per job.
-pub use run_record_shape::RUN_RECORDS_KEPT_PER_JOB;
 /// One run's saved record.
 pub use run_record_shape::RunRecord;
 /// The records of one job in a record file's text.
@@ -155,18 +119,8 @@ pub use run_record_store::run_record_file_name;
 pub use run_record_store::updated_record_file_text;
 /// One finished run's built lines and saved record.
 pub use run_report::BuiltRunReport;
-/// Build the report lines and record from the guest metrics text.
-pub use run_report::build_run_report;
 /// Build the report lines and record from usage already combined.
 pub use run_report::build_run_report_from_usage;
-/// Build the optional line naming the size to try next time.
-pub use run_summary_lines::build_run_size_advice_line;
-/// Build the one summary line after a run.
-pub use run_summary_lines::build_run_summary_line;
-/// Format a cost amount in the currency it was priced in.
-pub use run_summary_lines::format_cost;
-/// Seconds in the window whose highest average processor count the guest reports.
-pub use run_usage::PROCESSOR_PEAK_WINDOW_SECONDS;
 /// One run's measured usage.
 pub use run_usage::RunUsage;
 /// Combine one guest reading with the host's machine-create duration.

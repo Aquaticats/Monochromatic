@@ -28,7 +28,7 @@
 /// ```
 use serde::{
     Deserialize as _,
-    Deserializer as _,
+    Deserializer,
 };
 
 /// What:

@@ -132,6 +132,7 @@ pub struct RecordSize {
     /// Memory the machine was made with,
     /// in gibibytes.
     #[serde(
+        rename = "memoryGiB",
         default,
         deserialize_with = "as_optional_number",
         skip_serializing_if = "Option::is_none"

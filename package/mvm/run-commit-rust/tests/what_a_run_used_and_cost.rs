@@ -1438,7 +1438,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
         cases.push(Case {
             kind: "jobOfRun",
             json: format!(
-                "{{\"cwd\":{},\"checkoutTop\":{},\"knownRemoteUrl\":{},{}}",
+                "{{\"cwd\":{},\"checkoutTop\":{},\"knownRemoteUrl\":{},{}
                 json_text(nested.as_str()),
                 json_text(top.as_str()),
                 json_text("https://example.invalid/owner/repo.git"),
