@@ -37,6 +37,7 @@ import {
 import {
   computerMark,
   createProviderRecordStore,
+  isRunCommitLockHeld,
   PROVIDER_RECORD_VERSION,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -380,26 +381,6 @@ async function plantRecord({
       ...(owner === undefined ? {} : { owner, }),
     }, null, 2,)}\n`,
   );
-}
-
-/**
- Whether one file exists.
-
- @param path - file path to check
-
- @returns whether it exists
- */
-async function fileExists(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return false;
-    throw error;
-  }
 }
 
 /**
@@ -865,11 +846,13 @@ await describe({
         },),).toBe(true,);
         await until({
           holds: async function workerDone(): Promise<boolean> {
-            return !(await fileExists(join(
-              recordsDir,
-              'run-sweep-locks',
-              'sweep-beam.lock',
-            ),));
+            return !(await isRunCommitLockHeld({
+              lockDirectory: join(
+                recordsDir,
+                'run-sweep-locks',
+              ),
+              name: 'sweep-beam',
+            },));
           },
           what: 'the first worker to finish',
         },);
