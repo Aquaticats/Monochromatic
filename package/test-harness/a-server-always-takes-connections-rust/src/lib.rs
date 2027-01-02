@@ -400,10 +400,12 @@ pub struct ServerUnderCheck<'a> {
 
 /// What:
 ///  Why the check failed:
-///  one or more states where a new client got no connection or no word.
-///  Its sibling is the per-state reason string it holds.
+///  one or more states where a new client got no connection or no word,
+///  or an option the check refused.
+///  Its sibling is the per-failure reason string it holds.
 /// Why:
-///  A failing server test must read exactly which state the server took nobody in.
+///  A failing server test must read exactly which state the server took nobody in,
+///  or why its options were refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -425,7 +427,9 @@ pub struct ServerTookNobody {
 ///  Its sibling is `ServerTookNobody`,
 ///  which holds several of these.
 /// Why:
-///  A setup that could not reach the state and a new client that got no word share the same named report.
+///  A setup that could not reach the state,
+///  a new client that got no word,
+///  and a refused option share the same named report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -435,9 +439,10 @@ pub struct ServerTookNobody {
 struct StateFailure {
     /// The exact name of the state from the decision record.
     state: &'static str,
-    /// Why the state failed:
+    /// Why the state failed or the option was refused:
     /// no connection or word,
-    /// or the setup itself failed.
+    /// the setup itself failed,
+    /// or a left-out state had no usable reason.
     reason: String,
 }
 
@@ -458,10 +463,7 @@ impl fmt::Display for ServerTookNobody {
         &self,
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
-        write!(
-            formatter,
-            "the server must always take connections, but a new client got no connection or no word in:"
-        )?;
+        write!(formatter, "the server must always take connections, but the check failed:")?;
         for failure in &self.failures {
             write!(formatter, "\n- {}: {}", failure.state, failure.reason)?;
         }
@@ -487,9 +489,11 @@ impl std::error::Error for ServerTookNobody {}
 ///  Its sibling is checking one state by hand,
 ///  which would let a new state be forgotten.
 /// Why:
-///  It starts the real program fresh for each of the six states,
+///  It starts the real program fresh for each state the caller did not leave out with a reason,
 ///  brings it into the state,
 ///  and fails naming the state when a new client gets no connection or no word within the bound.
+///  The caller may leave out a state only when the runtime itself answers it,
+///  never because the state is hard.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -526,31 +530,13 @@ pub fn a_server_always_takes_connections(
 ///  The state name text for a server that has no open file left.
 ///  Its siblings are the five other state names inside the private states module.
 /// Why:
-///  A test that runs only this state names it the same way the full check does.
+///  A test that leaves this state out names it the same way the check does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { NO_OPEN_FILE_IS_LEFT } from './the_six_states.ts';
 /// ```
 pub use the_six_states::NO_OPEN_FILE_IS_LEFT;
-
-/// What:
-///  Runs only the state where the server has no open file left.
-///  Its sibling is `a_server_always_takes_connections`,
-///  which runs all six states.
-/// Why:
-///  A test fixing this one state runs only it instead of waiting through the other states.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aServerAlwaysTakesConnectionsWhenNoOpenFileIsLeft(server: ServerUnderCheck): Result<number, string>
-/// ```
-pub fn a_server_always_takes_connections_when_no_open_file_is_left(
-    server: &ServerUnderCheck<'_>
-) -> Result<Duration, String> {
-    let bound: Duration = server.bound.unwrap_or(DEFAULT_BOUND);
-    return the_six_states::check_no_open_file_is_left(server, bound);
-}
 
 /// What:
 ///  The one call a server's test makes when it also reports what a new client met in each state and how long it took.
@@ -568,49 +554,120 @@ pub fn a_server_always_takes_connections_with_observer(
     observe: &mut dyn FnMut(&'static str, &Result<Duration, String>),
 ) -> Result<(), ServerTookNobody> {
     let bound: Duration = server.bound.unwrap_or(DEFAULT_BOUND);
+    if let Some(reason) = refused_left_out_reason(server.left_out_states) {
+        return Err(ServerTookNobody {
+            failures: vec![StateFailure {
+                state: "the check's own options",
+                reason,
+            }],
+        });
+    }
+    for &(state, reason) in server.left_out_states {
+        println!("leaving out the state \"{state}\" because: {reason}");
+    }
+    let is_left_out = |state: &str| -> bool {
+        return server
+            .left_out_states
+            .iter()
+            .any(|&(left_out_state, _reason)| return left_out_state == state);
+    };
     let mut failures: Vec<StateFailure> = Vec::new();
-    record_state(
-        &mut failures,
-        the_six_states::ALL_WORK_IS_STUCK,
-        the_six_states::check_all_work_is_stuck(&server, bound),
-        observe,
-    );
-    record_state(
-        &mut failures,
-        the_six_states::CLIENTS_THAT_SAY_NOTHING,
-        the_six_states::check_clients_that_say_nothing(&server, bound),
-        observe,
-    );
-    record_state(
-        &mut failures,
-        the_six_states::NO_OPEN_FILE_IS_LEFT,
-        the_six_states::check_no_open_file_is_left(&server, bound),
-        observe,
-    );
-    record_state(
-        &mut failures,
-        the_six_states::NO_FURTHER_THREAD,
-        the_six_states::check_no_further_thread(&server, bound),
-        observe,
-    );
-    record_state(
-        &mut failures,
-        the_six_states::JUST_STARTED,
-        the_six_states::check_just_started(&server, bound),
-        observe,
-    );
-    record_state(
-        &mut failures,
-        the_six_states::ENDING_AND_WAITING,
-        the_six_states::check_ending_and_waiting(&server, bound),
-        observe,
-    );
+    if !is_left_out(the_six_states::ALL_WORK_IS_STUCK) {
+        record_state(
+            &mut failures,
+            the_six_states::ALL_WORK_IS_STUCK,
+            the_six_states::check_all_work_is_stuck(&server, bound),
+            observe,
+        );
+    }
+    if !is_left_out(the_six_states::CLIENTS_THAT_SAY_NOTHING) {
+        record_state(
+            &mut failures,
+            the_six_states::CLIENTS_THAT_SAY_NOTHING,
+            the_six_states::check_clients_that_say_nothing(&server, bound),
+            observe,
+        );
+    }
+    if !is_left_out(the_six_states::NO_OPEN_FILE_IS_LEFT) {
+        record_state(
+            &mut failures,
+            the_six_states::NO_OPEN_FILE_IS_LEFT,
+            the_six_states::check_no_open_file_is_left(&server, bound),
+            observe,
+        );
+    }
+    if !is_left_out(the_six_states::NO_FURTHER_THREAD) {
+        record_state(
+            &mut failures,
+            the_six_states::NO_FURTHER_THREAD,
+            the_six_states::check_no_further_thread(&server, bound),
+            observe,
+        );
+    }
+    if !is_left_out(the_six_states::JUST_STARTED) {
+        record_state(
+            &mut failures,
+            the_six_states::JUST_STARTED,
+            the_six_states::check_just_started(&server, bound),
+            observe,
+        );
+    }
+    if !is_left_out(the_six_states::ENDING_AND_WAITING) {
+        record_state(
+            &mut failures,
+            the_six_states::ENDING_AND_WAITING,
+            the_six_states::check_ending_and_waiting(&server, bound),
+            observe,
+        );
+    }
     if failures.is_empty() {
         return Ok(());
     }
     return Err(ServerTookNobody {
         failures,
     });
+}
+
+/// What:
+///  The refusal reason when the left-out states name an unknown state,
+///  give an empty reason,
+///  or leave out every state.
+///  Its sibling is `record_state` below,
+///  which reports a state that failed rather than an option refused.
+/// Why:
+///  A typo in a state name would silently skip nothing,
+///  an empty reason says nothing,
+///  and a run with every state left out checks nothing.
+fn refused_left_out_reason(
+    left_out_states: &[(&'static str, &str)],
+) -> Option<String> {
+    for &(state, reason) in left_out_states {
+        if !the_six_states::ALL_STATE_NAMES.contains(&state) {
+            return Some(format!(
+                "the state named {state:?} is not one of the six states the check knows"
+            ));
+        }
+        if reason.trim().is_empty() {
+            return Some(format!(
+                "the state {state:?} was left out with an empty reason; write why the runtime itself answers it"
+            ));
+        }
+    }
+    let mut left_out_count: usize = 0;
+    for state in the_six_states::ALL_STATE_NAMES {
+        if left_out_states
+            .iter()
+            .any(|&(left_out_state, _reason)| return left_out_state == state)
+        {
+            left_out_count += 1;
+        }
+    }
+    if left_out_count == the_six_states::ALL_STATE_NAMES.len() {
+        return Some(String::from(
+            "every state was left out; the check must run at least one state",
+        ));
+    }
+    return None;
 }
 
 /// What:
