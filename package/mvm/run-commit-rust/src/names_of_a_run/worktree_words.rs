@@ -105,7 +105,7 @@ fn thinned_tokens_of(
     package_folders: &[String],
 ) -> String {
     let after_kind: &[&str] = if !tokens.is_empty()
-        && BRANCH_KIND_WORDS.contains(tokens.first().copied().unwrap_or(""))
+        && BRANCH_KIND_WORDS.contains(&tokens.first().copied().unwrap_or(""))
     {
         &tokens[1..]
     } else {
