@@ -479,19 +479,7 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let limit = limit_leaving_one_free_place(&open);
     set_open_file_limit(pid, limit);
     let _client = UnixStream::connect(&path).expect("connecting the one client the free place takes");
-    let accepted_deadline = Instant::now() + Duration::from_secs(5);
-    loop {
-        let below = descriptors_below_limit(pid, limit);
-        if below >= usize::try_from(limit).expect("the limit is a machine count") {
-            break;
-        }
-        assert!(
-            Instant::now() < accepted_deadline,
-            "the control door did not accept the client that fills its last open-file place; it holds {below} of {limit}"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    std::thread::sleep(Duration::from_millis(200));
+    std::thread::sleep(Duration::from_millis(300));
     let below = descriptors_below_limit(pid, limit);
     assert_eq!(
         below,

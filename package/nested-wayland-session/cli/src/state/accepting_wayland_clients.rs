@@ -17,7 +17,7 @@
 ///  and time.
 /// Why:
 ///  The thread polls the listener,
-///  holds one spare descriptor for the file-full state,
+///  shares one open file kept in reserve for the file-full state,
 ///  and writes the Wayland wire error itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -25,7 +25,6 @@
 /// import net from 'node:net'; import { writeSync, openSync } from 'node:fs'; import { AtomicBool } from 'node:atomic';
 /// ```
 use std::{
-    fs::File,
     io::ErrorKind,
     os::unix::{
         io::{
@@ -77,6 +76,21 @@ use smithay::reexports::calloop::channel::Sender;
 use smithay::reexports::wayland_server::ListeningSocket;
 
 /// What:
+///  One open file kept in reserve for a full descriptor table.
+/// Why:
+///  Accepting and the display share it,
+///  and a refused client's number becomes the next reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    no_open_file_is_left,
+};
+
+/// What:
 ///  `use tracing::warn;`.
 ///  Structured log macro.
 /// Why:
@@ -102,14 +116,10 @@ use crate::control::{
 use crate::state::wayland_clients::ClientState;
 
 /// What:
-///  The Wayland protocol refusal and the reserve helper from the sibling refusal module.
+///  The Wayland protocol refusal from the sibling refusal module.
 /// Why:
-///  Accepting and registering log a refused client with this protocol error,
-///  and a refused client's descriptor becomes another reserve.
-use super::refusing_wayland_clients::{
-    refuse_wayland_client,
-    reserve_from_refused_client,
-};
+///  Accepting and registering write the same protocol error to a refused client.
+use super::refusing_wayland_clients::refuse_wayland_client;
 
 /// How long the accepting thread sleeps in poll while a handed-off client still waits for the loop.
 ///
@@ -174,46 +184,46 @@ struct WaitingClient {
     deadline: Instant,
 }
 
-/// The Wayland door's listener descriptor and reserved descriptors,
+/// The Wayland door's lock and one open file kept in reserve,
 ///  shared by the accepting thread and the event loop.
 ///
 /// What:
-///  `struct WaylandDoor { listener_fd: RawFd, reserves: Mutex<Vec<File>> }`.
-///  `listener_fd` duplicates the always-open listener over a refused client's number to keep a spare descriptor,
-///  and the lock serializes descriptor use between accepting and inserting a client.
+///  `struct WaylandDoor { lock: Mutex<()>, reserve: Option<OpenFileInReserve> }`.
+///  The lock serializes descriptor use between accepting and inserting a client,
+///  and the reserve keeps the door able to answer when no file is left.
 /// Why:
 ///  Both threads open descriptors near the open-file limit,
-///  and a spare kept for every refused client keeps the door able to answer without ending a connection slot.
+///  so one reserve shared between them keeps the door able to answer without ending a connection slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WaylandDoor = { listenerFd: number; reserves: File[] };
+/// type WaylandDoor = { lock: Mutex<void>; reserve: OpenFileInReserve | undefined };
 /// ```
 struct WaylandDoor {
-    /// The listening socket's descriptor,
-    /// kept open for the whole session.
-    listener_fd: RawFd,
-    /// Spare descriptors kept open so the session can answer when no file is left.
-    reserves: Mutex<Vec<File>>,
+    /// The lock that serializes accept,
+    ///  refusal and registration.
+    lock: Mutex<()>,
+    /// The one open file kept in reserve so the session can answer when no file is left.
+    reserve: Option<OpenFileInReserve>,
 }
 
 /// Locks the shared door state,
 /// recovering it if a thread panicked while holding it.
 ///
 /// What:
-///  `impl WaylandDoor { fn lock(&self) -> MutexGuard<'_, Vec<File>> }`.
+///  `impl WaylandDoor { fn lock(&self) -> MutexGuard<'_, ()> }`.
 /// Why:
 ///  Accept,
-///  refusal and registration touch the reserves and descriptor table in one serial order.
+///  refusal and registration touch the reserve and descriptor table in one serial order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// door.lock();
 /// ```
 impl WaylandDoor {
-    /// Takes the shared lock around the reserve descriptors.
-    fn lock(&self) -> MutexGuard<'_, Vec<File>> {
-        return self.reserves.lock().unwrap_or_else(PoisonError::into_inner);
+    /// Takes the shared lock around descriptor use and the reserve.
+    fn lock(&self) -> MutexGuard<'_, ()> {
+        return self.lock.lock().unwrap_or_else(PoisonError::into_inner);
     }
 }
 
@@ -341,8 +351,8 @@ fn insert_or_refuse_wayland_client(
     door: &WaylandDoor,
 ) {
     // What:     Hold the shared door lock while the display takes the client.
-    // Why:      The accepting thread and the display share one descriptor table and one list of reserves.
-    let mut held: MutexGuard<'_, Vec<File>> = door.lock();
+    // Why:      The accepting thread and the display share one descriptor table and one reserve.
+    let _held: MutexGuard<'_, ()> = door.lock();
     // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
     // Why:      If registration fails, that descriptor is still the open client socket.
     let raw_fd: RawFd = stream.as_raw_fd();
@@ -366,7 +376,46 @@ fn insert_or_refuse_wayland_client(
         // What:     Turn the refused client's descriptor into another reserve.
         // Why:      The client socket closes after the refusal while its place stays taken,
         //           so the next connection meets the full door instead of a fresh free place.
-        held.extend(reserve_from_refused_client(taken_back, door.listener_fd));
+        keep_refused_client(taken_back, door);
+    }
+}
+
+/// Takes the Wayland reserve back while one place is free and logs a failure.
+///
+/// What:
+///  `fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool`.
+///  Duplicates the standing file into the held place and logs when no place is free.
+/// Why:
+///  A refuse pass that found nobody waiting restores its reserve at once.
+fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool {
+    return match reserve.take_back() {
+        Ok(true) => true,
+        Ok(false) => {
+            warn!("the Wayland reserve could not be taken back: no file descriptor is free");
+            false
+        }
+        Err(error) => {
+            warn!("the Wayland reserve could not be taken back: {error}");
+            false
+        }
+    };
+}
+
+/// Turns a refused client's descriptor number into the shared reserve without freeing its number.
+///
+/// What:
+///  `fn keep_refused_client(stream: UnixStream, door: &WaylandDoor)`.
+///  Replaces the client's open file at its own number with the standing reserve file.
+/// Why:
+///  Another thread cannot take the number between closing the client and duplicating the reserve,
+///  because the number is never free.
+fn keep_refused_client(stream: UnixStream, door: &WaylandDoor) {
+    let Some(reserve) = door.reserve.as_ref() else {
+        warn!("Wayland has no reserve to keep a refused client's descriptor number");
+        return;
+    };
+    if let Err(error) = reserve.keep_number_of(stream) {
+        warn!("keeping a reserve descriptor after a Wayland refusal failed: {error}");
     }
 }
 
@@ -423,11 +472,18 @@ fn accepting_loop(
     sender: Sender<HandedOffClient>,
     ending: Arc<AtomicBool>,
 ) {
-    // What:     One shared door holds the listener descriptor and the spare descriptors.
-    // Why:      The event loop and this thread must share both to keep the door able to refuse.
+    // What:     One shared door holds the lock and one open file kept in reserve.
+    // Why:      The event loop and this thread must share the reserve to keep the door able to refuse.
+    let reserve = match OpenFileInReserve::open() {
+        Ok(opened) => Some(opened),
+        Err(error) => {
+            warn!("opening the Wayland reserved descriptor failed: {error}");
+            None
+        }
+    };
     let door: Arc<WaylandDoor> = Arc::new(WaylandDoor {
-        listener_fd: listener.as_raw_fd(),
-        reserves: Mutex::new(File::open("/dev/null").ok().into_iter().collect()),
+        lock: Mutex::new(()),
+        reserve,
     });
     let mut waiting: Vec<WaitingClient> = Vec::new();
     let listener_fd: RawFd = listener.as_raw_fd();
@@ -476,21 +532,15 @@ fn accept_what_is_ready(
         let accepted = {
             // What:     Hold the door lock while the listener takes a client.
             // Why:      The event loop cannot take a free slot while an accept needs it.
-            let mut held: MutexGuard<'_, Vec<File>> = door.lock();
-            let accepted = listener.accept();
-            if let Ok(Some(_)) = &accepted {
-                // What:     Keep only one spare once a fresh client found a place.
-                // Why:      Extra spares are for a full door and would waste places after a slot frees.
-                held.truncate(1);
-            }
-            accepted
+            let _held: MutexGuard<'_, ()> = door.lock();
+            listener.accept()
         };
         match accepted {
             Ok(Some(stream)) => {
                 hand_off_client(stream, waiting, sender, ending, door);
             }
             Ok(None) => return,
-            Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
+            Err(error) if no_open_file_is_left(&error) => {
                 refuse_when_no_file_is_left(listener, door);
                 return;
             }
@@ -607,10 +657,9 @@ fn poll_timeout_of(waiting: &[WaitingClient]) -> libc::c_int {
 ///
 /// What:
 ///  `fn refuse_when_no_file_is_left(listener, door)`.
-///  Drops one reserve,
-///  accepts one waiting client,
+///  Gives the reserved place to one waiting client,
 ///  writes the refusal,
-///  and turns that client's descriptor into another reserve.
+///  and turns that client's descriptor into the next reserve.
 /// Why:
 ///  At the open-file limit accept fails;
 ///  freeing one descriptor is the smallest way to say something to the client,
@@ -619,31 +668,35 @@ fn refuse_when_no_file_is_left(
     listener: &ListeningSocket,
     door: &WaylandDoor,
 ) {
-    // What:     Hold the door lock across dropping one reserve and accepting the waiting client.
+    // What:     Hold the door lock across giving the reserve up and accepting the waiting client.
     // Why:      The event loop must not take the freed descriptor before this accept does.
-    let mut held: MutexGuard<'_, Vec<File>> = door.lock();
-    // What:     Drop one reserved descriptor now.
-    // Why:      `accept` needs that one free descriptor number before it can take the client.
-    drop(held.pop());
+    let _held: MutexGuard<'_, ()> = door.lock();
+    let Some(reserve) = door.reserve.as_ref() else {
+        warn!("Wayland accept failed while no file descriptor was left and no reserve is held");
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    };
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    }
+    // What:     Give the held file up so `accept` has the one free number it needs.
+    // Why:      The client that waits is refused on that number and becomes the next reserve.
+    reserve.give_up();
     match listener.accept() {
         Ok(Some(stream)) => {
             refuse_wayland_client(
                 &stream,
                 "the nested compositor has no file descriptor left for a Wayland client",
             );
-            held.extend(reserve_from_refused_client(stream, door.listener_fd));
+            keep_refused_client(stream, door);
         }
         Ok(None) => {}
         Err(error) => {
             warn!("Wayland accept failed while no file descriptor was left: {error}");
         }
     }
-    if held.is_empty()
-        && let Ok(reserve) = File::open("/dev/null")
-    {
-        held.push(reserve);
-    }
-    if held.is_empty() {
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }

@@ -8,13 +8,13 @@
 //!  so one client's silence or a stuck event loop cannot hold another client without an end.
 
 /// What:
-///      Grouped `use` of the reserve file,
+///      Grouped `use` of the descriptor accessor,
 ///      the error kind,
 ///      socket types,
 ///      shared state,
 ///      and time.
 /// Why:
-///       The accept loop reserves one descriptor,
+///       The accept loop checks whether a client waits,
 ///      hands each connection to a conversation thread,
 ///  and remembers since when each client says nothing.
 ///
@@ -23,16 +23,10 @@
 /// import net from 'node:net'; import { AtomicBool, AtomicNumber } from 'node:atomic';
 /// ```
 use std::{
-    fs::File,
     io::ErrorKind,
     net::Shutdown,
     os::unix::{
-        io::{
-            AsRawFd,
-            FromRawFd,
-            IntoRawFd,
-            RawFd,
-        },
+        io::AsRawFd,
         net::{
             UnixListener,
             UnixStream,
@@ -57,6 +51,21 @@ use std::{
 /// Why:
 ///       Each conversation gets its own copy to forward commands on.
 use smithay::reexports::calloop::channel::Sender;
+
+/// What:
+///  One open file kept in reserve for a full descriptor table.
+/// Why:
+///  The accept loop gives the reserved place up only for a waiting client
+///  and keeps the refused client's number as the next reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    no_open_file_is_left,
+};
 
 /// What:
 ///      `use tracing::warn;`.
@@ -241,18 +250,17 @@ pub(super) fn control_thread(
     // Why:      Bounds the work done at once to `MAX_CONVERSATIONS`.
     let conversations: Arc<Conversations> = Arc::new(Mutex::new(Vec::new()));
     let mut next_number: u64 = 0;
-    // What:     `let mut reserve = File::open("/dev/null").ok();`. One spare descriptor kept
-    //           open, or nothing when it could not be opened.
-    // Why:      When the process reaches its open-file limit an accept fails; closing this
-    //           descriptor frees room to accept one client and tell it the session is busy.
-    let mut reserve: Option<File> = File::open("/dev/null").ok();
+    // What:     One open file kept in reserve for the session's control door.
+    // Why:      When the process reaches its open-file limit the door still has one place
+    //           to accept a client and tell it the session is busy.
+    let reserve: Option<OpenFileInReserve> = OpenFileInReserve::open().ok();
     loop {
         // What:     `listener.accept()` blockingly returns the next connection.
         // Why:      Every control client arrives through the listening socket.
         let stream = match listener.accept() {
             Ok((stream, _address)) => stream,
-            Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
-                refuse_when_no_file_is_left(&listener, &mut reserve);
+            Err(error) if no_open_file_is_left(&error) => {
+                refuse_when_no_file_is_left(&listener, reserve.as_ref());
                 continue;
             }
             Err(error) => {
@@ -319,14 +327,53 @@ pub(super) fn control_thread(
     }
 }
 
+/// Says whether a client already waits in the listener's queue.
+///
+/// What:
+///      `fn a_client_is_waiting(listener: &UnixListener) -> bool`.
+///  Polls the listening descriptor with no wait and answers whether it is readable.
+/// Why:
+///       Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so the door asks first and keeps its reserve when nobody is there.
+fn a_client_is_waiting(listener: &UnixListener) -> bool {
+    let mut watched = libc::pollfd {
+        fd: listener.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // SAFETY: `poll` reads the one local `pollfd` and writes only into its `revents`.
+    let polled = unsafe { libc::poll(&raw mut watched, 1, 0) };
+    return polled > 0 && watched.revents & libc::POLLIN != 0;
+}
+
+/// Takes the control reserve back while one place is free and logs a failure.
+///
+/// What:
+///      `fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool`.
+///  Duplicates the standing file into the held place and logs when no place is free.
+/// Why:
+///       A refuse pass that found nobody waiting restores its reserve at once.
+fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool {
+    return match reserve.take_back() {
+        Ok(true) => true,
+        Ok(false) => {
+            warn!("the control reserve could not be taken back: no file descriptor is free");
+            false
+        }
+        Err(error) => {
+            warn!("the control reserve could not be taken back: {error}");
+            false
+        }
+    };
+}
+
 /// Frees the reserved descriptor to accept one client and tell it no descriptor is left.
 ///
 /// What:
-///      `fn refuse_when_no_file_is_left(listener: &UnixListener, reserve: &mut Option<File>)`.
-///  Closes the reserve,
-///  accepts one waiting client,
+///      `fn refuse_when_no_file_is_left(listener: &UnixListener, reserve: Option<&OpenFileInReserve>)`.
+///  Gives one waiting client the reserved place,
 ///  writes the busy refusal,
-///  and turns that client's descriptor into the next reserve.
+///  and keeps that client's descriptor number as the next reserve.
 /// Why:
 ///       At the open-file limit the listening socket's accept fails;
 ///  freeing one descriptor is the smallest way to say something to the client instead of leaving it silent,
@@ -334,56 +381,38 @@ pub(super) fn control_thread(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refuseWhenNoFileIsLeft(listener: UnixListener, reserve: Option<File>): void
+/// function refuseWhenNoFileIsLeft(listener: UnixListener, reserve: Option<OpenFileInReserve>): void
 /// ```
 fn refuse_when_no_file_is_left(
     listener: &UnixListener,
-    reserve: &mut Option<File>,
+    reserve: Option<&OpenFileInReserve>,
 ) {
-    // What:     `drop(reserve.take())` closes the reserved descriptor now.
-    // Why:      `accept` needs that one free descriptor number before it can take the client.
-    drop(reserve.take());
-    let source_fd: RawFd = listener.as_raw_fd();
+    let Some(reserve) = reserve else {
+        warn!("control accept failed while no file descriptor was left and no reserve is held");
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    };
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    }
+    if !a_client_is_waiting(listener) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    }
+    reserve.give_up();
     match listener.accept() {
         Ok((stream, _address)) => {
             tell_client(&stream, "err session busy: no file descriptor available");
-            *reserve = reserve_from_refused_client(stream, source_fd);
+            if let Err(error) = reserve.keep_number_of(stream) {
+                warn!("keeping a reserve descriptor after a control refusal failed: {error}");
+            }
         }
         Err(error) => {
             warn!("control accept failed while no file descriptor was left: {error}");
         }
     }
-    if reserve.is_none() {
-        *reserve = File::open("/dev/null").ok();
-    }
-    if reserve.is_none() {
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
-}
-
-/// Turns a refused client's descriptor into the next reserve without freeing its number.
-///
-/// What:
-///      `fn reserve_from_refused_client(stream: UnixStream, source_fd: RawFd) -> Option<File>`.
-///  Duplicates the always-open listener descriptor over the client's descriptor with `dup2`,
-///  so the client socket closes and its number stays occupied as the reserve.
-/// Why:
-///       Another thread cannot take the number between closing the client and opening a reserve,
-///  because the number is never free.
-fn reserve_from_refused_client(
-    stream: UnixStream,
-    source_fd: RawFd,
-) -> Option<File> {
-    let client_fd: RawFd = stream.as_raw_fd();
-    // SAFETY: both descriptors are open in this process and `dup2` replaces only `client_fd`.
-    let replaced = unsafe { libc::dup2(source_fd, client_fd) };
-    if replaced < 0 {
-        let error = std::io::Error::last_os_error();
-        warn!("keeping a reserve descriptor after a control refusal failed: {error}");
-        drop(stream);
-        return File::open("/dev/null").ok();
-    }
-    let kept_fd: RawFd = stream.into_raw_fd();
-    // SAFETY: `kept_fd` is the number `dup2` just filled with the source descriptor.
-    return Some(unsafe { File::from_raw_fd(kept_fd) });
 }

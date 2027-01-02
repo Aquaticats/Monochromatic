@@ -24,8 +24,6 @@ use anyhow::{
 };
 /// The calloop channel sender that carries connection events to the main thread.
 use smithay::reexports::calloop::channel::Sender as CalloopSender;
-/// The file type used for the reserved descriptor.
-use std::fs::File;
 /// The error kind used to tell a nonblocking accept from a failure.
 use std::io::ErrorKind;
 /// The local bind address type,
@@ -36,8 +34,8 @@ use std::net::{
     Shutdown,
     TcpListener,
 };
-/// The owned file descriptor type held in reserve.
-use std::os::fd::OwnedFd;
+/// The raw descriptor accessor used to ask whether a client waits.
+use std::os::fd::AsRawFd;
 /// The bounded channel between the main thread and one connection's writer thread.
 use std::sync::mpsc::SyncSender;
 /// The atomic stop and ending flags and their ordering.
@@ -52,6 +50,21 @@ use std::sync::{
 use std::time::Duration;
 /// Logging for listener and connection spawn failures.
 use tracing::warn;
+
+/// What:
+///  One open file kept in reserve for a full descriptor table.
+/// Why:
+///  The listener gives the reserved place up only for a waiting client
+///  and keeps the refused client's number as the next reserve.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    no_open_file_is_left,
+};
 
 /// One message the main thread sends to a connection's writer thread.
 ///
@@ -213,12 +226,12 @@ fn accept_loop(
     ending: Arc<AtomicBool>,
 ) {
     let mut next_connection: u64 = 1;
-    let mut reserve: Option<OwnedFd> = open_reserve();
+    let mut reserve: Option<OpenFileInReserve> = OpenFileInReserve::open().ok();
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, _address)) => {
                 if reserve.is_none() {
-                    reserve = open_reserve();
+                    reserve = OpenFileInReserve::open().ok();
                 }
                 let connection = next_connection;
                 next_connection = next_connection.wrapping_add(1);
@@ -248,8 +261,8 @@ fn accept_loop(
                     );
                 }
             }
-            Err(error) if matches!(error.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) => {
-                refuse_when_no_file_is_left(&listener, &mut reserve, &secret, &ending);
+            Err(error) if no_open_file_is_left(&error) => {
+                refuse_when_no_file_is_left(&listener, reserve.as_ref(), &secret, &ending);
             }
             Err(error) if error.kind() == ErrorKind::WouldBlock => {
                 std::thread::sleep(ACCEPT_RETRY_PAUSE);
@@ -263,69 +276,90 @@ fn accept_loop(
     }
 }
 
-/// Opens one descriptor held in reserve for the file-full state.
+/// Says whether a client already waits in the listener's queue.
 ///
 /// What:
-///      `fn open_reserve() -> Option<OwnedFd>`.
+///      `fn a_client_is_waiting(listener: &TcpListener) -> bool`.
+///  Polls the listening descriptor with no wait and answers whether it is readable.
 /// Why:
-///      Closing this descriptor frees one slot so an accept can take a waiting client and refuse it.
-///  `OwnedFd` closes it on drop and is the sibling of a bare raw descriptor that would leak.
+///      Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so the door asks first and keeps its reserve when nobody is there.
+fn a_client_is_waiting(listener: &TcpListener) -> bool {
+    let mut watched = libc::pollfd {
+        fd: listener.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // SAFETY: `poll` reads the one local `pollfd` and writes only into its `revents`.
+    let polled = unsafe { libc::poll(&raw mut watched, 1, 0) };
+    return polled > 0 && watched.revents & libc::POLLIN != 0;
+}
+
+/// Takes the AT Driver reserve back while one place is free and logs a failure.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const openReserve = () => { try { return open('/dev/null'); } catch (error) { warn(error); return undefined; } };
-/// ```
-fn open_reserve() -> Option<OwnedFd> {
-    match File::open("/dev/null") {
-        Ok(file) => return Some(file.into()),
-        Err(error) => {
-            warn!("opening the AT Driver reserved descriptor failed: {error}");
-            return None;
+/// What:
+///      `fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool`.
+///  Duplicates the standing file into the held place and logs when no place is free.
+/// Why:
+///      A refuse pass that found nobody waiting restores its reserve at once.
+fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool {
+    return match reserve.take_back() {
+        Ok(true) => true,
+        Ok(false) => {
+            warn!("the AT Driver reserve could not be taken back: no file descriptor is free");
+            false
         }
-    }
+        Err(error) => {
+            warn!("the AT Driver reserve could not be taken back: {error}");
+            false
+        }
+    };
 }
 
 /// Frees the reserved descriptor to accept one client and tell it no descriptor is left.
 ///
 /// What:
 ///      `fn refuse_when_no_file_is_left(listener, reserve, secret, ending)`.
-///  Closes the reserve,
-///  accepts one waiting client,
+///  Gives one waiting client the reserved place,
 ///  reads its request and writes the HTTP refusal,
-///  and keeps that client's descriptor as the next reserve instead of closing and reopening one.
+///  and keeps that client's descriptor as the next reserve.
 /// Why:
 ///      At the open-file limit accept fails;
 ///  keeping the refused stream's slot as the reserve avoids a window where another thread takes
 ///  the freed slot before the reserve is opened again.
-///  Once the reserve is lost,
-///  this keeps asking for another one instead of ending the door.
+///  A pass that finds nobody waiting keeps the reserve and pauses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function refuseWhenNoFileIsLeft(listener, reserve, secret, ending) {
-///   if (!reserve) reserve = openReserve();
-///   if (!reserve) { sleep(10); return; }
-///   close(reserve);
+///   if (!reserve.isHeld()) reserve.takeBack();
+///   if (!clientWaits(listener)) { sleep(10); return; }
+///   reserve.giveUp();
 ///   const client = listener.accept();
 ///   refuseConnection(client, secret, ending, "no file descriptor left");
-///   reserve = keepDescriptor(client);
+///   reserve.keepNumberOf(client);
 /// }
 /// ```
 fn refuse_when_no_file_is_left(
     listener: &TcpListener,
-    reserve: &mut Option<OwnedFd>,
+    reserve: Option<&OpenFileInReserve>,
     secret: &str,
     ending: &Arc<AtomicBool>,
 ) {
-    if reserve.is_none() {
-        *reserve = open_reserve();
-    }
-    let Some(held) = reserve.take() else {
+    let Some(reserve) = reserve else {
         warn!("AT Driver has no open file left and no reserved one; asking again after a pause");
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     };
-    drop(held);
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    }
+    if !a_client_is_waiting(listener) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
+        return;
+    }
+    reserve.give_up();
     match listener.accept() {
         Ok((accepted_stream, _address)) => {
             let shared_stream = Arc::new(accepted_stream);
@@ -338,27 +372,22 @@ fn refuse_when_no_file_is_left(
             match Arc::try_unwrap(shared_stream) {
                 Ok(stream) => {
                     let _ = stream.shutdown(Shutdown::Both);
-                    *reserve = Some(stream.into());
+                    if let Err(error) = reserve.keep_number_of(stream) {
+                        warn!("keeping a reserve descriptor after an AT Driver refusal failed: {error}");
+                    }
                 }
                 Err(shared) => {
                     let _ = shared.shutdown(Shutdown::Both);
-                    *reserve = open_reserve();
                 }
             }
         }
-        Err(error) if error.kind() == ErrorKind::WouldBlock => {
-            *reserve = open_reserve();
-            if reserve.is_none() {
-                std::thread::sleep(ACCEPT_RETRY_PAUSE);
-            }
-        }
+        Err(error) if error.kind() == ErrorKind::WouldBlock => {}
         Err(error) => {
             warn!("AT Driver accept failed while no file descriptor was left: {error}");
-            *reserve = open_reserve();
-            if reserve.is_none() {
-                std::thread::sleep(ACCEPT_RETRY_PAUSE);
-            }
         }
+    }
+    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+        std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }
 
