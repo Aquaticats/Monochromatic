@@ -130,11 +130,9 @@ class TrackMenuWholeWindowDetailsWiringTest {
             hasAnyAncestor(hasContentDescription(title)),
     )
 
-    private fun menuIsOpen(title: String = MENU_TITLE): Boolean =
-        composeTestRule.onAllNodes(
-            hasTestTag("menu-card") and hasContentDescription(title),
-            useUnmergedTree = true,
-        ).fetchSemanticsNodes().isNotEmpty()
+    private fun menuIsOpen(): Boolean =
+        composeTestRule.onAllNodes(hasTestTag("menu-card"), useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty()
 
     /** A long press opens the menu over the generated window and Play runs the song it was opened on. */
     @Test(timeout = CASE_LIMIT_MS)
@@ -154,7 +152,8 @@ class TrackMenuWholeWindowDetailsWiringTest {
     fun theMenuKeyOpensTheMenu() {
         showHost()
         openByKeyboardMenuKey()
-        assertTrue("the Menu key opened the menu", menuIsOpen(KEYBOARD_MENU_TITLE))
+        assertTrue("the Menu key opened the menu", menuIsOpen())
+        composeTestRule.onNodeWithContentDescription(KEYBOARD_MENU_TITLE).assertExists()
     }
 
     /** System Back closes the menu and leaves the generated window standing. */

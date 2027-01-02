@@ -83,10 +83,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
@@ -491,7 +489,7 @@ class UndoTrashedSongWiringTest {
             .map { tag -> hasAnyAncestor(hasTestTag(tag)) }
             .reduce { all, next -> all or next }
         return composeTestRule.onAllNodes(
-            hasText(text) and inDeck,
+            (hasText(text) or hasContentDescription(text, substring = true)) and inDeck,
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
     }
@@ -560,7 +558,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         pressUndo()
         awaitTwoSongs()
@@ -600,7 +598,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         composeTestRule.runOnIdle { controller.playIndex(0) }
         composeTestRule.waitForIdle()
@@ -624,7 +622,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         provider.renamedOnCreate = RENAMED_NAME
         pressUndo()
@@ -665,7 +663,7 @@ class UndoTrashedSongWiringTest {
         openMenuFor(TRASHED_TITLE)
         trashFromOpenMenu()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(TRASHED_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         composeTestRule.runOnIdle {
             controller.selectIndex(0)
@@ -843,7 +841,7 @@ class UndoTrashedSongWiringTest {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(OTHER_TITLE, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))).fetchSemanticsNodes().isEmpty()
         }
         composeTestRule.waitForIdle()
         // What:     The receiver holds only Undo's read, which begins before the next move to the trash.
