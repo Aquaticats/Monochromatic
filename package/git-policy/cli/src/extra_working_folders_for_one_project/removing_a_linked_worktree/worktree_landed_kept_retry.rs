@@ -56,7 +56,7 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 /// ```ts
 /// import { debug } from '../lines_printed_for_the_person';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the plain-file reader that refuses a named pipe and keeps exact bytes.
 /// What:
 ///     `read_plain_text` opens only a plain file and returns its text,
@@ -69,7 +69,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { readPlainText } from '../plain_file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the folder creator that makes a private directory and its parents.
 /// What:
 ///     `create_private_directory_all` makes a folder readable and writable only by this account.
@@ -81,7 +81,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// import { createPrivateDirectoryAll } from '../private_storage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the atomic replacement of a private record.
 /// What:
 ///     `replace_private_file_unsynced` stages new bytes beside a record and publishes them over the old name in one rename.
@@ -93,7 +93,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { replacePrivateFileUnsynced } from '../private_storage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the exclusive private writer.
 /// What:
 ///     `write_private_file_unsynced` creates a new private file exclusively and publishes it whole without syncing.
@@ -105,7 +105,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { writePrivateFileUnsynced } from '../private_storage';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 /// Import the SHA-1 hash used to name one worktree's record.
 /// What:
 ///     `sha1` returns the 20-byte digest of the bytes it is given.
@@ -117,7 +117,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { sha1 } from '../sha_1_and_sha_256';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 /// Import the encoder of bytes as hexadecimal digits.
 /// What:
 ///     `hexadecimal_of_bytes` writes bytes as lowercase hexadecimal text.
@@ -128,7 +128,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_
 /// ```ts
 /// import { hexadecimalOfBytes } from '../hexadecimal_of_bytes';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 /// Import the exact bytes of a path.
 /// What:
 ///     `path_bytes_of` borrows the bytes the kernel takes for a path,
@@ -141,7 +141,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// ```ts
 /// import { pathBytesOf } from '../paths_as_exact_bytes';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 /// Import the JSON path fields that keep exact bytes.
 /// What:
 ///     `write_field` and `read_field` put a path in a JSON record as text and hexadecimal bytes and read the bytes first.
@@ -153,7 +153,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// import { writeField, readField } from '../path_bytes_in_records';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 /// Import the JSON map and value types.
 /// What:
 ///     `Map` holds the fields of one JSON object and `Value` is one JSON value.

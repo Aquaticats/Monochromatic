@@ -40,7 +40,7 @@
 //! const said: string[] = theFoldersAFailedRemovalLeft(commonDir); // one line per record this command took
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;`
+// What:     `use monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;`
 //           imports the one call that writes a line a command printed once into the journal.
 // Why:      The record is taken once the sentence is out, and a person whose command's standard error
 //           was a program's capture has no other place to read it: the journal keeps the line itself,
@@ -50,8 +50,8 @@
 // ```ts
 // import { keepTheLineInTheJournal } from '../foundation/a_line_a_command_printed_once_kept_in_the_journal';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::names_a_subvolume_delete;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
@@ -503,7 +503,7 @@ pub(crate) fn the_folders_a_failed_removal_left(
             _ => continue,
         }
         let reason: String = if plain_leaving {
-            if !crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name(
+            if !monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name(
                 target.as_path(),
             ) {
                 continue;

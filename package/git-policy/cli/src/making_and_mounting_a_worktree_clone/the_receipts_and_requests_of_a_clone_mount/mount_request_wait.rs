@@ -256,7 +256,7 @@ async fn wait_for_bounded_answer(
             Ok(Some(standing)) => match standing {
                 ReceiptStanding::Answer(found) => return Ok(found),
                 ReceiptStanding::Stale(reason) => {
-                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         TAG,
                         format!(
                             "the receipt for dataset {} is stale: {}",

@@ -16,11 +16,11 @@
 /// for a sort over names.
 use monochromatic_javascript_text::by_javascript_order as by_js_order;
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure,
@@ -228,7 +228,7 @@ pub fn unreadable_record_names(common_dir: &Path) -> Result<Vec<String>, Worktre
     for listed in listing {
         names.push(
             listed
-                .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
+                .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
                 .file_name()
                 .to_string_lossy()
                 .into_owned(),

@@ -32,7 +32,7 @@
 use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
 /// The namespace an owner record names,
 ///  and the standing of an owner of another one.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     RefusedForeignRecord,
     current_pid_namespace,

@@ -6,7 +6,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     conflict_check_matches,
     remember_conflict_check,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts as carry_parts;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
@@ -91,7 +91,7 @@ fn a_malformed_intent_is_refused() {
     let good: String = encode_merge_intent(&intent(None, Some("refs/heads/main")));
     // The bytes of the root the record holds beside its plain text.
     let bytes: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new("/work/tree \"quoted\""));
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new("/work/tree \"quoted\""));
     for broken in [
         String::new(),
         String::from("[]"),
@@ -142,11 +142,11 @@ fn a_record_that_ended_is_removed_without_flushing_its_directory() {
         write_merge_intent(git_dir.as_path(), &intent(None, Some("refs/heads/main")))
             .expect("the record");
     // The write's own flushes are the price of "the record survives a crash before Git starts".
-    let _written: Vec<PathBuf> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+    let _written: Vec<PathBuf> = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     take_file_syncs();
     remove_merge_intent(path.as_path()).expect("removed");
     assert!(!path.exists(), "the record is gone from the directory");
-    let flushed: Vec<PathBuf> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+    let flushed: Vec<PathBuf> = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
         flushed.is_empty(),
         "the removal is not flushed: a record that comes back after a power loss is settled by the next command, so nothing waits on this flush: {flushed:?}"

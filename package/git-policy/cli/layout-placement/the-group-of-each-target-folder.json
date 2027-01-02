@@ -28,51 +28,6 @@
         "what_each_git_command_accepts"
       ]
     },
-    "waits_logs_names_and_checksums_used_everywhere": {
-      "kind": "group",
-      "purpose": "How long the program waits for a Git step and where that time went, the log lines and journal entries it writes, the names of this release and of what it keeps on disk, the times, the text and the byte questions other programs read, checksums, a path kept as exact or hexadecimal bytes, saving a file so a crash leaves no half of it, the arguments that switch hooks off, the marker that proves who holds a lock, the words of one Git step, the hidden Git folder a request runs in and the Git folder a worktree shares, one read of a test-only switch, the values both ends of the commit protocol check, the review credential that hides its value, what a start carries so the wrapper cannot start itself, and the other small things every other entry may use.",
-      "children": [
-        "adding_the_lines_of_an_earlier_log_to_the_current_log",
-        "answering_the_byte_questions_a_scan_of_git_output_asks",
-        "asking_chromapm_for_cache_folders",
-        "environment_variables_for_git_children",
-        "every_name_this_program_answers_to_and_keeps_on_disk",
-        "how_long_the_program_waits_for_git_steps",
-        "keeping_a_line_the_wrapper_printed_in_the_journal",
-        "lines_about_worktrees_and_large_files",
-        "lines_printed_for_the_person",
-        "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
-        "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
-        "parsing_the_words_of_a_git_step",
-        "reading_paths_and_listening_sockets_from_the_machine",
-        "reading_the_pathnames_git_prints_and_the_hook_paths_it_configures",
-        "recording_the_write_the_program_is_stuck_in",
-        "recording_where_a_push_spent_its_time",
-        "recording_where_worktree_add_spent_its_time",
-        "saving_files_so_a_crash_leaves_no_half_file",
-        "sending_log_entries_to_the_system_journal",
-        "sha_1_and_sha_256_of_bytes",
-        "stopping_the_program_at_a_named_step_for_tests",
-        "text_time_and_records_written_like_javascript",
-        "the_chain_of_starts_and_the_cached_git_version",
-        "the_checked_message_values_and_the_commands_a_failure_gives",
-        "the_failure_and_the_item_names_of_ignored_file_copies",
-        "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
-        "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
-        "the_identity_of_a_file_on_disk",
-        "the_largest_fixed_file_the_wrapper_accepts",
-        "the_one_read_every_test_only_switch_of_the_program_goes_through",
-        "the_proof_that_says_which_process_holds_a_lock",
-        "the_record_limits_and_printed_words_of_a_judged_lock",
-        "the_review_credential_that_hides_its_value",
-        "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
-        "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
-        "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
-        "who_claimed_a_queued_push_and_whether_it_still_runs",
-        "who_owns_a_transaction_folder",
-        "why_the_engine_failed_and_where_a_policy_runs"
-      ]
-    },
     "reading_what_git_saved_on_disk": {
       "kind": "group",
       "purpose": "Git keeps commits and settings as files in the hidden `.git` folder; this reads them directly and writes the index file back as Git writes it, which is faster than starting Git, and asks real Git which system settings and attribute files it compiles in.",
@@ -610,17 +565,17 @@
       "why": "Holds the worktree_copy_stage files, the staged copy of ignored files and its claims and manifests, as the map of 2026-11-07 had it.",
       "what_it_holds": "Copies the ignored state of a worktree into a private stage with a journal."
     },
-    "cli/asking_chromapm_for_cache_folders": {
-      "crate": "cli",
+    "waits-logs-and-checksums/asking_chromapm_for_cache_folders": {
+      "crate": "waits-logs-and-checksums",
       "folder": "asking_chromapm_for_cache_folders",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds one question to chromapm cache-folders and the reading of its answer, shared by the worktree guard and the doctor.",
       "what_it_holds": "The folders chromapm names for one environment and folder, with their owner and kind."
     },
-    "cli/environment_variables_for_git_children": {
-      "crate": "cli",
+    "waits-logs-and-checksums/environment_variables_for_git_children": {
+      "crate": "waits-logs-and-checksums",
       "folder": "environment_variables_for_git_children",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds child_environment, the small setting every Git child is started with, as the map of 2026-11-07 had it.",
       "what_it_holds": "The environment variables added for every real Git the program starts."
     },
@@ -701,10 +656,10 @@
       "why": "Holds external_hooks, hooks_path_values and the traditional hook warning, the hooks a repository sets, as the map of 2026-11-07 had it.",
       "what_it_holds": "Reads the hooks a repository sets and warns about hooks in the hooks folder."
     },
-    "cli/how_long_the_program_waits_for_git_steps": {
-      "crate": "cli",
+    "waits-logs-and-checksums/how_long_the_program_waits_for_git_steps": {
+      "crate": "waits-logs-and-checksums",
       "folder": "how_long_the_program_waits_for_git_steps",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds child_class, the push deadline settings and wait_ceilings, how long the program waits, which is this shelf's first sentence, and the map of 2026-11-07 put it here.",
       "what_it_holds": "The kinds of Git step, the longest waits, and the push deadline setting."
     },
@@ -729,10 +684,10 @@
       "why": "Holds the service_land family and the held commit, index reset and scratch files, the landing of commits in batches this shelf is, as the map of 2026-11-07 had it.",
       "what_it_holds": "Lands a batch of prepared commits on a branch and updates the index without starting Git."
     },
-    "cli/lines_about_worktrees_and_large_files": {
-      "crate": "cli",
+    "waits-logs-and-checksums/lines_about_worktrees_and_large_files": {
+      "crate": "waits-logs-and-checksums",
       "folder": "lines_about_worktrees_and_large_files",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the lfs output mask and the worktree path failure message, two lines other entries print, where the map of 2026-11-07 put it; the plan records that its name no longer fits and leaves the rename to the veto round.",
       "what_it_holds": "Hides passwords in LFS URLs and words the message for a failed step on a worktree path."
     },
@@ -785,10 +740,10 @@
       "why": "Holds the earlier name and folder moves, the moving of kept files to the new names, as the map of 2026-11-07 had it.",
       "what_it_holds": "Brings the files and folders this program keeps in a repository's hidden `.git` folder from an earlier release's names to the current ones, keeps both when both exist, and drops the record one unreleased release left."
     },
-    "cli/which_release_is_newer_and_whether_a_writer_holds_a_file_open": {
-      "crate": "cli",
+    "waits-logs-and-checksums/which_release_is_newer_and_whether_a_writer_holds_a_file_open": {
+      "crate": "waits-logs-and-checksums",
       "folder": "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the wrapper names of the old and new release and the earlier log lines, the names of this release this shelf's sentence names, as the map of 2026-11-07 had it.",
       "what_it_holds": "Answers two questions other files ask about what is running: which of two release texts of this program is the newer one, and whether any process on the machine has a file open for writing."
     },
@@ -876,17 +831,17 @@
       "why": "Holds the mounted dataset instance and the design's dataset names, the mount-table read every step of the clone route goes through, which this shelf's sentence names.",
       "what_it_holds": "The ZFS datasets this process mount table shows mounted, and the design names the route finds the checkout by."
     },
-    "cli/recording_where_a_push_spent_its_time": {
-      "crate": "cli",
+    "waits-logs-and-checksums/recording_where_a_push_spent_its_time": {
+      "crate": "waits-logs-and-checksums",
       "folder": "recording_where_a_push_spent_its_time",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the clock of one push, which the commit service and the steps of the large file upload both mark.",
       "what_it_holds": "The record of where one push of the commit service spent its time."
     },
-    "cli/recording_where_worktree_add_spent_its_time": {
-      "crate": "cli",
+    "waits-logs-and-checksums/recording_where_worktree_add_spent_its_time": {
+      "crate": "waits-logs-and-checksums",
       "folder": "recording_where_worktree_add_spent_its_time",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds add_timing, the record of where a worktree add spent its time, a small record other entries log, as the map of 2026-11-07 had it.",
       "what_it_holds": "The record of where one wrapped worktree creation spent its time."
     },
@@ -1016,10 +971,10 @@
       "why": "Holds the scanner adapter, run and selection, the scanning of the bytes a commit would save for forbidden strings, as the map of 2026-11-07 had it.",
       "what_it_holds": "Runs the repository scanner over those bytes and names its failures."
     },
-    "cli/sending_log_entries_to_the_system_journal": {
-      "crate": "cli",
+    "waits-logs-and-checksums/sending_log_entries_to_the_system_journal": {
+      "crate": "waits-logs-and-checksums",
       "folder": "sending_log_entries_to_the_system_journal",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the journald client and native socket files, the sending of log entries to the system journal, as the map of 2026-11-07 had it.",
       "what_it_holds": "Sends log entries to the systemd journal over its native socket."
     },
@@ -1037,10 +992,10 @@
       "why": "Holds the settling command, record and steps that a state names, the settling of the records a removal leaves.",
       "what_it_holds": "The settling command a state names, which removes a worktree copy's record once a person confirms, with two values the record supplies, that the copy is gone."
     },
-    "cli/sha_1_and_sha_256_of_bytes": {
-      "crate": "cli",
+    "waits-logs-and-checksums/sha_1_and_sha_256_of_bytes": {
+      "crate": "waits-logs-and-checksums",
       "folder": "sha_1_and_sha_256_of_bytes",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds subvolume_sha, a checksum other entries use, where the map of 2026-11-07 put it; the plan records that the folder can dissolve into its users and leaves that to a later round.",
       "what_it_holds": "Computes SHA-1 and SHA-256 of bytes, written out in full."
     },
@@ -1058,10 +1013,10 @@
       "why": "Holds external_git_command, forwarding and the git step request and reply types, the starting of a Git run and its description, as the map of 2026-11-07 had it.",
       "what_it_holds": "Hands the person's command to real Git with its own arguments, streams and environment, ends the wrapper as that Git ended with its signals and exit codes, reads the answers of one `git rev-parse` report, holds the command a step hands the top level to run next, and says whether the name of a running process is Git's or one of its helpers."
     },
-    "cli/stopping_the_program_at_a_named_step_for_tests": {
-      "crate": "cli",
+    "waits-logs-and-checksums/stopping_the_program_at_a_named_step_for_tests": {
+      "crate": "waits-logs-and-checksums",
       "folder": "stopping_the_program_at_a_named_step_for_tests",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the service fault switches and the answer a control states, the stopping of the program at a named step for tests, as the map of 2026-11-07 had it.",
       "what_it_holds": "Lets a test stop or pause the program at a named step by setting an environment variable."
     },
@@ -1261,17 +1216,17 @@
       "why": "Holds entry, action and the management files, the first stop of every command, an entry of one folder in the map of 2026-11-07.",
       "what_it_holds": "The first stop of every command: reads what was typed, then hands it to the real Git, runs one of the other folders, or refuses and says why."
     },
-    "cli/who_claimed_a_queued_push_and_whether_it_still_runs": {
-      "crate": "cli",
+    "waits-logs-and-checksums/who_claimed_a_queued_push_and_whether_it_still_runs": {
+      "crate": "waits-logs-and-checksums",
       "folder": "who_claimed_a_queued_push_and_whether_it_still_runs",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds claimant_record_and_its_push_programs, which the queue of work, the push and the large file upload all use.",
       "what_it_holds": "The record of which process claimed a queued push and which push programs it started, and the answer whether any of them still runs."
     },
-    "cli/who_owns_a_transaction_folder": {
-      "crate": "cli",
+    "waits-logs-and-checksums/who_owns_a_transaction_folder": {
+      "crate": "waits-logs-and-checksums",
       "folder": "who_owns_a_transaction_folder",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds pid_namespace and transaction_owner, the small record of who owns a folder other entries use, as the map of 2026-11-07 had it.",
       "what_it_holds": "The record of which process owns a commit-transaction folder or a waiting push record, the rule for owners in other containers, and the verdict an owner left when it decided."
     },
@@ -1310,24 +1265,24 @@
       "why": "Holds fs_kind, fs_mount_options and fs_uuid_of_source, the Linux calls that say which disk a folder sits on.",
       "what_it_holds": "Mount tables, the kind of disk, and why a disk call failed."
     },
-    "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file": {
-      "crate": "safe-file-saving",
+    "waits-logs-and-checksums/saving_files_so_a_crash_leaves_no_half_file": {
+      "crate": "waits-logs-and-checksums",
       "folder": "saving_files_so_a_crash_leaves_no_half_file",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds private_storage, rename_that_never_replaces, scratch_location and the open folder publishes, the small file jobs 67 other folders use; the crate name folds away because the shelf for the small things every entry uses already exists.",
       "what_it_holds": "Saves a file under a new name first, so a crash leaves the old file or the new one and never half of either, with folders only the account may read, syncing to disk, and the reasons a save failed."
     },
-    "text-time-and-log-line-formats/lines_printed_for_the_person": {
-      "crate": "text-time-and-log-line-formats",
+    "waits-logs-and-checksums/lines_printed_for_the_person": {
+      "crate": "waits-logs-and-checksums",
       "folder": "lines_printed_for_the_person",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds the diagnostic log, notice stream and stderr files, the log lines this shelf's sentence names; the crate name folds away because that shelf already holds the log lines of the whole program.",
       "what_it_holds": "Debug and warning lines written on standard error without making the writer wait for the reader, and how many older copies of a log are kept."
     },
-    "text-time-and-log-line-formats/text_time_and_records_written_like_javascript": {
-      "crate": "text-time-and-log-line-formats",
+    "waits-logs-and-checksums/text_time_and_records_written_like_javascript": {
+      "crate": "waits-logs-and-checksums",
       "folder": "text_time_and_records_written_like_javascript",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "Holds iso_time, json_record and jsonc_member_text, the times and text other programs read, which this shelf's sentence names.",
       "what_it_holds": "Formats that must equal JavaScript's output."
     },
@@ -1422,17 +1377,17 @@
       "why": "It splits from starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output, standing below it, because process/step_output_read_whole_through_pipes.rs uses foundation/lazy_runtime.rs; its shelf is starting_and_watching_programs. The name is forced: The two files share no job, since one starts a child again when the kernel is out of processes and the other keeps a child's output in two anonymous files, and they stand in a folder of their own only because folders below the one they left name their items: process/process_identity.rs names RetryStart, and the watch's push/child_watch_step_bounds_and_errors.rs names Capture, Captured and STEP_OUTPUT_LIMIT, so no single item's move ends the need (RetryStart is named 17 times from 16 files in 13 folders, Capture 6 times from 6 files in 3 folders).",
       "what_it_holds": "Starts a child again when the kernel refuses it for lack of processes, and keeps what a child writes in two anonymous files, so that output outlives the command that started the child and no reader has to wait for it."
     },
-    "cli/adding_the_lines_of_an_earlier_log_to_the_current_log": {
-      "crate": "cli",
+    "waits-logs-and-checksums/adding_the_lines_of_an_earlier_log_to_the_current_log": {
+      "crate": "waits-logs-and-checksums",
       "folder": "adding_the_lines_of_an_earlier_log_to_the_current_log",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/names_this_release_and_the_one_before, standing above it, because service/service_client_reach_service.rs uses service/service_release_order.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Adds every line of a log an earlier release wrote to the log this release writes, then removes the earlier log, so a repository whose history is split across both names has one log again."
     },
-    "text-time-and-log-line-formats/answering_the_byte_questions_a_scan_of_git_output_asks": {
-      "crate": "text-time-and-log-line-formats",
+    "waits-logs-and-checksums/answering_the_byte_questions_a_scan_of_git_output_asks": {
+      "crate": "waits-logs-and-checksums",
       "folder": "answering_the_byte_questions_a_scan_of_git_output_asks",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from text-time-and-log-line-formats/text_time_and_records_written_like_javascript, standing below it, because ; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Answers, once for the whole crate, the questions a scan of Git's output asks of a single byte: whether it ends a record of a -z listing, ends a line, separates two words, separates two segments of a path, or is one of the four bytes Git's own word splitting calls whitespace, with the controls that prove each answer."
     },
@@ -1548,10 +1503,10 @@
       "why": "It splits from cli/removing_a_linked_worktree, standing above it, because worktree_copying/worktree_copy_forward_the_removal_a_command_serves.rs uses worktree/worktree_remove_request_and_last_look.rs; its shelf is the_background_commit_helper.",
       "what_it_holds": "Ends the background commit service of a worktree once a removal has taken that worktree away: reads the instance's name from the registration before the removal starts, and stops the service only when the worktree's own Git directory is certainly gone, so a removal Git refused leaves its units alone and a removal Git performed stops them."
     },
-    "cli/every_name_this_program_answers_to_and_keeps_on_disk": {
-      "crate": "cli",
+    "waits-logs-and-checksums/every_name_this_program_answers_to_and_keeps_on_disk": {
+      "crate": "waits-logs-and-checksums",
       "folder": "every_name_this_program_answers_to_and_keeps_on_disk",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/names_this_release_and_the_one_before, standing below it, because ; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Holds every name the program answers to or keeps on disk as a pair, the spelling this release writes and the spelling an earlier release wrote, so a place that reads or writes one of them never spells either half itself."
     },
@@ -1604,10 +1559,10 @@
       "why": "It splits from cli/stopping_the_program_at_a_named_step_for_tests, standing above it, because commit/commit_transaction.rs uses transaction/transaction_phase.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other.",
       "what_it_holds": "Lets a control end the background commit helper at a named point or hold a step of it still, and names the points, the batch count and the queued-request files such a control reads."
     },
-    "cli/keeping_a_line_the_wrapper_printed_in_the_journal": {
-      "crate": "cli",
+    "waits-logs-and-checksums/keeping_a_line_the_wrapper_printed_in_the_journal": {
+      "crate": "waits-logs-and-checksums",
       "folder": "keeping_a_line_the_wrapper_printed_in_the_journal",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/sending_log_entries_to_the_system_journal, standing above it, because service/service_signal.rs uses service/journald_native_where_an_entry_goes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Sends the line a command printed once to the systemd journal as one entry that names the facts its caller states, as a datagram sent without waiting, so the line is findable after the command ends and never fails the command."
     },
@@ -1660,10 +1615,10 @@
       "why": "It splits from cli/merging_without_touching_your_files, standing above it, because merge/pull_isolation.rs uses merge/pull_untracked_paths_in_the_way_words.rs; its shelf is merging_without_touching_your_files.",
       "what_it_holds": "Makes the merge the index would have refused: reads the branch and the merge settings, runs the checks on the paths it changes, works out the merge tree, hands on the message, the capture of a person's work and the merge commit, moves the checkout with Git's own two-way update, which keeps every file the merge does not change, and settles a step that stopped."
     },
-    "cli/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": {
-      "crate": "cli",
+    "waits-logs-and-checksums/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": {
+      "crate": "waits-logs-and-checksums",
       "folder": "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/the_hidden_second_git_folder, standing below it, because shadow/shadow_refs.rs uses foundation/the_bytes_that_separate_lines_paths_and_words.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Says where a transaction's hidden Git folder is, builds the request that runs Git inside it, with every variable that would send Git elsewhere removed, the redirect check a pool fill reads and hooks pointed at a folder that does not exist, and removes that folder once the commit is done with it."
     },
@@ -1674,17 +1629,17 @@
       "why": "It takes the files of cli/the_name_a_worktrees_service_instance_answers_to, which ends with no file, and stands where that folder stood, because ; its shelf is the_programs_a_machine_start_runs_and_the_dataset_it_reads.",
       "what_it_holds": "Works out, from a worktree's own Git folder, the name that worktree's background commit service answers to, so one service runs per worktree, and the error a Git folder that cannot be reached gives."
     },
-    "safe-file-saving/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path": {
-      "crate": "safe-file-saving",
+    "waits-logs-and-checksums/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path": {
+      "crate": "waits-logs-and-checksums",
       "folder": "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from safe-file-saving/saving_files_so_a_crash_leaves_no_half_file, standing below it, because foundation/scratch_entry_removal.rs uses foundation/blocking_jobs_within_the_budget.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job, one refusing a name that is not a plain file and the other carrying a path's exact bytes, and they stand together only because both are named from the bottom of the crate, one by 134 files at level 28 and above and the other by 73 files at level 33 and above, so no move of an item ends the need.",
       "what_it_holds": "Opens and writes a file only when the thing at the name is a plain one, and keeps a path's bytes exact for Git and for the text a person reads."
     },
-    "cli/parsing_the_words_of_a_git_step": {
-      "crate": "cli",
+    "waits-logs-and-checksums/parsing_the_words_of_a_git_step": {
+      "crate": "waits-logs-and-checksums",
       "folder": "parsing_the_words_of_a_git_step",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/running_git_for_a_transaction, standing below it, because transaction/transaction_step_durations.rs uses foundation/json_record.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Parses the words of one Git step: the subcommand and where it stands past the global options, the words after it, and their split into the options before a `--`, the other words before it, and the words after it."
     },
@@ -1723,10 +1678,10 @@
       "why": "It splits from cli/finishing_what_an_earlier_commit_service_left_open, standing below it, because landing/earlier_service_process_look.rs uses landing/earlier_service_look_paths.rs; its shelf is names_kept_from_the_earlier_release.",
       "what_it_holds": "Reads the command line of one process and says whether that process is the commit service of a worktree, with the words that start the service mode, the journal and instance options each release passed, and the answers the look gives when it finds one or cannot look at all."
     },
-    "cli/reading_paths_and_listening_sockets_from_the_machine": {
-      "crate": "cli",
+    "waits-logs-and-checksums/reading_paths_and_listening_sockets_from_the_machine": {
+      "crate": "waits-logs-and-checksums",
       "folder": "reading_paths_and_listening_sockets_from_the_machine",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/finishing_what_an_earlier_commit_service_left_open, standing below it, because service/service_server_land_group_the_batches_left_open.rs uses service/journald_native_the_words_of_one_entry.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Reads what the machine itself says before a look at an earlier service can answer: the bytes of a path as a command line spells it, the part of that path the file system knows, the identity of each journal folder, and whether a socket of an earlier release's unit is listening now."
     },
@@ -1772,10 +1727,10 @@
       "why": "It splits from cli/the_state_of_one_zfs_clone_slot, standing above it, because health/doctor_zfs_route/clone_state_checks.rs uses worktree_clone_slot_state/slot_state_report.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
       "what_it_holds": "Reads, from the machine it runs on, every value the report of one slot is decided from: the binding record under the repository's Git common directory, the removal's plan folder, the clone's own mount intent through the gated ZFS device, this process's mount table, and the Git registration the record names."
     },
-    "cli/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures": {
-      "crate": "cli",
+    "waits-logs-and-checksums/reading_the_pathnames_git_prints_and_the_hook_paths_it_configures": {
+      "crate": "waits-logs-and-checksums",
       "folder": "reading_the_pathnames_git_prints_and_the_hook_paths_it_configures",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/hooks_a_repository_configures, standing below it, because health/traditional_hook_warning.rs uses config/config_snapshot.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Reads pathnames the way Git prints them: one answer with its line-feed terminator removed, a pathname from raw bytes, the bytes of a file without the line breaks Git strips, and every value of core.hooksPath with the scope it came from and whether the wrapper's own override set it."
     },
@@ -1807,10 +1762,10 @@
       "why": "It splits from starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress, standing above it, because commit/commit_preparation.rs uses push/wait_progress.rs; its shelf is starting_and_watching_programs.",
       "what_it_holds": "Waits for a step whose ceiling's SIGKILL did not end it, reaps it there, and says once, naming the process, that the kernel has not released it."
     },
-    "cli/recording_the_write_the_program_is_stuck_in": {
-      "crate": "cli",
+    "waits-logs-and-checksums/recording_the_write_the_program_is_stuck_in": {
+      "crate": "waits-logs-and-checksums",
       "folder": "recording_the_write_the_program_is_stuck_in",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/how_long_the_program_waits_for_git_steps, standing below it, because push/push_deadline_and_patience_settings.rs uses push/push_progress.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Writes a small file that names the write the program is stuck in, keeps the detail of what that write does for as long as it lasts, and removes the file when the write ends."
     },
@@ -1947,17 +1902,17 @@
       "why": "It splits from cli/pushing_what_the_commit_service_saved, standing above it, because lock/index_writer_forward_after_the_run.rs uses push/push_trigger_log.rs; its shelf is merging_without_touching_your_files. The name is forced: The seven files do two jobs and stand together only for where they must stand: five are the automatic push as work of the commit service's runtime and the reconcile of a push the remote already moved, and two are what a service that lost its transport settings says and what a restart reads back from its journal. They stand at level 264 because two uses must run down from the pushing folder at 236 into files above it (src/push/auto_push_reconcile_branch_advance.rs:171 names settle_failed_merge_awaiting, src/merge/merge_isolation_recovery.rs:111 at level 263, and src/service/service_journal_restored_at_start.rs:30 names ClaimWatch, src/landing/service_claim_watch.rs at level 238), and the four remaining reconcile files follow them because one folder stands at one level. No small move of an item ends that: settle_failed_merge_awaiting is built out of the settle machinery of its own new folder at 263, and ClaimWatch out of the claim-watch files of its own new folder at 238, so either move is a round of code in the folder that owns it and not an item.",
       "what_it_holds": "Runs the automatic push the wrapper makes after a commit as work of the commit service's runtime, from the first attempt and the reconcile of a push the remote already moved to the move of the branch after it, and holds what a service whose transport settings are gone says and what a restart reads back from its journal."
     },
-    "cli/the_chain_of_starts_and_the_cached_git_version": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_chain_of_starts_and_the_cached_git_version": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_chain_of_starts_and_the_cached_git_version",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/finding_the_real_git_program, standing below it, because invocation/real_git_record.rs uses foundation/plain_file.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: Three of the four files keep the chain of starts that stops this wrapper running itself as Git and the fourth caches the text `git version` printed, so two jobs stand in one folder only because every file that starts Git names their items from outside it, and no move of one item ends that: git_system_config at level 63 names the cache and the start itself names the marker.",
       "what_it_holds": "Keeps what one start carries so that a wrapper cannot start itself as Git: the marker's words, the memory record a launcher cannot clear, the check that stops the start and the words it refuses with, and the cache of what one Git executable printed for its version."
     },
-    "cli/the_checked_message_values_and_the_commands_a_failure_gives": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_checked_message_values_and_the_commands_a_failure_gives": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_checked_message_values_and_the_commands_a_failure_gives",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/messages_between_the_wrapper_and_the_commit_service, standing below it, because service/service_protocol_forgetting_programs.rs uses foundation/path_bytes_in_records.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The three files share no job: two hold the checked values of the commit protocol and one holds what a failure hands a person, and they stand together only because files far below the folder's own place name small items of theirs, so the name joins the two jobs the tree does not join. A later round that makes the smallest move ends the folder: Each declaration moves, with its doc block, into the file of the one user that names it from below the folder's own place: HEARTBEAT_SILENCE into src/service/wait_ceilings.rs (the waits file of cli/how_long_the_program_waits_for_git_steps, cell 40), RELEASE into the file of cli/names_this_release_and_the_one_before (cell 42), Cleanup into the file of cli/landing_commits that parses the batch intent (src/service/service_journal_intent_text_and_parse.rs, cell 105), is_scratch_path into src/service/service_scratch_release_removal.rs (cell 105, with SCRATCH_PREFIX and its line in src/source_guard/items_nameable_from_outside_release.txt:7319), and STOP_THE_SERVICE_COMMAND into src/push/push_deadline_advice.rs (cell 86); the three files then stand with the rest of the folder, and no file below cell 108 names anything of theirs.",
       "what_it_holds": "Holds the values both ends of the commit protocol check, the checks on every object name, plain path, identity and scratch directory, the programs and transport settings a push's children find through a request, and the commands, terms and wording a failure hands a person."
     },
@@ -1996,10 +1951,10 @@
       "why": "It splits from cli/making_a_worktree_quickly, standing below it, because worktree/worktree_trash_unaccounted.rs uses foundation/plain_file.rs; its shelf is saving_copies_of_what_a_command_would_throw_away.",
       "what_it_holds": "Gathers the facts one audit line carries about a `git worktree remove`: the directory it names, whether the person forced it, the commit the removed worktree's `HEAD` held, and how many tracked paths differed, read under a bound."
     },
-    "cli/the_failure_and_the_item_names_of_ignored_file_copies": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_failure_and_the_item_names_of_ignored_file_copies": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_failure_and_the_item_names_of_ignored_file_copies",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/copying_ignored_files_into_a_stage, standing below it, because worktree_copying/worktree_copy_vanished_entry.rs uses safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Holds the words every other file of the ignored-file copy shares: the one failure type with its complete message, the process that owns an item written into the item's own name, and the prefix every private stage container's name begins with."
     },
@@ -2010,10 +1965,10 @@
       "why": "It splits from linux-file-and-disk-calls/which_disk_a_folder_is_on, standing below it, because subvolume/fs_mount_options.rs uses foundation/plain_file.rs; its shelf is linux_file_and_disk_calls.",
       "what_it_holds": "The failure one Linux filesystem call answers with, as the operation, the path and the operating system's error number, the reading that says whether that number means the disk lacks the feature, and the NUL-terminated C string one of those calls takes."
     },
-    "safe-file-saving/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes": {
-      "crate": "safe-file-saving",
+    "waits-logs-and-checksums/the_fields_of_a_record_with_a_path_as_hexadecimal_bytes": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_fields_of_a_record_with_a_path_as_hexadecimal_bytes",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from safe-file-saving/saving_files_so_a_crash_leaves_no_half_file, standing below it, because foundation/path_bytes_in_records.rs uses safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Writes a path, or other bytes, into a field of a record as hexadecimal, and reads one back, so the record stays one line and a path that is not text survives it."
     },
@@ -2024,24 +1979,24 @@
       "why": "It splits from cli/the_words_meant_for_this_wrapper, standing above it, because commit/commit_stop_reason.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is running_the_real_git_program.",
       "what_it_holds": "Says which Git answers a version or help question, which repository the invocation's options and environment select, and which worktree the command targets."
     },
-    "cli/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/starting_git_and_describing_a_run, standing below it, because repo_read/git_system_config_asking.rs uses process/captured_child_run_to_its_end.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job, one building the command-line options that switch every hook and the wrapper's file-watching monitor off and the other holding the request, reply and failure values a real-Git run is described with, and they stand in a folder of their own only because both are named from almost every level of the crate: 573 use records from 318 files in 38 folders name six of the declarations of the transaction types, and 26 use records from 22 files in 14 folders name five of the declarations of hooks_off, so moving the least-named item of either file (HOOK_EVENTS, named once, or ABANDONED_CHILD, named twice) leaves the other names standing and no move of one item ends the need.",
       "what_it_holds": "Holds the arguments that switch every hook off for a start of real Git and the file-watching monitor off for the wrapper's own starts, which owner a start runs for, and the request, reply and failure one such start is described with."
     },
-    "cli/the_identity_of_a_file_on_disk": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_identity_of_a_file_on_disk": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_identity_of_a_file_on_disk",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It holds the one reading of the identity an unchanged file keeps on disk, which the owed-index settlement uses before it replaces a file.",
       "what_it_holds": "Reads from a file's metadata the device, inode, times, size, mode and owner that identify it, so a replacement writes only while the file still has the identity a check recorded."
     },
-    "cli/the_largest_fixed_file_the_wrapper_accepts": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_largest_fixed_file_the_wrapper_accepts": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_largest_fixed_file_the_wrapper_accepts",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It holds the one byte bound that the lint fix and the plain file readers share, so a file bigger than the bound is refused or never read whole.",
       "what_it_holds": "Holds the largest fixed file one lint fix may return, which the markdown fix and the plain file reads bound themselves by."
     },
@@ -2073,10 +2028,10 @@
       "why": "It splits from cli/landing_commits, standing below it, because service/service_server_land_group_owed_pushes.rs uses foundation/iso_time.rs; its shelf is what_the_wrapper_and_the_commit_helper_say_to_each_other. The name is forced: The note of a held commit, the words about it, a batch's intent, its private trees and the side references its commit is kept on share the job of a record one command leaves for a later one, while the proof that a directory is gone and the bounded scan of processes are readings of the machine that share nothing with it, so the eight files stand together only for the level they must stand at. No single move of an item ends the need for it: the six that share the job are named from nine folders outside and the two readings of the machine each sit below the folders that name them, so what would end it is a move of the two whole files, which is a round of its own and not a move of items.",
       "what_it_holds": "Keeps the note of a commit a reference lock held off its branch and the words about it, the text of a batch's intent, the private trees and side references a batch's commit is kept on and when a later command may remove them, proves from the file system whether a Git directory is gone, and runs the scan of processes that a look at an earlier service waits for under a ceiling."
     },
-    "cli/the_one_read_every_test_only_switch_of_the_program_goes_through": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_one_read_every_test_only_switch_of_the_program_goes_through": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_one_read_every_test_only_switch_of_the_program_goes_through",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/stopping_the_program_at_a_named_step_for_tests, standing below it, because service/service_fault.rs uses service/service_timing_log_entry.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Takes a test-only variable from this process's environment or from an environment a caller already holds, and answers nothing at all in a build without the feature, so a released program holds no read of one."
     },
@@ -2094,10 +2049,10 @@
       "why": "It splits from starting-and-watching-programs/which_programs_are_running_and_since_when, standing below it, because ; its shelf is starting_and_watching_programs. The name is forced: No one job joins the three, since one is the tree of processes below a process, one is the pair of numbers that names the file an open descriptor refers to and one is this machine's connected sockets, and nothing of theirs uses another folder, so the order alone puts them one level below the rest of the folder they leave and no item's move ends that.",
       "what_it_holds": "Holds the processes below one process, read from the kernel with the start time that proves each is still that process and signalled after its root is stopped; the device number and the inode number that name the file an open descriptor refers to; and the connected TCP sockets of this machine, with the bytes each has sent, had acknowledged and received, and the sockets a process holds."
     },
-    "cli/the_proof_that_says_which_process_holds_a_lock": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_proof_that_says_which_process_holds_a_lock": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_proof_that_says_which_process_holds_a_lock",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/holding_the_index_lock_for_the_commit_service, standing below it, because lock/index_lock_holder_words.rs uses foundation/iso_time.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Writes the marker the commit service puts in the index lock it holds, the identity of the process named there (its process number, when it started, and the boot, process namespace and machine those mean something in), the marked lock files kept ready before a landing asks for one, and the record of every process the wrapper started in a repository, so a later command can tell a holder that still runs from one that has ended."
     },
@@ -2108,10 +2063,10 @@
       "why": "It splits from cli/running_policies_and_settling_their_corrections, standing below it, because running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is names_kept_from_the_earlier_release.",
       "what_it_holds": "Holds the one provider that asks real Git for a repository fact: the executable path, the global options and the child environment it carries, the one counted query every fact goes through, and the message a fact reports when Git could not be started."
     },
-    "cli/the_record_limits_and_printed_words_of_a_judged_lock": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_record_limits_and_printed_words_of_a_judged_lock": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_record_limits_and_printed_words_of_a_judged_lock",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/clearing_leftover_reference_locks, standing below it, because push/sweeping_the_locks_a_stopped_step_left.rs uses push/child_watch_clock_marks_and_stopping.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Holds what one judged reference lock and one clearing pass are recorded as, the measured limits a judgement may rest on, and the words and the safe command a person is given when a lock is removed or left alone."
     },
@@ -2122,10 +2077,10 @@
       "why": "It takes the files of cli/what_the_wrapper_asks_git_about_a_repository, which ends with no file, and stands where that folder stood, because repair/package_repair_relink_notice.rs uses foundation/git_directory_of_a_pointer_file.rs; its shelf is running_the_real_git_program. The name is forced: The four files do two jobs, three of them asking real Git where the repository, the worktree and the index of one command are and the fourth carrying the plans of a worktree add or remove between folders, with fields no question of Git's answers (where an option goes in the argument list, how many forces the person typed), and they stand in one folder only because each job is named from several folders at one level: 76 use records from 21 folders name the worktree identity, 29 from 10 the repository location, 48 from 8 the worktree plans, and 2 from one file the landing location, so no move of one item ends the need.",
       "what_it_holds": "Holds what one command's repository is and what the worktree command it typed plans: which repository and worktree real Git selects, where inside the worktree the command runs, the Git directory and the index it would write, the facts a forwarded run must copy, and the add and remove plans other folders carry."
     },
-    "cli/the_review_credential_that_hides_its_value": {
-      "crate": "cli",
+    "waits-logs-and-checksums/the_review_credential_that_hides_its_value": {
+      "crate": "waits-logs-and-checksums",
       "folder": "the_review_credential_that_hides_its_value",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It holds the value both ends of the commit protocol check carry, so its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "The gateway credential a standards review carries from the wrapper to the service, a value that prints as redacted and takes an explicit call to read, which is read from the wrapper's own environment and travels only in the in-memory work message over the user-only socket."
     },
@@ -2185,10 +2140,10 @@
       "why": "It splits from cli/converting_the_main_checkout, standing above it, because worktree/worktree_convert.rs uses worktree/worktree_convert_stage_identity.rs; its shelf is extra_working_folders_for_one_project.",
       "what_it_holds": "Walks one directory of the pass that makes a copy match its source: opens the destination, lists the source, deletes what the deletion pass removes, hands each source entry to the step that copies it, and forgets a folder that held only another command's stage container."
     },
-    "cli/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it": {
-      "crate": "cli",
+    "waits-logs-and-checksums/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it": {
+      "crate": "waits-logs-and-checksums",
       "folder": "what_a_commondir_file_says_and_a_ref_name_as_git_printed_it",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/finding_the_git_folders, standing below it, because repo_read/repo_read_layout_from_identity.rs uses foundation/a_record_read_with_the_reason_it_was_refused.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: Its two files share no job: one answers which Git folder a worktree's own Git folder belongs to, the other keeps a reference name as bytes. They stand together only because one file of the commit-service protocol, service/service_protocol_messages_and_name_checks.rs at level 35, names an item of each (`common_directory_of` at line 794, `RefName` as the type of its `reference` field at line 225), so both files must stand below level 35 while the folder they leave holds level 64, and no small move of an item ends it: one of the two items is the whole of the second file, so only moving that file's whole job elsewhere would, which is not a move of an item.",
       "what_it_holds": "Answers two questions about names Git's own records carry: which Git folder a worktree's own Git folder belongs to, read from the `commondir` file and answered with the folder itself when a Git directory has none, and a branch, tag or other reference name kept as the bytes Git printed, with the spelling a person reads and the one a command line takes."
     },
@@ -2206,10 +2161,10 @@
       "why": "It holds the owed-index record and reset files that the landing helper and the commit preparation both read, so both name one folder and no pair of folders uses each other.",
       "what_it_holds": "Keeps what a landed commit still owes the Git index and worktree, reads the entries of a tree or an index it must change, asks Git to reset those paths, and settles that work before a later command reads the checkout."
     },
-    "cli/what_a_wait_for_the_index_lock_found_and_where_its_time_went": {
-      "crate": "cli",
+    "waits-logs-and-checksums/what_a_wait_for_the_index_lock_found_and_where_its_time_went": {
+      "crate": "waits-logs-and-checksums",
       "folder": "what_a_wait_for_the_index_lock_found_and_where_its_time_went",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/finding_who_holds_a_lock_file, standing below it, because lock/lock_holder_record_reads.rs uses foundation/plain_file.rs; its shelf is waits_logs_names_and_checksums_used_everywhere.",
       "what_it_holds": "Writes down what a wait for Git's index lock found, with the marker the lock carries, how old the lock is, whether the holder it names is running, gone or unknown, and which processes have it open, and keeps the figures the wait's own time is split into, so the commit service's log line about the wait is written from them."
     },
@@ -2248,10 +2203,10 @@
       "why": "It takes the files of cli/state_shared_by_preparing_and_landing_a_commit, which ends with no file, and stands where that folder stood, because landing/service_object_questions_left_to_git.rs uses foundation/diagnostic_log.rs; its shelf is reading_what_git_saved_on_disk.",
       "what_it_holds": "Holds the values a commit's preparation and the service's landing both name, the base, the symbolic head, the mode, the conclusion, the ref storage format and one policy-added path, and the reading of the monotonic clock each capture is stamped with."
     },
-    "cli/why_the_engine_failed_and_where_a_policy_runs": {
-      "crate": "cli",
+    "waits-logs-and-checksums/why_the_engine_failed_and_where_a_policy_runs": {
+      "crate": "waits-logs-and-checksums",
       "folder": "why_the_engine_failed_and_where_a_policy_runs",
-      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "stands_under": "waits_logs_and_checksums",
       "why": "It splits from cli/running_policies_and_settling_their_corrections, standing below it, because running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet.rs uses understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs; its shelf is waits_logs_names_and_checksums_used_everywhere. The name is forced: The two files share no job: one words and writes the wrapper's own failure and warning lines, with the codes and the hints their events carry, and the other holds the lifecycle points at which policies run, which policy runs at each point and which points this program serves; they stand together only because the solve puts both in its cell 33, which two other new folders of the split also take, and no move of an item ends that need: the smallest one, the trigger table's declarations moving beside PolicyId in cli/the_words_meant_for_this_wrapper, leaves the codes-and-lines file alone in the folder, which twelve folders outside name by name in 52 uses, so ending the need means moving a whole file's subject, which is a round of code and not a move of an item.",
       "what_it_holds": "Holds the two closed lists the wrapper's own lines and its policy runs are keyed by: the causes of an engine failure, each with the wire code, the JSON line and the hint its event carries, and the points at which policies run, which policy runs at each point, and which of those points this program serves."
     },
@@ -2332,8 +2287,8 @@
     "safe-file-saving": {
       "spelled_as": "safe_file_saving",
       "stands": "folded into the program",
-      "holds_target_folders": true,
-      "why": "Folds into the program, so no folder is named for this crate: its one folder is written once under the shelf that holds the small things every entry uses."
+      "holds_target_folders": false,
+      "why": "Folds into the program, so no folder is named for this crate: its one folder is written once under the shelf that holds the small things every entry uses. Its folders moved into package/waits-logs-and-checksums/core-rust on 2027-01-01, so this package holds no target folder of the program crate now."
     },
     "linux-file-and-disk-calls": {
       "spelled_as": "linux_file_and_disk_calls",
@@ -2344,8 +2299,8 @@
     "text-time-and-log-line-formats": {
       "spelled_as": "text_time_and_log_line_formats",
       "stands": "folded into the program",
-      "holds_target_folders": true,
-      "why": "Folds into the program, so no folder is named for this crate: its two folders are written once under the shelf that already holds the program's log lines, waits and checksums."
+      "holds_target_folders": false,
+      "why": "Folds into the program, so no folder is named for this crate: its two folders are written once under the shelf that already holds the program's log lines, waits and checksums. Its folders moved into package/waits-logs-and-checksums/core-rust on 2027-01-01, so this package holds no target folder of the program crate now."
     },
     "talking-to-the-systemd-user-manager": {
       "spelled_as": "talking_to_the_systemd_user_manager",
@@ -2358,6 +2313,12 @@
       "stands": "lifted",
       "holds_target_folders": true,
       "why": "Holds the folder of the program test fixtures that need no type of the program: the run statements, the disposable folders and named homes, and the real Git commands and repository makers."
+    },
+    "waits-logs-and-checksums": {
+      "spelled_as": "waits_logs_and_checksums",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "Holds the bottom shelf's folders, lifted into package/waits-logs-and-checksums/core-rust on 2027-01-01: the waits, log lines, journal entries, release names, UTC times, byte questions, checksums, durable file saving and small records every other part of the program uses."
     }
   }
 }

@@ -18,9 +18,9 @@
 //! const notices = await settleRecordsWithoutAClaim(root);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::decode_record;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
 };
@@ -221,7 +221,7 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
     let mut markers: Vec<PathBuf> = Vec::new();
     for listed in listing {
         let path: PathBuf = listed
-            .map_err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
+            .map_err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure_of)?
             .path();
         let name: String = path
             .file_name()

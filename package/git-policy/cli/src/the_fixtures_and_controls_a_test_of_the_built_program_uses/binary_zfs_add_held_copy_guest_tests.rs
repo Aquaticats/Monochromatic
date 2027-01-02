@@ -32,7 +32,7 @@ const STAYING: &str = "600";
 
 /// The wait an add gives a holder that stays,
 /// the same as a typed removal's.
-const THE_WAIT: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
+const THE_WAIT: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT;
 
 /// The words of the line that says the add waits.
 const WAITING_WORDS: &str = "cannot yet throw away a copy it made";

@@ -15,11 +15,11 @@
 //! const file = openPlainFileAt(folder, name); const metadata = await file.stat(); checkRecordStanding(metadata, folderOwner); return readBounded(file, LIMIT);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
     RecordStanding,
     record_standing,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     open_plain_file_at,
     read_bounded,
 };

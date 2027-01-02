@@ -39,7 +39,7 @@ use super::worktree_clean_tree_matches_a_branch_commit::files_equal_a_branch_com
 // ```ts
 // const isNulByte = (byte) => byte === 0;
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 // What:     `use` imports the request and context types every Git child runs with.
 // Why:      The runs name the registration and worktree explicitly and remove a caller's repository variables.
 //
@@ -47,7 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 // ```ts
 // import type { GitContext, GitOutput } from './transaction-git-request-and-reply-types';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
@@ -140,8 +140,8 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 // import { prepareRepositoryScratch } from './private-scratch-places-repository';
 // import { SCRATCH_PLACES } from './wrapper-names-old-and-new';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::prepare_repository_scratch;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::prepare_repository_scratch;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 // What:     `use` imports the borrowed and owned OS text types.
 // Why:      Git arguments and paths may hold bytes no UTF-8 string can.
 //

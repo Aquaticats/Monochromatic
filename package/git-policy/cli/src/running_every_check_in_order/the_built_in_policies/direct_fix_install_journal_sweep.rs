@@ -25,7 +25,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 ///  owner and extended attributes a journal's record names.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;
 /// The proof that the process which wrote a record still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::token_owner_is_dead;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::token_owner_is_dead;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

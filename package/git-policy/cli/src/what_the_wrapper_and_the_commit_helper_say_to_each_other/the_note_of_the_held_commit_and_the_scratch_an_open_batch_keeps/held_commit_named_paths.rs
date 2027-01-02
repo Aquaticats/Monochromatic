@@ -47,7 +47,7 @@ pub(crate) fn named_paths_text(commits: &[Vec<Vec<u8>>]) -> String {
             joined.push(0);
         }
         items.push(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
                 joined.as_slice(),
             ),
         );
@@ -88,7 +88,7 @@ pub(crate) fn named_paths_of(text: &str) -> Option<Vec<Vec<Vec<u8>>>> {
             continue;
         }
         let bytes: Vec<u8> =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::bytes_of_hex(
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::bytes_of_hex(
                 item,
             )?;
         let mut paths: Vec<Vec<u8>> = Vec::new();

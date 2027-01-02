@@ -17,9 +17,9 @@
 fn no_file_holds_hand_written_calendar_arithmetic() {
     let sources: [(&str, &str); 2] = [
         (
-            "waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs",
+            "waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs",
             include_str!(
-                "../waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs"
+                "../../../../waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs"
             ),
         ),
         (

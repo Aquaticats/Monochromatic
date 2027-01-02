@@ -26,7 +26,7 @@
 /// ```ts
 /// import { writeFile, rename } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the reader of a small plain file.
 /// What:
 ///     `read_plain_text` reads a file as text and refuses a named pipe at its name.
@@ -37,7 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { readFile } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the reader of when a process started.
 /// What:
 ///     `process_birth_identity` answers a process's start time,

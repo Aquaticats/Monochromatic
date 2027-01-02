@@ -162,6 +162,8 @@ type MachineInWorld = {
 
  @param deleteActions - statuses the scripted Hetzner delete actions answer
 
+ @param imageListingFailure - text a Hetzner image listing answers with as HTTP 500
+
  @param machines - the provider's machines, keyed by backend kind
 
  @param sandbox - sandbox whose home and stand-in directory are used
@@ -175,10 +177,12 @@ type MachineInWorld = {
  */
 export async function prepareCloud({
   deleteActions,
+  imageListingFailure,
   machines,
   sandbox,
 }: {
   readonly deleteActions?: Readonly<Record<string, readonly string[]>>;
+  readonly imageListingFailure?: string;
   readonly machines: {
     readonly instances?: readonly MachineInWorld[];
     readonly servers?: readonly MachineInWorld[];
@@ -203,6 +207,7 @@ export async function prepareCloud({
     ),
     JSON.stringify({
       deleteActions: deleteActions ?? {},
+      ...(imageListingFailure === undefined ? {} : { imageListingFailure, }),
       instances: machines.instances ?? [],
       servers: machines.servers ?? [],
     },),

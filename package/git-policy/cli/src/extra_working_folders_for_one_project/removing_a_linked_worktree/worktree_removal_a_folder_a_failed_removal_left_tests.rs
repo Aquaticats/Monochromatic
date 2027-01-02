@@ -9,7 +9,7 @@
 //! is left exactly as it is.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 // What:     `use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;` imports the program's own way of making a
 //           fixture directory for one control.
 // Why:      The test folders library that used to hold this function is a package of its own since

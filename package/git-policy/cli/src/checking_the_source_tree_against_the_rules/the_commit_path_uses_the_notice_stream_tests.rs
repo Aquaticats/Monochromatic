@@ -134,7 +134,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
     };
     let submission: String = squeeze(&the_submission_file_text());
     assert!(
-        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
+        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
     );
     assert!(

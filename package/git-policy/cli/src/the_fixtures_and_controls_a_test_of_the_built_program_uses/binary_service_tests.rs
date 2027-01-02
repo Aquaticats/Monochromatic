@@ -78,7 +78,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     encode_retire,
 };
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -495,7 +495,7 @@ fn ended_at_fault(
 /// which is how it is judged by its modification time.
 fn age_past_a_client_s_life(path: &Path) {
     let past: Duration =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ + Duration::from_secs(60);
     let when: std::time::SystemTime = std::time::SystemTime::now()
         .checked_sub(past)
         .expect("a fixture time after the epoch");
@@ -513,10 +513,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: PATIENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
+        answer_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: PATIENCE,
     };
 }
@@ -571,7 +571,7 @@ fn request(
         repository: repo.to_path_buf(),
         common_dir: repo.join(".git"),
         git_dir: repo.join(".git"),
-        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: query(fixture, repo, &["rev-parse", "HEAD"]),
         changes: vec![Change {
             path: PathBuf::from(path),
@@ -1941,7 +1941,7 @@ fn hostile_input_is_refused_and_the_service_keeps_serving() {
     let hostile_lines: Vec<String> = vec![
         String::from("not json at all"),
         "x".repeat(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_LINE_BYTES + 10,
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_LINE_BYTES + 10,
         ),
         encode_client(&ClientMessage::Commit(Box::new({
             let mut escaping: CommitRequest = request(&fixture, &repo, "evil-1", "e.txt", "e\n");
@@ -2221,7 +2221,7 @@ fn a_service_that_ignores_changed_path_bytes_is_retired_and_never_given_a_commit
                 let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                     version: PROTOCOL_BEFORE_CHANGED_PATH_BYTES,
                     release: Some(String::from(
-                        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
+                        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
                     )),
                 });
                 greeting.push('\n');
@@ -2293,7 +2293,7 @@ fn a_newer_service_leaves_the_user_a_plain_instruction() {
             let mut greeting: String = encode_service(&ServiceMessage::Welcome {
                 version: PROTOCOL_VERSION + 1,
                 release: Some(String::from(
-                    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
+                    monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE,
                 )),
             });
             greeting.push('\n');

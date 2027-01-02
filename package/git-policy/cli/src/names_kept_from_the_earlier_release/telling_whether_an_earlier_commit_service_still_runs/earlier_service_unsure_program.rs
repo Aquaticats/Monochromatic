@@ -29,7 +29,7 @@
 //! const programOf = (words: Uint8Array[]): string => maskedWords(cutAtFirstSpace(words[0] ?? ''))
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets;
 
 /// A running program that may be an earlier commit service:
 /// its `--journal` folder could not be resolved,

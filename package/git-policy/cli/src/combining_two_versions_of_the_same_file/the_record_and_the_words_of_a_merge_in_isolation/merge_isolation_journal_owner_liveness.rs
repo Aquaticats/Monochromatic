@@ -12,14 +12,14 @@
 
 /// The owner record read from a transaction folder,
 /// and whether its process still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     OwnerLiveness,
     OwnerLivenessError,
     TransactionOwner,
     classify_transaction_owner_record,
 };
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// A borrowed filesystem path to the record beside its owner.
 use std::path::Path;
 

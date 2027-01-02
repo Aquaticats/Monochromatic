@@ -116,9 +116,9 @@ pub fn embedded_linter() -> EmbeddedLinter {
         engine: LinterEngine::new(
             fix_source,
             LINT_QUIET_WINDOW,
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
             Cadence::from_environment(
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
             ),
             Some(Box::new(std::io::stderr())),
         ),
@@ -143,9 +143,9 @@ pub fn embedded_linter_with(
         engine: LinterEngine::new(
             fix,
             window,
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
             Cadence::from_environment(
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
             ),
             Some(Box::new(std::io::stderr())),
         ),

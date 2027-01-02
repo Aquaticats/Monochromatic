@@ -80,6 +80,12 @@ const STOP_REFUSED = [
 const HETZNER_DELETE_REFUSED = 'the stand-in says Hetzner refused the delete of da-02';
 
 /**
+ What the cloud stand-in answers when Hetzner refuses the image listing,
+ made up for this stand-in.
+ */
+const HETZNER_IMAGE_LISTING_REFUSED = 'the stand-in says Hetzner refused the image listing';
+
+/**
  What the cloud stand-in answers when OVHcloud refuses the second delete,
  made up for this stand-in.
  */
@@ -343,6 +349,77 @@ await describe({
         expect(listed.stdout,).not.toContain('da-01',);
         expect(listed.stdout,).toContain('da-02',);
         expect(listed.stdout,).not.toContain('da-03',);
+      },
+    },),
+
+    it({
+      name: 'Hetzner names a server that does not end and a snapshot listing that fails, and removes the folders it may remove',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareCloud({
+          imageListingFailure: HETZNER_IMAGE_LISTING_REFUSED,
+          machines: {
+            servers: [
+              {
+                id: 1,
+                name: 'mvm-da-01',
+              },
+              {
+                deleteFailure: HETZNER_DELETE_REFUSED,
+                id: 2,
+                name: 'mvm-da-02',
+              },
+              {
+                id: 3,
+                name: 'mvm-da-03',
+              },
+            ],
+          },
+          sandbox,
+        },);
+        for (const name of [
+          ...MACHINE_NAMES,
+          'da-left-over',
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop -- one short folder, each named
+          await machineFolder({ name, sandbox, },);
+        }
+
+        const destroyed = await runCli({
+          args: [
+            'destroy',
+            '--all',
+            '--no-enforce-one-round',
+          ],
+          backendWords: ['--backend', 'hetzner',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            ...hetznerEnv({ state, },),
+          },
+          sandbox,
+        },);
+
+        expect(destroyed.exitCode,).toBe(1,);
+        expect(destroyed.stderr,).toContain('da-02',);
+        expect(destroyed.stderr,).toContain(HETZNER_DELETE_REFUSED,);
+        expect(destroyed.stderr,).toContain(HETZNER_IMAGE_LISTING_REFUSED,);
+        expect(destroyed.stderr,).toContain('snapshot',);
+        expect(await entriesUnder({ path: join(
+          sandbox.vms,
+          'da-01',
+        ), },),).toStrictEqual([],);
+        expect(await entriesUnder({ path: join(
+          sandbox.vms,
+          'da-03',
+        ), },),).toStrictEqual([],);
+        expect(await entriesUnder({ path: join(
+          sandbox.vms,
+          'da-left-over',
+        ), },),).toStrictEqual([],);
+        expect(await entriesUnder({ path: join(
+          sandbox.vms,
+          'da-02',
+        ), },),).toContain('marker.txt',);
       },
     },),
 

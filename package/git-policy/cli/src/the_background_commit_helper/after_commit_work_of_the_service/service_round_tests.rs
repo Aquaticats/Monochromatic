@@ -1005,13 +1005,13 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let repo: PathBuf =
         monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
-    let request: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
+    let request: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest =
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
     let asked: Result<
-        std::io::Result<crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput>,
+        std::io::Result<monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput>,
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
@@ -1038,7 +1038,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
 /// Why:
 ///  A pipe is what a person or another program can leave where a file belongs,
 /// and a reader that opened it without flags would wait for a writer that may never come.
-/// The round's readers open without blocking (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
+/// The round's readers open without blocking (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
 /// so a control that reads through this pipe answers at once,
 /// and one that waited would be ended by its own deadline.
 ///
@@ -1086,7 +1086,7 @@ const THE_STEPS_CEILING: Duration = Duration::from_millis(200);
 /// and the after-commit queue made no further progress.
 /// The read is a job of the blocking pool,
 /// and it opens the file without blocking
-///  (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
+///  (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`,
 /// `common_directory_of_a_git_directory.rs`),
 /// so a pipe left where that file belongs cannot hold a reader at all:
 /// the question answers at once as a Git directory with no common directory.

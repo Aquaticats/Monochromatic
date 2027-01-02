@@ -23,7 +23,7 @@
 /// ```ts
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
 /// Import the read,
 /// the write and the open of a plain file.
 /// What:
@@ -38,7 +38,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// ```ts
 /// import { openPlainFileToHold, readPlainText, writePlainFile } from './plain-file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     open_plain_file_to_hold,
     read_plain_text,
     write_plain_file,

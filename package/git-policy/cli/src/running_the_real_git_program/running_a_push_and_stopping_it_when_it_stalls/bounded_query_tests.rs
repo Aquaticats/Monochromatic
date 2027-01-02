@@ -57,18 +57,18 @@ fn the_query_window_is_the_push_stall_window() {
     let set = |value: &str| -> Vec<(OsString, OsString)> {
         return vec![(
             OsString::from(
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
             ),
             OsString::from(value),
         )];
     };
     assert_eq!(
         query_window(&[]),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::DEFAULT_PUSH_DEADLINE
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::DEFAULT_PUSH_DEADLINE
     );
     // A window above what used to be the query ceiling is followed exactly.
     let high: u64 =
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::DEFAULT_PUSH_DEADLINE.as_secs() * 10;
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::DEFAULT_PUSH_DEADLINE.as_secs() * 10;
     assert_eq!(
         query_window(&set(high.to_string().as_str())),
         Duration::from_secs(high)

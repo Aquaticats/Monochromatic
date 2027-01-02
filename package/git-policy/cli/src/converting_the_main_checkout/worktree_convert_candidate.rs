@@ -23,13 +23,13 @@
 /// Import the bounded read of one plain file,
 /// which is how the `.git` file and the registration are read,
 /// and the bound both are read to.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     GIT_FILE_LIMIT,
     read_plain_file,
     read_plain_text,
 };
 /// Import the two message shapes of a failed step on a path.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::{
     path_failure,
     subject_failure,
 };

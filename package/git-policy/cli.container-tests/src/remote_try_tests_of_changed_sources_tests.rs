@@ -16,11 +16,13 @@ use std::path::{
 };
 
 /// The source file whose changed enum value left its test behind on 2026-12-29.
-const PHASE_SOURCE: &str = "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs";
+const TESTED_SOURCE: &str =
+    "package/git-policy/cli/src/converting_the_main_checkout/subvolume_lock.rs";
 /// Its test sidecar file.
-const PHASE_TEST_FILE: &str = "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests_tests.rs";
+const ITS_TEST_FILE: &str =
+    "package/git-policy/cli/src/converting_the_main_checkout/subvolume_lock_tests.rs";
 /// The test word the crate's declarations give that test sidecar.
-const PHASE_TEST_WORD: &str = "waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::tests";
+const ITS_TEST_WORD: &str = "converting_the_main_checkout::subvolume_lock::tests";
 /// The test word of the rules' folder every changed source file brings.
 const GUARD_TEST_WORD: &str = "checking_the_source_tree_against_the_rules::";
 /// A wrapper source file with no test of its own.
@@ -130,42 +132,42 @@ fn selected_for(
 
 #[test]
 fn a_changed_source_file_brings_its_test_beside_the_words() {
-    let selection = selected_for(&[PHASE_SOURCE], &["some_other_word"]);
+    let selection = selected_for(&[TESTED_SOURCE], &["some_other_word"]);
     assert_eq!(selection.problem, None);
     assert_eq!(
         selection.words,
         vec![
             String::from("some_other_word"),
             String::from(GUARD_TEST_WORD),
-            String::from(PHASE_TEST_WORD),
+            String::from(ITS_TEST_WORD),
         ]
     );
-    let phase_entry = selection
+    let tested_entry = selection
         .added
         .iter()
-        .find(|entry| return entry.word == PHASE_TEST_WORD)
-        .expect("the phase test word is added");
-    assert_eq!(phase_entry.because, PHASE_SOURCE);
+        .find(|entry| return entry.word == ITS_TEST_WORD)
+        .expect("the test word is added");
+    assert_eq!(tested_entry.because, TESTED_SOURCE);
 }
 
 #[test]
 fn a_changed_test_file_selects_that_one_test_module() {
-    let selection = selected_for(&[PHASE_TEST_FILE], &["some_other_word"]);
+    let selection = selected_for(&[ITS_TEST_FILE], &["some_other_word"]);
     assert_eq!(selection.problem, None);
     assert_eq!(
         selection.words,
         vec![
             String::from("some_other_word"),
             String::from(GUARD_TEST_WORD),
-            String::from(PHASE_TEST_WORD),
+            String::from(ITS_TEST_WORD),
         ]
     );
-    let phase_entry = selection
+    let tested_entry = selection
         .added
         .iter()
-        .find(|entry| return entry.word == PHASE_TEST_WORD)
+        .find(|entry| return entry.word == ITS_TEST_WORD)
         .expect("the test file's own test word is added");
-    assert_eq!(phase_entry.because, PHASE_TEST_FILE);
+    assert_eq!(tested_entry.because, ITS_TEST_FILE);
 }
 
 #[test]
@@ -185,15 +187,16 @@ fn a_changed_file_without_a_test_adds_no_test_of_its_own_but_keeps_the_guard() {
 
 #[test]
 fn a_renamed_file_selects_the_test_of_the_new_path_only() {
-    let old_path: &str = "package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests_renamed_from.rs";
-    let selection = selected_for(&[old_path, PHASE_SOURCE], &["some_other_word"]);
+    let old_path: &str =
+        "package/git-policy/cli/src/converting_the_main_checkout/subvolume_lock_renamed_from.rs";
+    let selection = selected_for(&[old_path, TESTED_SOURCE], &["some_other_word"]);
     assert_eq!(selection.problem, None);
     assert_eq!(
         selection.words,
         vec![
             String::from("some_other_word"),
             String::from(GUARD_TEST_WORD),
-            String::from(PHASE_TEST_WORD),
+            String::from(ITS_TEST_WORD),
         ]
     );
     assert!(
@@ -204,12 +207,12 @@ fn a_renamed_file_selects_the_test_of_the_new_path_only() {
         "{:?}",
         selection.words
     );
-    let phase_entry = selection
+    let tested_entry = selection
         .added
         .iter()
-        .find(|entry| return entry.word == PHASE_TEST_WORD)
+        .find(|entry| return entry.word == ITS_TEST_WORD)
         .expect("the new path's test word is added");
-    assert_eq!(phase_entry.because, PHASE_SOURCE);
+    assert_eq!(tested_entry.because, TESTED_SOURCE);
 }
 
 #[test]
@@ -230,8 +233,8 @@ fn a_deleted_file_adds_no_test_of_its_own_but_still_keeps_the_guard() {
 
 #[test]
 fn words_and_changed_files_that_name_the_same_test_run_once() {
-    for word in [PHASE_TEST_WORD, "phase_markers_for_crash_tests"] {
-        let selection = selected_for(&[PHASE_SOURCE], &[word]);
+    for word in [ITS_TEST_WORD, "subvolume_lock"] {
+        let selection = selected_for(&[TESTED_SOURCE], &[word]);
         assert_eq!(selection.problem, None);
         assert_eq!(
             selection.words,
@@ -250,7 +253,7 @@ fn words_and_changed_files_that_name_the_same_test_run_once() {
             selection
                 .added
                 .iter()
-                .all(|entry| return entry.word != PHASE_TEST_WORD),
+                .all(|entry| return entry.word != ITS_TEST_WORD),
             "{word}: {:?}",
             selection.added
         );
@@ -259,15 +262,15 @@ fn words_and_changed_files_that_name_the_same_test_run_once() {
 
 #[test]
 fn the_added_tests_are_printed_once_with_the_file_that_brought_each() {
-    let selection = selected_for(&[PHASE_SOURCE], &["some_other_word"]);
+    let selection = selected_for(&[TESTED_SOURCE], &["some_other_word"]);
     let lines: Vec<String> = added_lines_of(&selection);
     assert_eq!(lines.len(), 2, "{lines:?}");
-    let phase_lines: Vec<&String> = lines
+    let tested_lines: Vec<&String> = lines
         .iter()
-        .filter(|line| return line.contains(PHASE_TEST_WORD))
+        .filter(|line| return line.contains(ITS_TEST_WORD))
         .collect();
-    assert_eq!(phase_lines.len(), 1, "{lines:?}");
-    assert!(phase_lines[0].contains(PHASE_SOURCE), "{lines:?}");
+    assert_eq!(tested_lines.len(), 1, "{lines:?}");
+    assert!(tested_lines[0].contains(TESTED_SOURCE), "{lines:?}");
     let guard_lines: Vec<&String> = lines
         .iter()
         .filter(|line| return line.contains(GUARD_TEST_WORD))
@@ -317,7 +320,7 @@ fn a_changed_library_file_names_its_rust_package() {
 #[test]
 fn a_changed_wrapper_file_names_only_the_wrapper_package() {
     let root: String = repository_root();
-    let git: FixedGit = git_with_changed_paths(&[PHASE_SOURCE]);
+    let git: FixedGit = git_with_changed_paths(&[TESTED_SOURCE]);
     let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
         &git,
         root.as_str(),

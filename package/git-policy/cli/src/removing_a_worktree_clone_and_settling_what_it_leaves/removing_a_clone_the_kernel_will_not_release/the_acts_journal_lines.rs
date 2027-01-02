@@ -87,7 +87,7 @@ pub fn quoted(text: &str) -> String {
 /// const word = shellQuote(text); return word === text ? `'${text}'` : word;
 /// ```
 pub(crate) fn shell_word(text: &str) -> String {
-    let word: String = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(text));
+    let word: String = monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(std::path::Path::new(text));
     if word == text {
         return format!("'{text}'");
     }

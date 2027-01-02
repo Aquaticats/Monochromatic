@@ -17,9 +17,9 @@
 //! // lfs-upload-explanations.ts: failedMessage, stoppedWords, loginNeeded, captureFailed, guardFailed, explained
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The masks and the hosts a destination or a failure names.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::{
     host_of,
     hosts_in,
 };
@@ -47,7 +47,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// The limit a stopped child was ended by,
 /// which window it was,
 /// and the status the wrapper's own stop carries.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE;
 /// The variable that sets the floor,
 /// which is how a person on a slower line gets through.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;

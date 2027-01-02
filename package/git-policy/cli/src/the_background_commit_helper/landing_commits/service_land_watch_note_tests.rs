@@ -54,7 +54,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
@@ -283,7 +283,7 @@ fn after_the_gate(
         config: client(serving, PATIENCE, PATIENCE),
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         parent: String::from(parent),
     };
     promote_the_push(&handoff, landed).expect("the push the landing held is promoted");

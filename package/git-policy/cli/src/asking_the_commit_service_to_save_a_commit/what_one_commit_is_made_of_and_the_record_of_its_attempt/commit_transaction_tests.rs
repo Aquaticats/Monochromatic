@@ -167,9 +167,9 @@ fn the_base_object_follows_the_capture() {
             base,
             layout: InvocationLayout {
                 symbolic_head: SymbolicHead::Branch(
-                    crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+                    monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
                 ),
-                target_ref: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+                target_ref: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
                 conclusion: Conclusion::None,
                 repository_root: PathBuf::from("/r"),
                 git_dir: PathBuf::from("/r/.git"),

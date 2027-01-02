@@ -25,7 +25,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     failure,
     with_leading_notice,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
@@ -105,14 +105,14 @@ pub fn the_pause_a_control_states() -> std::time::Duration {
     // ```ts
     // const milliseconds = name ? Number(name) : 0;
     // ```
-    let milliseconds: Option<u64> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE) {
+    let milliseconds: Option<u64> = match monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(RUNTIME_BUILD_PAUSE_VARIABLE) {
         Some(text) => text.trim().parse::<u64>().ok(),
         None => None,
     };
     return std::time::Duration::from_millis(milliseconds.unwrap_or(0));
 }
 /// Where the command it runs starts.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::{
     Controls,
     no_controls,

@@ -96,7 +96,7 @@ pub(crate) fn the_live_boot(
 /// const identifier = readOneLine('/proc/sys/kernel/random/boot_id'); // 'a0b1…' | throws
 /// ```
 fn read_one_line(path: &std::path::Path) -> Result<String, String> {
-    let bytes: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, BOOT_IDENTIFIER_LIMIT) {
+    let bytes: Vec<u8> = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, BOOT_IDENTIFIER_LIMIT) {
         Ok(bytes) => bytes,
         Err(error) => {
             return Err(format!(

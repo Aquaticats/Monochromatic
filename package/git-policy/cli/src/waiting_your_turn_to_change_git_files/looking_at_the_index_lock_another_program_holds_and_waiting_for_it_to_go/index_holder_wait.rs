@@ -72,7 +72,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     Ticker,
 };
 /// The longest a wait lasts.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// Writing the notices.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
@@ -189,7 +189,7 @@ const MERGE_LOCK_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_LOCK_CEILING_
 pub(crate) fn merge_lock_ceiling() -> Duration {
     // A release build reads no switch and keeps the shipping ceiling.
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(MERGE_LOCK_CEILING_VARIABLE)
+    if let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(MERGE_LOCK_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {
@@ -282,7 +282,7 @@ pub fn wait_for_index_release_while_finishing_a_merge<W: Write + ?Sized>(
         CLEARS_A_DEAD_OWNERS_LOCK,
         recovery_ceiling(),
         Cadence::from_environment(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         out,
         &Watch::on,
@@ -456,7 +456,7 @@ pub fn wait_for_index_release_here(
         real_index,
         command,
         Cadence::from_environment(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
         ),
         &mut std::io::stderr(),
     );
