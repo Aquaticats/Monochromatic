@@ -99,8 +99,8 @@
 #[cfg(test)]
 use monochromatic_empty_home as _;
 
-/// Declares this test binary's own identity section,
-/// so the tests of this crate carry the identity they read from the running program.
+// Declares this test binary's own identity section,
+// so the tests of this crate carry the identity they read from the running program.
 #[cfg(test)]
 declare_shadow_identity!();
 

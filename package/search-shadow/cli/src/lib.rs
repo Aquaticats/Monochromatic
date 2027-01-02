@@ -191,8 +191,8 @@ pub mod refused_start;
 /// and the arrival marker.
 pub use monochromatic_no_shadow_starts_a_shadow as shadow_identity;
 
-/// Declares this program's own identity text in its ELF section,
-/// so another shadow skips it and its marker names this program.
+// Declares this program's own identity text in its ELF section,
+// so another shadow skips it and its marker names this program.
 monochromatic_no_shadow_starts_a_shadow::declare_shadow_identity!();
 
 /// What:
