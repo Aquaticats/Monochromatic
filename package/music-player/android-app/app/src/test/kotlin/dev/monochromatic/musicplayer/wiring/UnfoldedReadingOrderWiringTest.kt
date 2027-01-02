@@ -328,10 +328,14 @@ class UnfoldedReadingOrderWiringTest {
     private fun assertRegionsInOrder(stops: List<TraversalStop>, regionOf: (TraversalStop) -> Int) {
         /** Region number of each stop in reading order. */
         val regions = stops.map(regionOf)
+        /** Stops and their regions, for a failure to name what a listener met. */
+        val readout: List<String> = stops.mapIndexed { index, stop ->
+            "$index:${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}=$regions[index]"
+        }
         /** Index of each region number that must appear. */
         val expected = regions.toSet().sorted()
-        assertTrue("the page has regions, found $regions", expected.isNotEmpty())
-        assertEquals("regions count up from zero", expected, (0..expected.last()).toList())
+        assertTrue("the page has regions, found $regions, stops $readout", expected.isNotEmpty())
+        assertEquals("regions count up from zero, stops $readout", expected, (0..expected.last()).toList())
         for (index in 1 until stops.size) {
             assertTrue(
                 "stop ${index - 1} (${stops[index - 1].label}) in region ${regions[index - 1]} comes before " +
@@ -670,7 +674,7 @@ class UnfoldedReadingOrderWiringTest {
         assertTrue("the message text is first", overlayStops[0].label.contains(message.text))
         assertTrue("Undo follows the message", overlayStops[1].label.contains(TRASH_UNDO_ACTION_LABEL))
         assertTrue(
-            "Dismiss follows Undo",
+            "Dismiss follows Undo: ${overlayStops.map { it.label }}",
             overlayStops[2].label.contains(feedbackDismissDescription(FeedbackKind.UNDO)),
         )
         /** Last track pane stop before the overlay. */
