@@ -807,10 +807,9 @@ fn open_file_count_of_process(pid: u32) -> std::io::Result<usize> {
 fn open_file_names_of_process(pid: u32) -> std::io::Result<Vec<String>> {
     let mut names: Vec<String> = Vec::new();
     for entry in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
+        let name = entry?.file_name().to_string_lossy().into_owned();
         let target = std::fs::read_link(format!("/proc/{pid}/fd/{name}"))
-            .map(|path| path.display().to_string())
+            .map(|path| return path.display().to_string())
             .unwrap_or_default();
         names.push(format!("{name}->{target}"));
     }
@@ -1204,11 +1203,16 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
     std::fs::write(server.directory.join("go"), b"go")?;
     let turned_away = connect(&server.address, PATIENCE);
     std::fs::write(server.directory.join("free"), b"free")?;
+    // The server frees its descriptor a moment later, so a client may still hear "full" until then.
     let deadline = Instant::now() + WAIT;
-    while open_file_count_of_process(server.child.id())? >= count && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let mut next = connect(&server.address, PATIENCE)?;
+    let mut next = loop {
+        match connect(&server.address, PATIENCE) {
+            Err(error) if error.kind() == ErrorKind::WouldBlock && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            connected => break connected?,
+        }
+    };
     restore_open_file_limit(&server, saved)?;
     next.set_read_limit(WAIT)?;
     let mut answer = Vec::new();

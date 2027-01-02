@@ -407,9 +407,9 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
     // ```ts
     // // No equivalent: JavaScript has one thread, so a channel is shared directly.
     // ```
-    let accepted_sender = std::sync::Mutex::new(accepted_sender);
-    let dropped_receiver = std::sync::Mutex::new(dropped_receiver);
-    let answer_sender = std::sync::Mutex::new(answer_sender);
+    let shared_accepted_sender = std::sync::Mutex::new(accepted_sender);
+    let shared_dropped_receiver = std::sync::Mutex::new(dropped_receiver);
+    let shared_answer_sender = std::sync::Mutex::new(answer_sender);
     // The serving thread asks once before the client goes and once after.
     let served = std::thread::spawn(move || {
         return listener.serve(1, move |connection| {
@@ -422,20 +422,20 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
             // ```
             let before = connection.has_left();
             // `send(())` hands the unit value over the channel; `.lock()` takes the mutex guard for the call.
-            accepted_sender
+            shared_accepted_sender
                 .lock()
                 .expect("hold the accepted sender")
                 .send(())
                 .expect("say the connection was accepted");
             // `.recv()` blocks until the test says the client is closed; the lock is lent for that wait.
-            dropped_receiver
+            shared_dropped_receiver
                 .lock()
                 .expect("hold the dropped receiver")
                 .recv()
                 .expect("wait until the client left");
             let after = connection.has_left();
             // `(before, after)` is a pair of the two answers.
-            answer_sender
+            shared_answer_sender
                 .lock()
                 .expect("hold the answer sender")
                 .send((before, after))
@@ -572,7 +572,7 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
     // Why:      The client's read of the file must come after the server's write.
     let (written_sender, written_receiver) = std::sync::mpsc::channel();
     // `Mutex::new` lets handler threads share the sender by reference.
-    let written_sender = std::sync::Mutex::new(written_sender);
+    let shared_written_sender = std::sync::Mutex::new(written_sender);
     let served = std::thread::spawn(move || {
         return listener.serve(1, move |connection| {
             // What:     the connection hands over the descriptors the client sent.
@@ -588,7 +588,7 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
             received_file
                 .write_all(b"written by the server")
                 .expect("write into the client's file");
-            written_sender
+            shared_written_sender
                 .lock()
                 .expect("hold the written sender")
                 .send(())
