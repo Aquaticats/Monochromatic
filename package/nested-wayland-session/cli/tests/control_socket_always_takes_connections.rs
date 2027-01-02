@@ -57,12 +57,17 @@ use nested_wayland_session::control::{
 /// ```
 use std::{
     any::Any,
+    collections::BTreeSet,
+    fs,
     io::{
         self,
         Read,
         Write,
     },
-    os::unix::net::UnixStream,
+    os::unix::{
+        net::UnixStream,
+        process::CommandExt,
+    },
     path::{
         Path,
         PathBuf,
@@ -299,4 +304,181 @@ fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
     if let Err(error) = a_server_always_takes_connections(server) {
         panic!("the control socket did not take a new client in every state:\n{error}");
     }
+}
+
+/// The files a process holds open,
+/// by descriptor number.
+///
+/// What:
+///  Reads `/proc/<pid>/fd` and parses each entry's name as a number.
+/// Why:
+///  The open-file limit bounds descriptor numbers,
+///  so the test names the one free number below the limit it sets.
+fn open_descriptor_numbers(pid: u32) -> BTreeSet<u64> {
+    let mut open: BTreeSet<u64> = BTreeSet::new();
+    for listed in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
+    {
+        let entry = listed.expect("reading one server descriptor entry");
+        if let Some(number) = entry
+            .file_name()
+            .to_str()
+            .and_then(|text| return text.parse::<u64>().ok())
+        {
+            open.insert(number);
+        }
+    }
+    return open;
+}
+
+/// The soft open-file limit that leaves exactly one descriptor number free below it.
+///
+/// What:
+///  Counts upward until it finds the one number under the returned limit that the server lacks.
+/// Why:
+///  One free place lets the server accept the client that fills its table,
+///  and leaves no place for a second accept while the reserve is still held.
+fn limit_leaving_one_free_place(open: &BTreeSet<u64>) -> u64 {
+    let mut free: usize = 0;
+    let mut limit: u64 = 0;
+    while free < 1 {
+        if !open.contains(&limit) {
+            free += 1;
+        }
+        limit += 1;
+    }
+    return limit;
+}
+
+/// Sets one running process's soft open-file limit through `prlimit`.
+///
+/// What:
+///  Reads the hard limit and writes the smaller soft limit.
+/// Why:
+///  The server's table fills without touching this test process's own descriptors.
+fn set_open_file_limit(
+    pid: u32,
+    limit: u64,
+) {
+    let target = pid as libc::pid_t;
+    let mut current = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `prlimit` reads the limit into the local `current` and changes nothing.
+    let read = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut current,
+        )
+    };
+    assert_eq!(read, 0, "the server's open-file limit can be read");
+    let wanted = libc::rlimit {
+        rlim_cur: libc::rlim_t::try_from(limit)
+            .expect("the limit fits in the platform's limit type")
+            .min(current.rlim_max),
+        rlim_max: current.rlim_max,
+    };
+    // SAFETY: `prlimit` writes the local `wanted` as the server's soft limit.
+    let written = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            &raw const wanted,
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(written, 0, "the server's open-file limit can be lowered");
+}
+
+/// How many of the server's descriptors lie below `limit`.
+///
+/// What:
+///  Counts the numeric names in `/proc/<pid>/fd` below `limit`.
+/// Why:
+///  A held reserve fills a place below the limit while no client waits.
+fn descriptors_below_limit(
+    pid: u32,
+    limit: u64,
+) -> usize {
+    return open_descriptor_numbers(pid).range(..limit).count();
+}
+
+/// A started session killed with its process group when the test ends.
+struct ChildGuard {
+    /// The running session process.
+    child: std::process::Child,
+}
+
+impl Drop for ChildGuard {
+    /// Kills the process group and reaps the child.
+    fn drop(&mut self) {
+        let group = self.child.id() as libc::pid_t;
+        // SAFETY: `killpg` signals the process group this guard started.
+        let _ = unsafe { libc::killpg(group, libc::SIGKILL) };
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// A full control door keeps its reserve when no client waits.
+///
+/// What:
+///  Starts a session,
+///  lowers its open-file limit until one descriptor place is free,
+///  fills that place with a silent client,
+///  and checks the reserve still holds its place after the accept loop meets `EMFILE`.
+/// Why:
+///  Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so a door that gives its reserve up there leaves the freed place for another open to take.
+#[test]
+fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
+    let scratch = Scratch::new().expect("making the test runtime folder");
+    let path = scratch.socket();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
+    command
+        .args([
+            "--headless",
+            "--gpu",
+            "software",
+            "--size",
+            SCREEN_SIZE,
+            "--socket",
+        ])
+        .arg(&path)
+        .arg("--")
+        .args(HOSTED_PROGRAM);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .env_remove("DISPLAY")
+        .env_remove("XAUTHORITY")
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("WAYLAND_SOCKET")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env_remove("DBUS_STARTER_ADDRESS")
+        .env_remove("DBUS_STARTER_BUS_TYPE");
+    command.process_group(0);
+    let child = command.spawn().expect("starting the compositor session");
+    let guard = ChildGuard {
+        child,
+    };
+    let deadline = Instant::now() + Duration::from_secs(10);
+    drop(connect_before(&path, deadline).expect("connecting to the control socket"));
+    std::thread::sleep(Duration::from_millis(100));
+    let pid = guard.child.id();
+    let open = open_descriptor_numbers(pid);
+    let limit = limit_leaving_one_free_place(&open);
+    set_open_file_limit(pid, limit);
+    let _client =
+        UnixStream::connect(&path).expect("connecting the one client the free place takes");
+    std::thread::sleep(Duration::from_millis(300));
+    let below = descriptors_below_limit(pid, limit);
+    assert_eq!(
+        below,
+        usize::try_from(limit).expect("the limit is a machine count"),
+        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places"
+    );
 }

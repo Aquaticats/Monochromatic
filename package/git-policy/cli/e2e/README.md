@@ -887,7 +887,7 @@ Omit `--keep-guest` when destroying it.
 Every Rust guest driver takes the machine its guest lives on from one place,
 `resolve_guest_backend` and `guest_backend_word_of` in
 `package/git-policy/cli.container-tests/src/guest_options_backend_resolution.rs`,
-with the backend table in `package/git-policy/cli.container-tests/src/guest_options_backend.rs`;
+with the backend table in `package/git-policy/rented-try/src/guest_options_backend.rs`;
 the TypeScript step-19 driver still takes it from `bin/mvm-guest-backend.ts`.
 A run that names no backend is refused there,
 before any step reaches a guest.
@@ -1009,7 +1009,7 @@ and a backend
 that mounts no share there has the folder made once,
 as root,
 owned by the account every `scp` and `ssh` runs as
-(`MAKES_SHARED_FOLDER` in `package/git-policy/cli.container-tests/src/guest_options_backend.rs`:
+(`MAKES_SHARED_FOLDER` in `package/git-policy/rented-try/src/guest_options_backend.rs`:
 `install --directory`,
 one command,
 once per guest).
@@ -1046,7 +1046,7 @@ Two things a run should know:
   `pull_guest_log` and `discard_guest_log`,
   so those readers ask `mvm` for the log where it is.
   The decision is `GuestBackend.makes_the_shared_folder` in
-  `package/git-policy/cli.container-tests/src/guest_options_backend.rs`,
+  `package/git-policy/rented-try/src/guest_options_backend.rs`,
   and `captured_reader_cases_match` and `arm_readers_select_the_host_share_or_the_guest_by_backend`
   in `package/git-policy/cli.e2e/tests/measure_guest_zfs_step_22_support/measure_guest_zfs_step_22_readers_reference_tests.rs`
   hold which reader each backend gets.
@@ -1209,7 +1209,7 @@ that branch named it 47 times in 14 files,
 by ``rg -c "'libvirt'" package/git-policy/cli package/zfs/request-to-openzfs-kernel-device``,
 and the release code of both packages named it then in `bin/mvm-guest-backend.ts` and `e2e/guest-backend.ts` alone
 (the Rust guest drivers that replaced the TypeScript ones name it in
-`package/git-policy/cli.container-tests/src/guest_options_backend.rs`)
+`package/git-policy/rented-try/src/guest_options_backend.rs`)
 (the controls that refuse a backend word at a call site spell it,
 which is how they say what they forbid).
 The run named `--backend ovh`,
@@ -1770,7 +1770,7 @@ and writes the status line the host waits for before it exits,
 so a wrong guest is reported at the host's next look instead of at the end of the script's bound;
 that is the shape the step 22 driver sends
 (`guest_command_line` and `GuestNameCheck` in
-`package/git-policy/cli.container-tests/src/guest_script_script_text.rs`).
+`package/git-policy/rented-try/src/guest_script_script_text.rs`).
 The removal-lineage,
 settling-command and cancel-and-settle drivers
 (`check_guest_removal_lineage_run.rs`,
@@ -3122,7 +3122,7 @@ holding its own shell's pid.
 The launcher removes an earlier attempt's record,
 then starts the step file.
 It waits for the new record as long as `STEP_START_RECORD_WAIT_SECONDS` in
-`package/git-policy/cli.container-tests/src/guest_script_time_bounds.rs` allows,
+`package/git-policy/rented-try/src/guest_script_time_bounds.rs` allows,
 and a launcher that finds none exits `3`.
 The host reports that status as the state it is,
 so a log that will never appear is named at the start,
@@ -3337,7 +3337,7 @@ A run passes only when the pulled `grammar-commands-arm.log` carries every `GRAM
 Each arm compares `/etc/hostname` to `CLI_GIT_ZFS_GRAMMAR_GUEST` itself,
 before it builds anything,
 so the driver exports the hostname form the backend answers on
-(`hostname_of` in `package/git-policy/cli.container-tests/src/guest_options_backend.rs`),
+(`hostname_of` in `package/git-policy/rented-try/src/guest_options_backend.rs`),
 which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud instance.
 
 ```sh

@@ -68,6 +68,7 @@ use nested_wayland_session::orca_process::ORCA_READY_BOUND;
 /// ```
 use std::{
     any::Any,
+    collections::BTreeSet,
     fs::{
         self,
         File,
@@ -774,5 +775,164 @@ fn a_silent_client_stays_connected_and_a_partial_request_hears_an_answer() {
         Some(101),
         "a silent client that speaks later must still complete its handshake: {:?}",
         String::from_utf8_lossy(&silent_head)
+    );
+}
+
+/// The files a process holds open,
+/// by descriptor number.
+///
+/// What:
+///  Reads `/proc/<pid>/fd` and parses each entry's name as a number.
+/// Why:
+///  The open-file limit bounds descriptor numbers,
+///  so the test names the one free number below the limit it sets.
+fn open_descriptor_numbers(pid: u32) -> BTreeSet<u64> {
+    let mut open: BTreeSet<u64> = BTreeSet::new();
+    for listed in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
+    {
+        let entry = listed.expect("reading one server descriptor entry");
+        if let Some(number) = entry
+            .file_name()
+            .to_str()
+            .and_then(|text| return text.parse::<u64>().ok())
+        {
+            open.insert(number);
+        }
+    }
+    return open;
+}
+
+/// The soft open-file limit that leaves exactly one descriptor number free below it.
+///
+/// What:
+///  Counts upward until it finds the one number under the returned limit that the server lacks.
+/// Why:
+///  One free place lets the server accept the client that fills its table.
+fn limit_leaving_one_free_place(open: &BTreeSet<u64>) -> u64 {
+    let mut free: usize = 0;
+    let mut limit: u64 = 0;
+    while free < 1 {
+        if !open.contains(&limit) {
+            free += 1;
+        }
+        limit += 1;
+    }
+    return limit;
+}
+
+/// Sets one running process's soft open-file limit through `prlimit`.
+///
+/// What:
+///  Reads the hard limit and writes the smaller soft limit.
+/// Why:
+///  The server's table fills without touching this test process's own descriptors.
+fn set_open_file_limit(
+    pid: u32,
+    limit: u64,
+) {
+    let target = pid as libc::pid_t;
+    let mut current = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `prlimit` reads the limit into the local `current` and changes nothing.
+    let read = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut current,
+        )
+    };
+    assert_eq!(read, 0, "the server's open-file limit can be read");
+    let wanted = libc::rlimit {
+        rlim_cur: libc::rlim_t::try_from(limit)
+            .expect("the limit fits in the platform's limit type")
+            .min(current.rlim_max),
+        rlim_max: current.rlim_max,
+    };
+    // SAFETY: `prlimit` writes the local `wanted` as the server's soft limit.
+    let written = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            &raw const wanted,
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(written, 0, "the server's open-file limit can be lowered");
+}
+
+/// How many processor clock ticks a process has used.
+///
+/// What:
+///  Reads the user and system times from `/proc/<pid>/stat` after the command name.
+/// Why:
+///  A full door that gives its reserve up in a loop burns processor time while no client waits.
+fn process_cpu_ticks(pid: u32) -> u64 {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).expect("reading the server's stat");
+    let (_name, rest) = stat
+        .rsplit_once(") ")
+        .expect("the stat names its command in parentheses");
+    let fields: Vec<&str> = rest.split_whitespace().collect();
+    let user_ticks: u64 = fields[11].parse().expect("the user time is a number");
+    let system_ticks: u64 = fields[12].parse().expect("the system time is a number");
+    return user_ticks + system_ticks;
+}
+
+/// A full AT Driver door waits for a client without spending the processor.
+///
+/// What:
+///  Starts a session,
+///  lowers its open-file limit until one descriptor place is free,
+///  fills that place with a silent client,
+///  and measures how much processor time the accept loop spends while no client waits.
+/// Why:
+///  Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so a door that gives its reserve up on every pass spins with nothing to do.
+#[test]
+fn a_full_at_driver_door_waits_for_a_client_without_spending_the_processor() {
+    let scratch = Scratch::new("full-waits").expect("making the test runtime folder");
+    let runtime = scratch.directory.clone();
+    let control_socket = scratch.control_socket();
+    let port = free_loopback_port().expect("picking a free loopback port");
+    let number = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let log_path = runtime.join(format!("full-{number}.log"));
+    let log_file = File::create(&log_path).expect("creating the session log");
+    let mut command = mount_session_command(&runtime, &control_socket, port, log_file);
+    command.process_group(0);
+    let child = command.spawn().expect("starting the compositor session");
+    let guard = ChildGuard {
+        child,
+    };
+    let deadline = Instant::now() + ORCA_READY_BOUND;
+    let probe = loop {
+        match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+            Ok(stream) => break stream,
+            Err(error) => {
+                if Instant::now() >= deadline {
+                    panic!("the AT Driver port did not start listening: {error}");
+                }
+                std::thread::sleep(CONNECT_RETRY_PAUSE);
+            }
+        }
+    };
+    drop(probe);
+    wait_for_orca_ready(&control_socket, Instant::now() + ORCA_READY_BOUND);
+    std::thread::sleep(Duration::from_millis(200));
+    let pid = guard.child.id();
+    let open = open_descriptor_numbers(pid);
+    let limit = limit_leaving_one_free_place(&open);
+    set_open_file_limit(pid, limit);
+    let _client = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+        .expect("connecting the one client the free place takes");
+    std::thread::sleep(Duration::from_millis(200));
+    let before = process_cpu_ticks(pid);
+    std::thread::sleep(Duration::from_millis(500));
+    let after = process_cpu_ticks(pid);
+    let spent = after.saturating_sub(before);
+    assert!(
+        spent <= 3,
+        "the AT Driver door spent {spent} processor ticks in 500 ms while no client waited, so it gave its reserve up in a loop"
     );
 }
