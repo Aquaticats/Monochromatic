@@ -390,7 +390,11 @@ class TemplateEditorFitWiringTest {
                 description.top.value >= signature.bottom.value - FIT_SLACK_DP)
             /** Bounds of the Fields heading that follows the field. */
             val heading = boundsOf(hasText("Fields"))
-            assertTrue("the Fields heading at ${heading.top.value} stays below the help ending at ${description.bottom.value} ($context)",
+            /** Bounds of the reserved area under the field. */
+            val supportArea = boundsOf(hasTestTag("support-area"))
+            /** Bounds of the help block inside the reserved area. */
+            val helpBlock = boundsOf(hasTestTag("help-block"))
+            assertTrue("the Fields heading at ${heading.top.value} stays below the help ending at ${description.bottom.value} (signature $signature, support area $supportArea, help block $helpBlock) ($context)",
                 heading.top.value >= description.bottom.value - FIT_SLACK_DP)
         }
     }
