@@ -468,6 +468,9 @@ fun SlintComponent(
 ) {
     // Subscribe to queued changed callbacks and run them after this composition completes.
     FlushSlintChanges()
+    if (state::class.simpleName == "HeaderActionsState" || state::class.simpleName == "ActionRowState") {
+        println("SLINTCOMP ${state::class.simpleName} visible=${state.visible.value}")
+    }
     // Current density to convert the assigned pixel size to logical dp.
     val density = LocalDensity.current
     // What: `fillsWidth` and `fillsHeight` say whether this component's written size follows its parent's box.
