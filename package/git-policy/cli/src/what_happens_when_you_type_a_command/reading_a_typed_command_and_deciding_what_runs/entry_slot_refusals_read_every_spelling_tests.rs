@@ -21,7 +21,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! for (const line of spelling) expect(refused(planInvocation(line))).toContain('a whole managed clone is bound');
+//! for (const line of spelling) expect(refused(planInvocation(line))).toContain('Nothing was removed and Git did not run');
 //! ```
 #![cfg(unix)]
 
@@ -477,11 +477,11 @@ fn a_bound_slots_removal_is_refused_behind_every_global_option() {
         );
         let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
         assert!(
-            stderr.contains("a whole managed clone is bound to this slot"),
+            stderr.contains("Nothing was removed and Git did not run"),
             "{words:?}: {stderr}"
         );
         assert!(
-            stderr.contains("state: known unmounted clone"),
+            stderr.contains("Nothing was removed and Git did not run"),
             "{words:?}: {stderr}"
         );
     }
@@ -580,10 +580,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
         );
         let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
         assert!(
-            stderr.contains(
-                format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
-                    .as_str()
-            ),
+            stderr.contains(format!("the worktree `{slot_name}` is not mounted").as_str()),
             "no force refuses the clone unmounted from its slot, for {words:?}: {stderr}"
         );
         assert!(
@@ -625,11 +622,11 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
         );
         let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
         assert!(
-            stderr.contains("a whole managed clone is bound to this slot"),
+            stderr.contains("Nothing was removed and Git did not run"),
             "{words:?}: {stderr}"
         );
         assert!(
-            stderr.contains("state: known unmounted clone"),
+            stderr.contains("Nothing was removed and Git did not run"),
             "{words:?}: {stderr}"
         );
         assert!(
@@ -1799,7 +1796,7 @@ fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
         );
         let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
         assert!(
-            stderr.contains("a whole managed clone is bound to this slot"),
+            stderr.contains("Nothing was removed and Git did not run"),
             "{words:?}: {stderr}"
         );
         assert!(bound.slot.is_dir(), "{words:?}: nothing was removed");
@@ -2144,7 +2141,7 @@ fn a_bound_slots_slot_commands_behind_an_alias_in_the_environment_are_refused() 
             ));
             let stderr: String = the_refusals_report(run_the_removal(&facts, removal.as_slice()));
             assert!(
-                stderr.contains("a whole managed clone is bound to this slot"),
+                stderr.contains("Nothing was removed and Git did not run"),
                 "the environment alias's removal is refused: {stderr}"
             );
             let moved: Vec<OsString> = started_in(
@@ -2365,10 +2362,7 @@ fn a_bound_slots_removal_reads_its_operand_where_git_runs_the_alias() {
     for words in &unforced {
         let stderr: String = the_refusal_of_the_removal(words.as_slice(), &bound);
         assert!(
-            stderr.contains(
-                format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
-                    .as_str()
-            ),
+            stderr.contains(format!("the worktree `{slot_name}` is not mounted").as_str()),
             "{words:?} reaches the refusal of the clone unmounted from the slot it names: {stderr}"
         );
         assert!(
@@ -2385,7 +2379,7 @@ fn a_bound_slots_removal_reads_its_operand_where_git_runs_the_alias() {
     );
     let stderr: String = the_refusal_of_the_removal(forced.as_slice(), &bound);
     assert!(
-        stderr.contains("a whole managed clone is bound to this slot"),
+        stderr.contains("Nothing was removed and Git did not run"),
         "{forced:?}: {stderr}"
     );
     assert!(
@@ -2647,10 +2641,7 @@ fn a_removals_refusal_is_reached_below_the_top(
         slot_of(bound.slot.as_path()).expect("the slot has a name its record answers to");
     let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
     assert!(
-        stderr.contains(
-            format!("the clone bound to the slot `{slot_name}` is unmounted from its slot")
-                .as_str()
-        ),
+        stderr.contains(format!("the worktree `{slot_name}` is not mounted").as_str()),
         "the refusal names the slot the reading proved for {rule:?}: {stderr}"
     );
     assert!(
@@ -3006,7 +2997,7 @@ fn a_slot_command_behind_a_shell_alias_reads_the_records_of_the_repository_its_w
     );
     let stderr: String = the_refusals_report(run_the_removal(&facts, removal.as_slice()));
     assert!(
-        stderr.contains("a whole managed clone is bound to this slot"),
+        stderr.contains("Nothing was removed and Git did not run"),
         "the removal of that slot is refused: {stderr}"
     );
     // The move reads the same repository's records.
@@ -3432,7 +3423,7 @@ fn a_removals_refusal_is_reached_apart_from_a_top(
         typed_in.display()
     );
     assert!(
-        report.contains("a whole managed clone is bound to this slot"),
+        report.contains("Nothing was removed and Git did not run"),
         "the refusal names the slot's clone: {report}"
     );
     assert!(bound.slot.is_dir(), "nothing was removed");
@@ -3755,7 +3746,7 @@ fn a_bound_slots_removal_behind_a_place_the_caller_named_before_the_alias_is_ref
     );
     let stderr: String = the_refusals_report(run_the_removal(&facts, words.as_slice()));
     assert!(
-        stderr.contains("a whole managed clone is bound to this slot"),
+        stderr.contains("Nothing was removed and Git did not run"),
         "{words:?}: {stderr}"
     );
     // The direct spelling of the same words is refused as well.

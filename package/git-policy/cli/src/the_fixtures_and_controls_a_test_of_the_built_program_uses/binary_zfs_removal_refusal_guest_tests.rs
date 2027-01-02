@@ -229,6 +229,7 @@ fn wrapper_git(
         )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("MONOCHROMATIC_VERBOSE", "true")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid");
     // The wrapper is waited for within `A_WRAPPER_ANSWER_CEILING`, which is the window the program itself gives an

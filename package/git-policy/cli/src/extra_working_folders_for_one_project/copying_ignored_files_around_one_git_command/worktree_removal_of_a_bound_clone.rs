@@ -72,7 +72,6 @@
 //! ```
 
 use super::a_bound_slots_removal_refusals::refusals_before_the_removal;
-use super::worktree_removal_checking_under_the_claim::CompleteTheBoundClonesRemoval;
 use super::worktree_removal_of_a_bound_clone_proof::{
     pending_removal_refusal,
     the_removals_reading,
@@ -100,7 +99,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_command_path::TheRemovalAnswer;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::{
     ProofStoppedBy,
     SlotRouteState,
@@ -120,10 +118,12 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_said_before_it_runs::{
     TheOpeningLinesArm,
-    TheRemovalSaidBeforeItRuns,
     TheRemovalsOpeningLine,
-    say_then_run_the_removal,
-    the_opening_line,
+    the_reported_opening_line,
+};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::the_plain_removal_answer::{
+    logged_refusal,
+    the_terminal_answer,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
@@ -201,12 +201,17 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         reason,
     } = &binding
     {
-        return Some(BoundSlotRemovalAnswer {
-            stderr: format!(
+        let (stderr, code) = logged_refusal(
+            request.common_dir,
+            format!(
                 "{}\n",
                 unreadable_record_sentence(slot.as_str(), reason.as_str())
             ),
-            code: REFUSED_EXIT_CODE,
+            REFUSED_EXIT_CODE,
+        );
+        return Some(BoundSlotRemovalAnswer {
+            stderr,
+            code,
         });
     }
     // What: whether the record's clone was already set aside for the commit service.
@@ -231,12 +236,17 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
     } = &at.state
         && stopped_by.refuses_a_removal(request.force.is_given())
     {
-        return Some(BoundSlotRemovalAnswer {
-            stderr: format!(
+        let (stderr, code) = logged_refusal(
+            request.common_dir,
+            format!(
                 "{}\n",
                 unproved_slot_sentence(slot.as_str(), reason.as_str(), *stopped_by)
             ),
-            code: REFUSED_EXIT_CODE,
+            REFUSED_EXIT_CODE,
+        );
+        return Some(BoundSlotRemovalAnswer {
+            stderr,
+            code,
         });
     }
     let forced_through: bool = request.force.is_given()
@@ -280,7 +290,13 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
             set_aside_line = Some(line);
             *after
         }
-        SetAsideStep::Refused(answer) => return Some(answer),
+        SetAsideStep::Refused(answer) => {
+            let (stderr, code) = logged_refusal(request.common_dir, answer.stderr, answer.code);
+            return Some(BoundSlotRemovalAnswer {
+                stderr,
+                code,
+            });
+        }
     };
     let clone_being_removed: Option<&str> = match &at.state {
         SlotRouteState::MountedManagedClone {
@@ -305,12 +321,14 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         None => false,
     };
     if !request.force.is_given() && unmounted_clone {
+        let (stderr, code) = logged_refusal(
+            request.common_dir,
+            with_set_aside_line(&set_aside_line, an_unmounted_clones_sentence(slot.as_str())),
+            REFUSED_EXIT_CODE,
+        );
         return Some(BoundSlotRemovalAnswer {
-            stderr: with_set_aside_line(
-                &set_aside_line,
-                an_unmounted_clones_sentence(slot.as_str()),
-            ),
-            code: REFUSED_EXIT_CODE,
+            stderr,
+            code,
         });
     }
     if let Some(answer) = pending_removal_refusal(
@@ -322,7 +340,11 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         mounted_at_slot,
         &set_aside_line,
     ) {
-        return Some(answer);
+        let (stderr, code) = logged_refusal(request.common_dir, answer.stderr, answer.code);
+        return Some(BoundSlotRemovalAnswer {
+            stderr,
+            code,
+        });
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
     //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone found mounted at
@@ -335,7 +357,11 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         slot.as_str(),
         &set_aside_line,
     ) {
-        return Some(answer);
+        let (stderr, code) = logged_refusal(request.common_dir, answer.stderr, answer.code);
+        return Some(BoundSlotRemovalAnswer {
+            stderr,
+            code,
+        });
     }
     // A standing plan is the record of what an earlier run destroyed, so the removal this spelling runs is the one
     //  that resumes it rather than a fresh one that would write a second plan beside it.
@@ -352,7 +378,7 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
     //  A live removal says its lines to the terminal before the removal starts, so a person waiting can tell a removal
     //  that runs from one that hung and a kill leaves a line saying one was running; a control's reading is returned
     //  whole, because nothing runs there to announce.
-    let mut stderr: String = the_opening_line(&TheRemovalsOpeningLine {
+    let opening = TheRemovalsOpeningLine {
         target: request.target,
         plan,
         forces: request.force.count(),
@@ -360,7 +386,8 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
             RemovalReads::Live => TheOpeningLinesArm::Live,
             _ => TheOpeningLinesArm::Refused,
         },
-    });
+    };
+    let mut stderr: String = the_reported_opening_line(&opening);
     if let Some(line) = &set_aside_line {
         stderr.push_str(line.as_str());
     }
@@ -373,45 +400,14 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         stderr.push_str(line.as_str());
         stderr.push('\n');
     }
-    return match &readings.reads {
-        RemovalReads::Live => {
-            // What: The crate's own stream of this process's standard error, which writes a line on a thread of its own
-            //       and gives up at its ceiling rather than hold this call.
-            // Why:  A terminal whose reader stopped draining must cost the person the line and never the removal.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const notices = new StandardErrorOffTheCallingThread();
-            // ```
-            let mut notices: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
-            > = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
-            let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
-                said: stderr.as_str(),
-                said_to: &mut notices,
-                the_removal: &CompleteTheBoundClonesRemoval {
-                    request,
-                    slot: slot.clone(),
-                    mounts: readings.sources.mounts,
-                },
-            });
-            Some(BoundSlotRemovalAnswer {
-                stderr: format!("{}\n", answer.lines),
-                code: answer.code,
-            })
-        }
-        scripted => {
-            // A control answers the pool itself, and the whole removal needs this machine's device, so a control reads
-            //  what a removal would prove and lose rather than removing anything.
-            stderr.push_str(
-                the_removals_reading(request.common_dir, slot.as_str(), scripted).as_str(),
-            );
-            Some(BoundSlotRemovalAnswer {
-                stderr,
-                code: REFUSED_EXIT_CODE,
-            })
-        }
-    };
+    return Some(the_terminal_answer(
+        request,
+        slot.as_str(),
+        &opening,
+        stderr,
+        &readings.reads,
+        readings.sources.mounts,
+    ));
 }
 
 /// Controls stay out of the release executable.

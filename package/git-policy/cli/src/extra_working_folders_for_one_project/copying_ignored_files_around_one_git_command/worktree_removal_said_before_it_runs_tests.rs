@@ -61,6 +61,7 @@ fn the_line_is_out_before_the_removal_runs() {
             *seen_at_the_removal.borrow_mut() = sink.text();
             return TheRemovalAnswer {
                 lines: String::from(THE_REPORT),
+                report: String::from(THE_REPORT),
                 code: REMOVED_EXIT_CODE,
             };
         },
@@ -99,6 +100,7 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
             *ran.borrow_mut() = true;
             return TheRemovalAnswer {
                 lines: String::from(THE_REPORT),
+                report: String::from(THE_REPORT),
                 code: REMOVED_EXIT_CODE,
             };
         },
@@ -308,6 +310,7 @@ fn a_reader_that_stopped_draining_still_lets_the_removal_run() {
             *ran.borrow_mut() = true;
             return TheRemovalAnswer {
                 lines: String::from(THE_REPORT),
+                report: String::from(THE_REPORT),
                 code: REMOVED_EXIT_CODE,
             };
         },

@@ -134,6 +134,10 @@
 //!   discards with notices,
 //!   resumption,
 //!   and the pending check.
+//! - `the_plain_removal_answer.rs`:
+//!   what a removal keeps in its own log,
+//!   the verbose switch that shows it all,
+//!   and the plain words a refusal uses.
 //! - `worktree_removal_said_before_it_runs.rs`:
 //!   the line a bound slot's removal says to the person before it runs,
 //!   and the removal that runs after it.
@@ -324,6 +328,9 @@ pub mod worktree_copy_unreadable_record_aside;
 /// and what may still stand on disk.
 #[cfg(unix)]
 pub mod worktree_copy_unreadable_record_words;
+
+/// What a worktree removal keeps in its own log and the plain words a stop uses.
+pub mod the_plain_removal_answer;
 
 /// The line a bound slot's removal says to the person before it runs,
 /// and the removal that runs after it.

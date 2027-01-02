@@ -100,9 +100,10 @@ pub const REMOVED_EXIT_CODE: i32 = 0;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TheRemovalAnswer {
-    /// The lines the person reads,
-    /// which is the report or the sentence that stopped the removal.
+    /// The plain line or words the person reads on the terminal.
     pub lines: String,
+    /// The whole report or stop sentence kept in the removal's log.
+    pub report: String,
     /// The status the command ends in.
     pub code: i32,
 }
@@ -110,8 +111,10 @@ pub struct TheRemovalAnswer {
 impl TheRemovalAnswer {
     /// One sentence and the status a removal that changed nothing ends in.
     fn stopped(said: String) -> TheRemovalAnswer {
+        let plain: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str());
         return TheRemovalAnswer {
-            lines: said,
+            lines: plain,
+            report: said,
             code: REFUSED_EXIT_CODE,
         };
     }
@@ -316,7 +319,11 @@ pub(crate) fn remove_after_check(
         Ok(done) => {
             clear_held_worktree(common_dir, slot);
             TheRemovalAnswer {
-                lines: done.text(),
+                lines: format!(
+                    "The worktree at `{}` is removed; its branch and commits stay in the repository.",
+                    done.slot
+                ),
+                report: done.text(),
                 code: REMOVED_EXIT_CODE,
             }
         }
@@ -351,6 +358,14 @@ pub(crate) fn remove_after_check(
 /// const answer = theAnswerOfAStop(stop);   // { lines, code }
 /// ```
 pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
+    let plain = |said: String| -> TheRemovalAnswer {
+        let words: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str());
+        return TheRemovalAnswer {
+            lines: words,
+            report: said,
+            code: REFUSED_EXIT_CODE,
+        };
+    };
     return match stop {
         // What: the act went to a child of the command's own session, whose line is the person's and whose work is
         //       still going.
@@ -365,16 +380,18 @@ pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
         RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
         } => TheRemovalAnswer {
-            lines: said,
+            lines: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(said.as_str()),
+            report: said,
             code: REFUSED_EXIT_CODE,
         },
         just_removed @ RemovalStop::TheSlotWasJustRemoved {
             ..
         } => TheRemovalAnswer {
-            lines: just_removed.message(),
+            lines: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::plain_removal_words::plain_removal_words(&just_removed.message()),
+            report: just_removed.message(),
             code: REMOVED_EXIT_CODE,
         },
-        other => TheRemovalAnswer::stopped(other.message()),
+        other => plain(other.message()),
     };
 }
 
