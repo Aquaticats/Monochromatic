@@ -17,6 +17,10 @@
 //! - `gcloud_configuration.rs`:
 //!   Reads the project,
 //!   account and auth setting from gcloud's configuration files and environment.
+//! - `gcloud_shared_listings.rs`:
+//!   Shares one listing still under way between clients asking the same thing.
+//! - `gcloud_shared_sign_ins.rs`:
+//!   Keeps each sign-in's token shared across listings.
 //! - `gcloud_destroy_text.rs`:
 //!   Builds the sentences a Google Cloud destroy prints when its delete fails or the listing never con...
 //! - `gcloud_kept_types_choice.rs`:
