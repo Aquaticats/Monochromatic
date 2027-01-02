@@ -85,6 +85,7 @@ object SlintChangeQueue {
         pending.add(change)
         // The version bump brings the component root back to run its side effect.
         pendingVersion += 1
+        println("SLINTSCHED pending=${pending.size} version=$pendingVersion")
     }
 
     // What: `fun flush()` runs queued checks in passes, at most ten, as Slint caps a changed chain.
@@ -95,6 +96,7 @@ object SlintChangeQueue {
     // function flush() { let pass = 0; while (pending.length > 0 && pass < 10) { const batch = pending.splice(0); for (const change of batch) change(); pass += 1; } pending.length = 0; }
     // ```
     fun flush() {
+        println("SLINTFLUSH start pending=${pending.size}")
         // Count the passes so a self-perpetuating chain terminates.
         var pass = 0
         // Each pass drains the checks that were queued before it began.
@@ -112,6 +114,7 @@ object SlintChangeQueue {
         }
         // Slint stops after ten passes and leaves the remaining checks uninvoked.
         pending.clear()
+        println("SLINTFLUSH end")
     }
 }
 
@@ -128,6 +131,7 @@ fun FlushSlintChanges() {
     val version = SlintChangeQueue.pendingVersion
     // Flush after the composition completes so no property is written while Compose composes.
     SideEffect {
+        println("SLINTFLUSHEFFECT version=$version")
         // A zero version has nothing queued yet.
         if (version != 0) {
             SlintChangeQueue.flush()
