@@ -567,7 +567,7 @@ fn token_expiry_ms(value: ValueRef<'_>) -> Option<i64> {
 /// ```ts
 /// async function runGcloudPrintAccessToken(): Promise<string> { ... }
 /// ```
-fn gcloud_print_access_token(who: &WhoAsked) -> Option<String> {
+pub(crate) fn gcloud_print_access_token(who: &WhoAsked) -> Option<String> {
     // What: the command's answer, or its start failure.
     // Why:  the shared runner bounds it and captures both streams.
     let answer = run_program_for(

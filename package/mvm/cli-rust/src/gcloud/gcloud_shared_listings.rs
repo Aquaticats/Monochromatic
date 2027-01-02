@@ -217,7 +217,7 @@ fn push_listing_key_field(
 /// ```
 pub(crate) fn listing_key(
     who: &WhoAsked,
-    configuration: &crate::gcloud::gcloud_configuration::GcloudCoreConfiguration,
+    configuration: &GcloudCoreConfiguration,
     project: &str,
 ) -> Vec<u8> {
     // What: the key bytes built so far.
