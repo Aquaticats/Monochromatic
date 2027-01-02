@@ -697,8 +697,18 @@ So nothing has to be built for that day.
 After it,
 the steps and variables that exist only for Namespace go.
 
-Since 2027-01-02 the Git session moves the two jobs of the IDE release to rented machines all the same,
-because GitHub's machines are slower.
+Since 2027-01-02 the two x64 legs of the IDE release stay on GitHub's own machines,
+and `.github/workflows/ide-release.yml` names no Namespace machine and no switch.
+**Written by Claude** on 2027-01-02;
+the owner has not accepted or rejected it.
+Measured on 2027-01-02 in run 53298066909 on GitHub's machines:
+the x64 tests leg took 32 min 39 s,
+the x64 build leg 26 min 20 s,
+and the arm64 tests leg 21 min 7 s.
+A try that rents the x64 legs through `mvm` is on branch `ci/ide-release-the-x64-legs-rent-through-mvm`:
+659 lines and one more right at Google,
+to save about eleven minutes of a rare release,
+so it was decided against.
 The player's tests and its release stay with the session that works on the player.
 Everything else on this list belongs to
 [the work against waste](../handover/what-is-open-in-the-work-against-waste.md#away-from-namespace-by-2027-01-26).
