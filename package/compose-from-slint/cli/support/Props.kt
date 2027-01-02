@@ -458,28 +458,25 @@ object SlintLaterParts {
     }
 }
 
-// What: `object SlintStateConstruction` says whether a generated state class is being built right now.
-// Why: values read while a state is built are not watched by a composition, so a later write must not wake anyone for them.
+// What: `object SlintLinks` marks the two-way links a generated state installs while it is built.
+// Why: a link installed before any reader exists keeps the right-hand value without waking the shared late-write state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const SlintStateConstruction = { depth: 0, get isBuilding() { return this.depth > 0; } };
+// const SlintLinks = { installing: false };
 // ```
-object SlintStateConstruction {
-    // How many state classes are being built, one inside the other.
-    private var depth: Int = 0
+object SlintLinks {
+    // True while generated state init installs its two-way links.
+    var installing: Boolean = false
+        private set
 
-    // True while a state class is being built.
-    val isBuilding: Boolean
-        get() = depth > 0
-
-    // Builds one state class, marking its reads as construction reads.
-    fun <T> building(block: () -> T): T {
-        depth += 1
+    // Installs the links a state class makes while it is built.
+    fun <T> installing(block: () -> T): T {
+        installing = true
         try {
             return block()
         } finally {
-            depth -= 1
+            installing = false
         }
     }
 }
@@ -1038,10 +1035,7 @@ class Prop<T>(
             // Follow a two-way link only when this side has one.
             val owner = if (delegate == null) this else root()
             // Remember that a later plain write must wake this property's readers.
-            // A read while a state class is built observes no composition reader yet, so only a read outside construction subscribes one.
-            if (!SlintStateConstruction.isBuilding) {
-                owner.hasBeenRead = true
-            }
+            owner.hasBeenRead = true
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
             // Every read subscribes to one shared state so every later write that lacks a cell of its own wakes it.
@@ -1215,7 +1209,7 @@ class Prop<T>(
         left.startWithFirstValueInALaterPart()
         // A link installed after a read wakes the readers of the left side. Those of the right side keep their value, unless
         // the right side has just taken over the left side's list or field.
-        if (left.hasBeenRead || (externalRead != null && right.hasBeenRead)) {
+        if (!SlintLinks.installing && (left.hasBeenRead || (externalRead != null && right.hasBeenRead))) {
             SlintLateWrites.bump()
         }
         // Whoever read the left side before reads the right side's value from now on.
@@ -1248,7 +1242,7 @@ class Prop<T>(
         // A link installed on an unread property with a changed callback makes the list's value its baseline.
         owner.startWithFirstValueInALaterPart()
         // Readers of the plain property before the link must follow the list's version cell from now on.
-        if (owner.hasBeenRead) {
+        if (!SlintLinks.installing && owner.hasBeenRead) {
             SlintLateWrites.bump()
         }
         // Whoever read this property before follows the list from now on.

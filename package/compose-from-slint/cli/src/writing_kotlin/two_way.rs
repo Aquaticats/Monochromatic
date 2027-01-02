@@ -189,7 +189,7 @@ impl Writer {
                                 continue;
                             }
                             let other = self.property_path(property, ctx);
-                            writeln!(out, "{indent}{target}.linkTwoWay({other})")
+                            writeln!(out, "{indent}SlintLinks.installing {{ {target}.linkTwoWay({other}) }}")
                                 .expect("writing into a String cannot fail");
                         }
                         TwoWayBinding::ModelData {
