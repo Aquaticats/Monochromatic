@@ -11,18 +11,18 @@
 //! // package/mvm/cli/src/backend/hosts/host-files.ts and host-note-files.ts
 //! ```
 
-/// Import the environment reader for the host root override.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     `MVM_HOST_ROOT_FOLDER` moves mvm's folder on throwaway hosts.
+///     Each command reads its host root override from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import JavaScript's own whitespace trim.
 /// What:
@@ -153,8 +153,28 @@ pub(crate) enum HostOs {
 /// function hostRootFolder(os) { const override = (process.env.MVM_HOST_ROOT_FOLDER ?? '').trim(); return override === '' ? (os === 'macos' ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`) : override; }
 /// ```
 pub(crate) fn host_root_folder(os: HostOs) -> String {
-    let override_text: String = env::var(HOST_ROOT_FOLDER_ENV).unwrap_or_default();
-    let trimmed: String = trim_javascript(override_text.as_str()).to_owned();
+    return host_root_folder_for(&WhoAsked::of_this_process(), os);
+}
+
+/// Root folder of mvm's own files on the host for who asked.
+/// What:
+///     `host_root_folder_for` reads the trimmed override from who asked or that host's default.
+///     Its sibling `host_root_folder` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server may keep their host files under different roots.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostRootFolderFor(who, os) { const override = (who.environment.get('MVM_HOST_ROOT_FOLDER') ?? '').trim(); return override === '' ? (os === 'macos' ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`) : override; }
+/// ```
+pub(crate) fn host_root_folder_for(
+    who: &WhoAsked,
+    os: HostOs,
+) -> String {
+    let override_text: &str = who
+        .environment_text(HOST_ROOT_FOLDER_ENV)
+        .unwrap_or_default();
+    let trimmed: String = trim_javascript(override_text).to_owned();
     if trimmed.is_empty() {
         return if os == HostOs::Macos {
             String::from(DEFAULT_MACOS_ROOT)
@@ -250,7 +270,26 @@ pub(crate) fn note_file_path(
     os: HostOs,
     attempt: &str,
 ) -> String {
-    let root: String = host_root_folder(os);
+    return note_file_path_for(&WhoAsked::of_this_process(), os, attempt);
+}
+
+/// Path of one attempt's note file under the notes folder of who asked.
+/// What:
+///     `note_file_path_for` joins the attempt's file onto the notes folder under the host root of who asked.
+///     Its sibling `note_file_path` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server remove notes from their own host roots.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteFilePathFor(who, os, attempt) { return hostNotePath({ attempt, os }); }
+/// ```
+pub(crate) fn note_file_path_for(
+    who: &WhoAsked,
+    os: HostOs,
+    attempt: &str,
+) -> String {
+    let root: String = host_root_folder_for(who, os);
     let folder: String = notes_folder_path(root.as_str());
     return note_path(folder.as_str(), attempt);
 }

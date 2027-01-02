@@ -21,6 +21,7 @@ import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core
 import {
   devToolsPinsOf,
   devToolsRecipeOf,
+  pinnedToolsAskedForByName,
   readToolchainPins,
   runCommitPreparationScriptOf,
   runCommitSetupScriptOf,
@@ -94,6 +95,16 @@ await describe({
         expect(script,).toContain(pins.gitPolicyCli.url,);
         expect(script,).toContain(pins.gitPolicyCli.sha256,);
         expect(script,).toContain(GIT_LINK_LINE,);
+      },
+    },),
+    it({
+      name: 'leaves real Git in place for a command that only starts one of the pinned tools',
+      fn: async () => {
+        expect(pinnedToolsAskedForByName(['pants',],),).toBe(false,);
+        expect(pinnedToolsAskedForByName([
+          'pants',
+          '--needs pinned-tools',
+        ],),).toBe(true,);
       },
     },),
     it({

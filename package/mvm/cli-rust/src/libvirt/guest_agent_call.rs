@@ -144,8 +144,11 @@ const VIRSH_AGENT_TIMEOUT_ENV: &str = "MVM_VIRSH_AGENT_TIMEOUT_MS";
 /// ```ts
 /// function agentDeadlineMs(timeoutSeconds: number): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_AGENT_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : (timeoutSeconds + 30) * 1000; }
 /// ```
-fn agent_deadline_ms(timeout_seconds: u64) -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(VIRSH_AGENT_TIMEOUT_ENV, (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000);
+fn agent_deadline_ms(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
+    timeout_seconds: u64,
+) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, VIRSH_AGENT_TIMEOUT_ENV, (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000);
 }
 
 /// Text libvirt puts in front of an error the guest agent itself returned,
@@ -355,6 +358,7 @@ pub(crate) fn value_text(value: &Value) -> String {
 /// async function agentRequest(tool, domain, payload, timeoutSeconds): Promise<AgentAnswer> { ... }
 /// ```
 pub(crate) fn agent_request(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
     tool: &VirshTool,
     domain: &str,
     payload: &str,
@@ -374,10 +378,10 @@ pub(crate) fn agent_request(
     ];
     // What: the milliseconds virsh may run before this run kills it.
     // Why:  a stuck virsh must not hold the caller without an end.
-    let deadline_ms: u64 = agent_deadline_ms(timeout_seconds);
+    let deadline_ms: u64 = agent_deadline_ms(who, timeout_seconds);
     // What: how the one virsh call ended, with its output trimmed on success.
     // Why:  today's agent request classifies each ending into its own failure kind.
-    return match run_virsh_with_deadline(tool, args.as_slice(), deadline_ms) {
+    return match run_virsh_with_deadline(who, tool, args.as_slice(), deadline_ms) {
         CallOutcome::Success {
             output,
         } => AgentAnswer::Answer {
@@ -432,6 +436,7 @@ pub(crate) fn agent_request(
 /// async function domainState(domain) { try { return await virsh({ args: ['domstate', domain] }); } catch { return STATE_UNKNOWN_TO_LIBVIRT; } }
 /// ```
 pub(crate) fn domain_state(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
     tool: &VirshTool,
     domain: &str,
 ) -> String {
@@ -440,7 +445,7 @@ pub(crate) fn domain_state(
     let args: [&str; 2] = ["domstate", domain];
     // What: how the one virsh call ended, with its output trimmed on success.
     // Why:  libvirt's inability to report a state reads as the unknown text.
-    return match run_virsh(tool, args.as_slice()) {
+    return match run_virsh(who, tool, args.as_slice()) {
         CallOutcome::Success {
             output,
         } => output,
