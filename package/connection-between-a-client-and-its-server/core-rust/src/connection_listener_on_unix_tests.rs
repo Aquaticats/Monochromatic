@@ -794,7 +794,12 @@ fn open_file_count_of_process(pid: u32) -> std::io::Result<usize> {
 fn open_file_names_of_process(pid: u32) -> std::io::Result<Vec<String>> {
     let mut names: Vec<String> = Vec::new();
     for entry in std::fs::read_dir(format!("/proc/{pid}/fd"))? {
-        names.push(entry?.file_name().to_string_lossy().into_owned());
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let target = std::fs::read_link(format!("/proc/{pid}/fd/{name}"))
+            .map(|path| path.display().to_string())
+            .unwrap_or_default();
+        names.push(format!("{name}->{target}"));
     }
     names.sort();
     return Ok(names);
@@ -1229,7 +1234,7 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
         Ok(_connection) => {
             let names = open_file_names_of_process(server.child.id())?;
             return Err(std::io::Error::other(format!(
-                "the first client was served with no descriptor left; descriptors: {names:?}"
+                "the first client was served with no descriptor left; descriptors before {_before:?}, now {names:?}"
             )));
         }
         Err(error) => error,
