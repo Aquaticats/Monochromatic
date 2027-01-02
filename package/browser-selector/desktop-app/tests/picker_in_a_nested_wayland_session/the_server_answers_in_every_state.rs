@@ -234,7 +234,10 @@ use std::sync::{
 /// ```ts
 /// // Built in, so there is nothing to import: a number of milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///     How many conversations the server runs at once with the open-file limit this test gives it.
@@ -302,6 +305,39 @@ fn abstract_name(runtime: &Path) -> String {
 fn connect_raw(name: &str) -> io::Result<UnixStream> {
     let address = SocketAddr::from_abstract_name(name.as_bytes())?;
     return UnixStream::connect_addr(&address);
+}
+
+/// What:
+///     One connection to the server at the abstract name,
+///     trying again until `deadline` while the server has not bound its socket.
+/// Why:
+///     A state's setup begins right after the server starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function connectBefore(name: string, deadline: number): UnixStream {
+///   while (Date.now() < deadline) {
+///     try { return connectRaw(name); } catch { sleep(10); }
+///   }
+///   throw new Error('no connection');
+/// }
+/// ```
+fn connect_before(
+    name: &str,
+    deadline: Instant,
+) -> io::Result<UnixStream> {
+    loop {
+        match connect_raw(name) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => {
+                let now = Instant::now();
+                if now >= deadline {
+                    return Err(error);
+                }
+                std::thread::sleep((deadline - now).min(Duration::from_millis(10)));
+            }
+        }
+    }
 }
 
 /// What:
@@ -385,10 +421,11 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     let stick_name = name.clone();
     let stick_words = first_words.clone();
     let stick_waiting = Arc::clone(&waiting_for_end);
-    let make_work_stick = move |_time_left: Duration| -> io::Result<Box<dyn Any>> {
+    let make_work_stick = move |time_left: Duration| -> io::Result<Box<dyn Any>> {
+        let deadline = Instant::now() + time_left;
         let mut held: Vec<UnixStream> = Vec::new();
         for index in 0..CONVERSATIONS_AT_ONCE {
-            let mut stream = connect_raw(&stick_name)?;
+            let mut stream = connect_before(&stick_name, deadline)?;
             if index + 1 == CONVERSATIONS_AT_ONCE {
                 // One client stays silent and speaks its ending request once work is stuck.
                 let later = stream.try_clone()?;
