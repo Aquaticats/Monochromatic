@@ -36,6 +36,8 @@ use crate::which_programs_are_running_and_since_when::holder_scan_evidence::Hold
 use crate::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders;
 #[cfg(target_os = "linux")]
 use crate::which_programs_are_running_and_since_when::proc_fd_holder_scan::scan_proc_fd_holders_until;
+/// What counts as holding the file open for the scan's question.
+use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder;
 /// The parser of `lsof` records and the matcher of a lock against them,
 /// on the system whose scan runs `lsof`.
 #[cfg(target_os = "macos")]
@@ -43,8 +45,6 @@ use crate::which_programs_are_running_and_since_when::reading_the_output_of_a_ho
     matching_holders,
     parse_lsof_fields,
 };
-/// What counts as holding the file open for the scan's question.
-use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder;
 /// `Path` is a borrowed filesystem path,
 /// and not the owned `PathBuf`.
 use std::path::Path;

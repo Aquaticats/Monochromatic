@@ -409,7 +409,10 @@ pub fn own_group_of_number(number: u32) {
 /// function watchUntilParentOrChildEnds(parent: number, child: number): never;
 /// ```
 #[cfg(target_os = "macos")]
-fn watch_until_parent_or_child_ends(parent: libc::pid_t, child: libc::pid_t) -> ! {
+fn watch_until_parent_or_child_ends(
+    parent: libc::pid_t,
+    child: libc::pid_t,
+) -> ! {
     // The queue the watcher waits on.
     // SAFETY: `kqueue` takes no arguments and only returns a new descriptor or an error.
     let queue: libc::c_int = unsafe { libc::kqueue() };

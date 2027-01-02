@@ -431,12 +431,8 @@ impl TheCopy<'_> {
         original: &Metadata,
     ) {
         // SAFETY: `copy` is an open descriptor alive for the call, and the mode is one `fchmod` takes.
-        let changed: libc::c_int = unsafe {
-            libc::fchmod(
-                copy.as_raw_fd(),
-                (original.mode() & 0o7777) as libc::mode_t,
-            )
-        };
+        let changed: libc::c_int =
+            unsafe { libc::fchmod(copy.as_raw_fd(), (original.mode() & 0o7777) as libc::mode_t) };
         if changed != 0 {
             panic!(
                 "the copy could not take the permission bits {:o}: {}",
