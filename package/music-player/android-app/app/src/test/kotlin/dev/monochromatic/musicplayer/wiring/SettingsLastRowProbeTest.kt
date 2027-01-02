@@ -70,6 +70,10 @@ class SettingsLastRowProbeTest {
         text.append("hasBinding=${state.bodyFlick.contentHeight.hasBinding()} flick.height=${state.bodyFlick.height.value} flick.contentWidth=${state.bodyFlick.contentWidth.value}\n")
         text.append("listFocus.height=${state.listFocus.height.value} listFocus.assignedWidth=${state.listFocus.assignedWidth} page.assignedWidth=${state.page.assignedWidth}\n")
         text.append("intrinsic(flickW)=${state.body.intrinsicInfoV(state.bodyFlick.assignedWidth).preferred} intrinsic(pageW)=${state.body.intrinsicInfoV(state.page.assignedWidth).preferred} intrinsic(listFocusW)=${state.body.intrinsicInfoV(state.listFocus.assignedWidth).preferred} intrinsic(headerW)=${state.body.intrinsicInfoV(state.header.assignedWidth).preferred}\n")
+        state.assignedWidth = 200f
+        text.append("afterWidth200 flick=${state.bodyFlick.contentHeight.value} intrinsic(state.assignedWidth)=${state.body.intrinsicInfoV(state.assignedWidth).preferred} intrinsic(200)=${state.body.intrinsicInfoV(200f).preferred}\n")
+        state.assignedWidth = 309.33334f
+        text.append("restoreWidth flick=${state.bodyFlick.contentHeight.value} intrinsic(state.assignedWidth)=${state.body.intrinsicInfoV(state.assignedWidth).preferred}\n")
         assertTrue(text.toString(), false)
     }
 
