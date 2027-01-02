@@ -524,7 +524,7 @@ impl ArchiveServer {
                     .unwrap_or_default();
                 let found: Option<&Vec<u8>> = served
                     .iter()
-                    .find(|(route, _)| return *route == path)
+                    .find(|(route, _)| return route.as_str() == path.as_str())
                     .map(|(_, body)| return body);
                 let response: Vec<u8> = match found {
                     Some(body) => {

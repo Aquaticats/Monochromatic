@@ -28,6 +28,9 @@
 /// The newest finished copy of a repository-published tool across both toolchain roots.
 pub mod across_roots;
 
+/// The two install options that write failed tools and hold back their lock rows.
+pub mod a_failed_tool_keeps_its_old_row;
+
 /// The plan and lock agreement validator and the offline projection.
 pub mod agree;
 

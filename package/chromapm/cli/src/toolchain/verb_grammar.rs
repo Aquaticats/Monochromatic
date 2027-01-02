@@ -170,6 +170,20 @@ fn install_command(
                 .help("Use no network: rewrite the lock's declaration fields from the plan, keeping every resolved version; refuse an entry that needs resolving"),
         )
         .arg(
+            Arg::new("failed-tools-keep-their-rows-of")
+                .long("failed-tools-keep-their-rows-of")
+                .value_name("OLD_LOCK")
+                .requires("write-failed-tools")
+                .help("After the install, put back in the lock the row each tool that could not be installed has in OLD_LOCK (a tool OLD_LOCK does not name loses its row) while every other row stays new; needs --write-failed-tools"),
+        )
+        .arg(
+            Arg::new("write-failed-tools")
+                .long("write-failed-tools")
+                .value_name("FILE")
+                .requires("failed-tools-keep-their-rows-of")
+                .help("Always write the failed tools and their reasons to FILE as JSON, with an empty list when nothing failed; needs --failed-tools-keep-their-rows-of"),
+        )
+        .arg(
             Arg::new("same-allowance-as")
                 .long("same-allowance-as")
                 .value_name("FOLDER")
