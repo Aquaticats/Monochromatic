@@ -97,7 +97,7 @@ const ON_DEMAND_ONLY: &[RentalKind] = &[RentalKind::OnDemand];
 ///     `desktop` wants `26.04`,
 ///     and `pinned-tools` and `qml` want `24.04`.
 /// Why:
-///     One row per need decides whether a provider's default image is too old
+///     One row per need decides whether a provider's default image is too old,
 ///     without parsing any image name.
 ///
 /// In TS you'd write (pseudocode):
@@ -122,10 +122,8 @@ pub(super) const SYSTEM_NEED_RELEASES: &[(&str, &str)] = &[
 /// ```ts
 /// const PROVIDER_UBUNTU_RELEASES = [['beam', '24.04'], ['beam-container', '22.04']];
 /// ```
-pub(super) const PROVIDER_UBUNTU_RELEASES: &[(&str, &str)] = &[
-    ("beam", "24.04"),
-    ("beam-container", "22.04"),
-];
+pub(super) const PROVIDER_UBUNTU_RELEASES: &[(&str, &str)] =
+    &[("beam", "24.04"), ("beam-container", "22.04")];
 
 /// What one provider offers and what it lacks.
 ///

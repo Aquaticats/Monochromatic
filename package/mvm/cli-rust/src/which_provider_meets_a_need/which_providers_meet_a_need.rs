@@ -19,8 +19,8 @@
 /// import { PROVIDER_UBUNTU_RELEASE, SYSTEM_NEED } from './provider-systems.ts';
 /// ```
 use super::provider_offers::{
-    PROVIDERS,
     PROVIDER_UBUNTU_RELEASES,
+    PROVIDERS,
     SYSTEM_NEED_RELEASES,
     offers_of,
 };
@@ -113,7 +113,10 @@ fn is_system_need(need: &str) -> bool {
 /// ```ts
 /// function systemNeedReason(need: string, provider: string): string | undefined { ... }
 /// ```
-fn system_need_reason(need: &str, provider: &str) -> Option<String> {
+fn system_need_reason(
+    need: &str,
+    provider: &str,
+) -> Option<String> {
     // What: `let mut wanted: Option<&str> = None;` starts the wanted release slot empty.
     //       `Option` is Rust's maybe type (siblings `Result<T, E>` and a plain `T`);
     //       `None` is its absent case and `&str` is a borrowed text view (sibling `String`),
@@ -137,17 +140,15 @@ fn system_need_reason(need: &str, provider: &str) -> Option<String> {
             wanted = Some(*release);
         }
     }
-    // What: `let Some(wanted_release) = wanted else { return None; };` binds the present release
-    //       or returns the absent case when no need row matched.
+    // What: `wanted?` unwraps the `Option` when it is `Some` and returns `None` early when it is `None`;
+    //       the `?` propagation operator (sibling of an `if let` or `match` chain) does both in one step.
     // Why:  an unknown need word is answered as meeting the need.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (wanted === undefined) return undefined;
     // ```
-    let Some(wanted_release) = wanted else {
-        return None;
-    };
+    let wanted_release = wanted?;
     let mut release: Option<&str> = None;
     for (system_provider, provider_release) in PROVIDER_UBUNTU_RELEASES {
         if *system_provider == provider {
@@ -156,9 +157,9 @@ fn system_need_reason(need: &str, provider: &str) -> Option<String> {
             release = Some(*provider_release);
         }
     }
-    let Some(provider_release) = release else {
-        return None;
-    };
+    // What: `release?` propagates the absent case the same way.
+    // Why:  a provider no release row names is answered as meeting the need.
+    let provider_release = release?;
     // What: `release_order(provider_release) >= release_order(wanted_release)` asks whether the
     //       provider's release is at least the wanted release.
     // Why:  a provider whose image meets the need is not left out.
