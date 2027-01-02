@@ -283,6 +283,25 @@ pants --no-pantsd export-codegen //package/monorepo-task/pants-build:lint.oxlint
 pants --no-pantsd export-codegen //package/monorepo-task/pants-build:lint.types
 ```
 
+## A check starts the builds it needs
+
+Pants runs everything a check depends on before it asks whether the check has to run at all.
+So a check depends on the files its builds read,
+and its command begins with `src/build-what-a-check-needs.ts`
+(`src/what-a-check-is.py` writes that for `needs=[":build"]`).
+That program lets Pants run the build,
+once for each run of Pants however many checks ask,
+and prints nothing unless the build fails.
+
+- The answers of a run lie in `$XDG_RUNTIME_DIR/builds-of-pants-runs/<process>-<start time>/`:
+  for each build its output,
+  its status and the lock that the one who builds holds (`flock`).
+  The next run removes the folders of runs that are over.
+- A build that failed is not tried again in the same run.
+  One whose process was killed is.
+- On 2027-01-02 eleven checks of four packages took 34 seconds when they had to run,
+  and 2.6 when nothing had changed.
+
 ## Lint suppressions
 
 The runtime manifest helpers and their tests use scoped oxlint disable directives
