@@ -136,21 +136,18 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
 /// import { RefName } from './ref_name.ts';
 /// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
-/// Import the service instance name and socket path helpers.
+/// Import the socket path helper.
 /// What:
-///  `instance_of` names a worktree's service instance and `socket_for` builds its socket path.
-///  Their sibling `Bind` is another way to name the address.
+///  `socket_for` builds the socket path of one worktree's service instance.
+///  Its sibling `Bind` is another way to name the address.
 /// Why:
 ///  The shared check starts the service at the path the wrapper's client computes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { instanceOf, socketFor } from './service_instance.ts';
+/// import { socketFor } from './service_instance.ts';
 /// ```
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
-    instance_of,
-    socket_for,
-};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
 /// Import a socket address for an abstract name.
 /// What:
 ///  `SocketAddrExt::from_abstract_name` builds the Linux abstract address of a Unix socket.
@@ -693,7 +690,7 @@ fn shared_check_service_command(
         .args(["--path"])
         .arg(socket)
         .args(["--instance"])
-        .arg(instance_of(git_dir))
+        .arg(git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(git_dir))
         .args(["--git"])
         .arg(git_program)
         .env_clear()
