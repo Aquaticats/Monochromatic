@@ -286,8 +286,8 @@ fn net(p: Vec2, n: i32, seed: u32) -> (f32, [IVec2; 2]) {
 fn wave(p: Vec2, n: i32, seed: u32) -> f32 {
     let q = p * n as f32;
     let c = q.floor();
-    let f = q - c;
-    let f = f * f * (Vec2::splat(3.0) - 2.0 * f);
+    let from = q - c;
+    let f = from * from * (Vec2::splat(3.0) - 2.0 * from);
     let g = |x: i32, y: i32| return rand2((c.x as i32 + x).rem_euclid(n), (c.y as i32 + y).rem_euclid(n), seed);
     let a = g(0, 0) + (g(1, 0) - g(0, 0)) * f.x;
     let b = g(0, 1) + (g(1, 1) - g(0, 1)) * f.x;
@@ -368,11 +368,11 @@ fn wall(p: Vec2) -> [f32; 4] {
         return (from + (0.92 - from) * (late(there, 3, 330) * 0.62 + own * 0.38)).min(0.95)
     };
     // Long cracks, and thin ones between them that come later.
-    let (a, ia) = net(p + bend * 0.012, 5, 310);
-    let (b, ib) = net(p + bend * 0.012 + 0.37, 13, 320);
+    let (wide, ia) = net(p + bend * 0.012, 5, 310);
+    let (thin, ib) = net(p + bend * 0.012 + 0.37, 13, 320);
     let (ta, tb) = (when(ia, 5, 311, 0.02), when(ib, 13, 321, 0.22));
-    let b = b * 1.7 + 0.0022;
-    let (crack, open) = if a < b { (a, ta) } else { (b, tb) };
+    let spaced = thin * 1.7 + 0.0022;
+    let (crack, open) = if wide < spaced { (wide, ta) } else { (spaced, tb) };
     // Holes where shots went in, near the same spots first: a few big ones, many small ones, none of them round.
     let n = 9;
     let tear = ragged(p * 2.0, 360) * 0.5 + ragged(p * 3.0 + 0.5, 380) * 0.5;
@@ -386,14 +386,14 @@ fn wall(p: Vec2) -> [f32; 4] {
             let at = k.as_vec2() + vec2(rand2(w.x, w.y, 340), rand2(w.x, w.y, 341));
             // Wherever you look, one of them comes with the first hit.
             let first = w.x % 3 == 1 && w.y % 3 == 1 || rand2(w.x, w.y, 344) < 0.06;
-            let when = if first { 0.0 } else { (late((w.as_vec2() + 0.5) / n as f32, 3, 330) * 0.55 + rand2(w.x, w.y, 343) * 0.60 - 0.32).clamp(0.0, 0.95) };
+            let arrives = if first { 0.0 } else { (late((w.as_vec2() + 0.5) / n as f32, 3, 330) * 0.55 + rand2(w.x, w.y, 343) * 0.60 - 0.32).clamp(0.0, 0.95) };
             // The first ones are big enough to be seen at once.
-            let r = (0.11 + 0.36 * rand2(w.x, w.y, 342).powi(4)).max(0.30 - when * 2.0);
+            let r = (0.11 + 0.36 * rand2(w.x, w.y, 342).powi(4)).max(0.30 - arrives * 2.0);
             // The dark sits high in it, so its lower edge shows.
             let to = (q - at) / r;
             let d = (to - Vec2::Y * 0.34 * (1.0 - to.length()).max(-0.4)).length() * 0.5;
             if d < hole {
-                (hole, comes) = (d, when);
+                (hole, comes) = (d, arrives);
             }
         }
     }

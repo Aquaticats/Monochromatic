@@ -115,9 +115,9 @@ pub(super) fn seen(model: usize, mut eye: Vec3) -> [(UVec2, f32); 3] {
     }
     let n = grid(model).as_vec2() - 1.0;
     let g = bake::place(views, eye) * n;
-    let b = g.floor().min(n - 1.0);
-    let t = g - b;
-    let b = b.as_uvec2();
+    let base = g.floor().min(n - 1.0);
+    let t = g - base;
+    let b = base.as_uvec2();
     let near = if t.x + t.y < 1.0 { (b, 1.0 - t.x - t.y, t.x, t.y) } else { (b + 1, t.x + t.y - 1.0, 1.0 - t.y, 1.0 - t.x) };
     let list = [(near.0, near.1), (b + UVec2::X, near.2), (b + UVec2::Y, near.3)];
     let sum: f32 = list.iter().map(|l| return l.1 * l.1).sum();
