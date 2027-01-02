@@ -39,7 +39,10 @@ pub const AUTOMATIC_FAILURE_MESSAGE: &str = "monochromatic-git-policy-cli: autom
 /// class WorktreeCopyError extends Error {}
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct WorktreeCopyError(pub String);
+pub struct WorktreeCopyError(
+    /// The complete diagnostic message printed for one failed copy step.
+    pub String,
+);
 
 /// What:
 ///  The diagnostic of one failed step:

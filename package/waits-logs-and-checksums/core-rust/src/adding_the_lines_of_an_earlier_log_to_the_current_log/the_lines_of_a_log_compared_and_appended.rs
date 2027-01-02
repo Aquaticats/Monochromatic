@@ -31,6 +31,7 @@
 
 // Whether a byte ends a line.
 // The answer is the shared one: `is_line_feed_byte`.
+/// The shared line-feed test that finds where a log line ends.
 use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// The journal a fold holds,
@@ -76,7 +77,10 @@ pub enum LogFold {
     /// or the earlier log vanished under another process's rename.
     Busy,
     /// A control stopped the fold at the named step.
-    Stopped(&'static str),
+    Stopped(
+        /// The name of the step where the control stopped the fold.
+        &'static str,
+    ),
 }
 
 /// Whether anything exists at a path,

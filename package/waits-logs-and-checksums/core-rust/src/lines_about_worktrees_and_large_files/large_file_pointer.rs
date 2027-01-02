@@ -16,6 +16,7 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_line_feed_byte`.
+/// The shared line-feed test that finds where a pointer line ends.
 use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// The blob size from which a blob is never read as a pointer.

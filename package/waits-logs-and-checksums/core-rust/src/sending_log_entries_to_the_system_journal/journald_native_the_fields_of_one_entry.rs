@@ -17,11 +17,13 @@
 //! `PRIORITY=${n}\nSYSLOG_IDENTIFIER=${identifier}\nMESSAGE=${message}\n${fields.map(([k, v]) => `${k}=${v}\n`).join('')}`
 //! ```
 
+/// The journal's field and message limits that cut what this file writes.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::{
     FIELD_LIMIT,
     FIELD_NAME_LIMIT,
     MESSAGE_LIMIT,
 };
+/// The seriousness of an entry and the cutter that makes its text one line.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::{
     Priority,
     cut,

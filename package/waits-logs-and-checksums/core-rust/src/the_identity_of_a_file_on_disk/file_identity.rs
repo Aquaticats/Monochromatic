@@ -53,6 +53,7 @@ pub struct WorktreeFileIdentity {
 pub fn identity_of(metadata: &std::fs::Metadata) -> WorktreeFileIdentity {
     #[cfg(unix)]
     {
+        /// The Unix extension that exposes a file's device and inode numbers.
         use std::os::unix::fs::MetadataExt;
         return WorktreeFileIdentity {
             device: metadata.dev(),

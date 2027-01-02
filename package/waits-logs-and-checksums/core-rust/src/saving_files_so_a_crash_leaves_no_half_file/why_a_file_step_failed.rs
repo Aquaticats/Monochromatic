@@ -26,7 +26,10 @@
 /// class CommitTransactionRecoveryError extends Error {}
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct RecoveryError(pub String);
+pub struct RecoveryError(
+    /// The complete message printed for this failure.
+    pub String,
+);
 
 /// What:
 ///  The message as display text.

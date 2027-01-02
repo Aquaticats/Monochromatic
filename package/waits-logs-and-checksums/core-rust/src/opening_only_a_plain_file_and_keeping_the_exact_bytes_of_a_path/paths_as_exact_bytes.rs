@@ -12,10 +12,12 @@
 //! // const argument = Buffer.from(bytes); const shown = bytes.toString('utf8');
 //! ```
 
+/// Operating-system strings that carry raw path bytes to and from commands.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// A path whose bytes a check reads without turning it into text.
 use std::path::Path;
 
 /// What:
@@ -60,6 +62,7 @@ pub fn os_from_path_bytes(bytes: &[u8]) -> OsString {
 /// Buffer.from(path)
 /// ```
 pub fn path_bytes_of(path: &Path) -> &[u8] {
+    /// The Unix extension that lends a path its raw bytes.
     use std::os::unix::ffi::OsStrExt;
     return path.as_os_str().as_bytes();
 }

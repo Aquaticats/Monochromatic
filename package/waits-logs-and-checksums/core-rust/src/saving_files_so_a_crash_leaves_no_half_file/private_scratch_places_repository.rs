@@ -28,10 +28,12 @@ use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
+/// The path types that name the scratch directory and its entries.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The time types used to age a scratch entry for a sweep.
 use std::time::{
     Duration,
     SystemTime,
@@ -89,6 +91,7 @@ pub struct ScratchPlaceNames<'a> {
 /// fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_APPEND);
 /// ```
 pub(super) fn append_only(file: &std::fs::File) -> std::io::Result<()> {
+    /// The Unix extension that lends the file's descriptor to the flag call.
     use std::os::unix::io::AsRawFd;
     // SAFETY: the descriptor belongs to `file`, which outlives both calls; `F_GETFL` and `F_SETFL` take no pointers.
     let flags: libc::c_int = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETFL) };

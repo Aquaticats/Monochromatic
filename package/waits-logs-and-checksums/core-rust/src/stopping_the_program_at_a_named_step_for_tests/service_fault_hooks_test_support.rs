@@ -13,6 +13,7 @@
 //! // a module that exists only in test builds
 //! export const hooks = { failAt, clearFailures, set, takeEvents, holdOnAnyThread };
 //! ```
+/// The per-thread mutable slots that hold the test hooks.
 use std::cell::RefCell;
 
 thread_local! {

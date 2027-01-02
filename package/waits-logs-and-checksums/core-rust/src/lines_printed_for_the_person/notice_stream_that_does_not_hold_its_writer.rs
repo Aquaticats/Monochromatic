@@ -17,8 +17,11 @@
 //! const notices = new NoticeStreamThatDoesNotHoldItsWriter(sink); notices.write(line); notices.finish();
 //! ```
 
+/// Logs the failure when the system refuses the writer thread.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The sink type the stream writes whole lines into.
 use std::io::Write;
+/// The bounded line queue and its completion signal.
 use std::sync::mpsc::{
     Receiver,
     SyncSender,
@@ -81,6 +84,7 @@ pub struct NoticeStreamThatDoesNotHoldItsWriter {
     finishes_at_most: std::time::Duration,
 }
 
+/// The methods that start the writer thread and finish the stream.
 impl NoticeStreamThatDoesNotHoldItsWriter {
     /// What:
     ///  Starts the stream that writes `sink`'s lines on a thread of its own.

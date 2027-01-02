@@ -20,14 +20,17 @@
 //! // const refName = { bytes: Buffer.from(printed) }; refName.toString() /* lossy */; shellQuote(refName.bytes)
 //! ```
 
+/// The exact-byte helpers that build a reference name and hand its bytes to commands.
 use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
+/// The operating-system strings that keep a reference name's bytes unchanged.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// The formatting types that let a reference name print for a person.
 use std::fmt::{
     Display,
     Formatter,

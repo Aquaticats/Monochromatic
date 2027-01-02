@@ -12,7 +12,9 @@
 //! const found = pathFailure(await tryStat(path), path, 'cannot be examined'); // throws `${path} cannot be examined (${error})`
 //! ```
 
+/// Lets a step failure print itself inside the built message.
 use std::fmt::Display;
+/// Carries the path a failed step names in its message.
 use std::path::Path;
 
 /// What:

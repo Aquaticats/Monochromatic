@@ -15,7 +15,9 @@
 //! const marker = markerText(seq); const reclaimable = isReclaimable(lockPath);
 //! ```
 
+/// The identity error returned when this process cannot name its birth identity.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
+/// Reads the bytes of a lock file when a marker is parsed.
 use std::io::Read;
 
 /// The first bytes of a lock the service holds,

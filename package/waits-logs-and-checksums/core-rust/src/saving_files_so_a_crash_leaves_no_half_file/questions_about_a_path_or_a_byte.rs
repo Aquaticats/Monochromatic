@@ -13,6 +13,7 @@
 //! isSymbolicLink(path); namesParentDirectory(path); nearestExistingAncestor(path);
 //! ```
 
+/// The path type whose slashes and parent parts the plans ask about.
 use std::path::Path;
 
 /// What:

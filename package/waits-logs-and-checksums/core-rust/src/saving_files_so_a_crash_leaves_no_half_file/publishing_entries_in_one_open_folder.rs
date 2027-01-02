@@ -20,7 +20,9 @@
 //! linkEntry(folder, '.a1b2', 'add-cache-layer'); removeEntry(folder, '.a1b2'); syncFolder(folder);
 //! ```
 
+/// The borrowed name of one entry inside the open folder.
 use std::ffi::OsStr;
+/// Writes all of a record's bytes into its staging file.
 use std::io::Write;
 
 /// What:

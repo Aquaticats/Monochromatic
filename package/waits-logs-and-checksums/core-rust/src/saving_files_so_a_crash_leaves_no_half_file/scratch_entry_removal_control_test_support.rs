@@ -16,16 +16,20 @@
 //! // test builds only
 //! export const removalPoint = { hold: () => release, wait: () => void }
 //! ```
+/// Holds the waiting removal's release until a control sends it.
 use std::sync::Mutex;
+/// The flag that says the next removal waits and the ordering that publishes it.
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// The one-shot channel whose send lets a held removal go on.
 use std::sync::mpsc::{
     Receiver,
     Sender,
     channel,
 };
+/// The wait bound so an unreleased control cannot block a run.
 use std::time::Duration;
 
 /// Whether the next removal waits before it deletes.

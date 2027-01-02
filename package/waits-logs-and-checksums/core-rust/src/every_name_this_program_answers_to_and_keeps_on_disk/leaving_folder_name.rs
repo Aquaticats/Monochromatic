@@ -9,6 +9,7 @@
 //! // leaving_folder_name.ts: one predicate and the prefix the name starts with.
 //! ```
 
+/// The path whose file name is checked for the shape of a leaving folder.
 use std::path::Path;
 
 /// What:
