@@ -15,8 +15,10 @@
  `uidmap` for the downloads, TLS and rootless Podman, `zip` for the
  Android invented-library test tool's APK assembly, `bubblewrap`,
  `catatonit`, `dbus` and `sqlite3`, which several crates' Rust tests start,
- `cmake` for crates that build one in their build script, and
- `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig. The apt `git-lfs` package
+ `cmake` for crates that build one in their build script,
+ `libfontconfig-dev` for crates that ask `pkg-config` for fontconfig, and
+ `dbus-user-session` and `libpam-systemd`, which give a normal account a systemd
+ user manager that `run-commit --as-normal-user` starts. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -37,6 +39,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'curl',
   'dash',
   'dbus',
+  'dbus-user-session',
   'desktop-file-utils',
   'dwarves',
   'fish',
@@ -65,6 +68,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'libglib2.0-dev',
   'libicu-dev',
   'libinput10',
+  'libpam-systemd',
   'libseat-dev',
   'libsqlite3-dev',
   'libssl-dev',
