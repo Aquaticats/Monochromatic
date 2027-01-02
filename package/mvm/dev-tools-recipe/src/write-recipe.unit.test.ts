@@ -179,8 +179,6 @@ await describe({
           process.execPath,
           [
             'package/mvm/dev-tools-recipe/src/write-recipe.ts',
-            '--root',
-            REPO_ROOT,
             '--out',
             outDir,
             '--system',

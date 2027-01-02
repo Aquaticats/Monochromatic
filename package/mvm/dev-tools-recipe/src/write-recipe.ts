@@ -299,7 +299,7 @@ async function main(args: readonly string[],): Promise<number> {
     args,
     fallback: resolve(
       packageRoot,
-      '../..',
+      '../../..',
     ),
     flag: '--root',
   },);
