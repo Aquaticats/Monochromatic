@@ -247,7 +247,7 @@ export component MiddleLayoutGrows inherits Window {
 component PageShapeBody inherits Rectangle {
     in-out property <bool> grown: false;
     background: white;
-    property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
+    property <length> supporting-text-height: root.grown ? 73px : 0px;
     property <length> supporting-height: max(64px, root.supporting-text-height);
     property <length> field-text-height: root.supporting-height;
     flick := Flickable {
