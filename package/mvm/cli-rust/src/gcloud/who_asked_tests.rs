@@ -54,7 +54,7 @@ use crate::answering_commands::command_line_answer::{
 /// ```ts
 /// import { gcloudNetworkRoute } from './config.ts';
 /// ```
-use crate::gcloud::kept_socket::network_route;
+use crate::gcloud::gcloud_exec_ssh::network_route;
 
 /// Import the map that holds one command's environment.
 use std::collections::HashMap;
