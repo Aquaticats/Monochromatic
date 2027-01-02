@@ -1,0 +1,109 @@
+// Temporary probe of the generated first-run pane's width inside a vertical layout.
+package dev.monochromatic.musicplayer.wiring
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.generated.AppWindow
+import dev.monochromatic.musicplayer.generated.AppWindowState
+import dev.monochromatic.musicplayer.generated.DeckLabels
+import dev.monochromatic.musicplayer.generated.FirstRunPaneState
+import dev.monochromatic.musicplayer.generated.FolderNamesApp
+import dev.monochromatic.musicplayer.generated.TrackListPaneApp
+import dev.monochromatic.musicplayer.deckLabelAnswers
+import dev.monochromatic.musicplayer.generatedScreenHost
+import java.io.File
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h300dp-xhdpi")
+class ProbeFirstRunWidthTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val out = StringBuilder()
+
+    private fun info(state: FirstRunPaneState, label: String) {
+        val h = state.infoH(Float.NaN)
+        out.appendLine("$label infoH min=${h.min} pref=${h.preferred} max=${h.max} stretch=${h.stretch}")
+        val g = state.wordsArea
+        val gh = g.infoH(Float.NaN)
+        out.appendLine("  wordsArea infoH min=${gh.min} pref=${gh.preferred} max=${gh.max} stretch=${gh.stretch}")
+        val words = state.scope_FirstRunPane_wordsState
+        if (words != null) {
+            val wh = words.infoH(Float.NaN)
+            out.appendLine("  words infoH min=${wh.min} pref=${wh.preferred} max=${wh.max} stretch=${wh.stretch}")
+            val wl = words.wordsLayout.infoH(Float.NaN)
+            out.appendLine("  wordsLayout infoH min=${wl.min} pref=${wl.preferred} max=${wl.max} stretch=${wl.stretch}")
+            val ft = words.foldTitle.infoH(Float.NaN)
+            out.appendLine("  foldTitle infoH min=${ft.min} pref=${ft.preferred} max=${ft.max} stretch=${ft.stretch}")
+            val hl = words.headline.infoH(Float.NaN)
+            out.appendLine("  headline infoH min=${hl.min} pref=${hl.preferred} max=${hl.max} stretch=${hl.stretch} text=${words.headline.text.value}")
+            val fb = words.foldBody.infoH(Float.NaN)
+            out.appendLine("  foldBody infoH min=${fb.min} pref=${fb.preferred} max=${fb.max} stretch=${fb.stretch}")
+            val bl = words.bodyLine.infoH(Float.NaN)
+            out.appendLine("  bodyLine infoH min=${bl.min} pref=${bl.preferred} max=${bl.max} stretch=${bl.stretch}")
+            val ann = words.firstRunAnnouncement.infoH(Float.NaN)
+            out.appendLine("  announcement infoH min=${ann.min} pref=${ann.preferred} max=${ann.max} stretch=${ann.stretch}")
+        }
+        val bx = state.wordsBox.infoH(Float.NaN)
+        out.appendLine("  wordsBox infoH min=${bx.min} pref=${bx.preferred} max=${bx.max}")
+        val br = state.buttonRow.infoH(Float.NaN)
+        out.appendLine("  buttonRow infoH min=${br.min} pref=${br.preferred} max=${br.max}")
+        val fbut = state.foldButtons.infoH(Float.NaN)
+        out.appendLine("  foldButtons infoH min=${fbut.min} pref=${fbut.preferred} max=${fbut.max}")
+    }
+
+    @Test
+    fun probe() {
+        lateinit var window: AppWindowState
+        composeTestRule.setContent {
+            generatedScreenHost {
+                deckLabelAnswers(widthBeforeLayout = 360f)
+                window = AppWindowState(
+                    folderNamesApp = object : FolderNamesApp {
+                        override fun FolderNames(state: dev.monochromatic.musicplayer.generated.FolderNamesState, modifier: Modifier) {
+                        }
+                    },
+                    trackListPaneApp = object : TrackListPaneApp {
+                        override fun TrackListPane(state: dev.monochromatic.musicplayer.generated.TrackListPaneState, modifier: Modifier) {
+                        }
+                    },
+                )
+                window.state.firstRunState.value = 1
+                window.state.firstRunTitle.value = "The device music library can't be read"
+                window.state.firstRunBody.value =
+                    "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
+                window.state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
+                window.state.firstRunPrimaryLabel.value = "Allow access"
+                window.state.firstRunSecondaryLabel.value = "Open a folder"
+                window.state.firstRunLeftInset.value = 16f
+                window.state.firstRunRightInset.value = 16f
+                window.state.firstRunWordsTop.value = 8f
+                window.state.folderTriggerEnabled.value = false
+                window.state.libraryAvailable.value = true
+                window.state.width.value = 360f
+                window.state.height.value = 300f
+                Box(Modifier.requiredSize(360.dp, 300.dp)) {
+                    AppWindow(window.state)
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        val pane = window.scope_AppWindow_firstRunPaneState
+        out.appendLine("pane=${pane != null}")
+        if (pane != null) {
+            info(pane, "pane")
+        }
+        File("/root/probe-width.txt").writeText(out.toString())
+    }
+}
