@@ -155,8 +155,13 @@ class OpenActionWiringTest {
         /** The placed label node of the Open action. */
         val node = composeTestRule.onAllNodesWithTag(OPEN_LABEL_TAG, useUnmergedTree = true)
             .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
-        return node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-            .orEmpty().joinToString("") { item -> item.text }
+        /** Results the drawn text layout action fills. */
+        val results: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        composeTestRule.runOnIdle {
+            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+                ?.action?.invoke(results)
+        }
+        return results.single().layoutInput.text.text
     }
 
     /**
