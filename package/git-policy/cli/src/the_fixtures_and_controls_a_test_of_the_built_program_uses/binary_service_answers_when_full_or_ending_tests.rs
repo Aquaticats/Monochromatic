@@ -107,8 +107,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 /// `CommitRequest`,
 /// `FailureCode`,
 /// `Change`,
-/// `ALLOWED_MODES` and `ServiceMessage`
-///  are the structs the protocol carries.
+/// `ALLOWED_MODES` and `ServiceMessage` are the structs the protocol carries.
 ///  Their sibling `PROTOCOL_VERSION` is the number this build announces.
 /// Why:
 ///  The controls build a commit line and compare the answer with `Failed` and `Unavailable`.
@@ -350,7 +349,10 @@ fn start_built_service(
 ) -> Held {
     let journal: PathBuf = fixture.root.join("journal");
     let mut command: Command = crate::support_fixture_service_start::service_command();
-    command.args(["--journal"]).arg(journal).args(["--abstract", name]);
+    command
+        .args(["--journal"])
+        .arg(journal)
+        .args(["--abstract", name]);
     let child: Child = spawn_owned(&mut command).expect("the service starts");
     let held: Held = Held {
         child: Some(child),
@@ -360,10 +362,7 @@ fn start_built_service(
         match connect(name) {
             Ok(stream) => break stream,
             Err(_) => {
-                assert!(
-                    began.elapsed() < PATIENCE,
-                    "the service never listened"
-                );
+                assert!(began.elapsed() < PATIENCE, "the service never listened");
                 std::thread::sleep(Duration::from_millis(10));
             }
         }
@@ -512,8 +511,7 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
             .try_clone()
             .expect("a second handle on the first probe"),
     );
-    let first_greeting: Option<ServiceMessage> =
-        line_within(&mut first_reader, A_WORD_INSIDE);
+    let first_greeting: Option<ServiceMessage> = line_within(&mut first_reader, A_WORD_INSIDE);
     let first_greeting_waited: Duration = first.elapsed();
     let (first_answer, first_waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
         &first_stream,
@@ -530,8 +528,7 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
             .try_clone()
             .expect("a second handle on the second probe"),
     );
-    let second_greeting: Option<ServiceMessage> =
-        line_within(&mut second_reader, A_WORD_INSIDE);
+    let second_greeting: Option<ServiceMessage> = line_within(&mut second_reader, A_WORD_INSIDE);
     let second_greeting_waited: Duration = second.elapsed();
     let (second_answer, second_waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
         &second_stream,
@@ -644,14 +641,9 @@ fn a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once() {
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    let pid: libc::pid_t = libc::pid_t::try_from(
-        service
-            .child
-            .as_ref()
-            .expect("the service is held")
-            .id(),
-    )
-    .expect("a process number");
+    let pid: libc::pid_t =
+        libc::pid_t::try_from(service.child.as_ref().expect("the service is held").id())
+            .expect("a process number");
     // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
     assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
     let stopped: Instant = Instant::now();
@@ -669,7 +661,8 @@ fn a_commit_arriving_while_the_service_is_ending_is_told_unavailable_at_once() {
             super::service_commit::runtime_for(name.as_str()).as_path(),
             repo.join(".git").as_path(),
         );
-    let stream: UnixStream = UnixStream::connect(socket.as_path()).expect("the ending service listens");
+    let stream: UnixStream =
+        UnixStream::connect(socket.as_path()).expect("the ending service listens");
     let mut reader: BufReader<UnixStream> = BufReader::new(
         stream
             .try_clone()
