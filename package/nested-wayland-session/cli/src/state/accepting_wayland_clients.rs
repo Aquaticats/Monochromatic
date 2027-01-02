@@ -240,23 +240,70 @@ struct WaitingClient {
     deadline: Instant,
 }
 
-/// One client handed across the channel to the event loop.
+/// The Wayland door's listener descriptor and one reserved descriptor,
+///  shared by the accepting thread and the event loop.
 ///
 /// What:
-///  `struct HandedOffClient { socket: Arc<Mutex<Handoff>> }`.
-///  The shared state holds the one client socket until the loop takes it or the
-///  accepting thread marks it refused.
+///  `struct WaylandDoor { listener_fd: RawFd, reserve: Mutex<Option<File>> }`.
+///  `listener_fd` duplicates the always-open listener over a refused client's number to keep a reserve,
+///  and the lock serializes descriptor use between accepting and inserting a client.
 /// Why:
-///  The loop inserts the client into the display on its own thread,
-///  where the display's state lives.
+///  Both threads open descriptors near the open-file limit,
+///  so one reserve and one lock keep an accept from taking the slot an insert needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HandedOffClient = { socket: { state: Handoff } };
+/// type WaylandDoor = { listenerFd: number; reserve: { value: File | undefined } };
+/// ```
+struct WaylandDoor {
+    /// The listening socket's descriptor,
+    /// kept open for the whole session.
+    listener_fd: RawFd,
+    /// One spare descriptor kept open so the session can answer when no file is left.
+    reserve: Mutex<Option<File>>,
+}
+
+/// Locks the shared door state,
+/// recovering it if a thread panicked while holding it.
+///
+/// What:
+///  `impl WaylandDoor { fn lock(&self) -> MutexGuard<'_, Option<File>> }`.
+/// Why:
+///  Accept,
+///  refusal and registration touch the reserve and descriptor table in one serial order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// door.lock();
+/// ```
+impl WaylandDoor {
+    /// Takes the shared lock around the reserve descriptor.
+    fn lock(&self) -> MutexGuard<'_, Option<File>> {
+        return self.reserve.lock().unwrap_or_else(PoisonError::into_inner);
+    }
+}
+
+/// One client handed across the channel to the event loop.
+///
+/// What:
+///  `struct HandedOffClient { socket: Arc<Mutex<Handoff>>, door: Arc<WaylandDoor> }`.
+///  The shared state holds the one client socket until the loop takes it or the
+///  accepting thread marks it refused,
+///  and the door holds the shared reserve and lock.
+/// Why:
+///  The loop inserts the client into the display on its own thread,
+///  where the display's state lives,
+///  and needs the same reserve the accepting thread uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HandedOffClient = { socket: { state: Handoff }; door: WaylandDoor };
 /// ```
 pub(super) struct HandedOffClient {
     /// Where the one client socket is and who took it.
     socket: Arc<Mutex<Handoff>>,
+    /// The shared listener descriptor and spare descriptor of the display door.
+    door: Arc<WaylandDoor>,
 }
 
 /// Takes the waiting client's socket when neither side took it yet,
@@ -330,27 +377,63 @@ pub(super) fn take_handed_off_client(
         let Some(stream) = take_waiting_client(&client.socket, Handoff::Taken) else {
             return;
         };
-        // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
-        // Why:      If registration fails, that descriptor is still the open client socket.
-        let raw_fd: RawFd = stream.as_raw_fd();
-        let inserted = state
-            .display_handle
-            .insert_client(stream, Arc::new(ClientState::default()));
-        if let Err(error) = inserted {
-            // What:     Log and refuse the one client instead of ending the session.
-            // Why:      A client Wayland cannot take must hear a Wayland error while others go on.
-            warn!("registering a connecting Wayland client with the nested display failed: {error}; refusing it");
-            // What:     `UnixStream::from_raw_fd(raw_fd)` takes the descriptor back into a stream we own.
-            // Why:      libwayland's `wl_client_create` returns NULL without closing the descriptor it was
-            //           given (its own caller closes it), so this is still the open client socket.
-            // SAFETY:   `raw_fd` was open and owned by `stream`; `insert_client` failed after consuming it
-            //           and left it open, and nothing else owns that number.
-            let stream = unsafe { UnixStream::from_raw_fd(raw_fd) };
-            refuse_wayland_client(
-                &stream,
-                &format!("the nested compositor could not take this Wayland client: {error}"),
-            );
-        }
+        insert_or_refuse_wayland_client(&mut state.display_handle, stream, &client.door);
+    }
+}
+
+/// Registers one handed-off client,
+///  refusing it in the Wayland protocol and restoring the reserve when registration fails.
+///
+/// What:
+///  `fn insert_or_refuse_wayland_client(display_handle, stream, door)`.
+///  Holds the door lock while `insert_client` runs;
+///  on failure it writes `wl_display.error`,
+///  closes the reserve and the client,
+///  and opens a new reserve at the lowest free number.
+/// Why:
+///  An error of one client never ends the session,
+///  and closing the reserve lowers the descriptor hint so later registrations find the free places again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function insertOrRefuse(display, stream, door) {
+///   door.lock(() => {
+///     try { display.insertClient(stream); }
+///     catch (error) { refuse(stream, error); door.reserve = openReserve(); }
+///   });
+/// }
+/// ```
+fn insert_or_refuse_wayland_client(
+    display_handle: &mut smithay::reexports::wayland_server::DisplayHandle,
+    stream: UnixStream,
+    door: &WaylandDoor,
+) {
+    // What:     Hold the shared door lock while the display takes the client.
+    // Why:      The accepting thread cannot take the reserve's descriptor between the close and reopen.
+    let mut held: MutexGuard<'_, Option<File>> = door.lock();
+    // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
+    // Why:      If registration fails, that descriptor is still the open client socket.
+    let raw_fd: RawFd = stream.as_raw_fd();
+    let inserted = display_handle.insert_client(stream, Arc::new(ClientState::default()));
+    if let Err(error) = inserted {
+        // What:     Log and refuse the one client instead of ending the session.
+        // Why:      A client Wayland cannot take must hear a Wayland error while others go on.
+        warn!("registering a connecting Wayland client with the nested display failed: {error}; refusing it");
+        // What:     `UnixStream::from_raw_fd(raw_fd)` takes the descriptor back into a stream we own.
+        // Why:      libwayland's `wl_client_create` returns NULL without closing the descriptor it was
+        //           given (its own caller closes it), so this is still the open client socket.
+        // SAFETY:   `raw_fd` was open and owned by `stream`; `insert_client` failed after consuming it
+        //           and left it open, and nothing else owns that number.
+        let stream = unsafe { UnixStream::from_raw_fd(raw_fd) };
+        refuse_wayland_client(
+            &stream,
+            &format!("the nested compositor could not take this Wayland client: {error}"),
+        );
+        // What:     Close the reserve and the refused client, then open a fresh reserve.
+        // Why:      Closing the low reserve number lets the next allocation use the free places again.
+        drop(held.take());
+        drop(stream);
+        *held = File::open("/dev/null").ok();
     }
 }
 
@@ -407,7 +490,12 @@ fn accepting_loop(
     sender: Sender<HandedOffClient>,
     ending: Arc<AtomicBool>,
 ) {
-    let mut reserve: Option<File> = File::open("/dev/null").ok();
+    // What:     One shared door holds the listener descriptor and the spare descriptor.
+    // Why:      The event loop and this thread must share both to keep a reserve across refusals.
+    let door: Arc<WaylandDoor> = Arc::new(WaylandDoor {
+        listener_fd: listener.as_raw_fd(),
+        reserve: Mutex::new(File::open("/dev/null").ok()),
+    });
     let mut waiting: Vec<WaitingClient> = Vec::new();
     let listener_fd: RawFd = listener.as_raw_fd();
     loop {
@@ -433,7 +521,7 @@ fn accepting_loop(
         if polled == 0 {
             continue;
         }
-        accept_what_is_ready(&listener, &mut reserve, &mut waiting, &sender, &ending);
+        accept_what_is_ready(&listener, &door, &mut waiting, &sender, &ending);
     }
 }
 
@@ -446,19 +534,25 @@ fn accepting_loop(
 ///  One readiness wake can bring several connections.
 fn accept_what_is_ready(
     listener: &ListeningSocket,
-    reserve: &mut Option<File>,
+    door: &Arc<WaylandDoor>,
     waiting: &mut Vec<WaitingClient>,
     sender: &Sender<HandedOffClient>,
     ending: &Arc<AtomicBool>,
 ) {
     loop {
-        match listener.accept() {
+        // What:     Hold the door lock while the listener takes a client.
+        // Why:      The event loop cannot take the reserve's freed slot while an accept needs it.
+        let accepted = {
+            let _held: MutexGuard<'_, Option<File>> = door.lock();
+            listener.accept()
+        };
+        match accepted {
             Ok(Some(stream)) => {
-                hand_off_client(stream, waiting, sender, ending);
+                hand_off_client(stream, waiting, sender, ending, door);
             }
             Ok(None) => return,
             Err(error) if error.raw_os_error() == Some(libc::EMFILE) => {
-                refuse_when_no_file_is_left(listener, reserve);
+                refuse_when_no_file_is_left(listener, door);
                 return;
             }
             Err(error) => {
@@ -486,6 +580,7 @@ fn hand_off_client(
     waiting: &mut Vec<WaitingClient>,
     sender: &Sender<HandedOffClient>,
     ending: &Arc<AtomicBool>,
+    door: &Arc<WaylandDoor>,
 ) {
     if ending.load(Ordering::Relaxed) {
         refuse_wayland_client(&stream, "the nested compositor is ending");
@@ -494,6 +589,7 @@ fn hand_off_client(
     let socket: Arc<Mutex<Handoff>> = Arc::new(Mutex::new(Handoff::Waiting(stream)));
     let handed = HandedOffClient {
         socket: Arc::clone(&socket),
+        door: Arc::clone(door),
     };
     if sender.send(handed).is_err() {
         if let Some(stream) = take_waiting_client(&socket, Handoff::Refused) {
@@ -582,29 +678,31 @@ fn poll_timeout_of(waiting: &[WaitingClient]) -> libc::c_int {
 ///  and the refused client's own descriptor becomes the reserve before it closes.
 fn refuse_when_no_file_is_left(
     listener: &ListeningSocket,
-    reserve: &mut Option<File>,
+    door: &WaylandDoor,
 ) {
-    // What:     `drop(reserve.take())` closes the reserved descriptor now.
+    // What:     Hold the door lock across dropping the reserve and accepting the waiting client.
+    // Why:      The event loop must not take the freed descriptor before this accept does.
+    let mut held: MutexGuard<'_, Option<File>> = door.lock();
+    // What:     `drop(held.take())` closes the reserved descriptor now.
     // Why:      `accept` needs that one free descriptor number before it can take the client.
-    drop(reserve.take());
-    let source_fd: RawFd = listener.as_raw_fd();
+    drop(held.take());
     match listener.accept() {
         Ok(Some(stream)) => {
             refuse_wayland_client(
                 &stream,
                 "the nested compositor has no file descriptor left for a Wayland client",
             );
-            *reserve = reserve_from_refused_client(stream, source_fd);
+            *held = reserve_from_refused_client(stream, door.listener_fd);
         }
         Ok(None) => {}
         Err(error) => {
             warn!("Wayland accept failed while no file descriptor was left: {error}");
         }
     }
-    if reserve.is_none() {
-        *reserve = File::open("/dev/null").ok();
+    if held.is_none() {
+        *held = File::open("/dev/null").ok();
     }
-    if reserve.is_none() {
+    if held.is_none() {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }
