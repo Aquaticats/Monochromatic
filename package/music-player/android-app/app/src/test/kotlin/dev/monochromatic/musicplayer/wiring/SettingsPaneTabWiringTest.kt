@@ -162,6 +162,48 @@ class SettingsPaneTabWiringTest {
         }
     }
 
+    // What: `dumpFocus(label)` writes the focused node and its ancestors plus the Settings nodes and pane titles.
+    // Why: the failing case says the focused node is not in the Settings list; the dump says whether the list stands
+    // and which pane titles the tree holds.
+    private fun dumpFocus(label: String) {
+        // What: `out` collects the focused node's ancestor chain and the list and pane-title nodes for one moment.
+        // Why: a reader compares the moments before and after End to see whether the list left or was remade.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const out: string[] = [`==== ${label} ====`];
+        // ```
+        val out = StringBuilder("==== $label ====\n")
+        composeTestRule.onAllNodes(isFocused()).fetchSemanticsNodes().forEach { node ->
+            var current: SemanticsNode? = node
+            while (current != null) {
+                out.append(
+                    "focus id=${current.id} tag=${current.config.getOrNull(SemanticsProperties.TestTag)} " +
+                        "desc=${current.config.getOrNull(SemanticsProperties.ContentDescription)} " +
+                        "pane=${current.config.getOrNull(SemanticsProperties.PaneTitle)}\n",
+                )
+                current = current.parent
+            }
+        }
+        val settingsNodes = composeTestRule.onAllNodes(hasContentDescription("Settings"), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        out.append("settings nodes=${settingsNodes.map { node -> node.id }}\n")
+        fun visit(node: SemanticsNode, depth: Int) {
+            val pane = node.config.getOrNull(SemanticsProperties.PaneTitle)
+            if (pane != null) {
+                out.append("pane id=${node.id} depth=$depth title=$pane\n")
+            }
+            node.children.forEach { child -> visit(child, depth + 1) }
+        }
+        visit(composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode(), 0)
+        val path: String? = System.getenv("TREE_DUMP_PATH")
+        if (path != null) {
+            java.io.File(path).appendText(out.toString())
+        } else {
+            println(out.toString())
+        }
+    }
+
     // What: `assertTabEntersThePageAndLeavesIt(openPage)` walks from the list's last row into the page and out again.
     // Why: a generated pane embedded beside the list must not trap Tab, and Tab from the list must reach its stops.
     private fun assertTabEntersThePageAndLeavesIt(openPage: () -> Unit) {
@@ -170,12 +212,14 @@ class SettingsPaneTabWiringTest {
         composeTestRule.useKeyboard(inputModes)
         openPage()
         composeTestRule.waitForIdle()
+        dumpFocus("after open")
         // The generated Settings list is one keyboard stop; End puts its ring on the last row before the right pane.
         val settingsList = composeTestRule.onNode(hasContentDescription("Settings"))
         settingsList.requestFocus()
         composeTestRule.waitForIdle()
         settingsList.performKeyInput { pressKey(Key.MoveEnd) }
         composeTestRule.waitForIdle()
+        dumpFocus("after End")
         assertTrue("the last row stands in the Settings list", hasAncestorPaneTitle(focusedNode(), SETTINGS_LIST_PANE))
         pressTab()
         composeTestRule.waitForIdle()
