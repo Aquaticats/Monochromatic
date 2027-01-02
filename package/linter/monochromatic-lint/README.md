@@ -1169,7 +1169,10 @@ Each `path` is relative to the configuration's base folder
 and names one file or one folder whose files it covers.
 Every entry needs a nonempty `path` and a nonempty `reason`,
 and a path may stand only once.
-An entry that matches no listener in a run is itself a finding at the configuration file,
+A run over a few files reports no entry whose Rust files it did not read whole.
+An entry is a finding at the configuration file when the run read every Rust file below its path
+and found no listener there,
+or when its path does not exist at all,
 so the list can only shrink as servers move onto the shared library.
 
 ## Rust layout rules

@@ -88,7 +88,8 @@ The repository linter's `rust/only-the-library-takes-connections` rule
 now reports every listener outside tests that bypasses this library,
 and the root `monochromatic-lint.config.jsonc` tolerates today's servers in its `allow` list,
 one reason each,
-so an entry that matches no listener is a finding.
+so an entry is a finding when the run read every Rust file below its path and matched no listener,
+or when its path does not exist.
 
 ## Package states
 
