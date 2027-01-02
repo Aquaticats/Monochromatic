@@ -32,16 +32,26 @@ fn wait_for_code(
     lines: &std::sync::mpsc::Receiver<serde_json::Value>,
     code: &str,
     seconds: u64,
+    recorder_stderr: Option<&std::path::Path>,
 ) -> serde_json::Value {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    let mut seen: Vec<String> = Vec::new();
     while std::time::Instant::now() < deadline {
-        if let Ok(line) = lines.recv_timeout(std::time::Duration::from_millis(200))
-            && line["code"] == code
-        {
-            return line;
+        if let Ok(line) = lines.recv_timeout(std::time::Duration::from_millis(200)) {
+            if line["code"] == code {
+                return line;
+            }
+            seen.push(line.to_string());
         }
     }
-    panic!("no line with code {code} within {seconds} seconds");
+    let recorder = match recorder_stderr {
+        Some(path) => std::fs::read_to_string(path)
+            .unwrap_or_else(|error| format!("could not be read: {error}")),
+        None => String::new(),
+    };
+    panic!(
+        "no line with code {code} within {seconds} seconds; lines seen: {seen:?}; recorder standard error: {recorder}"
+    );
 }
 
 #[test]
@@ -67,14 +77,14 @@ fn watch_regenerates_on_input_changes_and_warns_on_hand_edits() {
             }
         }
     });
-    wait_for_code(&receiver, "watch-started", 15);
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "watch-started", 15, None);
+    wait_for_code(&receiver, "file-written", 15, None);
     assert_eq!(harness.read("CLAUDE.md"), "head\nbody\n");
     harness.write("AGENTS.md", "changed\n");
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, None);
     assert_eq!(harness.read("CLAUDE.md"), "head\nchanged\n");
     harness.write("CLAUDE.md", "edited by hand\n");
-    let warning = wait_for_code(&receiver, "generated-file-edited", 15);
+    let warning = wait_for_code(&receiver, "generated-file-edited", 15, None);
     assert!(
         warning["message"]
             .as_str()
@@ -82,7 +92,7 @@ fn watch_regenerates_on_input_changes_and_warns_on_hand_edits() {
             .contains("CLAUDE.md"),
         "{warning}"
     );
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, None);
     assert_eq!(
         harness.read("CLAUDE.md"),
         "head\nchanged\n",
@@ -112,6 +122,8 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         .join("..");
     let recorder = notification_recorder(&repository);
     let log = harness.runtime.path().join("notifications.log");
+    let recorder_stderr_path = harness.runtime.path().join("recorder-stderr.log");
+    let recorder_stderr_file = std::fs::File::create(&recorder_stderr_path).expect("create");
     let mut recorder_child = Command::new(&recorder)
         .arg("--log")
         .arg(&log)
@@ -134,7 +146,7 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         )
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::from(recorder_stderr_file))
         .spawn()
         .expect("spawn the notification recorder around watch");
     let stdout = recorder_child.stdout.take().expect("piped stdout");
@@ -149,15 +161,20 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
             }
         }
     });
-    wait_for_code(&receiver, "watch-started", 15);
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "watch-started", 15, Some(&recorder_stderr_path));
+    wait_for_code(&receiver, "file-written", 15, Some(&recorder_stderr_path));
     assert_eq!(harness.read("CLAUDE.md"), "head\nbody\n");
     // The initial write happens before the watcher is armed; one source-driven cycle settles it and must notify nobody.
     harness.write("AGENTS.md", "prepared\n");
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, Some(&recorder_stderr_path));
     assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
     harness.write("CLAUDE.md", "edited by hand\n");
-    let warning = wait_for_code(&receiver, "generated-file-edited", 15);
+    let warning = wait_for_code(
+        &receiver,
+        "generated-file-edited",
+        15,
+        Some(&recorder_stderr_path),
+    );
     assert!(
         warning["message"]
             .as_str()
@@ -165,12 +182,12 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
             .contains("CLAUDE.md"),
         "{warning}"
     );
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, Some(&recorder_stderr_path));
     assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
     // An ordinary source change regenerates the managed file and must not add a second notification;
     // the cycle also joins the notification the hand edit started.
     harness.write("AGENTS.md", "changed\n");
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, Some(&recorder_stderr_path));
     assert_eq!(harness.read("CLAUDE.md"), "head\nchanged\n");
     let server_pids = harness.server_pids();
     assert_eq!(server_pids.len(), 1, "watch started one server");
@@ -262,13 +279,13 @@ fn watch_reports_a_hand_edit_and_why_no_notification_was_shown_without_a_session
             }
         }
     });
-    wait_for_code(&receiver, "watch-started", 15);
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "watch-started", 15, None);
+    wait_for_code(&receiver, "file-written", 15, None);
     harness.write("AGENTS.md", "prepared\n");
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, None);
     assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
     harness.write("CLAUDE.md", "edited by hand\n");
-    let warning = wait_for_code(&receiver, "generated-file-edited", 15);
+    let warning = wait_for_code(&receiver, "generated-file-edited", 15, None);
     assert!(
         warning["message"]
             .as_str()
@@ -276,9 +293,9 @@ fn watch_reports_a_hand_edit_and_why_no_notification_was_shown_without_a_session
             .contains("CLAUDE.md"),
         "{warning}"
     );
-    wait_for_code(&receiver, "file-written", 15);
+    wait_for_code(&receiver, "file-written", 15, None);
     assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
-    let not_shown = wait_for_code(&receiver, "notification-not-shown", 15);
+    let not_shown = wait_for_code(&receiver, "notification-not-shown", 15, None);
     assert_eq!(not_shown["type"], "warning", "{not_shown}");
     assert_eq!(not_shown["path"], "CLAUDE.md", "{not_shown}");
     assert!(
