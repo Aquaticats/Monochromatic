@@ -737,11 +737,11 @@ fn expect_programs_timeout(connection: &mut TcpStream) {
 /// function expectSshRefusal(stream: Socket): void
 /// ```
 fn expect_ssh_refusal(connection: &mut UnixStream) {
-    let mut length: [u8; 4] = [0; 4];
+    let mut length_bytes: [u8; 4] = [0; 4];
     connection
-        .read_exact(&mut length)
+        .read_exact(&mut length_bytes)
         .expect("the SSH door answers a length");
-    let length: usize = usize::try_from(u32::from_be_bytes(length)).expect("a length fits");
+    let length: usize = usize::try_from(u32::from_be_bytes(length_bytes)).expect("a length fits");
     let mut message: Vec<u8> = vec![0; length];
     connection
         .read_exact(&mut message)
@@ -859,16 +859,16 @@ fn wait_until_the_file_table_is_full(
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
     loop {
         let folder: String = format!("/proc/{}/fd", service.child.id());
-        let open: usize = fs::read_dir(&folder)
+        let counted: usize = fs::read_dir(&folder)
             .map(|entries| return entries.count())
             .unwrap_or(0);
-        let open: u64 = u64::try_from(open).expect("the count of open files fits in u64");
-        if open >= limit {
+        let open_count: u64 = u64::try_from(counted).expect("the count of open files fits in u64");
+        if open_count >= limit {
             return;
         }
         if Instant::now() >= deadline {
             panic!(
-                "the service did not fill its file table to {limit}: {open} open; stderr: {}",
+                "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
                 service.stderr_text()
             );
         }
