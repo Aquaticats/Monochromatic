@@ -355,11 +355,7 @@ fn two_commands_at_once_each_answer_from_their_own_home_and_environment() {
     }
     fs::create_dir_all(second_home.as_path()).expect("the second home must be creatable");
     write_price_list(first_prices.as_path(), FIRST_READ_ON, FIRST_CPU_PER_HOUR);
-    write_price_list(
-        second_prices.as_path(),
-        SECOND_READ_ON,
-        SECOND_CPU_PER_HOUR,
-    );
+    write_price_list(second_prices.as_path(), SECOND_READ_ON, SECOND_CPU_PER_HOUR);
     // What: the first command's caller.
     // Why:  its answer reads the kept file under its own home.
     //
@@ -375,8 +371,7 @@ fn two_commands_at_once_each_answer_from_their_own_home_and_environment() {
     // ```ts
     // const secondWho = whoForSizes({ home: secondHome, priceListsDir: secondPrices });
     // ```
-    let second_who: WhoAsked =
-        who_for_sizes(second_home.as_path(), Some(second_prices.as_path()));
+    let second_who: WhoAsked = who_for_sizes(second_home.as_path(), Some(second_prices.as_path()));
     // What: the gate that releases both command threads together.
     // Why:  both commands must be in flight while the other answers.
     //

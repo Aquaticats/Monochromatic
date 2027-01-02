@@ -468,13 +468,13 @@ fn ten_paused_lines_arrive_as_they_come() {
     let first_at: Duration = result
         .rows
         .iter()
-        .find(|(_at, chunk)| chunk.starts_with(b"line "))
-        .map(|(at, _chunk)| *at)
+        .find(|(_at, chunk)| return chunk.starts_with(b"line "))
+        .map(|(at, _chunk)| return *at)
         .expect("the first line must arrive");
     let last_at: Duration = result
         .rows
         .last()
-        .map(|(at, _chunk)| *at)
+        .map(|(at, _chunk)| return *at)
         .expect("the last line must arrive");
     assert!(
         first_at < Duration::from_millis(400),
