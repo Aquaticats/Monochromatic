@@ -191,9 +191,7 @@ fn make_world(crate_names: &[&str]) -> World {
         };
         fs::write(
             crate_root.join("Cargo.toml"),
-            format!(
-                "{marker}[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[workspace]\n"
-            ),
+            format!("{marker}[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[workspace]\n"),
         )
         .expect("manifest");
         fs::write(crate_root.join("Cargo.lock"), STALE).expect("lockfile");
@@ -209,15 +207,24 @@ fn make_world(crate_names: &[&str]) -> World {
     };
 }
 
-fn crate_root(world: &World, name: &str) -> PathBuf {
+fn crate_root(
+    world: &World,
+    name: &str,
+) -> PathBuf {
     return world.repository.join("package/x").join(name);
 }
 
-fn read_lock(world: &World, name: &str) -> String {
+fn read_lock(
+    world: &World,
+    name: &str,
+) -> String {
     return fs::read_to_string(crate_root(world, name).join("Cargo.lock")).expect("read the lock");
 }
 
-fn start_metadata(world: &World, name: &str) -> Child {
+fn start_metadata(
+    world: &World,
+    name: &str,
+) -> Child {
     let path: String = format!(
         "{}:{}:/usr/bin:/bin",
         world.shadow_directory.display(),
@@ -245,17 +252,17 @@ fn start_metadata(world: &World, name: &str) -> Child {
         .expect("start the shadow");
 }
 
-fn wait_for_marker(world: &World, prefix: &str) -> bool {
+fn wait_for_marker(
+    world: &World,
+    prefix: &str,
+) -> bool {
     let deadline: Instant = Instant::now() + MARKER_WAIT;
     while Instant::now() < deadline {
         let found: bool = fs::read_dir(&world.gates)
             .expect("list gates")
             .filter_map(Result::ok)
             .any(|entry| {
-                return entry
-                    .file_name()
-                    .to_string_lossy()
-                    .starts_with(prefix);
+                return entry.file_name().to_string_lossy().starts_with(prefix);
             });
         if found {
             return true;
@@ -265,7 +272,10 @@ fn wait_for_marker(world: &World, prefix: &str) -> bool {
     return false;
 }
 
-fn finish_child(world: &World, mut child: Child) -> Output {
+fn finish_child(
+    world: &World,
+    mut child: Child,
+) -> Output {
     let pid: u32 = child.id();
     let deadline: Instant = Instant::now() + CHILD_WAIT;
     while Instant::now() < deadline {
@@ -293,7 +303,10 @@ fn finish_child(world: &World, mut child: Child) -> Output {
 /// Runs the named crates' metadata commands together,
 /// lets the first update write before the fallback metadata runs,
 /// and answers each child's output in the order given.
-fn run_together(world: &World, names: &[&str]) -> Vec<Output> {
+fn run_together(
+    world: &World,
+    names: &[&str],
+) -> Vec<Output> {
     let mut children: Vec<Child> = Vec::new();
     for name in names {
         children.push(start_metadata(world, name));
@@ -304,15 +317,16 @@ fn run_together(world: &World, names: &[&str]) -> Vec<Output> {
     );
     // A command that failed the install step because another held the workspace lock runs metadata as typed before this gate.
     let _saw_fallback: bool = wait_for_marker(world, "metadata-started-");
-    let _wrote_gate: std::io::Result<()> =
-        fs::write(world.gates.join("update-go"), "go");
+    let _wrote_gate: std::io::Result<()> = fs::write(world.gates.join("update-go"), "go");
     assert!(
         wait_for_marker(world, "update-wrote-"),
         "the first update never wrote its lockfile"
     );
-    let _metadata_gate: std::io::Result<()> =
-        fs::write(world.gates.join("metadata-go"), "go");
-    return children.into_iter().map(|child| return finish_child(world, child)).collect();
+    let _metadata_gate: std::io::Result<()> = fs::write(world.gates.join("metadata-go"), "go");
+    return children
+        .into_iter()
+        .map(|child| return finish_child(world, child))
+        .collect();
 }
 
 #[test]

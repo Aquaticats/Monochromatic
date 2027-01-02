@@ -97,6 +97,7 @@ use std::path::{
     PathBuf,
 };
 
+pub(crate) use crate::journal_recover::recover_report_holding_workspace;
 /// Re-exports the recovery entry points,
 /// which live in `journal_recover.rs`.
 pub use crate::journal_recover::{
@@ -107,7 +108,6 @@ pub use crate::journal_recover::{
     recover_report_with,
     recover_with,
 };
-pub(crate) use crate::journal_recover::recover_report_holding_workspace;
 /// What:
 /// `pub use crate::journal_replace::{...};` imports and re-exports the replacement protocol,
 /// so callers keep writing `crate::journal::replace_if_holds`.

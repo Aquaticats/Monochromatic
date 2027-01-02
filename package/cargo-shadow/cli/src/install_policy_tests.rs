@@ -1145,7 +1145,9 @@ impl Registry for RegistryThatRunsASecondInstall {
                 // Typed binding: `runner: FakeCargo`.
                 let runner: FakeCargo = cargo(&after, false);
                 // Typed binding: `plain: FakeRegistry`.
-                let plain: FakeRegistry = FakeRegistry { histories };
+                let plain: FakeRegistry = FakeRegistry {
+                    histories,
+                };
                 return install(&root, &dirs, &runner, &plain, false);
             }));
         }
