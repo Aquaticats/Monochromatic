@@ -5,17 +5,20 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { spawnSync, } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, writeFile, } from 'node:fs/promises';
+import { dirname, join, } from 'node:path';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   devToolsPackagesForNeedsOf,
   devToolsRecipeOf,
+  pinnedToolsLinesOf,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
 
@@ -76,7 +79,7 @@ await describe({
       fn: async () => {
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
         const withNeed = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
-        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile --compile-on-this-computer',);
         expect(withNeed.script,).toContain('BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT',);
         expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
       },
@@ -92,9 +95,63 @@ await describe({
           },);
         expect(calls.length,).toBeGreaterThan(0,);
         for (const line of calls) {
-          expect(line,).toContain('env --unset=SUDO_UID --unset=SUDO_GID HOME=',);
-          expect(line,).not.toContain('--compile-on-this-computer',);
+          expect(line,).toContain('env --unset=SUDO_UID --unset=SUDO_GID --unset=SUDO_USER HOME=',);
         }
+      },
+    },),
+    it({
+      name: 'ends the setup with the tool and its reason when a pinned tool is missing',
+      fn: async () => {
+        /**
+         Throwaway home the pinned-tools lines run in.
+         */
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-pinned-tools-missing-',),);
+        /**
+         Stand-in chromapm the recipe lines call. The failure text is the format
+         string of the distribution install row at
+         package/chromapm/cli/src/toolchain/system_packages/distribution_installs.rs:258.
+         */
+        const chromapmScript = join(home, 'package', 'monorepo-task', 'core-exec', 'src', 'chromapm.ts',);
+        await mkdir(dirname(chromapmScript,), { recursive: true, },);
+        await writeFile(
+          chromapmScript,
+          [
+            "const args = process.argv.slice(2);",
+            "if (args[0] === 'bin') {",
+            "  console.log((process.env.HOME ?? '') + '/.local/share/monochromatic-dev/toolchain/bin');",
+            '  process.exit(0);',
+            '}',
+            "if (args[0] === 'list') {",
+            "  console.log('drift   node  locked=26.15.1  observed=(absent)');",
+            '  process.exit(1);',
+            '}',
+            "console.error('chromapm install: node failed: the distribution package nodejs was installed but /usr/bin does not hold node from that package, so no archive was installed');",
+            'process.exit(1);',
+            '',
+          ].join('\n',),
+        );
+        /**
+         Recipe lines pointed at the throwaway home.
+         */
+        const script = pinnedToolsLinesOf([])
+          .join('\n',)
+          .replaceAll('/opt/mvm-dev-tools', join(home, 'opt',),)
+          .replaceAll('/usr/local/bin', join(home, 'bin',),);
+        const answer = spawnSync(
+          '/bin/sh',
+          ['-eu', '-c', script,],
+          {
+            cwd: home,
+            encoding: 'utf8',
+            env: {
+              HOME: home,
+              PATH: `${dirname(process.execPath)}:${process.env.PATH ?? ''}`,
+            },
+          },
+        );
+        expect(answer.status,).toBe(1,);
+        expect(answer.stderr,).toContain('node failed',);
+        expect(answer.stderr,).toContain('does not hold node from that package',);
       },
     },),
     it({
