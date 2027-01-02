@@ -222,8 +222,14 @@ fn accept(
     stop: Stop,
     desktop_session: OsString,
 ) {
-    // `let mut` declares a count that changes; `u64` is 64 bits without a sign.
-    let mut number: u64 = 0;
+    // What:     `AtomicU64::new(0)` is a 64-bit unsigned count several threads may change at once.
+    // Why:      Every handler runs on its own thread and takes the next number without a lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let number = 0n;
+    // ```
+    let number: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     // What:     `listener.serve(|connection| ...)` hands each connection to the closure until accepting stops.
     //           `stop.clone()` and `desktop_session.clone()` are copies each thread takes over.
     // Why:      Each conversation waits on its own client.
@@ -232,12 +238,12 @@ fn accept(
     // ```ts
     // await listener.serve((connection) => new Worker(() => converse(connection, ++number)));
     // ```
-    let served = listener.serve(|connection| {
-        number += 1;
+    let served = listener.serve(usize::MAX, move |connection| {
+        // `.fetch_add(1, SeqCst)` adds one and answers the value before it; one more is the first number.
+        let this_number: u64 = number.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
         let stop_for_thread = stop.clone();
         let session_for_thread = desktop_session.clone();
-        // `number` is copied into the closure as it is now.
-        let this_number = number;
+        // `this_number` is copied into the closure as it is now.
         let spawned = std::thread::Builder::new()
             .name(format!("request {this_number}"))
             .spawn(move || {

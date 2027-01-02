@@ -392,17 +392,20 @@ impl Listener {
     /// What:
     ///     Hands each connection from this user to `handle` until a stop is asked,
     ///     then closes the socket.
+    ///     `_most_handlers` is the number of handlers that may run at once,
+    ///     which the accepting thread will read in the next edit.
     /// Why:
     ///     One thread accepts from start to end,
     ///     and the name is free when it is done.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// async serve(handle: (connection: Connection) => void): Promise<void>
+    /// async serve(mostHandlers: number, handle: (connection: Connection) => void): Promise<void>
     /// ```
     pub fn serve(
         self,
-        mut handle: impl FnMut(crate::connection_on_unix::Connection),
+        _most_handlers: usize,
+        handle: impl Fn(crate::connection_on_unix::Connection) + Send + Sync + 'static,
     ) -> io::Result<()> {
         // `loop` repeats until `break value`, and the loop has that value.
         let outcome = loop {

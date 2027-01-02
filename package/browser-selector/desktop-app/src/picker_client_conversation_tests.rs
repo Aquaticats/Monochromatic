@@ -213,17 +213,35 @@ fn scripted_server(
     // ```ts
     // serve((link) => { ... });
     // ```
+    // What:     `std::sync::Mutex::new` puts the shared values behind one lock apiece.
+    // Why:      Handler threads share the closure by reference, which values behind a mutex allow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let waiting = scripts[Symbol.iterator]();
+    // ```
+    let waiting = std::sync::Mutex::new(scripts.into_iter());
+    let ask_sender = std::sync::Mutex::new(ask_sender);
+    let report_sender = std::sync::Mutex::new(report_sender);
     std::thread::spawn(move || {
-        // `let mut` declares a cursor that moves on; `.into_iter()` hands over one script at a time.
-        let mut waiting = scripts.into_iter();
-        let _ = listener.serve(|mut link| {
+        let _ = listener.serve(usize::MAX, move |mut link| {
             // A connection that sends no request is not an ask.
             let Ok(Some(_request)) = read_message(&mut link) else {
                 return;
             };
-            let _ = ask_sender.send(());
-            // `.unwrap_or_default()` gives an empty script once the scripts are used up.
-            for step in waiting.next().unwrap_or_default() {
+            // `.lock()` takes the lock for the one send; `.send(())` hands the unit value over the channel.
+            let _ = ask_sender
+                .lock()
+                .expect("hold the ask sender")
+                .send(());
+            // `.lock()` takes the lock for the one script; `.next()` hands over the next one.
+            let script = waiting
+                .lock()
+                .expect("hold the scripts")
+                .next()
+                // `.unwrap_or_default()` gives an empty script once the scripts are used up.
+                .unwrap_or_default();
+            for step in script {
                 // `match` picks the branch of the step's case.
                 match step {
                     Step::Say(answer) => {
@@ -236,7 +254,10 @@ fn scripted_server(
                         let Ok(Some(fields)) = read_message(&mut link) else {
                             return;
                         };
-                        let _ = report_sender.send(Report::from_fields(fields).expect("a report"));
+                        let _ = report_sender
+                            .lock()
+                            .expect("hold the report sender")
+                            .send(Report::from_fields(fields).expect("a report"));
                     }
                 }
             }
