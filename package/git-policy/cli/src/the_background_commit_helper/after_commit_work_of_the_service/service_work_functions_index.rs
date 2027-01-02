@@ -198,23 +198,49 @@ pub(crate) fn update_the_functions_index_of_main(
 }
 
 /// What:
-///  The update as one blocking job at idle I/O priority,
+///  The update as one job at idle I/O priority on a thread no runtime owns,
 ///  taking its owned folders from the service's upkeep.
 /// Why:
 ///  The upkeep runs on a task of the service's runtime,
-///  and the index reads many Git objects from disk,
-///  so it does that work on a blocking thread and gives way to the rest of the service.
+///  and a thread of the blocking pool still carries that runtime,
+///  so a Git wait the index starts would refuse to run inside it;
+///  a thread of its own runs those waits and gives way to the rest of the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const updateInAJob = ([context, repository, gitDir]) => { using quiet = LoweredIoPriority.lower(); return updateTheFunctionsIndexOfMain(context, repository, gitDir); };
+/// const updateInAJob = ([context, repository, gitDir]) => new Promise((resolve, reject) => {
+///   const worker = spawn(() => { using quiet = LoweredIoPriority.lower(); resolve(updateTheFunctionsIndexOfMain(context, repository, gitDir)); });
+///   worker.on('error', reject);
+/// });
 /// ```
 pub(crate) fn update_the_functions_index_in_a_job(
     folders: (GitContext, PathBuf, PathBuf)
 ) -> Result<FunctionsIndexUpdate, String> {
-    let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
-    let (context, repository, git_dir) = folders;
-    return update_the_functions_index_of_main(&context, repository.as_path(), git_dir.as_path());
+    let started = std::thread::Builder::new()
+        .name(String::from("functions-index"))
+        .spawn(move || {
+            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+            let (context, repository, git_dir) = folders;
+            return update_the_functions_index_of_main(
+                &context,
+                repository.as_path(),
+                git_dir.as_path(),
+            );
+        });
+    let worker = match started {
+        Ok(worker) => worker,
+        Err(error) => {
+            return Err(format!(
+                "the system refused a thread for the functions index of main: {error}"
+            ));
+        }
+    };
+    return match worker.join() {
+        Ok(result) => result,
+        Err(_) => Err(String::from(
+            "the thread of the functions index of main ended without an answer",
+        )),
+    };
 }
 
 /// Controls of the functions index of main stay out of the release executable.

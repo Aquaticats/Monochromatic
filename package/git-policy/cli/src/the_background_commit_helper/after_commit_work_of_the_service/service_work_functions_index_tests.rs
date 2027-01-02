@@ -45,8 +45,9 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// The source files a baseline repository holds beside the one whose second landing is counted.
-const BASELINE_SOURCE_FILES: usize = 3;
+/// The source files a baseline repository holds beside the one whose second landing is counted,
+/// so the tree holds ten thousand source files.
+const BASELINE_SOURCE_FILES: usize = 9_999;
 
 /// One Git process for the main branch's commit,
 /// one for the tree listing and one object reader

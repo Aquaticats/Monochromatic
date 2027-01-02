@@ -42,6 +42,8 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::what_
     FEWEST_CODE_LINES,
     LEFT_OUT_FOLDER,
 };
+/// The test-only fault point reached before the index file is published.
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach;
 /// The scanner and index operations the copied-functions crate publishes.
 use monochromatic_copied_functions::{
     Function,
@@ -404,7 +406,7 @@ pub(super) fn build_fresh(
 /// ```
 pub(super) fn publish_index_file(
     path: &Path,
-    _bytes: &[u8],
+    bytes: &[u8],
 ) -> Result<(), String> {
     if let Some(directory) = path.parent()
         && let Err(error) = create_private_directory_all(directory)
@@ -414,7 +416,9 @@ pub(super) fn publish_index_file(
             directory.display()
         ));
     }
-    return match replace_private_file(path, b"") {
+    // A control arms the fault variable to kill the service here, before the old index is replaced.
+    reach("functions-index-built");
+    return match replace_private_file(path, bytes) {
         Ok(()) => Ok(()),
         Err(error) => Err(format!(
             "the functions index {} could not be written ({error})",
