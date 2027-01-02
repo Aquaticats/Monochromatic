@@ -18,9 +18,6 @@ use std::process::Command;
 /// The real `ssh -G` accepts the kept words with the socket path spelled once.
 #[test]
 fn real_ssh_reads_the_kept_words_without_refusal() {
-    let home = std::env::var_os("HOME").expect("the empty home of this test");
-    let scratch = tempfile::tempdir_in(home).expect("a scratch folder under the empty home");
-    let messages = scratch.path().join("ssh-messages");
     let socket: &str = "/run/user/1000/mvm-gcloud-ssh/a-b";
     let control: String = format!("ControlPath={socket}");
     let words: Vec<String> = kept_options(socket);
@@ -44,8 +41,6 @@ fn real_ssh_reads_the_kept_words_without_refusal() {
         .to_vec()
     );
     let output = Command::new("ssh")
-        .arg("-E")
-        .arg(messages.as_os_str())
         .args(words.as_slice())
         .arg("-G")
         .arg("mvm-kept")
