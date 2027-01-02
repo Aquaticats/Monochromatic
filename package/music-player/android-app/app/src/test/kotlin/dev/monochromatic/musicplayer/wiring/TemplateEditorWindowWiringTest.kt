@@ -276,6 +276,13 @@ class TemplateEditorWindowWiringTest {
         finalNode.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(finalLayouts)
         /** The text of that layout, which is what is drawn. */
         val finalLayoutText = finalLayouts.firstOrNull()?.layoutInput?.text?.text
-        assertEquals("PROBE editable=${fieldText()} layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size} config=${finalNode.config}", EDITED_TEMPLATE, fieldText())
+        /** The field node when the unmerged tree is read. */
+        val unmergedNode = composeTestRule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+        /** The text that unmerged node holds. */
+        val unmergedText = unmergedNode.config.getOrNull(SemanticsProperties.EditableText)?.text
+        fieldNode().requestFocus()
+        composeTestRule.waitForIdle()
+        probeStep("after refocus")
+        assertEquals("PROBE editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, fieldText())
     }
 }
