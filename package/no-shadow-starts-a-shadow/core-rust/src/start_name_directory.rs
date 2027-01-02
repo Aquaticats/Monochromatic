@@ -86,7 +86,7 @@ use super::arrival_marker::process_birth;
 /// ```ts
 /// export { RootChoice, useRootForTest } from './start-name-root-folder'
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub use super::start_name_root_folder::{
     RootChoice,
     use_root_for_test,
@@ -147,7 +147,7 @@ const ABANDONED_REMOVED_PER_START: u32 = 4;
 /// Why:
 /// A test has to spell the prefix the sweep looks for,
 /// and reading it from here means a test cannot drift away from the one value the code uses.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub const START_FOLDER_PREFIX_FOR_TESTS: &str = START_FOLDER_PREFIX;
 
 /// What:
@@ -156,7 +156,7 @@ pub const START_FOLDER_PREFIX_FOR_TESTS: &str = START_FOLDER_PREFIX;
 /// A test ages a folder it wants removed,
 /// and one it wants left alone is made now,
 /// so the threshold the sweep compares with is the one value that decides both.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub const ABANDONED_AFTER_FOR_TESTS: Duration = ABANDONED_AFTER;
 
 /// What:
@@ -330,7 +330,7 @@ fn is_one_file_name(name: &OsStr) -> bool {
 // ```ts
 // const openedStartFolders = { value: 0 };  // per test, not per process
 // ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// How many start folders the sweeps of this thread have opened.
     static OPENED_START_FOLDERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -349,7 +349,7 @@ thread_local! {
 /// ```ts
 /// export function openedStartFoldersForTest(): number { return openedStartFolders.value; }
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn opened_start_folders_for_test() -> u32 {
     // What: `count.get()` copies the number out of this thread's storage, so the test reads it and the storage stays
     //       whole for the next call.
@@ -374,7 +374,7 @@ pub fn opened_start_folders_for_test() -> u32 {
 /// ```ts
 /// export function forgetOpenedStartFoldersForTest(): void { openedStartFolders.value = 0; }
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn forget_opened_start_folders_for_test() {
     // What: `count.set(0)` writes the number this thread's storage holds, and holds nothing else.
     // Why: the caller then counts from this start alone, whatever this thread did before it.
@@ -687,7 +687,7 @@ fn open_start_folder(
     // ```ts
     // openedStartFolders.value += 1;   // test build only
     // ```
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     OPENED_START_FOLDERS.with(|count| count.set(count.get() + 1));
     // What: `named_before_open` is the entry's own record, read before anything is opened.
     // Why: it decides what the entry is, and an entry that is not a folder is never opened, so a named pipe there
