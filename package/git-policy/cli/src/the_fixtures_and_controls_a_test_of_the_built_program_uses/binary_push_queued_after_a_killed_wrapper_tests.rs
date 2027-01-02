@@ -1097,14 +1097,25 @@ fn commit_and_die_after_the_verdict(
 ///  so leaving the settlement to the next command a person types leaves the push waiting forever.
 ///  The command still shows nothing and takes no failure notice:
 ///  its output is read by a program.
+///  No service runs for this repository while the command runs:
+///  the fixture's service is stopped before the command,
+///  and the command's runtime directory,
+///  a plain file,
+///  lets no service start,
+///  so the release this control reads is the command's own
+///  (`held_push_notices_naming_released`),
+///  and not the service's own look
+///  (`held_commit_service_settling.rs`),
+///  which a running service could as well have made.
 #[test]
 fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
     let setup: Setup = setup("push-held-released-by-a-program");
     let commit: String = commit_and_die_after_the_verdict(&setup, "one\n");
+    stop_the_service(&setup.fixture);
     assert_eq!(
         held_push_records(&setup).len(),
         1,
-        "the killed command left one held record"
+        "the killed command left one held record, and no service runs to release it"
     );
     assert!(
         pending_push_records(&setup).is_empty(),
@@ -1114,28 +1125,106 @@ fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed the commit yet"
     );
-
+    // A plain file where a runtime directory is named: no service can start from it,
+    //  so whatever releases the record in the command that follows is the command itself.
+    let no_runtime: PathBuf = setup.fixture.root.join("not-a-directory");
+    std::fs::write(no_runtime.as_path(), "").expect("a file where a directory would be");
     // `rev-parse` is a command whose output a program reads.
-    let read: Observed = run_without_settling(&setup, &["rev-parse", "HEAD"]);
-
-    assert_eq!(read.code, Some(0), "{}", stderr_of(&read));
+    let mut command: Command = super::support::bounded_for(
+        &setup.fixture,
+        setup.fixture.root.join("bin/git").as_path(),
+        super::support::wrapper_first_path(&setup.fixture).as_os_str(),
+        super::commit::COMMIT_BOUND_SECONDS,
+    );
+    command
+        .current_dir(setup.repo.as_path())
+        .args(["rev-parse", "HEAD"])
+        .env("XDG_RUNTIME_DIR", no_runtime.as_path());
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `bounded_for`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped command runs");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(
-        String::from_utf8_lossy(read.stdout.as_slice()).trim(),
+        String::from_utf8_lossy(&output.stdout).trim(),
         commit,
         "the command's own answer is unchanged"
     );
     assert_eq!(
         held_push_records(&setup).len(),
         0,
-        "the record the command found is settled"
+        "the record is released, and no service ran to release it"
     );
-    // The record became runnable and the service was woken for it: the service claims it at once, so the record's own state
-    //  is read from the push it makes rather than from `pending`, which the service empties as fast as it fills.
+    assert_eq!(
+        pending_push_records(&setup).len(),
+        1,
+        "and the release made it runnable"
+    );
+    // A service that starts now makes the push the command released,
+    //  as `a_service_that_starts_pushes_the_queued_record_with_no_further_commit` shows for a record already runnable.
+    start_the_service(&setup.fixture, git_dir(&setup).as_path());
     wait_until(
         "the service pushed the record the program's command released",
         &|| {
             return remote_has(&setup, commit.as_str());
         },
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  The service's own look releases a passed held push record
+///  a killed command left behind,
+///  and pushes it with no command of the worktree in between.
+/// Why:
+///  The look promotes a passed held record whose commit is on its branch
+///  (`release_pushes_settled_on_branch_for_look`),
+///  so a push approved by a command that then died does not wait for the next command a person types.
+///  Beside `a_machine_read_command_releases_a_held_push_whose_command_left_a_pass`,
+///  which holds the service stopped,
+///  this control holds the command away:
+///  between the restart and the push no wrapped command of the worktree runs,
+///  so the release is the look's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killTheWrapperAfterItsVerdict(); stopTheService(); expect(heldRecords()).toHaveLength(1);
+/// startTheService(); await untilOnRemote(); expect(heldRecords()).toHaveLength(0);
+/// ```
+#[test]
+fn the_services_own_look_releases_a_held_push_whose_command_left_a_pass() {
+    let setup: Setup = setup("push-held-released-by-the-service-look");
+    let commit: String = commit_and_die_after_the_verdict(&setup, "one\n");
+    stop_the_service(&setup.fixture);
+    assert_eq!(
+        held_push_records(&setup).len(),
+        1,
+        "the killed command left one held record, and no service ran to release it"
+    );
+    assert!(
+        pending_push_records(&setup).is_empty(),
+        "and nothing runnable"
+    );
+    assert!(
+        !remote_has(&setup, commit.as_str()),
+        "nothing pushed the commit yet"
+    );
+    start_the_service(&setup.fixture, git_dir(&setup).as_path());
+    wait_until(
+        "the restarted service's look released and pushed the held record",
+        &|| {
+            return remote_has(&setup, commit.as_str());
+        },
+    );
+    assert_eq!(
+        held_push_records(&setup).len(),
+        0,
+        "the look released the record with no command in between"
     );
     remove_settled(&setup.fixture);
 }

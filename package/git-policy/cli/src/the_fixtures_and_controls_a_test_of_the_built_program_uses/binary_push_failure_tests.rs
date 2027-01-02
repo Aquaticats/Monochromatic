@@ -1611,7 +1611,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         "the journal stays until its last record is older than A_FINISHED_RECORD_IS_READ: {}",
         journal.display()
     );
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
     let after_said: String = stderr_text(&after);
     assert_eq!(after.code, Some(0), "{after_said}");
