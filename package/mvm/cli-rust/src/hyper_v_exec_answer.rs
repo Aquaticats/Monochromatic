@@ -19,8 +19,8 @@ mod linux_machine_exec;
 mod linux_relay;
 /// Declare the PowerShell script builders.
 mod powershell_scripts;
-/// Declare the ending-signal handler a Hyper-V exec installs.
-mod signals_asking_a_hyper_v_exec_to_end;
+/// Declare the ending-signal handler a Hyper-V exec and a stopped create install.
+pub(crate) mod signals_asking_a_hyper_v_exec_to_end;
 /// Declare one Windows exec script attempt.
 mod windows_exec_attempt;
 /// Declare the PowerShell guest script builders.

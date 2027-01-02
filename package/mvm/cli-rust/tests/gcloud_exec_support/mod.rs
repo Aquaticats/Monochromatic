@@ -385,6 +385,7 @@ for (const option of options) {
     process.exit(255);
   }
 }
+if (E !== null) fs.appendFileSync(E, '');
 function emit(text) {
   if (E !== null) {
     fs.appendFileSync(E, text);

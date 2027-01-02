@@ -33,18 +33,38 @@ pub(crate) use kept_socket::{
 /// // Built in: process.env.
 /// ```
 use std::env;
-/// Import the filesystem calls that read and remove ssh's message file.
+/// Import the filesystem calls that make and remove ssh's message file.
 /// What:
-///     `fs::read` reads a file's bytes and `fs::remove_file` removes ssh's message file.
-///     Their sibling `fs::read_to_string` refuses bytes outside UTF-8 where Node replaces them.
+///     `fs::OpenOptions` makes the unlinked message file and `fs::remove_file` removes its only name.
+///     Their sibling `fs::read` reads a path,
+/// which no longer exists once the file is unlinked.
 /// Why:
-///     ssh's messages are decoded like Node's and the file lives only for one ssh call.
+///     ssh's message file stays open with no name on disk,
+/// so an interrupted call leaves no file behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFile, rm } from 'node:fs/promises';
+/// import { open, rm } from 'node:fs/promises';
 /// ```
 use std::fs;
+/// Import the reading and seeking of that unlinked message file.
+/// What:
+///     `Read::read_to_end` reads every byte and `Seek::seek` moves to an offset in the open file.
+///     Their sibling `fs::read` opens the path,
+/// which is gone after the unlink.
+/// Why:
+///     The file is moved past its end so the child's standard input reads nothing while ssh appends its messages,
+/// then back to zero to read them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::io::{
+    Read as _,
+    Seek as _,
+    SeekFrom,
+};
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
@@ -64,11 +84,11 @@ use std::path::{
 /// Import the shared program runner,
 /// its answer type and the missing-program sentence.
 /// What:
-///     `run_program` starts one program with a deadline and optional input,
+///     `run_program_with_stdin_file` starts one program with a deadline and an open standard-input file,
 ///`ProgramAnswer` holds what it answered and `missing_program_sentence` words a missing executable.
 ///     Their sibling is today's `runClient` and `ExecutableNotFoundError`.
 /// Why:
-///     Each probe and command is one bounded ssh call whose messages stay in a file of their own.
+///     Each probe and command is one bounded ssh call whose messages stay in an unlinked file of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,7 +98,7 @@ use crate::running_a_program_with_a_deadline::{
     ProgramAnswer,
     missing_program_sentence,
     parse_json_command,
-    run_program,
+    run_program_with_stdin_file,
 };
 /// Import the unique message-file name shared with host calls.
 /// What:
@@ -127,6 +147,37 @@ const NEVER_SENT_MARKERS: [&str; 3] = [
     "Control socket connect(",
     "\" does not exist",
 ];
+/// Path OpenSSH opens as its `-E` message file through the child's own standard input.
+/// What:
+///     `/dev/fd/0` names the child's open standard input,
+/// which this program gives the unlinked message file.
+///     Its sibling is the message file's name in the runtime folder,
+/// which would outlive a program killed with SIGKILL.
+/// Why:
+///     OpenSSH keeps only descriptors 0,
+/// 1 and 2 and closes the rest,
+/// so a message file it can open must be one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MESSAGE_FILE = '/dev/fd/0';
+/// ```
+const MESSAGE_FILE_FROM_STANDARD_INPUT: &str = "/dev/fd/0";
+/// Offset in bytes this program seeks the message file to before starting ssh.
+/// What:
+///     `1 << 40` is one tebibyte,
+/// past the end of any log ssh writes into this file.
+///     Its sibling is the file's current end,
+/// which moves forward as ssh appends its messages and would let ssh read them back as its standard input.
+/// Why:
+///     A read at this offset answers end of file,
+/// so the remote command receives no standard input while ssh's `-E` appends at the real end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const END_OF_STANDARD_INPUT = 1 << 40;
+/// ```
+const END_OF_STANDARD_INPUT_BYTES: u64 = 1 << 40;
 
 /// What one ssh call answered.
 /// What:
@@ -320,12 +371,15 @@ pub(crate) fn was_never_sent(messages: &str) -> bool {
 
 /// Run `ssh` once with its `-E` message file and answer its streams and messages.
 /// What:
-///     `fn run_ssh` prepends `-E <log>` to the call's words,
-/// starts today's configured ssh with `SHELL=/bin/sh`,
-/// reads and removes the message file and joins the messages into standard error.
+///     `fn run_ssh` makes a message file and removes its name before ssh starts,
+///     seeks it past any log so the child's standard input reads nothing,
+///     prepends `-E /dev/fd/0` to the call's words,
+///     starts today's configured ssh with `SHELL=/bin/sh` and that file as standard input,
+///     reads the messages and joins them into standard error.
 ///     Its sibling is today's `runSshKeepingItsMessagesApart`.
 /// Why:
-///     A call that never reached the server must be told from a command's own error.
+///     A call that never reached the server must be told from a command's own error,
+///     and an interrupted call must leave no message file in the runtime folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,25 +393,46 @@ fn run_ssh(
 ) -> Result<SshAnswer, String> {
     let (executable, leading) = program;
     let log: PathBuf = folder.join(format!("log-{}", unique_token()));
-    let log_text: String = log.to_string_lossy().into_owned();
+    let mut log_file: fs::File = match fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(log.as_path())
+    {
+        Ok(file) => file,
+        Err(error) => return Err(error.to_string()),
+    };
+    if let Err(error) = fs::remove_file(log.as_path()) {
+        return Err(error.to_string());
+    }
+    if let Err(error) = log_file.seek(SeekFrom::Start(END_OF_STANDARD_INPUT_BYTES)) {
+        return Err(error.to_string());
+    }
+    let child_log: fs::File = match log_file.try_clone() {
+        Ok(file) => file,
+        Err(error) => return Err(error.to_string()),
+    };
     let mut tail: Vec<String> = Vec::with_capacity(args.len() + 2);
     tail.push(String::from("-E"));
-    tail.push(log_text);
+    tail.push(String::from(MESSAGE_FILE_FROM_STANDARD_INPUT));
     tail.extend_from_slice(args);
     let tail_refs: Vec<&str> = tail.iter().map(String::as_str).collect();
-    let answer: Result<ProgramAnswer, std::io::Error> = run_program(
+    let answer: Result<ProgramAnswer, std::io::Error> = run_program_with_stdin_file(
         executable.as_str(),
         leading.as_slice(),
         tail_refs.as_slice(),
         &[("SHELL", "/bin/sh")],
-        None,
+        child_log,
         Some(deadline_ms),
     );
-    let messages: String = match fs::read(log.as_path()) {
-        Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+    let mut bytes: Vec<u8> = Vec::new();
+    let messages: String = match log_file
+        .seek(SeekFrom::Start(0))
+        .and_then(|_| return log_file.read_to_end(&mut bytes))
+    {
+        Ok(_) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
         Err(_) => String::new(),
     };
-    let _ = fs::remove_file(log.as_path());
     return match answer {
         Ok(finished) => Ok(SshAnswer {
             status: finished.status,
