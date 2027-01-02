@@ -8546,3 +8546,23 @@ in both apps:
   the place of its list of suggestions
   and the keyboard for menus that open over a window.
   The checks at GitHub that type Chinese into the player need it.
+
+### D228. The Android app may take up to a second to open (2027-01-01T22:28:52-05:00)
+
+The generated window opens later than the one drawn by hand:
+about 540 ms against about 390 ms until the first frame,
+on a Samsung Galaxy Tab S4 (Snapdragon 835),
+both compiled ahead in full.
+Told that an agent was starting on this,
+the owner said:
+"Window starting speed:
+Within 1s all fine."
+
+- Nobody works on the time to open while it stays under a second on a device of that kind.
+- **Written by Claude**:
+  the second also holds for the first start after an install,
+  before Android has compiled the app.
+  That one took 976 to 1,074 ms on the same day,
+  without a profile recorded for the new window.
+- Scrolling has no such allowance:
+  a frame that comes late is seen.
