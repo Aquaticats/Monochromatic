@@ -317,6 +317,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 // import { remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.remember
+
+// What: `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of the observable values.
+// Why: whether a component knows its size is asked once, and asking must not compose it again when the size changes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Snapshot } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.snapshots.Snapshot
 // What: `import androidx.compose.runtime.compositionLocalOf` makes the root BoxScope visible to placed overlays.
 // Why: a full-parent overlay calls the scope's matchParentSize so it takes the root's final box size.
 //
@@ -564,28 +573,46 @@ fun SlintComponent(
     val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
     // The window's written default variations, or empty to keep an enclosing default.
     val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
+    // What: `sizeIsKnown` says whether both lengths were numbers when this component was first composed.
+    // Why: only a component that does not know its size has to wait for its parent's bounds before its children compose,
+    // and composing inside measuring costs a composition of its own. A row of a list holds several small components
+    // whose lengths are written, and each of them paid for it every time a row came into view.
+    // The answer is kept: changing the container later would build the children anew.
+    val sizeIsKnown: Boolean = remember(state) {
+        Snapshot.withoutReadObservation { state.width.value > 0f && state.height.value > 0f }
+    }
+    // The border and the written children, inside whichever container this component has.
+    val inside: @Composable BoxScope.() -> Unit = {
+        // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
+        if (state is RectangleState && state.borderWidth.value > 0f) {
+            Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
+        }
+        // The BoxScope its content children see, so a full-parent overlay fills this Box's final size.
+        val boxScope: BoxScope = this
+        CompositionLocalProvider(LocalSlintBoxScope provides boxScope) {
+            SlintHostAnswersHost {
+                SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                    content()
+                }
+            }
+        }
+    }
     // The root's drawn body, shared by a screen root and a nested component.
     val body: @Composable () -> Unit = {
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
-            BoxWithConstraints(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-                // What: `constraints` are the bounds the parent offers this root before its children compose.
-                // Why: when the parent bounds the root, that offered box is the size the root takes,
-                // so its children see a number for the root's width and height on the first drawing.
-                if (constraints.hasBoundedWidth) state.offerWidth(constraints.maxWidth / density.density)
-                if (constraints.hasBoundedHeight) state.offerHeight(constraints.maxHeight / density.density)
-                // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
-                if (state is RectangleState && state.borderWidth.value > 0f) {
-                    Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
-                }
-                // The BoxScope its content children see, so a full-parent overlay fills this Box's final size.
-                val boxScope: BoxScope = this
-                CompositionLocalProvider(LocalSlintBoxScope provides boxScope) {
-                    SlintHostAnswersHost {
-                        SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                            content()
-                        }
-                    }
+            if (sizeIsKnown) {
+                Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft, content = inside)
+            } else {
+                BoxWithConstraints(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+                    // Count this composition inside measuring while a test measures a scroll step.
+                    SlintMeasurement.recordCompositionInsideMeasuring()
+                    // What: `constraints` are the bounds the parent offers this root before its children compose.
+                    // Why: when the parent bounds the root, that offered box is the size the root takes,
+                    // so its children see a number for the root's width and height on the first drawing.
+                    if (constraints.hasBoundedWidth) state.offerWidth(constraints.maxWidth / density.density)
+                    if (constraints.hasBoundedHeight) state.offerHeight(constraints.maxHeight / density.density)
+                    inside()
                 }
             }
         }

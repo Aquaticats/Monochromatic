@@ -87,6 +87,7 @@ import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -262,6 +263,7 @@ class WholeWindowScrollCountsWiringTest {
         val appCounts: Map<String, Int> = CompositionTestHook.snapshot()
         val generatedCounts: Map<String, Long> = SlintMeasurement.compositionCounts()
         println("PERF scroll-counts $label deltaPx=$deltaPx outsideMeasures=${outside[0]} outsideDraws=${outside[1]}")
+        println("PERF scroll-counts $label composedInsideMeasuring=${SlintMeasurement.compositionsInsideMeasuring}")
         for ((name, value) in appCounts.toSortedMap()) {
             println("PERF scroll-counts $label app $name=$value")
         }
@@ -273,6 +275,7 @@ class WholeWindowScrollCountsWiringTest {
             generated = generatedCounts,
             outsideMeasures = outside[0],
             outsideDraws = outside[1],
+            insideMeasuring = SlintMeasurement.compositionsInsideMeasuring,
         )
     }
 
@@ -286,6 +289,8 @@ class WholeWindowScrollCountsWiringTest {
         val outsideMeasures: Int,
         /** Draw passes that reached the box around the host. */
         val outsideDraws: Int,
+        /** Generated components whose children were composed while measuring, each at the cost of a composition. */
+        val insideMeasuring: Long,
     )
 
     /** Returns the count of [name] in the app's recorded compositions. */
@@ -330,6 +335,10 @@ class WholeWindowScrollCountsWiringTest {
         val oneRow = measureStep("one-row", deltaPx = rowHeight, outside = outside)
         assertHostComposedNothing(oneRow, label = "one-row")
         assertEquals("one-row: exactly the entering row composed", 1, appCount(oneRow, "trackRow"))
+        assertTrue(
+            "one-row: only the row itself may wait for its bounds, and ${oneRow.insideMeasuring} components did",
+            oneRow.insideMeasuring <= appCount(oneRow, "trackRow"),
+        )
         assertEquals("one-row: no heading composed", 0, appCount(oneRow, "headingRow"))
         assertEquals("one-row: no hand-over block ran", 0, handCount(oneRow, "handToWindow"))
         assertEquals("one-row: window outside the list measured", 0, oneRow.outsideMeasures)

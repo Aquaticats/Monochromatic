@@ -87,6 +87,7 @@ object SlintMeasurement {
         compositionLocals = 0
         lateWrites = 0
         compositions.clear()
+        compositionsInsideMeasuring = 0L
         enabled = true
     }
 
@@ -175,6 +176,27 @@ object SlintMeasurement {
         // Name of the component: its state class without the ending the generator gives it.
         val name = state.javaClass.simpleName.removeSuffix("State")
         compositions[name] = (compositions[name] ?: 0L) + 1L
+    }
+
+    // What: `var compositionsInsideMeasuring: Long` counts the components whose children were composed while measuring.
+    // Why: each one costs a composition of its own, so a list row may have no more of them than it needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let compositionsInsideMeasuring = 0;
+    // ```
+    var compositionsInsideMeasuring: Long = 0L
+        private set
+
+    // What: `fun recordCompositionInsideMeasuring()` adds one such component.
+    // Why: a generated component calls it where its container composes the children under the parent's bounds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordCompositionInsideMeasuring() { if (enabled) compositionsInsideMeasuring++; }
+    // ```
+    fun recordCompositionInsideMeasuring() {
+        if (enabled) compositionsInsideMeasuring++
     }
 
     // What: `fun compositionCount(name)` returns one generated component's composition count.
