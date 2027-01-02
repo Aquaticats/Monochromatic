@@ -77,13 +77,30 @@ and after 45 seconds it refused by itself.
 So the service had made the guard weaker.
 Whether a command ran unchecked in another session in those minutes was not looked up.
 
-The repair keeps the decision and the settings:
-the service answers every question before that limit,
-the time in the queue included,
-with a refusal if it has no judgment yet,
-and it starts another worker when a question waits.
-Where it stands:
-[the handover](../handover/what-is-open-in-the-work-against-waste.md#the-hook-service-answers-before-claude-code-stops-waiting).
+The repair keeps the decision and the settings.
+It is in use since 2027-01-02T08:10-05:00:
+
+- Every question is answered at the latest 8 seconds after it arrived,
+  the time in the queue included,
+  with a refusal if there is no judgment yet.
+- Four workers stay,
+  and up to eight answer when a question waits.
+- The guards open no named pipe any more,
+  which would have held a thread for files forever.
+- No judgment uses a synchronous file call.
+  A worker that waits in one cannot be ended:
+  of 24 such workers none ended,
+  of 24 that waited in asynchronous calls 21 did.
+  A test keeps it so.
+
+A check by the Git session puts the service into six bad states
+(`package/test-harness/a-server-always-takes-connections-rust`).
+With all work stuck a new question is taken after 2 milliseconds;
+before the repair it was 44 seconds.
+One state stays bad:
+without a single free file Node closes a client itself.
+The unit allows 65,536 files and the service held 48,
+so nothing is built for it.
 
 ## What was measured before
 

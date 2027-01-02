@@ -409,13 +409,32 @@ The address the service answers on, as Claude Code's HTTP hook settings name it.
 */
 export declare const SERVICE_BASE_URL: string;
 /**
+Seconds Claude Code waits for one HTTP hook question before it stops waiting and runs the command unchecked.
+
+The install program prints this as `timeout` in the handler settings, and the owner's settings hold ten seconds.
+*/
+export declare const CLAUDE_CODE_HOOK_TIMEOUT_SECONDS: number;
+/**
+Milliseconds from a question's arrival until the service answers it, waiting in the queue included.
+
+Two seconds below Claude Code's ten-second timeout so the answer reaches the caller before it stops waiting; an entry
+whose own bound is shorter keeps that shorter bound.
+*/
+export declare const QUESTION_ANSWER_BOUND_MS: number;
+/**
 The resource caps of the service, sized from a measurement of the real bundle on 2027-01-02 and explained beside each value in
 `systemd/claude-code-hooks.service`.
 
-- `MEMORY_MAX`: a peak of 123356 kB in a start and 1000 guardrail questions, so 384M is a little over three times the peak.
-- `MEMORY_SWAP_MAX`: the same value, so the whole allowance is twice the measured peak and a runaway service cannot page the
+Measured at 2027-01-02T07:04:17-05:00 with the bundle in a throwaway home on a port of its own and `UV_THREADPOOL_SIZE=9`:
+with all eight workers busy it held VmHWM 203868 kB (about 199.1 MiB) and 23 threads; after a start and 1000 guardrail
+questions it held VmHWM 159584 kB (about 155.8 MiB) and 19 threads.
+
+- `MEMORY_MAX`: 640M is a little over three times the larger peak of 203868 kB.
+- `MEMORY_SWAP_MAX`: the same value, so the whole allowance is twice the larger peak and a runaway service cannot page the
 machine out.
-- `TASKS_MAX`: a peak of 12 threads in the same measurement, so 64 is over five times that.
+- `TASKS_MAX`: 128 is over five times the peak of 23 threads.
+- `NOFILE_LIMIT`: well above the file descriptors the service can hold open, so a full table cannot close a client without a
+word and let its command run unchecked.
 */
 export declare const SERVICE_LIMITS: Readonly<Record<string, string>>;
 /**
@@ -527,12 +546,30 @@ await runServiceCli(['--port', '41234']);
 */
 export declare function runServiceCli(args?: readonly string[]): Promise<void>;
 /**
-How many judgment workers the service starts.
+How many judgment workers the service keeps.
 
 Measured at 2027-01-02T04:53:06-05:00 on this Linux host (load average 51.4, 53.5, 50.6 then 50.2, 53.2, 50.5), three turned rounds per count:
 memory after 1000 questions median: 1 worker 104.0 MiB, 2 workers 120.6 MiB, 3 workers 138.6 MiB, 4 workers 153.7 MiB;
 ten questions at once median: 1 worker 4.83 ms, 2 workers 10.10 ms, 3 workers 9.11 ms, 4 workers 10.33 ms.
-Two is the smallest count from two that stays within a few milliseconds of four, and it leaves one worker answering while one judgment hangs.
+Four costs 33.1 MiB more than two after 1000 questions for the same ten-question time, and lets four judgments hang without starting another worker.
 */
-declare const DEFAULT_WORKER_COUNT = 2;
-export { type AskTheService, type CheckStep, DEFAULT_WORKER_COUNT, type HookOverride, type InstallStep, type RemovalStep, type RunnerReplacementWatch, type RunnerWatchSources, type RunningHooksService, type ServiceAnswer, type StartHooksServiceOptions, type UnitReport, main as mainOfInstallTheHooksService, watchRunnerFile };
+declare const DEFAULT_WORKER_COUNT = 4;
+/**
+Most judgment workers the pool starts when questions keep waiting.
+
+Four kept workers answer the usual load; four more let eight questions wait at once before a later one waits for the first to finish.
+Each worker beyond the first costs about 16 MiB from the table beside `DEFAULT_WORKER_COUNT`, and the unit's memory and task caps
+are sized from a measured peak with all eight running.
+*/
+declare const MAX_WORKER_COUNT: number;
+/**
+How long a question waits for a busy pool before the pool starts one more worker.
+
+A fast judgment takes a few milliseconds, so a burst of fast questions drains before this and starts no worker.
+*/
+declare const QUEUE_WAIT_BEFORE_EXTRA_WORKER_MS: number;
+/**
+The libuv file thread count: every worker may have one file read waiting and one more thread still reads.
+*/
+declare const WORKER_THREADPOOL_SIZE: number;
+export { type AskTheService, type CheckStep, DEFAULT_WORKER_COUNT, type HookOverride, type InstallStep, MAX_WORKER_COUNT, QUEUE_WAIT_BEFORE_EXTRA_WORKER_MS, type RemovalStep, type RunnerReplacementWatch, type RunnerWatchSources, type RunningHooksService, type ServiceAnswer, type StartHooksServiceOptions, type UnitReport, WORKER_THREADPOOL_SIZE, main as mainOfInstallTheHooksService, watchRunnerFile };
