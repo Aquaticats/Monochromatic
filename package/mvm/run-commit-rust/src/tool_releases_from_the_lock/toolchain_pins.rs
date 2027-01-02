@@ -213,6 +213,28 @@ const PODMAN_TARBALL_SHA256: &str =
     "e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f";
 
 /// What:
+///     The text of one JSON parse error,
+///     as the refusal sentence of `read_toolchain_pins`.
+/// Why:
+///     `map_err` takes a named function here instead of a closure
+///     that captures nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error.message
+/// ```
+fn parse_error_text(error: serde_json::Error) -> String {
+    // What:     `.to_string()` copies the error's message into owned text.
+    // Why:      The refusal travels as a `String`, not as the parse error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return error.message;
+    // ```
+    return error.to_string();
+}
+
+/// What:
 ///     Reads the Rust toolchain version and component list from the lock.
 /// Why:
 ///     Every reading of the lock needs them,
@@ -335,7 +357,7 @@ fn rust_pins_in_lock(lock: &serde_json::Value) -> Result<RustPins, String> {
 ///     no file is opened here.
 pub fn read_toolchain_pins(lock_text: &str) -> Result<ReadToolchainPins, String> {
     // What:     `serde_json::from_str::<Value>(lock_text)` parses the text into
-    //           a `Value` tree; `.map_err(|error| error.to_string())?` turns a
+    //           a `Value` tree; `.map_err(parse_error_text)?` turns a
     //           parse error into the message text and returns it early.
     // Why:      The lock is JSON; the TypeScript reader called `JSON.parse`.
     //           This folder reads no file, so the parse is all that is left.
@@ -344,8 +366,7 @@ pub fn read_toolchain_pins(lock_text: &str) -> Result<ReadToolchainPins, String>
     // ```ts
     // const lock: unknown = JSON.parse(lockText);
     // ```
-    let lock: serde_json::Value =
-        serde_json::from_str(lock_text).map_err(|error| return error.to_string())?;
+    let lock: serde_json::Value = serde_json::from_str(lock_text).map_err(parse_error_text)?;
     let rust = rust_pins_in_lock(&lock)?;
     let nextest_release = text_in_lock(
         &lock,
