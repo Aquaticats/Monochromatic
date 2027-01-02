@@ -301,18 +301,31 @@ const REQUEST_WORD: &[u8] = b"command";
 /// ```
 pub(crate) const ANSWERED_WORD: &[u8] = b"status";
 
-/// The field the server sends before it starts the command.
+/// The field the server sends before it runs anything.
 /// What:
-///     `taken` says the server has the command and will answer it or report it lost,
-///     so the client waits for the server's answer and never runs the command itself.
+///     `ready` says the server has read the request and will run nothing until the client sends its word to go.
 /// Why:
-///     A slow command must not make the client answer a second time while the server still writes here.
+///     A server that runs only after the client's word can never answer a command the client gave up on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TAKEN_WORD = Buffer.from('taken');
+/// const READY_WORD = Buffer.from('ready');
 /// ```
-pub(crate) const TAKEN_WORD: &[u8] = b"taken";
+pub(crate) const READY_WORD: &[u8] = b"ready";
+
+/// The field the client sends to let the server run the command.
+/// What:
+///     `go` tells the server the client still stands and will wait for the answer,
+///     so the command may run now.
+/// Why:
+///     Once the write of `go` succeeds the client never answers the command itself,
+///     and a write that fails leaves nothing run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GO_WORD = Buffer.from('go');
+/// ```
+pub(crate) const GO_WORD: &[u8] = b"go";
 
 /// The sentence the client prints when the server ended after it took the command.
 /// What:
@@ -404,10 +417,10 @@ const SERVER_PROTOCOL: u32 = 1;
 /// What the server's door answered for one command.
 /// What:
 ///     `Answered` carries the status the server named,
-///     `NotTaken` says the server had not said it took the command,
-///     and `LostAfterTaking` says the server said it took the command and then ended before answering.
+///     `NotTaken` says the server did not run the command,
+///     and `LostAfterTaking` says the client gave its word to go and then the server ended before answering.
 /// Why:
-///     Before the server takes a command the client may answer locally,
+///     Before the client gives its word it may answer locally,
 ///     and after it does the client must wait or report the lost answer instead of running the command again.
 ///
 /// In TS you'd write (pseudocode):
@@ -420,9 +433,9 @@ pub(crate) enum ServerAnswer {
         /// The command's exit status as the server named it.
         i32,
     ),
-    /// The server had not said it took the command.
+    /// The server did not run the command.
     NotTaken,
-    /// The server said it took the command and then ended before answering.
+    /// The client gave its word to go and the server ended before answering.
     LostAfterTaking,
 }
 
@@ -715,7 +728,7 @@ fn read_first_answer(
     let watcher: Connection = connection.try_clone().ok()?;
     let (sender, receiver) = std::sync::mpsc::channel();
     let reader = std::thread::Builder::new()
-        .name("server-taken".to_owned())
+        .name("server-ready".to_owned())
         .spawn(move || {
             let mut answer_reader = connection;
             let answer = read_message(&mut answer_reader);
@@ -744,14 +757,15 @@ fn read_first_answer(
 /// What:
 ///     `answer_on_server` finds or starts the server through `connect_or_start`,
 ///     passes the open output and error and the request fields,
-///     waits within the bound for the server's `taken` word,
+///     waits within the bound for the server's `ready` word,
+///     sends the word to go,
 ///     then waits as long as the server lives for its status,
-///     or reports the answer lost when the server ends after taking the command.
+///     or reports the answer lost when the server ends after the word to go.
 /// Why:
 ///     The client hands over its words,
 ///     environment,
 ///     folder and open streams,
-///     and falls back to the same code inside itself only where no server has taken the command.
+///     and falls back to the same code inside itself only where the server runs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -762,7 +776,8 @@ fn read_first_answer(
 ///   connection.sendOpenFiles([streams.output, streams.error]);
 ///   writeMessage(connection, encodeRequest(who));
 ///   const first = readFirstAnswer(connection, wait);
-///   if (first?.[0] !== 'taken') return { kind: 'notTaken' };
+///   if (first?.[0] !== 'ready') return { kind: 'notTaken' };
+///   if (writeMessage(first[1], ['go']) failed) return { kind: 'notTaken' };
 ///   const answer = readMessage(first[1]);
 ///   return answer?.[0] === 'status' ? { kind: 'answered', status: Number(answer[1]) } : { kind: 'lostAfterTaking' };
 /// }
@@ -814,9 +829,11 @@ pub(crate) fn answer_on_server(
         return ServerAnswer::NotTaken;
     };
     match first_fields.as_slice() {
-        [word] if word.as_slice() == TAKEN_WORD => {}
-        [word] if word.as_slice() == HAND_OVER_WORD => return ServerAnswer::NotTaken,
+        [word] if word.as_slice() == READY_WORD => {}
         _ => return ServerAnswer::NotTaken,
+    }
+    if write_message(&mut answered_connection, &[GO_WORD]).is_err() {
+        return ServerAnswer::NotTaken;
     }
     let answer_fields: Vec<Vec<u8>> = match read_message(&mut answered_connection) {
         Ok(Some(loaded)) => loaded,

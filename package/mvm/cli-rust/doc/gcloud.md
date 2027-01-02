@@ -79,11 +79,16 @@ standard error and exit status are byte for byte those of the answer without a s
 The client hands over its words,
 environment,
 working folder and open output and error.
-The server sends its `taken` word before it starts the command,
-and once the client has that word it waits for the server's answer as long as the server lives and never runs the command itself.
-Where the server does not take the command,
-the client answers locally within its wait bound as before.
-When the server ends after it took the command,
+The server sends its `ready` word and runs nothing before the client's word to go.
+A client that leaves after `ready` leaves the server running nothing,
+and a client that is stopped holds its place of the server for the server's handshake bound at most.
+Once the client has sent its `go` word and that write succeeded,
+it waits for the server's answer as long as the server lives and never runs the command itself;
+a write of `go` that fails means nothing ran,
+and the client answers locally within its wait bound as before.
+Where the server does not send `ready` or hands the command over,
+the client answers locally as before.
+When the server ends after the client's `go` word,
 the client prints one sentence saying whether the command finished is not known and to run `mvm list`,
 and ends with a nonzero status.
 A Ctrl-C at the client ends the client at once,

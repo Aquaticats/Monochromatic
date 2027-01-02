@@ -179,12 +179,13 @@ use std::fs::File;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ANSWERED_WORD, HAND_OVER_WORD, TAKEN_WORD, SERVER_IDLE_MS_ENV, buildOf, decodeRequest, receivedStreams, serverIdle } from './server-client-answer.js';
+/// import { ANSWERED_WORD, GO_WORD, HAND_OVER_WORD, READY_WORD, SERVER_IDLE_MS_ENV, buildOf, decodeRequest, receivedStreams, serverIdle } from './server-client-answer.js';
 /// ```
 use super::server_client_answer::{
     ANSWERED_WORD,
+    GO_WORD,
     HAND_OVER_WORD,
-    TAKEN_WORD,
+    READY_WORD,
     build_of,
     decode_request,
     received_streams,
@@ -367,6 +368,9 @@ fn columns_of_terminal_size(size: (Width, terminal_size::Height)) -> usize {
 ///   const [output, error] = receivedStreams(connection.receiveOpenFiles());
 ///   const [words, environment, folder] = decodeRequest(readMessage(connection));
 ///   const who = whoAskedFrom({ words, environment, folder, output, error });
+///   if (writeMessage(connection, ['ready']).failed) return;
+///   const go = readMessageWithin(connection, handshakeLimit);
+///   if (go?.[0] !== 'go') return;
 ///   const result = answer(who);
 ///   if (result.kind === 'answered') { who.writeOutput(result.stdout); who.writeError(result.stderr); writeMessage(connection, ['status', result.status]); }
 ///   else writeMessage(connection, ['hand-over']);
@@ -409,7 +413,48 @@ fn handled_connection(
         output_columns,
         ending: AskedToEnd::new(),
     });
-    let _ = write_message(&mut connection, &[TAKEN_WORD]);
+    // What: `write_message` writes the `ready` word and reports a failure; a failed write ends the handler.
+    // Why:  a client that cannot hear `ready` never sends its word to go, so nothing may run for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (writeMessage(connection, [READY_WORD]).failed) return;
+    // ```
+    if write_message(&mut connection, &[READY_WORD]).is_err() {
+        return;
+    }
+    // What: `set_read_limit` bounds the socket wait for the client's word to go to the server's handshake limit.
+    // Why:  a client that is stopped holds a place of the server for that ordinary wait at most.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (connection.setReadLimit(SERVER_HANDSHAKE_LIMIT).failed) return;
+    // ```
+    if connection.set_read_limit(SERVER_HANDSHAKE_LIMIT).is_err() {
+        return;
+    }
+    // What: `read_message` reads the client's next bounded message, or nothing when the connection ended.
+    // Why:  the command runs only after the client's word to go arrived whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const goFields = readMessage(connection);
+    // ```
+    let go_fields: Vec<Vec<u8>> = match read_message(&mut connection) {
+        Ok(Some(fields)) => fields,
+        _ => return,
+    };
+    // What: the match accepts only the one field `go`; every other message leaves nothing run.
+    // Why:  a client that left or sent another word must never have its command answered here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (goFields.length !== 1 || goFields[0] !== GO_WORD) return;
+    // ```
+    match go_fields.as_slice() {
+        [word] if word.as_slice() == GO_WORD => {}
+        _ => return,
+    }
     let result: Answer = answer(&who);
     match result {
         Answer::Answered {
