@@ -247,12 +247,12 @@ fn a_component_inheriting_a_layout_is_placed_once() {
         .collect::<Vec<String>>()
         .join("\n");
     // The parent writes the layout-root component's place on its state.
-    assert!(text.contains("row.x.init(4f)"), "text: {text}");
-    assert!(text.contains("row.y.init(20f)"), "text: {text}");
+    assert!(text.contains("layoutRow.x.init(4f)"), "text: {text}");
+    assert!(text.contains("layoutRow.y.init(20f)"), "text: {text}");
     // The parent calls the layout-root component without a second place around it.
-    assert!(text.contains("LayoutRow(state.row)"), "text: {text}");
-    assert!(!text.contains("SlintPlace(state.row"), "text: {text}");
-    assert!(!text.contains("SlintPlaced({ state.row"), "text: {text}");
+    assert!(text.contains("LayoutRow(state.layoutRow)"), "text: {text}");
+    assert!(!text.contains("SlintPlace(state.layoutRow"), "text: {text}");
+    assert!(!text.contains("SlintPlaced({ state.layoutRow"), "text: {text}");
     // The child draws through its own layout, which applies the written y once.
     assert!(
         text.contains("SlintHorizontalLayout(state, modifier)"),
