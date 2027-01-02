@@ -551,7 +551,7 @@ await describe({
       },
     },),
     it({
-      name: 'starts again and writes nothing down as taken away when the operation question fails',
+      name: 'starts again and writes the spot machine as taken away without a reason when the operation question fails',
       fn: async () => {
         await using run = await pulledFrom({
           again: true,
@@ -569,14 +569,19 @@ await describe({
           return call.startsWith('compute instances create ',);
         },),).toHaveLength(2,);
         const lines = await run.logLines();
-        expect(lines,).not.toHaveLength(0,);
-        for (const line of lines) {
-          expect(line,).toMatchObject({
-            end: 'kept',
-            provider: 'gcloud',
-          },);
-          expect(line.reason,).toBeUndefined();
-        }
+        expect(lines,).toHaveLength(2,);
+        const taken = lines.filter(function isTaken(line,) {
+          return line.end === 'taken-away';
+        },);
+        expect(taken,).toHaveLength(1,);
+        expect(taken[0],).toMatchObject({
+          end: 'taken-away',
+          provider: 'gcloud',
+          reason: 'unknown',
+        },);
+        expect(lines.filter(function isKept(line,) {
+          return line.end === 'kept';
+        },),).toHaveLength(1,);
       },
     },),
     it({

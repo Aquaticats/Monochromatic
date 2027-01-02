@@ -1887,11 +1887,12 @@ Nothing is made on OVHcloud any more;
 the measurements further down name its size `c3-16-flex` because they were taken there.
 `package/git-policy/cli.container-tests/src/bin/manage_remote_machine.rs` runs that script,
 over `remote_machine_main.rs`,
-and the five tasks beside the local ones are `native.rented.check`,
+and the four tasks beside the local ones are `native.rented.check`,
 `native.rented.clippy`,
-`native.rented.test`,
-`native.rented.test.binary`
-and `native.rented.destroy`.
+`native.rented.test`
+and `native.rented.test.binary`.
+Ending a machine is `mvm`'s own `destroy`,
+never a fifth task.
 The crate has two test targets and a local task for each,
 so each has its own action:
 `test` runs the words of `native.test.host`,
@@ -1925,10 +1926,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.check -- sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- sample-r1 '<test name filter>'
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- sample-r1 '<test name filter>'
-# package/git-policy/cli: this ends the named round's gate machine and its -checks machine
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- sample-r1
-# package/git-policy/cli: and this ends every machine of the prefix after saying which names it ends
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix sample
+# package/mvm/cli: this ends the one named machine
+mvm --backend beam destroy sample-r1
+# package/mvm/cli: and this ends every machine of the prefix after listing the names it ends
+mvm --backend beam destroy --all --prefix sample
 ```
 
 The backend is named the way every guest task of this package names it:
@@ -2120,40 +2121,35 @@ git-policy rented machine: SIGTERM ended this call, so 'sample-r1' stands; delet
 
 The machine keeps its build folder until it is destroyed,
 and it bills by the second until then,
-so a round ends with `native.rented.destroy`.
-A machine an interrupted call left behind is deleted by the same task,
-whose line the call printed.
+so a round ends with `mvm --backend <kind> destroy <machine>`
+on the backend the round used,
+as the ended call's own line printed.
+A machine an interrupted call left behind goes by that same command.
 
-That task takes two forms.
-With a machine's name it lists the round's prefix with the word `mvm` reads for a listing,
-`mvm --backend beam list --prefix <the round's prefix>`,
-ends only that gate machine and `<machine>-checks` when the listing holds them,
-says that one never made or already gone counts as done,
-exits zero when none of the two is left,
-and leaves every other machine of the prefix,
+`mvm destroy` takes the two forms a round uses.
+With a machine's name it ends only that machine and leaves every other machine of the prefix,
 and so every other running round,
-alone.
-With `--all --prefix <the round's two letters>` it lists the prefix,
-says first what it ends and whose round still answers,
-runs the guest recipe's destroy step once for each name that listing holds,
-and lists the prefix again.
-Its last line says nothing of the prefix is left standing only once that second listing named none;
-while a name of the prefix stands the call ends nonzero,
-and its line names each machine that still stands,
-with its own command to end it.
-A destroy step that fails does not stop the call:
-the machine it failed on is named where it failed,
-with what its step said,
-and the names after it are ended all the same.
-The call then ends nonzero and names every machine whose step failed,
-each with the command that ends it.
-A listing that fails,
-the first or the second,
-ends the call nonzero in the destroy's own words:
-it names the listing command and the lines it wrote,
-says that nothing is known about which machines stand,
-and asks for the same call again.
-`package/git-policy/cli.container-tests/src/remote_machine_destroy.rs` (`destroy_the_machines_of_the_round`) is those steps.
+alone;
+a name no listing holds is refused by the cloud backends,
+so a round that needs `done means gone` for a maybe-made machine reads `mvm --backend <kind> list --prefix <the round's two letters>` after it.
+With `--all --prefix <the round's two letters>`
+`mvm` lists the prefix,
+prints the names it ends,
+ends each one,
+and goes on after one fails,
+ending nonzero and naming every machine that may still stand.
+Each backend's destroy returns only once its listing no longer names the machine,
+two reads an interval apart on Beam and Google Cloud,
+so no second listing of the whole prefix is owed.
+A kept run-commit template of a name is not a machine:
+`destroy --all` reports it and leaves it,
+a destroy given its name refuses it and names `remove-template`,
+and it goes by itself when its day is out.
+The gate's own `destroy` below keeps its pair form,
+ending a gate machine and its `<machine>-checks` machine:
+`package/git-policy/cli.container-tests/src/remote_machine_destroy.rs` (`destroy_the_machines_of_the_round`) is those steps,
+and its recipe destroy step is `mvm destroy <name>`
+(`package/zfs/request-to-openzfs-kernel-device/e2e/destroying-the-guest.ts`).
 
 A call that would make a machine lists the round's prefix before it asks a provider for anything.
 The machine of this call's own name listed is the machine the call uses,
@@ -2255,7 +2251,7 @@ and what that means for a round:
 
 Nothing removes a call's three files from `/mnt/shared`,
 so a machine that outlives many calls keeps a few KiB per call there
-until `native.rented.destroy` takes the machine away.
+until `mvm destroy` takes the machine away.
 That is the price of a name no other call can be at,
 and it is why a call never reads what another call left:
 the path it opens is one the machine held nothing of before its own step wrote it,
