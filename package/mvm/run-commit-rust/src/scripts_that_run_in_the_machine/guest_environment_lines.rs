@@ -20,7 +20,7 @@
 /// ```ts
 /// import { DEV_TOOLS_RUSTUP_HOME } from '../../dev-tools-recipe-paths.ts';
 /// ```
-use crate::scripts_that_run_in_the_machine::fixed_guest_values::DEV_TOOLS_RUSTUP_HOME;
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_RUSTUP_HOME;
 
 /// What:
 ///     Import the POSIX quoting rule.

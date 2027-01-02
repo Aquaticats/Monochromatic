@@ -10,19 +10,29 @@
 //! ```
 
 /// What:
-///     Import the normal account's name.
+///     Import the normal account's name and home.
 /// Why:
 ///     Every line below names the one account the command runs as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RUN_COMMIT_NORMAL_ACCOUNT } from './normal-user.ts';
+/// import { RUN_COMMIT_NORMAL_ACCOUNT, RUN_COMMIT_NORMAL_HOME } from './normal-user.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
-    DEV_TOOLS_ROOT,
     RUN_COMMIT_NORMAL_ACCOUNT,
     RUN_COMMIT_NORMAL_HOME,
 };
+
+/// What:
+///     Import the root of the development tools installed in the guest.
+/// Why:
+///     The ownership line names this folder for the normal account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEV_TOOLS_ROOT } from './dev-tools-recipe-paths.ts';
+/// ```
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_ROOT;
 
 /// What:
 ///     Import the POSIX quoting rule.

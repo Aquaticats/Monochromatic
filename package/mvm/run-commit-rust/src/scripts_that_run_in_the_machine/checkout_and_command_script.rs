@@ -24,21 +24,40 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::CheckoutScriptOf;
 
 /// What:
-///     Import the fixed guest paths and status values.
+///     Import the fixed metrics variable names.
 /// Why:
-///     The script writes the Rustup fallback,
-///     the not-started status and the metrics variable names.
+///     The script writes both metrics marks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DEV_TOOLS_RUSTUP_HOME, RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, RUN_METRICS_CHECKOUT_ENV, RUN_METRICS_MARK_ENV } from './fixed_guest_values.ts';
+/// import { RUN_METRICS_CHECKOUT_ENV, RUN_METRICS_MARK_ENV } from './fixed_guest_values.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
-    DEV_TOOLS_RUSTUP_HOME,
-    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
     RUN_METRICS_CHECKOUT_ENV,
     RUN_METRICS_MARK_ENV,
 };
+
+/// What:
+///     Import the Rustup home the recipe installs into.
+/// Why:
+///     The script's fallback exports RUSTUP_HOME as this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEV_TOOLS_RUSTUP_HOME } from './dev-tools-recipe-paths.ts';
+/// ```
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_RUSTUP_HOME;
+
+/// What:
+///     Import the not-started exit status.
+/// Why:
+///     The script's trap reports this status when the caller's command never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './machine-gone.ts';
+/// ```
+use crate::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 
 /// What:
 ///     Import the POSIX shell quoting rule and shell word line.

@@ -24,19 +24,29 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::SetupScriptOf;
 
 /// What:
-///     Import the fixed setup status and early-writeback value.
+///     Import the fixed setup marker and early-writeback value.
 /// Why:
-///     The trap reports the not-started status and the flush switch writes the measured byte count.
+///     The flush switch writes the measured byte count and the script names its own phase.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GUEST_EARLY_WRITEBACK_BYTES, RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, RUN_COMMIT_SETUP_MARKER } from './fixed_guest_values.ts';
+/// import { GUEST_EARLY_WRITEBACK_BYTES, RUN_COMMIT_SETUP_MARKER } from './fixed_guest_values.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
     GUEST_EARLY_WRITEBACK_BYTES,
-    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
     RUN_COMMIT_SETUP_MARKER,
 };
+
+/// What:
+///     Import the not-started exit status.
+/// Why:
+///     The setup trap reports this status when the caller's command never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './machine-gone.ts';
+/// ```
+use crate::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 
 /// What:
 ///     Import the POSIX shell quoting rule.
