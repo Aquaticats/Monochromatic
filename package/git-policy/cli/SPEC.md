@@ -24485,8 +24485,7 @@ a commit another policy refuses,
 and a commit with no changed `.rs` or `.ts` file outside `doc/` say nothing.
 The commit service writes the index of the functions on `main` at
 `<common Git directory>/monochromatic-git-policy-cli/functions-index`,
-through `functions_index_path` in
-`monochromatic-waits-logs-and-checksums`.
+through `functions_index_path` in `monochromatic-waits-logs-and-checksums`.
 The commit preparation reads only that one file,
 checks every indexed place in the committer's tree before printing it,
 and compares the changed files with each other too,

@@ -8723,15 +8723,13 @@ none is waited out or retried on the moved head yet:
 
 ### Output and exit status
 
-A commit that brings a function whose body stands word for word somewhere else in the repository
-still lands,
+A commit that brings a function whose body stands word for word somewhere else in the repository still lands,
 and its standard error carries one warning line for each such copy:
 `` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
 The warning is a JSONL `warning` event with code `commit/copied-functions`.
 It names at most ten copies,
 then one line says how many more the commit brings,
-`2 more copied functions are in this commit.`
-It never stops the commit and never changes its exit status,
+`2 more copied functions are in this commit.` It never stops the commit and never changes its exit status,
 and each place it names is checked in the committer's tree first.
 
 The note comes only for a commit that changes a `.rs` or `.ts` file outside a `doc/` folder

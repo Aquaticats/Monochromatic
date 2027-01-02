@@ -34,11 +34,8 @@
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::a_stopped_merge_waits;
 /// How a commit chooses what it takes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
-use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::copied_function_notes::{
-    COPIED_FUNCTION_WARNING_CODE,
-    copied_function_notes,
-};
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::leaves_open_for;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::copied_function_notes::commit_events_with_copied_functions;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, write_private_tree};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
@@ -88,22 +85,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change;
 use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::{
-    AddedPath,
-    Conclusion,
-};
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
 use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase;
-/// What:
-///  The one function both the commit service and this preparation ask for the functions index path.
-/// Why:
-///  Both read and write the same file under the common Git directory,
-///  and the library keeps that path where no folder of the program has to point at another.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { functionsIndexPath } from '@monochromatic-dev/waits-logs-and-checksums';
-/// ```
-use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 use std::path::Path;
 
 /// What the preparation reads that does not change between two preparations of one command.
@@ -378,40 +361,16 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             );
         }
     }
-    // What: a merge commit names no copy, and a copy note never stops or changes the status of another commit.
-    // Why:  a merge brings functions from a side branch rather than new code, and the note is a warning event on stderr.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const copyNotes = conclusion === 'merge' ? [] : copiedFunctionNotes(...);
-    // ```
-    let copy_notes: Vec<String> = if setup.capture.layout.conclusion == Conclusion::Merge {
-        Vec::new()
-    } else {
-        let main_index: std::path::PathBuf =
-            functions_index_path(setup.capture.layout.common_dir.as_path());
-        copied_function_notes(
-            &mut private.content,
-            &private.candidates,
-            &mut private.facts,
-            repository_root,
-            candidate_paths.as_slice(),
-            main_index.as_path(),
-        )
-    };
     part.next("changes");
-    let mut events: Vec<PolicyEvent> = events_with_changed_summary(
+    let events: Vec<PolicyEvent> = commit_events_with_copied_functions(
+        &setup,
+        &mut private,
+        candidate_paths.as_slice(),
         pass.events.clone(),
         changed_passes,
         changed_paths.as_slice(),
+        word_merge_events,
     );
-    for message in copy_notes {
-        events.push(PolicyEvent::Warning {
-            code: COPIED_FUNCTION_WARNING_CODE,
-            message,
-        });
-    }
-    events.extend(word_merge_events);
     let changes: Option<Vec<Change>> =
         if setup.config_native || setup.unborn || setup.detached || state_present {
             None
@@ -423,13 +382,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     let forced: bool =
         setup.config_native || setup.unborn || setup.detached || state_present || changes.is_none();
     // A commit of named paths leaves the merge or cherry-pick whose state it does not conclude in progress.
-    let conclusion_kind: Conclusion = setup.capture.layout.conclusion;
-    let leaves_open: Option<Conclusion> =
-        if setup.named && matches!(conclusion_kind, Conclusion::Merge | Conclusion::CherryPick) {
-            Some(conclusion_kind)
-        } else {
-            None
-        };
+    let leaves_open = leaves_open_for(setup.named, setup.capture.layout.conclusion);
     let mut ready: Box<Ready> = shape.by_git(
         setup.capture,
         events,

@@ -101,8 +101,7 @@ pub const DATA_FOLDER: RenamedName = RenamedName {
 ///  inside the program's data folder under the common Git directory.
 ///  `&str` borrows the compiled-in text (its sibling `String` owns a copy).
 /// Why:
-///  The service that writes the index and the commit path that reads it name one file and never spell its name
-///  apart.
+///  The service that writes the index and the commit path that reads it name one file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

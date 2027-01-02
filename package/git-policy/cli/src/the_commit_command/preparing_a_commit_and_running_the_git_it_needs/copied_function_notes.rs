@@ -92,6 +92,68 @@ use monochromatic_copied_functions::{
     open_index,
 };
 /// What:
+///  The settled pass's events with the fix summary its corrections earned.
+/// Why:
+///  The commit note joins those events beside the word-merge event and the policy warnings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { eventsWithChangedSummary } from './commit_conclusion.ts';
+/// ```
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
+/// What:
+///  The one warning event kind a policy warning is written as.
+/// Why:
+///  The copied-function note adds one warning event per message beside the pass's own events.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PolicyEvent } from './policy_event.ts';
+/// ```
+use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
+/// What:
+///  The conclusion a commit command makes,
+///  which says when it is a merge.
+/// Why:
+///  A merge commit names no copied function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Conclusion } from './transaction_journal.ts';
+/// ```
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Conclusion;
+/// What:
+///  The preparation the event join reads the conclusion,
+///  worktree and common directory from.
+/// Why:
+///  One record carries those facts rather than passing three more paths to the helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Preparation } from './service_prepare_what_it_reads.ts';
+/// ```
+use super::service_prepare_what_it_reads::Preparation;
+/// What:
+///  The shipped checks with their private-index facts.
+/// Why:
+///  The helper reads the prepared candidates and their bytes through the checks' own content state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ShippedChecks } from './shipped_checks.ts';
+/// ```
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+/// What:
+///  The facts that point candidate reads at the commit's private index.
+/// Why:
+///  The preparation's checks hold this provider and the helper lends it to the note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PrivateIndexFacts } from './commit_facts.ts';
+/// ```
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_facts::PrivateIndexFacts;
+/// What:
 ///  The service log's warning writer.
 /// Why:
 ///  An unreadable index writes why it was skipped to the log while naming no copy.
@@ -101,6 +163,16 @@ use monochromatic_copied_functions::{
 /// import { warn } from './service-log.ts';
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+/// What:
+///  The one function both the commit service and this preparation ask for the functions index path.
+/// Why:
+///  Both the service that writes the index and this path that reads it name the same file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { functionsIndexPath } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 /// What:
 ///  Ordered maps and sets.
 ///  `BTreeMap` and `BTreeSet` keep keys sorted (their sibling `HashMap` and `HashSet` are unordered).
@@ -424,4 +496,61 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         sentences.push(format!("{more} more copied functions are in this commit."));
     }
     return sentences;
+}
+
+/// What:
+///  A commit's events from its settled pass,
+///  with the copied-function warnings
+///  and the word-merge event the preparation already made.
+/// Why:
+///  The preparation keeps this join in one file
+///  so its own file stays within the repository's line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commitEventsWithCopiedFunctions(setup, private, changedPaths, passEvents, passes, eventPaths, wordMergeEvents): PolicyEvent[]
+/// ```
+pub(crate) fn commit_events_with_copied_functions<'a, F: RepositoryFacts>(
+    setup: &Preparation,
+    private: &mut ShippedChecks<PrivateIndexFacts<&'a mut F>>,
+    candidate_paths: &[Vec<u8>],
+    pass_events: Vec<PolicyEvent>,
+    changed_passes: u64,
+    changed_paths: &[Vec<u8>],
+    word_merge_events: Option<PolicyEvent>,
+) -> Vec<PolicyEvent> {
+    // What: `mut events` is the settled pass's events with its fix summary, which later events extend.
+    // Why:  The commit's warning notes and the word-merge event join the same ordered list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const events = eventsWithChangedSummary(passEvents, changedPasses, changedPaths);
+    // ```
+    let mut events: Vec<PolicyEvent> =
+        events_with_changed_summary(pass_events, changed_passes, changed_paths);
+    // What: `if setup...conclusion != Conclusion::Merge` adds a copy note only to a commit that is not a merge.
+    // Why:  A merge brings functions from a side branch rather than new code.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (setup.conclusion !== 'merge') { for (const message of copiedFunctionNotes(...)) events.push({ type: 'warning', code: COPIED_FUNCTION_WARNING_CODE, message }); }
+    // ```
+    if setup.capture.layout.conclusion != Conclusion::Merge {
+        let sentences: Vec<String> = copied_function_notes(
+            &mut private.content,
+            &private.candidates,
+            &mut private.facts,
+            setup.capture.layout.repository_root.as_path(),
+            candidate_paths,
+            functions_index_path(setup.capture.layout.common_dir.as_path()).as_path(),
+        );
+        for message in sentences {
+            events.push(PolicyEvent::Warning {
+                code: COPIED_FUNCTION_WARNING_CODE,
+                message,
+            });
+        }
+    }
+    events.extend(word_merge_events);
+    return events;
 }
