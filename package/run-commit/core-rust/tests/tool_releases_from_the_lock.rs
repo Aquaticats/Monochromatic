@@ -16,7 +16,7 @@
 use monochromatic_empty_home as _;
 
 /// The lock reading under test.
-use monochromatic_mvm_run_commit::tool_releases_from_the_lock::{
+use monochromatic_run_commit::tool_releases_from_the_lock::{
     Architecture,
     DownloadedRelease,
     ReadToolchainPins,
@@ -205,7 +205,7 @@ fn node_answers(
     let request_text = serde_json::to_string(&request).expect("request JSON");
     let mut child = std::process::Command::new("node")
         .args(["--input-type=module", "-e", NODE_READER])
-        .current_dir("../cli")
+        .current_dir("../../mvm/cli")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .spawn()

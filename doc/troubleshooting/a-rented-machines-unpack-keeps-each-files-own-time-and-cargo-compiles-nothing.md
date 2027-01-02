@@ -1,7 +1,7 @@
 # A rented machine's unpack keeps each file's own time, and Cargo then reports success having compiled nothing
 
 Note 2026-12-16T23:25:58-05:00:
-`package/git-policy/cli/src/native/foundation/iso_time.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`,
+`package/git-policy/cli/src/native/foundation/iso_time.rs` is now `package/waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `681e11f752`.
 
@@ -207,8 +207,8 @@ export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
 pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <the round's machine>
 
 # package/git-policy/cli: a source changed, with a time before the build the call above wrote
-printf '\n// a line no build has compiled\n' >> package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
-touch --date='2026-12-01T11:40:00-05:00' package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
+printf '\n// a line no build has compiled\n' >> package/waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
+touch --date='2026-12-01T11:40:00-05:00' package/waits-logs-and-checksums/core-rust/src/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
 pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <the round's machine>
 ```
 

@@ -20,7 +20,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the need calculation under test and the answers it reads.
-use monochromatic_mvm_run_commit::what_a_command_needs::{
+use monochromatic_run_commit::what_a_command_needs::{
     WhatStandsAtAPath,
     WhatTheDiskAnswered,
     run_commit_needs_of,

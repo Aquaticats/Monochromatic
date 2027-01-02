@@ -327,7 +327,7 @@ cut here.
   `package/mvm/cli/src/index-parsers-run-commit.ts`,
   `run-commit-command.ts`.
 
-### `package/mvm/run-commit-rust/src/`
+### `package/run-commit/core-rust/src/`
 
 - program:
   `names_of_a_run/words.rs`,

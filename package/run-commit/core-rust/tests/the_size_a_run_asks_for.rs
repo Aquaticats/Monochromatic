@@ -17,7 +17,7 @@ use monochromatic_empty_home as _;
 use serde_json::Value;
 
 /// Import the record and provider shapes this folder defines.
-use monochromatic_mvm_run_commit::the_size_a_run_asks_for::{
+use monochromatic_run_commit::the_size_a_run_asks_for::{
     ProviderSize,
     RecordCost,
     RecordForSizeChoice,
