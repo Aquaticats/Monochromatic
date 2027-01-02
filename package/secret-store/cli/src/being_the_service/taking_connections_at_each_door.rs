@@ -68,13 +68,9 @@ use std::time::Duration;
 /// ```ts
 /// import type { Server, Socket } from 'node:net';
 /// ```
-use tokio::{
-    io::AsyncWriteExt,
-    net::{
-        TcpListener,
-        UnixListener,
-        UnixStream,
-    },
+use tokio::net::{
+    TcpListener,
+    UnixListener,
 };
 
 /// What:
