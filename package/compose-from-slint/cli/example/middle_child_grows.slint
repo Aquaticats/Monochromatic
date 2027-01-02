@@ -251,7 +251,9 @@ component PageShapeBody inherits Rectangle {
     background: white;
     property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
     property <length> supporting-height: max(64px, root.supporting-text-height);
-    property <length> field-text-height: root.supporting-height;
+    property <length> field-top: 8px;
+    property <length> field-text-height: root.field-top + field-box.height
+        + (root.supporting-text-height > 0px ? 4px + root.supporting-text-height : 0px);
     flick := Flickable {
         x: 0px;
         y: 0px;
