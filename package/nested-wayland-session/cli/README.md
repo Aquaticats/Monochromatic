@@ -2046,6 +2046,22 @@ Each request yields exactly one response line:
 `ok <data>`,
 or `err <message>`.
 
+The server runs at most eight conversations at once (`MAX_CONVERSATIONS`).
+A client above that cap,
+or one that connects while the session is ending,
+receives an `err` line and its connection is closed.
+A client that stops mid-line receives an `err` line and is closed after five seconds (`CLIENT_IO_BOUND`).
+A client that only says nothing keeps its connection,
+so requests can be typed by hand;
+with every place taken,
+the one that is silent longest makes room for a new client,
+and its `err` line says so.
+A request waits at most ten seconds (`EVENT_LOOP_WAIT_BOUND`) for the event loop to finish or schedule it;
+past that bound the answer is an `err` line naming the command and the event loop wait.
+Timed input sequences and speech reads answer later from the event loop's timers and are not cut off by that wait.
+The request and response shape is unchanged and sends no unsolicited greeting,
+so clients and sessions of different versions keep reading each other's lines.
+
 - `ping` answers `ok` (liveness check).
 - `screenshot PATH` composites the hosted app's latest committed frame and writes it to `PATH` as a PNG.
   The app needs time to draw after input;
