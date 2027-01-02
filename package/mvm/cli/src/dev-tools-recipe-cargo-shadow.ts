@@ -304,7 +304,7 @@ export function cargoShadowBuildFromMainLinesOf({
     `mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`,
   );
   return [
-    'if test -z "${MVM_DEV_TOOLS_PREPARATION:-}"; then',
+    `if test -z "\${MVM_DEV_TOOLS_PREPARATION:-}"; then`,
     `  echo ${shellQuotedWord(`mvm dev tools: building cargo-shadow from main for ${release.release}`,)}`,
     `  rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
     `  rm --force ${BUILD_LOG}`,
@@ -352,7 +352,7 @@ export function cargoShadowBuildFromMainLinesOf({
  */
 export function cargoShadowUseMainLinesOf(): readonly string[] {
   return [
-    'if test -z "${MVM_DEV_TOOLS_PREPARATION:-}" \\',
+    `if test -z "\${MVM_DEV_TOOLS_PREPARATION:-}" \\`,
     `  && test -x ${MAIN_BINARY}; then`,
     `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
     `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,

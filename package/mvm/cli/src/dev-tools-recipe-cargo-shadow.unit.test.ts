@@ -506,7 +506,11 @@ await describe({
         expect(
           await readFile(join(home, 'opt', 'cargo-shadow-main', 'main-commit',), 'utf8',),
         ).toBe(`${commit}\n`,);
-        expect(await exists(join(home, 'opt', 'cargo-shadow-main', 'main-commit-time',),),).toBe(false,);
+        /**
+         File an older form of the recipe wrote.
+         */
+        const commitTime = join(home, 'opt', 'cargo-shadow-main', 'main-commit-time',);
+        expect(await exists(commitTime,),).toBe(false,);
         expect(
           await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
         ).toBe(mainBinary,);
@@ -696,7 +700,11 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.stderr,).toBe('',);
         expect(await exists(standIns.argsFile,),).toBe(false,);
-        expect(await exists(join(home, 'opt', 'cargo-shadow-main', 'main-commit',),),).toBe(false,);
+        /**
+         Record a build from main leaves.
+         */
+        const builtCommit = join(home, 'opt', 'cargo-shadow-main', 'main-commit',);
+        expect(await exists(builtCommit,),).toBe(false,);
       },
     },),
     it({
@@ -713,7 +721,11 @@ await describe({
           lines: cargoShadowUseMainLinesOf(),
         });
         expect(run.status,).toBe(0,);
-        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe(mainBinary,);
+        /**
+         Link a person's `cargo` goes through.
+         */
+        const cargoLink = join(home, 'opt', 'cargo-shadow-bin', 'cargo',);
+        expect(await linkTargetOf(cargoLink,),).toBe(mainBinary,);
       },
     },),
     it({
@@ -738,7 +750,7 @@ await describe({
         );
         expect(recipe.script,).toContain('mvm dev tools: installing cargo-shadow ',);
         expect(recipe.script,).toContain('cargo build --release --locked');
-        expect(recipe.script,).toContain('if test -z "${MVM_DEV_TOOLS_PREPARATION:-}"; then');
+        expect(recipe.script,).toContain(`if test -z "\${MVM_DEV_TOOLS_PREPARATION:-}"; then`,);
         expect(recipe.script,).not.toContain('main-commit-time');
         expect(recipe.script,).toContain('Aquaticats/Monochromatic.git');
         expect(recipe.script.indexOf('cargo build --release --locked',),).toBeGreaterThan(
