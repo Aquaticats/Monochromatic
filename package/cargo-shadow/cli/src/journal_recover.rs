@@ -332,7 +332,7 @@ fn recover_messages_with_workspace(
     let owned_workspace: Option<File> = match held {
         Some(_) => None,
         None => match take_workspace(root) {
-            Ok(Ok(held)) => Some(held),
+            Ok(Ok(taken)) => Some(taken),
             Ok(Err(holder)) => {
                 messages.push(format!(
                     "{holder}; the journals of earlier runs were left for a later run"
