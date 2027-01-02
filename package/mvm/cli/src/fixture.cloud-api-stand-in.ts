@@ -28,6 +28,8 @@
    a listing prints no size and a case reads the row without one.
  - `servers`: the Hetzner servers the project holds, each `{ id, name }`, and
    optionally the `deleteActionId` its delete answers.
+ - `deleteFailure`: optional text on an instance or server whose `DELETE` answers
+   HTTP 500 with this message instead of deleting it.
  - `deleteActions`: the statuses one action answers, keyed by action id, each a
    list of `running`, `success` or `error`; an action a case says nothing about
    answers `success` at its first read.
@@ -110,6 +112,10 @@ type Standing = {
    */
   readonly region?: string;
   readonly status?: string;
+  /**
+   Text a delete of this machine answers with as HTTP 500 instead of deleting.
+   */
+  readonly deleteFailure?: string;
   /**
    Identifier of the action a delete of this machine answers, read only for a
    Hetzner server; a server that names none answers an action with its own id.
@@ -645,6 +651,22 @@ globalThis.fetch = async function standInFetch(
     const world = await readWorld();
     if (path.startsWith('/v1/cloud/',)) {
       /**
+       Instance the delete names, when the project still holds it.
+       */
+      const deletedInstance = world.instances
+        .find(function namedInstance(instance,) {
+          return String(instance.id,) === id;
+        },);
+      if (deletedInstance?.deleteFailure !== undefined) {
+        return json({
+          body: {
+            errorCode: 'server_error',
+            message: deletedInstance.deleteFailure,
+          },
+          status: 500,
+        },);
+      }
+      /**
        The project's instances with the deleted one dropped: OVHcloud's delete
        leaves its listing at once, which is what `backend/ovh/delete-wait.ts`
        reads.
@@ -670,6 +692,17 @@ globalThis.fetch = async function standInFetch(
       .find(function namedServer(server,) {
         return String(server.id,) === id;
       },);
+    if (deleted?.deleteFailure !== undefined) {
+      return json({
+        body: {
+          error: {
+            code: 'server_error',
+            message: deleted.deleteFailure,
+          },
+        },
+        status: 500,
+      },);
+    }
     if (!path.startsWith('/v1/servers/',)) {
       // Hetzner's `delete_image` answers 204 with no body, as its OpenAPI document's
       // `responses` for that operation say (`https://docs.hetzner.cloud/cloud.spec.json`).

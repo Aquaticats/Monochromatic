@@ -51,6 +51,10 @@ type FakeState = {
    */
   refusedBuildsOf?: string[];
   /**
+   Container names whose `rm --force` the stand-in refuses.
+   */
+  refusedRemovalsOf?: string[];
+  /**
    Machine-traces removal script of each build, in build order.
    */
   builtTraces?: string[];
@@ -280,6 +284,12 @@ async function run(args: readonly string[],): Promise<number> {
      Container name removed.
      */
     const name = args.at(-1) ?? '';
+    if ((state.refusedRemovalsOf ?? []).includes(name,)) {
+      // Stand-in words and status, not captured from Podman: a test only needs a removal that fails.
+      process.stderr
+        .write(`Error: the stand-in refuses to remove ${name}\n`,);
+      return 1;
+    }
     state.containers = state.containers
       .filter(function kept(container: ReadonlyDeep<FakeContainer>,) {
         return !container.Names

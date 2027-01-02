@@ -422,6 +422,8 @@ type AliasWorld = {
   }[];
   readonly startFails?: string;
   readonly makerEndFails?: boolean;
+  readonly hypervDestroyStays?: readonly string[];
+  readonly sandboxesStaying?: readonly string[];
   readonly sandboxStaysAfterStop?: boolean;
   readonly stopTaskFails?: boolean;
   readonly tasksLeftOnCutOff?: boolean;
@@ -696,6 +698,12 @@ async function readWorld({
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.makerEndFails === true ? { makerEndFails: true, } : {}),
+      ...((stringArrayOf(parsed.hypervDestroyStays,)
+        .length
+        > 0) ? { hypervDestroyStays: stringArrayOf(parsed.hypervDestroyStays,), } : {}),
+      ...((stringArrayOf(parsed.sandboxesStaying,)
+        .length
+        > 0) ? { sandboxesStaying: stringArrayOf(parsed.sandboxesStaying,), } : {}),
       ...(parsed.sandboxStaysAfterStop === true ? { sandboxStaysAfterStop: true, } : {}),
       ...(parsed.stopTaskFails === true ? { stopTaskFails: true, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
@@ -1794,7 +1802,8 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     },);
   }
   if (kind === 'stop') {
-    if (world.sandboxStaysAfterStop !== true) {
+    if ((world.sandboxStaysAfterStop !== true)
+      && (!(world.sandboxesStaying ?? []).includes(sandboxId,))) {
       await changeSandboxes({
         change: function removeStoppedSandbox(current,) {
           return [
@@ -4600,10 +4609,20 @@ async function runPowerShellScript({
         || entry.folder
           .startsWith(`${folder}\\`,);
     },);
+    /**
+     Machines this world asks the destroy to leave standing.
+     */
+    const stays = (await readWorld({
+      alias,
+      root: state,
+    },)).hypervDestroyStays ?? [];
+    const removed = matched.filter(function keptByWorld(entry,) {
+      return (!stays.includes(entry.id,)) && (!stays.includes(entry.name,));
+    },);
     await writeHyperVVms({
       alias,
       vms: vms.filter(function kept(entry,) {
-        return !matched.includes(entry,);
+        return !removed.includes(entry,);
       },),
     },);
     if (taskName !== '') {

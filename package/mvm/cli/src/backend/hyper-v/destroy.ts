@@ -11,8 +11,9 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
 import {
+  collectEveryMachine,
   endEveryMachine,
-  throwForStandingMachines,
+  throwForSweep,
 } from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
@@ -306,32 +307,39 @@ export async function destroyAllHyperVMachines(): Promise<void> {
    */
   const computer = await computerMark();
   /**
-   One noted machine on its host, in listing order.
+   This computer's noted machines and the hosts whose notes could not be read.
    */
-  const machines: { readonly alias: string; readonly note: HostNote; }[] = [];
-  for (const entry of hosts) {
-    /**
-     Notes standing on this host.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
-    const notes = await readHyperVNotes(entry.alias,);
-    for (const note of notes) {
-      if (note.computer === computer)
-        machines.push({ alias: entry.alias, note, },);
-    }
-  }
-  throwForStandingMachines(await endEveryMachine({
-    end: async function endOne(machine) {
-      await endOneNotedMachine({
-        alias: machine.alias,
-        note: machine.note,
-      },);
+  const collected = await collectEveryMachine({
+    list: hosts,
+    machinesOn: async function machinesOn(entry) {
+      const notes = await readHyperVNotes(entry.alias,);
+      return notes
+        .filter(function ownComputer(note,) {
+          return note.computer === computer;
+        },)
+        .map(function onHost(note,) {
+          return { alias: entry.alias, note, };
+        },);
     },
-    machines,
-    nameOf: function nameOf(machine,) {
-      return machine.note.name;
+    nameOf: function hostName(entry,) {
+      return `host ${entry.alias}`;
     },
-  },),);
+  },);
+  throwForSweep({
+    standing: await endEveryMachine({
+      end: async function endOne(machine) {
+        await endOneNotedMachine({
+          alias: machine.alias,
+          note: machine.note,
+        },);
+      },
+      machines: collected.machines,
+      nameOf: function nameOf(machine,) {
+        return machine.note.name;
+      },
+    },),
+    unread: collected.failures,
+  },);
 }
 
 //endregion The command

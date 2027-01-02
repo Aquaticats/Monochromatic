@@ -92,6 +92,9 @@ type ProcessEntry = {
    Any other name fails the way libvirt answers for a domain it does not hold.
  - `stopFailure`: standard-error text making `destroy` of a defined domain fail
    instead of stopping it, as a domain libvirt could not end does.
+ - `stopFailures`: map from domain name to standard-error text that makes
+   `destroy` of that domain fail while another domain still follows
+   `stopFailure`.
  - `undefineFailure`: standard-error text making `undefine` of a defined domain fail.
    Unset, an `undefine` removes the definition and reports success.
  - `undefineDropsDefinition`: when true, an `undefine` that fails with
@@ -1514,9 +1517,9 @@ function declaredState({
 
  @param domain - Domain name as the call named it
 
- @param scenario - Scenario for this invocation, whose `stopFailure` and
- `undefineFailure` make the call fail and whose `undefineDropsDefinition` says a
- failed `undefine` still removed the definition
+ @param scenario - Scenario for this invocation, whose `stopFailure`,
+ `stopFailures` and `undefineFailure` make the call fail and whose
+ `undefineDropsDefinition` says a failed `undefine` still removed the definition
 
  @param state - Simulator state, which records what this call did
 
@@ -1549,7 +1552,14 @@ async function runDomainCommand({
   /**
    Text the scenario makes this call fail with, when it asks for a failure.
    */
-  const scripted = (subcommand === 'destroy') ? scenario.stopFailure : scenario.undefineFailure;
+  const stopFailures = isRecord(scenario.stopFailures,) ? scenario.stopFailures : undefined;
+  /**
+   Text this exact domain's stop fails with, when the scenario names one.
+   */
+  const domainStopFailure = stopFailures?.[domain];
+  const scripted = (subcommand === 'destroy')
+    ? ((typeof domainStopFailure === 'string') ? domainStopFailure : scenario.stopFailure)
+    : scenario.undefineFailure;
   if ((typeof scripted) === 'string') {
     if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
       await editState({

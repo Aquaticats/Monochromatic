@@ -8,8 +8,9 @@
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
 import {
+  collectEveryMachine,
   endEveryMachine,
-  throwForStandingMachines,
+  throwForSweep,
 } from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
@@ -141,55 +142,53 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
     backend: 'windows-sandbox',
   },);
   /**
-   Notes of this backend this checkout wrote on every host, each with its host.
+   Notes of this backend this checkout wrote and the hosts whose notes could not be read.
    */
-  const machines: { readonly alias: string; readonly note: HostNote; }[] = [];
-  await Promise.all(hosts.map(async function collectOnOneHost(entry,) {
-    /**
-     Host operating system.
-     */
-    const os = 'windows' as const;
-    /**
-     Notes standing on this host.
-     */
-    const notes = await readHostNotes({
-      alias: entry.alias,
-      os,
-    },);
-    for (const note of notes) {
-      if ((note.backend === 'windows-sandbox') && (note.checkout === checkout))
-        machines.push({ alias: entry.alias, note, },);
-    }
-  },),);
-  throwForStandingMachines(await endEveryMachine({
-    end: async function endOne(machine) {
-      /**
-       Host operating system.
-       */
-      const os = 'windows' as const;
-      /**
-       What ending this sandbox proved.
-       */
-      const outcome = await endSandbox({
-        alias: machine.alias,
-        note: machine.note,
-        winapp: winappPath(hostRootFolder(os,),),
+  const collected = await collectEveryMachine({
+    list: hosts,
+    machinesOn: async function machinesOn(entry) {
+      const notes = await readHostNotes({
+        alias: entry.alias,
+        os: 'windows',
       },);
-      if (!outcome.gone) {
-        throw new Error(`ending Windows Sandbox ${machine.note.name} on host ${machine.alias} left something: ${outcome.left}; the note stays`,);
-      }
-      await removeHostNote({
-        alias: machine.alias,
-        attempt: machine.note.attempt,
-        name: machine.note.name,
-        os,
-      },);
+      return notes
+        .filter(function ownCheckout(note,) {
+          return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
+        },)
+        .map(function onHost(note,) {
+          return { alias: entry.alias, note, };
+        },);
     },
-    machines,
-    nameOf: function nameOf(machine,) {
-      return machine.note.name;
+    nameOf: function hostName(entry,) {
+      return `host ${entry.alias}`;
     },
-  },),);
+  },);
+  throwForSweep({
+    standing: await endEveryMachine({
+      end: async function endOne(machine) {
+        const os = 'windows' as const;
+        const outcome = await endSandbox({
+          alias: machine.alias,
+          note: machine.note,
+          winapp: winappPath(hostRootFolder(os,),),
+        },);
+        if (!outcome.gone) {
+          throw new Error(`ending Windows Sandbox ${machine.note.name} on host ${machine.alias} left something: ${outcome.left}; the note stays`,);
+        }
+        await removeHostNote({
+          alias: machine.alias,
+          attempt: machine.note.attempt,
+          name: machine.note.name,
+          os,
+        },);
+      },
+      machines: collected.machines,
+      nameOf: function nameOf(machine,) {
+        return machine.note.name;
+      },
+    },),
+    unread: collected.failures,
+  },);
 }
 
 //endregion Destroy
