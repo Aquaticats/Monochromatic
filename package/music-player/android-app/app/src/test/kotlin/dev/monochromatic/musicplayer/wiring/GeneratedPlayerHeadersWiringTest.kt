@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
@@ -602,11 +604,18 @@ class GeneratedPlayerHeadersWiringTest {
         )
     }
 
-    /** Every drawn text string in the unmerged tree, as a listener's eyes meet it. */
-    private fun drawnTexts(): List<String> =
-        composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+    /** Returns the drawn characters of the text tagged [tag], as a listener's eyes meet them. */
+    private fun drawnText(tag: String): String {
+        /** The drawn text node under its written Slint id. */
+        val node: SemanticsNode = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        /** Results the node's layout action fills. */
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        composeTestRule.runOnIdle {
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        }
+        assertEquals("one layout result for $tag", 1, results.size)
+        return results.single().layoutInput.text.text
+    }
 
     /** D226: a long cover title at a narrow width ends in its own last letters, and the trigger speaks it whole. */
     @Test(timeout = CASE_LIMIT_MS)
@@ -632,11 +641,11 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Drawn texts of the narrow cover header. */
-        val texts: List<String> = drawnTexts()
+        /** The drawn cover title. */
+        val drawn: String = drawnText("title")
         assertTrue(
-            "a drawn title shows the name's start, a middle cut and its last letters: $texts",
-            texts.any { text -> text.startsWith("Aster") && text.contains(MIDDLE_ELLIPSIS) && text.endsWith("home") },
+            "the cover title shows the name's start, a middle cut and its last letters: $drawn",
+            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
         )
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(LONG_FOLDER_NAME))
             .assertExists()
@@ -676,13 +685,13 @@ class GeneratedPlayerHeadersWiringTest {
         for (target: Int in widths) {
             composeTestRule.runOnIdle { widthDp.value = target }
             composeTestRule.waitForIdle()
-            /** Drawn texts at this width. */
-            val texts: List<String> = drawnTexts()
+            /** Drawn labels of the Open pill, empty when the picture alone is drawn. */
+            val labels = composeTestRule.onAllNodesWithTag("open-label", useUnmergedTree = true).fetchSemanticsNodes()
             words.add(
-                when {
-                    texts.contains("Open folder") -> "Open folder"
-                    texts.contains("Open") -> "Open"
-                    else -> null
+                if (labels.isEmpty()) {
+                    null
+                } else {
+                    drawnText("open-label")
                 },
             )
         }
@@ -711,14 +720,13 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Heading nodes of the unfolded track header. */
+        /** Heading node of the unfolded track header. */
         val headings = composeTestRule
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
             .fetchSemanticsNodes()
         assertEquals("one heading", 1, headings.size)
         /** The heading's drawn text. */
-        val drawn: String = headings.single().config.getOrNull(SemanticsProperties.Text).orEmpty()
-            .joinToString("") { part -> part.text }
+        val drawn: String = drawnText("pane-title")
         assertTrue(
             "the heading ends in the name's last letters around a middle cut: $drawn",
             drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
