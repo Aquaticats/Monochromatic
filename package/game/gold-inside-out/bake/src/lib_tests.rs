@@ -77,7 +77,7 @@ fn a_mine_is_the_same_inside_out() {
         let p = vec3((k % 17) as f32 / 8.5 - 1.0, (k % 23) as f32 / 11.5 - 1.0, (k % 29) as f32 / 14.5 - 1.0) * 0.97 + 0.0031;
         let ((a, i), (b, j)) = ((m.shape)(p), (m.shape)(-p));
         assert!((a - b).abs() < 1e-4 && (i == j || a > 0.05), "{p}: {a} {i} and {b} {j}");
-        let (a, b) = ((m.paint)(3, p, Vec3::Z).alb, (m.paint)(3, -p, Vec3::Z).alb);
-        assert!(a.distance(b) < 1e-4 || ((p.y.atan2(p.x) * 6.0).sin() - 0.55).abs() < 1e-3, "{p}");
+        let (here, opposite) = ((m.paint)(3, p, Vec3::Z).alb, (m.paint)(3, -p, Vec3::Z).alb);
+        assert!(here.distance(opposite) < 1e-4 || ((p.y.atan2(p.x) * 6.0).sin() - 0.55).abs() < 1e-3, "{p}");
     }
 }
