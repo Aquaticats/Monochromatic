@@ -23,8 +23,8 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
 /// What:
@@ -97,7 +97,7 @@ pub(crate) fn move_the_branch(
                 scratch = the.scratch
             )
         };
-        let _described = crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::detail(described);
+        let _described = monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::detail(described);
         match run_words(
             &the.git,
             the.repository,

@@ -95,7 +95,7 @@ pub fn uses_lfs(snapshot: &ConfigSnapshot) -> bool {
 /// ```
 pub fn environment_config_count(environment: &[(OsString, OsString)]) -> usize {
     let Some(value) =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, "GIT_CONFIG_COUNT")
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, "GIT_CONFIG_COUNT")
     else {
         return 0;
     };
@@ -112,7 +112,7 @@ fn numbered_config_variable(
     kind: &str,
     index: usize,
 ) -> Option<OsString> {
-    return crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+    return monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
         environment,
         &format!("GIT_CONFIG_{kind}_{index}"),
     );
@@ -283,7 +283,7 @@ pub fn program_on_path(
 /// ['1', 't', 'true', 'y', 'yes', 'on'].includes(env.GIT_LFS_SKIP_PUSH?.toLowerCase())
 /// ```
 pub fn skip_requested(environment: &[(std::ffi::OsString, std::ffi::OsString)]) -> bool {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+    return match monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
         environment,
         "GIT_LFS_SKIP_PUSH",
     ) {

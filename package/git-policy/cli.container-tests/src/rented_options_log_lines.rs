@@ -20,7 +20,7 @@
 /// ```ts
 /// // import { epoch_milliseconds_of } from './rented_options_javascript_text.rs';
 /// ```
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     epoch_milliseconds_of,
     is_ascii_digits,
     parse_digit_run_as_number,

@@ -281,7 +281,7 @@ pub fn start_gate_unit_with_launcher(
         return Err(NativeGateError::new(label_problems.join("\n")));
     }
     let worktree_path: String = gate_worktree_path(input.repository, input.worktree)?;
-    let package_path: String = crate::guest_script_host_paths::join_posix(&[
+    let package_path: String = git_policy_rented_try::guest_script_host_paths::join_posix(&[
         worktree_path.clone(),
         String::from(GATE_PACKAGE_SEGMENTS[0]),
         String::from(GATE_PACKAGE_SEGMENTS[1]),

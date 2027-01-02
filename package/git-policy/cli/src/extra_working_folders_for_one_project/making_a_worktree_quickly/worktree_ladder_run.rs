@@ -30,13 +30,13 @@
 //! const result = await ladder.finish(git, runGit);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note as note_timing;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note as note_timing;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_run_choose::choose_rung;
@@ -217,7 +217,7 @@ pub fn begin_ladder_holding(
             Some(route) => format!("{}: {}", route.word(), route.detail()),
             None => format!("the add took the rung named {chosen}, which is not a clone"),
         };
-        let earlier = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note_value("whyNoClone");
+        let earlier = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note_value("whyNoClone");
         let why: String = match earlier {
             Some(prior) if !prior.is_empty() && prior != ladder_why => {
                 format!("{prior}; {ladder_why}")
@@ -226,7 +226,7 @@ pub fn begin_ladder_holding(
         };
         note_timing("whyNoClone", why.as_str());
     } else {
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note("whyNoClone");
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note("whyNoClone");
     }
     return Ladder {
         plan: Some(planned.clone()),

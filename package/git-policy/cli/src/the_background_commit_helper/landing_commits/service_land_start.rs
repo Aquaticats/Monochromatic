@@ -68,7 +68,7 @@ pub enum IndexWitness {
 /// The hexadecimal text of `bytes`,
 /// from the crate's one encoder of bytes as hexadecimal digits (`hexadecimal_of_bytes.rs`).
 fn hex(bytes: &[u8]) -> String {
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

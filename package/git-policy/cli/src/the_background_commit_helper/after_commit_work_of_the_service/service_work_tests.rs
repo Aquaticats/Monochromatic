@@ -57,12 +57,12 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retrying_a_stopped_push::PushRetries;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::FIRST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::Due;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock_tests::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock_tests::{
     PushLine,
     read_adding_up,
 };
@@ -1740,7 +1740,7 @@ fn entry_starting<'a>(
 /// with Git's words after it.
 #[test]
 fn every_push_leaves_an_entry_that_names_the_branch_and_how_it_ended() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+    use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let repo: Repo = repo("work-push-entry");
     enqueue_all(
         &repo,
@@ -1917,17 +1917,17 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     // Nothing was held for this record: the service's own list is the one searched, and the marker says so.
     let without: PushGit = handlers.push_git(&item);
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             without.environment.as_slice(),
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_SERVICE
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_SERVICE
         ),
         Some(OsString::from("1")),
         "a push whose values are gone says the list it searched is the service's own"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             without.environment.as_slice(),
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
         None,
         "and the manager's `PATH` is the one it kept"
@@ -1942,8 +1942,8 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
             OsString::from("ssh -i /fake/key"),
         ),
     ];
-    let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(shell.as_slice());
+    let programs: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(shell.as_slice());
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         item.git_dir.as_path(),
         item.id().as_str(),
@@ -1951,7 +1951,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     );
     let with: PushGit = handlers.push_git(&item);
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
             "PATH"
         ),
@@ -1959,7 +1959,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
         "the push searches the list of the command that asked for it, not the manager's"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -1967,9 +1967,9 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
         "and reaches the remote the way that command does"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             with.environment.as_slice(),
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
         Some(OsString::from("1")),
         "and the marker says the list came with the request"
@@ -2080,8 +2080,8 @@ fn the_retry_a_notice_promises_is_on_disk_before_the_notice_exists() {
 #[test]
 fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     let programs =
-        |path: &str| -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
-            return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        |path: &str| -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
+            return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2124,7 +2124,7 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     let planned: Repo = repo("work-retry-programs-planned");
     let planned_item: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&planned_item));
-    let kept: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+    let kept: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
         programs("/opt/git-lfs/bin:/usr/bin");
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         planned_item.git_dir.as_path(),
@@ -2180,8 +2180,8 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
 #[test]
 fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
     let programs =
-        |path: &str| -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
-            return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        |path: &str| -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
+            return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2292,8 +2292,8 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
 #[test]
 fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_carried() {
     let programs =
-        |path: &str| -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
-            return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        |path: &str| -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
+            return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2928,15 +2928,15 @@ fn the_after_commit_work_of_a_repository_whose_path_is_not_utf8_runs() {
             heartbeat_silence: Duration::from_secs(1),
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
-            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
-            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
-            start_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
+            answer_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+            start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
             waiting_notice_after: Duration::from_secs(60),
         },
         repository: repository.clone(),
         git_dir: common.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(BRANCH),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(BRANCH),
         parent: String::new(),
     };
     let mut notices: Vec<u8> = Vec::new();
@@ -4570,8 +4570,8 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
 #[test]
 fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
     let programs =
-        |path: &str| -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
-            return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        |path: &str| -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
+            return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -4650,13 +4650,13 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
     let gone_item: WorkItem = item(&gone, WorkKind::Push, OID, BRANCH);
     let kept_item: WorkItem = item(&kept, WorkKind::Push, OID, BRANCH);
     let programs =
-        |path: &str| -> crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
-            return crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        |path: &str| -> monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms {
+            return monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
         };
-    let kept_programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+    let kept_programs: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
         programs("/kept/bin:/usr/bin");
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         gone_item.git_dir.as_path(),
@@ -4749,8 +4749,8 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
             OsString::from("/nowhere/service-fake-exec"),
         ),
     ];
-    let shell: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+    let shell: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/shell/bin:/usr/bin"),
         )]);
@@ -4760,7 +4760,7 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
@@ -4771,13 +4771,13 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
         "GIT_EXEC_PATH",
     ] {
         assert_eq!(
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), name),
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), name),
             None,
             "{name} the service held is not the shell's, so the push has none"
         );
     }
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
         Some(OsString::from("/shell/bin:/usr/bin")),
         "the push searches the folders the command that asked for it searched"
     );
@@ -4815,8 +4815,8 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
             OsString::from("ssh -i /nowhere/service-fake"),
         ),
     ];
-    let shell: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[
+    let shell: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from_vec(b"/shell/\xff/bin:/usr/bin".to_vec()),
@@ -4837,12 +4837,12 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_EXEC_PATH"
         ),
@@ -4850,7 +4850,7 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
         "a program list the request could not carry keeps the service's own value"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -4895,8 +4895,8 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
             OsString::from("ssh -i /nowhere/service-fake"),
         ),
     ];
-    let shell: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[
+    let shell: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from("/shell/bin:/usr/bin"),
@@ -4916,12 +4916,12 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
             Some(&shell),
         );
     let environment: Vec<(OsString, OsString)> =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay(
             inherited.as_slice(),
             overlay.as_slice(),
         );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
             environment.as_slice(),
             "GIT_SSH_COMMAND"
         ),
@@ -4929,7 +4929,7 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
         "the manager's transport is not the command's, so the push has none and stops"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment.as_slice(), "PATH"),
         Some(OsString::from("/shell/bin:/usr/bin")),
         "a value that could travel does, and it replaces the manager's"
     );

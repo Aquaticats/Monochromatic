@@ -142,14 +142,6 @@ pnpm's `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` names no package,
 which is why this command exists
 ([issue 557](https://github.com/Aquaticats/Monochromatic/issues/557)).
 
-Known issue:
-both recordings write tagged `[info]` log lines to standard output
-([issue 7226](https://github.com/Aquaticats/Monochromatic/issues/7226)).
-
-Known issue:
-the strict refusal recording prints its report inside an uncaught Node.js error with a stack trace
-([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)).
-
 1.  Runs the real update with pnpm's output shown live.
 2.  On success,
      exits 0.

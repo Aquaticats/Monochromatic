@@ -229,8 +229,6 @@ struct MoverPlacings {
     /// Each source path under the source root,
     /// with the folder it was placed in.
     answers: BTreeMap<String, String>,
-    /// How many folders the sweep queues.
-    queued_folders: usize,
     /// How many target folders the data names.
     target_folders: usize,
 }
@@ -374,7 +372,6 @@ fn read_live_mover_placings(data: &PlacementDataWithTheFacts) -> MoverPlacings {
     }
     return MoverPlacings {
         answers: mapped_answers,
-        queued_folders: reading.ordered.len(),
         target_folders: target_folders.len(),
     };
 }
@@ -462,8 +459,13 @@ fn live_planning_data_decided_rows_and_sweep_order_read_as_a_move_needs() {
     );
     assert!(!decided.is_empty(), "the live decided folder holds rows");
     assert!(
-        !reading.ordered.is_empty(),
-        "the live sweep queues source folders"
+        reading.layout.source_folder.is_empty(),
+        "the live crate's sources stand at src itself"
+    );
+    assert!(
+        reading.unnamed.is_empty(),
+        "the live sweep order names every standing folder: {:?}",
+        reading.unnamed
     );
 }
 
@@ -472,10 +474,6 @@ fn live_planning_data_decided_rows_and_sweep_order_read_as_a_move_needs() {
 fn live_read_placement_refuses_no_folder_of_the_sweep_order() {
     // The live sweep reading whose ordered folders are the ones a move visits.
     let (_words, reading): (SweepWords, SweepReading) = read_live_sweep();
-    assert!(
-        !reading.ordered.is_empty(),
-        "the live sweep queues source folders"
-    );
     // How many files the queued folders place.
     let mut placed: usize = 0;
     for folder in &reading.ordered {
@@ -484,7 +482,7 @@ fn live_read_placement_refuses_no_folder_of_the_sweep_order() {
         placed += answer.placements.len();
     }
     assert!(
-        placed > 0,
+        placed > 0 || reading.ordered.is_empty(),
         "the live folders place files rather than reading nothing"
     );
 }
@@ -494,10 +492,6 @@ fn live_read_placement_refuses_no_folder_of_the_sweep_order() {
 fn live_sweep_order_leaves_no_standing_folder_unnamed() {
     // The live sweep reading with its unnamed folders.
     let (_words, reading): (SweepWords, SweepReading) = read_live_sweep();
-    assert!(
-        !reading.ordered.is_empty(),
-        "the live sweep queues source folders"
-    );
     assert!(
         reading.unnamed.is_empty(),
         "the live sweep leaves no folder unnamed: {:?}",
@@ -668,7 +662,6 @@ fn live_tree_reader_no_tree_reader_and_mover_agree_for_every_source_file() {
     .expect("the tree placement reading reads");
     // The mover's own placing of every file.
     let mover: MoverPlacings = read_live_mover_placings(&data);
-    assert!(mover.queued_folders > 0, "the mover queues live folders");
     assert!(
         mover.target_folders > 0,
         "the live data names target folders"

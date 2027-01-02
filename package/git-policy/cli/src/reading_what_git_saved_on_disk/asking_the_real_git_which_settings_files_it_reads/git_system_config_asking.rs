@@ -34,15 +34,15 @@ pub(crate) fn ask_git_var_explaining(
         .stdin(std::process::Stdio::null());
     // The environment was cleared, so the marker of this start is added after it (`started_as_git.rs`), and it is a start of
     //  the wrapper's own reading: nothing of the person's runs under it.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
+    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut command,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
     );
     // What: `Ok` is the captured run and `Err` the refusal or the ceiling, whose text names the program and the wait.
     // Why: `Command::output` would block a thread with no end, and its failure would say nothing about why.
     let output = match monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     ) {
         Ok(output) => output,
         Err(error) => {

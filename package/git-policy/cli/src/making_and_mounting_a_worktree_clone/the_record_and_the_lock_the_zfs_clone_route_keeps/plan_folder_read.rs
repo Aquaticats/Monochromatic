@@ -41,12 +41,12 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     names_the_clone,
     read_the_plan_fields,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
     FolderStanding,
     account_owning_folder,
     folder_standing,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names,
     open_folder,
 };

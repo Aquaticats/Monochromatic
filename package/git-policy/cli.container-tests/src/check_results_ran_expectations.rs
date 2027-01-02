@@ -56,20 +56,6 @@ use crate::gate_verdict_constants::RECORDED_CHECK_TASKS;
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::gate_verdict_error::NativeGateError;
-/// Import the POSIX path join and lexical path resolution helpers.
-///
-/// What:
-///     `join_posix` joins path parts with Node's POSIX rules,
-///     and `resolve_path` makes a path absolute lexically.
-///     Their siblings `Path::join` keeps `..` and `canonicalize` follows links.
-/// Why:
-///     the TypeScript search uses `resolve` and `join` and must match them without touching links.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join, resolve } from 'node:path';
-/// ```
-use crate::guest_script_host_paths::join_posix;
 /// Import the lexical path resolver.
 ///
 /// What:
@@ -85,6 +71,20 @@ use crate::guest_script_host_paths::join_posix;
 /// path.resolve(found);
 /// ```
 use crate::release_smoke_paths::resolve_path;
+/// Import the POSIX path join and lexical path resolution helpers.
+///
+/// What:
+///     `join_posix` joins path parts with Node's POSIX rules,
+///     and `resolve_path` makes a path absolute lexically.
+///     Their siblings `Path::join` keeps `..` and `canonicalize` follows links.
+/// Why:
+///     the TypeScript search uses `resolve` and `join` and must match them without touching links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, resolve } from 'node:path';
+/// ```
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 /// Import the code-unit string order the discovery result uses.
 ///
 /// What:

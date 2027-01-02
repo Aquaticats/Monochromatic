@@ -31,10 +31,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 /// ```ts
 /// import * as pathBytes from './path-bytes-in-records.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::HEX_SUFFIX;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::HEX_SUFFIX;
 /// The cleanup one field of the intent names.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
 /// `Path` is a borrowed filesystem path of raw bytes (owned sibling `PathBuf`).
 use std::path::Path;
 
@@ -118,7 +118,7 @@ fn cleanup_lines(cleanup: Option<&Cleanup>) -> Vec<String> {
 /// const referenceField = (name) => name.isText ? `ref=${name}\nrefHex=${name.hex}` : `refHex=${name.hex}`
 /// ```
 fn reference_field(
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName
 ) -> String {
     return match reference.is_text() {
         true => format!("ref={reference}\nref{HEX_SUFFIX}={}", reference.hex()),

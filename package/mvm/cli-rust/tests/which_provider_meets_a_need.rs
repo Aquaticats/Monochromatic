@@ -42,6 +42,9 @@ use std::process::{
     Stdio,
 };
 
+/// Every package-system need today's program knows.
+const SYSTEM_NEEDS: [&str; 3] = ["desktop", "pinned-tools", "qml"];
+
 /// Every provider word today's program knows.
 const PROVIDERS: [&str; 13] = [
     "aws",
@@ -152,7 +155,9 @@ fn cases() -> Vec<Value> {
         .map(|word| return String::from(*word))
         .collect();
     let providers_value: Value = word_list(&providers);
-    let needs: Vec<String> = all_words(machine_kind::VIRTUAL_MACHINE_NEEDS);
+    let mut known_needs: Vec<&str> = machine_kind::VIRTUAL_MACHINE_NEEDS.to_vec();
+    known_needs.extend(SYSTEM_NEEDS);
+    let needs: Vec<String> = all_words(known_needs.as_slice());
     let providers_all: Vec<String> = all_words(&PROVIDERS);
     for need in &needs {
         out.push(case(
@@ -161,7 +166,14 @@ fn cases() -> Vec<Value> {
         ));
     }
     for provider in &providers_all {
-        for need in ["kvm", "graphics-card", "own-kernel"] {
+        for need in [
+            "kvm",
+            "graphics-card",
+            "own-kernel",
+            "desktop",
+            "pinned-tools",
+            "qml",
+        ] {
             out.push(case(
                 "providers_without_the_need",
                 vec![("needs", one(need)), ("providers", one(provider))],
@@ -192,6 +204,8 @@ fn cases() -> Vec<Value> {
         reversed,
         vec!["kvm", "kvm"],
         vec!["own-kernel", "kvm", "graphics-card"],
+        vec!["desktop", "pinned-tools", "qml"],
+        vec!["qml", "desktop"],
     ] {
         out.push(case(
             "providers_without_the_need",

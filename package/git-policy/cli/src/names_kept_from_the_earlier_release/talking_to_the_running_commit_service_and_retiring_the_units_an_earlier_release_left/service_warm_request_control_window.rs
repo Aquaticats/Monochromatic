@@ -87,7 +87,7 @@ fn marker(
 /// ```
 pub(crate) fn the_answer_waits_where_a_control_says(found: bool) -> bool {
     // Where a control holds the answer, which a release build never reads.
-    let Some(named) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(PARK_VARIABLE) else {
+    let Some(named) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(PARK_VARIABLE) else {
         return found;
     };
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);
@@ -106,7 +106,7 @@ pub(crate) fn the_answer_waits_where_a_control_says(found: bool) -> bool {
         // logEntry(Priority.Warning, `cannot leave the control's answered file ${answered}: ${error}`, [])
         // ```
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(
-            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
             format!("cannot leave the control's answered file {}: {error}", answered.display()).as_str(),
             &[],
         );

@@ -37,7 +37,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
 /// The environment Git would be started with,
 /// which the update reads instead of starting it.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The variables a run adds to this process's own,
 /// and the paths it works on.
 use std::ffi::OsString;

@@ -15,7 +15,7 @@
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 
 /// The reference distinguishes a whole worktree from an already renamed subvolume.
 /// The queue and its callers must agree on the same wire value.
@@ -101,7 +101,7 @@ const BRANCH_DIGEST_LENGTH: usize = 16;
 /// ```
 pub(crate) fn digest_of(text: &str) -> String {
     let full: [u8; 32] = sha256(text.as_bytes());
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         &full[..BRANCH_DIGEST_LENGTH / 2],
     );
 }

@@ -19,7 +19,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     pool_root_for,
 };
 /// Process context and the failure of a step.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -78,7 +78,7 @@ pub(super) fn draw_one(
     let Some(tree) = draw(context, &template)? else {
         return Ok(());
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowDrawn",
         format!("drew {} ahead of a commit", tree.display()).as_str(),
     );

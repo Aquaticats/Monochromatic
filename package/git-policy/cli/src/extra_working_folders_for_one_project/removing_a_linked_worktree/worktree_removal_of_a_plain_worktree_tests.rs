@@ -49,7 +49,7 @@ fn a_plain_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf) {
 
 /// The request a plain removal of `worktree` in `repo` is made of.
 fn request_of<'a>(
-    context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &'a monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     common: &'a Path,
     plan: &'a RemovePlan,
 ) -> RemoveRequest<'a> {

@@ -76,9 +76,9 @@ fn the_flame_burns_the_fuel_of_the_engine_and_nothing_is_kept_back_for_you() {
     g.run(2.0);
     let idle = before - g.plane(e).fuel;
     g.w().resource_mut::<Pilot>().guns = true;
-    let before = g.plane(e).fuel;
+    let idle_fuel = g.plane(e).fuel;
     g.run(2.0);
-    let fired = before - g.plane(e).fuel;
+    let fired = idle_fuel - g.plane(e).fuel;
     assert!((fired - idle - 2.0 * t::FLAME_FUEL).abs() < 0.6, "{idle} {fired}");
     assert_eq!(g.plane(e).ammo, 0);
     // Down to the last drop.
@@ -133,9 +133,9 @@ fn fire_spreads_over_a_meadow_and_dies_down() {
     h.put(-60.0, at.y - 60.0, HIGH, 0.0);
     assert_eq!(burn_out(&mut h, at, 0), (count, time));
     // Sticky fire goes farther.
-    let mut h = Game::new();
-    h.put(-60.0, at.y - 60.0, HIGH, 0.0);
-    let (far, _) = burn_out(&mut h, at, 3);
+    let mut sticky = Game::new();
+    sticky.put(-60.0, at.y - 60.0, HIGH, 0.0);
+    let (far, _) = burn_out(&mut sticky, at, 3);
     assert!(far > count * 2, "{count} and {far} squares");
 }
 
@@ -171,15 +171,15 @@ fn burning_ground_hurts_tanks_and_the_walls_beside_it() {
         .filter(|(_, s)| return t::site_stats(s.kind).goal)
         .find_map(|(i, s)| return (0..64).map(|k| return s.pos + Vec2::from_angle(k as f32 * 0.098) * (s.r + 2.0)).find(|p| return land.tinder(*p, CELL * 0.5).0 > 0.9).map(|p| return (i, p)))
         .unwrap();
-    let mut g = Game::new();
-    g.put(-60.0, spot.y - 60.0, HIGH, 0.0);
-    let before = g.w().resource::<Sites>().list[i].hull;
+    let mut near_wall = Game::new();
+    near_wall.put(-60.0, spot.y - 60.0, HIGH, 0.0);
+    let before = near_wall.w().resource::<Sites>().list[i].hull;
     for k in 0..12 {
-        g.w().write_message(Light { what: Lit::Ground(spot + Vec2::from_angle(k as f32 * 0.52) * CELL), more: 9.0, stay: 0.0, rate: 0.0, lead: true });
+        near_wall.w().write_message(Light { what: Lit::Ground(spot + Vec2::from_angle(k as f32 * 0.52) * CELL), more: 9.0, stay: 0.0, rate: 0.0, lead: true });
     }
-    g.run(3.0);
-    let (now, count) = (g.w().resource::<Sites>().list[i].hull, g.w().resource::<Blaze>().count);
-    assert!(now < before - 5.0, "{:?}: {now} of {before}, {count} squares burnt", land.sites[i]);
+    near_wall.run(3.0);
+    let (hull_after, count) = (near_wall.w().resource::<Sites>().list[i].hull, near_wall.w().resource::<Blaze>().count);
+    assert!(hull_after < before - 5.0, "{:?}: {hull_after} of {before}, {count} squares burnt", land.sites[i]);
 }
 
 #[test]

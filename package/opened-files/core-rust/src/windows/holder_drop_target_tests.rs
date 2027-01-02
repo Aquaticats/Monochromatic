@@ -110,9 +110,9 @@ fn a_server_that_registers_after_the_holder_released_is_stopped() {
         // What:     An empty delivery queue serves the state's required field.
         // Why:      No open is delivered in this test.
         delivery: Arc::new(DeliveryState::new()),
-        // What:     `stop_event` is the event the holder would signal on release.
-        // Why:      It belongs to the holder state built here.
-        stop_event: pipe_io::create_stop_event().expect("the stop event is created"),
+        // What:     `stop_event` is the shared event the holder would signal on release.
+        // Why:      It belongs to the holder state built here and outlives its workers.
+        stop_event: Arc::new(pipe_io::create_stop_event().expect("the stop event is created")),
         // What:     `join` holds no pipe thread.
         // Why:      No pipe thread runs in this test.
         join: Mutex::new(None),

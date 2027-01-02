@@ -106,17 +106,10 @@ export type WorldZone = {
 };
 
 /**
- One NAT record the stand-in's world holds, shaped like the fields
- `gcloud compute routers list --format=json` prints under a router's `nats`.
+ One NAT record the stand-in's world holds.
  */
 export type WorldNat = {
   readonly name: string;
-  readonly type?: string;
-  readonly natIpAllocateOption?: string;
-  readonly sourceSubnetworkIpRangesToNat?: string;
-  readonly autoNetworkTier?: string;
-  readonly enableEndpointIndependentMapping?: boolean;
-  readonly endpointTypes?: readonly string[];
 };
 
 /**
@@ -125,7 +118,6 @@ export type WorldNat = {
 export type WorldRouter = {
   readonly name: string;
   readonly region: string;
-  readonly network?: string;
   readonly nats?: readonly WorldNat[];
 };
 
@@ -182,18 +174,12 @@ export type GcloudWorld = {
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
   readonly routers?: readonly WorldRouter[];
-  readonly routerQuotaLimit?: number;
-  readonly routerCreateAlreadyExists?: boolean;
-  readonly natCreateAlreadyExists?: boolean;
-  readonly routerCreateFails?: string;
-  readonly natCreateFails?: string;
   readonly configGetProjectFails?: boolean;
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;
   readonly unknownTypes?: readonly string[];
   readonly zoneFailures?: Readonly<Record<string, string>>;
   readonly configGetProjectAwaits?: string;
-  readonly machineTypesAwaits?: string;
   readonly listFails?: string;
   /**
    How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
@@ -324,6 +310,10 @@ export type GcloudWorld = {
    Failure words the stand-in answers for `compute operations list`, absent when it answers.
    */
   readonly operationsFails?: string;
+  /**
+   How many of the next `compute operations list` calls hang until their deadline ends them, then answers.
+   */
+  readonly operationsListHangsTimes?: number;
   /**
    How many operation listings answer empty before the world's operations appear.
    */

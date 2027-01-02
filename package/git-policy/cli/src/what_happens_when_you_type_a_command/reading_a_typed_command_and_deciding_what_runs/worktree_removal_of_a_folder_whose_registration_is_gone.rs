@@ -80,7 +80,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
 /// ```ts
 /// import { ENGINE_FAILURE_EXIT_CODE } from './an-engine-failure-exit-code';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// What:
 ///  `CurrentStepRecord::nothing()` is the empty step record a Git runner is handed when no landing is being recorded.
 /// Why:
@@ -91,7 +91,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 /// ```ts
 /// import { CurrentStepRecord } from './current-step-record';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// What:
 ///  `GitContext` is the real Git,
 ///  overlay,
@@ -103,7 +103,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_t
 /// ```ts
 /// import type { GitContext } from './transaction-git-request-and-reply-types';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// What:
 ///  `common_directory` reads the common Git directory out of a repository identity,
 ///  and `ServedAnswer` is what a served invocation answered.

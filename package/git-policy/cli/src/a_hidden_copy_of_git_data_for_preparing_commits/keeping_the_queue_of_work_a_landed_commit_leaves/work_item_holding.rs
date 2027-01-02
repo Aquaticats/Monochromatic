@@ -21,9 +21,9 @@
 //! await hold(workDir, item); promote(workDir, id); forgetHeld(workDir, id);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     write_private_file,
     write_private_file_unsynced,
 };
@@ -41,7 +41,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     HELD,
     state_directory,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     Holding,
     Verdict,
     holding_in,
@@ -143,7 +143,7 @@ pub fn undecided_commits(
             continue;
         };
         // A record that cannot be read names no branch: a pipe there answers at once instead of waiting for a writer.
-        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&entry.path()) else {
+        let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&entry.path()) else {
             continue;
         };
         // The branch is the record's,
@@ -346,7 +346,7 @@ pub fn blocked_verdicts(work_dir: &Path) -> Vec<BlockedVerdict> {
             };
         // A record that cannot be read is still a verdict on a commit the gate refused, so it keeps the commit and says nothing more.
         let read: Option<BlockedVerdict> =
-            match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+            match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
                 Ok(text) => blocked_verdict_of(text.as_str(), commit.as_str()),
                 Err(_unreadable) => None,
             };
@@ -407,7 +407,7 @@ fn refused_while_held(work_dir: &Path) -> Vec<BlockedVerdict> {
     entries.sort();
     let mut refusals: Vec<BlockedVerdict> = Vec::new();
     for (_name, path) in entries {
-        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(item) = WorkItem::decode(text.as_str()) else {

@@ -177,11 +177,11 @@ pub(super) fn flame_jets(frame: &mut FrameDraw, shots: &Query<(&Shot, &Body)>) {
         let next = puffs.get(i + 1).filter(|n| return n.0 == p.0 && n.3 < p.3 && p.3 - n.3 < 0.1 && n.2.distance(p.2) < 30.0);
         let hue = if p.0.0 { -1.0 } else { HUES[p.4 as usize] };
         let col = Vec3::new(1.9, 0.75, 0.16).lerp(Vec3::new(1.5, 1.35, 1.1), (hue * 2.0).clamp(0.0, 1.0)).lerp(Vec3::new(0.35, 0.85, 2.3), (hue * 2.0 - 1.0).max(0.0));
-        let col = if p.0.0 { REDDISH * 1.4 } else { col };
+        let tint = if p.0.0 { REDDISH * 1.4 } else { col };
         let n = next.map_or(1, |n| return (n.2.distance(p.2) / (0.8 + flame_size(p.3) * 0.7)).ceil().clamp(1.0, 6.0) as i32);
         for j in 0..n {
             let u = j as f32 / n as f32;
-            let (pos, age) = next.map_or((p.2, p.3), |n| return (p.2.lerp(n.2, u), p.3 + (n.3 - p.3) * u));
+            let (pos, age) = next.map_or((p.2, p.3), |after| return (p.2.lerp(after.2, u), p.3 + (after.3 - p.3) * u));
             let f = ((age + (k - 1.0) / 60.0) / t::FLAME_LIFE).clamp(0.0, 1.0);
             let name = p.1 as f32 + u * 0.83;
             // It flutters more the farther it is from the nozzle.
@@ -191,11 +191,11 @@ pub(super) fn flame_jets(frame: &mut FrameDraw, shots: &Query<(&Shot, &Body)>) {
             if f < 0.40 {
                 // Close to the nozzle it is one bright jet.
                 let back = next.map_or(pos, |to| return p.2.lerp(to.2, (u + 1.0 / n as f32).min(1.0)));
-                out.streak(back, pos, 0.35 + f * 2.2, col, (1.0 - f / 0.40) * 0.8, 1.0);
+                out.streak(back, pos, 0.35 + f * 2.2, tint, (1.0 - f / 0.40) * 0.8, 1.0);
             }
         }
         if p.1 % 3 == 0 {
-            lamps.add(p.2, Vec3::new(col.x, col.y * 0.72, col.z) * 1.05 * (1.0 - 0.7 * p.3 / t::FLAME_LIFE), 30.0, 2.3);
+            lamps.add(p.2, Vec3::new(tint.x, tint.y * 0.72, tint.z) * 1.05 * (1.0 - 0.7 * p.3 / t::FLAME_LIFE), 30.0, 2.3);
         }
     }
 }

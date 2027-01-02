@@ -61,7 +61,7 @@ use super::worktree_removal_what_a_record_holds::{
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -138,7 +138,7 @@ pub(super) fn a_linked_worktree_of_a_reftable_repository(admin: &Path) -> Result
     // ```ts
     // const bytes: Uint8Array = readRegularFile(join(admin, 'HEAD'), NAME_RECORD_LIMIT);
     // ```
-    let bytes: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+    let bytes: Vec<u8> = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
     ) {
@@ -202,7 +202,7 @@ pub(crate) fn detached_head(
     root: &Path,
     admin: &Path,
 ) -> Result<Option<String>, String> {
-    let bytes: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+    let bytes: Vec<u8> = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         admin.join("HEAD").as_path(),
         NAME_RECORD_LIMIT,
     ) {

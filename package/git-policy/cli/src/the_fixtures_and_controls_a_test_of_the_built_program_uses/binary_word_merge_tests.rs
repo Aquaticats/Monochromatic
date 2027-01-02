@@ -314,7 +314,7 @@ fn run_with_journal(
     let observed: Observed = observe(
         wrapped(fixture)
             .env(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(repo)

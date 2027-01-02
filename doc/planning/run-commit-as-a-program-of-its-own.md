@@ -49,11 +49,33 @@ Today:
 a signal-ended command as 128 plus the signal (`:69`);
 `mvm run` makes a machine and runs one command (`:211`).
 Missing:
-output beyond a libvirt answer of about 3 MiB (`running-commands-in-a-machine.md:91`);
+output beyond a libvirt answer of about 3 MiB (`running-commands-in-a-machine.md:91`),
+see [what a try on 2027-01-02 showed](#what-a-try-with-output-of-any-size-showed-on-2027-01-02);
 a command that goes on when its caller is gone (only one provider detaches and reconnects,
 `package/mvm/cli/doc/what-a-dropped-connection-does-to-a-command.md:1`);
 command status told apart from machine fate;
 a normal-user account and setup phase for `exec`.
+
+### What a try with output of any size showed on 2027-01-02
+
+**Written by Claude**.
+A local machine hands over the output of a command in one answer of its guest agent.
+A try let the command write into files of the guest and read them in parts.
+It worked against the stand-in for `virsh` and was not taken:
+642 lines in the TypeScript program,
+which the Rust program replaces,
+for a command whose message already says to write into a file and fetch it with `mvm pull`.
+What the Rust program can use when it runs commands itself:
+
+- Output up to 256 KiB stays in the one answer,
+  so `true` still needs two calls of `virsh`.
+- On Windows `Start-Process -RedirectStandardOutput` adds a line break at the end.
+  The bytes stay right when .NET's `Process` reads the raw streams.
+- The files must go when the caller goes away.
+  A small process in the guest removed them once a file the caller extends with every part stopped growing.
+- The stand-in for `virsh` did not refuse an answer that is too large.
+  A test of this needs that refusal,
+  4,194,304 characters in libvirt 12.4.0.
 
 ### Copy files out
 
@@ -305,7 +327,7 @@ cut here.
   `package/mvm/cli/src/index-parsers-run-commit.ts`,
   `run-commit-command.ts`.
 
-### `package/mvm/run-commit-rust/src/`
+### `package/run-commit/core-rust/src/`
 
 - program:
   `names_of_a_run/words.rs`,
@@ -510,7 +532,7 @@ it is the first piece of this part in section 5.
   and `:86` calls `mvm destroy --by run-name`;
   `git-wrapper-zfs-worktree-tests-on-rented-machines.yml:113` runs the ZFS suite,
   reaching `package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-on-a-rented-machine.ts:230`.
-- `native.rented.try` builds its words at `package/git-policy/cli.container-tests/src/remote_try_providers.rs:106`,
+- `native.rented.try` builds its words at `package/git-policy/rented-try/src/remote_try_providers.rs:106`,
   with `PROVIDERS` at `:35`;
   target `package/git-policy/cli/BUILD:11229`.
 - Guardrail and briefs:

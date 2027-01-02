@@ -61,6 +61,18 @@ export function beamCommand(): readonly [
 
 //endregion Command
 
+//region Default machine
+
+/**
+ Ubuntu release Beam's default virtual machine image runs, from Beam's
+ documentation read on 2026-12-31 (`beam vm new --help` and
+ https://docs.beam.cloud/v2/vm/cli) and the probe in
+ `doc/can-beam-boot-an-image-of-our-own.md`.
+ */
+export const BEAM_DEFAULT_UBUNTU_RELEASE = '24.04';
+
+//endregion Default machine
+
 //region Tiers and their limits
 
 /**

@@ -14,7 +14,7 @@
 
 /// Import the backend table and kind helpers from the sibling module.
 /// What:
-///     `crate::guest_options_backend` owns every backend kind and record
+///     `git_policy_rented_try::guest_options_backend` owns every backend kind and record
 ///     (sibling modules build argument lines and reboot lines).
 /// Why:
 ///     Resolution returns the same `GuestBackend` record every guest step reads.
@@ -23,7 +23,7 @@
 /// ```ts
 /// import { GUEST_BACKENDS, kindOf, ... } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     ALL_GUEST_BACKEND_KINDS,
     BACKEND_FLAG_WORD,
     GUEST_BACKEND_ENV_VAR,

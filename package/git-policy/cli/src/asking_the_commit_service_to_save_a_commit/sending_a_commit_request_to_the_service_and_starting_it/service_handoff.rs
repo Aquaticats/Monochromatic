@@ -18,7 +18,7 @@
 //! The lines this worktree says about the pushes it holds and the pushes it queued are declared beside this file,
 //! in `service_handoff_push_notices.rs`.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeTheService;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_work_that_was_not_handed_over::not_handed_over;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -32,7 +32,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::{
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::{
     ReviewKey,
     key_from_environment,
 };
@@ -52,7 +52,7 @@ pub struct ServiceHandoff {
     pub git_dir: PathBuf,
     /// The branch the commit went to,
     /// by the bytes Git printed for its name.
-    pub reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    pub reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// The branch value the commit was made on.
     pub parent: String,
 }
@@ -317,7 +317,7 @@ pub fn unqueued_branch_note(
         "monochromatic-git-policy-cli: the commit {landed} landed on {}, whose name is not text. Its automatic push was not queued, \
          because a push record names a branch in text and a spelling with replacement characters would push another branch; the commit \
          is on the branch, and a push you make yourself sends it.",
-        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(
             reference
         ))
     );
@@ -340,7 +340,7 @@ fn push_item(
         tries: 0,
         // The record a landing held already says whether the request's command chose a transport; this one is written only when
         //  nothing was held, and then this command is what asked for the push, so its own environment answers.
-        transport: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process()
+        transport: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }

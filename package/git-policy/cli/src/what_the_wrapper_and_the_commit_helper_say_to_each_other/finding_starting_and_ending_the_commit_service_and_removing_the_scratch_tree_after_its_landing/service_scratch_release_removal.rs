@@ -41,7 +41,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// which runs the removal beside the landing loop.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
 /// The bounded removal and what it came to.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
@@ -70,7 +70,7 @@ pub fn the_tree_of(
     named: &std::path::Path,
     git_dir: &std::path::Path,
 ) -> Option<PathBuf> {
-    if !crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_scratch_path(named, git_dir) {
+    if !monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_scratch_path(named, git_dir) {
         return None;
     }
     return Some(named.to_path_buf());

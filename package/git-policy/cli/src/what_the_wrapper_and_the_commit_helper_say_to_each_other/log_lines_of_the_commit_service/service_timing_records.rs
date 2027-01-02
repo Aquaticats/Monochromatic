@@ -17,9 +17,9 @@
 //! type LandTiming = { lockWait: number; objects: number; journal: number; refUpdate: number; indexUpdate: number; attempts: number; readsSplit: ReadSplit };
 //! ```
 /// Escaping of a name inside a JSON string.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure;
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::StepFigure;
 use std::path::Path;
 use std::time::{
@@ -460,45 +460,34 @@ impl LandTiming {
         landing: Duration,
     ) -> Duration {
         return landing.saturating_sub(
-            self.lock_wait
-                + self.objects
-                + self.journal
-                + self.ref_update
-                + self.index_update
-                + self.index.before_lock,
+            self.lock_wait + self.objects + self.journal + self.ref_update + self.index_update,
         );
     }
 }
 
 /// What:
 ///  How an index update splits,
-///  one named part each,
-///  and the refresh made for it before the lock was taken.
+///  one named part each.
 /// Why:
 ///   `index_update` was one number,
 ///  and a landing that held the lock for 22 seconds there could not say what it did.
-///  Every part but `before_lock` is a part of `index_update`.
+///  Every part is a part of `index_update`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type IndexSplit = { beforeLock: number; cleanup: number; copy: number; reset: number; stat: number; carry: number; install: number; owed: number };
+/// type IndexSplit = { cleanup: number; copy: number; reset: number; stat: number; carry: number; install: number; owed: number };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct IndexSplit {
-    /// Refreshing stat data on a copy of the index,
-    /// before the lock is taken,
-    /// so no other commit waits for it.
-    pub(crate) before_lock: Duration,
     /// Removing the conclusion state a merge,
     /// a cherry-pick or a revert left.
     pub(crate) cleanup: Duration,
     /// Copying the live index.
     pub(crate) copy: Duration,
     /// Writing the commit's paths into the copy,
-    /// in this process or through Git,
-    /// with the stat data learned before the lock.
+    /// in this process or through Git.
     pub(crate) reset: Duration,
-    /// Having Git record stat data where this process could not write the copy.
+    /// Keeping the live index's times and recording the worktree's stat data for changed paths.
     pub(crate) stat: Duration,
     /// Carrying the staged entries of an autostash into the copy.
     pub(crate) carry: Duration,
@@ -511,9 +500,8 @@ pub(crate) struct IndexSplit {
 impl IndexSplit {
     /// Each part under the name the service's line and the timing record give it,
     /// in the order the parts run.
-    pub(crate) fn named(&self) -> [(&'static str, Duration); 8] {
+    pub(crate) fn named(&self) -> [(&'static str, Duration); 7] {
         return [
-            ("beforeLock", self.before_lock),
             ("cleanup", self.cleanup),
             ("copy", self.copy),
             ("reset", self.reset),

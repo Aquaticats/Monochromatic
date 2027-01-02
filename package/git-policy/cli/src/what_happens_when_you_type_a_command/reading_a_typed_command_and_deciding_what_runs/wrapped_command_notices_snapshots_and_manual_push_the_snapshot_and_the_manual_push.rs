@@ -13,12 +13,12 @@
 
 /// Import standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
 /// Import the overlay a Git child is given on top of this process's own environment.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 /// Import the shipped checks and the facts provider they ask.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
@@ -40,7 +40,7 @@ use crate::relaying_what_git_writes_while_a_typed_command_runs::the_scope_of_eac
     manual_push_scope_with_destination,
 };
 /// Import the Git context every question of these steps is asked with.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the identity of the worktree a command runs in,
 ///  and the two directories a manual push's discovery may run in.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
@@ -156,7 +156,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
             let _written = writeln!(
                 notes,
                 "{}: {said}",
-                crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
+                monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
             );
         }
         let _flushed = notes.flush();
@@ -167,7 +167,7 @@ pub(crate) fn snapshot_before_worktree_removal<F: RepositoryFacts>(
                 stderr.push_str(
                     format!(
                         "{}: {refused}\n",
-                        crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
+                        monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
                     )
                     .as_str(),
                 );

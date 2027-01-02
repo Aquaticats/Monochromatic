@@ -214,10 +214,11 @@ use secret_store::signing_in_with_ssh::messages_of_an_agent::NOT_POSSIBLE;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { asLine, fromLine } from '@monochromatic-dev/secret-store-cli/ts';
+/// import { asLine, askOn, fromLine } from '@monochromatic-dev/secret-store-cli/ts';
 /// ```
 use secret_store::speaking_with_the_service::one_message_at_a_time::{
     as_line,
+    ask_on,
     from_line,
 };
 
@@ -678,11 +679,15 @@ fn read_one_line(connection: &mut impl Read) -> Result<Vec<u8>, String> {
 /// function readToEnd(stream: Readable): string
 /// ```
 fn read_to_end(connection: &mut impl Read) -> Result<String, String> {
-    let mut text: String = String::new();
-    connection
-        .read_to_string(&mut text)
-        .map_err(|problem| return problem.to_string())?;
-    return Ok(text);
+    // What: `read_to_end` keeps what it read in the buffer also when it ends with an error.
+    // Why: An answer whose connection stays open is told apart from no answer at all.
+    let mut bytes: Vec<u8> = Vec::new();
+    let outcome: io::Result<usize> = connection.read_to_end(&mut bytes);
+    let text: String = String::from_utf8_lossy(&bytes).into_owned();
+    return match outcome {
+        Ok(_) => Ok(text),
+        Err(problem) => Err(format!("{problem}, after {text:?}")),
+    };
 }
 
 /// What:
@@ -784,10 +789,19 @@ fn expect_ssh_refusal(connection: &mut UnixStream) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function expectProgramsFull(stream: Socket): void
+/// function expectProgramsFull(stream: Socket, service: RunningService): void
 /// ```
-fn expect_programs_full(connection: &mut TcpStream) {
-    let text: String = read_to_end(connection).expect("the programs door answers and closes");
+fn expect_programs_full(
+    connection: &mut TcpStream,
+    service: &RunningService,
+) {
+    let text: String = read_to_end(connection).unwrap_or_else(|problem| {
+        panic!(
+            "the programs door did not answer and close: {problem}; {} files open; stderr: {}",
+            open_files_of(service),
+            service.stderr_text()
+        )
+    });
     assert!(
         text.starts_with("HTTP/1.1 503 Service Unavailable\r\n"),
         "the programs door did not say it is full: {text:?}"
@@ -903,35 +917,62 @@ fn a_client_that_stops_in_the_middle_hears_a_line_and_a_silent_program_can_ask_l
 }
 
 /// What:
-/// Waits until the running service holds as many open files as its limit allows.
+/// Counts the open files of the running service.
 /// Why:
-/// A probe sent before the table is full is an ordinary client and not a probe of a full service.
+/// Linux gives a new file the lowest free number,
+/// so a count at the limit means that no number is free.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function waitUntilFull(service: RunningService, limit: number): void
+/// function openFilesOf(service: RunningService): number { return readdirSync(`/proc/${service.pid}/fd`).length; }
 /// ```
-fn wait_until_the_file_table_is_full(
+fn open_files_of(service: &RunningService) -> u64 {
+    let counted: usize = fs::read_dir(format!("/proc/{}/fd", service.child.id()))
+        .map(|entries| return entries.count())
+        .unwrap_or(0);
+    return u64::try_from(counted).expect("the count of open files fits in u64");
+}
+
+/// What:
+/// Adds silent clients until the running service refuses one and no file of its table is free.
+/// Why:
+/// The service opens a file for a moment while it starts,
+/// so its table can look full and have a free place again.
+/// The newest client asks and is the last one the door takes,
+/// so its refusal says that no client waits before the probes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fillTheFileTable(service: RunningService, limit: number): Socket[]
+/// ```
+fn fill_the_file_table(
     service: &RunningService,
     limit: u64,
-) {
+) -> Vec<UnixStream> {
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
+    let mut silent: Vec<UnixStream> = Vec::new();
+    for _ in 0..SILENT_CLIENTS {
+        silent.push(service.command());
+    }
     loop {
-        let folder: String = format!("/proc/{}/fd", service.child.id());
-        let counted: usize = fs::read_dir(&folder)
-            .map(|entries| return entries.count())
-            .unwrap_or(0);
-        let open_count: u64 = u64::try_from(counted).expect("the count of open files fits in u64");
-        if open_count >= limit {
-            return;
+        let newest: UnixStream = service.command();
+        newest
+            .set_read_timeout(Some(ANSWER_WITHIN))
+            .expect("can be set");
+        let refused: bool = matches!(
+            ask_on(newest, &Question::Status {}),
+            Ok(Answer::Refused { .. })
+        );
+        let open_count: u64 = open_files_of(service);
+        if refused && open_count >= limit {
+            return silent;
         }
-        if Instant::now() >= deadline {
-            panic!(
-                "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
-                service.stderr_text()
-            );
-        }
-        std::thread::sleep(Duration::from_millis(10));
+        assert!(
+            Instant::now() < deadline,
+            "the service did not fill its file table to {limit}: {open_count} open; stderr: {}",
+            service.stderr_text()
+        );
+        silent.push(service.command());
     }
 }
 
@@ -943,45 +984,33 @@ fn wait_until_the_file_table_is_full(
 #[test]
 fn a_new_client_is_answered_on_every_door_when_no_open_file_is_left() {
     let service = RunningService::start(Some(OPEN_FILE_LIMIT));
-    let mut held: Vec<UnixStream> = Vec::new();
-    for _ in 0..SILENT_CLIENTS {
-        held.push(service.command());
-    }
-    wait_until_the_file_table_is_full(&service, OPEN_FILE_LIMIT);
-    // What: Copies the line out of the wrapper that clears it from memory.
-    // Why: The test sends these bytes itself.
-    let question: Vec<u8> = as_line(&Question::Status {})
-        .expect("the question can be written")
-        .to_vec();
-    let mut command_probe: UnixStream = service.command();
-    command_probe
-        .write_all(&question)
-        .expect("the probe can ask");
+    let held: Vec<UnixStream> = fill_the_file_table(&service, OPEN_FILE_LIMIT);
     let mut programs_probe: TcpStream = service.programs();
     programs_probe
         .write_all(PROGRAMS_REQUEST)
         .expect("the probe can ask");
     let deadline: Instant = Instant::now() + ANSWER_WITHIN;
-    command_probe
-        .set_read_timeout(Some(ANSWER_WITHIN))
-        .expect("can be set");
     programs_probe
         .set_read_timeout(Some(ANSWER_WITHIN))
         .expect("can be set");
-    let command_line: Vec<u8> = read_one_line(&mut command_probe).unwrap_or_else(|problem| {
+    let command_probe: UnixStream = service.command();
+    command_probe
+        .set_read_timeout(Some(ANSWER_WITHIN))
+        .expect("can be set");
+    // The command's own way of asking is used,
+    // because it must read the refusal whenever that arrives.
+    let answer: Answer = ask_on(command_probe, &Question::Status {}).unwrap_or_else(|problem| {
         panic!(
             "the command door did not answer: {problem}; stderr: {}",
             service.stderr_text()
         )
     });
-    let answer: Answer =
-        from_line(&command_line).expect("the answer is one the command understands");
     assert!(
         matches!(answer, Answer::Refused { .. }),
         "the command probe got another answer: {answer:?}; stderr: {}",
         service.stderr_text()
     );
-    expect_programs_full(&mut programs_probe);
+    expect_programs_full(&mut programs_probe, &service);
     let mut ssh_probe: UnixStream = service.ssh();
     let left: Duration = deadline
         .saturating_duration_since(Instant::now())

@@ -19,7 +19,7 @@
 
 /// The host a URL names,
 /// with any userinfo left out.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
 /// The one test of a colon,
 /// which the destination of an upload reads too.
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_refspecs::is_colon_byte;

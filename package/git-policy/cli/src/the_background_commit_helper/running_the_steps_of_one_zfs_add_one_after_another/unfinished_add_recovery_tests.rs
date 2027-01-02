@@ -244,8 +244,8 @@ fn a_look_that_meets_a_live_slot_claim_queues_the_owed_try_again() {
 /// while a fresh word of this process holds the record until it is withdrawn.
 #[test]
 fn a_waiting_record_rests_no_longer_than_it_has_waited() {
-    let first = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
-    let bound = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
+    let first = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    let bound = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING;
     let mut waited: std::time::Duration = first;
     while waited < bound {
         assert_eq!(

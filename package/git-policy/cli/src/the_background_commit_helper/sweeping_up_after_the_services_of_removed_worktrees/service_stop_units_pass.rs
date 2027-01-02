@@ -47,7 +47,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 /// import { UnitFolders } from '../finding/service_unit_folders';
 /// ```
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 /// Import the private folder maker and the plain-file operations.
 /// What:
 ///  `create_private_directory_all` makes a folder only its account may use,
@@ -62,12 +62,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// ```ts
 /// import { openPlainFileToHold, readPlainText, writePlainFile } from './plain_file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     open_plain_file_to_hold,
     read_plain_text,
     write_plain_file,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the service's log writers and the quiet failure recorder.
 /// What:
 ///  `log` writes what happened,

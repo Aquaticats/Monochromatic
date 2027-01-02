@@ -13,7 +13,7 @@
 //! const gone = !couldBeAWorktree(source) ? 'the worktree it copies from, ..., is no longer a worktree of this repository' : undefined;
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use std::path::Path;
 
 /// What:

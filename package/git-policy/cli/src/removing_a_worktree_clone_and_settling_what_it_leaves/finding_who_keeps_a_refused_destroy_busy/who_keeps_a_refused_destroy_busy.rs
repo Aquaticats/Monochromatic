@@ -33,7 +33,7 @@ use super::the_layers_an_overlay_mount_names::the_layers_of;
 /// ```ts
 /// const isLineFeed = (byte) => byte === 10;
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 /// What:
 ///  Bring in the reader of one mount table row.
 /// Why:
@@ -98,7 +98,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
 /// ```ts
 /// import { MOUNT_TABLE_LIMIT, readPlainFile } from './plainFile';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_file,
 };

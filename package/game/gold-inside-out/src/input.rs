@@ -415,13 +415,13 @@ fn pointer(
     let stirred = moved.read().count() > 0 || mouse.get_just_pressed().len() > 0;
     p.used = *mode.get() == Mode::Fly && (p.used || stirred) && *hand == Hand::Keys;
     p.at = None;
-    let (Some(terrain), Ok(w), Ok(cam)) = (terrain, window.single(), cam.single()) else { return };
+    let (Some(land), Ok(w), Ok(camera)) = (terrain, window.single(), cam.single()) else { return };
     let Some(c) = w.physical_cursor_position().filter(|_| return p.used) else { return };
     // The picture can have bars beside it.
-    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
+    let (from, size) = camera.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
     let ndc = ((c - from) / size * 2.0 - 1.0).clamp(Vec2::NEG_ONE, Vec2::ONE) * Vec2::new(1.0, -1.0);
     // An enemy near the pointer, with a little room around each.
-    p.at = Some(near(&view, ndc, 0.012, foes.iter()).map_or_else(|| return land_under(&view, ndc, &terrain), |b| return b.1));
+    p.at = Some(near(&view, ndc, 0.012, foes.iter()).map_or_else(|| return land_under(&view, ndc, &land), |b| return b.1));
 }
 
 /// The enemy whose picture is closest to a place on the screen,
@@ -435,7 +435,7 @@ pub fn near<'a>(view: &View, ndc: Vec2, room: f32, foes: impl Iterator<Item = (E
         }
         let off = (q - ndc) * Vec2::new(1.0, view.aspect);
         let d = off.length() / (f.stats().size / (z * view.k) + room);
-        if d < 1.0 && best.is_none_or(|b| return d < b.0) {
+        if d < 1.0 && best.is_none_or(|best_so_far| return d < best_so_far.0) {
             best = Some((d, e, b.pos));
         }
     }
@@ -534,7 +534,7 @@ fn fly_keys(
     let mut held = [by_mouse && mouse.pressed(MouseButton::Left) || keys.pressed(KeyJ), by_mouse && mouse.pressed(MouseButton::Right) || keys.pressed(KeyK)];
     let mut tapped = [by_mouse && mouse.just_pressed(MouseButton::Left) || keys.just_pressed(KeyJ), by_mouse && mouse.just_pressed(MouseButton::Right) || keys.just_pressed(KeyK)];
     p.swap |= keys.just_pressed(Tab);
-    let lead = planes.iter().find(|(p, _)| return p.lead);
+    let lead = planes.iter().find(|(plane, _)| return plane.lead);
     if let (Some(to), Some((_, b))) = (pointer.at, lead) {
         p.aim = Some(angles_of((to - b.pos).normalize_or(Vec3::Y)));
     }
@@ -622,13 +622,13 @@ fn auto_pilot(mut commands: Commands, auto: Res<Auto>, bot: Option<Res<Bot>>, mu
 /// The menus see to the rest.
 fn menu_keys(keys: Res<ButtonInput<KeyCode>>, pads: Query<&Gamepad>, mode: Res<State<Mode>>, halt: Res<Halt>, mut next: ResMut<NextState<Mode>>, windows: Query<&Window, With<PrimaryWindow>>, mut was_focused: Local<bool>, hand: Res<Hand>, (mut plugs, mut life): (MessageReader<GamepadConnectionEvent>, MessageReader<bevy::window::AppLifecycle>)) {
     // The gamepad you fly with went away.
-    let gone = plugs.read().filter(|e| return e.disconnected()).count() > 0 && *hand == Hand::Gamepad;
+    let pad_gone = plugs.read().filter(|e| return e.disconnected()).count() > 0 && *hand == Hand::Gamepad;
     let start = pads.iter().any(|g| return g.just_pressed(GamepadButton::Start));
     let focused = windows.iter().next().is_none_or(|w| return w.focused);
     let lost = *was_focused && !focused;
     *was_focused = focused;
     // A phone puts the game away: a call, another app, the screen off.
-    let gone = life.read().filter(|l| matches!(l, bevy::window::AppLifecycle::WillSuspend | bevy::window::AppLifecycle::Suspended)).count() > 0 || gone;
+    let gone = life.read().filter(|l| matches!(l, bevy::window::AppLifecycle::WillSuspend | bevy::window::AppLifecycle::Suspended)).count() > 0 || pad_gone;
     match mode.get() {
         // Not on the very moment a landing or a loss ends the flight.
         Mode::Fly if halt.0 => {}

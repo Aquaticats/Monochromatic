@@ -76,19 +76,19 @@ pub(super) const NAME_RECORD_LIMIT: u64 = 8 << 20;
 /// function refusalWords(refusal): string;
 /// ```
 pub(crate) fn refusal_words(
-    refusal: &crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
+    refusal: &monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal
 ) -> String {
     return match refusal {
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
             String::from("nothing exists at that name")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
             format!("it holds more than {NAME_RECORD_LIMIT} bytes")
         }
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };
@@ -156,7 +156,7 @@ pub(super) fn read_a_record_or_nothing(
     path: &std::path::Path,
     holder: &str,
 ) -> Result<Vec<u8>, String> {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+    return match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
         path,
         NAME_RECORD_LIMIT,
     ) {
@@ -176,7 +176,7 @@ pub(super) fn read_a_record_or_nothing(
         // if (refusal.kind === 'missing') return new Uint8Array();
         // ```
         Err(
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
         ) => Ok(Vec::new()),
         // What:     every other refusal, said as the reason the removal keeps the worktree.
         // Why:      a permission, a named pipe or a size beyond the bound may hide the one name of a commit.

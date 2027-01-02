@@ -39,7 +39,7 @@
 /// ```ts
 /// import { RecordedHolders, type Swept } from './lock-holder-record-reads';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     RecordedHolders,
     Swept,
 };
@@ -53,7 +53,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// ```ts
 /// import { nextGroup } from './next-holder-records-for-cleanup';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{
     Group,
     next_group,
 };
@@ -96,7 +96,7 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
 /// ```ts
 /// import { DATA_FOLDER, WORKTREE_COPY_RECORD_FOLDER } from './wrapper-names-old-and-new';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     DATA_FOLDER,
     WORKTREE_COPY_RECORD_FOLDER,
 };
@@ -143,7 +143,7 @@ use super::the_note_that_lets_one_sweep_run_at_a_time::{
 /// ```ts
 /// import { openFolder } from './entries-of-one-open-folder';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 /// Import the place of the records.
 /// What:
 ///  `folder_of` is the record folder below a common Git directory.
@@ -154,7 +154,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { folderOf } from './lock-holder-records';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of;
 /// Import the name of the record folder.
 /// What:
 ///  `HOLDER_FOLDER` is that folder's name below the common Git directory.
@@ -166,7 +166,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// ```ts
 /// import { HOLDER_FOLDER } from './lock-holder-records';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
 /// Import the open directory listing.
 /// What:
 ///  `Dir` is a listing that remembers where it stands.

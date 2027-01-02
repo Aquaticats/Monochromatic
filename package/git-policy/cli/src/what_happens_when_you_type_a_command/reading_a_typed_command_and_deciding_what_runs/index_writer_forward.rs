@@ -30,7 +30,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// The second measurement of an abort or a skip,
 /// owed immediately before Git starts.
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// The resolved forwarded command.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 /// The once-per-process Git version check.
@@ -85,9 +85,9 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     pull_step,
 };
 /// The failure event rendered for standard error.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Running real Git for the location query.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The repository shape the invocation selects.

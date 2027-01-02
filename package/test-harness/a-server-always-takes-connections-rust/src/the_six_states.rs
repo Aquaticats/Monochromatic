@@ -210,7 +210,7 @@ pub(crate) const CLIENTS_THAT_SAY_NOTHING: &str = "more clients than it can serv
 /// ```ts
 /// const NO_OPEN_FILE_IS_LEFT = 'it has no open file left';
 /// ```
-pub(crate) const NO_OPEN_FILE_IS_LEFT: &str = "it has no open file left";
+pub const NO_OPEN_FILE_IS_LEFT: &str = "it has no open file left";
 /// What:
 ///  The state where the system gives the server no further thread.
 ///  Its sibling is the state name for open files above.
@@ -283,7 +283,7 @@ const WAIT_FOR_ONE_MORE_DESCRIPTOR: Duration = Duration::from_millis(250);
 pub(crate) fn check_all_work_is_stuck(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, false, bring_into_stuck_work);
 }
 
@@ -312,7 +312,7 @@ pub(crate) fn check_all_work_is_stuck(
 pub(crate) fn check_clients_that_say_nothing(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, false, bring_into_silent_clients);
 }
 
@@ -332,10 +332,10 @@ pub(crate) fn check_clients_that_say_nothing(
 ///   });
 /// }
 /// ```
-pub(crate) fn check_no_open_file_is_left(
+pub fn check_no_open_file_is_left(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, false, bring_into_no_open_file);
 }
 
@@ -354,7 +354,7 @@ pub(crate) fn check_no_open_file_is_left(
 pub(crate) fn check_no_further_thread(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, false, bring_into_no_further_thread);
 }
 
@@ -373,7 +373,7 @@ pub(crate) fn check_no_further_thread(
 pub(crate) fn check_just_started(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, false, bring_into_no_setup);
 }
 
@@ -396,7 +396,7 @@ pub(crate) fn check_just_started(
 pub(crate) fn check_ending_and_waiting(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     return check_one_state(server, bound, true, bring_into_ending);
 }
 
@@ -433,14 +433,14 @@ fn check_one_state(
         &RunningServer,
         Duration,
     ) -> Result<Box<dyn Any>, String>,
-) -> Result<(), String> {
+) -> Result<Duration, String> {
     let command = (server.start)();
     let running = start_server(command).map_err(start_error)?;
     let held: Box<dyn Any> = bring_into_state(server, &running, bound)?;
-    probe_new_client(server, bound, a_closed_door_is_an_answer)?;
+    let waited: Duration = probe_new_client(server, bound, a_closed_door_is_an_answer)?;
     drop(held);
     drop(running);
-    return Ok(());
+    return Ok(waited);
 }
 
 /// Runs the caller's step that makes all the server's work stick.
@@ -490,7 +490,7 @@ fn bring_into_no_open_file(
     running: &RunningServer,
     bound: Duration,
 ) -> Result<Box<dyn Any>, String> {
-    probe_new_client(server, bound, false)?;
+    let _warm: Duration = probe_new_client(server, bound, false)?;
     let pid: u32 = running.pid();
     let wanted_limit: libc::rlim_t =
         limit_open_files_to_a_few_free_places(pid).map_err(setup_error)?;
@@ -566,7 +566,7 @@ fn bring_into_no_further_thread(
     running: &RunningServer,
     bound: Duration,
 ) -> Result<Box<dyn Any>, String> {
-    probe_new_client(server, bound, false)?;
+    let _warm: Duration = probe_new_client(server, bound, false)?;
     forbid_further_threads(running.pid()).map_err(setup_error)?;
     return Ok(Box::new(()) as Box<dyn Any>);
 }

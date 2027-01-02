@@ -293,7 +293,7 @@ Commit `ab583d2534a` makes two changes to the add's own relink:
 
 - The claim wait after the wake is `RELINK_CLAIM_WAIT`,
   250 ms,
-  in `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+  in `package/waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
   not the 2 s greeting bound a cold start keeps.
   A service that does not claim in 250 ms leaves the add to relink the worktree itself,
   as it already did when the 2 s bound ran out.

@@ -15,7 +15,7 @@
 //! const one = claimNextOf(workDir, now, kinds); const all = claimAllOf(workDir, kinds);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::Reading;
@@ -55,7 +55,7 @@ use std::time::SystemTime;
 /// A failure is returned,
 /// because a claim or renewal that went on without the stamp
 ///  would be one that such a reader takes (a file another user owns cannot be stamped).
-///  The file is opened as a plain one (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file`):
+///  The file is opened as a plain one (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file`):
 /// a queue entry that is a named pipe is a record this command cannot read rather than a wait with no end,
 /// and a claim step that waited for a writer would hold the round for as long as the pipe has no reader.
 ///
@@ -64,7 +64,7 @@ use std::time::SystemTime;
 /// await utimesPlain(path, new Date(), new Date()) // refuses a name that is not a plain file
 /// ```
 pub(crate) fn stamp_modification_time(path: &Path) -> std::io::Result<()> {
-    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path)?.set_modified(SystemTime::now());
+    return monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path)?.set_modified(SystemTime::now());
 }
 
 /// How a claim or renewal stamps the file it holds.
@@ -324,7 +324,7 @@ pub(crate) fn take_entry(
     // A repair holds only its own cleanup record. A second wake can still claim every other item.
     // Files that cannot be opened or locked keep the ordinary claim and quarantine checks.
     if *kind == WorkKind::Trash
-        && let Ok(file) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(pending_path.as_path())
+        && let Ok(file) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(pending_path.as_path())
         && let Err(std::fs::TryLockError::WouldBlock) = file.try_lock_shared()
     {
         return Ok(None);
@@ -333,7 +333,7 @@ pub(crate) fn take_entry(
     // Why:  Who holds a push, a relink or a landed sweep is written down before the claim exists, so a claim of one is
     //  judged by its holder and not by its lease alone.
     if *kind == WorkKind::Push || *kind == WorkKind::Relink || *kind == WorkKind::LandedSweep {
-        crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
+        monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
     }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());
@@ -370,7 +370,7 @@ pub(crate) fn take_entry(
         // the age it had is put back before it is queued again,
         // whatever the stamp did.
         let opened: std::io::Result<std::fs::File> =
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(staged.as_path());
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(staged.as_path());
         let restored: std::io::Result<()> = match opened {
             Ok(file) => file.set_modified(queued),
             Err(open_error) => Err(open_error),
@@ -384,7 +384,7 @@ pub(crate) fn take_entry(
         }
         return Ok(None);
     }
-    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(claimed_path.as_path())
+    let text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(claimed_path.as_path())
     {
         Ok(read) => read,
         Err(error) => return Err(format!("reading the claim of {id} failed: {error}")),
@@ -431,7 +431,7 @@ pub(crate) fn take_entry(
 /// const later = (path) => recordOfALaterRelease(readFileSync(path, 'utf8'));
 /// ```
 fn left_for_a_later_release(path: &Path) -> bool {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) {
+    return match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) {
         Ok(text) => record_of_a_later_release(text.as_str()),
         Err(_unreadable) => false,
     };

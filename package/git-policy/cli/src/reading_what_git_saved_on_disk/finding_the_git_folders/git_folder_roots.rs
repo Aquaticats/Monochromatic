@@ -8,7 +8,7 @@
 //! Git is not asked,
 //! because both run when Git has just failed or is about to be started,
 //! and reading a few small files costs nothing.
-//!  The two files are read as plain ones (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
+//!  The two files are read as plain ones (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
 //! and the `commondir` rule is the one reader of
 //!  `waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/common_directory_of_a_git_directory.rs`:
 //! the copy that stood here read the file with a call that waits on a named pipe.
@@ -23,11 +23,11 @@
 
 /// The one reader of a Git directory's `commondir` file,
 /// which opens it as a plain file so a named pipe there cannot hold the sweep.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT;
 /// The reader that cannot wait,
 /// and the bound a `.git` pointer file is read to.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Owned OS strings of a command's environment.
 use std::ffi::OsStr;
 /// Paths of the repository.

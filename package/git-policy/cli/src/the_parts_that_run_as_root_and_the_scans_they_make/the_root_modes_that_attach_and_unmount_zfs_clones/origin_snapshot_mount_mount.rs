@@ -12,7 +12,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptMountIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::fs::File;
 use std::path::Path;
 use std::path::PathBuf;
@@ -222,7 +222,7 @@ pub(super) fn mount_for_request(
         }
     };
     #[cfg(feature = "test-only-switches")]
-    if crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE).as_deref() == Some("mount") {
+    if monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(ORIGIN_SNAPSHOT_STOP_AFTER_VARIABLE).as_deref() == Some("mount") {
         std::process::exit(137);
     }
     record.mount_id = Some(mount_id);

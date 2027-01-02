@@ -22,7 +22,7 @@
 
 /// The request a start is made from,
 /// whose environment the attempt number is added to in test builds.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes,
 /// for the attempt number a control's stand-in reads.
 #[cfg(test)]

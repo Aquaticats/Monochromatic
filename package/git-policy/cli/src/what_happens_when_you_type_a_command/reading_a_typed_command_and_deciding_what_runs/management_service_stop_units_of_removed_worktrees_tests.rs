@@ -7,7 +7,7 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::GITDIR_HEX_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
@@ -144,7 +144,7 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
     let world: World = world("stop-units-kept-journal");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -182,7 +182,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
     let world: World = world("stop-units-journal-only");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -194,7 +194,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -352,7 +352,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     let world: World = world("stop-units-note-journal-only");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -364,7 +364,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -420,7 +420,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
     let world: World = world("stop-units-kept-journal-stdout");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -432,7 +432,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -490,7 +490,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
     let world: World = world("stop-units-journal-without-units");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let instance: String = String::from("0000000000000000000000000000000e");
     let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
@@ -522,7 +522,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
         "the line says a person can remove it after looking: {stderr}"
     );
     let journals_folder: String = state
-        .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current)
+        .join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT.current)
         .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
         .display()
         .to_string();

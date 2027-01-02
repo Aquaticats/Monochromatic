@@ -3,7 +3,7 @@
 
  This module is the one owner of every release an image made from the recipe
  names. The rented machine recipe in
- `package/git-policy/cli.container-tests/src/remote_prepare_machine_constants.rs`
+ `package/git-policy/rented-try/src/remote_prepare_machine_constants.rs`
  and `remote_prepare_downloaded_release_constants.rs` keeps its own copies, and
  a unit test checks that the releases the two share agree with this file.
 
@@ -15,7 +15,9 @@ import { join, } from 'node:path';
 
 import {
   readToolchainPins,
+  type AndroidSdkPins,
   type DownloadedRelease,
+  type JavaPins,
 } from './toolchain-pins.ts';
 import {
   downloadInLock,
@@ -54,14 +56,14 @@ export const GIT_RELEASE = '2.56.1';
 
 /**
  Git source tarball address, recorded from
- `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs`.
+ `package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs`.
  */
 export const GIT_TARBALL_URL: string =
   `https://www.kernel.org/pub/software/scm/git/git-${GIT_RELEASE}.tar.xz`;
 
 /**
  Git source tarball sha256, recorded from
- `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_constants.rs`.
+ `package/git-policy/rented-try/src/remote_prepare_downloaded_release_constants.rs`.
  */
 export const GIT_TARBALL_SHA256 = 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f';
 
@@ -202,6 +204,8 @@ export type DevToolsReleaseVersion = {
  */
 export type DevToolsRecipePins = {
   readonly architecture: DevToolsArchitecture;
+  readonly androidSdk: AndroidSdkPins;
+  readonly java: JavaPins;
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
   readonly pants: DownloadedRelease;
@@ -218,6 +222,7 @@ export type DevToolsRecipePins = {
   readonly age: DevToolsRelease;
   readonly fileEnforcer: DevToolsRelease;
   readonly cargoBinstall: DevToolsRelease;
+  readonly cargoNdk: DevToolsReleaseVersion;
   readonly slintViewer: DevToolsReleaseVersion;
   readonly dylintLink: DevToolsReleaseVersion;
   readonly ripgrep: DevToolsRelease;
@@ -383,6 +388,21 @@ export async function devToolsPinsOf({
     },),
   };
   /**
+   cargo-ndk release word from the lock's `cargo:cargo-ndk` row, whose
+   cargo-binstall route names no archive of its own.
+   */
+  const cargoNdk: DevToolsReleaseVersion = {
+    release: textInLock({
+      lock,
+      names: [
+        'tools',
+        'cargo:cargo-ndk',
+        'version',
+      ],
+      what: 'the cargo:cargo-ndk version',
+    },),
+  };
+  /**
    ripgrep release and archive of the chosen architecture, from the lock's
    `ripgrep` row, whose archive holds the `rg` program.
    */
@@ -394,8 +414,10 @@ export async function devToolsPinsOf({
   const sops = lockReleaseOf('sops',);
   return {
     age,
+    androidSdk: pins.androidSdk,
     architecture,
     cargoBinstall,
+    cargoNdk,
     cargoShadow,
     dylintLink,
     fileEnforcer,
@@ -415,6 +437,7 @@ export async function devToolsPinsOf({
       sha256: GIT_MANPAGES_TARBALL_SHA256,
       url: GIT_MANPAGES_TARBALL_URL,
     },
+    java: pins.java,
     linter,
     nextest,
     node,
