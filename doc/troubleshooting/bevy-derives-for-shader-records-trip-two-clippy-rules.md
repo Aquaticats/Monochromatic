@@ -17,8 +17,8 @@ note: previous binding is here
   --> src/render/numbers_that_tell_the_shaders_what_this_frame_looks_like.rs:85:9
 ```
 
-A record with `#[derive(AsBindGroup)]` and a `#[uniform(...)]` field gets
-`use of a disallowed method \`std::result::Result::unwrap\`` at the line of the derive.
+A record with `#[derive(AsBindGroup)]` and a `#[uniform(...)]` field gets a finding of `disallowed_methods` for `Result::unwrap`,
+at the line of the derive.
 
 ## Root cause
 
