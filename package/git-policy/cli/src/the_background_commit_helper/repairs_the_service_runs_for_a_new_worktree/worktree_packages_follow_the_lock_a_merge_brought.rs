@@ -586,6 +586,7 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
         search_path,
         tools: vec![RelinkTool::Pnpm],
         proof,
+        same_allowance_as: None,
     };
     // What: the record a service holds or left queued, or why no service can take it.
     // Why:  the merge reports which happened without failing or starting pnpm inside itself.
