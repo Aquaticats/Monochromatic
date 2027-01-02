@@ -571,13 +571,12 @@ export component SearchPage inherits Rectangle {
                                                 min-height: title-text.preferred-height;
                                                 min-width: position == row.title-first.length - 1 ? 0px : title-text.preferred-width;
                                                 horizontal-stretch: position == row.title-first.length - 1 ? 1 : 0;
-                                                // Only a matched piece carries the match fill behind its text.
-                                                if segment.emphasized : Rectangle {
+                                                Rectangle {
                                                     // The match fill starts at the piece slot's start.
                                                     x: 0px;
                                                     // The match fill covers the drawn text, not the stretched rest of the last slot.
                                                     width: min(parent.width, title-text.preferred-width);
-                                                    background: root.match-fill;
+                                                    background: segment.emphasized ? root.match-fill : transparent;
                                                 }
                                                 title-text := Text {
                                                     font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
@@ -606,13 +605,12 @@ export component SearchPage inherits Rectangle {
                                                 min-height: title-second-text.preferred-height;
                                                 min-width: position == row.title-second.length - 1 ? 0px : title-second-text.preferred-width;
                                                 horizontal-stretch: position == row.title-second.length - 1 ? 1 : 0;
-                                                // Only a matched piece carries the match fill behind its text.
-                                                if segment.emphasized : Rectangle {
+                                                Rectangle {
                                                     // The match fill starts at the piece slot's start.
                                                     x: 0px;
                                                     // The match fill covers the drawn text, not the stretched rest of the last slot.
                                                     width: min(parent.width, title-second-text.preferred-width);
-                                                    background: root.match-fill;
+                                                    background: segment.emphasized ? root.match-fill : transparent;
                                                 }
                                                 title-second-text := Text {
                                                     font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
@@ -640,13 +638,12 @@ export component SearchPage inherits Rectangle {
                                                 min-height: parent-text.preferred-height;
                                                 min-width: position == row.parent-first.length - 1 ? 0px : parent-text.preferred-width;
                                                 horizontal-stretch: position == row.parent-first.length - 1 ? 1 : 0;
-                                                // Only a matched piece carries the match fill behind its text.
-                                                if segment.emphasized : Rectangle {
+                                                Rectangle {
                                                     // The match fill starts at the piece slot's start.
                                                     x: 0px;
                                                     // The match fill covers the drawn text, not the stretched rest of the last slot.
                                                     width: min(parent.width, parent-text.preferred-width);
-                                                    background: root.match-fill;
+                                                    background: segment.emphasized ? root.match-fill : transparent;
                                                 }
                                                 parent-text := Text {
                                                     font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
@@ -674,13 +671,12 @@ export component SearchPage inherits Rectangle {
                                                 min-height: parent-second-text.preferred-height;
                                                 min-width: position == row.parent-second.length - 1 ? 0px : parent-second-text.preferred-width;
                                                 horizontal-stretch: position == row.parent-second.length - 1 ? 1 : 0;
-                                                // Only a matched piece carries the match fill behind its text.
-                                                if segment.emphasized : Rectangle {
+                                                Rectangle {
                                                     // The match fill starts at the piece slot's start.
                                                     x: 0px;
                                                     // The match fill covers the drawn text, not the stretched rest of the last slot.
                                                     width: min(parent.width, parent-second-text.preferred-width);
-                                                    background: root.match-fill;
+                                                    background: segment.emphasized ? root.match-fill : transparent;
                                                 }
                                                 parent-second-text := Text {
                                                     font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
