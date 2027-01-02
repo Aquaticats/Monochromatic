@@ -78,6 +78,38 @@ import androidx.compose.ui.graphics.SolidColor
 // import { FontFamily } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.font.FontFamily
+// What: `androidx.compose.ui.text.style.TextAlign` names the horizontal alignment a max-lines layout uses.
+// Why: a cached natural or wrapped layout must be keyed by the alignment that places its lines.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextAlign } from '@compose/ui/text/style';
+// ```
+import androidx.compose.ui.text.style.TextAlign
+// What: `androidx.compose.ui.unit.Constraints` carries the unbounded width sentinel for text layout caches.
+// Why: base info and drawing share a cached layout only when both ask for the same pixel width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Constraints } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Constraints
+// What: `androidx.compose.ui.unit.Density` holds the pixel density and font scale a text layout uses.
+// Why: a max-lines layout is shared only when the layout info and the drawing use the same density.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Density } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Density
+// What: `kotlin.math.roundToInt` converts a logical width to the whole pixel width Compose lays out at.
+// Why: base info and drawing must produce the same width key for their shared layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// Math.round
+// ```
+import kotlin.math.roundToInt
 
 // What: `class Img(name, naturalWidth, naturalHeight)` names a picture the host can load and its source size.
 // Why: a Slint `image` property holds a picture reference whose natural size a layout counts before drawing it;
@@ -896,6 +928,78 @@ open class RectangleState : ItemState() {
     val dropShadowColor = Prop(Color.Transparent)
 }
 
+// What: `data class NaturalTextKey` names the inputs of one natural-width text layout.
+// Why: a text state computes the same natural layout once for horizontal info and for a one-line drawing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type NaturalTextKey = { metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, fontFamily, overflow, lineHeightFactor, textAlign };
+// ```
+private data class NaturalTextKey(
+    // The shared text measurer, density and base style.
+    val metrics: SlintTextMetrics,
+    // The characters drawn.
+    val text: String,
+    // The font size in sp at the default text scale.
+    val fontSize: Float,
+    // The font weight from 100 to 900.
+    val fontWeight: Int,
+    // Extra letter spacing in sp.
+    val letterSpacing: Float,
+    // Whether the text wraps at word boundaries.
+    val wrap: Boolean,
+    // Whether the text draws in the italic face.
+    val fontItalic: Boolean,
+    // The host-resolved family with its variation axes, or null for the base style's family.
+    val fontFamily: FontFamily?,
+    // How text too long for its box is cut.
+    val overflow: TextOverflow,
+    // Slint's line-height-factor.
+    val lineHeightFactor: Float,
+    // Horizontal alignment inside a measured cell.
+    val textAlign: TextAlign,
+)
+
+// What: `data class WrappedTextKey` names the inputs of one max-lines layout at a pixel width.
+// Why: the height info and the drawing share one wrapped layout only when text, style and width agree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type WrappedTextKey = { metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, maxLines, fontFamily, lineHeightFactor, textAlign, widthPx, softWrap };
+// ```
+private data class WrappedTextKey(
+    // The shared text measurer, density and base style.
+    val metrics: SlintTextMetrics,
+    // The characters drawn.
+    val text: String,
+    // The font size in sp at the default text scale.
+    val fontSize: Float,
+    // The font weight from 100 to 900.
+    val fontWeight: Int,
+    // Extra letter spacing in sp.
+    val letterSpacing: Float,
+    // Whether the text wraps at word boundaries.
+    val wrap: Boolean,
+    // Whether the text draws in the italic face.
+    val fontItalic: Boolean,
+    // Most lines the element may keep.
+    val maxLines: Int,
+    // The host-resolved family with its variation axes, or null for the base style's family.
+    val fontFamily: FontFamily?,
+    // Slint's line-height-factor.
+    val lineHeightFactor: Float,
+    // Horizontal alignment inside the measured cell.
+    val textAlign: TextAlign,
+    // The assigned cell width in pixels, or Constraints.Infinity when unbounded.
+    val widthPx: Int,
+    // Whether the text wraps at word boundaries for this layout.
+    val softWrap: Boolean,
+    // The pixel density the layout is converted with.
+    val densityValue: Float,
+    // The font scale the layout is converted with.
+    val fontScale: Float,
+)
+
 // What: `class TextState : ItemState()` is a text element with its characters and font.
 // Why: texts draw their characters and measure their preferred size from the text and font.
 //
@@ -963,6 +1067,235 @@ open class TextState : ItemState() {
     // Most lines to show; zero or less shows every line.
     val maxLines = Prop(0)
 
+    // What: `private var naturalTextKey` names the inputs of the cached natural layout.
+    // Why: a horizontal budget is asked more than once with different heights, and the natural layout is the same.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let naturalTextKey: NaturalTextKey | null = null;
+    // ```
+    private var naturalTextKey: NaturalTextKey? = null
+
+    // What: `private var naturalText` caches the natural-width layout that serves width, height and drawing.
+    // Why: laying a text out twice at its natural width builds a second layout the row never needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let naturalText: SlintNaturalText | null = null;
+    // ```
+    private var naturalText: SlintNaturalText? = null
+
+    // What: `private var wrappedTextKey` names the inputs of the cached max-lines layout.
+    // Why: a text's height info and its drawing ask for the same layout at the assigned width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let wrappedTextKey: WrappedTextKey | null = null;
+    // ```
+    private var wrappedTextKey: WrappedTextKey? = null
+
+    // What: `private var wrappedText` caches the max-lines layout and its kept height.
+    // Why: the height asked by the layout and the drawing share this one layout result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let wrappedText: SlintWrappedText | null = null;
+    // ```
+    private var wrappedText: SlintWrappedText? = null
+
+    // What: `private val drawsMaxLinesElided` says this text uses Slint's wrap-then-elide rule.
+    // Why: only such a text needs the shared full layout and the cut plan, while plain texts keep their path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const drawsMaxLinesElided = () => maxLines.value > 0 && overflow.value === TextOverflow.Elide;
+    // ```
+    private val drawsMaxLinesElided: Boolean
+        get() = maxLines.value > 0 && overflow.value == TextOverflow.Elide
+
+    // What: `private fun maxLinesNatural(installed)` returns one cached natural layout for a max-lines text.
+    // Why: a row asks a text's horizontal info more than once, and all asks share one layout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function maxLinesNatural(installed: SlintTextMetrics): SlintNaturalText { ... }
+    // ```
+    private fun maxLinesNatural(installed: SlintTextMetrics): SlintNaturalText {
+        // The horizontal alignment the max-lines drawing uses.
+        val alignment = slintTextAlign(horizontalAlignment.value)
+        // The family the text draws with, resolved once for the key and measurement.
+        val family = resolvedFontFamily
+        // The inputs that determine the natural layout.
+        val key = NaturalTextKey(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            fontFamily = family,
+            overflow = overflow.value,
+            lineHeightFactor = lineHeightFactor.value,
+            textAlign = alignment,
+        )
+        // Return the kept layout while its inputs stay equal.
+        val kept = naturalText
+        if (kept != null && key == naturalTextKey) {
+            return kept
+        }
+        // Measure the natural layout once for these inputs.
+        val measured = measureNaturalText(
+            metrics = installed,
+            text = text.value,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            fontFamily = family,
+            overflow = overflow.value,
+            lineHeightFactor = lineHeightFactor.value,
+            textAlign = alignment,
+        )
+        naturalTextKey = key
+        naturalText = measured
+        return measured
+    }
+
+    // What: `internal fun maxLinesTextLayout(installed, widthPx, softWrap, origin)` returns the shared max-lines layout.
+    // Why: the layout's height info and the drawn cut plan come from one layout at the assigned width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function maxLinesTextLayout(installed, widthPx, softWrap, origin): SlintWrappedText { ... }
+    // ```
+    internal fun maxLinesTextLayout(
+        installed: SlintTextMetrics,
+        text: String,
+        widthPx: Int,
+        softWrap: Boolean,
+        origin: String,
+        density: Density = installed.density,
+    ): SlintWrappedText {
+        // The horizontal alignment the max-lines drawing uses.
+        val alignment = slintTextAlign(horizontalAlignment.value)
+        // The family the text draws with, resolved once for the key and measurement.
+        val family = resolvedFontFamily
+        // The characters of this text.
+        val characters = text
+        // The inputs that determine the wrapped layout for the drawing.
+        val key = WrappedTextKey(
+            metrics = installed,
+            text = characters,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            maxLines = maxLines.value,
+            fontFamily = family,
+            lineHeightFactor = lineHeightFactor.value,
+            textAlign = alignment,
+            widthPx = widthPx,
+            softWrap = softWrap,
+            densityValue = density.density,
+            fontScale = density.fontScale,
+        )
+        // Return the kept layout while its inputs stay equal.
+        val kept = wrappedText
+        if (kept != null && key == wrappedTextKey) {
+            return kept
+        }
+        // The inputs that would have named the natural layout for this text.
+        val naturalKey = NaturalTextKey(
+            metrics = installed,
+            text = characters,
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            wrap = wrap.value != TextWrap.NoWrap,
+            fontItalic = fontItalic.value,
+            fontFamily = family,
+            overflow = overflow.value,
+            lineHeightFactor = lineHeightFactor.value,
+            textAlign = alignment,
+        )
+        // The natural layout already measured for the horizontal info, when one exists.
+        val natural = naturalText
+        // What: `canReuseNatural` says a one-line text that fits can draw and report height from its natural layout.
+        // Why: a short text needs no second layout at the cell width, while a wrapped or aligned text still does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const canReuseNatural = characters !== '' && !characters.includes('\n') && startAligned && maxLines.value > 0;
+        // ```
+        val startAligned = horizontalAlignment.value == HorizontalAlignment.Left ||
+            horizontalAlignment.value == HorizontalAlignment.Start
+        val canReuseNatural = characters.isNotEmpty() &&
+            !characters.contains('\n') &&
+            !characters.contains('\r') &&
+            startAligned &&
+            maxLines.value > 0
+        if (
+            canReuseNatural &&
+            natural != null &&
+            naturalKey == naturalTextKey &&
+            density.density == installed.density.density &&
+            density.fontScale == installed.density.fontScale &&
+            natural.layout.lineCount == 1 &&
+            (widthPx == Constraints.Infinity || natural.layout.size.width <= widthPx)
+        ) {
+            // The number of lines this element keeps from the one-line natural layout.
+            val keptLineCount = minOf(maxLines.value, natural.layout.lineCount)
+            // The height budget of the natural layout capped at the kept lines.
+            val info = maxLinesHeightInfo(
+                metrics = installed,
+                layout = natural.layout,
+                keptLineCount = keptLineCount,
+                fontSize = fontSize.value,
+                fontWeight = fontWeight.value,
+                fontItalic = fontItalic.value,
+                fontFamily = family,
+                lineHeightFactor = lineHeightFactor.value,
+            )
+            // The shared result carrying the natural layout and its vertical budget.
+            val reused = SlintWrappedText(layout = natural.layout, info = info)
+            wrappedTextKey = key
+            wrappedText = reused
+            return reused
+        }
+        // The style the measurer lays the whole text out with, including alignment.
+        val style = installed.textStyle(
+            fontSize = fontSize.value,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            fontItalic = fontItalic.value,
+            fontFamily = family,
+            lineHeightFactor = lineHeightFactor.value,
+        ).copy(textAlign = alignment)
+        // Measure every line at the assigned width so the drawing can plan its cut.
+        val measured = measureMaxLinesText(
+            metrics = installed,
+            text = characters,
+            fontSize = fontSize.value,
+            widthPx = widthPx,
+            fontWeight = fontWeight.value,
+            letterSpacing = letterSpacing.value,
+            softWrap = softWrap,
+            fontItalic = fontItalic.value,
+            maxLines = maxLines.value,
+            fontFamily = family,
+            lineHeightFactor = lineHeightFactor.value,
+            style = style,
+            origin = origin,
+            density = density,
+        )
+        wrappedTextKey = key
+        wrappedText = measured
+        return measured
+    }
+
     // What: `override fun baseInfoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text, and an elided text's
     // minimum width is its dots so the cell may shrink to the room its parent leaves.
@@ -977,6 +1310,10 @@ open class TextState : ItemState() {
             min = text.value.length * fontSize.value * 0.6f,
             preferred = text.value.length * fontSize.value * 0.6f,
         )
+        // A max-lines text keeps one natural layout across its repeated horizontal asks.
+        if (drawsMaxLinesElided) {
+            return maxLinesNatural(installed).info
+        }
         return textInfoH(
             metrics = installed,
             text = text.value,
@@ -1003,6 +1340,22 @@ open class TextState : ItemState() {
             min = fontSize.value * lineHeightFactor.value,
             preferred = fontSize.value * lineHeightFactor.value,
         )
+        // A max-lines text shares one layout between this height answer and its drawing.
+        if (drawsMaxLinesElided) {
+            // The assigned cell width in whole pixels, or infinity when unbounded.
+            val widthPx = if (assignedWidth.isFinite() && assignedWidth >= 0f) {
+                (assignedWidth * installed.density.density).roundToInt()
+            } else {
+                Constraints.Infinity
+            }
+            return maxLinesTextLayout(
+                installed = installed,
+                text = text.value,
+                widthPx = widthPx,
+                softWrap = wrap.value != TextWrap.NoWrap,
+                origin = "height",
+            ).info
+        }
         return textInfoV(
             metrics = installed,
             text = text.value,

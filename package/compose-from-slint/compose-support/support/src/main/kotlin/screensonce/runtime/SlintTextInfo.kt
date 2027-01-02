@@ -45,6 +45,14 @@ import androidx.compose.ui.platform.LocalDensity
 // ```
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
+// What: `androidx.compose.ui.text.TextLayoutResult` holds a measured text's lines and sizes.
+// Why: the height info and the drawing reuse one layout result, so the cached value needs its type.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextLayoutResult } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextLayoutResult
 // What: `androidx.compose.ui.text.TextStyle` carries the font, weight, size and line height.
 // Why: measurement must use the same style as the drawn text.
 //
@@ -53,6 +61,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 // import { TextStyle } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.TextStyle
+// What: `androidx.compose.ui.text.style.TextAlign` places lines horizontally inside a measured width.
+// Why: a centered or end-aligned max-lines text must draw its lines where its layout placed them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextAlign } from '@compose/ui/text/style';
+// ```
+import androidx.compose.ui.text.style.TextAlign
 // What: `androidx.compose.ui.text.font.FontFamily` and `FontWeight` select the typeface and weight.
 // Why: Slint's text properties map onto those Compose values.
 //
@@ -411,6 +427,141 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     }
 }
 
+// What: `data class SlintNaturalText` holds a text's natural-width layout and its horizontal layout info.
+// Why: a text row can reuse the same natural layout for its width, height and drawing when it fits on one line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintNaturalText = { layout: TextLayoutResult; ellipsisLayout: TextLayoutResult | null; info: LayoutInfo };
+// ```
+internal data class SlintNaturalText(
+    // The single-line layout of the whole text.
+    val layout: TextLayoutResult,
+    // The ellipsis layout when the text elides, or null otherwise.
+    val ellipsisLayout: TextLayoutResult?,
+    // The horizontal minimum and preferred sizes the layout solver reads.
+    val info: LayoutInfo,
+)
+
+// What: `data class SlintWrappedText` holds a wrapped layout at one width and its vertical layout info.
+// Why: the height asked by the layout and the drawing share this one measured result.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintWrappedText = { layout: TextLayoutResult; info: LayoutInfo };
+// ```
+internal data class SlintWrappedText(
+    // The wrapped layout of the whole text at the width it was given.
+    val layout: TextLayoutResult,
+    // The vertical minimum and preferred sizes the layout solver reads.
+    val info: LayoutInfo,
+)
+
+// What: `fun measureNaturalText(...)` measures one text at its unconstrained natural width.
+// Why: the horizontal budget and one-line drawing need the same natural layout, measured once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function measureNaturalText(metrics, text, fontSize, fontWeight = 400, letterSpacing = 0, wrap = false, fontItalic = false, fontFamily = null, overflow = Clip, lineHeightFactor = 1, textAlign = null): SlintNaturalText
+// ```
+internal fun measureNaturalText(
+    // The text measurer, density and style to measure with.
+    metrics: SlintTextMetrics,
+    // The characters drawn.
+    text: String,
+    // The font size in sp at the default text scale.
+    fontSize: Float,
+    // The font weight from 100 to 900.
+    fontWeight: Int = 400,
+    // Extra letter spacing in sp.
+    letterSpacing: Float = 0f,
+    // Whether the text wraps at word boundaries.
+    wrap: Boolean = false,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean = false,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily? = null,
+    // How text too long for its box is cut; elision lets a cell shrink below the whole text.
+    overflow: SlintTextOverflow = SlintTextOverflow.Clip,
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float = 1f,
+    // Horizontal alignment inside a measured cell, or null to keep the style's default.
+    textAlign: TextAlign? = null,
+): SlintNaturalText {
+    // Slint measures an empty Text as one space: its width is the space advance and its line keeps the font height.
+    val measuringText = if (text.isEmpty()) " " else text
+    var style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily, lineHeightFactor)
+    // Apply any alignment the max-lines drawing needs without changing the natural width.
+    if (textAlign != null) {
+        style = style.copy(textAlign = textAlign)
+    }
+    // What: `singleLine` is the unconstrained single-line measurement of the whole text.
+    // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const singleLine = metrics.measurer.measure(measuringText, style, overflow = Clip, softWrap = false, maxLines = 1);
+    // ```
+    // Count this natural-width layout so a scroll test reports each text's layouts and widths.
+    SlintMeasurement.recordTextLayout(text = text, width = Float.POSITIVE_INFINITY, origin = "natural")
+    val singleLine = metrics.measurer.measure(
+        text = measuringText,
+        style = style,
+        overflow = ComposeTextOverflow.Clip,
+        softWrap = false,
+        maxLines = 1,
+        density = metrics.density,
+    )
+    // The preferred width in logical pixels, rounded up for empty text as Slint ceils every preferred width.
+    val measuredWidth = singleLine.size.width.toFloat() / metrics.density.density
+    val preferred = if (text.isEmpty()) ceil(measuredWidth) else measuredWidth
+    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, the ellipsis width when it elides,
+    // otherwise its single-line width.
+    // Why: a wrapped text may shrink to its longest unbreakable fragment, while an elided text may shrink until only
+    // its dots remain; Slint gives an empty wrapped text a zero minimum.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let min = preferred;
+    // if (overflow === Elide) { min = Math.ceil(Math.min(preferred, measure('…'))); }
+    // else if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
+    // ```
+    var ellipsisLayout: TextLayoutResult? = null
+    val min = if (overflow == SlintTextOverflow.Elide) {
+        // What: `ellipsis` is the measured advance of the dots Slint keeps as the least width of an elided text.
+        // Why: Slint's minimum for an elided text is the ellipsis width, so a row's other cells keep their room as it cuts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ellipsis = metrics.measurer.measure('…', style, overflow = Clip, softWrap = false, maxLines = 1);
+        // ```
+        val ellipsis = metrics.measurer.measure(
+            text = "…",
+            style = style,
+            overflow = ComposeTextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+            density = metrics.density,
+        )
+        ellipsisLayout = ellipsis
+        val ellipsisWidth = ellipsis.size.width.toFloat() / metrics.density.density
+        ceil(minOf(preferred, ellipsisWidth))
+    } else if (wrap) {
+        if (text.isEmpty()) 0f else singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
+    } else {
+        preferred
+    }
+    val info = LayoutInfo(
+        min = min,
+        preferred = preferred,
+        max = Float.POSITIVE_INFINITY,
+        minPercent = 0f,
+        maxPercent = 100f,
+        stretch = 0f,
+    )
+    return SlintNaturalText(layout = singleLine, ellipsisLayout = ellipsisLayout, info = info)
+}
+
 // What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, overflow)` returns a text's horizontal budget.
 // Why: a horizontal layout solves the width from the single-line width, or from the longest word when it wraps, while an
 // elided text may shrink to its ellipsis so the cell left for it can cut it with dots.
@@ -438,71 +589,20 @@ fun textInfoH(
     fontFamily: FontFamily? = null,
     // How text too long for its box is cut; elision lets a cell shrink below the whole text.
     overflow: SlintTextOverflow = SlintTextOverflow.Clip,
-): LayoutInfo {
-    // Slint measures an empty Text as one space: its width is the space advance and its line keeps the font height.
-    val measuringText = if (text.isEmpty()) " " else text
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontItalic, fontFamily)
-    // What: `singleLine` is the unconstrained single-line measurement of the whole text.
-    // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const singleLine = metrics.measurer.measure(measuringText, style, overflow = Clip, softWrap = false, maxLines = 1);
-    // ```
-    val singleLine = metrics.measurer.measure(
-        text = measuringText,
-        style = style,
-        overflow = ComposeTextOverflow.Clip,
-        softWrap = false,
-        maxLines = 1,
-        density = metrics.density,
-    )
-    // The preferred width in logical pixels, rounded up for empty text as Slint ceils every preferred width.
-    val measuredWidth = singleLine.size.width.toFloat() / metrics.density.density
-    val preferred = if (text.isEmpty()) ceil(measuredWidth) else measuredWidth
-    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, the ellipsis width when it elides,
-    // otherwise its single-line width.
-    // Why: a wrapped text may shrink to its longest unbreakable fragment, while an elided text may shrink until only
-    // its dots remain; Slint gives an empty wrapped text a zero minimum.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let min = preferred;
-    // if (overflow === Elide) { min = Math.ceil(Math.min(preferred, measure('…'))); }
-    // else if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
-    // ```
-    val min = if (overflow == SlintTextOverflow.Elide) {
-        // What: `ellipsis` is the measured advance of the dots Slint keeps as the least width of an elided text.
-        // Why: Slint's minimum for an elided text is the ellipsis width, so a row's other cells keep their room as it cuts.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ellipsis = metrics.measurer.measure('…', style, overflow = Clip, softWrap = false, maxLines = 1);
-        // ```
-        val ellipsis = metrics.measurer.measure(
-            text = "…",
-            style = style,
-            overflow = ComposeTextOverflow.Clip,
-            softWrap = false,
-            maxLines = 1,
-            density = metrics.density,
-        )
-        val ellipsisWidth = ellipsis.size.width.toFloat() / metrics.density.density
-        ceil(minOf(preferred, ellipsisWidth))
-    } else if (wrap) {
-        if (text.isEmpty()) 0f else singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
-    } else {
-        preferred
-    }
-    return LayoutInfo(
-        min = min,
-        preferred = preferred,
-        max = Float.POSITIVE_INFINITY,
-        minPercent = 0f,
-        maxPercent = 100f,
-        stretch = 0f,
-    )
-}
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float = 1f,
+): LayoutInfo = measureNaturalText(
+    metrics = metrics,
+    text = text,
+    fontSize = fontSize,
+    fontWeight = fontWeight,
+    letterSpacing = letterSpacing,
+    wrap = wrap,
+    fontItalic = fontItalic,
+    fontFamily = fontFamily,
+    overflow = overflow,
+    lineHeightFactor = lineHeightFactor,
+).info
 
 // What: `fun textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap)` returns a text's
 // vertical budget at the width its parent assigned.
@@ -566,6 +666,7 @@ fun textInfoV(
         wrap -> Int.MAX_VALUE
         else -> 1
     }
+    SlintMeasurement.recordTextLayout(text = text, width = assignedWidth, origin = "height")
     val measured = metrics.measurer.measure(
         text = measuringText,
         style = style,
@@ -575,14 +676,51 @@ fun textInfoV(
         constraints = constraints,
         density = metrics.density,
     )
-    // Compose's whole-pixel height of the laid-out lines.
-    val measuredHeight = measured.size.height.toFloat() / metrics.density.density
+    return textHeightInfo(
+        metrics = metrics,
+        layoutHeightPx = measured.size.height.toFloat(),
+        lineCount = measured.lineCount,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontItalic = fontItalic,
+        fontFamily = fontFamily,
+        lineHeightFactor = lineHeightFactor,
+    )
+}
+
+// What: `fun textHeightInfo(...)` turns one measured paragraph height and line count into a vertical budget.
+// Why: the plain wrapped info and the capped max-lines info must round Slint's height the same way.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function textHeightInfo(metrics, layoutHeightPx, lineCount, fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor): LayoutInfo
+// ```
+internal fun textHeightInfo(
+    // The text measurer, density and style that measured the layout.
+    metrics: SlintTextMetrics,
+    // Compose's whole-pixel height of the lines that are kept, in pixels.
+    layoutHeightPx: Float,
+    // The number of lines that take room.
+    lineCount: Int,
+    // The font size in sp at the default text scale.
+    fontSize: Float,
+    // The font weight from 100 to 900.
+    fontWeight: Int,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily?,
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float,
+): LayoutInfo {
+    // Compose's whole-pixel height of the laid-out lines in logical pixels.
+    val measuredHeight = layoutHeightPx / metrics.density.density
     // What: `fractionalHeight` is Slint's unrounded height: the font's natural line height times the laid-out line count.
     // Why: Slint ceils the whole paragraph's fractional line height, while Compose rounds each drawn line to a whole pixel and can differ by one pixel per line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) * measured.lineCount;
+    // const fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) * lineCount;
     // const height = lineHeightFactor === 0 ? 0 : (lineHeightFactor === 1 ? Math.max(measuredHeight, wholePixelsUp(fractionalHeight)) : wholePixelsUp(fractionalHeight));
     // ```
     val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
@@ -592,7 +730,7 @@ fun textInfoV(
         fontItalic,
         fontFamily,
         resolvedFactor,
-    ) * measured.lineCount
+    ) * lineCount
     // The text's height in logical pixels, ceiled as Slint ceils its whole paragraph line box;
     // natural text also keeps a taller fallback font line drawn by Compose.
     val height = if (resolvedFactor == 0f) {
@@ -610,6 +748,126 @@ fun textInfoV(
         maxPercent = 100f,
         stretch = 0f,
     )
+}
+
+// What: `fun maxLinesHeightInfo(...)` derives the vertical budget of a full layout capped at maxLines kept lines.
+// Why: a max-lines text lays out every line once so the drawing can plan its cut, while its cell holds only kept lines.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function maxLinesHeightInfo(metrics, layout, keptLineCount, fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor): LayoutInfo
+// ```
+internal fun maxLinesHeightInfo(
+    // The text measurer, density and style that measured the layout.
+    metrics: SlintTextMetrics,
+    // The full layout of the text at its assigned width.
+    layout: TextLayoutResult,
+    // The number of lines the element keeps.
+    keptLineCount: Int,
+    // The font size in sp at the default text scale.
+    fontSize: Float,
+    // The font weight from 100 to 900.
+    fontWeight: Int,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily?,
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float,
+): LayoutInfo {
+    // The pixel height of the lines the element keeps.
+    val keptHeightPx = if (keptLineCount >= layout.lineCount) {
+        layout.size.height.toFloat()
+    } else if (keptLineCount > 0) {
+        layout.getLineBottom(keptLineCount - 1)
+    } else {
+        0f
+    }
+    return textHeightInfo(
+        metrics = metrics,
+        layoutHeightPx = keptHeightPx,
+        lineCount = keptLineCount,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontItalic = fontItalic,
+        fontFamily = fontFamily,
+        lineHeightFactor = lineHeightFactor,
+    )
+}
+
+// What: `fun measureMaxLinesText(...)` lays a max-lines text out once at its assigned width with every line open.
+// Why: the layout's answer gives both the cell height and the drawing its cut plan from one layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function measureMaxLinesText(metrics, text, fontSize, widthPx, fontWeight, letterSpacing, softWrap, fontItalic, maxLines, fontFamily, lineHeightFactor, style, origin): SlintWrappedText
+// ```
+internal fun measureMaxLinesText(
+    // The text measurer, density and style to measure with.
+    metrics: SlintTextMetrics,
+    // The characters drawn.
+    text: String,
+    // The font size in sp at the default text scale.
+    fontSize: Float,
+    // The assigned cell width in pixels, or Constraints.Infinity when unbounded.
+    widthPx: Int,
+    // The font weight from 100 to 900.
+    fontWeight: Int,
+    // Extra letter spacing in sp.
+    letterSpacing: Float,
+    // Whether the text wraps at word boundaries.
+    softWrap: Boolean,
+    // Whether the text draws in the italic face.
+    fontItalic: Boolean,
+    // Most lines the element may keep.
+    maxLines: Int,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily?,
+    // Slint's line-height-factor, one for the font's natural line height.
+    lineHeightFactor: Float,
+    // The complete text style, including alignment.
+    style: TextStyle,
+    // The step that asked for this layout, such as a height or the drawing.
+    origin: String,
+    // The density and font scale this layout is converted with.
+    density: Density = metrics.density,
+): SlintWrappedText {
+    // The width limit the measurer takes; unbounded uses Compose's default infilled constraints.
+    val constraints = if (widthPx == Constraints.Infinity) {
+        Constraints()
+    } else {
+        Constraints(maxWidth = widthPx)
+    }
+    // The logical width reported to a measurement table, or infinity when unbounded.
+    val recordedWidth = if (widthPx == Constraints.Infinity) {
+        Float.POSITIVE_INFINITY
+    } else {
+        widthPx.toFloat() / density.density
+    }
+    // Count this layout so a scroll test reports each text's layouts and widths.
+    SlintMeasurement.recordTextLayout(text = text, width = recordedWidth, origin = origin)
+    val measured = metrics.measurer.measure(
+        text = text,
+        style = style,
+        overflow = ComposeTextOverflow.Clip,
+        softWrap = softWrap,
+        maxLines = Int.MAX_VALUE,
+        constraints = constraints,
+        density = density,
+    )
+    // The number of lines the element keeps; lines beyond max-lines take no room.
+    val keptLineCount = if (maxLines > 0) minOf(maxLines, measured.lineCount) else measured.lineCount
+    val info = maxLinesHeightInfo(
+        metrics = metrics,
+        layout = measured,
+        keptLineCount = keptLineCount,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontItalic = fontItalic,
+        fontFamily = fontFamily,
+        lineHeightFactor = lineHeightFactor,
+    )
+    return SlintWrappedText(layout = measured, info = info)
 }
 
 // What: `class SlintText` is one text's pure layout-info source built from its characters and font settings.

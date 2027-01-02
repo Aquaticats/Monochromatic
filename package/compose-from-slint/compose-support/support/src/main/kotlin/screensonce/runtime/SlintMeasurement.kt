@@ -9,6 +9,22 @@ package screensonce.runtime
 // ```ts
 // const SlintMeasurement = { enabled: false, mutableStates: 0, derivedStates: 0, stateReads: 0, compositionLocals: 0, reset() {}, stop() {} };
 // ```
+// What: `data class TextLayoutRecord` is one text layout request with the characters, logical width and caller.
+// Why: a measured scroll table names each row text, how often it was laid out and at which width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TextLayoutRecord = { text: string; width: number; origin: string };
+// ```
+data class TextLayoutRecord(
+    // The characters that were laid out.
+    val text: String,
+    // The logical width the text was offered, or positive infinity when unbounded.
+    val width: Float,
+    // The step that asked for the layout, such as a natural width, a height or the drawing.
+    val origin: String,
+)
+
 object SlintMeasurement {
     // What: `var enabled: Boolean = false` turns counting on only while one measured opening runs.
     // Why: a disabled counter costs one branch and leaves every ordinary screen unchanged.
@@ -73,6 +89,15 @@ object SlintMeasurement {
     // ```
     private val compositions: MutableMap<String, Long> = LinkedHashMap()
 
+    // What: `val textLayoutRecords: MutableList<TextLayoutRecord>` keeps each text layout request made while enabled.
+    // Why: a scroll test prints the per-text layout table and checks how many a new row asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const textLayoutRecords: TextLayoutRecord[] = [];
+    // ```
+    private val textLayoutRecords: MutableList<TextLayoutRecord> = ArrayList()
+
     // What: `fun reset()` clears the counts and starts counting.
     // Why: each measured opening starts from zero.
     //
@@ -88,6 +113,7 @@ object SlintMeasurement {
         lateWrites = 0
         compositions.clear()
         compositionsInsideMeasuring = 0L
+        textLayoutRecords.clear()
         enabled = true
     }
 
@@ -198,6 +224,30 @@ object SlintMeasurement {
     fun recordCompositionInsideMeasuring() {
         if (enabled) compositionsInsideMeasuring++
     }
+
+    // What: `fun recordTextLayout(text, width, origin)` keeps one text layout request.
+    // Why: a text laid out twice for one width costs a second StaticLayout, and a test counts those requests.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordTextLayout(text: string, width: number, origin: string) {
+    //   if (enabled) textLayoutRecords.push({ text, width, origin });
+    // }
+    // ```
+    fun recordTextLayout(text: String, width: Float, origin: String) {
+        if (enabled) {
+            textLayoutRecords.add(TextLayoutRecord(text = text, width = width, origin = origin))
+        }
+    }
+
+    // What: `fun textLayouts()` returns every text layout request of the measured run.
+    // Why: the scroll test prints the table and asserts a new row lays each text out once for its width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function textLayouts(): TextLayoutRecord[] { return [...textLayoutRecords]; }
+    // ```
+    fun textLayouts(): List<TextLayoutRecord> = textLayoutRecords.toList()
 
     // What: `fun compositionCount(name)` returns one generated component's composition count.
     // Why: the scroll test asserts that a step within one row composes no component at all.
