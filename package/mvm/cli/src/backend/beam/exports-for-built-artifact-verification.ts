@@ -162,6 +162,7 @@ export {
   acquireRunCommitLock,
   isRunCommitLockHeld,
   RunCommitMachineBusyError,
+  type RunCommitLockPauseStep,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
 export {
