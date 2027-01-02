@@ -37,10 +37,10 @@ use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// the module keeps each helper it reads named at its boundary.
 use crate::release_smoke_paths::resolve_path;
 /// What:
-/// imports crate::rented_commit_error::RentedMachineError.
+/// imports git_policy_rented_try::rented_commit_error::RentedMachineError.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_error::RentedMachineError;
+use git_policy_rented_try::rented_commit_error::RentedMachineError;
 /// What:
 /// imports std::path::Component.
 /// Why:

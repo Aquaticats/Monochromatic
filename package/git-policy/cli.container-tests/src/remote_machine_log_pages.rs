@@ -1,20 +1,20 @@
 //! Log page lines,
 //! memory sample lines and peak memory from samples.
 
-/// Import the shell quoting helper that wraps the log path and marker words of the shell lines.
-use crate::guest_script_script_text::shell_quote;
 /// Import the path of the memory samples file the sample read line prints.
 use crate::remote_machine_layout::RENTED_MEMORY_SAMPLES_FILE;
+/// Import the memory peak record the parsed samples yield.
+use crate::rented_options_timeline::MemoryPeak;
+/// Import the shell quoting helper that wraps the log path and marker words of the shell lines.
+use git_policy_rented_try::guest_script_script_text::shell_quote;
 /// Import the JavaScript-compatible number parsing:
 /// one parser reads a sample line as a number,
 /// the safe-integer check rejects a value JavaScript could not hold,
 /// and the trimmer strips whitespace the way `trim()` does.
-use crate::rented_options_javascript_text::{
+use git_policy_rented_try::rented_options_javascript_text::{
     parse_javascript_number,
     safe_integer_of,
 };
-/// Import the memory peak record the parsed samples yield.
-use crate::rented_options_timeline::MemoryPeak;
 /// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 

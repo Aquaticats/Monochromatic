@@ -41,19 +41,6 @@ use crate::check_results_paths::{
 /// import { NativeGateError } from './native-gate-error.ts';
 /// ```
 use crate::gate_verdict_error::NativeGateError;
-/// Import the last-lines quotation shared by the guest script ending.
-///
-/// What:
-///     `last_lines` returns the last ten non-empty lines trimmed with JavaScript rules.
-///     Its sibling a fresh copy would duplicate that helper.
-/// Why:
-///     a failed Git refusal quotes the command's last lines in one sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// lastLines(`${answered.stderr}\n${answered.stdout}`).join(' | ');
-/// ```
-use crate::guest_script_step_ending::last_lines;
 /// Import lexical path resolution that does not require the path to exist.
 ///
 /// What:
@@ -67,22 +54,6 @@ use crate::guest_script_step_ending::last_lines;
 /// import { resolve } from 'node:path';
 /// ```
 use crate::release_smoke_paths::resolve_path;
-/// Import the Git program word and default query bound.
-///
-/// What:
-///     `GIT_PROGRAM` is the program word `git` and `GIT_DEADLINE_MILLISECONDS` is its ten-minute bound.
-///     Their siblings an absolute path or a new number would duplicate settled values.
-/// Why:
-///     the commit query uses the same program word and bound as the other host Git queries.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gitDeadlineMilliseconds, gitProgram } from './native-gate-paths.ts';
-/// ```
-use crate::rented_commit_git_query::{
-    GIT_DEADLINE_MILLISECONDS,
-    GIT_PROGRAM,
-};
 /// Import the command outcome shape shared with the scope accounting group.
 ///
 /// What:
@@ -114,6 +85,35 @@ use crate::scope_accounting_command_outcome::ScopeCommandOutcome;
 use crate::scope_accounting_program_exit::{
     StartScopeClientInput,
     start_scope_client,
+};
+/// Import the last-lines quotation shared by the guest script ending.
+///
+/// What:
+///     `last_lines` returns the last ten non-empty lines trimmed with JavaScript rules.
+///     Its sibling a fresh copy would duplicate that helper.
+/// Why:
+///     a failed Git refusal quotes the command's last lines in one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// lastLines(`${answered.stderr}\n${answered.stdout}`).join(' | ');
+/// ```
+use git_policy_rented_try::guest_script_step_ending::last_lines;
+/// Import the Git program word and default query bound.
+///
+/// What:
+///     `GIT_PROGRAM` is the program word `git` and `GIT_DEADLINE_MILLISECONDS` is its ten-minute bound.
+///     Their siblings an absolute path or a new number would duplicate settled values.
+/// Why:
+///     the commit query uses the same program word and bound as the other host Git queries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gitDeadlineMilliseconds, gitProgram } from './native-gate-paths.ts';
+/// ```
+use git_policy_rented_try::rented_commit_git_query::{
+    GIT_DEADLINE_MILLISECONDS,
+    GIT_PROGRAM,
 };
 /// Import JavaScript-compatible trimming for the commit text.
 ///
@@ -595,8 +595,10 @@ pub fn checkout_root_of_with_probe(
         folders.push(folder.clone());
         // What: `join_posix` computes the folder above this one, which is the root itself at `/`.
         // Why:  the walk stops when it reaches the filesystem root.
-        let above: String =
-            crate::guest_script_host_paths::join_posix(&[folder.clone(), String::from("..")]);
+        let above: String = git_policy_rented_try::guest_script_host_paths::join_posix(&[
+            folder.clone(),
+            String::from(".."),
+        ]);
         if above == folder {
             break;
         }

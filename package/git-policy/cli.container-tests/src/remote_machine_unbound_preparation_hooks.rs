@@ -10,8 +10,6 @@
 //! export class UnboundPreparationHooks implements RemoteMachineHooks { ... }
 //! ```
 
-/// Import the guest backend record the hooks trait passes along.
-use crate::guest_options_backend::GuestBackend;
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the failure type this call answers with and the rented machine refusal it wraps.
@@ -21,8 +19,10 @@ use crate::remote_machine_error::{
 };
 /// Import the hooks trait whose preparation and snapshot methods this implementation refuses.
 use crate::remote_machine_main::RemoteMachineHooks;
+/// Import the guest backend record the hooks trait passes along.
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the injectable program runner trait the hooks trait names.
-use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+use git_policy_rented_try::remote_machine_program_runner::RemoteMachineProgramRunner;
 
 /// A refusal hooks implementation for a process without preparation bindings.
 pub struct UnboundPreparationHooks;

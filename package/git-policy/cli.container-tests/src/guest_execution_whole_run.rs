@@ -32,7 +32,7 @@ use crate::guest_script_chosen_run::GuestChosen;
 /// ```ts
 /// throw caught;
 /// ```
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
 ///  The four steps one whole run performs,

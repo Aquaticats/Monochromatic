@@ -16,15 +16,15 @@
 /// SIDECAR_CHECK_WORDS.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-pub use crate::remote_prepare_machine_constants::{
+pub use git_policy_rented_try::remote_prepare_machine_constants::{
     RENTED_SIDECAR_DIR,
     SIDECAR_CHECK_WORDS,
 };
 /// What:
-/// imports crate::rented_commit_shell_quote::shell_quote.
+/// imports git_policy_rented_try::rented_commit_shell_quote::shell_quote.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_shell_quote::shell_quote;
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 
 /// What:
 ///  `RentedAction` names the four everyday actions a rented machine runs.
