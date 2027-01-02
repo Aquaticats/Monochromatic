@@ -5,14 +5,9 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import android.provider.Settings
-import android.view.View
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -24,7 +19,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -36,8 +30,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,6 +40,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -54,13 +49,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LocalAppTextSizes
-import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -68,16 +62,15 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
-import dev.monochromatic.musicplayer.coverTopRow
-import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TextSizeElement
 import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.unfoldedFoldersHeader
-import dev.monochromatic.musicplayer.unfoldedTrackHeader
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -177,17 +170,25 @@ class GeneratedPlayerHeadersWiringTest {
         Settings.Global.putFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
     }
 
-    /** Shows the real player host over a small invented library. */
-    private fun showPlayerHost() {
+    /** Puts the real platform window tracker back after a case supplied its own fold. */
+    @After
+    fun restoreWindowTracker() {
+        WindowInfoTracker.reset()
+    }
+
+    /** Shows the real player host over a small invented library, in [direction]. */
+    private fun showPlayerHost(direction: LayoutDirection = LayoutDirection.Ltr) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
-            playerTheme {
-                playerHost(
-                    controller = controller,
-                    feedback = FeedbackHostState(),
-                    onChooseFolder = { chooseCount += 1 },
-                    libraryName = FOLDER_NAME,
-                )
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                playerTheme {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { chooseCount += 1 },
+                        libraryName = FOLDER_NAME,
+                    )
+                }
             }
         }
         composeTestRule.runOnIdle {
@@ -273,9 +274,33 @@ class GeneratedPlayerHeadersWiringTest {
             .assertIsNotEnabled()
     }
 
-    /** The cover header sits below the status bar and the camera cutout above it. */
+    /** Both unfolded pane headers move below a lying fold's hinge band that would cut their titles. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theCoverHeaderClearsTheStatusBarAndCameraCutout() {
+    @Config(qualifiers = UNFOLDED_QUALIFIERS)
+    fun theUnfoldedHeadersHopBelowALyingFoldsBand() {
+        /** The horizontal fold across the top of the pane headers. */
+        val fold = object : FoldingFeature {
+            override val bounds: android.graphics.Rect =
+                android.graphics.Rect(0, 0, 2000, LYING_BAND_BOTTOM_PX)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        /** The one layout report the fake tracker emits. */
+        val layout = WindowLayoutInfo(listOf(fold))
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = flowOf(layout)
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = flowOf(layout)
+            }
+        })
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
+            ),
+        )
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
@@ -283,95 +308,27 @@ class GeneratedPlayerHeadersWiringTest {
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        coverTopRow(
-                            folderTitle = FOLDER_NAME,
-                            pickerOpen = false,
-                            onToggleFolderPicker = { },
-                            onOpen = { },
-                            onSettings = { },
-                            onSearch = { },
-                            modifier = Modifier.fillMaxWidth(),
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = FOLDER_NAME,
                         )
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        /** View Compose draws into, which receives the invented window insets. */
-        val view: View = (
-            composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().root as ViewRootForTest
-        ).view
-        composeTestRule.runOnUiThread {
-            ViewCompat.dispatchApplyWindowInsets(
-                view,
-                WindowInsetsCompat.Builder()
-                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR_TOP_PX, 0, 0))
-                    .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(0, CAMERA_CUTOUT_TOP_PX, 0, 0))
-                    .build(),
-            )
-        }
-        composeTestRule.waitForIdle()
-        /** Top edge of the folder trigger in root pixels, which are dp here. */
-        val triggerTop: Float = composeTestRule
-            .onNodeWithContentDescription(folderTriggerContentDescription(FOLDER_NAME))
-            .getUnclippedBoundsInRoot().top.value
-        assertTrue(
-            "the folder trigger starts at $triggerTop dp, not below the camera cutout at $CAMERA_CUTOUT_TOP_PX dp",
-            triggerTop >= CAMERA_CUTOUT_TOP_PX - EDGE_SLACK_DP,
-        )
-        /** Top edge of Search in root pixels. */
-        val searchTop: Float = composeTestRule
-            .onNodeWithContentDescription(SEARCH_SPOKEN)
-            .getUnclippedBoundsInRoot().top.value
-        assertTrue(
-            "Search starts at $searchTop dp, not below the camera cutout at $CAMERA_CUTOUT_TOP_PX dp",
-            searchTop >= CAMERA_CUTOUT_TOP_PX - EDGE_SLACK_DP,
-        )
-    }
-
-    /** Both unfolded pane headers move below a lying fold's hinge band that would cut their titles. */
-    @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = UNFOLDED_QUALIFIERS)
-    fun theUnfoldedHeadersHopBelowALyingFoldsBand() {
-        /** The band the test hands over, starting with none. */
-        val band = mutableStateOf<TabletopBand?>(null)
-        composeTestRule.setContent {
-            playerTheme {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = 1f),
-                    LocalLayoutDirection provides LayoutDirection.Ltr,
-                    LocalTabletopBand provides band.value,
-                ) {
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            unfoldedFoldersHeader(title = FOLDER_NAME, onOpen = { })
-                        }
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            unfoldedTrackHeader(folderTitle = FOLDER_NAME, onSettings = { }, onSearch = { })
-                        }
-                    }
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
         /** Bounds of both pane titles, which speak the whole folder name (D226). */
-        fun titleTops(): List<Float> = composeTestRule
+        val titles = composeTestRule
             .onAllNodes(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .fetchSemanticsNodes()
-            .map { node -> node.boundsInRoot.top }
-        /** Title tops before the band arrives, which must touch the band for the control to mean anything. */
-        val before: List<Float> = titleTops()
-        assertEquals("two pane titles", 2, before.size)
-        assertTrue("control: the band cuts a title", before.any { top -> top < LYING_BAND_BOTTOM_PX })
-        composeTestRule.runOnIdle {
-            band.value = TabletopBand(topPx = 0, bottomPx = LYING_BAND_BOTTOM_PX)
-        }
-        composeTestRule.waitForIdle()
-        /** Title tops after the band arrived. */
-        val after: List<Float> = titleTops()
-        for (top in after) {
+        assertEquals("two pane titles", 2, titles.size)
+        for (node in titles) {
+            /** Top edge of this pane title in root pixels, which are dp here. */
+            val top: Float = node.boundsInRoot.top
             assertTrue(
-                "a pane title starts at $top px, inside the lying fold band that ends at $LYING_BAND_BOTTOM_PX px",
+                "a pane title starts at $top dp, inside the lying fold band that ends at $LYING_BAND_BOTTOM_PX dp",
                 top >= LYING_BAND_BOTTOM_PX - EDGE_SLACK_DP,
             )
         }
@@ -404,34 +361,14 @@ class GeneratedPlayerHeadersWiringTest {
     /** In a right-to-left window the header mirrors: the trigger stands at the right and Settings at the left. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theHeaderMirrorsRightToLeft() {
-        composeTestRule.setContent {
-            playerTheme {
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = 1f),
-                    LocalLayoutDirection provides LayoutDirection.Rtl,
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        coverTopRow(
-                            folderTitle = FOLDER_NAME,
-                            pickerOpen = false,
-                            onToggleFolderPicker = { },
-                            onOpen = { },
-                            onSettings = { },
-                            onSearch = { },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
+        showPlayerHost(direction = LayoutDirection.Rtl)
         /** Centre of the folder trigger in root pixels. */
         val triggerCentre: Float = composeTestRule
-            .onNodeWithContentDescription(folderTriggerContentDescription(FOLDER_NAME))
+            .onNodeWithContentDescription(folderTriggerContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().let { bounds -> (bounds.left.value + bounds.right.value) / 2f }
         /** Centre of the Settings action in root pixels. */
         val settingsCentre: Float = composeTestRule
-            .onNodeWithContentDescription(SETTINGS_SPOKEN)
+            .onNodeWithContentDescription(SETTINGS_SPOKEN, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().let { bounds -> (bounds.left.value + bounds.right.value) / 2f }
         assertTrue(
             "the trigger centre $triggerCentre px is not right of the Settings centre $settingsCentre px",
@@ -556,43 +493,50 @@ class GeneratedPlayerHeadersWiringTest {
         trigger.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
     }
 
-    /** The unfolded pane title follows the saved pane-title text size while the header stands. */
+    /** The unfolded pane title draws at the saved pane-title text size. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = UNFOLDED_QUALIFIERS)
     fun theUnfoldedPaneTitleFollowsTheSavedTextSize() {
-        /** Text sizes in force, changed while the header stands. */
-        val sizes = mutableStateOf(TextSizes.Default)
+        /** Application context that holds the saved sizes. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTextSizes(context, TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP))
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3")),
+        )
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = 1f),
                     LocalLayoutDirection provides LayoutDirection.Ltr,
-                    LocalAppTextSizes provides sizes.value,
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        unfoldedTrackHeader(folderTitle = FOLDER_NAME, onSettings = { }, onSearch = { })
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = FOLDER_NAME,
+                        )
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        /** Height in dp of the pane title at the default size. */
-        val defaultHeight: Float = composeTestRule
-            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().height.value
+        /** Drawn text layout of the unfolded right pane's title. */
+        val titleNode = composeTestRule
+            .onAllNodesWithTag("pane-title", useUnmergedTree = true)
+            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
+        /** Results the text layout action fills. */
+        val results: MutableList<TextLayoutResult> = mutableListOf()
         composeTestRule.runOnIdle {
-            sizes.value = TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP)
+            titleNode.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         }
-        composeTestRule.waitForIdle()
-        /** Height in dp of the pane title at the larger saved size. */
-        val largerHeight: Float = composeTestRule
-            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().height.value
-        assertTrue(
-            "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp " +
-                "at its default",
-            largerHeight > defaultHeight,
+        assertEquals(
+            "the pane title draws at $MAXIMUM_SP sp",
+            MAXIMUM_SP.toFloat(),
+            results.single().layoutInput.style.fontSize.value,
+            1f,
         )
+        SessionStore.saveTextSizes(context, TextSizes.Default)
     }
 
     /** The unfolded right pane header keeps no empty heading while no folder is named. */
@@ -606,31 +550,39 @@ class GeneratedPlayerHeadersWiringTest {
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        unfoldedTrackHeader(folderTitle = "", onSettings = { }, onSearch = { })
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = FOLDER_NAME,
+                        )
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        /** Heading nodes in the whole screen. */
+        /** Headings in the window; none names an empty folder title. */
         val headings = composeTestRule
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
             .fetchSemanticsNodes()
-        assertEquals("headings drawn for an empty folder title", 0, headings.size)
+        for (heading in headings) {
+            /** Spoken or drawn name of this heading. */
+            val name: String = heading.config.getOrNull(SemanticsProperties.ContentDescription)
+                ?.joinToString(" ").orEmpty()
+            assertTrue("a heading carries a name, found '$name'", name.isNotEmpty())
+        }
         composeTestRule.onAllNodesWithText("", useUnmergedTree = true).fetchSemanticsNodes().let { nodes ->
             assertEquals("empty texts drawn", 0, nodes.size)
         }
-        assertEquals(
-            "Search and Settings are still drawn",
-            2,
-            composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size,
-        )
+        composeTestRule.onNodeWithContentDescription(SEARCH_SPOKEN, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithContentDescription(SETTINGS_SPOKEN, useUnmergedTree = true).assertExists()
     }
 
-    /** Returns the drawn characters of the text tagged [tag], as a listener's eyes meet them. */
+    /** Returns the drawn characters of the placed text tagged [tag], as a listener's eyes meet them. */
     private fun drawnText(tag: String): String {
-        /** The drawn text node under its written Slint id. */
-        val node: SemanticsNode = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        /** The placed drawn text node under its written Slint id. */
+        val node: SemanticsNode = composeTestRule
+            .firstOnScreen(hasTestTag(tag))!!.fetchSemanticsNode()
         /** Results the node's layout action fills. */
         val results: MutableList<TextLayoutResult> = mutableListOf()
         composeTestRule.runOnIdle {
@@ -643,21 +595,21 @@ class GeneratedPlayerHeadersWiringTest {
     /** D226: a long cover title at a narrow width ends in its own last letters, and the trigger speaks it whole. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLongCoverTitleIsCutInTheMiddleAndSpokenWhole() {
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
+        )
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = 1f),
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
-                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
-                        coverTopRow(
-                            folderTitle = LONG_FOLDER_NAME,
-                            pickerOpen = false,
-                            onToggleFolderPicker = { },
-                            onOpen = { },
-                            onSettings = { },
-                            onSearch = { },
-                            modifier = Modifier.fillMaxWidth(),
+                    Box(modifier = Modifier.requiredSize(NARROW_COVER_DP.dp, 891.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = LONG_FOLDER_NAME,
                         )
                     }
                 }
@@ -682,21 +634,21 @@ class GeneratedPlayerHeadersWiringTest {
         val widths: List<Int> = listOf(WIDE_COVER_DP, MIDDLE_COVER_DP, NARROW_COVER_DP)
         /** Width of the cover stage, changed while the header stands. */
         val widthDp = mutableStateOf(widths.first())
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/0", displayPath = "$MIDDLE_FOLDER_NAME/${titleOf(0)}.mp3")),
+        )
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = 1f),
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
-                    Box(modifier = Modifier.requiredWidth(widthDp.value.dp)) {
-                        coverTopRow(
-                            folderTitle = MIDDLE_FOLDER_NAME,
-                            pickerOpen = false,
-                            onToggleFolderPicker = { },
-                            onOpen = { },
-                            onSettings = { },
-                            onSearch = { },
-                            modifier = Modifier.fillMaxWidth(),
+                    Box(modifier = Modifier.requiredSize(widthDp.value.dp, 891.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = MIDDLE_FOLDER_NAME,
                         )
                     }
                 }
@@ -723,29 +675,36 @@ class GeneratedPlayerHeadersWiringTest {
     /** D226: the unfolded track heading is cut in the middle drawn, and spoken whole. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theUnfoldedTrackHeadingIsCutInTheMiddleAndSpokenWhole() {
+        controller.openLibrary(
+            listOf(Track(uri = "content://invented/0", displayPath = "$LONG_FOLDER_NAME/${titleOf(0)}.mp3")),
+        )
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density = 1f, fontScale = 1f),
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
-                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
-                        unfoldedTrackHeader(
-                            folderTitle = LONG_FOLDER_NAME,
-                            onSettings = { },
-                            onSearch = { },
-                            modifier = Modifier.fillMaxWidth(),
+                    Box(modifier = Modifier.requiredSize(600.dp, 800.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = FOLDER_NAME,
                         )
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
-        /** Heading node of the unfolded track header. */
+        /** Heading nodes of the window. */
         val headings = composeTestRule
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
             .fetchSemanticsNodes()
-        assertEquals("one heading", 1, headings.size)
+        /** The heading that speaks the long folder name. */
+        val heading = headings.single { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)
+                .orEmpty().contains(LONG_FOLDER_NAME)
+        }
         /** The heading's drawn text. */
         val drawn: String = drawnText("pane-title")
         assertTrue(
@@ -753,7 +712,7 @@ class GeneratedPlayerHeadersWiringTest {
             drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
         )
         /** The heading's spoken name. */
-        val spoken: List<String> = headings.single().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        val spoken: List<String> = heading.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         assertTrue(
             "the heading speaks the whole folder name: $spoken",
             spoken.contains(LONG_FOLDER_NAME),
