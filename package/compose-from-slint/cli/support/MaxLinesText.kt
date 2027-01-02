@@ -278,7 +278,7 @@ fun MaxLinesText(
             .slintTestTag(state),
         content = {
             // Draw the measured layout, cutting only the last kept line when the text is elided.
-            Canvas {
+            Canvas(modifier = Modifier) {
                 // The layout the measure pass stored.
                 val layoutResult = drawing.layoutResult ?: return@Canvas
                 // The cut plan the measure pass stored.
