@@ -26,9 +26,9 @@ use std::time::{
 
 /// Import the reader-thread starter and its shared records.
 use super::starting_the_readers_of_a_started_program::start_readers;
-/// Import the parent's types,
+/// Import the shared types,
 /// events and helpers.
-use super::{
+use super::started_program_streams::{
     PIPE_CLOSE_WAIT_MILLISECONDS,
     POLL_MILLISECONDS,
     StartedProgram,

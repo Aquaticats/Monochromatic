@@ -23,20 +23,23 @@
 //! - `streaming_a_programs_output.rs`:
 //!   Forwards a program's output streams to the caller as bytes arrive,
 //!   keeps a bounded tail of each s...
+//! - `started_program_streams.rs`:
+//!   Holds the stream choices,
+//!   answers and pipe events a started program's start and pump share.
 //! - `settings.rs`:
 //!   Reads the settings and OpenSSH options every host call shares,
 //!   and finds the folder and name of a...
 //! - `host_ssh_caller.rs`:
 //!   Holds one command's SSH caller with its settings,
 //!   warnings and cached plans and reaches.
-//! - `streaming_a_started_program.rs`:
-//!   Pumps both streams of one started child while it runs,
-//!   forwards standard output byte for byte or...
 //! - `starting_the_readers_of_a_started_program.rs`:
 //!   Starts the standard-input writer and the two pipe reader threads of one started child.
 //! - `pumping_a_started_programs_streams.rs`:
 //!   Pumps one started child's two output pipes while it runs,
 //!   forwarding standard output byte for byt...
+//! - `streaming_a_started_program.rs`:
+//!   Pumps both streams of one started child while it runs,
+//!   forwards standard output byte for byte or...
 //! - `running_a_program_with_streamed_output.rs`:
 //!   Starts one program with its words,
 //!   forwards both output pipes to the caller as bytes arrive,
