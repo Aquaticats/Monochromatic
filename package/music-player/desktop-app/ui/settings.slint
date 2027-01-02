@@ -143,10 +143,6 @@ export component SettingsPage inherits Rectangle {
     callback open-text-size();
     // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
     in property <string> memory-summary: "";
-    // The line under the Permissions row's title: the desktop words here, Android's own on Android.
-    in property <string> permissions-supporting: "What the player may access";
-    // The line under the Licenses row's title: the desktop words here, Android's own on Android.
-    in property <string> licenses-supporting: "Third-party notices";
     // Fires when the Memory for track levels row is clicked, or Space or Enter is pressed on it.
     callback open-memory();
     // Fires when the Permissions row is clicked, or Space or Enter is pressed on it.
