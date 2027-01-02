@@ -118,6 +118,7 @@ pub(crate) use settings::{
     kept_only_options,
     short_hash,
     socket_folder,
+    socket_folder_for,
     socket_path,
 };
 /// Import the line-streaming host command and its answer.
@@ -219,7 +220,22 @@ pub(crate) use opener::{
 /// ```ts
 /// import { tagged } from '@monochromatic-dev/logger-core/ts';
 /// ```
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
+use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Every host call starts ssh and reads its settings,
+/// home and socket for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the hash map of cached plans and reaches.
 /// What:
@@ -287,6 +303,10 @@ pub(crate) struct HostPlan {
 /// const l = tagged({ tag: 'mvm' });
 /// ```
 pub(crate) struct HostSsh {
+    /// Who asked for this command,
+    /// whose environment,
+    /// home and streams every host call uses.
+    pub(crate) who: WhoAsked,
     /// Loaded SSH program and bounds.
     pub(crate) settings: SshSettings,
     /// Warning lines to print on standard error with today's stamp.
@@ -316,9 +336,19 @@ pub(crate) struct HostSsh {
 /// function newHostSsh(settings) { return { settings, warnings: [], noKept: new Set(), plans: new Map(), reaches: new Map() }; }
 /// ```
 impl HostSsh {
-    /// Start one host caller.
+    /// Start one host caller for this process.
+    /// Its sibling `new_for` starts one for a caller the server handed in.
     pub(crate) fn new(settings: SshSettings) -> HostSsh {
+        return HostSsh::new_for(&WhoAsked::of_this_process(), settings);
+    }
+
+    /// Start one host caller for who asked.
+    pub(crate) fn new_for(
+        who: &WhoAsked,
+        settings: SshSettings,
+    ) -> HostSsh {
         return HostSsh {
+            who: who.clone(),
             settings,
             warnings: Vec::new(),
             no_kept: HashSet::new(),
@@ -344,7 +374,7 @@ impl HostSsh {
         prefix: &str,
         message: &str,
     ) {
-        if let Some(line) = warning_line(prefix, message) {
+        if let Some(line) = warning_line_for(&self.who, prefix, message) {
             self.warnings.push(line);
         }
     }

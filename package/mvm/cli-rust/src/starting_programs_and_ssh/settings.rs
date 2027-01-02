@@ -115,6 +115,20 @@ use sha2::{
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The SSH settings,
+/// socket folder and socket name belong to the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the configured-command parser and missing-program sentence.
 /// What:
 ///     `parse_json_command` reads a JSON array of non-empty strings.
@@ -320,11 +334,12 @@ pub(crate) struct SshSettings {
 /// ```ts
 /// function positiveNumber({ fallback, variable }) { const value = process.env[variable] ?? ''; if (value === '') return fallback; const number = Number(value); if (!Number.isInteger(number) || number <= 0) throw new Error(`${variable} must be a whole number above zero`); return number; }
 /// ```
-fn positive_number(
+fn positive_number_for(
+    who: &WhoAsked,
     variable: &str,
     fallback: u64,
 ) -> Option<u64> {
-    let value: String = env::var(variable).unwrap_or_default();
+    let value: &str = who.environment_text(variable).unwrap_or_default();
     if value.is_empty() {
         return Some(fallback);
     }
@@ -350,21 +365,33 @@ fn positive_number(
 /// function settings() { return { executable: ..., leading: ..., idleSeconds: hostConnectionIdleSeconds(), commandTimeoutMs: hostCommandTimeoutMs(), probeTimeoutMs: hostProbeTimeoutMs() }; }
 /// ```
 impl SshSettings {
-    /// Read one complete settings set,
+    /// Read one complete settings set from this process's environment,
     /// or nothing when a variable is malformed.
+    /// Its sibling `load_for` reads the caller's environment.
     pub(crate) fn load() -> Option<SshSettings> {
-        let value: String = env::var(HOST_SSH_COMMAND_ENV).unwrap_or_default();
+        return SshSettings::load_for(&WhoAsked::of_this_process());
+    }
+
+    /// Read one complete settings set from who asked,
+    /// or nothing when a variable is malformed.
+    pub(crate) fn load_for(who: &WhoAsked) -> Option<SshSettings> {
+        let value: &str = who
+            .environment_text(HOST_SSH_COMMAND_ENV)
+            .unwrap_or_default();
         let (executable, leading) = if value.is_empty() {
             (String::from("ssh"), Vec::new())
         } else {
-            parse_json_command(value.as_str())?
+            parse_json_command(value)?
         };
-        let idle_seconds: u64 =
-            positive_number(HOST_CONNECTION_IDLE_ENV, DEFAULT_CONNECTION_IDLE_SECONDS)?;
+        let idle_seconds: u64 = positive_number_for(
+            who,
+            HOST_CONNECTION_IDLE_ENV,
+            DEFAULT_CONNECTION_IDLE_SECONDS,
+        )?;
         let command_timeout_ms: u64 =
-            positive_number(HOST_COMMAND_TIMEOUT_ENV, DEFAULT_COMMAND_TIMEOUT_MS)?;
+            positive_number_for(who, HOST_COMMAND_TIMEOUT_ENV, DEFAULT_COMMAND_TIMEOUT_MS)?;
         let probe_timeout_ms: u64 =
-            positive_number(HOST_CONNECTION_PROBE_ENV, DEFAULT_PROBE_TIMEOUT_MS)?;
+            positive_number_for(who, HOST_CONNECTION_PROBE_ENV, DEFAULT_PROBE_TIMEOUT_MS)?;
         return Some(SshSettings {
             executable,
             leading,
@@ -439,21 +466,36 @@ pub(crate) enum SocketFolder {
 /// async function hostSocketFolder() { ... }
 /// ```
 pub(crate) fn socket_folder() -> SocketFolder {
-    let Ok(runtime) = env::var("XDG_RUNTIME_DIR") else {
+    return socket_folder_for(&WhoAsked::of_this_process());
+}
+
+/// Find and make the socket folder for who asked before any host call.
+/// What:
+///     `socket_folder_for` reads `XDG_RUNTIME_DIR` from who asked and checks and makes the folder.
+///     Its sibling `socket_folder` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server keep their message files in their own runtime folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostSocketFolderFor(who) { ... }
+/// ```
+pub(crate) fn socket_folder_for(who: &WhoAsked) -> SocketFolder {
+    let Some(runtime) = who.environment_text("XDG_RUNTIME_DIR") else {
         return SocketFolder::Refusal {
             message: String::from(
                 "no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path",
             ),
         };
     };
-    if !Path::new(runtime.as_str()).is_absolute() {
+    if !Path::new(runtime).is_absolute() {
         return SocketFolder::Refusal {
             message: String::from(
                 "no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path",
             ),
         };
     }
-    let folder: PathBuf = Path::new(runtime.as_str()).join(HOST_SOCKET_FOLDER_NAME);
+    let folder: PathBuf = Path::new(runtime).join(HOST_SOCKET_FOLDER_NAME);
     let folder_text: String = folder.to_string_lossy().into_owned();
     let longest_name: String = format!(
         "{}-{}",
@@ -526,11 +568,11 @@ pub(crate) fn short_hash(text: &str) -> String {
 /// ```ts
 /// async function sshConfigurationText() { try { return await readFile(join(homedir(), '.ssh/config'), 'utf8'); } catch { return ''; } }
 /// ```
-fn ssh_configuration_text() -> String {
-    let Ok(home) = env::var("HOME") else {
+fn ssh_configuration_text_for(who: &WhoAsked) -> String {
+    let Some(home) = who.home() else {
         return String::new();
     };
-    let path: PathBuf = Path::new(home.as_str()).join(".ssh").join("config");
+    let path: PathBuf = home.join(".ssh").join("config");
     return fs::read_to_string(path.as_path()).unwrap_or_default();
 }
 
@@ -550,8 +592,32 @@ pub(crate) fn socket_path(
     alias: &str,
     folder: &Path,
 ) -> PathBuf {
-    let home: String = env::var("HOME").unwrap_or_default();
-    let config: String = ssh_configuration_text();
+    return socket_path_for(&WhoAsked::of_this_process(), alias, folder);
+}
+
+/// Path of the socket one alias's kept connection uses for who asked.
+/// What:
+///     `socket_path_for` hashes the alias,
+///     the caller's home folder and SSH configuration text into today's name.
+///     Its sibling `socket_path` keeps the process value for providers not moved yet.
+/// Why:
+///     Two callers with different home folders reach different sockets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostSocketPathFor(who, alias, folder) { ... }
+/// ```
+pub(crate) fn socket_path_for(
+    who: &WhoAsked,
+    alias: &str,
+    folder: &Path,
+) -> PathBuf {
+    let home: String = who
+        .home()
+        .and_then(Path::to_str)
+        .unwrap_or_default()
+        .to_owned();
+    let config: String = ssh_configuration_text_for(who);
     let reach_text: String = serde_json::to_string(&[alias, home.as_str(), config.as_str()])
         .unwrap_or_else(|_error| return String::from("[]"));
     let reach: String = short_hash(reach_text.as_str());

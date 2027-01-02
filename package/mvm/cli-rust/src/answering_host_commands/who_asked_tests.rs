@@ -50,6 +50,21 @@ use crate::answering_commands::command_line_answer::{
     answer as answer_command_line,
 };
 
+/// Import the real home path helper for a short runtime folder.
+/// What:
+///     `real_home_path` resolves one relative path under this account's home folder.
+///     Its sibling is the test harness's empty home override for the test process.
+/// Why:
+///     A Unix socket path is short,
+/// and the manifest folder of a worktree can be too long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// import { homedir } from 'node:os';
+/// ```
+use monochromatic_empty_home::real_home_path;
+
 /// Import the map that holds one command's environment.
 use std::collections::HashMap;
 
@@ -59,18 +74,18 @@ use std::ffi::OsString;
 /// Import the filesystem calls that build each caller's sandbox world.
 use std::fs;
 
-/// Import the permission bits that mark a program executable.
+/// Import the program starter that asks Node for its own path.
 /// What:
-///     `PermissionsExt::mode` reads a file's Unix permission bits.
-///     Its sibling `set_readonly` can only remove write permission.
+///     `Command` starts another program with its words.
+///     Its sibling is the command builder `program_command` the integration tests use.
 /// Why:
-///     Only an executable `node` may run the stand-in.
+///     The stand-in command needs Node's absolute path without reading this process's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: statSync(path).mode.
+/// import { execFileSync } from 'node:child_process';
 /// ```
-use std::os::unix::fs::PermissionsExt as _;
+use std::process::Command;
 
 /// Import the borrowed and owned path types.
 use std::path::{
@@ -133,6 +148,8 @@ type Answered = (String, String, i32);
 struct Caller {
     /// The disposable root kept alive while the command runs.
     _root: TempDir,
+    /// The short runtime folder kept alive while the command runs.
+    _runtime_dir: TempDir,
     /// The made-up SSH alias this caller's hosts file names.
     alias: String,
     /// This caller's home folder.
@@ -163,17 +180,14 @@ struct Caller {
 /// function nodeOnPath(): Path { ... }
 /// ```
 fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
+    let output = Command::new("node")
+        .arg("-e")
+        .arg("process.stdout.write(process.execPath)")
+        .output()
+        .expect("Node must start to answer its own path");
+    assert!(output.status.success(), "Node must report its own path");
+    let text: String = String::from_utf8(output.stdout).expect("Node prints UTF-8 path text");
+    return PathBuf::from(text);
 }
 
 /// Build one caller with its own folders and hosts file.
@@ -206,8 +220,13 @@ fn make_caller(
         .expect("the caller folder must be creatable");
     let home: PathBuf = root.path().join("home");
     fs::create_dir_all(home.as_path()).expect("the home folder must be creatable");
-    let runtime: PathBuf = root.path().join("runtime");
-    fs::create_dir_all(runtime.as_path()).expect("the runtime folder must be creatable");
+    let runtime_parent: PathBuf = real_home_path("temp/agent");
+    fs::create_dir_all(runtime_parent.as_path()).expect("the runtime parent must be creatable");
+    let runtime_dir: TempDir = Builder::new()
+        .prefix("hw-")
+        .tempdir_in(runtime_parent.as_path())
+        .expect("the runtime folder must be creatable");
+    let runtime: PathBuf = runtime_dir.path().to_path_buf();
     let host_root: PathBuf = root.path().join("host-root");
     fs::create_dir_all(host_root.as_path()).expect("the host root must be creatable");
     let state: PathBuf = root.path().join("ssh-state");
@@ -215,9 +234,8 @@ fn make_caller(
     let records: PathBuf = root.path().join("provider-records");
     fs::create_dir_all(records.as_path()).expect("the records folder must be creatable");
     let hosts: PathBuf = root.path().join("hosts.jsonc");
-    let hosts_text: String = format!(
-        "{{\n  \"hosts\":{{\"{alias}\":{{\"backends\":[\"windows-sandbox\"]}}}}\n}}\n"
-    );
+    let hosts_text: String =
+        format!("{{\n  \"hosts\":{{\"{alias}\":{{\"backends\":[\"windows-sandbox\"]}}}}\n}}\n");
     fs::write(hosts.as_path(), hosts_text).expect("the hosts file must be writable");
     let words: Vec<String> = vec![
         node.to_str()
@@ -232,6 +250,7 @@ fn make_caller(
         serde_json::to_string(&words).expect("the stand-in command must encode as JSON");
     return Caller {
         _root: root,
+        _runtime_dir: runtime_dir,
         alias: alias.to_owned(),
         home,
         runtime,
@@ -326,8 +345,6 @@ fn who_for(
     extra_env: &[(&str, &str)],
 ) -> WhoAsked {
     let mut environment: HashMap<OsString, OsString> = HashMap::new();
-    let path: OsString = std::env::var_os("PATH").unwrap_or_default();
-    environment.insert(OsString::from("PATH"), path);
     let entries: Vec<(&str, String)> = vec![
         ("HOME", caller.home.to_string_lossy().into_owned()),
         (
@@ -335,12 +352,18 @@ fn who_for(
             caller.runtime.to_string_lossy().into_owned(),
         ),
         ("MVM_FAKE_HOST_ALIAS", caller.alias.clone()),
-        ("MVM_FAKE_SSH_DIR", caller.state.to_string_lossy().into_owned()),
+        (
+            "MVM_FAKE_SSH_DIR",
+            caller.state.to_string_lossy().into_owned(),
+        ),
         (
             "MVM_HOST_ROOT_FOLDER",
             caller.host_root.to_string_lossy().into_owned(),
         ),
-        ("MVM_HOSTS_FILE", caller.hosts.to_string_lossy().into_owned()),
+        (
+            "MVM_HOSTS_FILE",
+            caller.hosts.to_string_lossy().into_owned(),
+        ),
         ("MVM_HOST_SSH_COMMAND", caller.ssh_command.clone()),
         ("MVM_HOST_COMMAND_TIMEOUT_MS", String::from("30000")),
         ("MVM_HOST_CONNECTION_IDLE_SECONDS", String::from("30")),
@@ -350,7 +373,6 @@ fn who_for(
             caller.records.to_string_lossy().into_owned(),
         ),
         ("MONOCHROMATIC_WARN", String::from("false")),
-        ("MONOCHROMATIC_LOG_CONSOLE", String::from("off")),
     ];
     for (name, value) in entries {
         environment.insert(OsString::from(name), OsString::from(value));
@@ -399,8 +421,20 @@ fn answered(who: &WhoAsked) -> Result<Answered, String> {
             stderr,
             status,
         } => Ok((stdout, stderr, status)),
-        // Any other answer means the call did not reach this caller's host.
-        _ => Err(String::from("the command was not answered")),
+        // A hand-over means the call did not reach this caller's host.
+        Answer::HandOver => Err(String::from("the command was handed over")),
+        // A backend refusal names the backend word.
+        Answer::Backend {
+            sentence,
+        } => Err(format!("the backend was refused: {sentence}")),
+        // A refused call was not parsed as this test expected.
+        Answer::Refusal {
+            error: _error,
+        } => Err(String::from("the call was refused")),
+        // A help page was not the answer this test expected.
+        Answer::Help {
+            error: _error,
+        } => Err(String::from("help was printed")),
     };
 }
 
@@ -492,8 +526,12 @@ fn two_host_destroy_preflights_read_their_own_caller() {
     let node: PathBuf = node_on_path();
     let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cli/src/backend/hosts/fixture.ssh-stand-in.ts");
-    let plain: Caller =
-        make_caller("mvm-host-who-plain-", "made-up-host-plain", &node, &stand_in);
+    let plain: Caller = make_caller(
+        "mvm-host-who-plain-",
+        "made-up-host-plain",
+        &node,
+        &stand_in,
+    );
     let ignored: Caller = make_caller(
         "mvm-host-who-ignored-",
         "made-up-host-ignored",
@@ -531,6 +569,8 @@ fn two_host_destroy_preflights_read_their_own_caller() {
     };
     assert_eq!(plain_answer.2, 1);
     let refusal: &str = plain_answer.1.as_str();
-    assert!(refusal.contains("mvm: no Windows Sandbox named missing stands on host made-up-host-plain"));
+    assert!(
+        refusal.contains("mvm: no Windows Sandbox named missing stands on host made-up-host-plain")
+    );
     assert!(matches!(ignored_answer, Answer::HandOver));
 }

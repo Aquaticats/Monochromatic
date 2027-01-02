@@ -65,7 +65,21 @@ use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// ```ts
 /// function loggingDiffersFromPlain() { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The shared destroy preflight reads its logger and hosts settings for its caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the shared refusal builder.
 /// What:
@@ -96,7 +110,7 @@ use crate::answering_host_commands::host_list_answering::refusal;
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostEntry,
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the mark of this computer.
@@ -128,7 +142,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records::compute
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// What the opening of a host destroy call settled.
@@ -207,6 +221,30 @@ pub(crate) fn begin_destroy(
     provider: &str,
     single_host: bool,
 ) -> DestroyBeginning {
+    return begin_destroy_for(
+        &WhoAsked::of_this_process(),
+        matches,
+        raw_words,
+        provider,
+        single_host,
+    );
+}
+
+/// Run every guard a host destroy call shares before it asks a host for who asked.
+/// What:
+///     `begin_destroy_for` reads every preflight fact from who asked.
+///     Its sibling `begin_destroy` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server keep their logger,
+/// hosts file and runtime folder apart.
+///
+pub(crate) fn begin_destroy_for(
+    who: &WhoAsked,
+    matches: &ArgMatches,
+    raw_words: &[String],
+    provider: &str,
+    single_host: bool,
+) -> DestroyBeginning {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every machine is handed over before any host is asked.
     let Some(word) = matches.get_one::<String>("name").cloned() else {
@@ -223,7 +261,7 @@ pub(crate) fn begin_destroy(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  these modules print only the plain stdout info line.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return DestroyBeginning::Answered {
             answer: SizesAnswer::HandOver,
         };
@@ -239,7 +277,7 @@ pub(crate) fn begin_destroy(
     }
     // What: the hosts offering this backend, or why none can be asked.
     // Why:  a host problem is refused or handed over before any host is asked.
-    let hosts: Vec<HostEntry> = match select_hosts(provider, Option::None) {
+    let hosts: Vec<HostEntry> = match select_hosts_for(who, provider, Option::None) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -273,14 +311,14 @@ pub(crate) fn begin_destroy(
     }
     // What: the loaded SSH settings.
     // Why:  today's program refuses a malformed variable before its host call, and this program hands that over.
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return DestroyBeginning::Answered {
             answer: SizesAnswer::HandOver,
         };
     };
     // What: the socket folder check before any ssh starts.
     // Why:  an unusable runtime folder fails or warns before a host is asked.
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
