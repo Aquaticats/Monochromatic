@@ -4,6 +4,7 @@
 // places, and a missed copy only showed up when the task ran. The gpu arguments and the clippy config path live here for
 // the same reason. The pure argv builder is tested in run-bounded.test.ts with node:test.
 import type { ExecFileSyncOptions } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { execFileProcess } from './async-child-process.ts';
 import { gpuArguments } from './gpu-arguments.ts';
@@ -74,6 +75,22 @@ export type BoundedRun = {
   readonly command?: readonly string[];
 };
 
+
+/**
+ The folder inside the `ide-cargo` volume where Cargo keeps what it compiled for one work directory.
+
+ Every worktree is mounted at `/work`, and Cargo tells packages apart by their path and file times. With one folder for
+ all of them, a run took what another worktree had just compiled: on 2027-01-02 a test run of one worktree passed with
+ the program of another, in which the tests asked for did not exist. On the host Cargo names the folder after the
+ workspace path itself (`{workspace-path-hash}`), which inside the container is the same for all.
+
+ @param workDirectory - host directory mounted at `/work`
+
+ @returns absolute path inside the container
+ */
+function buildFolderInContainer(workDirectory: string,): string {
+  return `/cargo/build/${createHash('sha256',).update(resolve(workDirectory,),).digest('hex',)}`;
+}
 
 /**
  Build the podman argv of one bounded container run.
@@ -147,6 +164,8 @@ export function boundedArguments({
     `${rootRustfmtConfig}:/rustfmt.toml:ro`,
     '--workdir',
     '/work',
+    '--env',
+    `CARGO_BUILD_BUILD_DIR=${buildFolderInContainer(workDirectory,)}`,
     ...containerLimits.environmentArguments,
     '--env',
     'SLINT_EMIT_DEBUG_INFO=1',
