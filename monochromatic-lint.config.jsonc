@@ -80,6 +80,24 @@
       },
     },
   },
+  // The server life library's folder tree follows both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF). Its name does not begin with `layout-`: the Git
+  // wrapper's tests read every block of that name over a `core-rust` folder as a package
+  // lifted out of the wrapper, which has allow lists of its own.
+  {
+    "name": "folder-and-file-order-of-server-life",
+    "files": [
+      "package/server-life/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The part of mvm that knows no provider: both layout rules from the start
   // (AGENTS.md rules LYD, LYL and LYF).
   {

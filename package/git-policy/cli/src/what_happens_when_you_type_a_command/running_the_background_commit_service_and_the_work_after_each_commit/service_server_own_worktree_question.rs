@@ -65,6 +65,20 @@ pub(crate) fn own_worktree_gone_now_with_place(
     let Some(git_dir) = settings.own_git_dir.as_deref() else {
         return false;
     };
+    // What: A push in flight keeps the service serving after its worktree is gone, until the push ends.
+    // Why:  The LFS upload and the Git push after it are two children of one push, and ending here would cut between them.
+    //       A push is asked for alone: the service counts its note's removal and its looks as unfinished work for its shutdown,
+    //       which never ends while the service runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pushesInFlight() > 0) return false;
+    // ```
+    if crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_pushes::pushes_in_flight()
+        > 0
+    {
+        return false;
+    }
     return crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
         git_dir,
         place,

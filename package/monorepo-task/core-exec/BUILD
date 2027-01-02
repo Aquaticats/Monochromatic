@@ -509,6 +509,7 @@ core_exec_test_reads = [
     "../../sound-engine/core-rust/src/*",
     "../../speed-comparison-in-turns/core-rust/Cargo.toml",
     "../../speed-comparison-in-turns/core-rust/src/*",
+    "../../server-life/core-rust/Cargo.toml",
     "../../speed-comparison-in-turns/core-rust/tests/*",
     "../../starting-and-watching-programs/core-rust/Cargo.toml",
     "../../system-monitor/app/BUILD",

@@ -27,13 +27,14 @@ use super::commit::remove_settled;
 /// The harness's own reading of the bound one command's line states.
 use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_service::{
-    Fixture,
-    FixtureService,
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::{
+    service_runtime_of,
+    start_fixture_service,
+    start_the_service,
+    stop_the_service,
 };
-use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_observation::Observed;
-use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -45,6 +46,13 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     PENDING,
     state_directory,
 };
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
+    Activation,
+    ClientConfig,
+};
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
@@ -109,79 +117,13 @@ pub(super) fn setup(name: &str) -> Setup {
     //       remote's own record tells them apart (`pushes_a_command_carried`). The push above is the fixture's own and
     //       stands before the record, so the record holds no push this fixture did not make after it.
     record_every_push_the_remote_takes(&fixture, remote.as_path());
-    let service: FixtureService = start_fixture_service(&fixture);
+    let service = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
-    *fixture.service.lock().expect("the fixture's service lock") = Some(service);
     return Setup {
         fixture,
         repo,
         remote,
     };
-}
-
-impl Setup {
-    /// What:
-    ///  The runtime directory the fixture's service listens in.
-    /// Why:
-    ///  Every command of a control meets the fixture's one service and no second one.
-    pub(super) fn runtime(&self) -> PathBuf {
-        return self
-            .fixture
-            .service
-            .lock()
-            .expect("the fixture's service lock")
-            .as_ref()
-            .expect("the fixture's service")
-            .runtime
-            .clone();
-    }
-
-    /// What:
-    ///  Stops the fixture's service
-    ///  and leaves the fixture starting none for the commands that follow.
-    /// Why:
-    ///  A control whose record must keep waiting needs the fixture not to start a service of its own
-    ///  behind the runtime directory the command is given.
-    pub(super) fn stop_the_service(&self) {
-        self.fixture
-            .service
-            .lock()
-            .expect("the fixture's service lock")
-            .as_ref()
-            .expect("the fixture's service")
-            .stop_all();
-        *self
-            .fixture
-            .service_launch
-            .lock()
-            .expect("the service launch") = ServiceLaunch {
-            the_command_starts_it: true,
-            ..ServiceLaunch::default()
-        };
-    }
-
-    /// What:
-    ///  Starts the fixture's service again,
-    ///  as the user manager does when a service has gone.
-    /// Why:
-    ///  A control that shows the restarted service runs it through the fixture's own service.
-    pub(super) fn start_the_service(
-        &self,
-        git_dir: &Path,
-    ) {
-        *self
-            .fixture
-            .service_launch
-            .lock()
-            .expect("the service launch") = ServiceLaunch::default();
-        self.fixture
-            .service
-            .lock()
-            .expect("the fixture's service lock")
-            .as_ref()
-            .expect("the fixture's service")
-            .serve(&self.fixture, git_dir);
-    }
 }
 
 pub(super) fn git_dir(setup: &Setup) -> PathBuf {
@@ -205,7 +147,7 @@ fn commit_and_die_after_promote(
         setup.repo.as_path(),
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", setup.runtime());
+    command.env("XDG_RUNTIME_DIR", service_runtime_of(&setup.fixture));
     command.env(
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
         AFTER_PROMOTE,
@@ -293,7 +235,7 @@ fn run_without_settling(
 ) -> Observed {
     let mut command: Command =
         super::commit::wrapped_commit(&setup.fixture, setup.repo.as_path(), arguments);
-    command.env("XDG_RUNTIME_DIR", setup.runtime());
+    command.env("XDG_RUNTIME_DIR", service_runtime_of(&setup.fixture));
     // What: The command writes down its own process number before any step of it runs.
     // Why:  the remote's record names the processes that carried a push, and the command's own number is what tells a
     //  push of its process tree from a service's (`pushes_a_command_carried`). The file stays open here so the number is
@@ -650,7 +592,7 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
     );
     // The service that would take the record ends here, so the record keeps waiting while it is aged, as one a service that
     //  went away left. A record older than the naming bound is then the state the line speaks of.
-    setup.stop_the_service();
+    stop_the_service(&setup.fixture);
     let pending: PathBuf =
         state_directory(work_directory(git_dir(&setup).as_path()).as_path(), PENDING)
             .join(pending_push_records(&setup)[0].as_str());
@@ -710,7 +652,7 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
 fn the_queued_line_says_what_was_looked_at_and_how_long_the_record_has_waited() {
     let setup: Setup = setup("push-queued-line-words");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
-    setup.stop_the_service();
+    stop_the_service(&setup.fixture);
     let pending: PathBuf =
         state_directory(work_directory(git_dir(&setup).as_path()).as_path(), PENDING)
             .join(pending_push_records(&setup)[0].as_str());
@@ -786,7 +728,7 @@ fn the_queued_line_says_what_was_looked_at_and_how_long_the_record_has_waited() 
 fn one_script_is_told_once_about_a_queued_push() {
     let setup: Setup = setup("push-queued-said-once");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
-    setup.stop_the_service();
+    stop_the_service(&setup.fixture);
     let pending: PathBuf =
         state_directory(work_directory(git_dir(&setup).as_path()).as_path(), PENDING)
             .join(pending_push_records(&setup)[0].as_str());
@@ -940,8 +882,8 @@ fn a_service_that_starts_pushes_the_queued_record_with_no_further_commit() {
         "nothing pushed it before the restart"
     );
     // The manager starting the service again after it ended: the fixture has no manager, so it does what one does.
-    setup.stop_the_service();
-    setup.start_the_service(git_dir(&setup).as_path());
+    stop_the_service(&setup.fixture);
+    start_the_service(&setup.fixture, git_dir(&setup).as_path());
     wait_until("the restarted service pushed the queued record", &|| {
         return remote_has(&setup, commit.as_str());
     });
@@ -978,7 +920,7 @@ fn a_queued_record_whose_commit_a_person_pushed_is_settled_and_not_named() {
     let setup: Setup = setup("push-queued-settled-by-a-hand-push");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
     // No service runs, so nothing takes the record while the person pushes by hand.
-    setup.stop_the_service();
+    stop_the_service(&setup.fixture);
     git(
         &setup.fixture,
         &setup.repo,
@@ -1073,7 +1015,7 @@ fn commit_through(
         setup.repo.as_path(),
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", setup.runtime());
+    command.env("XDG_RUNTIME_DIR", service_runtime_of(&setup.fixture));
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
     let within: Duration = line_bound_of(&command).kept;
@@ -1133,7 +1075,7 @@ fn commit_and_die_after_the_verdict(
         setup.repo.as_path(),
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", setup.runtime());
+    command.env("XDG_RUNTIME_DIR", service_runtime_of(&setup.fixture));
     command.env(
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
@@ -1162,14 +1104,25 @@ fn commit_and_die_after_the_verdict(
 ///  so leaving the settlement to the next command a person types leaves the push waiting forever.
 ///  The command still shows nothing and takes no failure notice:
 ///  its output is read by a program.
+///  No service runs for this repository while the command runs:
+///  the fixture's service is stopped before the command,
+///  and the command's runtime directory,
+///  a plain file,
+///  lets no service start,
+///  so the release this control reads is the command's own
+///  (`held_push_notices_naming_released`),
+///  and not the service's own look
+///  (`held_commit_service_settling.rs`),
+///  which a running service could as well have made.
 #[test]
 fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
     let setup: Setup = setup("push-held-released-by-a-program");
     let commit: String = commit_and_die_after_the_verdict(&setup, "one\n");
+    stop_the_service(&setup.fixture);
     assert_eq!(
         held_push_records(&setup).len(),
         1,
-        "the killed command left one held record"
+        "the killed command left one held record, and no service runs to release it"
     );
     assert!(
         pending_push_records(&setup).is_empty(),
@@ -1179,28 +1132,113 @@ fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed the commit yet"
     );
-
+    // A plain file where a runtime directory is named: no service can start from it,
+    //  so whatever releases the record in the command that follows is the command itself.
+    let no_runtime: PathBuf = setup.fixture.root.join("not-a-directory");
+    std::fs::write(no_runtime.as_path(), "").expect("a file where a directory would be");
     // `rev-parse` is a command whose output a program reads.
-    let read: Observed = run_without_settling(&setup, &["rev-parse", "HEAD"]);
-
-    assert_eq!(read.code, Some(0), "{}", stderr_of(&read));
+    let mut command: Command = super::support::bounded_for(
+        &setup.fixture,
+        setup.fixture.root.join("bin/git").as_path(),
+        super::support::wrapper_first_path(&setup.fixture).as_os_str(),
+        super::commit::COMMIT_BOUND_SECONDS,
+    );
+    command
+        .current_dir(setup.repo.as_path())
+        .args(["rev-parse", "HEAD"])
+        .env("XDG_RUNTIME_DIR", no_runtime.as_path());
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `bounded_for`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped command runs");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(
-        String::from_utf8_lossy(read.stdout.as_slice()).trim(),
+        String::from_utf8_lossy(&output.stdout).trim(),
         commit,
         "the command's own answer is unchanged"
     );
     assert_eq!(
         held_push_records(&setup).len(),
         0,
-        "the record the command found is settled"
+        "the record is released, and no service ran to release it"
     );
-    // The record became runnable and the service was woken for it: the service claims it at once, so the record's own state
-    //  is read from the push it makes rather than from `pending`, which the service empties as fast as it fills.
+    assert_eq!(
+        pending_push_records(&setup).len(),
+        1,
+        "and the release made it runnable"
+    );
+    // A service that starts now makes the push the command released,
+    //  as `a_service_that_starts_pushes_the_queued_record_with_no_further_commit` shows for a record already runnable.
+    start_the_service(&setup.fixture, git_dir(&setup).as_path());
     wait_until(
         "the service pushed the record the program's command released",
         &|| {
             return remote_has(&setup, commit.as_str());
         },
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  The service's own look releases a passed held push record a killed command left behind,
+///  and pushes it with no wrapped command of the worktree after the kill.
+/// Why:
+///  The look promotes a passed held record whose commit is on its branch
+///  (`release_pushes_settled_on_branch_for_look`),
+///  so a push approved by a command that then died does not wait for the next command a person types.
+///  Beside `a_machine_read_command_releases_a_held_push_whose_command_left_a_pass`,
+///  which holds the service stopped,
+///  this control leaves the running service in place and wakes its loop after the kill:
+///  no wrapped command of the worktree runs between the kill and the push,
+///  so the release is the serving loop's own look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killTheWrapperAfterItsVerdict(); wakeTheRunningService(); await untilOnRemote(); expect(heldRecords()).toHaveLength(0);
+/// ```
+#[test]
+fn the_services_own_look_releases_a_held_push_whose_command_left_a_pass() {
+    let setup: Setup = setup("push-held-released-by-the-service-look");
+    let commit: String = commit_and_die_after_the_verdict(&setup, "one\n");
+    let config: ClientConfig = ClientConfig {
+        address: Bind::Path(socket_for(
+            service_runtime_of(&setup.fixture).as_path(),
+            git_dir(&setup).as_path(),
+        )),
+        activation: Activation::Managed,
+        start_wait: PATIENCE,
+        heartbeat_silence: PATIENCE,
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: PATIENCE,
+        withdraw_ceiling: PATIENCE,
+        waiting_notice_after: PATIENCE,
+        extra_wait: PATIENCE,
+        start_ceiling: PATIENCE,
+    };
+    wake(
+        &config,
+        git_dir(&setup).as_path(),
+        None,
+        &[],
+        &mut std::io::sink(),
+    )
+    .expect("the service takes the wake");
+    wait_until(
+        "the running service's look released and pushed the held record",
+        &|| {
+            return remote_has(&setup, commit.as_str());
+        },
+    );
+    assert_eq!(
+        held_push_records(&setup).len(),
+        0,
+        "the look released the record with no wrapped command in between"
     );
     remove_settled(&setup.fixture);
 }

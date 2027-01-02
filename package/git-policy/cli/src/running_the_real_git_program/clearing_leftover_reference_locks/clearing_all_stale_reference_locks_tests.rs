@@ -496,17 +496,26 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     let other: Helper = Helper(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
     );
-    let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
-        .expect("comm")
-        .trim()
-        .to_string();
-    // The kernel reports at most fifteen bytes of a command name.
-    assert_eq!(
-        comm,
-        program
-            .chars()
-            .take(KERNEL_COMMAND_NAME_BYTES)
-            .collect::<String>()
+    // What: the kernel's name of the started process, once it is the program's name.
+    // Why:  a start returns while the new process still carries the name of the thread that started it,
+    //  so the first read can find that name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await waitUntil(() => readFileSync(`/proc/${pid}/comm`, 'utf8').trim() === expected);
+    // ```
+    let expected: String = program.chars().take(KERNEL_COMMAND_NAME_BYTES).collect();
+    let comm = || {
+        return std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+    };
+    let carries_the_name: bool = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| return comm() == expected);
+    assert!(
+        carries_the_name,
+        "the copy is named {} and not {expected}",
+        comm()
     );
     std::thread::sleep(Duration::from_millis(50));
     killed::write_file(
