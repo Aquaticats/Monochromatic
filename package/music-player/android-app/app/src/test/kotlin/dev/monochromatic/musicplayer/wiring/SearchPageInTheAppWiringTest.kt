@@ -530,6 +530,14 @@ class SearchPageInTheAppWiringTest {
         openSearch()
         typeQuery("Track 02")
         val row = awaitResultRow("Track 02")
+        /** TEMPORARY DEBUG: drawn bounds of the row and its texts at 200 percent. */
+        println(
+            "DEBUG one-line row bounds=" + row.fetchSemanticsNode().boundsInRoot +
+                " titles=" + composeTestRule.onAllNodesWithTag("title-text", useUnmergedTree = true)
+                    .fetchSemanticsNodes().map { node -> node.boundsInRoot } +
+                " parents=" + composeTestRule.onAllNodesWithTag("parent-text", useUnmergedTree = true)
+                    .fetchSemanticsNodes().map { node -> node.boundsInRoot },
+        )
         val height = row.getUnclippedBoundsInRoot().height.value
         assertTrue("row height $height grows past the 72 dp floor at 200 percent text", height > 72f)
         assertEquals(
@@ -602,17 +610,22 @@ class SearchPageInTheAppWiringTest {
             .fetchSemanticsNodes()
         /** Pixels per logical pixel of this window. */
         val density = composeTestRule.density.density
-        // The pieces carry no text semantics of their own, so TalkBack hears the row once (D77); the first row's
-        // title pieces are the first ones at the topmost title line, highlighted piece first in layout order.
+        // The pieces carry no text semantics of their own, so TalkBack hears the row once (D77). The first row's
+        // title line is the topmost one, and its highlighted piece is the narrower of its two pieces: the query
+        // "Tra" against the rest of the invented name "Track 00".
         /** Top edge in window pixels of the topmost title line. */
         val firstTitleTop: Float = pieces.minOf { node -> node.boundsInRoot.top }
-        /** The first row's title pieces in layout order: the highlighted piece, then the plain piece after it. */
+        /** The first row's two title pieces, highlighted and plain in no stated order. */
         val firstTitlePieces = pieces.filter { node -> node.boundsInRoot.top == firstTitleTop }
         assertTrue("the highlighted piece is drawn: $pieces", firstTitlePieces.size >= 2)
+        /** The highlighted piece: the narrower of the first row's title pieces. */
+        val highlighted = firstTitlePieces.minBy { node -> node.boundsInRoot.width }
+        /** The plain piece after the highlight. */
+        val plain = firstTitlePieces.maxBy { node -> node.boundsInRoot.width }
         /** Left edge in dp of the highlighted piece. */
-        val highlightedLeft: Float = firstTitlePieces[0].boundsInRoot.left / density
+        val highlightedLeft: Float = highlighted.boundsInRoot.left / density
         /** Left edge in dp of the plain piece after the highlight. */
-        val plainLeft: Float = firstTitlePieces[1].boundsInRoot.left / density
+        val plainLeft: Float = plain.boundsInRoot.left / density
         assertTrue(
             "the highlighted piece stands before the plain piece in right-to-left reading",
             highlightedLeft < plainLeft,
