@@ -18,6 +18,11 @@
 export const RUN_COMMIT_DISK_WEIGHT = 10;
 
 /**
+ Slice the guest command's scope runs in, named once so every scope uses it.
+ */
+export const RUN_COMMIT_SCOPE_SLICE = 'workload.slice';
+
+/**
  Whether the probe found `io.weight` in a fresh Compute Engine Ubuntu guest:
  true on 2026-12-19.
  */
@@ -74,7 +79,7 @@ export function gcloudGuestCommandWords({
     'systemd-run',
     '--scope',
     '--expand-environment=no',
-    '--slice=workload.slice',
+    `--slice=${RUN_COMMIT_SCOPE_SLICE}`,
     `--property=IOWeight=${String(RUN_COMMIT_DISK_WEIGHT,)}`,
     '--',
     ...words,

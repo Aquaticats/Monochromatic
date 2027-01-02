@@ -90,11 +90,18 @@ export const ARCHIVE_MACHINE_MEMORY_GIB = '32';
 export const WAITING_AGENT_USD_PER_HOUR = 5;
 
 /**
- Milliseconds the rented machine may spend building and listing the archive.
- Sized from the measured 2026-12-26 guest run: 7.3 minutes for the wrapper release build and about 3 minutes for the
- test build. The unoptimized archive built in 99.883 s wall (user 310.361 s, sys 19.682 s) from a clean target folder
- on a rented 8-vCPU machine on 2026-12-31; room for a cold rented machine and the list step remains, and a build that
- outlives it stops rather than holding a run forever.
+ Milliseconds the rented machine may spend building and listing the archive, over every start `mvm` makes inside
+ this one command when a provider takes a machine away and `--again-when-taken-away` starts the command again: at
+ most three starts (after two losses the next start is forced on-demand,
+ `package/mvm/cli/src/backend/run-commit/starting-again-after-a-machine-was-lost.ts:39,91`). One measured start
+ took 335 s wall (16 vCPUs, on Google Cloud spot machines on 2027-01-01, in {@link ARCHIVE_MACHINE_VCPUS}), so
+ three starts of that length need 1,005 s; this bound keeps the room it already had for a cold rented machine on
+ top of that. Sized also from the measured 2026-12-26 guest run: 7.3 minutes for the wrapper release build and
+ about 3 minutes for the test build. The unoptimized archive built in 99.883 s wall (user 310.361 s, sys 19.682 s)
+ from a clean target folder on a rented 8-vCPU machine on 2026-12-31; a build that outlives this bound stops rather
+ than holding a run forever. Every user reads this constant: the spawn bound here, the wait for the archive machine
+ (`running-the-add-suite-across-guests.ts`, `buildBoundMs`) and the longest work of a suite guest written as the
+ gcloud machines' `--delete-after` (`the-add-suite-guest-share-helpers.ts`).
  */
 export const ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS = 1_800_000;
 
@@ -221,6 +228,10 @@ export async function buildAddTestsOnRentedMachine({
         ...options.backend
           .mvmArgumentWords,
         'run-commit',
+        // The machine's name holds this run's own id, so no later run could start from a disk kept under it.
+        '--keep-no-disk',
+        ...options.backend
+          .againWhenTakenAwayWords,
         '--name',
         machineName,
         '--prefix',

@@ -95,12 +95,17 @@
 //!   waiting until Google's listing omits each one.
 //! - `gcloud_remove_template_answer.rs`:
 //!   Answers `mvm --backend gcloud remove-template <name>` from Compute Engine's HTTPS writes.
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // gcloud/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Holds one Google Cloud command answer's status,
 /// streams and deadline fields.
 pub(crate) mod gcloud_answer;
@@ -187,3 +192,7 @@ pub(crate) mod gcloud_zone_selection;
 pub(crate) mod kept_zones_file;
 /// Holds and reads the local run-commit lock that guards a leftover disk.
 pub(crate) mod run_commit_lock;
+
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) use answer_the_commands_it_names::answer;

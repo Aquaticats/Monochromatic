@@ -206,7 +206,7 @@ fn put_back(
 /// Answer an `exec` call on the auto backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer`
+///     `fn answer_exec(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer`
 ///     reads the machine name and this computer's provider record,
 ///     answers only a ready record whose provider has an exec answer here,
 ///     calls that provider's answer,
@@ -220,7 +220,7 @@ fn put_back(
 /// ```ts
 /// async function answerAutoExec(matches, rawWords) { ... }
 /// ```
-pub(crate) fn answer(
+fn answer_exec(
     matches: &ArgMatches,
     raw_words: &[String],
 ) -> SizesAnswer {
@@ -339,5 +339,35 @@ pub(crate) fn answer(
     return match found {
         Some(answer) => answer,
         None => SizesAnswer::HandOver,
+    };
+}
+
+/// Answer the one command this provider names (`exec`),
+/// or return nothing for any other command.
+/// What:
+///     `pub(crate) fn answer(command, matches, raw_words) -> Option<SizesAnswer>`
+///     matches the command word and answers `exec` from the provider record.
+/// Why:
+///     The dispatcher asks every provider the same way,
+///     so `auto` also decides which commands it answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function answer(command: string, matches: Matches, rawWords: string[]) {
+///   return command === 'exec' ? answerAutoExec(matches, rawWords) : undefined;
+/// }
+/// ```
+pub(crate) fn answer(
+    command: &str,
+    matches: &ArgMatches,
+    raw_words: &[String],
+) -> Option<SizesAnswer> {
+    return match command {
+        // What: the only command the auto provider answers.
+        // Why:  today's auto chain only answers an exec from a ready provider record.
+        "exec" => Some(answer_exec(matches, raw_words)),
+        // What: any other command is not answered here.
+        // Why:  the dispatcher hands it over to today's program.
+        _ => None,
     };
 }
