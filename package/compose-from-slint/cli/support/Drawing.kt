@@ -468,7 +468,7 @@ fun SlintComponent(
 ) {
     // Subscribe to queued changed callbacks and run them after this composition completes.
     FlushSlintChanges()
-    if (state::class.simpleName == "HeaderActionsState" || state::class.simpleName == "ActionRowState") {
+    if (state::class.simpleName == "HeaderActionsState" || state::class.simpleName == "ActionRowState" || state::class.simpleName == "AppWindowState") {
         println("SLINTCOMP ${state::class.simpleName} visible=${state.visible.value}")
     }
     // Current density to convert the assigned pixel size to logical dp.
