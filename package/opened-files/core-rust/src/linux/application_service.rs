@@ -172,9 +172,7 @@ impl ApplicationService {
         // if (!sender.send(opened)) warn('the holder is gone; the open was not handed on');
         // ```
         if sender.send(opened).is_err() {
-            tracing::warn!(
-                "the running program's holder is gone; the open was not handed on"
-            );
+            tracing::warn!("the running program's holder is gone; the open was not handed on");
         }
     }
 }

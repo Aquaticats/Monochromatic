@@ -228,9 +228,7 @@ fn panic_text(payload: &(dyn Any + Send)) -> &str {
 /// ```ts
 /// function answered<T>(work: Promise<T>): T | Error { try { return blockOn(work); } catch (error) { return error; } }
 /// ```
-fn answered<T>(
-    work: impl Future<Output = zbus::Result<T>>,
-) -> zbus::Result<T> {
+fn answered<T>(work: impl Future<Output = zbus::Result<T>>) -> zbus::Result<T> {
     // What:     `catch_unwind` runs the block_on call inside the closure and catches any panic.
     // Why:      The panic value is turned into the error the caller logs before going on alone.
     //

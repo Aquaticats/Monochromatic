@@ -46,6 +46,22 @@ use std::path::PathBuf;
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
+/// Imports the one flag two threads read and write without taking turns and its ordering.
+/// What:
+///     `AtomicBool` is a `bool` that several threads may read and write at once;
+///     `Ordering` says what else a reader of it is sure to see.
+/// Why:
+///     Quit releases the name once,
+///     from the window's thread or from a media control's thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a plain boolean on one thread.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Imports the lock,
 /// the channel constructors and the receiving end of a queue.
 /// What:
@@ -68,22 +84,6 @@ use std::sync::{
         self,
         Receiver,
     },
-};
-/// Imports the one flag two threads read and write without taking turns and its ordering.
-/// What:
-///     `AtomicBool` is a `bool` that several threads may read and write at once;
-///     `Ordering` says what else a reader of it is sure to see.
-/// Why:
-///     Quit releases the name once,
-///     from the window's thread or from a media control's thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a plain boolean on one thread.
-/// ```
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
 };
 /// Imports the length of time that bounds each bus step.
 /// What:

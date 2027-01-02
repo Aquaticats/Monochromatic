@@ -995,7 +995,9 @@ fn a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_fu
         hand_over_on(&bus.address, APP, &song, STALL_BOUND),
         Started::HandedOver
     ));
-    let delivered = receiver.recv_timeout(A_HANG).expect("the holder still answers");
+    let delivered = receiver
+        .recv_timeout(A_HANG)
+        .expect("the holder still answers");
     assert_eq!(delivered.paths, song);
 }
 
