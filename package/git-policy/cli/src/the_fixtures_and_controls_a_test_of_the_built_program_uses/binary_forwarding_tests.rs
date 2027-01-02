@@ -899,8 +899,17 @@ fn the_control_never_signals_a_number_that_is_not_the_wrappers_child() {
 ///  however slowly the host lets the wrapper reach it.
 fn wait_until_git(child: &Child) {
     let link: PathBuf = PathBuf::from(format!("/proc/{}/exe", child.id()));
+    // What: `canonicalize` names the file behind `REAL_GIT`, whatever links lead to it.
+    // Why:  the kernel names a running program by that file,
+    //  and on a rented machine `/usr/bin/git` is a link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const realGit = realpathSync(REAL_GIT);
+    // ```
+    let real_git: PathBuf = std::fs::canonicalize(REAL_GIT).expect("real Git stands there");
     let became_git: bool = wait_until(&|| {
-        return std::fs::read_link(&link).is_ok_and(|target| return target == Path::new(REAL_GIT));
+        return std::fs::read_link(&link).is_ok_and(|target| return target == real_git);
     });
     assert!(became_git, "process {} never became {REAL_GIT}", child.id());
 }
