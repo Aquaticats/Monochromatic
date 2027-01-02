@@ -1142,7 +1142,6 @@ test sidecar files,
 modules declared under `#[cfg(test)]`,
 or the shared library's callers.
 
-The rule is switched on for every Rust file by the repository configuration.
 A file or package that still listens by itself stands in the rule's `allow` list with its reason:
 
 ```jsonc

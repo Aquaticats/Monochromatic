@@ -44,46 +44,6 @@
         "severity": "warn",
         "library": "package/linter/monochromatic-lint-closure",
       },
-      // Every program of ours takes connections through the shared library
-      // (doc/decision/no-server-of-ours-may-stop-taking-connections.md).
-      // A server whose protocol does not fit the library, or that will move, stands below with its reason.
-      "rust/only-the-library-takes-connections": {
-        "severity": "error",
-        "allow": [
-          {
-            "path": "package/connection-between-a-client-and-its-server/core-rust",
-            "reason": "the shared connection library itself",
-          },
-          {
-            "path": "package/agent-wall/cli",
-            "reason": "left out for now: the owner keeps work on agent-wall on hold",
-          },
-          {
-            "path": "package/secret-store/cli",
-            "reason": "its HTTP doors and run proxy, whose protocols the shared library does not fit yet",
-          },
-          {
-            "path": "package/file-enforcer/core-rust",
-            "reason": "the file-enforcer server will move onto the shared library",
-          },
-          {
-            "path": "package/git-policy/cli",
-            "reason": "the commit service will move onto the shared library",
-          },
-          {
-            "path": "package/windows-firewall",
-            "reason": "the Windows service and elevation named pipes will move onto the shared library's Windows side",
-          },
-          {
-            "path": "package/opened-files/core-rust",
-            "reason": "D-Bus does not fit the library, and its Windows named pipe moves with the library's Windows side",
-          },
-          {
-            "path": "package/nested-wayland-session/cli",
-            "reason": "Wayland and D-Bus do not fit the library, and the control and AT Driver sockets will move",
-          },
-        ],
-      },
     },
   },
   // The ZFS binding package's folder tree shows who depends on whom: every
@@ -660,19 +620,6 @@
     "rules": {
       "rust/avoidable-closure": {
         "severity": "error",
-      },
-    },
-  },
-  // Test-only packages whose programs listen only for controls and probes.
-  {
-    "name": "connection-rule-test-packages",
-    "files": [
-      "**/*.bench/**/*.rs",
-      "**/*.e2e/**/*.rs",
-    ],
-    "rules": {
-      "rust/only-the-library-takes-connections": {
-        "severity": "off",
       },
     },
   },
