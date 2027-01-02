@@ -362,7 +362,7 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
             text.as_str(),
         );
     }
-    let changed_before: String = rust_body("changed", 40);
+    let changed_before: String = rust_body("changed", 20_001);
     write_source(repo.as_path(), "src/changed.rs", changed_before.as_str());
     baseline_bytes.extend_from_slice(changed_before.as_bytes());
     commit_all(repo.as_path(), "the baseline tree");
@@ -389,7 +389,7 @@ fn a_later_landing_reads_only_the_changed_file_and_counts_its_work() {
         "the fresh build starts a fixed number of Git processes"
     );
     let old_index: Vec<u8> = std::fs::read(index_path.as_path()).expect("the first index");
-    let changed_after: String = rust_body("changed", 41);
+    let changed_after: String = rust_body("changed", 20_002);
     write_source(repo.as_path(), "src/changed.rs", changed_after.as_str());
     commit_all(repo.as_path(), "change one source file");
     let _old_reads = take_reads();
