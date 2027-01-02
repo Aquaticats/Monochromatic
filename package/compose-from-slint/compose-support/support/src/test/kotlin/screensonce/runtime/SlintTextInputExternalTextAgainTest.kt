@@ -175,7 +175,7 @@ class SlintTextInputExternalTextAgainTest {
     // editableText(tag) { return rule.onNodeWithTag(tag, true).fetchSemanticsNode().config[EditableText]?.text; }
     // ```
     private fun editableText(tag: String = "field"): String {
-        val node = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
         return node.config.getOrNull(SemanticsProperties.EditableText)?.text ?: "<none>"
     }
 
@@ -187,7 +187,7 @@ class SlintTextInputExternalTextAgainTest {
     // layoutText(tag) { const results = []; node.config[GetTextLayoutResult].action(results); return results[0].layoutInput.text.text; }
     // ```
     private fun layoutText(tag: String = "field"): String {
-        val node = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        val node = rule.onNodeWithTag(tag).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return results.single().layoutInput.text.text
