@@ -165,6 +165,8 @@ const A_SHORT_WAIT: Duration = Duration::from_millis(500);
 const TWENTY_CALLERS: usize = 20;
 /// How long the server of a control waits for a stop before ending itself.
 const A_SERVER_ENDS_ITSELF_AFTER: Duration = Duration::from_secs(120);
+/// How long the server of a control waits before it binds its address.
+const A_SERVER_START_DELAY: Duration = Duration::from_millis(150);
 /// How many handler places the server of a control offers.
 const MOST_HANDLERS: usize = 64;
 /// The word that asks the server of a control to answer a ping.
@@ -492,6 +494,7 @@ fn the_server_of_the_control() {
         identity,
     };
     let address = address_of_this_login(name.as_str()).expect("an address");
+    std::thread::sleep(A_SERVER_START_DELAY);
     let Some(listener) = listen(&address).expect("the listener binds") else {
         return;
     };
