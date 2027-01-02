@@ -4,7 +4,7 @@
 
 Implemented on branch `feat/ide-runtime-languages` on 2026-10-05,
 for the queue item "Provision measured Helix runtime language coverage" in [the handover](../handover/slint-ide-0x.md).
-The build-only runtime now ships 27 grammars instead of the initial five.
+The build-only runtime now ships 32 grammars instead of the initial five.
 Language-server startup and subprocess project-write confinement are separate queue items,
 not part of this work.
 
@@ -180,7 +180,7 @@ so `tokei` reports neither.
 
 ### Embedded-only languages
 
-`tokei` reports these only inside Markdown code fences,
+`tokei` reports these only inside Markdown code fences in the 2026-10-04 measurement,
 so by the contract they add nothing:
 BASH,
 CMake,
@@ -188,17 +188,40 @@ Clojure,
 Dhall,
 Go,
 INI,
-Java,
 Perl,
 PHP,
 PlantUML,
 PowerShell,
-Python,
 Ruby,
 Swift,
 Zig,
 and Zsh.
 Bash is selected anyway through standalone shell scripts.
+Java and Python were among these in that run;
+their tracked files counted on 2027-01-02 are under
+[Languages added on 2027-01-02](#languages-added-on-2027-01-02).
+
+### Languages added on 2027-01-02
+
+Pants `BUILD` files,
+Python,
+Java and WGSL are source files tracked in the repository now.
+They were counted from `git ls-files` on 2027-01-02,
+excluding audits (`doc/audit/`),
+evidence folders (any directory whose name contains `evidence`),
+and paused or deprecated packages (`package-paused/`,
+`package-deprecated/`).
+Each path matched Helix's file types at the pinned revision:
+
+- Starlark (Pants `BUILD` files):
+  463 files,
+  373 named `BUILD` and 90 named `BUILD.fixture`.
+- Python:
+  62 files ending `.py`.
+- WGSL:
+  9 files ending `.wgsl`.
+- Java:
+  7 files ending `.java`.
 
 ### Tracked files `tokei` does not classify
 
@@ -338,6 +361,19 @@ its source and output are in the scratch directory named under [Evidence](#evide
   because `mdx` is a Markdown file type in the registry.
   Helix has no JSX-aware MDX language,
   and none is added.
+- Starlark:
+  selected.
+  All 463 files are Helix `starlark`,
+  which uses the `python` grammar and inherits the `python` queries.
+- Python:
+  selected.
+  All 62 files are Helix `python`.
+- Java:
+  selected.
+  All 7 files are Helix `java`.
+- WGSL:
+  selected.
+  All 9 files are Helix `wgsl`.
 - Plain Text:
   not selected.
   The pinned loader recognizes none of these files,
@@ -743,6 +779,56 @@ including inherited query files.
   any other fence stays unpainted,
   which matches "documentation fences do not add languages".
 
+#### `python`
+
+- Helix languages:
+  `python`,
+  and `starlark` (Pants `BUILD` files),
+  which uses the `python` grammar and inherits its queries.
+- Source:
+  `https://github.com/tree-sitter/tree-sitter-python`,
+  revision `293fdc02038ee2bf0e2e206711b69c90ac0d413f`.
+- License:
+  MIT,
+  `LICENSE` shipped.
+- Size:
+  484,200 bytes.
+- Inherits queries:
+  `starlark` inherits `python`.
+- Injects:
+  `comment`,
+  `regex`.
+
+#### `java`
+
+- Helix language:
+  `java`.
+- Source:
+  `https://github.com/tree-sitter/tree-sitter-java`,
+  revision `e10607b45ff745f5f876bfa3e94fbcc6b44bdc11`.
+- License:
+  MIT,
+  `LICENSE` shipped.
+- Size:
+  433,640 bytes.
+- Injects:
+  `comment`.
+
+#### `wgsl`
+
+- Helix language:
+  `wgsl`.
+- Source:
+  `https://github.com/szebniok/tree-sitter-wgsl`,
+  revision `272e89ef2aeac74178edb9db4a83c1ffef80a463`.
+- License:
+  MIT,
+  `LICENSE` shipped.
+- Size:
+  89,696 bytes.
+- Injects:
+  `comment`.
+
 ### Companion grammars
 
 The rule and its evidence are under [the injected-grammar rule][injected-rule].
@@ -917,8 +1003,9 @@ each pattern first shown to match a control file.
 
 ### Summary
 
-- 25 of 27 grammars are MIT with a root `LICENSE` file.
+- 29 of 32 grammars are MIT with a root `LICENSE` file.
 - `hcl` is Apache-2.0 with a root `LICENSE` file and no `NOTICE` file.
+- `fish` is released into the public domain with a root `LICENSE` file.
 - `slint` is MIT in the REUSE layout,
   described under [The Slint grammar notice](#the-slint-grammar-notice).
 - Helix's query files are MPL-2.0;
@@ -1131,16 +1218,16 @@ a language without a running server keeps highlighting and reports semantic feat
 ## Application behavior change
 
 The pinned registry recognizes 342 languages,
-far more than the 49 that the 27 bundled grammars serve.
+far more than the bundled grammars serve.
 Before this change,
 a recognized file without a bundled grammar,
 such as `.gitignore`,
 a `.patch`,
-or a `.py`,
+or a `.rb`,
 failed with this diagnostic:
 
 ```text
-Cannot highlight /project/main.py as python. The bundled parser or highlighting rules could not be loaded.
+Cannot highlight /project/main.rb as ruby. The bundled parser or highlighting rules could not be loaded.
 Rebuild matching language assets and restart the application.
 ```
 

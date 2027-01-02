@@ -5596,7 +5596,7 @@ matching query assets,
 and license notices beside built binaries.
 It is a build-only operation,
 not an application-triggered downloader.
-The selection is the languages `tokei` measures as repository source or configuration
+The selection is the languages measured as repository source or configuration
 that Helix supports at the pinned revision,
 plus the companion grammars their queries inject for content the repository contains.
 [The runtime language plan][runtime-languages] records the measurement,
@@ -5605,6 +5605,11 @@ and language-server presence on this host.
 Fish and PowerShell scripts are read as the Helix languages `fish` and `powershell`
 and paint with the same colors as a shell script,
 using the grammars of that same pinned Helix revision.
+Pants `BUILD` files are read as the Helix language `starlark`,
+which uses the `python` grammar and inherits the `python` queries;
+Python,
+Java and WGSL files use the `python`,
+`java` and `wgsl` grammars of that same pinned Helix revision.
 The published `manifest.json` lists the bundled grammars:
 a file whose recognized language is not listed stays plain text,
 while a listed grammar that fails to load is reported as a broken installation.
