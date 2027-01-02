@@ -93,9 +93,9 @@ use crate::journal_transaction_creation::{
 pub use crate::journal_transaction_creation::{
     encode_path,
     take_workspace,
-    take_workspace_waiting,
     try_lock,
 };
+pub(crate) use crate::journal_transaction_creation::take_workspace_waiting;
 
 /// The notices about files a journal keeps beside the lockfiles (split out of the journal transaction module).
 pub(crate) use crate::journal_kept_notices::{
