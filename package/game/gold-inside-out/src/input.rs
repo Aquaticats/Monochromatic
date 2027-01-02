@@ -251,9 +251,9 @@ impl Hand {
     /// ```
     pub fn word(self, keys: &'static str, pad: &'static str, touch: &'static str) -> &'static str {
         match self {
-            Hand::Keys => keys,
-            Hand::Gamepad => pad,
-            Hand::Touch => touch,
+            Hand::Keys => return keys,
+            Hand::Gamepad => return pad,
+            Hand::Touch => return touch,
         }
     }
 }
@@ -281,7 +281,7 @@ fn which_hand(mut hand: ResMut<Hand>, keys: Res<ButtonInput<KeyCode>>, mouse: Re
         hand.set_if_neq(Hand::Touch);
     } else if keys.get_just_pressed().len() > 0 || mouse.get_just_pressed().len() > 0 {
         hand.set_if_neq(Hand::Keys);
-    } else if pads.iter().any(|g| g.get_just_pressed().next().is_some() || g.left_stick().length() > 0.6) {
+    } else if pads.iter().any(|g| return g.get_just_pressed().next().is_some() || g.left_stick().length() > 0.6) {
         hand.set_if_neq(Hand::Gamepad);
     }
 }
@@ -416,12 +416,12 @@ fn pointer(
     p.used = *mode.get() == Mode::Fly && (p.used || stirred) && *hand == Hand::Keys;
     p.at = None;
     let (Some(terrain), Ok(w), Ok(cam)) = (terrain, window.single(), cam.single()) else { return };
-    let Some(c) = w.physical_cursor_position().filter(|_| p.used) else { return };
+    let Some(c) = w.physical_cursor_position().filter(|_| return p.used) else { return };
     // The picture can have bars beside it.
-    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
+    let (from, size) = cam.viewport.as_ref().map_or((Vec2::ZERO, Vec2::new(w.physical_width() as f32, w.physical_height() as f32)), |v| return (v.physical_position.as_vec2(), v.physical_size.as_vec2()));
     let ndc = ((c - from) / size * 2.0 - 1.0).clamp(Vec2::NEG_ONE, Vec2::ONE) * Vec2::new(1.0, -1.0);
     // An enemy near the pointer, with a little room around each.
-    p.at = Some(near(&view, ndc, 0.012, foes.iter()).map_or_else(|| land_under(&view, ndc, &terrain), |b| b.1));
+    p.at = Some(near(&view, ndc, 0.012, foes.iter()).map_or_else(|| return land_under(&view, ndc, &terrain), |b| return b.1));
 }
 
 /// The enemy whose picture is closest to a place on the screen,
@@ -435,11 +435,11 @@ pub fn near<'a>(view: &View, ndc: Vec2, room: f32, foes: impl Iterator<Item = (E
         }
         let off = (q - ndc) * Vec2::new(1.0, view.aspect);
         let d = off.length() / (f.stats().size / (z * view.k) + room);
-        if d < 1.0 && best.is_none_or(|b| d < b.0) {
+        if d < 1.0 && best.is_none_or(|b| return d < b.0) {
             best = Some((d, e, b.pos));
         }
     }
-    best.map(|b| (b.1, b.2))
+    return best.map(|b| return (b.1, b.2))
 }
 /// The land,
 /// with its buildings,
@@ -455,7 +455,7 @@ pub fn land_under(view: &View, ndc: Vec2, terrain: &Terrain) -> Vec3 {
         }
         t += (over * 0.4).clamp(0.6, 6.0);
     }
-    view.pos + ray * t
+    return view.pos + ray * t
 }
 
 /// What:
@@ -474,7 +474,7 @@ pub fn land_under(view: &View, ndc: Vec2, terrain: &Terrain) -> Vec3 {
 /// }
 /// ```
 fn axis(keys: &ButtonInput<KeyCode>, less: &[KeyCode], more: &[KeyCode]) -> f32 {
-    keys.any_pressed(more.iter().copied()) as i32 as f32 - keys.any_pressed(less.iter().copied()) as i32 as f32
+    return keys.any_pressed(more.iter().copied()) as i32 as f32 - keys.any_pressed(less.iter().copied()) as i32 as f32
 }
 
 /// What:
@@ -534,14 +534,14 @@ fn fly_keys(
     let mut held = [by_mouse && mouse.pressed(MouseButton::Left) || keys.pressed(KeyJ), by_mouse && mouse.pressed(MouseButton::Right) || keys.pressed(KeyK)];
     let mut tapped = [by_mouse && mouse.just_pressed(MouseButton::Left) || keys.just_pressed(KeyJ), by_mouse && mouse.just_pressed(MouseButton::Right) || keys.just_pressed(KeyK)];
     p.swap |= keys.just_pressed(Tab);
-    let lead = planes.iter().find(|(p, _)| p.lead);
+    let lead = planes.iter().find(|(p, _)| return p.lead);
     if let (Some(to), Some((_, b))) = (pointer.at, lead) {
         p.aim = Some(angles_of((to - b.pos).normalize_or(Vec3::Y)));
     }
     if *hand == Hand::Touch {
         p.steer += fingers.stick.x;
         p.climb += fingers.stick.y;
-        p.throttle += lead.map_or(0.0, |(l, _)| fingers.throttle(l));
+        p.throttle += lead.map_or(0.0, |(l, _)| return fingers.throttle(l));
         held[0] |= fingers.guns;
         held[1] |= fingers.bombs;
         let quick = std::mem::take(&mut fingers.tapped);
@@ -550,7 +550,7 @@ fn fly_keys(
     }
     for g in &pads {
         let s = g.left_stick();
-        let dead = |v: f32| if v.abs() < 0.18 { 0.0 } else { (v - 0.18 * v.signum()) / 0.82 };
+        let dead = |v: f32| if v.abs() < 0.18 { return 0.0 } else { return (v - 0.18 * v.signum()) / 0.82 };
         let d = g.dpad();
         p.steer += dead(s.x) + d.x;
         // Push up to climb.
@@ -587,7 +587,7 @@ fn fly_keys(
 /// One key hands the plane to the computer and takes it back,
 /// also in the middle of a flight.
 fn auto_key(keys: Res<ButtonInput<KeyCode>>, pads: Query<&Gamepad>, player: Option<Res<Player>>, mut auto: ResMut<Auto>) {
-    if player.is_none() && (keys.just_pressed(KeyCode::KeyC) || pads.iter().any(|g| g.just_pressed(GamepadButton::Select))) {
+    if player.is_none() && (keys.just_pressed(KeyCode::KeyC) || pads.iter().any(|g| return g.just_pressed(GamepadButton::Select))) {
         auto.0 = !auto.0;
     }
 }
@@ -622,9 +622,9 @@ fn auto_pilot(mut commands: Commands, auto: Res<Auto>, bot: Option<Res<Bot>>, mu
 /// The menus see to the rest.
 fn menu_keys(keys: Res<ButtonInput<KeyCode>>, pads: Query<&Gamepad>, mode: Res<State<Mode>>, halt: Res<Halt>, mut next: ResMut<NextState<Mode>>, windows: Query<&Window, With<PrimaryWindow>>, mut was_focused: Local<bool>, hand: Res<Hand>, (mut plugs, mut life): (MessageReader<GamepadConnectionEvent>, MessageReader<bevy::window::AppLifecycle>)) {
     // The gamepad you fly with went away.
-    let gone = plugs.read().filter(|e| e.disconnected()).count() > 0 && *hand == Hand::Gamepad;
-    let start = pads.iter().any(|g| g.just_pressed(GamepadButton::Start));
-    let focused = windows.iter().next().is_none_or(|w| w.focused);
+    let gone = plugs.read().filter(|e| return e.disconnected()).count() > 0 && *hand == Hand::Gamepad;
+    let start = pads.iter().any(|g| return g.just_pressed(GamepadButton::Start));
+    let focused = windows.iter().next().is_none_or(|w| return w.focused);
     let lost = *was_focused && !focused;
     *was_focused = focused;
     // A phone puts the game away: a call, another app, the screen off.

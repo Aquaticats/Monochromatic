@@ -105,7 +105,7 @@ impl Swing {
     /// }
     /// ```
     pub fn on(&self) -> bool {
-        self.way != 0.0 && self.age < t::SWING_TIME
+        return self.way != 0.0 && self.age < t::SWING_TIME
     }
     /// Where the blade points after so long:
     /// degrees to the right of the nose.
@@ -126,7 +126,7 @@ impl Swing {
     /// ```
     pub fn angle(&self, age: f32) -> f32 {
         let f = (age / t::SWING_TIME).clamp(0.0, 1.0);
-        self.way * self.half * (2.0 * f * f * (3.0 - 2.0 * f) - 1.0)
+        return self.way * self.half * (2.0 * f * f * (3.0 - 2.0 * f) - 1.0)
     }
     /// The direction of the blade at that angle.
     /// What:
@@ -145,7 +145,7 @@ impl Swing {
         let right = nose.cross(Vec3::Z).normalize_or(Vec3::X);
         // The tilt lifts the blade in front and leaves it level at the sides.
         let up = self.tilt.to_radians().sine() * c.max(0.0);
-        (nose * c + right * s + Vec3::Z * up).normalize()
+        return (nose * c + right * s + Vec3::Z * up).normalize()
     }
     /// Swing on for one step,
     /// and cut what is in the way.
@@ -174,7 +174,7 @@ impl Swing {
         self.age += g.dt;
         let (lo, hi) = (a.min(b), a.max(b));
         let list = g.list;
-        for f in list.iter().filter(|f| !self.done.contains(&f.id)).copied().collect::<Vec<_>>() {
+        for f in list.iter().filter(|f| return !self.done.contains(&f.id)).copied().collect::<Vec<_>>() {
             let d = f.at - g.at;
             if Self::meets(self, d, f.size, g.mid, lo, hi) {
                 self.done.push(f.id);
@@ -190,7 +190,7 @@ impl Swing {
         // Walls: the blade scrapes along them.
         for k in 0..6 {
             let p = g.at + self.arm(g.mid, b) * (self.long * (0.45 + 0.11 * k as f32));
-            let Some(i) = g.terrain.site_at(p.truncate()).filter(|&i| g.sites.standing(i) && g.terrain.sites[i].kind != Built::Pad && p.z < g.terrain.surface(p.truncate())) else { continue };
+            let Some(i) = g.terrain.site_at(p.truncate()).filter(|&i| return g.sites.standing(i) && g.terrain.sites[i].kind != Built::Pad && p.z < g.terrain.surface(p.truncate())) else { continue };
             let id = super::missiles::SITES + i as u32;
             if !self.done.contains(&id) {
                 self.done.push(id);
@@ -224,8 +224,8 @@ impl Swing {
         let give = (size / far).min(1.0).arctan().to_degrees();
         let level = far * self.tilt.to_radians().tangent() * (y / far).max(0.0);
         // Behind the plane the angles meet again.
-        let hit = |a: f32| a + give >= lo && a - give <= hi;
-        (hit(angle) || hit(angle - 360.0) || hit(angle + 360.0)) && (d.z - level).abs() < size * 0.75 + t::SWING_THICK
+        let hit = |a: f32| return a + give >= lo && a - give <= hi;
+        return (hit(angle) || hit(angle - 360.0) || hit(angle + 360.0)) && (d.z - level).abs() < size * 0.75 + t::SWING_THICK
     }
 }
 
@@ -275,7 +275,7 @@ impl Blade {
     /// }
     /// ```
     fn known(l: &Look, x: &Target) -> Option<(usize, [Option<(f32, f32, f32)>; 2])> {
-        l.grip.filter(|g| x.building && l.terrain.sites[g.site].pos == x.at.truncate()).map(|g| (g.site, g.sides))
+        return l.grip.filter(|g| return x.building && l.terrain.sites[g.site].pos == x.at.truncate()).map(|g| return (g.site, g.sides))
     }
     /// Would a level swing from there meet the walls of a building,
     /// or of this one?
@@ -292,12 +292,12 @@ impl Blade {
     /// ```
     fn scrapes(terrain: &Terrain, sites: &Sites, up: &Upgrades, at: Vec3, long: f32, want: Option<usize>) -> bool {
         let half = t::SWING_HALF[up.of(Kind::Scythe)[2]].min(170.0);
-        (-7..8).any(|a| {
+        return (-7..8).any(|a| {
             let a = (a as f32 / 7.0 * half).to_radians();
             let way = Vec2::new(a.sine(), a.cosine());
-            (0..6).any(|k| {
+            return (0..6).any(|k| {
                 let q = at.truncate() + way * (long * (0.45 + 0.11 * k as f32));
-                at.z < terrain.surface(q) && terrain.site_at(q).is_some_and(|i| sites.standing(i) && want.is_none_or(|w| w == i))
+                return at.z < terrain.surface(q) && terrain.site_at(q).is_some_and(|i| return sites.standing(i) && want.is_none_or(|w| return w == i))
             })
         })
     }
@@ -329,21 +329,21 @@ impl Arm for Blade {
     /// name(): string { return 'Long blade'; }
     /// ```
     fn name(&self) -> &'static str {
-        "Long blade"
+        return "Long blade"
     }
     /// One line in the shop saying what the weapon does.
     fn note(&self) -> &'static str {
-        "A blade that swings around you, for what is close and as high as you"
+        return "A blade that swings around you, for what is close and as high as you"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("Longer arm", "It reaches farther and hits harder"), ("Faster swing", "Less time between two swings"), ("Wider swing", "It goes farther around, at last in a full circle")]
+        return [("Longer arm", "It reaches farther and hits harder"), ("Faster swing", "Less time between two swings"), ("Wider swing", "It goes farther around, at last in a full circle")]
     }
     /// The blade uses nothing up:
     /// no shots,
     /// no fuel and no bombs.
     fn feed(&self) -> Feed {
-        Feed::Nothing
+        return Feed::Nothing
     }
     /// Starts one swing of the blade,
     /// and returns the time until it can swing again and the kick it gives the plane.
@@ -370,7 +370,7 @@ impl Arm for Blade {
         let [long, fast, wide] = g.level;
         let aim = g.aim.map_or(Vec2::ZERO, |a| {
             let right = g.mid.cross(Vec3::Z).normalize_or(Vec3::X);
-            Vec2::new(a.dot(right), a.z.arctan2(a.truncate().length()).to_degrees())
+            return Vec2::new(a.dot(right), a.z.arctan2(a.truncate().length()).to_degrees())
         });
         // It swings back from where it is.
         let way = if g.barrel % 2 == 0 { 1.0 } else { -1.0 };
@@ -389,41 +389,41 @@ impl Arm for Blade {
         // ```ts
         // return { cool: SWING_GAP[fast], shots: 0, bombs: 0, fuel: 0, kick: scale(right, -way * SWING_KICK / g.weight) };
         // ```
-        Spent { cool: t::SWING_GAP[fast], kick: -right * way * t::SWING_KICK / g.weight, ..default() }
+        return Spent { cool: t::SWING_GAP[fast], kick: -right * way * t::SWING_KICK / g.weight, ..default() }
     }
     /// Harm of one cut of a new blade.
     fn harm(&self) -> f32 {
-        t::SWING_HARM[0]
+        return t::SWING_HARM[0]
     }
     /// The reach of the blade for the sight line on the land:
     /// how far to each side it swings in degrees,
     /// and how long it is in units.
     fn arc(&self, up: &Upgrades) -> Option<(f32, f32)> {
         let [long, _, wide] = up.of(Kind::Scythe);
-        Some((t::SWING_HALF[wide], t::SWING_LONG[long]))
+        return Some((t::SWING_HALF[wide], t::SWING_LONG[long]))
     }
     /// How far the blade can tilt up and down,
     /// in degrees:
     /// the plane turns it,
     /// but only a little.
     fn cone(&self, _: &Upgrades) -> f32 {
-        t::SCYTHE.aim.0
+        return t::SCYTHE.aim.0
     }
     /// Nearest and farthest that a target may be in front,
     /// in units.
     fn reach(&self, _: &Upgrades) -> (f32, f32) {
-        (-14.0, 100.0)
+        return (-14.0, 100.0)
     }
     /// How far in front of a still target it is best used,
     /// in units.
     fn stand(&self, _: f32) -> f32 {
-        4.0
+        return 4.0
     }
     /// Harm in a second to something in its sights,
     /// for the computer to compare weapons.
     fn power(&self, up: &Upgrades) -> f32 {
         let [long, fast, _] = up.of(Kind::Scythe);
-        t::SWING_HARM[long] / t::SWING_GAP[fast]
+        return t::SWING_HARM[long] / t::SWING_GAP[fast]
     }
     /// Where to be to bring building `i` down.
     /// What:
@@ -441,8 +441,8 @@ impl Arm for Blade {
     /// }
     /// ```
     fn siege(&self, l: &Look, i: usize) -> Option<Vec2> {
-        let g = l.grip.filter(|g| g.site == i)?;
-        g.sides.iter().any(Option::is_some).then(|| self.post(l, &super::super::wing::target_site(&l.terrain.sites[i])))
+        let g = l.grip.filter(|g| return g.site == i)?;
+        return g.sides.iter().any(Option::is_some).then(|| return self.post(l, &super::super::wing::target_site(&l.terrain.sites[i])))
     }
     /// Where the plane can stand on each side of building `i` to cut its walls,
     /// and how much room there is around that height.
@@ -461,23 +461,23 @@ impl Arm for Blade {
     fn grip(&self, terrain: &Terrain, sites: &Sites, up: &Upgrades, i: usize) -> Option<[Option<(f32, f32, f32)>; 2]> {
         let s = &terrain.sites[i];
         let long = t::SWING_LONG[up.of(Kind::Scythe)[0]];
-        Some([-1.0, 1.0].map(|side| {
+        return Some([-1.0, 1.0].map(|side| {
             // The higher it is, the less is left of the walls; the lower and closer, the less room for the
             // wings. So: from where there is most room between the two.
-            let x = |away: f32| s.pos.x + side * away;
-            let cuts = |a: f32, z: f32| [-4.0, 0.0, 4.0].iter().all(|dy| Self::scrapes(terrain, sites, up, Vec3::new(x(a), s.pos.y + dy, z), long, Some(i)));
+            let x = |away: f32| return s.pos.x + side * away;
+            let cuts = |a: f32, z: f32| return [-4.0, 0.0, 4.0].iter().all(|dy| return Self::scrapes(terrain, sites, up, Vec3::new(x(a), s.pos.y + dy, z), long, Some(i)));
             let mut best: Option<(f32, f32, f32)> = None;
-            for a in (0..24).map(|k| s.r * 0.5 + 5.0 + k as f32).filter(|&a| x(a).abs() < t::EDGE - 2.0) {
+            for a in (0..24).map(|k| return s.r * 0.5 + 5.0 + k as f32).filter(|&a| return x(a).abs() < t::EDGE - 2.0) {
                 let low = terrain.top(x(a), s.pos.y) + super::super::think::ROOM + 1.5;
                 let mut z = s.base + s.tall;
-                while z > low && z - low > best.map_or(0.0, |b| b.2) && !cuts(a, z) {
+                while z > low && z - low > best.map_or(0.0, |b| return b.2) && !cuts(a, z) {
                     z -= 1.0;
                 }
-                if z - low > best.map_or(1.0, |b| b.2) {
+                if z - low > best.map_or(1.0, |b| return b.2) {
                     best = Some((a, (z + low) * 0.5, z - low));
                 }
             }
-            best
+            return best
         }))
     }
     /// How well a target is in the blade's reach from some place,
@@ -503,7 +503,7 @@ impl Arm for Blade {
         let far = (d.truncate().length() - x.r * 0.7 - t::SWING_LONG[long] * 0.85).max(0.0);
         let back = if d.x.arctan2(d.y).to_degrees().abs() > t::SWING_HALF[wide] { 5.0 } else { 0.0 };
         let up = if x.building { (q.z + 1.0 - x.top - 3.0).max(0.0) + (x.low - q.z).max(0.0) } else { (d.z.abs() - x.r * 0.7 - t::SWING_THICK).max(0.0) };
-        (1.0 - (far + up + back) / 9.0).max(0.0)
+        return (1.0 - (far + up + back) / 9.0).max(0.0)
     }
     /// Where the plane should be to have the target in the blade's reach.
     /// What:
@@ -540,7 +540,7 @@ impl Arm for Blade {
         } else {
             x.at.z
         };
-        Vec2::new(side, z)
+        return Vec2::new(side, z)
     }
     /// Where to point the plane now to cut something worth it,
     /// if there is anything.
@@ -570,14 +570,14 @@ impl Arm for Blade {
                 return Some(Vec3::new(0.0, up.to_radians().cosine(), up.to_radians().sine()));
             }
         }
-        for (i, site) in l.terrain.sites.iter().enumerate().filter(|(i, _)| l.site(*i)) {
+        for (i, site) in l.terrain.sites.iter().enumerate().filter(|(i, _)| return l.site(*i)) {
             let d = site.pos - l.at.truncate();
             let far = d.length() - site.r * 0.8;
             if far < s.long * 1.1 && d.x.arctan2(d.y).to_degrees().abs() < s.half && Self::scrapes(l.terrain, l.sites, l.up, l.at + l.vel() * soon, s.long, Some(i)) {
                 return Some(Vec3::Y);
             }
         }
-        None
+        return None
     }
     /// How much a spot lies in the blade's reach,
     /// from 0 to 1,
@@ -586,7 +586,7 @@ impl Arm for Blade {
         let d = at - from;
         let far = d.truncate().length();
         let long = t::SWING_LONG[level[0]] + size;
-        if d.x.arctan2(d.y).to_degrees().abs() > t::SWING_HALF[level[2]] + 10.0 { 0.0 } else { (1.0 - (far - long) / 8.0).clamp(0.0, 1.0) * (1.0 - (d.z.abs() - size - 4.0) / 6.0).clamp(0.0, 1.0) }
+        if d.x.arctan2(d.y).to_degrees().abs() > t::SWING_HALF[level[2]] + 10.0 { return 0.0 } else { return (1.0 - (far - long) / 8.0).clamp(0.0, 1.0) * (1.0 - (d.z.abs() - size - 4.0) / 6.0).clamp(0.0, 1.0) }
     }
     /// Where an enemy armed with a blade wants to be:
     /// close on your side while it is ready to swing,
@@ -607,6 +607,6 @@ impl Arm for Blade {
     /// }
     /// ```
     fn haunt(&self, ready: bool, _: &t::FoeStats) -> Option<Vec3> {
-        Some(if ready { Vec3::new(19.0, 5.0, 0.0) } else { Vec3::new(42.0, 66.0, 3.0) })
+        return Some(if ready { Vec3::new(19.0, 5.0, 0.0) } else { Vec3::new(42.0, 66.0, 3.0) })
     }
 }

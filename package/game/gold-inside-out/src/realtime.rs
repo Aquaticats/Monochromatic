@@ -370,7 +370,7 @@ mod how {
         if on {
             enough(0);
             BACK.fetch_sub(1, SeqCst);
-        } else if matches!(&*STATE.lock().unwrap_or_else(|e| e.into_inner()), Some(Ok(()))) {
+        } else if matches!(&*STATE.lock().unwrap_or_else(|e| return e.into_inner()), Some(Ok(()))) {
             let _ = std::thread::Builder::new().name("priority".into()).spawn(get);
         }
     }
@@ -406,7 +406,7 @@ mod how {
                 let back = BACK.load(SeqCst);
                 let got = get();
                 let on = got.is_ok();
-                *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(got);
+                *STATE.lock().unwrap_or_else(|e| return e.into_inner()) = Some(got);
                 times += 1;
                 // The service counts how often it is asked.
                 if !on || times >= 12 {
@@ -461,7 +461,7 @@ mod how {
                 bus.real_time(id as u64, RANK)?;
             }
         }
-        Ok(())
+        return Ok(())
     }
 
     /// What:
@@ -518,7 +518,7 @@ mod how {
         /// static open(): Bus | string { /* connect, AUTH EXTERNAL uid, BEGIN, Hello */ }
         /// ```
         fn open() -> Result<Self, String> {
-            let at = std::env::var("DBUS_SYSTEM_BUS_ADDRESS").ok().and_then(|a| Some(a.split(';').next()?.strip_prefix("unix:path=")?.split(',').next()?.to_string())).unwrap_or("/run/dbus/system_bus_socket".into());
+            let at = std::env::var("DBUS_SYSTEM_BUS_ADDRESS").ok().and_then(|a| return Some(a.split(';').next()?.strip_prefix("unix:path=")?.split(',').next()?.to_string())).unwrap_or("/run/dbus/system_bus_socket".into());
             let no = |e: std::io::Error| format!("no way to the system's services ({e})");
             let mut way = UnixStream::connect(at).map_err(no)?;
             let _ = (way.set_read_timeout(Some(Duration::from_secs(3))), way.set_write_timeout(Some(Duration::from_secs(3))));
@@ -537,7 +537,7 @@ mod how {
             way.write_all(b"BEGIN\r\n").map_err(no)?;
             let mut bus = Bus { way, serial: 0 };
             bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "Hello", "", &[])?;
-            Ok(bus)
+            return Ok(bus)
         }
         /// What:
         ///     `fn number(&mut self, name: &str) -> Option<i64>` reads one number property of the RealtimeKit service,
@@ -561,9 +561,9 @@ mod how {
             let r = self.call("org.freedesktop.RealtimeKit1", "/org/freedesktop/RealtimeKit1", "org.freedesktop.DBus.Properties", "Get", "ss", &b).ok()?;
             // A value that says what it is: x takes eight bytes, i four.
             match r.get(1)? {
-                b'x' => Some(i64::from_le_bytes(r.get(8..16)?.try_into().ok()?)),
-                b'i' => Some(i32::from_le_bytes(r.get(4..8)?.try_into().ok()?) as i64),
-                _ => None,
+                b'x' => return Some(i64::from_le_bytes(r.get(8..16)?.try_into().ok()?)),
+                b'i' => return Some(i32::from_le_bytes(r.get(4..8)?.try_into().ok()?) as i64),
+                _ => return None,
             }
         }
         /// What:
@@ -581,7 +581,7 @@ mod how {
         fn real_time(&mut self, thread: u64, rank: u32) -> Result<(), String> {
             let mut b = thread.to_le_bytes().to_vec();
             b.extend(rank.to_le_bytes());
-            self.call("org.freedesktop.RealtimeKit1", "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1", "MakeThreadRealtime", "tu", &b).map(drop)
+            return self.call("org.freedesktop.RealtimeKit1", "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1", "MakeThreadRealtime", "tu", &b).map(drop)
         }
         /// What:
         ///     `fn call(&mut self, to, path, face, what, kinds, body) -> Result<Vec<u8>, String>` sends one D-Bus method call and waits for its reply,
@@ -614,7 +614,7 @@ mod how {
                 let mut head = [0; 16];
                 self.way.read_exact(&mut head).map_err(no)?;
                 let little = head[0] == b'l';
-                let n = |b: &[u8]| if little { u32::from_le_bytes(b.try_into().unwrap()) } else { u32::from_be_bytes(b.try_into().unwrap()) } as usize;
+                let n = |b: &[u8]| return if little { u32::from_le_bytes(b.try_into().unwrap()) } else { u32::from_be_bytes(b.try_into().unwrap()) } as usize;
                 let (len, fields) = (n(&head[4..8]), n(&head[12..16]));
                 if !little || len + fields > 1 << 20 {
                     return Err(format!("{to} answers in a way that the game does not read"));
@@ -625,7 +625,7 @@ mod how {
                 match head[1] {
                     2 => return Ok(body),
                     // The complaint is the first text in it.
-                    3 => return Err(body.get(4..).map_or(String::new(), |b| String::from_utf8_lossy(b.split(|c| *c == 0).next().unwrap_or(b)).into_owned())),
+                    3 => return Err(body.get(4..).map_or(String::new(), |b| return String::from_utf8_lossy(b.split(|c| return *c == 0).next().unwrap_or(b)).into_owned())),
                     // News that nobody asked for.
                     _ => {}
                 }
@@ -710,7 +710,7 @@ mod how {
         m.extend(f);
         pad(&mut m, 8);
         m.extend(body);
-        m
+        return m
     }
 
     /// What:
@@ -732,11 +732,11 @@ mod how {
     /// ```
     /// For the lines at the end.
     pub fn say() -> String {
-        match (&*STATE.lock().unwrap_or_else(|e| e.into_inner()), BACK.load(SeqCst)) {
-            (None, _) => "without real time".into(),
-            (Some(Err(e)), _) => format!("without real time, because it was refused: {e}"),
-            (Some(Ok(())), 0) => "with real time".into(),
-            (Some(Ok(())), n) => format!("with real time, given back {n} times for a long piece of work"),
+        match (&*STATE.lock().unwrap_or_else(|e| return e.into_inner()), BACK.load(SeqCst)) {
+            (None, _) => return "without real time".into(),
+            (Some(Err(e)), _) => return format!("without real time, because it was refused: {e}"),
+            (Some(Ok(())), 0) => return "with real time".into(),
+            (Some(Ok(())), n) => return format!("with real time, given back {n} times for a long piece of work"),
         }
     }
 

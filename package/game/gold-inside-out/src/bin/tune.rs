@@ -123,20 +123,20 @@ const WHATS: [(&str, f32, f32, f32); 12] = [("from", 15.0, 20.0, 230.0), ("hold"
 /// ```
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let num = |w: &str, d: f32| args.iter().find_map(|a| a.strip_prefix(w)?.parse::<f32>().ok()).unwrap_or(d);
-    let named = |n: &str| KINDS.into_iter().find(|k| k.name().eq_ignore_ascii_case(n));
+    let num = |w: &str, d: f32| return args.iter().find_map(|a| return a.strip_prefix(w)?.parse::<f32>().ok()).unwrap_or(d);
+    let named = |n: &str| return KINDS.into_iter().find(|k| return k.name().eq_ignore_ascii_case(n));
     let k = named(&args[0]).expect("a kind");
     let (rounds, tries) = (num("rounds=", 3.0) as usize, num("tries=", 24.0) as usize);
     let mut seed = num("seed=", 1.0) as u64 * 7919;
     let mut dice = move || {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-        ((seed >> 33) as f64 / (1u64 << 31) as f64) as f32
+        return ((seed >> 33) as f64 / (1u64 << 31) as f64) as f32
     };
     let land = Terrain::grow(&Level::stage_one());
     let mate = if k == Kind::Kestrel { Kind::Tempest } else { Kind::Kestrel };
-    let squads: Vec<Squad> = ["-", "-", mate.name()].iter().map(|m| Squad::read(&format!("{}/{m}", k.name())).unwrap()).collect();
-    let read = |s: &Style| [s.from, s.hold, s.slow, s.trust, s.over, s.keep, s.hunt, s.fear, s.home, s.patience, s.gear, s.tanks];
-    let make = |v: [f32; 12]| Style { from: v[0], hold: v[1], slow: v[2], trust: v[3], over: v[4], keep: v[5], hunt: v[6], fear: v[7], home: v[8], patience: v[9], gear: v[10], tanks: v[11] };
+    let squads: Vec<Squad> = ["-", "-", mate.name()].iter().map(|m| return Squad::read(&format!("{}/{m}", k.name())).unwrap()).collect();
+    let read = |s: &Style| return [s.from, s.hold, s.slow, s.trust, s.over, s.keep, s.hunt, s.fear, s.home, s.patience, s.gear, s.tanks];
+    let make = |v: [f32; 12]| return Style { from: v[0], hold: v[1], slow: v[2], trust: v[3], over: v[4], keep: v[5], hunt: v[6], fear: v[7], home: v[8], patience: v[9], gear: v[10], tanks: v[11] };
     // The best so far, with all their games.
     let mut best: Vec<([f32; 12], Vec<f32>)> = vec![(read(&STYLES[k.number()]), Vec::new())];
     let mut wide = 1.0;
@@ -146,7 +146,7 @@ fn main() {
             let mut v = best[(dice() * best.len() as f32) as usize % best.len()].0;
             for (x, (_, step, lo, hi)) in v.iter_mut().zip(WHATS) {
                 if dice() < 0.4 {
-                    let g = (0..6).map(|_| dice()).sum::<f32>() - 3.0;
+                    let g = (0..6).map(|_| return dice()).sum::<f32>() - 3.0;
                     *x = (*x + g * 1.4 * step * wide).clamp(lo, hi);
                 }
             }
@@ -168,7 +168,7 @@ fn main() {
             for ((i, ..), g) in jobs.iter().zip(got) {
                 list[*i].1.push(g.done());
             }
-            list.sort_by(|a, b| average(&b.1).total_cmp(&average(&a.1)));
+            list.sort_by(|a, b| return average(&b.1).total_cmp(&average(&a.1)));
         }
         println!("{} round {round}", k.name());
         for (v, s) in &list {

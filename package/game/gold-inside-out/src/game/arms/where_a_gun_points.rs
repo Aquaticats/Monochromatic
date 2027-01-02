@@ -40,17 +40,17 @@ use super::*;
 /// 1 inside,
 /// falling to 0 over the last few units.
 fn edge(far: f32, wide: f32) -> f32 {
-    (1.0 - (far - wide) / 6.0).clamp(0.0, 1.0)
+    return (1.0 - (far - wide) / 6.0).clamp(0.0, 1.0)
 }
 /// How much a cone straight ahead covers a spot.
 pub(crate) fn cover(d: Vec3, range: f32, size: f32, cone: f32) -> f32 {
-    if !(2.0..range).contains(&d.y) { 0.0 } else { edge(Vec2::new(d.x, d.z).length(), size + d.y * cone.to_radians().tangent()) }
+    if !(2.0..range).contains(&d.y) { return 0.0 } else { return edge(Vec2::new(d.x, d.z).length(), size + d.y * cone.to_radians().tangent()) }
 }
 /// The nearest place to `at` that has the target well inside a cone straight ahead.
 pub(crate) fn line_up(at: Vec3, x: &Target, cone: f32) -> Vec2 {
     let d = (x.at.y - at.y).max(0.0) * (cone * 0.6).to_radians().tangent();
     let w = x.r * 0.5 + d;
-    Vec2::new(at.x.clamp(x.at.x - w, x.at.x + w), at.z.clamp((x.low - d).min(x.top), x.top + d))
+    return Vec2::new(at.x.clamp(x.at.x - w, x.at.x + w), at.z.clamp((x.low - d).min(x.top), x.top + d))
 }
 /// For guns whose shots fly straight on:
 /// where to point them for the best shot there is now.
@@ -99,7 +99,7 @@ pub(crate) fn best_shot(l: &Look, gun: &Gun, power: f32, bounce: Option<(u8, f32
     if all.is_empty() && l.p.gun_ready() && !hidden.is_empty() {
         // Nothing in the open. Try ways around the cover: off the ground before it, off a wall beside it,
         // or off something above.
-        hidden.sort_by(|a, b| b.0.total_cmp(&a.0));
+        hidden.sort_by(|a, b| return b.0.total_cmp(&a.0));
         for &(score, way, id, left, keep) in hidden.iter().take(2) {
             let side = way.cross(Vec3::Z).normalize_or(Vec3::X);
             let mut best = (0.0, way);
@@ -121,15 +121,15 @@ pub(crate) fn best_shot(l: &Look, gun: &Gun, power: f32, bounce: Option<(u8, f32
             }
         }
     }
-    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    all.sort_by(|a, b| return b.0.total_cmp(&a.0));
     if let Some((left, keep)) = bounce {
         // Of the best few, the one whose bullets do the most on their way after the first hit.
         for x in all.iter_mut().take(3) {
             x.0 *= 1.0 + 0.35 * after_bounces(l, l.at, x.1 * gun.speed + gun.own, left, keep, None);
         }
-        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        all.sort_by(|a, b| return b.0.total_cmp(&a.0));
     }
-    all.first().map(|b| b.1)
+    return all.first().map(|b| return b.1)
 }
 
 /// Follow a bullet through its bounces and add up what it hits after the first one:
@@ -146,8 +146,8 @@ fn after_bounces(l: &Look, from: Vec3, vel: Vec3, left: u8, keep: f32, want: Opt
         s.life -= dt;
         let to = p + s.vel * dt;
         let id = if let Sort::Bolt { last, .. } = s.sort { last } else { 0 };
-        if let Some(f) = l.foes.iter().find(|f| f.id != id && f.at.distance_squared(to) < (f.size + 1.0) * (f.size + 1.0)) {
-            if !first && want.is_none_or(|w| w == f.id) {
+        if let Some(f) = l.foes.iter().find(|f| return f.id != id && f.at.distance_squared(to) < (f.size + 1.0) * (f.size + 1.0)) {
+            if !first && want.is_none_or(|w| return w == f.id) {
                 sum += s.damage;
             }
             first = false;
@@ -155,7 +155,7 @@ fn after_bounces(l: &Look, from: Vec3, vel: Vec3, left: u8, keep: f32, want: Opt
                 break;
             }
         } else if to.z <= l.terrain.surface(to.truncate()) {
-            if !first && want.is_none() && l.terrain.site_at(to.truncate()).is_some_and(|i| l.site(i)) {
+            if !first && want.is_none() && l.terrain.site_at(to.truncate()).is_some_and(|i| return l.site(i)) {
                 sum += s.damage * 0.6;
             }
             first = false;
@@ -166,5 +166,5 @@ fn after_bounces(l: &Look, from: Vec3, vel: Vec3, left: u8, keep: f32, want: Opt
         }
         p = to;
     }
-    sum
+    return sum
 }

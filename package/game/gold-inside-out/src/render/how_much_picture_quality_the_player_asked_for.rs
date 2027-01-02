@@ -64,9 +64,9 @@ impl Want {
     ///     The menu prints the word directly and needs a stable spelling for each of the three states.
     pub fn name(self) -> &'static str {
         match self {
-            Want::Auto => "auto",
-            Want::On => "on",
-            Want::Off => "off",
+            Want::Auto => return "auto",
+            Want::On => return "on",
+            Want::Off => return "off",
         }
     }
     /// What:
@@ -85,7 +85,7 @@ impl Want {
     pub fn turned(self, dir: i32) -> Self {
         /// The three choices in cycling order.
         const ALL: [Want; 3] = [Want::Auto, Want::On, Want::Off];
-        ALL[(self as i32 + dir).rem_euclid(3) as usize]
+        return ALL[(self as i32 + dir).rem_euclid(3) as usize]
     }
 }
 
@@ -135,7 +135,7 @@ impl Default for Quality {
     fn default() -> Self {
         // A phone would only get warm from mirrors in the water.
         let phone = cfg!(target_os = "android");
-        Quality { scale: if phone { 0.6 } else { 1.0 }, auto: true, reflections: if phone { Want::Off } else { Want::Auto }, smooth_edges: true, steady: true, glow: Want::Auto }
+        return Quality { scale: if phone { 0.6 } else { 1.0 }, auto: true, reflections: if phone { Want::Off } else { Want::Auto }, smooth_edges: true, steady: true, glow: Want::Auto }
     }
 }
 
@@ -177,7 +177,7 @@ impl Extras {
     pub const ORDER: [Extra; 2] = [Extra::Glow, Extra::Water];
     /// Those that are left to the game.
     pub fn open(q: &Quality) -> Vec<Extra> {
-        Self::ORDER.into_iter().filter(|e| (if *e == Extra::Glow { q.glow } else { q.reflections }) == Want::Auto).collect()
+        return Self::ORDER.into_iter().filter(|e| return (if *e == Extra::Glow { q.glow } else { q.reflections }) == Want::Auto).collect()
     }
 }
 /// What:
@@ -195,7 +195,7 @@ impl Default for Extras {
     /// Why:
     ///     `init_resource::<Extras>()` calls this once when the game starts.
     fn default() -> Self {
-        Extras { glow: 1.0, water: 1.0, granted: Self::ORDER.len() }
+        return Extras { glow: 1.0, water: 1.0, granted: Self::ORDER.len() }
     }
 }
 /// Slowly on,
@@ -206,7 +206,7 @@ pub(super) fn ease_extras(q: Res<Quality>, time: Res<Time<bevy::time::Real>>, mu
     let dt = time.delta_secs().min(0.1);
     let to = |want: Want, e: Extra, now: f32| {
         let on = want == Want::On || want == Want::Auto && granted.contains(&e);
-        if on { (now + dt / 1.6).min(1.0) } else { (now - dt / 0.7).max(0.0) }
+        if on { return (now + dt / 1.6).min(1.0) } else { return (now - dt / 0.7).max(0.0) }
     };
     let new = Extras { glow: to(q.glow, Extra::Glow, x.glow), water: to(q.reflections, Extra::Water, x.water), ..*x };
     x.set_if_neq(new);

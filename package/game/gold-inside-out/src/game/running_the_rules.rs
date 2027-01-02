@@ -252,7 +252,7 @@ pub fn one_thread(app: &mut App) {
 /// The rules run while you fly,
 /// and stop on the very step that ends the flight.
 pub fn going(mode: Res<State<Mode>>, halt: Res<Halt>) -> bool {
-    *mode.get() == Mode::Fly && !halt.0
+    return *mode.get() == Mode::Fly && !halt.0
 }
 
 /// What:
@@ -307,7 +307,7 @@ pub fn new_run(world: &mut World) {
     }
     let level = &world.resource::<Stage>().0;
     let sites = sites::Sites::new(&level.sites);
-    let total = level.sites.iter().filter(|s| t::site_stats(s.kind).goal).count() as u32;
+    let total = level.sites.iter().filter(|s| return t::site_stats(s.kind).goal).count() as u32;
     world.insert_resource(sites);
     world.insert_resource(Goals { total, needed: t::WRECKS_TO_WIN.min(total), ..default() });
     world.insert_resource(Wallet::default());

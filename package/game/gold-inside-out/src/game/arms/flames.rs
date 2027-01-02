@@ -68,24 +68,24 @@ impl Flames {
 impl Arm for Flames {
     /// Called "Flamethrower" on the screen and in the shop.
     fn name(&self) -> &'static str {
-        "Flamethrower"
+        return "Flamethrower"
     }
     /// One line in the shop saying the short flames keep burning out of the plane's own fuel.
     fn note(&self) -> &'static str {
-        "Short flames that keep burning, out of the plane's own fuel"
+        return "Short flames that keep burning, out of the plane's own fuel"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("Longer flame", "It leaves faster and reaches farther"), ("Hotter flame", "More harm, at once and afterwards"), ("Sticky fire", "What it lights burns longer, and fire on the ground spreads farther")]
+        return [("Longer flame", "It leaves faster and reaches farther"), ("Hotter flame", "More harm, at once and afterwards"), ("Sticky fire", "What it lights burns longer, and fire on the ground spreads farther")]
     }
     /// A flamethrower burns the plane's own fuel,
     /// not the shots bought at the pads.
     fn feed(&self) -> Feed {
-        Feed::Fuel
+        return Feed::Fuel
     }
     /// Its puffs lose `t::FLAME_DRAG` of their speed to the air every second.
     fn drag(&self) -> f32 {
-        t::FLAME_DRAG
+        return t::FLAME_DRAG
     }
     /// What:
     ///     `fn fire` takes the nozzle of this barrel's parity,
@@ -115,23 +115,23 @@ impl Arm for Flames {
         let right = g.mid.cross(Vec3::Z);
         let way = limit((way + right * (a.sine() * 0.035 - side * 0.05) + Vec3::Z * a.cosine() * 0.03).normalize(), g.mid, g.cone);
         g.shoot(from, way * speed, Sort::Flame { age: 0.0, burn: t::FLAME_BURN[hot] * g.force, stay: t::FLAME_STAY[sticky], hot: hot as u8, jet }, t::FLAME_DAMAGE[hot], t::FLAME_LIFE, 0.0);
-        Spent { cool: t::FLAME_GAP, fuel: t::FLAME_FUEL * t::FLAME_GAP, ..default() }
+        return Spent { cool: t::FLAME_GAP, fuel: t::FLAME_FUEL * t::FLAME_GAP, ..default() }
     }
     /// Harm of one puff of a new Cinder.
     fn harm(&self) -> f32 {
-        t::FLAME_DAMAGE[0]
+        return t::FLAME_DAMAGE[0]
     }
     /// The Cinder's aim cone,
     /// in degrees,
     /// which no upgrade widens.
     fn cone(&self, _: &Upgrades) -> f32 {
-        t::CINDER.aim.0
+        return t::CINDER.aim.0
     }
     /// The flame's speed and reach at the current first upgrade,
     /// with no drop.
     fn sight(&self, up: &Upgrades) -> Option<(f32, f32, f32)> {
         let speed = t::FLAME_SPEED[up.of(Kind::Cinder)[0]];
-        Some((speed, 0.0, speed * t::FLAME_LIFE))
+        return Some((speed, 0.0, speed * t::FLAME_LIFE))
     }
     /// How far ahead of a plane at an easy speed a puff still gets,
     /// from the current first upgrade.
@@ -139,13 +139,13 @@ impl Arm for Flames {
         // How far ahead of a plane at an easy speed a puff still gets.
         let speed = t::FLAME_SPEED[up.of(Kind::Cinder)[0]];
         let glide = (1.0 - (-t::FLAME_DRAG * t::FLAME_LIFE).expo()) / t::FLAME_DRAG;
-        (8.0, speed * glide - 25.0 * (t::FLAME_LIFE - glide) + t::PLANE_SIZE * 0.5)
+        return (8.0, speed * glide - 25.0 * (t::FLAME_LIFE - glide) + t::PLANE_SIZE * 0.5)
     }
     /// Harm in a second:
     /// the puff's harm as it flies plus what it keeps burning for.
     fn power(&self, up: &Upgrades) -> f32 {
         let hot = up.of(Kind::Cinder)[1];
-        t::FLAME_DAMAGE[hot] * 0.7 * 30.0 + t::FLAME_BURN[hot]
+        return t::FLAME_DAMAGE[hot] * 0.7 * 30.0 + t::FLAME_BURN[hot]
     }
     /// Where to stand:
     /// low,
@@ -154,7 +154,7 @@ impl Arm for Flames {
     fn post(&self, l: &Look, x: &Target) -> Vec2 {
         // Low, where the land hides it, and with the target well inside the short cone.
         let p = line_up(l.at, x, self.cone(l.up));
-        Vec2::new(p.x, p.y.min(x.low + (x.top - x.low) * 0.6))
+        return Vec2::new(p.x, p.y.min(x.low + (x.top - x.low) * 0.6))
     }
     /// The best shot from the flame's short cone,
     /// and none when the fuel is only what a pad costs.
@@ -164,11 +164,11 @@ impl Arm for Flames {
         }
         let speed = t::FLAME_SPEED[l.up.of(Kind::Cinder)[0]];
         let gun = Gun { drag: t::FLAME_DRAG, ..l.gun(speed, 0.0, speed * t::FLAME_LIFE / 0.9, self.cone(l.up)) };
-        best_shot(l, &gun, self.power(l.up), None)
+        return best_shot(l, &gun, self.power(l.up), None)
     }
     /// How much of a spot the flame's short reach covers,
     /// sized by the first upgrade.
     fn covers(&self, from: Vec3, at: Vec3, size: f32, cone: f32, level: [usize; 3]) -> f32 {
-        cover(at - from, t::FLAME_SPEED[level[0]] * 0.33 + t::PLANE_SIZE, size + 2.0, cone)
+        return cover(at - from, t::FLAME_SPEED[level[0]] * 0.33 + t::PLANE_SIZE, size + 2.0, cone)
     }
 }

@@ -112,12 +112,12 @@ impl MapTextures {
     /// ```
     pub(super) fn get(&self, t: Tex) -> AssetId<Image> {
         match t {
-            Tex::Height => self.height.id(),
-            Tex::Normal => self.normal.id(),
-            Tex::Colour => self.colour.id(),
-            Tex::ShadeA => self.shade[0].id(),
-            Tex::ShadeB => self.shade[1].id(),
-            Tex::Id => self.id.id(),
+            Tex::Height => return self.height.id(),
+            Tex::Normal => return self.normal.id(),
+            Tex::Colour => return self.colour.id(),
+            Tex::ShadeA => return self.shade[0].id(),
+            Tex::ShadeB => return self.shade[1].id(),
+            Tex::Id => return self.id.id(),
         }
     }
 }
@@ -139,8 +139,8 @@ impl MapTextures {
 /// }
 /// ```
 fn blank(w: usize, h: usize, format: TextureFormat, mips: usize, bytes: usize) -> Image {
-    let total: usize = (0..mips).map(|m| (w >> m) * (h >> m) * bytes).sum();
-    Image {
+    let total: usize = (0..mips).map(|m| return (w >> m) * (h >> m) * bytes).sum();
+    return Image {
         data: Some(vec![0; total]),
         texture_descriptor: TextureDescriptor {
             label: Some("map"),
@@ -179,11 +179,11 @@ fn blank(w: usize, h: usize, format: TextureFormat, mips: usize, bytes: usize) -
 /// }
 /// ```
 pub fn make_textures(images: &mut Assets<Image>) -> MapTextures {
-    MapTextures {
+    return MapTextures {
         height: images.add(blank(MAP_W, RING, TextureFormat::Rg16Uint, HEIGHT_MIPS, 4)),
         normal: images.add(blank(MAP_W, RING, TextureFormat::Rgba8Unorm, MAP_MIPS, 4)),
         colour: images.add(blank(MAP_W / 2, RING / 2, TextureFormat::Rgba8UnormSrgb, MAP_MIPS, 4)),
-        shade: [(); 2].map(|_| images.add(blank(MAP_W / 2, RING / 2, TextureFormat::R16Float, MAP_MIPS, 2))),
+        shade: [(); 2].map(|_| return images.add(blank(MAP_W / 2, RING / 2, TextureFormat::R16Float, MAP_MIPS, 2))),
         id: images.add(blank(MAP_W / CELLS, RING / CELLS, TextureFormat::R8Uint, 1, 1)),
     }
 }

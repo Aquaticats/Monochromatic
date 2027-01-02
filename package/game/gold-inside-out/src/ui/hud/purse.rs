@@ -76,7 +76,7 @@ pub(super) fn purse(time: Res<Time>, wallet: Res<Wallet>, goals: Res<Goals>, sit
             }
             Word::Pads => {
                 // One is needed for every plane in the air.
-                let (open, air) = (sites.open_pads(&terrain), planes.iter().filter(|p| p.flying()).count());
+                let (open, air) = (sites.open_pads(&terrain), planes.iter().filter(|p| return p.flying()).count());
                 write(&mut t, &if open == 1 { "1 pad open".to_string() } else { format!("{open} pads open") });
                 c.0 = if open < air { ROSE } else if open == air { GOLD } else { CREAM };
             }

@@ -281,7 +281,7 @@ impl Copy {
     /// }
     /// ```
     pub(super) fn line(&self) -> String {
-        format!(
+        return format!(
             "COPY {} | near {:.1} seen {:.1} behind {:.1} bare {:.1} ready {:.1} | strikes {} hits {} dealt {:.0} | hurt {:.0} {} | quiet {:.1} at {:.0?}",
             self.name.replace(' ', "_"), self.near, self.seen, self.behind, self.bare, self.ready, self.strikes, self.hits, self.dealt, self.hurt, if self.alive { "left" } else if self.hull <= 0.0 { "killed" } else { "gone" }, self.worst.0, self.worst.1
         )
@@ -316,16 +316,16 @@ pub(super) fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) 
     let dt = 1.0 / 60.0;
     let up = w.resource::<Upgrades>().clone();
     let marks = think::marks(w.query::<(Entity, &Plane, &Body)>().iter(w), &up);
-    let (y, z) = (w.resource::<Scroll>().y, w.query::<(&Plane, &Body)>().iter(w).find(|(p, _)| p.lead).map_or(20.0, |(_, b)| b.pos.z));
+    let (y, z) = (w.resource::<Scroll>().y, w.query::<(&Plane, &Body)>().iter(w).find(|(p, _)| return p.lead).map_or(20.0, |(_, b)| return b.pos.z));
     for c in all.iter_mut() {
         c.alive = false;
     }
-    let mut foes: Vec<(foes::Foe, Body)> = w.query::<(&foes::Foe, &Body)>().iter(w).filter(|(f, _)| f.kind.flies()).map(|(f, b)| (f.clone(), *b)).collect();
-    foes.sort_by_key(|x| x.1.id);
+    let mut foes: Vec<(foes::Foe, Body)> = w.query::<(&foes::Foe, &Body)>().iter(w).filter(|(f, _)| return f.kind.flies()).map(|(f, b)| return (f.clone(), *b)).collect();
+    foes.sort_by_key(|x| return x.1.id);
     for (f, b) in &foes {
-        let Some(m) = marks.iter().min_by(|p, q| p.at.distance(b.pos).total_cmp(&q.at.distance(b.pos))) else { continue };
+        let Some(m) = marks.iter().min_by(|p, q| return p.at.distance(b.pos).total_cmp(&q.at.distance(b.pos))) else { continue };
         let d = b.pos - m.at;
-        let i = match all.iter().position(|c| c.id == b.id) {
+        let i = match all.iter().position(|c| return c.id == b.id) {
             Some(i) => i,
             None if d.length() < 120.0 => {
                 all.push(Copy { id: b.id, name: f.kind.name(), hull: f.hull, volleys: f.volleys, ..default() });
@@ -349,7 +349,7 @@ pub(super) fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) 
         c.near += dt;
         c.seen += dt * ((lo + 2.0..hi + 2.0).contains(&(b.pos.y - y))) as u32 as f32;
         c.behind += dt * (d.y < 0.0) as u32 as f32;
-        c.bare += dt * marks.iter().any(|m| think::in_sights(m, b.pos, f.stats().size * f.stats().hit) > 0.5) as u32 as f32;
+        c.bare += dt * marks.iter().any(|m| return think::in_sights(m, b.pos, f.stats().size * f.stats().hit) > 0.5) as u32 as f32;
         c.ready += dt * (f.cool <= 0.0 && f.burst == 0) as u32 as f32;
         if fired || lost > 0.0 || f.burst > 0 {
             (c.quiet, c.sum) = (0.0, Vec3::ZERO);
@@ -361,7 +361,7 @@ pub(super) fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) 
             }
         }
     }
-    for c in all.iter_mut().filter(|c| !c.alive && c.hull > 0.0 && c.near > 0.0) {
+    for c in all.iter_mut().filter(|c| return !c.alive && c.hull > 0.0 && c.near > 0.0) {
         // It was there a moment ago: whatever took it took the rest of its hull.
         c.hull = c.hull.min(0.0);
     }
@@ -371,12 +371,12 @@ pub(super) fn watch(w: &mut World, all: &mut Vec<Copy>, harm: &[(Entity, f32)]) 
             a if (a - 22.0).abs() < 0.01 => "rival Longbow",
             a if (a - 20.0).abs() < 0.01 => "rival Scythe",
             a if (a - 18.0).abs() < 0.3 => "rival Falcon",
-            a if [8.0, 6.4, 5.12, 4.096].iter().any(|k| (a - k).abs() < 0.01) => "rival Tempest",
+            a if [8.0, 6.4, 5.12, 4.096].iter().any(|k| return (a - k).abs() < 0.01) => "rival Tempest",
             a if (a - 4.0).abs() < 0.01 => "rival Broadside",
             a if (a - 1.0).abs() < 0.01 => "rival Cinder",
             _ => continue,
         };
-        if let Some(c) = all.iter_mut().filter(|c| c.name == name && c.alive).min_by(|a, b| a.quiet.total_cmp(&b.quiet)) {
+        if let Some(c) = all.iter_mut().filter(|c| return c.name == name && c.alive).min_by(|a, b| return a.quiet.total_cmp(&b.quiet)) {
             c.hits += 1;
             c.dealt += amount;
         }

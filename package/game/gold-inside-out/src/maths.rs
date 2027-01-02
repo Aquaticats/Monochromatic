@@ -134,30 +134,30 @@ impl Same for f32 {
     /// function sine(self: number): number { return libm.sin(self); }
     /// ```
     fn sine(self) -> f32 {
-        ops::sin(self)
+        return ops::sin(self)
     }
     /// The cosine through `ops::cos`.
     fn cosine(self) -> f32 {
-        ops::cos(self)
+        return ops::cos(self)
     }
     /// The tangent through `ops::tan`.
     fn tangent(self) -> f32 {
-        ops::tan(self)
+        return ops::tan(self)
     }
     /// The arctangent through `ops::atan`.
     fn arctan(self) -> f32 {
-        ops::atan(self)
+        return ops::atan(self)
     }
     /// The angle of the point `(x, self)` through `ops::atan2`.
     fn arctan2(self, x: f32) -> f32 {
-        ops::atan2(self, x)
+        return ops::atan2(self, x)
     }
     /// e raised to this power through `ops::exp`.
     fn expo(self) -> f32 {
-        ops::exp(self)
+        return ops::exp(self)
     }
     /// This number raised to `n` through `ops::powf`.
     fn power(self, n: f32) -> f32 {
-        ops::powf(self, n)
+        return ops::powf(self, n)
     }
 }

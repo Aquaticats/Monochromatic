@@ -138,7 +138,7 @@ pub(super) fn line_worn(mut commands: Commands, p: Res<Pose>, up: Res<Upgrades>,
         }
     }
     for (e, mut f, mut b) in &mut foes {
-        match made.iter().find(|m| m.0 == e) {
+        match made.iter().find(|m| return m.0 == e) {
             Some(m) => {
                 (f.vel, f.lean, f.yaw, f.charge, f.cool) = (Vec3::ZERO, Vec2::ZERO, std::f32::consts::PI, 0.0, 1.0);
                 b.jump(m.1);
@@ -148,7 +148,7 @@ pub(super) fn line_worn(mut commands: Commands, p: Res<Pose>, up: Res<Upgrades>,
     }
     // The one you fly is out of the picture.
     for (e, mut q, mut b) in &mut planes {
-        match made.iter().find(|m| m.0 == e) {
+        match made.iter().find(|m| return m.0 == e) {
             Some(m) => {
                 (q.air, q.status) = (flight::Air::default(), planes::Status::Flying);
                 b.jump(m.1);
@@ -177,18 +177,18 @@ pub(super) fn line_up(mut commands: Commands, p: Option<Res<Pose>>, mut foes: Qu
     /// import { Foe, FoeKind as K } from 'gold_inside_out/game/foes';
     /// ```
     use gold_inside_out::game::foes::{Foe, FoeKind as K};
-    let Some(p) = p.filter(|p| p.now >= p.from.max(4)) else { return };
+    let Some(p) = p.filter(|p| return p.now >= p.from.max(4)) else { return };
     if made.is_empty() {
         let kinds = [K::Tank, K::Golem, K::Boat, K::Mine, K::Crystal { site: 0 }, K::Prism { site: 0 }, K::Wraith, K::Scarab, K::Manta, K::Rival(planes::Kind::Tempest), K::Rival(planes::Kind::Cinder)];
-        let copies: Vec<K> = planes::KINDS.into_iter().filter(|k| k.copied()).map(K::Rival).collect();
-        for (i, k) in copies.iter().copied().enumerate().filter(|_| p.rivals) {
+        let copies: Vec<K> = planes::KINDS.into_iter().filter(|k| return k.copied()).map(K::Rival).collect();
+        for (i, k) in copies.iter().copied().enumerate().filter(|_| return p.rivals) {
             for plain in [false, true] {
                 let at = p.at + Vec3::new((i as f32 - (copies.len() - 1) as f32 * 0.5) * 21.0, if plain { 48.0 } else { 26.0 }, -4.0);
                 let f = Foe { number: if plain { 71 + 137 * i as u32 } else { 0 }, yaw: std::f32::consts::PI, ..Foe::new(k) };
                 made.push((commands.spawn((f, Body::at(at))).id(), at));
             }
         }
-        for (i, k) in kinds.into_iter().enumerate().filter(|_| !p.rivals) {
+        for (i, k) in kinds.into_iter().enumerate().filter(|_| return !p.rivals) {
             for plain in [false, true] {
                 let at = p.at + Vec3::new((i % 5) as f32 * 21.0 - if i < 5 { 42.0 } else { 31.0 }, 34.0 + if i < 5 { 0.0 } else { 44.0 } + if plain { 0.0 } else { 22.0 }, -14.0);
                 let mut f = Foe { number: if plain { [7, 23, 104, 56, 38, 41, 9, 62, 185, 71, 208][i] } else { 0 }, ..Foe::new(k) };
@@ -198,7 +198,7 @@ pub(super) fn line_up(mut commands: Commands, p: Option<Res<Pose>>, mut foes: Qu
         }
     }
     for (e, mut f, mut b) in &mut foes {
-        match made.iter().find(|m| m.0 == e) {
+        match made.iter().find(|m| return m.0 == e) {
             Some(m) => {
                 (f.vel, f.lean, f.yaw, f.charge, f.cool) = (Vec3::ZERO, Vec2::ZERO, std::f32::consts::PI, 0.0, 1.0);
                 f.aim = Vec3::new(0.0, -1.0, 0.1).normalize();

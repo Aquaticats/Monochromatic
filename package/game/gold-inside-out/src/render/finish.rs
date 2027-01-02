@@ -213,7 +213,7 @@ impl FromWorld for Way {
     fn from_world(world: &mut World) -> Self {
         let layout = BindGroupLayoutDescriptor::new("finish", &BindGroupLayoutEntries::sequential(ShaderStages::FRAGMENT, (texture_2d(TextureSampleType::Float { filterable: true }), sampler(SamplerBindingType::Filtering), uniform_buffer::<FinishU>(false))));
         let smp = world.resource::<RenderDevice>().create_sampler(&SamplerDescriptor { mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
-        Way { layout, pipelines: Vec::new(), smp, numbers: default() }
+        return Way { layout, pipelines: Vec::new(), smp, numbers: default() }
     }
 }
 
@@ -236,7 +236,7 @@ impl FromWorld for Way {
 fn write(f: Res<Finish>, mut way: ResMut<Way>, device: Res<RenderDevice>, queue: Res<RenderQueue>, cache: Res<PipelineCache>, screens: Query<&ExtractedView, With<ScreenCamera>>) {
     for v in &screens {
         let format = v.target_format;
-        if way.pipelines.iter().all(|p| p.0 != format) {
+        if way.pipelines.iter().all(|p| return p.0 != format) {
             let id = cache.queue_render_pipeline(RenderPipelineDescriptor {
                 label: Some("finish".into()),
                 layout: vec![way.layout.clone()],
@@ -277,7 +277,7 @@ fn write(f: Res<Finish>, mut way: ResMut<Way>, device: Res<RenderDevice>, queue:
 /// ```
 fn draw(screen: ViewQuery<(&ViewTarget, &ExtractedCamera), With<ScreenCamera>>, world: Query<&ViewTarget, (With<WorldCamera>, Without<ScreenCamera>)>, way: Res<Way>, cache: Res<PipelineCache>, watch: Option<ResMut<Watch>>, mut ctx: RenderContext) {
     let (screen, camera) = screen.into_inner();
-    let (Ok(world), Some(pipeline), Some(numbers)) = (world.single(), way.pipelines.iter().find(|p| p.0 == screen.main_texture_format()).and_then(|p| cache.get_render_pipeline(p.1)), way.numbers.binding()) else { return };
+    let (Ok(world), Some(pipeline), Some(numbers)) = (world.single(), way.pipelines.iter().find(|p| return p.0 == screen.main_texture_format()).and_then(|p| return cache.get_render_pipeline(p.1)), way.numbers.binding()) else { return };
     let group = ctx.render_device().create_bind_group("finish", &cache.get_bind_group_layout(&way.layout), &BindGroupEntries::sequential((world.main_texture_view(), &way.smp, numbers)));
     let e = ctx.command_encoder();
     if let Some(mut w) = watch {

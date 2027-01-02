@@ -211,7 +211,7 @@ impl Default for Styles {
     /// default(): Styles { return new Styles(STYLES); }
     /// ```
     fn default() -> Self {
-        Styles(STYLES)
+        return Styles(STYLES)
     }
 }
 
@@ -271,7 +271,7 @@ impl Mind {
             self.site = i;
             self.back_to = None;
             self.over = false;
-            self.spent = (0.0, i.map_or(0.0, |i| sites.list[i].hull));
+            self.spent = (0.0, i.map_or(0.0, |i| return sites.list[i].hull));
         }
     }
     /// Is it getting anywhere with its building?
@@ -280,7 +280,7 @@ impl Mind {
     pub fn patience(&mut self, at: Vec3, terrain: &Terrain, sites: &sites::Sites, slow: bool, most: f32, dt: f32) {
         self.shy.retain_mut(|s| {
             s.1 -= dt;
-            s.1 > 0.0
+            return s.1 > 0.0
         });
         let Some(i) = self.site else { return };
         let (hull, full) = (sites.list[i].hull, t::site_stats(terrain.sites[i].kind).hull);
@@ -300,9 +300,9 @@ impl Mind {
     pub fn chase(&mut self, foes: &[super::think::Seen], most: f32, dt: f32) {
         self.bored.retain_mut(|s| {
             s.1 -= dt;
-            s.1 > 0.0
+            return s.1 > 0.0
         });
-        let hull = foes.iter().find(|f| f.id == self.after).map_or(0.0, |f| f.hull);
+        let hull = foes.iter().find(|f| return f.id == self.after).map_or(0.0, |f| return f.hull);
         if self.after != self.chased.0 || hull != self.chased.2 {
             self.chased = (self.after, 0.0, hull);
         } else if self.after != 0 {
@@ -319,22 +319,22 @@ impl Mind {
     /// the weapon gets better.
     pub fn grip(&mut self, k: Kind, terrain: &Terrain, sites: &sites::Sites, up: &Upgrades, i: usize) -> Option<Grip> {
         let level = up.of(k);
-        self.grips.retain(|g| g.level == level && g.kind == k);
-        if let Some(g) = self.grips.iter().find(|g| g.site == i) {
+        self.grips.retain(|g| return g.level == level && g.kind == k);
+        if let Some(g) = self.grips.iter().find(|g| return g.site == i) {
             return Some(*g);
         }
         let g = Grip { site: i, kind: k, level, sides: k.arm().grip(terrain, sites, up, i)? };
         self.grips.push(g);
-        Some(g)
+        return Some(g)
     }
     /// Is there no way at all for the weapon to touch this building,
     /// as far as is known?
     pub fn barred(&self, i: usize) -> bool {
-        self.grips.iter().any(|g| g.site == i && g.sides == [None; 2])
+        return self.grips.iter().any(|g| return g.site == i && g.sides == [None; 2])
     }
     /// Think about one more building that it does not know yet.
     pub fn learn(&mut self, k: Kind, terrain: &Terrain, sites: &sites::Sites, up: &Upgrades, goal: impl Fn(usize) -> bool) {
-        if let Some(i) = (0..terrain.sites.len()).find(|&i| goal(i) && !self.grips.iter().any(|g| g.site == i)) {
+        if let Some(i) = (0..terrain.sites.len()).find(|&i| return goal(i) && !self.grips.iter().any(|g| return g.site == i)) {
             self.grip(k, terrain, sites, up, i);
         }
     }
@@ -348,7 +348,7 @@ impl Mind {
     /// shuns(i: number): boolean { return this.shy.some(s => s[0] === i); }
     /// ```
     pub fn shuns(&self, i: usize) -> bool {
-        self.shy.iter().any(|s| s.0 == i)
+        return self.shy.iter().any(|s| return s.0 == i)
     }
 }
 /// Where it wants to be,
@@ -378,25 +378,25 @@ pub struct Wish {
 pub fn heavy_bomb(p: &Plane, up: &Upgrades) -> (f32, f32, f32) {
     if p.kind == Kind::Anvil {
         let [quick, heavy, _] = up.of(Kind::Anvil);
-        (t::BOMB_DAMAGE[up.bombs] * t::HEAVY_HARM[heavy] * 0.85, t::RACK_GAP[quick], t::BOMB_BLAST[up.bombs] * t::HEAVY_BLAST[heavy])
+        return (t::BOMB_DAMAGE[up.bombs] * t::HEAVY_HARM[heavy] * 0.85, t::RACK_GAP[quick], t::BOMB_BLAST[up.bombs] * t::HEAVY_BLAST[heavy])
     } else {
-        (t::BOMB_DAMAGE[up.bombs] * 0.85, t::BOMB_GAP[up.bombs], t::BOMB_BLAST[up.bombs])
+        return (t::BOMB_DAMAGE[up.bombs] * 0.85, t::BOMB_GAP[up.bombs], t::BOMB_BLAST[up.bombs])
     }
 }
 /// Hull of a building that no fire will take by itself.
 pub fn left(sites: &sites::Sites, i: usize) -> f32 {
-    sites.list[i].hull - sites.list[i].burns.rest()
+    return sites.list[i].hull - sites.list[i].burns.rest()
 }
 /// The fastest a plane may still be this far from a place that wants a lower speed.
 pub fn ease_to(f: &Flight, v: f32, far: f32) -> f32 {
     let brake = f.frame.brake() * 0.6;
-    (v * v + 2.0 * brake * (far - v.max(0.0) * 0.25).max(0.0)).sqrt()
+    return (v * v + 2.0 * brake * (far - v.max(0.0) * 0.25).max(0.0)).sqrt()
 }
 
 /// Mines that float close to a place,
 /// and how many of them make it a bad one.
 pub fn swarm(foes: &[super::think::Seen], at: Vec2) -> usize {
-    foes.iter().filter(|f| f.kind == FoeKind::Mine && f.at.truncate().distance(at) < 46.0).count()
+    return foes.iter().filter(|f| return f.kind == FoeKind::Mine && f.at.truncate().distance(at) < 46.0).count()
 }
 /// What:
 ///     `SWARM` is how many mines near a building make it too dangerous to stay at,
@@ -455,7 +455,7 @@ pub fn raid(l: &Look, f: &Flight, st: &Style, mind: &mut Mind, i: usize, wish: &
     let gun = armed && !close && d > s.r + 14.0f32.min(st.hold) + 4.0 && (post.is_some() || d > from * 0.8);
     let mut best: Option<(f32, f32, u32)> = None;
     // With a crystal on top that reaches up to where planes can't climb any more, a slow plane never gets over it.
-    let capped = st.slow < 12.0 && l.foes.iter().any(|e| matches!(e.kind, FoeKind::Crystal { .. }) && e.at.truncate().distance(s.pos) < s.r && e.at.z + 10.0 > t::CEILING);
+    let capped = st.slow < 12.0 && l.foes.iter().any(|e| return matches!(e.kind, FoeKind::Crystal { .. }) && e.at.truncate().distance(s.pos) < s.r && e.at.z + 10.0 > t::CEILING);
     let bombs = if capped { 0 } else { p.bombs };
     for n in 0..=bombs.min(12) {
         let rest = (left - n as f32 * blow).max(0.0);
@@ -465,14 +465,14 @@ pub fn raid(l: &Look, f: &Flight, st: &Style, mind: &mut Mind, i: usize, wish: &
         let way = (d.min(from) - end).max(0.0);
         let fire = if gun { rest / power } else { 0.0 };
         let time = (d - from).max(0.0) / 70.0 + fire.max(way / 70.0) + (if n > 0 { 0.9 + p.bomb_cool.min(gap) * 0.5 + (n - 1) as f32 * gap } else { 0.0 } + n as f32 * 0.04) * st.over;
-        if best.is_none_or(|b| time < b.0) {
+        if best.is_none_or(|b| return time < b.0) {
             best = Some((time, if fire > 0.0 { (way / fire).clamp(if p.bombs > 0 { st.slow } else { st.slow.min(12.0) }, 70.0) } else { 70.0 }, n));
         }
     }
     // Too close for the gun: is it sooner over with a few steps back? Not when something is in the way of it: that
     // is no better from there.
     let off = end + 16.0 - d;
-    if armed && !close && !gun && d <= s.r + 14.0f32.min(st.hold) + 4.0 && off > 0.0 && best.is_none_or(|b| b.0 > off / 26.0 + 0.8 + left / power) {
+    if armed && !close && !gun && d <= s.r + 14.0f32.min(st.hold) + 4.0 && off > 0.0 && best.is_none_or(|b| return b.0 > off / 26.0 + 0.8 + left / power) {
         mind.back_to = mind.back_to.or(Some(at.y - off));
         return;
     }
@@ -523,9 +523,9 @@ pub fn keeps(l: &Look, mind: &Mind, q: Vec3) -> f32 {
         return 0.0;
     }
     let arm = l.p.kind.arm();
-    let site = mind.site.filter(|_| !l.thrifty).map_or(0.0, |i| arm.bears(l, q, &super::wing::target_site(&l.terrain.sites[i])));
-    let foe = l.foes.iter().find(|e| e.id == mind.after).map_or(0.0, |e| arm.bears(l, q, &target_foe(e)));
-    site.max(foe)
+    let site = mind.site.filter(|_| return !l.thrifty).map_or(0.0, |i| return arm.bears(l, q, &super::wing::target_site(&l.terrain.sites[i])));
+    let foe = l.foes.iter().find(|e| return e.id == mind.after).map_or(0.0, |e| return arm.bears(l, q, &target_foe(e)));
+    return site.max(foe)
 }
 
 /// Machines that the weapon can deal with on the way.
@@ -545,7 +545,7 @@ pub fn hunt(l: &Look, f: &Flight, st: &Style, mind: &mut Mind, wish: &mut Wish, 
     let mut best: Option<(f32, Vec2, f32, u32)> = None;
     for e in l.foes {
         let d = e.at - at;
-        if e.doomed || beside && mind.bored.iter().any(|b| b.0 == e.id) || !arm.fits(e.kind) || !(near.min(12.0)..reach).contains(&d.y) || d.x.abs() > 75.0 || matches!(e.kind, FoeKind::Mine) && !super::arms::looms(e, at, v) {
+        if e.doomed || beside && mind.bored.iter().any(|b| return b.0 == e.id) || !arm.fits(e.kind) || !(near.min(12.0)..reach).contains(&d.y) || d.x.abs() > 75.0 || matches!(e.kind, FoeKind::Mine) && !super::arms::looms(e, at, v) {
             continue;
         }
         let post = arm.post(l, &target_foe(e));
@@ -559,7 +559,7 @@ pub fn hunt(l: &Look, f: &Flight, st: &Style, mind: &mut Mind, wish: &mut Wish, 
             continue;
         }
         let score = value(e) * weigh(e) / (0.5 + (e.hull / power).min(3.0) + shift) / (1.0 + d.y * 0.006) * if mind.after == e.id { 1.35 } else { 1.0 };
-        if best.is_none_or(|b| score > b.0) {
+        if best.is_none_or(|b| return score > b.0) {
             best = Some((score, post, d.y, e.id));
         }
     }
@@ -573,7 +573,7 @@ pub fn hunt(l: &Look, f: &Flight, st: &Style, mind: &mut Mind, wish: &mut Wish, 
     mind.after = id;
     (wish.x, wish.z) = (post.x, post.y);
     if beside && far < 85.0 && wish.pull < 3.0 {
-        wish.speed = match l.foes.iter().find(|e| e.id == id) {
+        wish.speed = match l.foes.iter().find(|e| return e.id == id) {
             Some(e) if e.kind.flies() => (e.vel.y + (far - arm.stand(reach)) * 1.5).clamp(12.0, t::SPEED_MAX),
             _ => (far * 0.9).clamp(20.0, 60.0),
         };

@@ -101,11 +101,11 @@ pub(super) const WHYS: [(Why, &str); 7] = [
 /// How much later than usual the card began with a frame,
 /// if that can be told.
 pub(super) fn waited(list: &[Frame], i: usize) -> f32 {
-    let lag = |f: &Frame| (f.known && f.asked > 0.0).then_some(f.began - f.asked);
+    let lag = |f: &Frame| return (f.known && f.asked > 0.0).then_some(f.began - f.asked);
     let Some(own) = lag(&list[i]) else { return 0.0 };
     // The two clocks drift apart slowly, so it goes by the frames around it.
     let near = &list[i.saturating_sub(150)..(i + 150).min(list.len())];
-    (own - near.iter().filter_map(lag).fold(f64::MAX, f64::min)) as f32
+    return (own - near.iter().filter_map(lag).fold(f64::MAX, f64::min)) as f32
 }
 /// `list[i]` came late,
 /// and this is how long everything usually takes.
@@ -115,33 +115,33 @@ pub(super) fn why(list: &[Frame], i: usize, beat: f32, usual: &[f32; LEGS.len()]
     if f.still > over * 0.5 {
         return Why::Still;
     }
-    let more = |l: Leg| f.legs[l as usize] - usual[l as usize];
+    let more = |l: Leg| return f.legs[l as usize] - usual[l as usize];
     let own = [Leg::Orders, Leg::Driver, Leg::Game, Leg::Hand];
-    let l = own.into_iter().chain([Leg::Show, Leg::Free]).max_by(|a, b| more(*a).total_cmp(&more(*b))).unwrap();
+    let l = own.into_iter().chain([Leg::Show, Leg::Free]).max_by(|a, b| return more(*a).total_cmp(&more(*b))).unwrap();
     match l {
-        Leg::Game if f.window > f.game => Why::Window,
-        Leg::Game | Leg::Hand => Why::Game,
-        Leg::Orders => Why::Orders,
+        Leg::Game if f.window > f.game => return Why::Window,
+        Leg::Game | Leg::Hand => return Why::Game,
+        Leg::Orders => return Why::Orders,
         // It waits until pictures drawn before are shown, and those had to be finished first.
         Leg::Driver | Leg::Show | Leg::Free => {
             let near = i.saturating_sub(4)..i;
-            let card = near.clone().map(|k| list[k].card()).fold(0.0, f32::max);
+            let card = near.clone().map(|k| return list[k].card()).fold(0.0, f32::max);
             // It has to be long enough to make up for a good part of the wait.
             if card > beat * 0.8 && card > over * 0.4 {
-                Why::Card
-            } else if near.map(|k| waited(list, k)).fold(0.0, f32::max) > over * 0.4 {
-                Why::Busy
+                return Why::Card
+            } else if near.map(|k| return waited(list, k)).fold(0.0, f32::max) > over * 0.4 {
+                return Why::Busy
             } else if l == Leg::Driver {
-                Why::Orders
+                return Why::Orders
             } else {
-                Why::Screen
+                return Why::Screen
             }
         }
     }
 }
 /// How long each leg usually takes.
 pub(super) fn usual_legs<'a>(list: impl Iterator<Item = &'a Frame> + Clone) -> [f32; LEGS.len()] {
-    std::array::from_fn(|k| below(&mut list.clone().map(|f| f.legs[k]).collect::<Vec<_>>(), 0.5))
+    return std::array::from_fn(|k| return below(&mut list.clone().map(|f| return f.legs[k]).collect::<Vec<_>>(), 0.5))
 }
 /// What:
 ///     `is_late` says whether a frame's gap is more than half again as long as the screen's beat.
@@ -155,7 +155,7 @@ pub(super) fn usual_legs<'a>(list: impl Iterator<Item = &'a Frame> + Clone) -> [
 /// }
 /// ```
 pub(super) fn is_late(f: &Frame, beat: f32) -> bool {
-    f.gap > beat * 1.5
+    return f.gap > beat * 1.5
 }
 
 /// Where the screen had to show a picture again because the next one was not there,
@@ -182,7 +182,7 @@ pub fn repeats(list: &[Frame], beat: f32) -> Vec<(usize, u32)> {
         // The screen's beat is never quite the number it says.
         base += (behind[i] - base).clamp(-0.5, 0.5) * 0.02;
     }
-    out
+    return out
 }
 
 /// How the last frames went,
@@ -204,19 +204,19 @@ pub struct Reading {
 /// All of it counts.
 pub fn reading(list: &[Frame], beat: f32) -> Reading {
     let usual = usual_legs(list.iter());
-    let late = (0..list.len()).filter(|&i| is_late(&list[i], beat) && matches!(why(list, i, beat, &usual), Why::Card | Why::Busy | Why::Screen)).count();
-    let mut card: Vec<f32> = list.iter().filter(|f| f.known).map(|f| f.card()).collect();
+    let late = (0..list.len()).filter(|&i| return is_late(&list[i], beat) && matches!(why(list, i, beat, &usual), Why::Card | Why::Busy | Why::Screen)).count();
+    let mut card: Vec<f32> = list.iter().filter(|f| return f.known).map(|f| return f.card()).collect();
     let n = list.len().max(1);
-    Reading { frames: list.len() as u32, late: late as f32 / n as f32, card: (card.len() * 3 > n).then(|| below(&mut card, 0.75) / beat) }
+    return Reading { frames: list.len() as u32, late: late as f32 / n as f32, card: (card.len() * 3 > n).then(|| return below(&mut card, 0.75) / beat) }
 }
 /// The frames since number `from`,
 /// as long as the valley was on the screen all the time.
 pub fn since(from: u32, beat: f32) -> Option<Reading> {
-    let mut v: Vec<Frame> = log().back().take(600).take_while(|f| f.n.wrapping_sub(from) < u32::MAX / 2).copied().collect();
+    let mut v: Vec<Frame> = log().back().take(600).take_while(|f| return f.n.wrapping_sub(from) < u32::MAX / 2).copied().collect();
     v.reverse();
-    v.iter().all(|f| f.moves).then(|| reading(&v, beat))
+    return v.iter().all(|f| return f.moves).then(|| return reading(&v, beat))
 }
 /// The number of the newest frame.
 pub fn newest() -> u32 {
-    log().back().next().map_or(0, |f| f.n)
+    return log().back().next().map_or(0, |f| return f.n)
 }

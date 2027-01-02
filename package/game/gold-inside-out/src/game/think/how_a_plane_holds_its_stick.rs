@@ -77,7 +77,7 @@ impl Flight {
     /// function flightOf(p: Plane, b: Body, up: Upgrades): Flight;
     /// ```
     pub fn of(p: &Plane, b: &Body, up: &Upgrades) -> Self {
-        Flight { at: b.pos, air: p.air, frame: Frame::of(p, up) }
+        return Flight { at: b.pos, air: p.air, frame: Frame::of(p, up) }
     }
 }
 
@@ -89,7 +89,7 @@ const CRASH: f32 = 400.0;
 
 /// The throttle that brings the plane to a speed and keeps it there.
 pub fn throttle(f: &Flight, speed: f32) -> f32 {
-    throttle_to(&f.air, speed)
+    return throttle_to(&f.air, speed)
 }
 
 /// What:
@@ -108,11 +108,11 @@ pub fn throttle_to(air: &Air, speed: f32) -> f32 {
     let gap = speed - air.vel.y;
     if (air.hold - speed).abs() < 1.5 && gap.abs() < 9.0 {
         // The engine sees to the rest.
-        0.0
+        return 0.0
     } else if gap >= 0.0 {
-        1.0
+        return 1.0
     } else {
-        -1.0
+        return -1.0
     }
 }
 
@@ -149,7 +149,7 @@ pub fn steer(f: &Flight, land: &Terrain, goal: Vec2, speed: f32, bodies: &[Dange
         }
     }
     // When every way ends in harm, or beside another machine, there is a third way out: faster or slower.
-    let beside = |d: &Danger| d.harm >= RAM && (d.at - f.at).abs().cmplt(d.room + Vec3::new(4.0, 16.0, 4.0)).all();
+    let beside = |d: &Danger| return d.harm >= RAM && (d.at - f.at).abs().cmplt(d.room + Vec3::new(4.0, 16.0, 4.0)).all();
     if best.2 * t.hurt > 0.6 || bodies.iter().any(beside) {
         let usual = best.3;
         for other in [-1.0, 0.0, 1.0] {
@@ -161,7 +161,7 @@ pub fn steer(f: &Flight, land: &Terrain, goal: Vec2, speed: f32, bodies: &[Dange
             }
         }
     }
-    (best.0, best.1)
+    return (best.0, best.1)
 }
 
 /// Moments until a second move,
@@ -239,7 +239,7 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
         let edge = |p: Vec3| {
             // The screen is narrower for a high plane.
             let side = t::edge(p.z);
-            Vec3::new(p.x.clamp(-side, side), p.y, p.z.min(t::CEILING))
+            return Vec3::new(p.x.clamp(-side, side), p.y, p.z.min(t::CEILING))
         };
         let calm = self.ahead.clear();
         let far = if calm { 9 } else { LOOK };
@@ -317,18 +317,18 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
                 turns.push((turn.0, turn.1, path));
             }
         }
-        let ahead = if calm { default() } else { self.ahead.near(turns.iter().map(|x| &x.2)) };
+        let ahead = if calm { default() } else { self.ahead.near(turns.iter().map(|x| return &x.2)) };
         if !ahead.clear() {
-            for (w, turn) in ways.iter_mut().zip(&turns).filter(|(w, _)| w.0 <= CRASH) {
+            for (w, turn) in ways.iter_mut().zip(&turns).filter(|(w, _)| return w.0 <= CRASH) {
                 w.1 = ahead.harm(&turn.2, land);
             }
         }
-        let all = |w: &(f32, f32, Pilot, f32)| w.0 + w.1 * self.hurt;
-        let mut best = ways.iter().copied().reduce(|a, b| if all(&b) < all(&a) { b } else { a }).unwrap();
-        if best.1 > 0.0 || ways.iter().any(|w| w.1 > 0.0 && w.0 + 0.4 < all(&best)) {
+        let all = |w: &(f32, f32, Pilot, f32)| return w.0 + w.1 * self.hurt;
+        let mut best = ways.iter().copied().reduce(|a, b| if all(&b) < all(&a) { return b } else { return a }).unwrap();
+        if best.1 > 0.0 || ways.iter().any(|w| return w.1 > 0.0 && w.0 + 0.4 < all(&best)) {
             // Would another way do, with a second move after it? The cheapest ones first.
-            let mut order: Vec<usize> = (0..ways.len()).filter(|&i| ways[i].1 > 0.0 && ways[i].0 < all(&best)).collect();
-            order.sort_by(|&a, &b| ways[a].0.total_cmp(&ways[b].0).then(a.cmp(&b)));
+            let mut order: Vec<usize> = (0..ways.len()).filter(|&i| return ways[i].1 > 0.0 && ways[i].0 < all(&best)).collect();
+            order.sort_by(|&a, &b| return ways[a].0.total_cmp(&ways[b].0).then(a.cmp(&b)));
             for i in order.into_iter().take(SECOND) {
                 if ways[i].0 >= all(&best) {
                     break;
@@ -353,7 +353,7 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
                 }
             }
         }
-        (best.2, all(&best), best.1, best.3)
+        return (best.2, all(&best), best.1, best.3)
     }
 }
 
@@ -361,7 +361,7 @@ impl<E: Fn(Vec3) -> f32> Trial<'_, E> {
 pub fn stop_at(f: &Flight, far: f32) -> f32 {
     let b = f.frame.brake() * if far < 0.0 { 0.45 } else { 0.62 };
     let v = (2.0 * b * far.abs()).sqrt();
-    v * far.signum()
+    return v * far.signum()
 }
 
 /// Where a machine on the ground should go:
@@ -378,5 +378,5 @@ pub fn best_spot(here: Vec2, step: f32, can: impl Fn(Vec2, Vec2) -> bool, worth:
             }
         }
     }
-    best.1
+    return best.1
 }
