@@ -395,6 +395,13 @@ with one script for all runs:
 
 Rules `RDT` and `1PC` come from this.
 
+On 2027-01-01 and 2027-01-02 three landings in a row were refused although each writer had reported its own checks as green:
+the crate for copied functions once,
+for comments and the length of a file,
+and the service for the hooks of Claude Code for five lists a new package has to stand in.
+Each refusal cost a round back.
+Since then the rules of every brief name the program the landing runs.
+
 No program watches for such runs,
 because the nine were an exception and cheap by the owner's price rules:
 of 913 runs that ended from 2026-12-31 to 2027-01-01,
