@@ -1,5 +1,10 @@
 # Moving run-commit to Rust in pieces
 
+Since 2027-01-01 at about 21:25 -05:00 [run-commit becomes a program of its own](../decision/run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md).
+The pieces that know no provider stay as this page cuts them.
+What this page calls the provider's side is asked of `mvm` from outside,
+and the pieces after them are cut anew in `run-commit-as-a-program-of-its-own.md` beside this page.
+
 Status:
 unapproved and non-final.
 **Written by Claude** on 2027-01-01T17:42:18-05:00.

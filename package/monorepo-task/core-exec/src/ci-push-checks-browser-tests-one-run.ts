@@ -16,7 +16,7 @@ import {
   browserTestWordsOf,
   type BrowserTestRunner,
 } from './ci-push-checks-browser-tests-task.ts';
-import { failingLinesOf, } from './ci-push-checks-package-tests-task.ts';
+import { failingLinesOf, } from './ci-push-checks-package-tests-judge.ts';
 
 /**
  What one test run came to.
