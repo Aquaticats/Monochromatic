@@ -11,7 +11,8 @@ import {
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
-  devToolsPackagesOf,
+  devToolsPackagesForNeedsOf,
+  type DevToolsRecipeNeed,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import {
@@ -96,6 +97,8 @@ export function machineTracesRemovalLinesOf({
 
  @param pins - recipe pins
 
+ @param needs - large tools the recipe was asked to install
+
  @param system - system whose package list the marker names
 
  @param componentValues - manifest values of components whose install lines carry a digest, by manifest key
@@ -109,10 +112,12 @@ export function machineTracesRemovalLinesOf({
  */
 export function manifestLinesOf({
   componentValues = {},
+  needs = [],
   pins,
   system = 'ubuntu',
 }: {
   readonly componentValues?: Readonly<Record<string, string>>;
+  readonly needs?: readonly DevToolsRecipeNeed[];
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): readonly string[] {
@@ -128,6 +133,8 @@ export function manifestLinesOf({
     'pants': pins.pants
       .release,
     'monochromatic-lint': pins.linter
+      .release,
+    'git-policy-cli': pins.gitPolicyCli
       .release,
     'cargo-nextest': pins.nextest
       .release,
@@ -153,11 +160,16 @@ export function manifestLinesOf({
       .release,
     'slint-viewer': pins.slintViewer
       .release,
+    'dylint-link': pins.dylintLink
+      .release,
     'sops': pins.sops
       .release,
     'ripgrep': pins.ripgrep
       .release,
-    'packages': devToolsPackagesOf(system,)
+    'packages': devToolsPackagesForNeedsOf({
+      needs,
+      system,
+    },)
       .join(' ',),
   };
   return [

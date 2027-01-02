@@ -190,6 +190,16 @@ pub fn dev_tools_pins_of(
     // const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint');
     // ```
     let linter = download_in_lock(&lock, "cargo:monochromatic-lint", lock_arch)?;
+    // What:     `download_in_lock` reads the Git policy CLI row for the
+    //           architecture.
+    // Why:      The recipe installs the released Git policy CLI archive from the
+    //           lock, as the GitHub run does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gitPolicyCli = lockReleaseOf('cargo:monochromatic-git-policy-cli');
+    // ```
+    let git_policy_cli = download_in_lock(&lock, "cargo:monochromatic-git-policy-cli", lock_arch)?;
     // What:     `download_in_lock` reads the pwsh row of the lock.
     // Why:      The daily lock renewal moves pwsh like Node and pnpm.
     //
@@ -236,6 +246,19 @@ pub fn dev_tools_pins_of(
         &["tools", "cargo:slint-viewer", "version"],
         "the cargo:slint-viewer version",
     )?;
+    // What:     `text_in_lock` reads the dylint-link version word.
+    // Why:      The row names no archive of its own,
+    //           so only its release word is pinned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const dylintLink = { release: textInLock({ lock, names: ['tools', 'cargo:dylint-link', 'version'], what: 'the cargo:dylint-link version' }) };
+    // ```
+    let dylint_link = text_in_lock(
+        &lock,
+        &["tools", "cargo:dylint-link", "version"],
+        "the cargo:dylint-link version",
+    )?;
     // What:     `download_in_lock` reads the ripgrep row of the lock.
     // Why:      The archive holds the `rg` program the recipe installs.
     //
@@ -267,6 +290,7 @@ pub fn dev_tools_pins_of(
         pnpm,
         pants,
         linter,
+        git_policy_cli,
         nextest,
         cargo_shadow,
         podman: podman_release(architecture),
@@ -280,6 +304,7 @@ pub fn dev_tools_pins_of(
         file_enforcer,
         cargo_binstall,
         slint_viewer,
+        dylint_link,
         ripgrep,
         sops,
         rust: DevToolsRustPins {

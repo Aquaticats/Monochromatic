@@ -236,6 +236,8 @@ pub struct DevToolsRecipePins {
     pub pants: DownloadedRelease,
     /// The repository linter's download row.
     pub linter: DownloadedRelease,
+    /// The Git policy CLI release row of the lock.
+    pub git_policy_cli: DownloadedRelease,
     /// The `cargo-nextest` archive row of the lock.
     pub nextest: DownloadedRelease,
     /// The prebuilt `cargo-shadow` release row of the lock.
@@ -263,6 +265,9 @@ pub struct DevToolsRecipePins {
     /// The slint-viewer version word of the lock.
     /// The lock names no archive for it.
     pub slint_viewer: String,
+    /// The dylint-link version word of the lock.
+    /// The lock names no archive for it.
+    pub dylint_link: String,
     /// The ripgrep row of the lock.
     pub ripgrep: DownloadedRelease,
     /// The sops row of the lock.
