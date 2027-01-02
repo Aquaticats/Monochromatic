@@ -1,18 +1,6 @@
 //! The shared check of the six states,
 //! run against the real picker server program in its own compositor.
 
-/// A compositor that hosts only a program which waits.
-/// What:
-///     `RunningServer` holds the headless compositor,
-///     its folders and its session.
-/// Why:
-///     Every state starts its own server beside this one compositor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RunningServer } from './running_server.ts';
-/// ```
-use crate::running_server::RunningServer;
 /// The server program's path.
 /// What:
 ///     `SERVER_PROGRAM` is the binary Cargo built from the code under test.
@@ -354,15 +342,15 @@ fn connect_before(
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn the_picker_server_answers_a_new_client_in_every_state() {
-    let mut hosting = RunningServerAndCompositor::start("server-states");
-    let display = hosting.running.display();
-    let home = hosting.running.folder.home();
-    let runtime = hosting.running.runtime.clone();
-    let session = hosting.running.session_bus();
+    let mut running = crate::running_server::start_without_a_server("server-states");
+    std::fs::create_dir_all(running.folder.path.join("no-system-data"))
+        .expect("make the empty data folder");
+    let display = running.display();
+    let home = running.folder.home();
+    let runtime = running.runtime.clone();
+    let session = running.session_bus();
     let name = abstract_name(&runtime);
-    let first_request = hosting
-        .running
-        .request(&home, &["https://example.test/state"]);
+    let first_request = running.request(&home, &["https://example.test/state"]);
     let mut first_words: Vec<u8> = Vec::new();
     write_message(&mut first_words, &first_request.to_fields()).expect("encode a request");
     let ending_request = Request {
@@ -480,38 +468,4 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     };
     let outcome = a_server_always_takes_connections(server);
     outcome.expect("the picker server always takes connections");
-    hosting.end();
-}
-
-/// A running compositor and its folders.
-/// What:
-///     `RunningServerAndCompositor` keeps the compositor alive through all six states.
-/// Why:
-///     Each fresh server needs the same Wayland display and session bus.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Hosting { running: RunningServer; }
-/// ```
-struct RunningServerAndCompositor {
-    /// The compositor that hosts no server,
-    /// with the test's folders.
-    running: RunningServer,
-}
-
-impl RunningServerAndCompositor {
-    /// Starts the compositor that waits while the check starts its servers.
-    fn start(name: &str) -> RunningServerAndCompositor {
-        let running = crate::running_server::start_without_a_server(name);
-        std::fs::create_dir_all(running.folder.path.join("no-system-data"))
-            .expect("make the empty data folder");
-        return RunningServerAndCompositor {
-            running,
-        };
-    }
-
-    /// Lets the compositor and its folders end.
-    fn end(self) {
-        let _ = self.running.session.wait_for_end();
-    }
 }
