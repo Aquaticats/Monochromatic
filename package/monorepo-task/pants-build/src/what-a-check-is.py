@@ -225,3 +225,23 @@ def check_rustfmt(**more):
 # The tests of a Rust package.
 def check_nextest(flags="", name="check.test", **more):
     check(name, f"nice cargo nextest run --locked {flags}", **more)
+
+
+# What:
+#     The linter of this repository over every file of a package.
+# Why:
+#     It knows Rust, Markdown and the other formats oxlint does not,
+#     and for a Rust package it brings the rule on closures, which has the package compiled.
+#     So everything else goes first (`nice`).
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# const checkRepositoryLint = (more = {}): void => check('check.repository-lint', 'nice monochromatic-lint .', more);
+# ```
+def check_repository_lint(**more):
+    check(
+        "check.repository-lint",
+        "nice monochromatic-lint --no-error-on-unmatched-pattern .",
+        reads=["//:configuration_of_the_repository_linter", "//package/linter/monochromatic-lint-closure:reads"],
+        **more,
+    )
