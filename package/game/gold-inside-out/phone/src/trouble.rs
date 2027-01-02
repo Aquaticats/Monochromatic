@@ -293,7 +293,8 @@ impl<S: Subscriber> Layer<S> for Errors {
     /// ```ts
     /// onEvent(event: Event, context: Context<S>): void {
     ///   const from = event.metadata().target();
-    ///   if (event.level() === Level.ERROR && ['bevy_render', 'wgpu', 'naga', 'bevy_shader'].some(t => from.startsWith(t))) {
+    ///   const graphics = ['bevy_render', 'wgpu', 'naga', 'bevy_shader'];
+    ///   if (event.level() === Level.ERROR && graphics.some(t => from.startsWith(t))) {
     ///     keep(`${from}: ${message}`);
     ///   }
     /// }

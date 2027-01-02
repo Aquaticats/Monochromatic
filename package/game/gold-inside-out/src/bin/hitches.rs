@@ -88,7 +88,8 @@ use gold_inside_out::frames::below;
 ///     loads and flies your planes,
 ///     and `BotPlugin`,
 ///     which adds the systems that let it play.
-///     The `*` brings `Mode` (the screen the game is on) and `RulesPlugin` (the plugin that adds the rules and the terrain).
+///     The `*` brings `Mode` (the screen the game is on),
+///     and `RulesPlugin` (the plugin that adds the rules and the terrain).
 /// Why:
 ///     The program lets the computer fly a flight and measures the rules' own work.
 ///
@@ -152,7 +153,8 @@ fn main() {
     let pace = has("pace");
     if has("real") {
         /// What:
-        ///     `gold_inside_out::realtime` is the game's own module that asks Linux's RealtimeKit for real time for the threads that draw.
+        ///     `gold_inside_out::realtime` is the game's own module,
+        ///     which asks Linux's RealtimeKit for real time for the threads that draw.
         ///     The `*` brings the functions `i_am` (which thread is speaking),
         ///     `ask_now` (ask for real time),
         ///     `say` (what the service answered) and `hold`,

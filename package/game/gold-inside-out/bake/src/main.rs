@@ -9,8 +9,9 @@
 //! The game lights them live.
 //!
 //! What:
-//!     The program that draws the picture sheets and writes the `PICTURES` table the game reads in `src/render/pictures.rs`,
-//!     and also one lit check picture of chosen models.
+//!     The program that draws the picture sheets,
+//!     writes the `PICTURES` table the game reads in `src/render/pictures.rs`,
+//!     and also draws one lit check picture of chosen models.
 //!     It has three ways to run:
 //!     with no argument it draws every picture into the sheets,
 //!     `look <names...>` draws one lit picture of the named models for checking their shapes,
@@ -52,7 +53,8 @@ use bake::models::{Model, Views, all};
 ///     `frame_basis` gives the direction from the model to the viewer and the picture's right and up for that side.
 /// Why:
 ///     `main` draws every picture with `draw`,
-///     and the lit check picture needs `frame_basis` to turn a stored surface direction into a world direction for lighting.
+///     and the lit check picture needs `frame_basis` to turn a stored surface direction into a world direction,
+///     so the sun can light it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -13,14 +13,16 @@
 //! ```
 
 /// What:
-///     `meet` walks along one picture `l` to find where a ray from `ro` in direction `rd` meets the shape that picture shows.
+///     `meet` walks along one picture `l` to find where a ray from `ro` in direction `rd` meets the shape,
+///     which the picture shows.
 ///     It returns three values:
 ///     where on the ray the surface was found (`t`),
 ///     a state number that says what happened,
 ///     and the place in the picture (`uv`) the ray pointed at.
 ///     `state` is `1` when it hit,
 ///     `0` when there was nothing,
-///     `-1` when the ray went behind something and the picture cannot tell but what lies right next to it probably goes on,
+///     `-1` when the ray went behind something and the picture cannot tell,
+///     but what lies right next to it probably goes on,
 ///     and `-2` when the ray went behind something and nothing may be filled in.
 ///     The larger pictures the game draws while you fly use the same way:
 ///     `meet` in `sprites.wgsl` does the same on the graphics card.

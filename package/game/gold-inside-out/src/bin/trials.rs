@@ -108,7 +108,9 @@ use std::sync::{Mutex, atomic::{AtomicUsize, Ordering}};
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WHATS = ['from', 'hold', 'slow', 'trust', 'over', 'keep', 'hunt', 'fear', 'home', 'patience', 'gear', 'tanks'] as const;
+/// const WHATS = [
+///   'from', 'hold', 'slow', 'trust', 'over', 'keep', 'hunt', 'fear', 'home', 'patience', 'gear', 'tanks',
+/// ] as const;
 /// ```
 const WHATS: [&str; 12] = ["from", "hold", "slow", "trust", "over", "keep", "hunt", "fear", "home", "patience", "gear", "tanks"];
 /// What:
