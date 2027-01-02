@@ -139,6 +139,10 @@ type MachineInWorld = {
    */
   readonly deleteActionId?: number;
   /**
+   Text a delete of this machine answers with as HTTP 500 instead of deleting.
+   */
+  readonly deleteFailure?: string;
+  /**
    Region the provider says this machine stands in, read only for an OVHcloud
    instance, which prints it as the place the machine stands in. A case that names
    none gets the region the stand-in answers for every machine.

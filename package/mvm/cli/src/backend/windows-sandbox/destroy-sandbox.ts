@@ -7,6 +7,11 @@
  */
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import {
+  collectEveryMachine,
+  endEveryMachine,
+  throwForSweep,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import { hostsForBackend, } from '../hosts/config.ts';
@@ -114,6 +119,91 @@ export async function destroyWindowsSandbox(target: DestroyTarget,): Promise<voi
 }
 
 /**
+ One collected Windows Sandbox and the host its note stands on.
+ */
+type CollectedSandbox = {
+  readonly alias: string;
+  readonly note: HostNote;
+};
+
+/**
+ Host operating system Windows Sandbox runs on.
+ */
+const SANDBOX_OS = 'windows' as const;
+
+/**
+ Names one host for a read failure.
+
+ @param alias - host alias whose notes could not be read
+
+ @returns sentence prefix naming the host
+
+ @example
+ ```ts
+ hostEntryName({ alias: 'win-host' }); // 'host win-host'
+ ```
+ */
+function hostEntryName({ alias }: { readonly alias: string; },): string {
+  return `host ${alias}`;
+}
+
+/**
+ Names one collected Windows Sandbox for a destroy failure.
+
+ @param note - note standing on the host
+
+ @returns its machine name
+
+ @example
+ ```ts
+ collectedSandboxName({ note }); // 'dev-01'
+ ```
+ */
+function collectedSandboxName({ note }: { readonly note: HostNote; },): string {
+  return note.name;
+}
+
+/**
+ Ends one collected Windows Sandbox and removes its note only when it proved gone.
+
+ @param alias - SSH alias of the host
+
+ @param note - note standing on the host
+
+ @throws Error when clean-up leaves something
+
+ @example
+ ```ts
+ await endCollectedSandbox({ alias: 'win-host', note });
+ ```
+ */
+async function endCollectedSandbox({
+  alias,
+  note,
+}: {
+  readonly alias: string;
+  readonly note: HostNote;
+},): Promise<void> {
+  /**
+   What ending this sandbox proved.
+   */
+  const outcome = await endSandbox({
+    alias,
+    note,
+    winapp: winappPath(hostRootFolder(SANDBOX_OS,),),
+  },);
+  if (!outcome.gone) {
+    throw new Error(`ending Windows Sandbox ${note.name} on host ${alias} left something: ${outcome.left}; the note stays`,);
+  }
+  await removeHostNote({
+    alias,
+    attempt: note.attempt,
+    name: note.name,
+    os: SANDBOX_OS,
+  },);
+}
+
+/**
  Ends every Windows Sandbox this checkout's notes name on every host offering
  the backend.
 
@@ -136,65 +226,40 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
     askAll: true,
     backend: 'windows-sandbox',
   },);
-  await Promise.all(hosts.map(async function destroyOnOneHost(entry,) {
-    /**
-     Host operating system.
-     */
-    const os = 'windows' as const;
-    /**
-     Root folder mvm keeps its files in there.
-     */
-    const root = hostRootFolder(os,);
-    /**
-     Notes standing on this host.
-     */
-    const notes = await readHostNotes({
-      alias: entry.alias,
-      os,
-    },);
-    /**
-     Notes of this backend this checkout wrote on this host.
-     */
-    const sandboxNotes = notes.filter(function ownBackend(note,) {
-      return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
-    },);
-    /**
-     What ending each sandbox proved, with the note it belongs to.
-     */
-    const outcomes = await Promise.all(sandboxNotes.map(async function endOne(note,) {
-      return {
-        note,
-        outcome: await endSandbox({
-          alias: entry.alias,
-          note,
-          winapp: winappPath(root,),
-        },),
-      };
-    },),);
-    for (const {
-      note,
-      outcome,
-    } of outcomes) {
-      if (!outcome.gone) {
-        throw new Error(`ending Windows Sandbox ${note.name} on host ${entry.alias} left something: ${outcome.left}; the note stays`,);
-      }
-    }
-    await sandboxNotes.reduce(
-      async function removeNext(
-        previous,
-        note,
-      ) {
-        await previous;
-        await removeHostNote({
-          alias: entry.alias,
-          attempt: note.attempt,
-          name: note.name,
-          os,
+  /**
+   Notes of this backend this checkout wrote and the hosts whose notes could not be read.
+   */
+  const collected = await collectEveryMachine({
+    list: hosts,
+    machinesOn: async function machinesOn(entry): Promise<readonly CollectedSandbox[]> {
+      /**
+       Notes standing on this host.
+       */
+      const notes = await readHostNotes({
+        alias: entry.alias,
+        os: SANDBOX_OS,
+      },);
+      return notes
+        .filter(function ownCheckout(note,) {
+          return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
+        },)
+        .map(function onHost(note,) {
+          return {
+            alias: entry.alias,
+            note,
+          };
         },);
-      },
-      Promise.resolve(),
-    );
-  },),);
+    },
+    nameOf: hostEntryName,
+  },);
+  throwForSweep({
+    standing: await endEveryMachine({
+      end: endCollectedSandbox,
+      machines: collected.machines,
+      nameOf: collectedSandboxName,
+    },),
+    unread: collected.failures,
+  },);
 }
 
 //endregion Destroy

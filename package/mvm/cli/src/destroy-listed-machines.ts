@@ -5,12 +5,30 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-
 import type { Backend, } from './backend/types.ts';
+import {
+  endEveryMachine,
+  standingMachinesSentence,
+} from './backend/destroy-every-machine.ts';
 import type { VmInfo, } from './list.ts';
 
 //region The sweep
+
+/**
+ Names one listed machine for a sweep failure.
+
+ @param machine - machine the listing returned
+
+ @returns its unprefixed name
+
+ @example
+ ```ts
+ machineName({ name: 'dev-01', state: 'running' }); // 'dev-01'
+ ```
+ */
+function machineName(machine: VmInfo,): string {
+  return machine.name;
+}
 
 /**
  Ends listed machines one at a time, continuing past a failure.
@@ -40,23 +58,19 @@ export async function destroyListedMachines({
   /**
    Sentences naming each machine whose destroy failed and the provider's words.
    */
-  const failures: string[] = [];
-  for (const machine of machines) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
+  const failures = await endEveryMachine({
+    end: async function endOne(machine) {
       await backend.destroy({ word: machine.name, },);
-    }
-    catch (error: unknown) {
-      failures.push(`${machine.name}: ${caughtValueText(error,)}`,);
-    }
-  }
+    },
+    machines,
+    nameOf: machineName,
+  },);
   /**
    All the reasons the call must still fail, in the order they were met.
    */
   const reasons: string[] = [];
-  if (failures.length > 0) {
-    reasons.push(`could not end every machine; these may still stand: ${failures.join('; ',)}`,);
-  }
+  if (failures.length > 0)
+    reasons.push(standingMachinesSentence(failures,),);
   if (listingFailure !== undefined) {
     reasons.push(`the listing was incomplete, so a machine there may still stand: ${listingFailure}`,);
   }

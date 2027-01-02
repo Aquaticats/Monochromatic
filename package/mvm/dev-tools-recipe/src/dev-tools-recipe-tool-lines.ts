@@ -275,6 +275,8 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `link_tool ${DEV_TOOLS_GIT_PREFIX}/bin/git /usr/local/bin/git`,
     `link_tool ${DEV_TOOLS_GIT_POLICY_CLI_DIR}/monochromatic-git-policy-cli ${DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR}/git`,
     `link_tool ${DEV_TOOLS_GIT_LFS_PREFIX}/git-lfs /usr/local/bin/git-lfs`,
+    'if test -x /usr/lib/qt6/bin/qml; then link_tool /usr/lib/qt6/bin/qml /usr/local/bin/qml; fi',
+    'if test -x /usr/bin/qml; then link_tool /usr/bin/qml /usr/local/bin/qml; fi',
     `link_tool ${DEV_TOOLS_PWSH_DIR}/pwsh /usr/local/bin/pwsh`,
     `link_tool ${DEV_TOOLS_BIN_DIR}/rustup /usr/local/bin/rustup`,
     `for tool in ${toolchainBin}/cargo ${toolchainBin}/rustc ${toolchainBin}/rustdoc ${toolchainBin}/rustfmt ${toolchainBin}/cargo-clippy ${toolchainBin}/cargo-fmt ${toolchainBin}/clippy-driver ${toolchainBin}/rust-gdb ${toolchainBin}/rust-gdbgui ${toolchainBin}/rust-lldb; do`,

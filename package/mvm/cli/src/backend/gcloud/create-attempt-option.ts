@@ -7,7 +7,6 @@
  @module
  */
 
-import type { GcloudNetworkRoute, } from './config.ts';
 import { readCreateAnswer, } from './create-answer.ts';
 import { gcloudCreateArgs, } from './create-arguments.ts';
 import { handleGcloudCapacityRefusal, } from './create-attempt-capacity.ts';
@@ -104,8 +103,6 @@ import {
 
  @param rl - logger the attempt reports through
 
- @param route - network route the create uses
-
  @param zones - ordered selected zones
 
  @returns what trying this option came to
@@ -114,7 +111,7 @@ import {
 
  @example
  ```ts
- const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, familyQuota, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, route, zones });
+ const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, familyQuota, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, zones });
  ```
  */
 export async function tryGcloudCreateOption({
@@ -135,7 +132,6 @@ export async function tryGcloudCreateOption({
   quotaWaitSeconds,
   refusals,
   rl,
-  route,
   zones,
 }: {
   readonly abortSignal: AbortSignal;
@@ -155,7 +151,6 @@ export async function tryGcloudCreateOption({
   readonly quotaWaitSeconds?: number;
   readonly refusals: string[];
   readonly rl: GcloudLog;
-  readonly route: GcloudNetworkRoute;
   readonly zones: readonly string[];
 },): Promise<GcloudCreateOptionAnswer> {
   /**
@@ -196,7 +191,6 @@ export async function tryGcloudCreateOption({
         model,
         projectArgs: project.projectArgs,
         publicKey,
-        route,
       },),
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
       quiet: quotaWait.startedAt !== undefined,

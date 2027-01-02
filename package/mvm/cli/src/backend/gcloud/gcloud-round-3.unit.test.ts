@@ -386,9 +386,11 @@ await describe({
           '--image-project=ubuntu-os-cloud',
         ],);
         expect(gcloudImageArgs({ image: 'projects/p/global/images/i', },),).toEqual(['--image=projects/p/global/images/i',],);
-        expect(gcloudNetworkArgs('iap-nat',),).toContain('--no-address',);
-        expect(gcloudNetworkArgs('external-ip',),).not.toContain('--no-address',);
-        expect(gcloudNetworkArgs('iap-external-ip',),).not.toContain('--no-address',);
+        expect(gcloudNetworkArgs(),).toEqual([
+          '--network=default',
+          '--subnet=default',
+          '--tags=mvm-ssh',
+        ],);
         expect(gcloudMetadataArg({ publicKey: STAND_IN_PUBLIC_KEY, },),).toBe(
           `--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,
         );
@@ -412,7 +414,6 @@ await describe({
           model: 'SPOT',
           projectArgs: [],
           publicKey: STAND_IN_PUBLIC_KEY,
-          route: 'iap-nat',
         },);
         expect(args.slice(0, 4,),).toEqual(['compute', 'instances', 'create', 'mvm-dev-01',],);
         expect(args,).toContain('--machine-type=n4-highcpu-4',);
@@ -420,7 +421,7 @@ await describe({
         expect(args,).toContain('--boot-disk-type=hyperdisk-balanced',);
         expect(args,).toContain('--no-service-account',);
         expect(args,).toContain('--no-scopes',);
-        expect(args,).toContain('--no-address',);
+        expect(args,).not.toContain('--no-address',);
         expect(args,).toContain('--labels=mvm=true',);
         expect(args,).toContain(namedGuestMetadata('mvm-dev-01',),);
         expect(args,).toContain('--instance-termination-action=DELETE',);
@@ -435,7 +436,6 @@ await describe({
           model: 'STANDARD',
           projectArgs: ['--project=stand-in-project',],
           publicKey: STAND_IN_PUBLIC_KEY,
-          route: 'external-ip',
           snapshot: 'mvm-clone-dev-abc',
         },);
         expect(cloned,).toContain('--source-snapshot=mvm-clone-dev-abc',);
@@ -487,19 +487,18 @@ await describe({
           keyPath,
           knownHostsPath,
         },),).toContain('--scp-flag=/dev/null',);
-        expect(gcloudRouteArgs('iap-nat',),).toEqual(['--tunnel-through-iap',],);
         expect(gcloudRouteArgs('iap-external-ip',),).toEqual(['--tunnel-through-iap',],);
         expect(gcloudRouteArgs('external-ip',),).toEqual([],);
         expect(gcloudSshBaseArgs({
           keyPath,
           knownHostsPath,
-          route: 'iap-nat',
+          route: 'iap-external-ip',
           zone: 'us-central1-a',
         },),).toContain('--plain',);
         expect(gcloudSshBaseArgs({
           keyPath,
           knownHostsPath,
-          route: 'iap-nat',
+          route: 'iap-external-ip',
           zone: 'us-central1-a',
         },),).toContain('--tunnel-through-iap',);
         expect(quotaRefOf("Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",),).toBe('CPUS_ALL_REGIONS',);
