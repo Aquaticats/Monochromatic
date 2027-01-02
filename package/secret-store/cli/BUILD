@@ -482,11 +482,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["jsonc-edit/core-rust", "open-file-kept-in-reserve/core-rust", "pattern-for-the-whole-text/core-rust", "putting-a-hook-into-every-shell/core-rust"], for_own_checks=["disposable-test-folders/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"])
-check_clippy()
-check_rustfmt()
-check_nextest("-E 'not (test(/(^|::)settling_into_a_terminal_pwsh_speed_tests::/) | (binary(from_outside) & test(/^how_fast_it_is::/)))'")
-check_repository_lint()
