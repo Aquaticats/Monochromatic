@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-02T00:47:00-05:00.
+State of 2027-01-02T01:17:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -177,8 +177,28 @@ on the shared branch or on branches based on it:
   both apps spend more than a third of their processor time on reading the levels of a whole folder again
   for each row that comes into view
   (`perf/music-player-android-app-scrolling-reads-the-levels-of-new-rows-only`).
-  Opening the song menu composes the player panel 19 times;
-  nobody has looked at that yet.
+  Opening the song menu composes the player panel 19 times
+  (`perf/compose-from-slint-opening-the-song-menu-leaves-the-player-panel-alone`).
+  The tablet was toured at system text sizes 1.3 and 2.0 beside the old app on 2027-01-02.
+  Mended since,
+    on the joined branch:
+  - the number on the Text size page touched its box's outline;
+  - Search in the wide window ended a navigation bar's height too early,
+    which hid "Search your music" above the keyboard,
+    and its scroll bar began in the header;
+    Settings and Memory kept the same room twice,
+    and Text size kept none for the keyboard;
+  - the two lines of a switch in Settings stood closer together than in the other rows.
+  Not settled:
+  song rows in the whole window are 89 dp tall at 1.3 where the old app has 77.5,
+  and 130 dp at 2.0 where it has 100.
+  The list's text measurer is made inside its own host now;
+  the next tour of the tablet shows whether that was the cause.
+  Search results at 2.0 have no room between the rows,
+  as Android's rows were decided (D126,
+    D207).
+  After Search the wide window misses its Search and Settings buttons too,
+    not only the list.
   For measuring,
   `dumpsys gfxinfo <package> framestats` names the stage that is slow,
   `debug.hwui.skia_tracing_enabled` with `atrace` lists the chip's drawing commands,
