@@ -14,6 +14,14 @@
 // Why:  the trap script, permissions and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod clearing_a_trap_marker;
+/// Import the shared helpers this file uses.
+use clearing_a_trap_marker::clear_marker;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -264,21 +272,6 @@ fn make_trap() -> Trap {
     };
 }
 
-/// Find Node on this test process's PATH.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Run one program with only the trap folder on PATH and the fixed clock.
 fn run_program(
     program: &Path,
@@ -298,13 +291,6 @@ fn run_program(
     return file_sink_off::with_file_sink_off(command)
         .output()
         .expect("the program under test must start");
-}
-
-/// Remove a marker left by one run before the next run.
-fn clear_marker(trap: &Trap) {
-    if trap.marker.exists() {
-        fs::remove_file(trap.marker.as_path()).expect("the old marker must be removable");
-    }
 }
 
 /// Both programs print the same lines and exit status for every log shape,
