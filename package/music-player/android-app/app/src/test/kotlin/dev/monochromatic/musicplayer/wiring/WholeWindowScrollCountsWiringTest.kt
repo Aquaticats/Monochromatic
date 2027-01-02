@@ -369,6 +369,12 @@ class WholeWindowScrollCountsWiringTest {
             "one-row: only the row itself may wait for its bounds, and ${oneRow.insideMeasuring} components did",
             oneRow.insideMeasuring <= appCount(oneRow, "trackRow"),
         )
+        for (part in listOf("StateLayer", "FocusRing")) {
+            assertTrue(
+                "one-row: $part of the entering row composed ${oneRow.generated[part]} times",
+                (oneRow.generated[part] ?: 0L) <= appCount(oneRow, "trackRow"),
+            )
+        }
         assertEquals("one-row: no heading composed", 0, appCount(oneRow, "headingRow"))
         assertEquals("one-row: no hand-over block ran", 0, handCount(oneRow, "handToWindow"))
         assertEquals("one-row: window outside the list measured", 0, oneRow.outsideMeasures)
