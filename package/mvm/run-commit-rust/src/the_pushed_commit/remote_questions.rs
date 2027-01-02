@@ -85,7 +85,10 @@ pub fn remote_name_of(
             String::new()
         });
     }
-    if let Some(named) = values.iter().find(|v| !v.is_empty() && v.as_str() != ".") {
+    if let Some(named) = values
+        .iter()
+        .find(|v| return !v.is_empty() && v.as_str() != ".")
+    {
         return Ok(named.clone());
     }
     let answer = ask_git(root, &words_of(&["remote"]), None, GIT_QUERY_TIMEOUT_MS)?;
@@ -96,10 +99,10 @@ pub fn remote_name_of(
         .stdout
         .split('\n')
         .map(trim_javascript)
-        .filter(|name| !name.is_empty())
+        .filter(|name| return !name.is_empty())
         .map(str::to_owned)
         .collect();
-    if names.iter().any(|name| name == "origin") {
+    if names.iter().any(|name| return name == "origin") {
         return Ok(String::from("origin"));
     }
     return Ok(names.first().cloned().unwrap_or_default());
@@ -119,7 +122,7 @@ pub fn remote_refs_of(
     let mut shas: Vec<String> = Vec::new();
     for line in answer.stdout.split('\n') {
         let word = first_word_of(trim_javascript(line));
-        if is_full_commit_hash_of(word) && !shas.iter().any(|held| held == word) {
+        if is_full_commit_hash_of(word) && !shas.iter().any(|held| return held == word) {
             shas.push(word.to_owned());
         }
     }
@@ -148,7 +151,7 @@ pub fn branch_holding_of(
         .stdout
         .split('\n')
         .map(trim_javascript)
-        .find(|name| !name.is_empty())
+        .find(|name| return !name.is_empty())
         .map(str::to_owned);
     return Ok(found);
 }
@@ -223,7 +226,7 @@ pub fn is_published_at_remote_of(
     bare: &str,
     ask_git: AskGit<'_>,
 ) -> Result<PublishedAtRemote, String> {
-    if shas.iter().any(|sha| sha == commit) {
+    if shas.iter().any(|sha| return sha == commit) {
         return Ok(PublishedAtRemote::Published);
     }
     if shas.is_empty() {

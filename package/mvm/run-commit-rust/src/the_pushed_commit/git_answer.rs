@@ -38,7 +38,7 @@ pub struct GitAnswer {
 /// Owned copies of borrowed words,
 /// for one Git question.
 pub(super) fn words_of(words: &[&str]) -> Vec<String> {
-    return words.iter().map(|word| word.to_string()).collect();
+    return words.iter().map(|word| return word.to_string()).collect();
 }
 
 /// Asks Git one question:

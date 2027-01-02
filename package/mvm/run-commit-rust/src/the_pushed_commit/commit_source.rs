@@ -20,7 +20,6 @@ use crate::the_pushed_commit::git_answer::{
     AskGit,
     GIT_QUERY_TIMEOUT_MS,
     GIT_STATUS_TIMEOUT_MS,
-    GitAnswer,
     git_failure_words_of,
     words_of,
 };
@@ -71,7 +70,7 @@ pub enum CommitSourceOutcome {
 fn untracked_folder_in(line: &str) -> &str {
     return line
         .strip_prefix("?? ")
-        .and_then(|rest| rest.strip_suffix('/'))
+        .and_then(|rest| return rest.strip_suffix('/'))
         .unwrap_or("");
 }
 
@@ -84,9 +83,9 @@ fn changes_without_stale_folders(
 ) -> Result<Vec<String>, String> {
     let folders: Vec<String> = lines
         .iter()
-        .map(|l| untracked_folder_in(l.as_str()))
-        .filter(|f| !f.is_empty())
-        .map(|f| f.to_owned())
+        .map(|l| return untracked_folder_in(l.as_str()))
+        .filter(|f| return !f.is_empty())
+        .map(|f| return f.to_owned())
         .collect();
     if folders.is_empty() {
         return Ok(lines.to_vec());
@@ -111,7 +110,10 @@ fn changes_without_stale_folders(
         .iter()
         .filter(|line| {
             let folder = untracked_folder_in(line.as_str());
-            folder.is_empty() || files.iter().any(|p| p.starts_with(&format!("{folder}/")))
+            return folder.is_empty()
+                || files
+                    .iter()
+                    .any(|p| return p.starts_with(&format!("{folder}/")));
         })
         .cloned()
         .collect();
@@ -143,8 +145,8 @@ pub fn commit_source_of(
         let lines: Vec<String> = status
             .stdout
             .split('\n')
-            .filter(|l| !l.is_empty())
-            .map(|l| l.to_owned())
+            .filter(|l| return !l.is_empty())
+            .map(|l| return l.to_owned())
             .collect();
         if !changes_without_stale_folders(lines.as_slice(), root, ask_git)?.is_empty() {
             return Err(format!(

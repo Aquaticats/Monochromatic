@@ -108,7 +108,7 @@ fn rule(
     stderr: &str,
 ) -> Rule {
     return Rule {
-        args: args.iter().map(|word| word.to_string()).collect(),
+        args: args.iter().map(|word| return word.to_string()).collect(),
         status,
         stdout: stdout.to_string(),
         stderr: stderr.to_string(),
@@ -151,7 +151,7 @@ impl Fake {
         self.calls.borrow_mut().push(Call {
             root: root.to_string(),
             args: args.to_vec(),
-            input: input.map(|text| text.to_string()),
+            input: input.map(|text| return text.to_string()),
             longest_ms,
         });
         for entry in self.rules.iter() {
@@ -182,14 +182,14 @@ impl Fake {
             .borrow()
             .iter()
             .map(|call| {
-                (
+                return (
                     if call.root == work {
                         "work".to_string()
                     } else {
                         "temp".to_string()
                     },
                     call.args.clone(),
-                )
+                );
             })
             .collect();
     }
@@ -197,8 +197,8 @@ impl Fake {
 
 /// The timeout today's program gives one question with these words.
 fn expected_longest(args: &[String]) -> u64 {
-    if args.first().map(|word| word.as_str()) == Some("status")
-        || args.first().map(|word| word.as_str()) == Some("--no-literal-pathspecs")
+    if args.first().map(|word| return word.as_str()) == Some("status")
+        || args.first().map(|word| return word.as_str()) == Some("--no-literal-pathspecs")
     {
         return 1_800_000;
     }
@@ -780,7 +780,7 @@ fn pure_answers_match_typescript() {
         ("https://example.invalid/a?b#c", "match"),
     ]
     .iter()
-    .map(|(url, kind)| (url.to_string(), *kind))
+    .map(|(url, kind)| return (url.to_string(), *kind))
     .collect();
     urls.push((
         format!("https://example.invalid/{}", "a".repeat(5000)),
@@ -865,7 +865,7 @@ fn pure_answers_match_typescript() {
         .as_array()
         .expect("array")
         .iter()
-        .map(|value| value.as_str().expect("string").to_string())
+        .map(|value| return value.as_str().expect("string").to_string())
         .collect();
     for (index, ((_url, kind), rust_answer)) in urls.iter().zip(expected.iter()).enumerate() {
         if *kind == "skip" {
@@ -889,7 +889,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     let url = remote_url_of("/work", "origin", &|root, args, input, longest| {
-        fake.ask(root, args, input, longest)
+        return fake.ask(root, args, input, longest);
     })
     .expect("url");
     assert_eq!(url, "ssh://git@example.invalid/o/r.git");
@@ -898,7 +898,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     assert_eq!(
-        remote_url_of("/work", "origin", &|root, args, input, longest| fake
+        remote_url_of("/work", "origin", &|root, args, input, longest| return fake
             .ask(root, args, input, longest))
         .expect("empty url"),
         ""
@@ -917,7 +917,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     match remote_refs_of("/work", "origin", &|root, args, input, longest| {
-        fake.ask(root, args, input, longest)
+        return fake.ask(root, args, input, longest);
     })
     .expect("refs")
     {
@@ -940,7 +940,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     assert!(matches!(
-        remote_refs_of("/work", "origin", &|root, args, input, longest| fake
+        remote_refs_of("/work", "origin", &|root, args, input, longest| return fake
             .ask(root, args, input, longest))
         .expect("refs"),
         RemoteRefs::Unanswered
@@ -959,7 +959,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     assert_eq!(
-        branch_holding_of("/work", &commit, &|root, args, input, longest| fake
+        branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
             .ask(root, args, input, longest))
         .expect("branch"),
         Some("feature/x".to_string())
@@ -980,7 +980,7 @@ fn remote_questions_match_typescript() {
         calls: RefCell::new(Vec::new()),
     };
     assert_eq!(
-        branch_holding_of("/work", &commit, &|root, args, input, longest| fake
+        branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
             .ask(root, args, input, longest))
         .expect("none"),
         None
@@ -994,9 +994,9 @@ fn remote_questions_match_typescript() {
             "/work",
             &commit,
             "https://example.invalid/o/r.git",
-            &[commit.clone()],
+            std::slice::from_ref(&commit),
             "/temp",
-            &|root, args, input, longest| fake.ask(root, args, input, longest)
+            &|root, args, input, longest| return fake.ask(root, args, input, longest)
         )
         .expect("pub"),
         PublishedAtRemote::Published
@@ -1008,7 +1008,7 @@ fn remote_questions_match_typescript() {
             "https://example.invalid/o/r.git",
             &[],
             "/temp",
-            &|root, args, input, longest| fake.ask(root, args, input, longest)
+            &|root, args, input, longest| return fake.ask(root, args, input, longest)
         )
         .expect("not"),
         PublishedAtRemote::NotPublished
@@ -1053,7 +1053,7 @@ fn remote_questions_match_typescript() {
             "https://example.invalid/o/r.git",
             &[other],
             "/temp",
-            &|root, args, input, longest| fake.ask(root, args, input, longest)
+            &|root, args, input, longest| return fake.ask(root, args, input, longest)
         )
         .expect("unanswered"),
         PublishedAtRemote::Unanswered
@@ -1100,18 +1100,20 @@ fn commit_source_matches_typescript_recorded_git() {
             rules: scenario
                 .rules
                 .iter()
-                .map(|entry| Rule {
-                    args: entry.args.clone(),
-                    status: entry.status,
-                    stdout: entry.stdout.clone(),
-                    stderr: entry.stderr.clone(),
-                    ended: entry.ended,
+                .map(|entry| {
+                    return Rule {
+                        args: entry.args.clone(),
+                        status: entry.status,
+                        stdout: entry.stdout.clone(),
+                        stderr: entry.stderr.clone(),
+                        ended: entry.ended,
+                    };
                 })
                 .collect(),
             calls: RefCell::new(Vec::new()),
         };
         let ask = |root: &str, args: &[String], input: Option<&str>, longest_ms: u64| {
-            fake.ask(root, args, input, longest_ms)
+            return fake.ask(root, args, input, longest_ms);
         };
         let rust_result = match commit_source_of(
             scenario.revision.as_deref(),
@@ -1144,15 +1146,15 @@ fn commit_source_matches_typescript_recorded_git() {
             .expect("calls")
             .iter()
             .map(|call| {
-                (
+                return (
                     call["root"].as_str().expect("root").to_string(),
                     call["args"]
                         .as_array()
                         .expect("args")
                         .iter()
-                        .map(|word| word.as_str().expect("word").to_string())
+                        .map(|word| return word.as_str().expect("word").to_string())
                         .collect(),
-                )
+                );
             })
             .collect();
         // Today's program asks the push-remote settings side by side
@@ -1248,7 +1250,7 @@ fn folder_git_reads_run_in_matches_typescript() {
     std::fs::write(nested.join(".git"), "gitdir: outer\n").expect("nested marker file");
     let plain = root.join("plain/a/b");
     std::fs::create_dir_all(plain.as_path()).expect("plain folder");
-    let text = |path: &PathBuf| path.to_string_lossy().into_owned();
+    let text = |path: &PathBuf| return path.to_string_lossy().into_owned();
     let cases: Vec<String> = vec![
         text(&checkout.join("package/mvm/cli")),
         text(&checkout),
@@ -1263,10 +1265,10 @@ fn folder_git_reads_run_in_matches_typescript() {
         .as_array()
         .expect("array")
         .iter()
-        .map(|value| value.as_str().expect("string").to_string())
+        .map(|value| return value.as_str().expect("string").to_string())
         .collect();
     for (folder, node_answer) in cases.iter().zip(got.iter()) {
-        let mut probe = |path: &str| marker_exists(path);
+        let mut probe = |path: &str| return marker_exists(path);
         let rust_answer = folder_git_reads_run_in(folder.as_str(), "/", &mut probe);
         match rust_answer {
             Ok(answer) => assert_eq!(&answer, node_answer, "folder {folder}"),
@@ -1276,7 +1278,7 @@ fn folder_git_reads_run_in_matches_typescript() {
             ),
         }
     }
-    let mut probe = |path: &str| marker_exists(path);
+    let mut probe = |path: &str| return marker_exists(path);
     assert_eq!(
         folder_git_reads_run_in(
             "package/..",
@@ -1286,7 +1288,7 @@ fn folder_git_reads_run_in_matches_typescript() {
         .expect("resolved"),
         checkout.to_string_lossy().into_owned()
     );
-    let mut failing = |_path: &str| Err("probe refused here".to_string());
+    let mut failing = |_path: &str| return Err("probe refused here".to_string());
     assert_eq!(
         folder_git_reads_run_in(checkout.to_string_lossy().as_ref(), "/", &mut failing),
         Err("probe refused here".to_string())
@@ -1317,14 +1319,14 @@ fn run_real_git(
         })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = command.spawn().map_err(|error| error.to_string())?;
+    let mut child = command.spawn().map_err(|error| return error.to_string())?;
     if let Some(text) = input {
         child
             .stdin
             .take()
             .expect("stdin")
             .write_all(text.as_bytes())
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| return error.to_string())?;
     }
     let mut out_pipe = child.stdout.take().expect("stdout pipe");
     let mut err_pipe = child.stderr.take().expect("stderr pipe");
@@ -1381,7 +1383,7 @@ fn git_ok(
 
 /// Builds a one-word argument list.
 fn words(parts: &[&str]) -> Vec<String> {
-    return parts.iter().map(|part| part.to_string()).collect();
+    return parts.iter().map(|part| return part.to_string()).collect();
 }
 
 /// A remote that is not a plain address stops the call at its URL:
@@ -1397,7 +1399,7 @@ fn commit_source_not_plain_address_stops_at_the_url() {
         calls: RefCell::new(Vec::new()),
     };
     let ask = |root: &str, args: &[String], input: Option<&str>, longest_ms: u64| {
-        fake.ask(root, args, input, longest_ms)
+        return fake.ask(root, args, input, longest_ms);
     };
     let outcome = commit_source_of(None, "/work", "/temp-bare", &ask).expect("not plain outcome");
     assert!(matches!(outcome, CommitSourceOutcome::NotPlainAddress));
@@ -1474,7 +1476,7 @@ fn commit_source_with_real_git() {
     git_ok(
         home.as_path(),
         work.as_path(),
-        &words(&[
+        words(&[
             "push",
             "--quiet",
             bare.to_string_lossy().as_ref(),
@@ -1521,19 +1523,19 @@ fn commit_source_with_real_git() {
         words(&["config", "branch.main.merge", "refs/heads/main"]).as_slice(),
     );
     let ask = |root: &str, args: &[String], input: Option<&str>, longest_ms: u64| {
-        run_real_git(home.as_path(), root, args, input, longest_ms)
+        return run_real_git(home.as_path(), root, args, input, longest_ms);
     };
     let source = |revision: Option<&str>| {
-        commit_source_of(
+        return commit_source_of(
             revision,
             work.to_string_lossy().as_ref(),
             bare_ask.to_string_lossy().as_ref(),
             &ask,
         )
         .map(|outcome| match outcome {
-            CommitSourceOutcome::Taken(taken) => taken,
+            CommitSourceOutcome::Taken(taken) => return taken,
             CommitSourceOutcome::NotPlainAddress => panic!("a plain address is expected here"),
-        })
+        });
     };
     std::fs::write(work.join("file.txt"), "dirty\n").expect("dirty file");
     let dirty = source(None).expect_err("dirty refused");
@@ -1574,7 +1576,7 @@ fn commit_source_with_real_git() {
     git_ok(
         home.as_path(),
         work.as_path(),
-        &words(&[
+        words(&[
             "push",
             "--quiet",
             bare.to_string_lossy().as_ref(),

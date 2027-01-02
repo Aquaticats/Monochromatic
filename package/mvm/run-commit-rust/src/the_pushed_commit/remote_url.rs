@@ -63,8 +63,13 @@ fn plain_port_of(text: &str) -> Option<Option<u32>> {
     }
     return text
         .bytes()
-        .all(|byte| byte.is_ascii_digit())
-        .then(|| text.parse::<u32>().ok().filter(|number| *number <= 65_535))
+        .all(|byte| return byte.is_ascii_digit())
+        .then(|| {
+            return text
+                .parse::<u32>()
+                .ok()
+                .filter(|number| return *number <= 65_535);
+        })
         .flatten()
         .map(Some);
 }
@@ -80,7 +85,7 @@ fn plain_host_of(
     let plain_chars: bool = !host.is_empty()
         && host
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
+            .all(|b| return b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
     if !plain_chars {
         return None;
     }
@@ -91,10 +96,12 @@ fn plain_host_of(
     let last_label: &str = lowered
         .split('.')
         .rev()
-        .find(|label| !label.is_empty())
+        .find(|label| return !label.is_empty())
         .unwrap_or("");
-    let numeric: bool = lowered.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-        || (!last_label.is_empty() && last_label.bytes().all(|b| b.is_ascii_digit()));
+    let numeric: bool = lowered
+        .bytes()
+        .all(|b| return b.is_ascii_digit() || b == b'.')
+        || (!last_label.is_empty() && last_label.bytes().all(|b| return b.is_ascii_digit()));
     if numeric {
         return None;
     }
@@ -109,20 +116,20 @@ fn plain_host_of(
 fn is_plain_path_of(path: &str) -> bool {
     let plain_bytes: bool = !path.is_empty()
         && path.bytes().all(|byte| {
-            (0x21..=0x7e).contains(&byte)
+            return (0x21..=0x7e).contains(&byte)
                 && !matches!(
                     byte,
                     b'"' | b'<' | b'>' | b'?' | b'#' | b'\\' | b'`' | b'^' | b'{' | b'}'
-                )
+                );
         });
     if !plain_bytes {
         return false;
     }
     let dot_segment = |segment: &str| {
-        matches!(
+        return matches!(
             segment.to_ascii_lowercase().as_str(),
             "." | ".." | "%2e" | ".%2e" | "%2e." | "%2e%2e"
-        )
+        );
     };
     return !path.split('/').any(dot_segment);
 }
@@ -160,7 +167,7 @@ fn url_form_of(
     };
     let host_port: &str = authority
         .rsplit_once('@')
-        .map_or(authority, |(_, host)| host);
+        .map_or(authority, |(_, host)| return host);
     if host_port.is_empty() {
         return None;
     }
@@ -195,7 +202,9 @@ fn scp_form_of(text: &str) -> Option<AnonymousRemoteUrl> {
         return None;
     }
     let before: &str = &text[..colon];
-    let host: &str = before.rsplit_once('@').map_or(before, |(_, host)| host);
+    let host: &str = before
+        .rsplit_once('@')
+        .map_or(before, |(_, host)| return host);
     let host_out: String = plain_host_of(host, false)?;
     let path: &str = without_leading_slashes_of(&text[colon + 1..]);
     if path.is_empty() {
@@ -222,7 +231,7 @@ pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
     }
     if trimmed
         .chars()
-        .any(|character| character <= ' ' || character == '\u{7f}')
+        .any(|character| return character <= ' ' || character == '\u{7f}')
     {
         return NotPlainAddress;
     }
