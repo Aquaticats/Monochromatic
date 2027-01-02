@@ -40,6 +40,21 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
+    ASSUME_VALID,
+    FullEntry,
+    FullIndex,
+    parse_full_index,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    ProgramRunningTheTest,
+    passed,
+};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
@@ -1264,6 +1279,367 @@ fn an_intent_to_add_tracked_file_is_not_changed_by_a_commit_that_names_another_p
         vec![b"other.txt".to_vec()],
         "only the named path is changed by the commit"
     );
+    remove(root.as_path());
+}
+
+//endregion
+
+//region A commit's stat calls ask about its named files and never about every tracked file
+
+/// The length of one object name in a SHA-1 repository.
+const SHA1_NAME_LENGTH: usize = 20;
+
+/// How many tracked files the small repository of the stat-count control holds.
+const FEW_TRACKED_FILES: usize = 10;
+
+/// How many tracked files the large repository of the stat-count control holds:
+/// ten times as many.
+const TEN_TIMES_AS_MANY_FILES: usize = 10 * FEW_TRACKED_FILES;
+
+/// The variable that hands the counted child test its repository.
+const COUNTED_REPOSITORY_VARIABLE: &str = "PERF_LOOK_COUNTED_REPOSITORY";
+
+/// The variable that hands the counted child test its recorded base.
+const COUNTED_BASE_VARIABLE: &str = "PERF_LOOK_COUNTED_BASE";
+
+/// A repository of `files` tracked files,
+/// committed,
+/// with each file older than the index so Git does not call it racily clean.
+fn repository_with_tracked_files(
+    root: &Path,
+    files: usize,
+) -> (PathBuf, String) {
+    let repo: PathBuf = repository(root, "repo");
+    for number in 0..files {
+        let path: PathBuf = repo.join(format!("file-{number:05}.txt"));
+        std::fs::write(path.as_path(), format!("line {number}\n")).expect("a tracked file");
+        age(path.as_path());
+    }
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=files"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    return (repo, base);
+}
+
+/// The private indexes of one repository's commit,
+/// beside its real index.
+fn indexes_of_repository(repo: &Path) -> CaptureIndexes {
+    return CaptureIndexes {
+        captured_index: repo.join(".git").join("captured.index"),
+        commit_index: repo.join(".git").join("commit.index"),
+        object_directory: repo.join(".git").join("objects"),
+    };
+}
+
+/// Counts the stat calls one trace file writes:
+/// `lstat`,
+/// `newfstatat` and `statx`.
+fn stat_calls_in_trace(trace: &Path) -> usize {
+    let text: String = std::fs::read_to_string(trace).expect("the trace file");
+    let mut count: usize = 0;
+    for line in text.lines() {
+        for call in [" lstat(", " newfstatat(", " statx("] {
+            if line.contains(call) {
+                count += 1;
+                break;
+            }
+        }
+    }
+    return count;
+}
+
+/// The child body of the stat-count control:
+/// prepares the explicit commit of `file-00001` its environment names,
+/// under the parent's trace.
+///
+/// What:
+///  This test is marked ignored because the parent starts it under `strace`;
+///  a plain run of the module must not run it without a trace.
+/// Why:
+///  The stat calls of one preparation are counted in the trace the parent reads.
+#[test]
+#[ignore]
+fn the_explicit_preparation_whose_stat_calls_are_counted() {
+    let repo: PathBuf = PathBuf::from(
+        std::env::var_os(COUNTED_REPOSITORY_VARIABLE).expect("the repository variable"),
+    );
+    let base: String = std::env::var(COUNTED_BASE_VARIABLE).expect("the base variable");
+    let indexes: CaptureIndexes = indexes_of_repository(repo.as_path());
+    let paths: [OsString; 1] = [OsString::from("file-00001")];
+    initialize_explicit(repo.as_path(), &indexes, base.as_str(), paths.as_slice());
+}
+
+/// Prepares an explicit commit of `file-00001` in a small repository and in one with ten times as many tracked files,
+/// under `strace`,
+/// and requires the same number of `lstat`,
+/// `newfstatat` and `statx` calls in both:
+///  the preparation asks the file system about the named file and never about every tracked file.
+#[test]
+fn an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_files() {
+    if !strace_available_or_acknowledged(
+        "an_explicit_commit_preparation_counts_the_same_stat_calls_with_ten_times_the_files",
+    ) {
+        return;
+    }
+    let tracer: PathBuf = strace_program().expect("the control checked that strace is installed");
+    let tracer_text: &str = tracer.to_str().expect("the tracer path is text");
+    let root: PathBuf = fixture("commit-index-stat-counted");
+    let mut counts: Vec<usize> = Vec::new();
+    for (name, files) in [
+        ("few", FEW_TRACKED_FILES),
+        ("many", TEN_TIMES_AS_MANY_FILES),
+    ] {
+        let case_root: PathBuf = root.join(name);
+        std::fs::create_dir(case_root.as_path()).expect("the case folder");
+        let (repo, base): (PathBuf, String) =
+            repository_with_tracked_files(case_root.as_path(), files);
+        std::fs::write(repo.join("file-00001"), "changed\n").expect("the named file changes");
+        let trace: PathBuf = case_root.join("trace.txt");
+        let output_argument: String = format!("--output={}", trace.display());
+        let environment: [(&str, &std::ffi::OsStr); 2] = [
+            (COUNTED_REPOSITORY_VARIABLE, repo.as_os_str()),
+            (COUNTED_BASE_VARIABLE, std::ffi::OsStr::new(base.as_str())),
+        ];
+        let _ran: Output = passed(ChildTest {
+            exact_test: "the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index::stat_tests::the_explicit_preparation_whose_stat_calls_are_counted",
+            environment: environment.as_slice(),
+            ignored: true,
+            running_program: Some(ProgramRunningTheTest {
+                program: tracer_text,
+                arguments_before_the_test_binary: &[
+                    "--follow-forks",
+                    "--quiet",
+                    "--string-limit=4096",
+                    "--no-abbrev",
+                    "--decode-fds=path",
+                    output_argument.as_str(),
+                    "--trace=lstat,newfstatat,statx",
+                ],
+            }),
+            ..ChildTest::default()
+        });
+        counts.push(stat_calls_in_trace(trace.as_path()));
+    }
+    assert_eq!(
+        counts[0], counts[1],
+        "the preparation asked the file system {counts:?} times with ten vs a hundred tracked files"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An explicit-path preparation marks every entry it leaves as the base has it,
+///  leaves the entry it names changed and unmarked,
+///  and leaves the real index bytes alone.
+/// Why:
+///  The mark lets Git and the wrapper skip the worktree look of the entries the commit does not name,
+/// and the name bit must never reach the real index.
+#[test]
+fn an_explicit_commit_marks_its_unchanged_entries_and_leaves_the_real_index_alone() {
+    let root: PathBuf = fixture("commit-index-stat-marks");
+    let (repo, indexes, base): (PathBuf, CaptureIndexes, String) =
+        committed_repository(root.as_path());
+    std::fs::write(repo.join("a.txt"), "changed\n").expect("the named file changes");
+    let real: PathBuf = repo.join(".git").join("index");
+    let before: Vec<u8> = std::fs::read(real.as_path()).expect("the real index");
+    initialize_explicit(
+        repo.as_path(),
+        &indexes,
+        base.as_str(),
+        &[OsString::from("a.txt")],
+    );
+    assert_eq!(
+        std::fs::read(real.as_path()).expect("the real index"),
+        before,
+        "the real index must keep its bytes"
+    );
+    let bytes: Vec<u8> = std::fs::read(indexes.commit_index.as_path()).expect("the private index");
+    let parsed: FullIndex =
+        parse_full_index(bytes.as_slice(), SHA1_NAME_LENGTH).expect("the private index parses");
+    let named: &FullEntry = parsed
+        .entries
+        .iter()
+        .find(|entry| entry.path == b"a.txt")
+        .expect("the named entry");
+    assert_eq!(
+        named.flags & ASSUME_VALID,
+        0,
+        "the changed entry the commit names carries no assume-unchanged bit"
+    );
+    let unnamed: &FullEntry = parsed
+        .entries
+        .iter()
+        .find(|entry| entry.path == b"b.txt")
+        .expect("the unnamed entry");
+    assert_ne!(
+        unnamed.flags & ASSUME_VALID,
+        0,
+        "the entry the commit does not name carries the assume-unchanged bit"
+    );
+    let tree: String = write_private_tree(
+        &git_context(),
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        indexes.object_directory.as_path(),
+    )
+    .expect("tree");
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("{tree}:a.txt").as_str()]),
+        "changed"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("{tree}:b.txt").as_str()]),
+        "b"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A changed,
+///  deleted or renamed tracked file the commit does not name stays in the commit as the base has it,
+///  and a directory pathspec commits every changed file under it.
+/// Why:
+///  The assume-unchanged bit must not change what the commit contains in any of the shapes issue 6358 names.
+#[test]
+fn an_explicit_commit_keeps_the_base_content_of_unnamed_changes_deletions_and_renames() {
+    let root: PathBuf = fixture("commit-index-stat-unnamed");
+    for scenario in ["changed", "deleted", "renamed"] {
+        let case_root: PathBuf = root.join(scenario);
+        std::fs::create_dir(case_root.as_path()).expect("the case folder");
+        let (repo, indexes, base): (PathBuf, CaptureIndexes, String) =
+            committed_repository(case_root.as_path());
+        std::fs::write(repo.join("a.txt"), "changed a\n").expect("the named file changes");
+        match scenario {
+            "changed" => {
+                std::fs::write(repo.join("b.txt"), "changed b\n")
+                    .expect("the unnamed file changes");
+            }
+            "deleted" => {
+                std::fs::remove_file(repo.join("b.txt")).expect("the unnamed file is deleted");
+            }
+            "renamed" => {
+                std::fs::rename(repo.join("b.txt"), repo.join("c.txt"))
+                    .expect("the unnamed file is renamed");
+            }
+            other => panic!("no scenario {other}"),
+        }
+        initialize_explicit(
+            repo.as_path(),
+            &indexes,
+            base.as_str(),
+            &[OsString::from("a.txt")],
+        );
+        let tree: String = write_private_tree(
+            &git_context(),
+            repo.as_path(),
+            indexes.commit_index.as_path(),
+            indexes.object_directory.as_path(),
+        )
+        .expect("tree");
+        assert_eq!(
+            git_text(
+                repo.as_path(),
+                &["ls-tree", "-r", "--name-only", tree.as_str()]
+            ),
+            "a.txt\nb.txt\n",
+            "{scenario}: the unnamed file keeps its path and no other path enters the tree"
+        );
+        assert_eq!(
+            git_text(repo.as_path(), &["show", format!("{tree}:b.txt").as_str()]),
+            "b",
+            "{scenario}: the unnamed file keeps the base's bytes"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  A directory pathspec commits the changed files below it,
+///  leaves a file outside it as the base has it,
+///  and marks only that outside entry assume-unchanged.
+/// Why:
+///  A directory names every tracked file below it,
+///  so each changed one is unmarked and the unchanged one outside is skipped.
+#[test]
+fn an_explicit_commit_of_a_directory_commits_its_changes_and_marks_the_rest() {
+    let root: PathBuf = fixture("commit-index-stat-directory");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "a\n").expect("a");
+    std::fs::write(repo.join("b.txt"), "b\n").expect("b");
+    std::fs::create_dir(repo.join("d")).expect("the folder");
+    std::fs::write(repo.join("d").join("x.txt"), "x\n").expect("x");
+    std::fs::write(repo.join("d").join("y.txt"), "y\n").expect("y");
+    git(repo.as_path(), &["add", "--all"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=files"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let indexes: CaptureIndexes = indexes_of_repository(repo.as_path());
+    std::fs::write(repo.join("a.txt"), "changed a\n").expect("the outside file changes");
+    std::fs::write(repo.join("d").join("x.txt"), "changed x\n").expect("x changes");
+    std::fs::write(repo.join("d").join("y.txt"), "changed y\n").expect("y changes");
+    let real: PathBuf = repo.join(".git").join("index");
+    let before: Vec<u8> = std::fs::read(real.as_path()).expect("the real index");
+    initialize_explicit(
+        repo.as_path(),
+        &indexes,
+        base.as_str(),
+        &[OsString::from("d")],
+    );
+    assert_eq!(
+        std::fs::read(real.as_path()).expect("the real index"),
+        before,
+        "the real index must keep its bytes"
+    );
+    let tree: String = write_private_tree(
+        &git_context(),
+        repo.as_path(),
+        indexes.commit_index.as_path(),
+        indexes.object_directory.as_path(),
+    )
+    .expect("tree");
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("{tree}:a.txt").as_str()]),
+        "a",
+        "the file outside the directory keeps the base's bytes"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", format!("{tree}:d/x.txt").as_str()]
+        ),
+        "changed x"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", format!("{tree}:d/y.txt").as_str()]
+        ),
+        "changed y"
+    );
+    let bytes: Vec<u8> = std::fs::read(indexes.commit_index.as_path()).expect("the private index");
+    let parsed: FullIndex =
+        parse_full_index(bytes.as_slice(), SHA1_NAME_LENGTH).expect("the private index parses");
+    let outside: &FullEntry = parsed
+        .entries
+        .iter()
+        .find(|entry| entry.path == b"a.txt")
+        .expect("the outside entry");
+    assert_ne!(
+        outside.flags & ASSUME_VALID,
+        0,
+        "the entry outside the directory carries the assume-unchanged bit"
+    );
+    for path in [&b"d/x.txt"[..], &b"d/y.txt"[..]] {
+        let changed: &FullEntry = parsed
+            .entries
+            .iter()
+            .find(|entry| entry.path == path)
+            .expect("the changed entry");
+        assert_eq!(
+            changed.flags & ASSUME_VALID,
+            0,
+            "the changed entry below the directory carries no assume-unchanged bit"
+        );
+    }
     remove(root.as_path());
 }
 
