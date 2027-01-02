@@ -59,6 +59,17 @@ use tokio::{
 use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
+/// How long a connection may say nothing before it is refused.
+/// Why:
+/// A program that says nothing must not hold its task and the service for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The rules and the keys are in it.
@@ -146,26 +157,84 @@ async fn answer_all(
     }
     loop {
         let mut length: [u8; LENGTH] = [0; LENGTH];
-        match connection.read_exact(&mut length).await {
-            Ok(_) => {}
-            Err(end) if end.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
-            Err(problem) => return Err(problem),
+        // What:
+        // Waits for the first byte of the next message without a bound.
+        // Why:
+        // A program keeps its connection to the agent open and may sign much later,
+        // after a slow server or a person has answered.
+        // An answer nobody asked for would stand in front of the real one,
+        // and its sign-in would fail.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (await readSome(connection, length, 1) === 0) return;
+        // ```
+        if connection.read(&mut length[..1]).await? == 0 {
+            return Ok(());
+        }
+        // What:
+        // Waits for the rest of the length only for the bound every local connection has.
+        // Why:
+        // A message that has begun is whole at once,
+        // and a program that stops in the middle must lose its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await Promise.race([readExact(connection, 3), timeout(WAITING_LIMIT)]);
+        // ```
+        match tokio::time::timeout(WAITING_LIMIT, connection.read_exact(&mut length[1..])).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(problem)) => return Err(problem),
+            Err(_) => return refuse_for_silence(&mut connection).await,
         }
         let announced: u32 = u32::from_be_bytes(length);
         if announced > LONGEST_MESSAGE {
             return Err(io::Error::other("its message is too long"));
         }
         let mut message: Vec<u8> = Vec::new();
-        (&mut connection)
-            .take(u64::from(announced))
-            .read_to_end(&mut message)
-            .await?;
+        // What:
+        // Waits for the rest of the message only for the same bound.
+        // Why:
+        // A program that stops in the middle of a message must hear one message and lose its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = await Promise.race([readToEnd(take(connection, announced)), timeout(WAITING_LIMIT)]);
+        // ```
+        let reading_message = tokio::time::timeout(
+            WAITING_LIMIT,
+            (&mut connection)
+                .take(u64::from(announced))
+                .read_to_end(&mut message),
+        )
+        .await;
+        match reading_message {
+            Ok(Ok(_)) => {}
+            Ok(Err(problem)) => return Err(problem),
+            Err(_) => return refuse_for_silence(&mut connection).await,
+        }
         let for_thread: Arc<Held> = Arc::clone(held);
         let work = move || return answer(&for_thread, &read_request(&message));
         let reply: Vec<u8> = tokio::task::spawn_blocking(work).await?;
         connection.write_all(&length_of(reply.len())).await?;
         connection.write_all(&reply).await?;
     }
+}
+
+/// What:
+/// Tells an SSH program that its request arrived too slowly,
+/// and closes its connection.
+/// Why:
+/// A program understands the agent's refusal message instead of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseForSilence(connection: Socket): Promise<void>
+/// ```
+async fn refuse_for_silence(connection: &mut UnixStream) -> io::Result<()> {
+    connection.write_all(&length_of(NOT_POSSIBLE.len())).await?;
+    connection.write_all(&NOT_POSSIBLE).await?;
+    return connection.shutdown().await;
 }
 
 /// What:
