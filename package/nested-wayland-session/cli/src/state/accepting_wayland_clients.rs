@@ -358,15 +358,15 @@ fn insert_or_refuse_wayland_client(
         //           given (its own caller closes it), so this is still the open client socket.
         // SAFETY:   `raw_fd` was open and owned by `stream`; `insert_client` failed after consuming it
         //           and left it open, and nothing else owns that number.
-        let stream = unsafe { UnixStream::from_raw_fd(raw_fd) };
+        let taken_back = unsafe { UnixStream::from_raw_fd(raw_fd) };
         refuse_wayland_client(
-            &stream,
+            &taken_back,
             &format!("the nested compositor could not take this Wayland client: {error}"),
         );
         // What:     Turn the refused client's descriptor into another reserve.
         // Why:      The client socket closes after the refusal while its place stays taken,
         //           so the next connection meets the full door instead of a fresh free place.
-        if let Some(reserve) = reserve_from_refused_client(stream, door.listener_fd) {
+        if let Some(reserve) = reserve_from_refused_client(taken_back, door.listener_fd) {
             held.push(reserve);
         }
     }
@@ -533,8 +533,8 @@ fn hand_off_client(
         door: Arc::clone(door),
     };
     if sender.send(handed).is_err() {
-        if let Some(stream) = take_waiting_client(&socket, Handoff::Refused) {
-            refuse_wayland_client(&stream, "the nested compositor is shutting down");
+        if let Some(untaken) = take_waiting_client(&socket, Handoff::Refused) {
+            refuse_wayland_client(&untaken, "the nested compositor is shutting down");
         }
         return;
     }
@@ -642,10 +642,10 @@ fn refuse_when_no_file_is_left(
             warn!("Wayland accept failed while no file descriptor was left: {error}");
         }
     }
-    if held.is_empty() {
-        if let Ok(reserve) = File::open("/dev/null") {
-            held.push(reserve);
-        }
+    if held.is_empty()
+        && let Ok(reserve) = File::open("/dev/null")
+    {
+        held.push(reserve);
     }
     if held.is_empty() {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
