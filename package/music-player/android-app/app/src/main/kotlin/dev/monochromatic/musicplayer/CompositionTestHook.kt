@@ -38,7 +38,9 @@ import androidx.compose.ui.layout.layout
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const CompositionTestHook = { enabled: false, counts: new Map(), record(name) {}, reset() {}, stop() {}, count(name) {}, snapshot() {} };
+ * const CompositionTestHook = {
+ *   enabled: false, counts: new Map(), record(name) {}, reset() {}, stop() {}, count(name) {}, snapshot() {},
+ * };
  * ```
  */
 internal object CompositionTestHook {
