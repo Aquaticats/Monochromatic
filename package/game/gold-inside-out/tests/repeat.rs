@@ -153,11 +153,13 @@ fn the_rules_use_no_chance_and_no_maths_that_differs_between_computers() {
     // order of things in memory either.
     let banned = [".sin()", ".cos()", ".tan()", ".atan()", ".atan2(", ".asin()", ".acos()", ".exp()", ".powf(", ".powi(", ".ln()", ".sin_cos()", ".tanh()", ".hypot(", ".cbrt()", "HashMap", "HashSet", "Instant", "SystemTime", "rand::", ".index()", ".index_u32()"];
     let mut bad = Vec::new();
-    for dir in ["src/game", "src/game/arms", "src/world"] {
+    // Every folder below the rules and the land is read, so a file that becomes a folder is not missed.
+    let mut folders = vec![std::path::PathBuf::from("src/game"), std::path::PathBuf::from("src/world")];
+    while let Some(dir) = folders.pop() {
         for f in std::fs::read_dir(dir).unwrap() {
             let f = f.unwrap().path();
             if f.is_dir() {
-                assert_eq!(f, std::path::Path::new("src/game/arms"), "a folder that this test does not know");
+                folders.push(f);
                 continue;
             }
             let is_sidecar = f.file_name().is_some_and(|name| name.to_string_lossy().ends_with("_tests.rs"));
