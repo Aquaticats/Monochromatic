@@ -104,7 +104,7 @@ use self::wrappers_and_models::{
 };
 
 /// What:
-/// `use super::super::element_layout_info_contribution::element_is_layout;` imports the check that an element or the
+/// `use super::element_layout_info_contribution::element_is_layout;` imports the check that an element or the
 /// component root it inherits is a box or flexbox layout.
 /// Why:
 /// a component whose root is a layout places itself through its layout's written place,
@@ -115,7 +115,7 @@ use self::wrappers_and_models::{
 /// ```ts
 /// import { elementIsLayout } from '../element_layout_info_contribution';
 /// ```
-use super::super::element_layout_info_contribution::element_is_layout;
+use super::element_layout_info_contribution::element_is_layout;
 
 /// What:
 /// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
