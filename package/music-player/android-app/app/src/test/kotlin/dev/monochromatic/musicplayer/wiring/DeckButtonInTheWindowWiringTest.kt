@@ -19,9 +19,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -49,6 +51,9 @@ private const val ROUND_BUTTON_NAME: String = "Playback controls"
 /** Spoken name of the first play order, drawn only while the deck stands open or docked. */
 private const val FIRST_PLAY_ORDER: String = "Repeat track"
 
+/** Position in the opened library of the song beside the deck this case presses, one other than the playing song. */
+private const val PRESSED_TRACK: Int = 1
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = SPLIT_SCREEN)
@@ -59,8 +64,13 @@ class DeckButtonInTheWindowWiringTest {
     /** Controller over a fake engine that reports playing at once. */
     private val controller = PlayerController(ReportingAudioEngine())
 
-    /** Shows the real host over an invented library with the first song playing, and waits for its first frames. */
+    /**
+     * Shows the real host over an invented library with the first song playing and auto-play on select on, and waits
+     * for its first frames.
+     */
     private fun showHost() {
+        // Selecting another row starts it at once, so the press beside the deck shows the pressed song playing.
+        SessionStore.saveAutoPlayOnSelect(ApplicationProvider.getApplicationContext(), enabled = true)
         controller.openLibrary(
             (0 until TRACK_COUNT).map { track ->
                 Track(uri = "content://invented/alpha/deck-button-window/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
@@ -139,15 +149,16 @@ class DeckButtonInTheWindowWiringTest {
         openDeck()
         // A song row speaks its title as its one name, as text or inside its description, in both frames.
         val rows = rule.onAllNodes(
-            hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
+            hasText(titleOf(PRESSED_TRACK)) or hasContentDescription(titleOf(PRESSED_TRACK), substring = true),
             useUnmergedTree = true,
         )
         val nodes = rows.fetchSemanticsNodes()
         val index = nodes.indexOfFirst { node -> node.layoutInfo.isPlaced }
-        assertTrue("the first row stands clear of the opened deck", index >= 0)
+        assertTrue("the pressed row is placed", index >= 0)
         rows[index].performClick()
-        assertEquals("the tapped song plays", libraryIndexOf(0), controller.uiState.currentIndex)
         assertClosed()
+        assertEquals("the tapped song is chosen", PRESSED_TRACK, controller.uiState.currentIndex)
+        assertTrue("the tapped song plays", controller.uiState.playing)
     }
 
     /** The opened deck's own play button pauses, as the docked deck's does. */
