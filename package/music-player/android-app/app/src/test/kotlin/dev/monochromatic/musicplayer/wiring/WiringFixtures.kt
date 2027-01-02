@@ -229,8 +229,8 @@ internal fun assertWholeInView(node: SemanticsNodeInteraction) {
     val whole = node.getUnclippedBoundsInRoot()
     assertTrue(
         "the whole row is in view: drawn $drawn, whole $whole",
-        drawn.width >= whole.width.value * density - density &&
-            drawn.height >= whole.height.value * density - density &&
+        drawn.width >= (whole.right - whole.left).value * density - density &&
+            drawn.height >= (whole.bottom - whole.top).value * density - density &&
             drawn.width > 0f && drawn.height > 0f,
     )
 }
