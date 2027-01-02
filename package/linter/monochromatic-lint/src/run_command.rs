@@ -56,6 +56,7 @@ use crate::{
     run_stdin::run_stdin,
     run_workers::process_plans,
     rust_file_engine::RustFileEngine,
+    rust_only_the_library_takes_connections::apply_allow_list,
 };
 /// Import the reader trait for standard input and native paths.
 use std::{
@@ -185,13 +186,15 @@ fn run_paths(
     ));
     let lfs: LfsRepos = LfsRepos::new();
     let mut semantic: RustFileEngine = engine(options.debug);
-    let outcomes: Vec<FileOutcome> = process_plans(
+    let mut outcomes: Vec<FileOutcome> = process_plans(
         plans.as_slice(),
         options.fixing(),
         &lfs,
         concurrency,
         &mut semantic,
     );
+    let dead_entries: Vec<Diagnostic> =
+        apply_allow_list(plans.as_slice(), outcomes.as_mut_slice(), cwd);
     let mut findings: Vec<Diagnostic> = Vec::<Diagnostic>::new();
     let mut written: usize = 0;
     for outcome in outcomes {
@@ -209,6 +212,7 @@ fn run_paths(
     let closure: ClosureOutcome = run_closure_step(plans.as_slice(), cwd, options.fixing());
     findings.extend(closure.findings);
     findings.extend(closure.skips);
+    findings.extend(dead_entries);
     notes.extend(closure.notes);
     // The layout rules need the whole package, so they run after the per-file rules.
     let layout: LayoutOutcome = run_layout_step(plans.as_slice(), cwd);

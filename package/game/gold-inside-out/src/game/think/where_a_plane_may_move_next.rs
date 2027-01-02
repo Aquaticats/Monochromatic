@@ -143,18 +143,18 @@ impl Moves {
         let mut list: Vec<(f32, f32, Vec3, Vec3)> = Vec::with_capacity(MOVES);
         // Where the plane is when a shot at each of its moves gets there.
         let there: [Option<(f32, Vec3)>; MOVES] = std::array::from_fn(|k| return meets[k].map(|(time, ..)| return (time, self.place(m, k, time))));
-        let fan = fan.max(1);
+        let shot_count = fan.max(1);
         for (when, spot, way) in meets.iter().flatten() {
             let side = |i: u32| {
-                let a = (i as f32 - (fan - 1) as f32 * 0.5) * t::FAN.to_radians();
+                let a = (i as f32 - (shot_count - 1) as f32 * 0.5) * t::FAN.to_radians();
                 if a == 0.0 { return *way } else { return Quat::from_xyzw(0.0, 0.0, (a * 0.5).sine(), (a * 0.5).cosine()) * *way }
             };
             let mut most = [0.0f32; MOVES];
-            for i in 0..fan {
+            for i in 0..shot_count {
                 let go = side(i) * speed + own;
-                for (most, there) in most.iter_mut().zip(&there) {
-                    if let Some((time, at)) = there {
-                        *most = most.max(near((from + go * *time - *at) / half));
+                for (best, arrival) in most.iter_mut().zip(&there) {
+                    if let Some((time, at)) = arrival {
+                        *best = best.max(near((from + go * *time - *at) / half));
                     }
                 }
             }

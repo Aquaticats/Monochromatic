@@ -47,7 +47,7 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
         orders.write(o);
         return;
     }
-    let all: Vec<Plane> = in_order(planes.iter().map(|(e, _, b)| return (e, b))).into_iter().map(|e| return planes.get(e).unwrap().1.clone()).filter(|p| return p.status != Status::Lost).collect();
+    let all: Vec<Plane> = in_order(planes.iter().map(|(e, _, b)| return (e, b))).into_iter().map(|e| return planes.get(e).expect("every plane in the order came from this query, so it is still there").1.clone()).filter(|p| return p.status != Status::Lost).collect();
     let other = all.iter().find(|p| return !p.lead);
     let mut here: Vec<Plane> = all.iter().filter(|p| return p.lead).cloned().collect();
     here.extend(hangar.0.iter().cloned());
@@ -58,7 +58,7 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
     // Two only when there is a pad for each of them to end on.
     let second = if other.is_none() && sites.open_pads(&terrain) >= 2 { (0..here.len()).find(|&i| return i != first) } else { None };
     let fly: Vec<usize> = std::iter::once(first).chain(second).collect();
-    let cost = |l: &[Load]| return here.iter().zip(l).map(|(p, l)| return p.cost(l)).sum::<u32>();
+    let cost = |l: &[Load]| return here.iter().zip(l).map(|(p, load)| return p.cost(load)).sum::<u32>();
     // The next plane, if there are pads for two of them to end on.
     let mine: Vec<Kind> = here.iter().chain(other).map(|p| return p.kind).collect();
     let wanted = bot.wants(&mine, &up).filter(|_| return sites.open_pads(&terrain) >= 2);
@@ -84,13 +84,13 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
     });
     let share = next.map_or(0, |p| return p.cost(&Load::most(p.kind, &up)));
     // A spare without fuel is no spare: they get a good part of a load as soon as there is gold for it.
-    let wait: Vec<usize> = (0..here.len()).filter(|i| return !fly.contains(i)).collect();
+    let waiting: Vec<usize> = (0..here.len()).filter(|i| return !fly.contains(i)).collect();
     let stock = |loads: Vec<Load>| -> Vec<Load> {
-        let more = fill(&here, &wait, &up, gold.saturating_sub(cost(&loads)), 0.6);
-        return loads.iter().zip(more).enumerate().map(|(i, (a, b))| if wait.contains(&i) { return b } else { return *a }).collect()
+        let more = fill(&here, &waiting, &up, gold.saturating_sub(cost(&loads)), 0.6);
+        return loads.iter().zip(more).enumerate().map(|(i, (a, b))| if waiting.contains(&i) { return b } else { return *a }).collect()
     };
-    let base = stock(base);
-    let spare = (gold - cost(&base)).saturating_sub(share);
+    let stocked = stock(base);
+    let spare = (gold - cost(&stocked)).saturating_sub(share);
     // Gold paint it leaves to you. Given away for nothing, on the lighter of two planes it won 240 of 264 games, on
     // the heavier one 233, and without any 234: that is chance. At its price, 133 of 144 against 134.
     if bot.spend == Spend::Sensible && !goals.met() {
@@ -110,7 +110,7 @@ pub(super) fn shop(mut bot: ResMut<Bot>, wallet: Res<Wallet>, up: Res<Upgrades>,
             }
         }
     }
-    let loads = stock(if saving { base } else { fill(&here, &fly, &up, gold.saturating_sub(share).max(cost(&base)), 1.0) });
+    let loads = stock(if saving { stocked } else { fill(&here, &fly, &up, gold.saturating_sub(share).max(cost(&stocked)), 1.0) });
     if !goals.met() || other.is_none() {
         for (i, l) in loads.iter().enumerate() {
             if *l != here[i].load() {

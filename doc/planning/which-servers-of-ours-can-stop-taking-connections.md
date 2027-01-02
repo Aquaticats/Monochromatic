@@ -82,10 +82,10 @@ Its `serve` takes the number of handlers first,
 greets every accepted client `served` or refuses it `full` or `ending`,
 retries a failed accept with a reserved descriptor for `EMFILE` and `ENFILE`,
 and runs each handler on a thread of its own
-(`core-rust/src/connection_listener_on_unix.rs:521-684`).
+(`core-rust/src/connection_listener_on_unix.rs:521-683`).
 Its `connect` reads that greeting within the caller's bound
 (`core-rust/src/connection_on_unix.rs:531-615`).
-Its README still says Windows has nothing yet (`core-rust/README.md:24`).
+Its README still says Windows has nothing yet (`core-rust/README.md:24-25`).
 The shared check is `package/test-harness/a-server-always-takes-connections-rust`,
 and the tests of `package/server-life/core-rust` run it against a small server built on
 `serve_until_end` in `tests/a_server_built_on_serve_until_end_takes_connections.rs`.
@@ -95,6 +95,15 @@ and a server built on `serve_until_end` runs the caller's handler on each connec
 so a long handler holds up no other client.
 The controls with both halves together are in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
 For the Windows listeners a Windows side of the library is still needed.
+The repository linter's `rust/only-the-library-takes-connections` rule
+reports every listener outside tests that bypasses this library.
+The root `monochromatic-lint.config.jsonc` does not name it yet,
+because the installed linter refuses a rule it does not know.
+Once it does,
+its `allow` list holds the servers that still listen by themselves,
+one reason each,
+and an entry is a finding when the run read every Rust file below its path and matched no listener,
+or when its path does not exist.
 
 ## Package states
 
@@ -123,12 +132,12 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   the doors are served by one task of the multi-thread runtime
-  (`src/being_the_service/from_start_to_end.rs:382-386`,
-  `:428-440`);
+  (`src/being_the_service/from_start_to_end.rs:394-401`,
+  `:439-455`);
   with its workers stuck nothing accepts,
   so clients wait in the systemd-held sockets and hear nothing,
-  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:200-210`).
-  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:202-203`)
+  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:189-226`).
+  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:275`)
   with nothing written until the answer exists.
 - Silent or partial clients:
   every door now waits for a request at most `WAITING_LIMIT` (10 s,
@@ -159,24 +168,36 @@ active (`package/secret-store/cli/README.md:1-6`).
   (`src/signing_in_with_ssh/keys_for_ssh.rs:187-190`).
 - No open file left:
   one accepting task takes all three doors
-  (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
-  and keeps one descriptor in reserve for the whole service
-  (`:166-240`).
-  On `EMFILE` or `ENFILE` it closes the reserve,
-  accepts one client
-  (`:297-313`,
-  `:319-333`,
-  `:339-353`),
+  (`src/being_the_service/taking_connections_at_each_door.rs:215-263`)
+  and keeps one open file in reserve through `package/open-file-kept-in-reserve/core-rust`
+  (`src/being_the_service/from_start_to_end.rs:412`).
+  On `EMFILE` or `ENFILE` it gives the reserve up,
+  accepts one client,
+  reads a program's request for at most `REFUSED_REQUEST_LIMIT` before writing its refusal
+  (`src/passing_requests_on/the_go_between.rs:342-394`),
   writes one refusal in that door's words
   (JSON `Refused`,
   HTTP `503 Service Unavailable`,
-  SSH `SSH_AGENT_FAILURE`) and opens the reserve again
-  (`src/being_the_service/answering_the_command.rs:277-295`,
-  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
-  One descriptor is enough because only one accept can use the freed slot at a time;
-  one per door would spend two more descriptors and gain nothing.
+  SSH `SSH_AGENT_FAILURE`),
+  and turns the accepted connection's own number into the next reserve with `dup2` of the file that always stands open,
+  so the number never stands free for another thread's open
+  (`src/being_the_service/taking_connections_at_each_door.rs:327-448`,
+  `package/open-file-kept-in-reserve/core-rust/src/lib.rs:256-344`).
+  When another open took the freed number before the accept,
+  the service wins the reserve back by ending the connection that has not sent a byte longest
+  and telling it why,
+  waiting for its file to close and never waiting for a client to leave
+  (`src/passing_requests_on/connections_waiting_for_their_first_byte.rs:411-468`,
+  `src/being_the_service/taking_connections_at_each_door.rs:280-323`,
+  `src/passing_requests_on/how_busy_it_is.rs:196-224`).
   Other accept errors log a line and sleep 100 ms before asking again
-  (`:442-445`).
+  (`src/being_the_service/taking_connections_at_each_door.rs:527-530`).
+  The control that makes the race happen on purpose is `package/open-file-kept-in-reserve/core-rust/src/lib_tests.rs`
+  (`a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the_freed_number`),
+  red with the close,
+  accept,
+  close,
+  open-again sequence and green with the kept number.
 - No further thread:
   the runtime build returns its refusal,
   so the service ends before taking a door
@@ -1005,49 +1026,66 @@ and a session a person starts
 (`package/nested-wayland-session/cli/README.md:1-12`).
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
+Mended 2027-01-02T05:07:56-05:00 by Claude;
+its six-state test in `tests/wayland_socket_always_takes_connections.rs` passes.
 
 - All work stuck:
-  clients are accepted and their requests dispatched on the one calloop event loop
-  (`src/state/the_compositors_methods.rs:391-393`,
-  `:408-412`;
-  `src/state/wayland_clients.rs:51-64`,
-  `:78-92`).
-  With that loop stuck,
-  a new connection stays in the socket queue,
-  an accepted client's requests are not read,
-  and the Wayland protocol has no server message before a client asks.
+  an accepting thread of its own owns the listener and the shared door of reserves
+  (`start_accepting_wayland_clients` and `accepting_loop` in `src/state/accepting_wayland_clients.rs`;
+  `init_wayland_listener` in `src/state/the_compositors_methods.rs`).
+  It hands each new client to the event loop over a calloop channel
+  (`accept_what_is_ready` and `hand_off_client`;
+  `take_handed_off_client` and `init_wayland_listener` in `src/state/the_compositors_methods.rs`).
+  When that loop is stuck,
+  a new client waits at most ten seconds (`EVENT_LOOP_WAIT_BOUND`) and then hears a `wl_display.error` event with code 3
+  (`drop_waiting_clients_that_were_taken_or_expired`,
+  `poll_timeout_of`
+  and `refuse_wayland_client` in `src/state/accepting_wayland_clients.rs`),
+  after its first request is drained so the refusal is not lost.
 - Silent or partial clients:
-  `on_new_client` only registers the stream with the display
-  (`src/state/wayland_clients.rs:56-58`);
+  the accepting thread never reads a client's bytes and hands the socket straight to the loop
+  (`accept_what_is_ready` and `hand_off_client`);
   the display reads requests when the event loop dispatches it
-  (`src/state/wayland_clients.rs:84`).
+  (`dispatch_display_clients` in `src/state/wayland_clients.rs`).
   A client that connects and says nothing holds a display client and receives nothing,
   and no per-client thread is made.
 - No open file left:
-  accept errors are not handled in our callbacks:
-  the listener source is Smithay's (`src/state/the_compositors_methods.rs:362`,
-  `:391-393`),
-  and our code only sees a new stream (`src/state/wayland_clients.rs:51-64`).
-  A refused accept leaves the connection in the queue with no reply.
+  the listener and a list of reserved descriptors live in one `WaylandDoor` shared by the accepting thread and the event loop,
+  and a lock serializes accept,
+  refusal and registration.
+  On an accept error of `EMFILE`,
+  `refuse_when_no_file_is_left` drops one reserve,
+  accepts one client,
+  writes the `wl_display.error` refusal with code 3,
+  and keeps that client's descriptor number as another reserve (`reserve_from_refused_client`).
+  A registration that `DisplayHandle::insert_client` refuses is logged in `insert_or_refuse_wayland_client`,
+  refused with the same `wl_display.error` event (`refuse_wayland_client`),
+  and its descriptor number becomes another reserve instead of ending the session.
+  Other accept errors log a line and pause ten milliseconds before retrying (`accept_what_is_ready`).
+  A refused accept or a refused registration no longer ends the event loop.
 - No further thread:
-  this socket uses no thread of ours;
-  it is a descriptor of the main loop (`src/state/the_compositors_methods.rs:391-393`).
-  A refused thread elsewhere in the session is covered in the control and AT Driver sections.
+  the accepting thread is started once at session start
+  (`start_accepting_wayland_clients`) and no thread per client is made,
+  so a refused thread elsewhere does not stop a new client being answered.
 - Just started:
-  the socket is created inside `Compositor::new` before the control socket and the child
-  (`package/nested-wayland-session/cli/src/app.rs:167`,
-  `:200-202`,
-  `:421`).
-  The event loop starts only at `app.rs:442`,
-  so a client that connects before that waits and hears nothing.
+  the socket is created inside `Compositor::new` before the control socket and the child,
+  and its accepting thread starts right there
+  (`init_wayland_listener` in `package/nested-wayland-session/cli/src/state/the_compositors_methods.rs`;
+  `package/nested-wayland-session/cli/src/app.rs`).
+  A client that connects before the event loop runs waits up to `EVENT_LOOP_WAIT_BOUND` for the loop to take it,
+  and is served when the loop starts (`package/nested-wayland-session/cli/src/app.rs`).
 - Ending while waiting:
-  the event loop returns when the hosted child exits
-  (`package/nested-wayland-session/cli/src/app.rs:442-454`),
-  and the process exits without waiting for clients;
-  the socket closes with it.
-- Smallest change:
-  move this listener onto the shared library's check,
-  which must include a Wayland-shaped greeting or a documented exception to saying anything first.
+  a parsed `quit` request sets the ending flag shared by both doors
+  (`src/control/serving_clients.rs`;
+  `src/state.rs`),
+  and the accepting thread refuses a new client at once with `wl_display.error` (`hand_off_client`).
+  When the event loop returns the socket closes with the process
+  (`package/nested-wayland-session/cli/src/app.rs`),
+  and a client during a loop stuck on begun work hears the ten-second refusal above.
+- Checked by:
+  `tests/wayland_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program with a real `libwayland-client` probe,
+  and `src/state/accepting_wayland_clients_tests.rs` checks the refusal event bytes when no event loop receiver remains.
 
 ## `monochromatic-nested-wayland-session` control socket
 
@@ -1171,60 +1209,77 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 ## `monochromatic-nested-wayland-session` AT Driver WebSocket
 
 Package:
-`package/nested-wayland-session/cli`.
-When `--at-driver-port` is given,
+`package/nested-wayland-session/cli`,
+binary `monochromatic-nested-wayland-session`.
+When `--at-driver PORT` is given,
 it binds `127.0.0.1:PORT`
-(`src/at_driver.rs:168-187`;
-`src/at_driver/loopback_listener_and_connections.rs:237-242`)
-and accepts on a thread of its own (`src/at_driver/loopback_listener_and_connections.rs:157-220`).
+(`AtDriver::start`,
+`bind_loopback`).
+It accepts on a thread of its own
+(`spawn_listener`,
+`accept_loop`).
 Users:
 an AT Driver client that connects to the printed URL
-(`package/nested-wayland-session/cli/src/at_driver.rs:171-188`).
+(`package/nested-wayland-session/cli/src/at_driver.rs`).
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  the listener thread still accepts and each connection handles its own WebSocket
-  (`src/at_driver/loopback_listener_and_connections.rs:194-208`;
-  `src/at_driver/websocket_connection.rs:184-244`).
-  The opening handshake is answered on that connection thread
-  (`src/at_driver/websocket_connection.rs:199`),
-  but every complete message is sent to the compositor loop
-  (`src/at_driver/websocket_connection.rs:288-298`),
-  so with the loop stuck the handshake completes and later commands get no reply.
+  the listener thread keeps accepting and each connection runs its own `serve_connection` thread.
+  The handshake callback sends `AtDriverEvent::Connected` with a one-shot acknowledgement;
+  it is `Opening::on_request` in `src/at_driver/websocket_connection.rs`.
+  It waits at most `EVENT_LOOP_WAIT_BOUND` for `on_event` to record the connection,
+  and refuses the opening with `503 Service Unavailable` through `http_refusal` when the loop does not take it.
 - Silent or partial clients:
-  each accepted connection gets a thread (`src/at_driver/loopback_listener_and_connections.rs:201-208`),
-  whose handshake read and write are bounded by 5 s
-  (`src/at_driver/websocket_connection.rs:190-197`;
-  `src/at_driver/websocket_close.rs:54`).
-  A client that says nothing is dropped at that bound with no byte from us;
-  a client that stops in the middle of a message is closed by the WebSocket error path
-  (`src/at_driver/websocket_connection.rs:324-334`).
+  each accepted connection gets a thread (`accept_loop`).
+  `TcpConnectionStream` leaves the read before the first byte unbounded
+  and starts `CONNECTION_IO_TIMEOUT` with the first byte of a message,
+  so a silent client stays connected until it speaks.
+  A partial opening request ends as `HandshakeError::Interrupted` and hears an HTTP `408 Request Timeout`
+  through `write_http_refusal`.
+  The WebSocket message loop starts `CONNECTION_IO_TIMEOUT` at the first byte of a frame,
+  and closes an incomplete message with code `1002`;
+  it is `connection_loop` in `src/at_driver/connection_message_loop.rs`.
 - No open file left:
-  an accept error logs and sleeps 10 ms before asking again
-  (`src/at_driver/loopback_listener_and_connections.rs:210-217`).
-  A client in the queue hears nothing.
+  `accept_loop` keeps one descriptor from `open_reserve`.
+  On `EMFILE` or `ENFILE`,
+  `refuse_when_no_file_is_left` closes the reserve,
+  accepts one waiting client,
+  has `refuse_connection` (`src/at_driver/websocket_connection.rs`) read its request through the shared
+  `opening_handshake` and answer `503 Service Unavailable`,
+  and keeps that client's descriptor as the next reserve,
+  so another thread cannot take the freed slot before the reserve is kept again.
+  A `WouldBlock` accept pauses ten milliseconds,
+  `Interrupted` retries at once,
+  and any other accept error logs and pauses ten milliseconds before retrying.
 - No further thread:
-  a refused connection thread is logged and its stream is dropped with no message
-  (`src/at_driver/loopback_listener_and_connections.rs:201-208`);
-  a refused listener thread fails the session start (`:166-169`;
-  `src/at_driver.rs:181-187`).
+  `spawn_listener` starts the accepting thread,
+  and its refusal fails the session start.
+  When a connection thread cannot be started,
+  `accept_loop` calls `refuse_connection` itself,
+  which reads the request and answers `503 Service Unavailable`.
+  Both refusal paths share `opening_handshake`;
+  its `Opening::on_request` calls `guard_request` first,
+  so the secret path and origin policy hold while the door is under pressure.
 - Just started:
-  the listener binds and the thread starts at `src/at_driver.rs:168-187`,
-  before the event loop runs (`package/nested-wayland-session/cli/src/app.rs:379-380`,
-  `:442`).
-  A client that connects before that can complete its HTTP handshake on its thread,
-  and its first message then waits for the loop;
-  nothing is sent before the client's HTTP request.
+  the listener binds in `AtDriver::start` before the event loop runs
+  (`package/nested-wayland-session/cli/src/app.rs`).
+  A client that connects before the loop runs waits in the handshake callback up to `EVENT_LOOP_WAIT_BOUND` for
+  the compositor's acknowledgement,
+  and is served when the loop runs or hears `503 Service Unavailable` past that bound.
+  Nothing is sent before the client's HTTP request.
 - Ending while waiting:
-  `AtDriver::drop` sets the stop flag
-  (`src/at_driver.rs:198-212`),
-  which the accept loop sees within 10 ms;
+  `AtDriver::start` receives the session's shared ending flag from `app.rs`,
+  and the handshake callback refuses a new client with `503 Service Unavailable` and
+  "the AT Driver session is ending" after reading its request.
+  `AtDriver::drop` sets the stop flag that ends `accept_loop`;
   connection threads are not joined and die with the process.
-  A client connected during that ending receives no close line from our code.
-- Smallest change:
-  move this listener and its connection loop onto the shared library's check,
-  including a bound on the wait for the compositor's answer.
+- Checked by:
+  `tests/at_driver_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program through
+  `package/test-harness/a-server-always-takes-connections-rust`,
+  and checks that a silent client stays connected and a partial request hears an HTTP refusal;
+  `src/at_driver/websocket_connection_tests.rs` checks the refusal when no compositor event loop takes the connection.
 
 ## `monochromatic-nested-wayland-session` private-bus services
 

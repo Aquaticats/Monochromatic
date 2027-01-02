@@ -62,7 +62,7 @@ pub(super) fn seek(f: &mut Foe, b: &mut Body, field: &Field) -> bool {
     let st = f.stats();
     // The nearest one, but gold looks closer than it is.
     let like = |m: &Mark| return m.at.distance(b.pos) / if m.gold { 1.8 } else { 1.0 };
-    if let Some(m) = field.marks.iter().find(|m| return m.id == f.mark).or(field.marks.iter().min_by(|a, b| return like(a).total_cmp(&like(b)))) {
+    if let Some(m) = field.marks.iter().find(|m| return m.id == f.mark).or(field.marks.iter().min_by(|first, second| return like(first).total_cmp(&like(second)))) {
         f.mark = m.id;
         let spot = meet(b.pos, st.speed, m.at, m.vel).map_or(m.at, |x| return x.1);
         let mut want = (spot - b.pos).normalize_or(-Vec3::Y);

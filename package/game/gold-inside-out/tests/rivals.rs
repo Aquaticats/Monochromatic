@@ -198,9 +198,10 @@ fn a_plane_that_flies_itself_beats_a_copy_from_every_side() {
 
 #[test]
 #[ignore = "only to look at one case: set SHOW, KIND, FROM and HIGH"]
-fn show_one() {
+fn show_one() -> Result<(), Box<dyn std::error::Error>> {
     let v = |n: &str, or: &str| return std::env::var(n).unwrap_or(or.into());
     let kind = rivals().find(|k| return k.name() == v("KIND", "Scythe")).unwrap();
-    let f: Vec<f32> = v("FROM", "-12,-45,0").split(',').map(|x| return x.parse().unwrap()).collect();
-    println!("{:?}", longest_quiet(kind, vec3(f[0], f[1], f[2]), v("HIGH", "56").parse().unwrap(), v("MOVING", "") != ""));
+    let f: Vec<f32> = v("FROM", "-12,-45,0").split(',').map(|x| return x.parse::<f32>()).collect::<Result<Vec<_>, _>>()?;
+    println!("{:?}", longest_quiet(kind, vec3(f[0], f[1], f[2]), v("HIGH", "56").parse::<f32>()?, !v("MOVING", "").is_empty()));
+    return Ok(())
 }

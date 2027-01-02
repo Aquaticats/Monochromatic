@@ -177,7 +177,21 @@ pub fn ask_on(
     mut connection: UnixStream,
     question: &Question,
 ) -> io::Result<Answer> {
-    connection.write_all(&as_line(question)?)?;
+    // What:
+    // Goes on to read when the service closed the connection before the question was written.
+    // Why:
+    // A service that refuses says why before it closes,
+    // and that answer can be read still.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await write(connection, line).catch((problem) => { if (problem.code !== 'EPIPE') throw problem; });
+    // ```
+    if let Err(problem) = connection.write_all(&as_line(question)?)
+        && problem.kind() != io::ErrorKind::BrokenPipe
+    {
+        return Err(problem);
+    }
     let mut line: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::new());
     BufReader::new(&connection).read_until(b'\n', &mut line)?;
     if line.is_empty() {
