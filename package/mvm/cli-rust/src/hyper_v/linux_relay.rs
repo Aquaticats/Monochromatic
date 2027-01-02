@@ -32,6 +32,11 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Import the atomic flag and ordering for showing relay errors after listening.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the shared buffers and thread spawner for the relay streams.
 use std::sync::{
     Arc,
@@ -46,7 +51,7 @@ use std::time::{
 };
 
 /// Milliseconds a relay's own guest connect may take,
-/// copied from `RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:13`.
+/// copied from `RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:14`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,6 +67,24 @@ const RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS: u64 = 1_500;
 /// const RELAY_IDLE_EXIT_MILLISECONDS = 30_000;
 /// ```
 const RELAY_IDLE_EXIT_MILLISECONDS: u64 = 30_000;
+
+/// How many connections a relay serves at once,
+/// copied from `RELAY_MAX_CONNECTIONS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:33`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RELAY_MAX_CONNECTIONS = 8;
+/// ```
+const RELAY_MAX_CONNECTIONS: u32 = 8;
+
+/// Milliseconds one connection may carry no bytes either way before it is closed,
+/// copied from `RELAY_CONNECTION_IDLE_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-script.ts:27`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RELAY_CONNECTION_IDLE_MILLISECONDS = 30_000;
+/// ```
+const RELAY_CONNECTION_IDLE_MILLISECONDS: u64 = 30_000;
 
 /// Milliseconds between looks for the relay's listening line,
 /// copied from `RELAY_START_POLL_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/relay-session.ts:44`.
@@ -140,10 +163,12 @@ fn digits_only(text: &str) -> bool {
     return !text.is_empty() && text.bytes().all(|byte| return byte.is_ascii_digit());
 }
 
-/// Read one process pipe into a shared text buffer.
+/// Read one process pipe into a shared text buffer,
+/// forwarding the bytes to standard error once `forward_when` is true.
 fn collect_pipe_text<R: Read + Send + 'static>(
     mut pipe: R,
     buffer: Arc<Mutex<Vec<u8>>>,
+    forward_when: Option<Arc<AtomicBool>>,
 ) {
     let mut piece = [0u8; 8_192];
     loop {
@@ -156,12 +181,21 @@ fn collect_pipe_text<R: Read + Send + 'static>(
         if let Ok(mut held) = buffer.lock() {
             held.extend_from_slice(&piece[..count]);
         }
+        if let Some(forwarding) = forward_when.as_ref()
+            && forwarding.load(Ordering::Relaxed)
+        {
+            let _ = std::io::stderr().write_all(&piece[..count]);
+        }
     }
 }
 
 /// Build the PowerShell relay script today's program starts.
 fn relay_script(guest_address: &str) -> String {
     let csharp: String = RELAY_CSHARP
+        .replace(
+            "__MAX_CONNECTIONS__",
+            RELAY_MAX_CONNECTIONS.to_string().as_str(),
+        )
         .replace(
             "__CONNECT_TIMEOUT__",
             RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS
@@ -171,6 +205,10 @@ fn relay_script(guest_address: &str) -> String {
         .replace(
             "__IDLE_EXIT__",
             RELAY_IDLE_EXIT_MILLISECONDS.to_string().as_str(),
+        )
+        .replace(
+            "__CONNECTION_IDLE__",
+            RELAY_CONNECTION_IDLE_MILLISECONDS.to_string().as_str(),
         );
     let source_base64: String =
         crate::starting_programs_and_ssh::ssh_to_a_host::base64_encode(csharp.as_bytes());
@@ -187,7 +225,7 @@ fn relay_script(guest_address: &str) -> String {
     return lines.join("\n");
 }
 
-/// The C# relay class with two numbers filled in by `relay_script`.
+/// The C# relay class with the numbers filled in by `relay_script`.
 const RELAY_CSHARP: &str = include_str!("relay_program.cs");
 
 /// Start one live relay SSH session to the host.
@@ -241,15 +279,19 @@ pub(crate) fn start_relay(
         }
         let stdout_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
         let stderr_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+        let listening: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let stdout_pipe = child.stdout.take();
         let stderr_pipe = child.stderr.take();
         if let Some(pipe) = stdout_pipe {
             let held = Arc::clone(&stdout_buffer);
-            let _ = thread::spawn(move || return collect_pipe_text(pipe, held));
+            let _ = thread::spawn(move || return collect_pipe_text(pipe, held, Option::None));
         }
         if let Some(pipe) = stderr_pipe {
             let held = Arc::clone(&stderr_buffer);
-            let _ = thread::spawn(move || return collect_pipe_text(pipe, held));
+            let forwarding = Arc::clone(&listening);
+            let _ = thread::spawn(move || {
+                return collect_pipe_text(pipe, held, Option::Some(forwarding));
+            });
         }
         let start_at: Instant = Instant::now();
         let mut running: bool = true;
@@ -259,6 +301,7 @@ pub(crate) fn start_relay(
                 Err(_poisoned) => String::new(),
             };
             if let Some((port, pid)) = parse_relay_listening(stdout_text.as_str()) {
+                listening.store(true, Ordering::Relaxed);
                 return Ok(Relay {
                     child,
                     port,
