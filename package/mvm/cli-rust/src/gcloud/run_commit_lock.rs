@@ -288,6 +288,24 @@ fn process_namespace() -> String {
     };
 }
 
+/// Say the token text after an old lock's namespace separator.
+/// What:
+///     `fn owned_after_separator(pair)` copies the text after the separator
+///     out of one `split_once` pair.
+/// Why:
+///     The namespace comparison reads owned text that outlives the borrowed pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownedAfterSeparator = ([_token, after]: [string, string]) => after;
+/// ```
+fn owned_after_separator(pair: (&str, &str)) -> String {
+    let (_token, after) = pair;
+    // What: the copied text after the separator.
+    // Why:  it is kept beside the other owned owner fields.
+    return after.to_owned();
+}
+
 /// Parse one old lock link's target as today's `parseOldLockOwner` does.
 /// What:
 ///     `fn parse_owner(target: &str) -> Option<LockOwner>` requires exactly four space-separated fields,
@@ -331,7 +349,7 @@ fn parse_owner(target: &str) -> Option<LockOwner> {
     // Why:  the namespace is kept only when the token field carries it.
     let namespace: Option<String> = token_text
         .split_once(OWNER_NAMESPACE_SEPARATOR)
-        .map(|(_token, after)| after.to_owned());
+        .map(owned_after_separator);
     // What: the parsed old owner record, wrapping its pid, start tick and namespace.
     // Why:  the liveness check reads all three fields.
     return Some(LockOwner {
