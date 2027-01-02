@@ -12,7 +12,7 @@
 
 /// Import the record-folder readers.
 /// What:
-///     `provider_records_dir` finds the folder,
+///     `provider_records_dir_for` finds the folder,
 ///     `sweep_line_waits_for` spots a pending sweep line,
 ///     `records_in` reads every plain record,
 ///     `owner_is_alive` checks a recorded owner,

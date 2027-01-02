@@ -233,7 +233,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the provider-record folder finder shared with the listing command.
 /// What:
-///     `provider_records_dir` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override
+///     `provider_records_dir_for` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override
 ///     or the folder under HOME,
 /// and nothing when HOME names none.
 ///     Its sibling is the record reader that uses the folder.
