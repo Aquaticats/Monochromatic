@@ -259,7 +259,7 @@ fn url_form_of(scheme: &str, rest: &str) -> AnonymousRemoteUrl {
     let authority_out: String = if special {
         match port {
             Some(number) if number != default_port => format!("{host_out}:{number}"),
-            _other => host_out.clone(),
+            _other => host_out,
         }
     } else {
         host_out
