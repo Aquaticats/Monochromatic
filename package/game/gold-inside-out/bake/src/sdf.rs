@@ -70,7 +70,7 @@ pub fn ell(p: V, c: V, r: V) -> f32 {
     let q = (p - c) / r;
     let k0 = q.length();
     let k1 = (q / r).length().max(1e-6);
-    k0 * (k0 - 1.0) / k1
+    return k0 * (k0 - 1.0) / k1
 }
 /// What:
 ///     `ball` is the exact signed distance to a sphere centred at `c` with radius `r`.
@@ -86,7 +86,7 @@ pub fn ell(p: V, c: V, r: V) -> f32 {
 /// }
 /// ```
 pub fn ball(p: V, c: V, r: f32) -> f32 {
-    (p - c).length() - r
+    return (p - c).length() - r
 }
 /// What:
 ///     `bx` is the signed distance to a box centred at `c` whose half size on each axis is `b`,
@@ -104,7 +104,7 @@ pub fn ball(p: V, c: V, r: f32) -> f32 {
 /// ```
 pub fn bx(p: V, c: V, b: V, round: f32) -> f32 {
     let q = (p - c).abs() - b + round;
-    q.max(V::ZERO).length() + q.max_element().min(0.0) - round
+    return q.max(V::ZERO).length() + q.max_element().min(0.0) - round
 }
 /// What:
 ///     `capsule` is the signed distance to a rod from `a` to `b` with a half-sphere of radius `r` at each end.
@@ -119,7 +119,7 @@ pub fn bx(p: V, c: V, b: V, round: f32) -> f32 {
 /// }
 /// ```
 pub fn capsule(p: V, a: V, b: V, r: f32) -> f32 {
-    cone(p, a, b, r, r)
+    return cone(p, a, b, r, r)
 }
 /// What:
 ///     A rounded rod whose thickness changes from `ra` to `rb`.
@@ -141,7 +141,7 @@ pub fn capsule(p: V, a: V, b: V, r: f32) -> f32 {
 pub fn cone(p: V, a: V, b: V, ra: f32, rb: f32) -> f32 {
     let (pa, ba) = (p - a, b - a);
     let h = (pa.dot(ba) / ba.dot(ba)).clamp(0.0, 1.0);
-    (pa - ba * h).length() - (ra + (rb - ra) * h)
+    return (pa - ba * h).length() - (ra + (rb - ra) * h)
 }
 /// What:
 ///     Ring around the y axis.
@@ -160,7 +160,7 @@ pub fn cone(p: V, a: V, b: V, ra: f32, rb: f32) -> f32 {
 /// ```
 pub fn ring_y(p: V, c: V, r: f32, w: f32) -> f32 {
     let q = p - c;
-    vec2(vec2(q.x, q.z).length() - r, q.y).length() - w
+    return vec2(vec2(q.x, q.z).length() - r, q.y).length() - w
 }
 /// What:
 ///     Ring around the z axis.
@@ -179,7 +179,7 @@ pub fn ring_y(p: V, c: V, r: f32, w: f32) -> f32 {
 /// ```
 pub fn ring_z(p: V, c: V, r: f32, w: f32) -> f32 {
     let q = p - c;
-    vec2(vec2(q.x, q.y).length() - r, q.z).length() - w
+    return vec2(vec2(q.x, q.y).length() - r, q.z).length() - w
 }
 /// What:
 ///     Ring around the x axis.
@@ -197,7 +197,7 @@ pub fn ring_z(p: V, c: V, r: f32, w: f32) -> f32 {
 /// ```
 pub fn ring_x(p: V, c: V, r: f32, w: f32) -> f32 {
     let q = p - c;
-    vec2(vec2(q.y, q.z).length() - r, q.x).length() - w
+    return vec2(vec2(q.y, q.z).length() - r, q.x).length() - w
 }
 /// What:
 ///     `cyl_y` is the signed distance to a cylinder centred at `c` whose axis runs along y,
@@ -219,7 +219,7 @@ pub fn ring_x(p: V, c: V, r: f32, w: f32) -> f32 {
 pub fn cyl_y(p: V, c: V, r: f32, half: f32, round: f32) -> f32 {
     let q = p - c;
     let d = vec2(vec2(q.x, q.z).length() - r + round, q.y.abs() - half + round);
-    d.max(Vec2::ZERO).length() + d.max_element().min(0.0) - round
+    return d.max(Vec2::ZERO).length() + d.max_element().min(0.0) - round
 }
 /// What:
 ///     `cyl_z` is the signed distance to a cylinder centred at `c` whose axis runs along z,
@@ -241,7 +241,7 @@ pub fn cyl_y(p: V, c: V, r: f32, half: f32, round: f32) -> f32 {
 pub fn cyl_z(p: V, c: V, r: f32, half: f32, round: f32) -> f32 {
     let q = p - c;
     let d = vec2(vec2(q.x, q.y).length() - r + round, q.z.abs() - half + round);
-    d.max(Vec2::ZERO).length() + d.max_element().min(0.0) - round
+    return d.max(Vec2::ZERO).length() + d.max_element().min(0.0) - round
 }
 /// What:
 ///     `octa` is the signed distance to an octahedron:
@@ -262,7 +262,7 @@ pub fn cyl_z(p: V, c: V, r: f32, half: f32, round: f32) -> f32 {
 /// ```
 pub fn octa(p: V, c: V, r: V) -> f32 {
     let q = (p - c).abs() / r;
-    (q.x + q.y + q.z - 1.0) * r.min_element() * 0.62
+    return (q.x + q.y + q.z - 1.0) * r.min_element() * 0.62
 }
 /// What:
 ///     Smooth union.
@@ -280,7 +280,7 @@ pub fn octa(p: V, c: V, r: V) -> f32 {
 /// ```
 pub fn su(a: f32, b: f32, k: f32) -> f32 {
     let h = (0.5 + 0.5 * (b - a) / k).clamp(0.0, 1.0);
-    b + (a - b) * h - k * h * (1.0 - h)
+    return b + (a - b) * h - k * h * (1.0 - h)
 }
 /// What:
 ///     A flat wing:
@@ -354,7 +354,7 @@ impl Wing {
         let k = self.back.0 + (self.back.1 - self.back.0) * s + b * 0.5;
         let q = ((s - 1.0 + self.round) / self.round.max(1e-3)).max(0.0);
         let half = (f - k) * 0.5 * (1.0 - q * q * 0.94).max(0.0).sqrt();
-        ((f + k) * 0.5 + half, (f + k) * 0.5 - half)
+        return ((f + k) * 0.5 + half, (f + k) * 0.5 - half)
     }
     /// What:
     ///     Position along the span 0..1 and along the chord 0..1 from the back.
@@ -371,7 +371,7 @@ impl Wing {
     pub fn uv(&self, p: V) -> (f32, f32) {
         let s = ((p.x - self.root) / (self.tip - self.root)).clamp(0.0, 1.0);
         let (f, k) = self.edges(s);
-        (s, (p.y - k) / (f - k).max(1e-3))
+        return (s, (p.y - k) / (f - k).max(1e-3))
     }
     /// What:
     ///     `d` is the signed distance from point `p` to the wing's surface,
@@ -403,7 +403,7 @@ impl Wing {
         let c = ((p.y - mid) / half).clamp(-1.0, 1.0);
         let dz = (p.z - z).abs() - th * (1.0 - 0.72 * c * c);
         let q = vec3(dx, dy, dz);
-        (q.max(V::ZERO).length() + q.max_element().min(0.0) - 0.006) * 0.82
+        return (q.max(V::ZERO).length() + q.max_element().min(0.0) - 0.006) * 0.82
     }
 }
 
@@ -425,14 +425,14 @@ pub fn noise3(p: V) -> f32 {
     let h = |x: i32, y: i32, z: i32| {
         let mut n = (x.wrapping_mul(374_761_393) ^ y.wrapping_mul(668_265_263) ^ z.wrapping_mul(2_147_483_647 / 3)) as u32;
         n = (n ^ (n >> 13)).wrapping_mul(1_274_126_177);
-        ((n ^ (n >> 16)) & 0xffff) as f32 / 65535.0
+        return ((n ^ (n >> 16)) & 0xffff) as f32 / 65535.0
     };
     let f = p.floor();
     let t = p - f;
     let t = t * t * (V::splat(3.0) - 2.0 * t);
     let (x, y, z) = (f.x as i32, f.y as i32, f.z as i32);
-    let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
-    l(
+    let l = |a: f32, b: f32, t: f32| return a + (b - a) * t;
+    return l(
         l(l(h(x, y, z), h(x + 1, y, z), t.x), l(h(x, y + 1, z), h(x + 1, y + 1, z), t.x), t.y),
         l(l(h(x, y, z + 1), h(x + 1, y, z + 1), t.x), l(h(x, y + 1, z + 1), h(x + 1, y + 1, z + 1), t.x), t.y),
         t.z,

@@ -104,22 +104,6 @@ export const GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885fc8123e8
 export const GIT_LFS_ARM64_TARBALL_SHA256 = '67895dd77b63329796bc5efdd47b57f218e1f7b98717ebaf936a8238dbcaec0f';
 
 /**
- OpenSSH release the image builds from source, as the rented machine builds it.
- */
-export const OPENSSH_RELEASE = '10.6p2';
-
-/**
- OpenSSH archive address, recorded from the same Rust constants file.
- */
-export const OPENSSH_TARBALL_URL: string =
-  `https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-${OPENSSH_RELEASE}.tar.gz`;
-
-/**
- OpenSSH archive sha256, recorded from the same Rust constants file.
- */
-export const OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b';
-
-/**
  Static podman release the image installs, as the rented machine installs it.
  */
 export const PODMAN_RELEASE = '6.2.1';
@@ -230,7 +214,6 @@ export type DevToolsRecipePins = {
   readonly git: DevToolsRelease;
   readonly gitManpages: DevToolsRelease;
   readonly gitLfs: DevToolsRelease;
-  readonly openssh: DevToolsRelease;
   readonly pwsh: DevToolsRelease;
   readonly age: DevToolsRelease;
   readonly fileEnforcer: DevToolsRelease;
@@ -435,11 +418,6 @@ export async function devToolsPinsOf({
     linter,
     nextest,
     node,
-    openssh: {
-      release: OPENSSH_RELEASE,
-      sha256: OPENSSH_TARBALL_SHA256,
-      url: OPENSSH_TARBALL_URL,
-    },
     pants,
     podman: {
       release: PODMAN_RELEASE,

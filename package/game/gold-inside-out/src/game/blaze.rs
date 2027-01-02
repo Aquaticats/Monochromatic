@@ -160,11 +160,11 @@ impl Burns {
     /// on(): boolean { return this.left > 0; }
     /// ```
     pub fn on(&self) -> bool {
-        self.left > 0.0
+        return self.left > 0.0
     }
     /// The harm still to come if nothing puts it out.
     pub fn rest(&self) -> f32 {
-        self.left * self.rate
+        return self.left * self.rate
     }
     /// More flame on it:
     /// it burns longer,
@@ -181,7 +181,7 @@ impl Burns {
     fn step(&mut self, dt: f32) -> f32 {
         let time = self.left.min(dt);
         self.left -= time;
-        time * self.rate
+        return time * self.rate
     }
 }
 
@@ -278,7 +278,7 @@ impl Burning {
     /// How high the flames stand,
     /// from 0 to 1.
     pub fn high(&self) -> f32 {
-        (self.age / 0.7).min((self.life - self.age) / (self.life * 0.45)).clamp(0.0, 1.0)
+        return (self.age / 0.7).min((self.life - self.age) / (self.life * 0.45)).clamp(0.0, 1.0)
     }
 }
 
@@ -374,7 +374,7 @@ impl Blaze {
     /// ```
     pub fn new(terrain: &Terrain) -> Self {
         let n = WIDE * ((terrain.length() / CELL) as usize + 1);
-        Blaze { ground: vec![Ground::Fresh; n], heat: vec![0.0; n], ..default() }
+        return Blaze { ground: vec![Ground::Fresh; n], heat: vec![0.0; n], ..default() }
     }
     /// What:
     ///     `cell` gives the index of the ground square that holds a spot,
@@ -398,7 +398,7 @@ impl Blaze {
             return None;
         }
         let i = (p.y / CELL) as usize * WIDE + x as usize;
-        (i < self.ground.len()).then_some(i)
+        return (i < self.ground.len()).then_some(i)
     }
     /// What:
     ///     `mid` gives the middle point of a ground square in game units,
@@ -414,15 +414,15 @@ impl Blaze {
     /// }
     /// ```
     fn mid(i: usize) -> Vec2 {
-        Vec2::new(((i % WIDE) as f32 + 0.5) * CELL - HALF, ((i / WIDE) as f32 + 0.5) * CELL)
+        return Vec2::new(((i % WIDE) as f32 + 0.5) * CELL - HALF, ((i / WIDE) as f32 + 0.5) * CELL)
     }
     /// Is the ground on fire here?
     pub fn burns(&self, p: Vec2) -> bool {
-        self.cell(p).is_some_and(|i| self.ground[i] == Ground::Burning)
+        return self.cell(p).is_some_and(|i| return self.ground[i] == Ground::Burning)
     }
     /// Is anything on fire within this distance?
     pub fn near(&self, p: Vec2, r: f32) -> bool {
-        !self.list.is_empty() && (self.burns(p) || [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y].into_iter().any(|d| self.burns(p + d * r)))
+        return !self.list.is_empty() && (self.burns(p) || [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y].into_iter().any(|d| return self.burns(p + d * r)))
     }
     /// Ground that something else has burnt already feeds no fire.
     pub fn spend(&mut self, p: Vec2, r: f32) {
@@ -458,7 +458,7 @@ impl Blaze {
         }
         self.ground[i] = Ground::Burning;
         self.count += 1;
-        let site = terrain.sites.iter().enumerate().position(|(k, s)| s.kind != Built::Pad && sites.standing(k) && wall_gap(s, p) < CELL);
+        let site = terrain.sites.iter().enumerate().position(|(k, s)| return s.kind != Built::Pad && sites.standing(k) && wall_gap(s, p) < CELL);
         self.list.push(Burning { at: p.extend(terrain.solid(p)), cell: i as u32, age: 0.0, life: if trees { t::TREE_BURNS } else { t::GRASS_BURNS } * (0.75 + 0.5 * dry), trees, vigour, site, lead, charred: false });
     }
 }
@@ -466,7 +466,7 @@ impl Blaze {
 /// Distance from a spot to the walls of a building.
 fn wall_gap(s: &crate::world::buildings::Site, p: Vec2) -> f32 {
     let l = s.to_local(p);
-    if s.kind == Built::Wall { Vec2::new((l.x.abs() - s.r).max(0.0), (l.y.abs() - 3.0).max(0.0)).length() } else { (l.length() - s.r * s.kind.reach().min(1.3)).max(0.0) }
+    if s.kind == Built::Wall { return Vec2::new((l.x.abs() - s.r).max(0.0), (l.y.abs() - 3.0).max(0.0)).length() } else { return (l.length() - s.r * s.kind.reach().min(1.3)).max(0.0) }
 }
 
 /// What:
@@ -552,15 +552,15 @@ fn spread(time: Res<Time>, terrain: Res<Terrain>, mut sites: ResMut<Sites>, mut 
             warm.push((to as usize, dt * t::FIRE_SPREADS * far * (1.0 + rise).clamp(0.4, 2.0), b.vigour - lost, b.lead));
         }
     }
-    for b in list.iter().filter(|b| b.age >= b.life) {
+    for b in list.iter().filter(|b| return b.age >= b.life) {
         blaze.ground[b.cell as usize] = Ground::Spent;
     }
-    list.retain(|b| b.age < b.life);
+    list.retain(|b| return b.age < b.life);
     blaze.list = list;
     for (i, by, vigour, lead) in warm {
         blaze.warm(&terrain, &sites, i, by, vigour, lead);
     }
-    for e in in_order(foes.iter().map(|(e, _, b)| (e, b))) {
+    for e in in_order(foes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut f, b)) = foes.get_mut(e) else { continue };
         if f.kind.grounded() && blaze.near(b.pos.truncate(), f.stats().size * 0.5) {
             f.burns.feed(t::GROUND_FIRE.1, t::GROUND_FIRE.1, t::GROUND_FIRE.0, false);
@@ -603,14 +603,14 @@ fn catch(mut lights: MessageReader<Light>, terrain: Res<Terrain>, mut sites: Res
 /// The harm that fire does on every step.
 fn scorch(time: Res<Time>, mut sites: ResMut<Sites>, mut foes: Query<(Entity, &mut Foe, &Body)>, mut planes: Query<(Entity, &mut Plane, &Body)>, mut hits: MessageWriter<Hit>) {
     let dt = time.delta_secs();
-    for e in in_order(foes.iter().map(|(e, _, b)| (e, b))) {
+    for e in in_order(foes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut f, _)) = foes.get_mut(e) else { continue };
         if f.burns.on() {
             let amount = f.burns.step(dt);
             hits.write(Hit::Scorch { what: Lit::Foe(e), amount, lead: f.burns.lead });
         }
     }
-    for e in in_order(planes.iter().map(|(e, _, b)| (e, b))) {
+    for e in in_order(planes.iter().map(|(e, _, b)| return (e, b))) {
         let Ok((_, mut p, _)) = planes.get_mut(e) else { continue };
         if p.burns.on() {
             let amount = p.burns.step(dt);

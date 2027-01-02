@@ -129,7 +129,7 @@ const WHATS: [&str; 12] = ["from", "hold", "slow", "trust", "over", "keep", "hun
 /// }
 /// ```
 fn set(s: &mut pilot::Style, what: &str, v: f32) {
-    let i = WHATS.iter().position(|w| *w == what).unwrap_or_else(|| panic!("no {what} in a style"));
+    let i = WHATS.iter().position(|w| return *w == what).unwrap_or_else(|| panic!("no {what} in a style"));
     *[&mut s.from, &mut s.hold, &mut s.slow, &mut s.trust, &mut s.over, &mut s.keep, &mut s.hunt, &mut s.fear, &mut s.home, &mut s.patience, &mut s.gear, &mut s.tanks][i] = v;
 }
 
@@ -167,20 +167,20 @@ fn set(s: &mut pilot::Style, what: &str, v: f32) {
 /// ```
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let num = |w: &str, d: f32| args.iter().find_map(|a| a.strip_prefix(w)?.parse::<f32>().ok()).unwrap_or(d);
+    let num = |w: &str, d: f32| return args.iter().find_map(|a| return a.strip_prefix(w)?.parse::<f32>().ok()).unwrap_or(d);
     let (n, late, up, gold) = (num("games=", 40.0) as usize, num("late=", 0.0), num("up=", 0.0) as usize, num("gold=", 0.0) as u32);
-    let lines = args.iter().any(|a| a == "lines");
-    let squads: Vec<Squad> = args.iter().filter(|a| !a.contains('.')).filter_map(|a| Squad::read(a)).collect();
+    let lines = args.iter().any(|a| return a == "lines");
+    let squads: Vec<Squad> = args.iter().filter(|a| return !a.contains('.')).filter_map(|a| return Squad::read(a)).collect();
     // `tempest.hold=30` tries another way to fly one.
     let mut styles = pilot::Styles::default();
-    for (k, rest) in args.iter().filter_map(|a| a.split_once('.')).filter_map(|(k, r)| kind(k).map(|k| (k, r))) {
+    for (k, rest) in args.iter().filter_map(|a| return a.split_once('.')).filter_map(|(k, r)| return kind(k).map(|k| return (k, r))) {
         let (what, v) = rest.split_once('=').expect("kind.what=number");
         set(&mut styles.0[k.number()], what, v.parse().expect("a number"));
     }
     let land = Terrain::grow(&Level::stage_one());
     let next = AtomicUsize::new(0);
-    let done: Vec<Mutex<Vec<(usize, Game)>>> = squads.iter().map(|_| Mutex::new(Vec::new())).collect();
-    let cores = num("cores=", std::thread::available_parallelism().map_or(4, |x| x.get()) as f32) as usize;
+    let done: Vec<Mutex<Vec<(usize, Game)>>> = squads.iter().map(|_| return Mutex::new(Vec::new())).collect();
+    let cores = num("cores=", std::thread::available_parallelism().map_or(4, |x| return x.get()) as f32) as usize;
     let t0 = std::time::Instant::now();
     std::thread::scope(|sc| {
         for _ in 0..cores {
@@ -196,7 +196,7 @@ fn main() {
                     let mut list = done[s].lock().unwrap();
                     list.push((k, g));
                     if list.len() == n {
-                        list.sort_by_key(|x| x.0);
+                        list.sort_by_key(|x| return x.0);
                         report(&squads[s], &list, lines, late);
                     }
                 }
@@ -230,30 +230,30 @@ fn main() {
 /// ```
 fn report(s: &Squad, list: &[(usize, Game)], lines: bool, late: f32) {
     let n = list.len() as f32;
-    let mean = |f: &dyn Fn(&Game) -> f32| list.iter().map(|x| f(&x.1)).sum::<f32>() / n;
-    let won: Vec<&Game> = list.iter().map(|x| &x.1).filter(|g| g.won).collect();
-    let of_won = |f: &dyn Fn(&Game) -> f32| if won.is_empty() { 0.0 } else { won.iter().map(|g| f(g)).sum::<f32>() / won.len() as f32 };
+    let mean = |f: &dyn Fn(&Game) -> f32| return list.iter().map(|x| return f(&x.1)).sum::<f32>() / n;
+    let won: Vec<&Game> = list.iter().map(|x| return &x.1).filter(|g| return g.won).collect();
+    let of_won = |f: &dyn Fn(&Game) -> f32| if won.is_empty() { return 0.0 } else { return won.iter().map(|g| return f(g)).sum::<f32>() / won.len() as f32 };
     let mut out = format!(
         "{:<28} won {:>3}/{:<3} | score {:.3} | time {:>4.0} s | lost {:.2} (won games {:.2}) | wrecked {:>4.1} | gold: loads {:>4.0} planes {:>4.0} gear {:>4.0} left {:>4.0}\n",
-        s.name, won.len(), list.len(), mean(&|g| g.score()), of_won(&|g| g.time), mean(&|g| g.lost as f32), of_won(&|g| g.lost as f32), mean(&|g| g.wrecked as f32), mean(&|g| g.loads as f32), mean(&|g| g.planes as f32), mean(&|g| g.gear as f32), mean(&|g| g.left as f32)
+        s.name, won.len(), list.len(), mean(&|g| return g.score()), of_won(&|g| return g.time), mean(&|g| return g.lost as f32), of_won(&|g| return g.lost as f32), mean(&|g| return g.wrecked as f32), mean(&|g| return g.loads as f32), mean(&|g| return g.planes as f32), mean(&|g| return g.gear as f32), mean(&|g| return g.left as f32)
     );
-    out += &format!("    earned {:.0} | harm a game: {}\n", mean(&|g| g.earned as f32), SOURCES.iter().enumerate().map(|(i, s)| format!("{s} {:.0}", mean(&|g| g.harm[i]))).collect::<Vec<_>>().join(", "));
+    out += &format!("    earned {:.0} | harm a game: {}\n", mean(&|g| return g.earned as f32), SOURCES.iter().enumerate().map(|(i, s)| format!("{s} {:.0}", mean(&|g| return g.harm[i]))).collect::<Vec<_>>().join(", "));
     for k in KINDS {
-        let sum = |f: &dyn Fn(&Did) -> f32| list.iter().map(|x| f(&x.1.did[k.number()])).sum::<f32>();
-        let air = sum(&|d| d.air);
+        let sum = |f: &dyn Fn(&Did) -> f32| return list.iter().map(|x| return f(&x.1.did[k.number()])).sum::<f32>();
+        let air = sum(&|d| return d.air);
         if air > 0.0 {
-            let lost = sum(&|d| d.lost as f32);
+            let lost = sum(&|d| return d.lost as f32);
             out += &format!(
                 "    {:<10} air {:>5.0} s | a life {:>4.0} s | in a minute: {:.2} buildings {:.2} machines, harm walls {:>5.0} foes {:>5.0}, hurt {:>4.0} | bought {:.2} | still {:.0}% back {:.0}% dry {:.1}% | fuel {:.0} a game, {:.2} a second\n",
-                k.name(), air / n, air / lost.max(1.0), sum(&|d| d.buildings as f32) / air * 60.0, sum(&|d| d.machines as f32) / air * 60.0, sum(&|d| d.walls) / air * 60.0, sum(&|d| d.foes) / air * 60.0, sum(&|d| d.hurt) / air * 60.0, sum(&|d| d.bought as f32) / n,
-                sum(&|d| d.still) / air * 100.0, sum(&|d| d.back) / air * 100.0, sum(&|d| d.dry) / air * 100.0, sum(&|d| d.burnt) / n, sum(&|d| d.burnt) / air
+                k.name(), air / n, air / lost.max(1.0), sum(&|d| return d.buildings as f32) / air * 60.0, sum(&|d| return d.machines as f32) / air * 60.0, sum(&|d| return d.walls) / air * 60.0, sum(&|d| return d.foes) / air * 60.0, sum(&|d| return d.hurt) / air * 60.0, sum(&|d| return d.bought as f32) / n,
+                sum(&|d| return d.still) / air * 100.0, sum(&|d| return d.back) / air * 100.0, sum(&|d| return d.dry) / air * 100.0, sum(&|d| return d.burnt) / n, sum(&|d| return d.burnt) / air
             );
         }
     }
     if s.mixed {
         // Which plane does best when it is one of the first two that are bought?
-        for k in KINDS.into_iter().filter(|k| *k != s.first) {
-            let with: Vec<f32> = list.iter().filter(|x| s.buys((late + x.0 as f32 * 7.0) as u32)[..2].contains(&k)).map(|x| x.1.won as u8 as f32).collect();
+        for k in KINDS.into_iter().filter(|k| return *k != s.first) {
+            let with: Vec<f32> = list.iter().filter(|x| return s.buys((late + x.0 as f32 * 7.0) as u32)[..2].contains(&k)).map(|x| return x.1.won as u8 as f32).collect();
             out += &format!("    {:<10} bought first or second: won {:.0}% of {}\n", k.name(), 100.0 * with.iter().sum::<f32>() / with.len().max(1) as f32, with.len());
         }
     }

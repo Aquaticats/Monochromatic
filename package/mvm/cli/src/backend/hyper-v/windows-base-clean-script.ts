@@ -5,7 +5,8 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Paths one Windows base attempt may leave behind, each named by the making
@@ -90,12 +91,12 @@ export function cleanWindowsBaseAttemptScript({
       paths.isoPath,
     ],
   ] as const) {
-    assignments.push(`${name} = ${value === undefined ? '\'\'' : powerShellSingleQuoted(value,)}`,);
+    assignments.push(`${name} = ${value === undefined ? '\'\'' : powerShellQuote(value,)}`,);
   }
   return [
     '# mvm-windows-clean',
     '$ErrorActionPreference = \'Stop\'',
-    `$mvmRoot = ${powerShellSingleQuoted(root,)}`,
+    `$mvmRoot = ${powerShellQuote(root,)}`,
     ...assignments,
     'foreach ($mvmPath in @($mvmDisk, $mvmWork, $mvmEfi, $mvmWin, $mvmMachine, $mvmAnswer, $mvmFinal, $mvmRecord, $mvmIso)) {',
     String.raw`  if (($mvmPath -ne '') -and (-not $mvmPath.StartsWith(($mvmRoot.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase))) { throw ("refusing to touch a path outside mvm's base folder: " + $mvmPath) }`,

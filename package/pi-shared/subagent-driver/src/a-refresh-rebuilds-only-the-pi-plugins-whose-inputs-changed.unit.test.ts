@@ -104,6 +104,11 @@ type Fixture = {
   changed: readonly string[];
 
   /**
+   The lines `git status --porcelain` answers: files of the main checkout that no commit holds.
+   */
+  notCommitted: readonly string[];
+
+  /**
    The folders the stand-in bundler was asked to build, in the order it was asked.
    */
   readonly builtFolders: string[];
@@ -219,6 +224,7 @@ async function makeFixture(): Promise<Fixture & AsyncDisposable> {
     mainCheckout: checkout.path,
     head: FIRST_HEAD,
     changed: [],
+    notCommitted: [],
     builtFolders: [],
     builds: 0,
   };
@@ -313,7 +319,11 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },) {
     if ((request.command === 'git') && (request.words.at(0,) === 'status')) {
       return {
         status: 0,
-        stdout: '',
+        stdout: fixture.notCommitted
+          .map(function asALine(line: string,): string {
+            return `${line}\n`;
+          },)
+          .join('',),
         stderr: '',
       };
     }
@@ -554,6 +564,102 @@ await describe({
             expect(builtNamesOf({ fixture, },).toSorted(),).toStrictEqual([ALPHA_NAME, BETA_NAME,],);
             expect(linesOf({ refresh, },),).toContain('2 of 2',);
             expect(refresh.current,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'rebuilds a plugin while a file that no plugin is built from is not committed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await recordTheFirstCommit({ fixture, },);
+            fixture.head = SECOND_HEAD;
+            fixture.changed = [`${ALPHA_NAME}/src/index.ts`,];
+            fixture.notCommitted = [
+              `?? ${UNRELATED_PATH}`,
+              '?? package/ssg/site/src/content/a-new-article.mdx',
+            ];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(builtNamesOf({ fixture, },),).toStrictEqual([ALPHA_NAME,],);
+            expect(refresh.current,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'rebuilds a plugin while only the other plugin has a file that is not committed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await recordTheFirstCommit({ fixture, },);
+            fixture.head = SECOND_HEAD;
+            fixture.changed = [`${ALPHA_NAME}/src/index.ts`,];
+            fixture.notCommitted = [` M ${BETA_NAME}/src/index.ts`,];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(builtNamesOf({ fixture, },),).toStrictEqual([ALPHA_NAME,],);
+            expect(refresh.current,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'builds nothing while a file of a package the plugin uses is not committed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await recordTheFirstCommit({ fixture, },);
+            fixture.head = SECOND_HEAD;
+            fixture.changed = [`${ALPHA_NAME}/src/index.ts`,];
+            fixture.notCommitted = [` M ${PACKAGE_FOLDERS.alphaLeaf}/src/index.ts`,];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(builtNamesOf({ fixture, },),).toStrictEqual([],);
+            expect(refresh.current,).toBe(false,);
+            expect(refresh.lines.join('\n',),).toContain('1 changed path(s)',);
+          },
+        },),
+        it({
+          name: 'builds nothing while a file moved out of a package the plugin uses is not committed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await recordTheFirstCommit({ fixture, },);
+            fixture.head = SECOND_HEAD;
+            fixture.changed = [`${ALPHA_NAME}/src/index.ts`,];
+            fixture.notCommitted = [`R  ${PACKAGE_FOLDERS.alphaLeaf}/src/index.ts -> ${UNRELATED_PATH}`,];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(builtNamesOf({ fixture, },),).toStrictEqual([],);
+            expect(refresh.current,).toBe(false,);
+            expect(refresh.lines.join('\n',),).toContain('1 changed path(s)',);
+          },
+        },),
+        it({
+          name: 'builds nothing while the lock file has changes that are not committed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await recordTheFirstCommit({ fixture, },);
+            fixture.head = SECOND_HEAD;
+            fixture.changed = [`${ALPHA_NAME}/src/index.ts`,];
+            fixture.notCommitted = [' M pnpm-lock.yaml',];
+
+            const refresh = await bringTheBuiltFilesOfThePiPluginsUpToDate({
+              mainCheckout: fixture.mainCheckout,
+              run: runnerFor({ fixture, },),
+            },);
+
+            expect(builtNamesOf({ fixture, },),).toStrictEqual([],);
+            expect(refresh.current,).toBe(false,);
+            expect(refresh.lines.join('\n',),).toContain('1 changed path(s)',);
           },
         },),
         it({

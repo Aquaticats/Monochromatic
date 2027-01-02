@@ -275,6 +275,7 @@ fn an_old_compiler_folder_goes_only_when_unused_and_unheld() {
     let lock_path: PathBuf = numbered.join(RUN_LOCK_FILE);
     let held_lock: File = OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(&lock_path)
@@ -313,11 +314,11 @@ fn choosing_a_folder_costs_less_than_starting_cargo() {
     let mut choosing: Duration = Duration::ZERO;
     let mut starting: Duration = Duration::ZERO;
     for _ in 0..rounds {
-        let begun: Instant = Instant::now();
+        let choosing_begun: Instant = Instant::now();
         let lease = choose_target_folder(&root, TOOLCHAIN, now()).expect("a folder lease");
-        choosing += begun.elapsed();
+        choosing += choosing_begun.elapsed();
         drop(lease);
-        let begun: Instant = Instant::now();
+        let starting_begun: Instant = Instant::now();
         let _status = Command::new(cargo)
             .arg("--version")
             .stdin(Stdio::null())
@@ -325,7 +326,7 @@ fn choosing_a_folder_costs_less_than_starting_cargo() {
             .stderr(Stdio::null())
             .status()
             .expect("the stub cargo starts");
-        starting += begun.elapsed();
+        starting += starting_begun.elapsed();
     }
     assert!(
         choosing < starting,

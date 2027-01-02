@@ -159,7 +159,7 @@ static LINES: AtomicU32 = AtomicU32::new(0);
 /// }
 /// ```
 fn file() -> Option<PathBuf> {
-    Some(bevy::android::ANDROID_APP.get()?.internal_data_path()?.join("trouble.txt"))
+    return Some(bevy::android::ANDROID_APP.get()?.internal_data_path()?.join("trouble.txt"))
 }
 /// What:
 ///     `keep` adds one line to the trouble file,
@@ -301,7 +301,7 @@ impl<S: Subscriber> Layer<S> for Errors {
     /// ```
     fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
         let from = event.metadata().target();
-        if *event.metadata().level() == Level::ERROR && ["bevy_render", "wgpu", "naga", "bevy_shader"].iter().any(|t| from.starts_with(t)) {
+        if *event.metadata().level() == Level::ERROR && ["bevy_render", "wgpu", "naga", "bevy_shader"].iter().any(|t| return from.starts_with(t)) {
             let mut w = Words(String::new());
             event.record(&mut w);
             keep(&format!("{from}: {}", w.0));
@@ -323,7 +323,7 @@ impl<S: Subscriber> Layer<S> for Errors {
 /// }
 /// ```
 pub fn layer(_: &mut App) -> Option<bevy::log::BoxedLayer> {
-    Some(Box::new(Errors))
+    return Some(Box::new(Errors))
 }
 
 /// What:

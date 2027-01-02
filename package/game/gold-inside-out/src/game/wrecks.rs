@@ -192,7 +192,7 @@ impl Wreck {
         // ```ts
         // return { what, vel, turn, spin, size, number: 0 };
         // ```
-        Wreck { what, vel, turn, spin, size, number: 0 }
+        return Wreck { what, vel, turn, spin, size, number: 0 }
     }
 }
 
@@ -228,7 +228,7 @@ pub fn plug(app: &mut App) {
 /// ```
 fn fall(mut commands: Commands, time: Res<Time>, terrain: Res<Terrain>, mut wrecks: Query<(Entity, &mut Wreck, &mut Body)>, mut fx: MessageWriter<Fx>, mut scars: MessageWriter<Scar>) {
     let dt = time.delta_secs();
-    for e in in_order(wrecks.iter().map(|(e, _, b)| (e, b))) {
+    for e in in_order(wrecks.iter().map(|(e, _, b)| return (e, b))) {
         // What: `get_mut` looks the entity up again,
         //       and `let ... else` unwraps the result,
         //       leaving the loop when the entity is not there any more.

@@ -8,19 +8,21 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import {
+  powerShellQuote,
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { HostOs, } from './config.ts';
 import {
   folderOf,
   hostFolderChildPath,
   hostRootFolder,
-  powerShellQuote,
   scriptWords,
 } from './host-files.ts';
 import {
   hostCommandFailureDetail,
   hostFileReadFailureDetail,
 } from './host-command-failure-detail.ts';
-import { posixQuote, } from './posix-quote.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Paths
@@ -137,7 +139,7 @@ export async function writeHostFileWhole({
   const answer = await runOnHost({
     alias,
     words: scriptWords({
-      macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && mv -f -- ${posixQuote(temp,)} ${posixQuote(path,)}`,
+      macScript: `mkdir -p ${shellQuote(folder,)} && printf %s ${shellQuote(encoded,)} | base64 -d > ${shellQuote(temp,)} && mv -f -- ${shellQuote(temp,)} ${shellQuote(path,)}`,
       os,
       windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { if ([IO.File]::Exists(${powerShellQuote(path,)})) { [IO.File]::Replace(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}, ${powerShellQuote(`${temp}.bak`,)}); Remove-Item -LiteralPath ${powerShellQuote(`${temp}.bak`,)} -Force } else { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}) } } catch { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force -ErrorAction SilentlyContinue; throw }`,
     },),
@@ -283,11 +285,11 @@ export async function readHostNoteFiles({
   /**
    Quoted notes folder path for the host's shell.
    */
-  const folderQ = posixQuote(folder,);
+  const folderQ = shellQuote(folder,);
   /**
    Quoted old notes file path for the host's shell.
    */
-  const legacyQ = posixQuote(legacyPath,);
+  const legacyQ = shellQuote(legacyPath,);
   /**
    What the read answered.
    */
