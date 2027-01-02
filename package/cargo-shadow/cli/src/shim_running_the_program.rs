@@ -153,7 +153,7 @@ pub(crate) fn prepared_command(
         &env::current_dir().unwrap_or_default(),
         vetted.spelled(),
     )?;
-    crate::shadow_identity::mark_start(&mut command, mode, SHADOWED_NAME);
+    crate::shadow_identity::mark_start(&mut command, mode, SHADOWED_NAME, crate::own_identity());
     return Ok(command);
 }
 

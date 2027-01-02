@@ -96,6 +96,7 @@ export async function awsRunCommit({
   needs,
   prefix,
   pull = [],
+  push = [],
   quietReport,
   quotaWaitSeconds,
   rental,
@@ -114,6 +115,7 @@ export async function awsRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly rental?: RentalKind;
@@ -140,6 +142,7 @@ export async function awsRunCommit({
       ...((needs === undefined) ? {} : { needs, }),
       ...((prefix === undefined) ? {} : { prefix, }),
       pull,
+      push,
       ...((quietReport === undefined) ? {} : { quietReport, }),
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
       ...((rental === undefined) ? {} : { rental, }),

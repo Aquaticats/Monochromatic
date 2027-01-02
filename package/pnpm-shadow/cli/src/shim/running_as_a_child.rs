@@ -148,7 +148,12 @@ pub fn run_program(
     if let Some(directory) = store_directory {
         command.env(STORE_DIRECTORY_VARIABLE, directory.as_os_str());
     }
-    mark_start(&mut command, StartMode::Spawn, SHADOWED_NAME);
+    mark_start(
+        &mut command,
+        StartMode::Spawn,
+        SHADOWED_NAME,
+        crate::own_identity(),
+    );
     // What:     `command.status()` starts the child and waits for it, and the `match` turns a start the system refused
     //           into the other shape of `StartRefusal`.
     // Why:      A start that never happened has no code, and the system's error keeps its kind for the sentence.
