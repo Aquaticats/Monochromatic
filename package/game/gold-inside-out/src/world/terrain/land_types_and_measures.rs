@@ -1003,8 +1003,8 @@ pub(crate) fn hex(s: u32) -> [f32; 3] {
 /// function mix3(a: number[], b: number[], t: number): number[] { const k = Math.min(1, Math.max(0, t)); return a.map((v, i) => v + (b[i] - v) * k); }
 /// ```
 pub(crate) fn mix3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    let t = t.clamp(0.0, 1.0);
-    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+    let k = t.clamp(0.0, 1.0);
+    return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
 }
 /// What:
 ///     `tree_height` gives the height of tree `t` at distance `d` from its centre:
