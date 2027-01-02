@@ -180,6 +180,11 @@ export component AppWindow inherits Window {
     // True while there is a folder to pick; false switches the folded folder title trigger off, as Android's does
     // while the library has no folders. The desktop has no such state and leaves it true.
     in property <bool> folder-trigger-enabled: true;
+    // True while leaving Search should return the keyboard to the Search button that opened it (D79); Android sets
+    // it through its host's flag, and the desktop leaves it false, keeping its own focus return.
+    in property <bool> return-focus-to-search: false;
+    // Set while the host's flag stands, consumed when the route comes back to the player.
+    property <bool> search-return-wanted: false;
     in property <[FolderRailCell]> rail-cells: [];
     in property <string> current-folder: "";
     in property <string> current-cell: "";
@@ -635,8 +640,18 @@ export component AppWindow inherits Window {
             root.page-enter = 1;
         }
         Focus.player-active = root.route == 0;
-        if (root.route == 0) {
+        if (root.route == 0 && root.search-return-wanted) {
+            root.search-return-wanted = false;
+            header-actions.focus-search();
+        } else if (root.route == 0) {
             key-scope.focus();
+        }
+    }
+    changed return-focus-to-search => {
+        if (root.return-focus-to-search && root.route == 0) {
+            header-actions.focus-search();
+        } else if (root.return-focus-to-search) {
+            root.search-return-wanted = true;
         }
     }
     // A change that destroys the lists the keyboard was in (the picker overlay of the folded layout, the switch between
@@ -959,7 +974,7 @@ export component AppWindow inherits Window {
     // player, and a page drawn over the player covers them. Neither D106 nor D79 sets a Tab position for them: D106 gives
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
-    HeaderActions {
+    header-actions := HeaderActions {
         // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
         x: 0px;
         // The buttons follow the header row down when a lying fold moves it (E3), below the top system inset.
