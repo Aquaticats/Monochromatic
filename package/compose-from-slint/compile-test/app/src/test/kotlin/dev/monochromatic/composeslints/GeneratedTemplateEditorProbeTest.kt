@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -36,6 +38,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** Reads an outer derived state in a scope of its own. */
+@Composable
+private fun ProbeSiblingReader(state: State<Int>) {
+    val read = state.value
+    if (read < 0) println("unreachable")
+}
+
 /** Probe test. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -56,23 +65,22 @@ class GeneratedTemplateEditorProbeTest {
         val k5 = keptDerivedState { k4.value + 1 }
         var measures = 0
         var seen = 0
-        var composed = 0
         composeTestRule.setContent {
-            composed = k5.value
+            ProbeSiblingReader(k5)
             Layout(
                 modifier = Modifier,
                 content = {},
             ) { _, constraints ->
                 measures += 1
-                seen = k2.value
+                seen = k5.value
                 layout(constraints.minWidth, constraints.minHeight) {}
             }
         }
         composeTestRule.waitForIdle()
-        println("PROBE nested before: measures=$measures composed=$composed seen=$seen")
+        println("PROBE nested before: measures=$measures seen=$seen")
         composeTestRule.runOnIdle { leaf.value = 5 }
         composeTestRule.waitForIdle()
-        println("PROBE nested after: measures=$measures composed=$composed seen=$seen")
+        println("PROBE nested after: measures=$measures seen=$seen")
     }
 
     /** Prints the dependencies of one kept size. */
