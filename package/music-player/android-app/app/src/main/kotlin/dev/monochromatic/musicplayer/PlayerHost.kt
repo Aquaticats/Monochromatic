@@ -2498,7 +2498,6 @@ fun playerHost(
                 )
                 wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
                 wholeWindowSongMenuAndFileDetails(
-                    window = window,
                     menuTarget = menuTarget,
                     menuAnchor = menuAnchor,
                     includeTrash = menuTarget?.let { target ->

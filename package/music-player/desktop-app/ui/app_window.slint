@@ -146,13 +146,6 @@ export component AppWindow inherits Window {
     in property <length> track-menu-offset: 0px;
     // Highlighted row of the open track menu, or -1.
     in property <int> menu-ring: -1;
-    // Whether the menu heading hops off a lying fold's band with the rows. The desktop leaves the heading in place (false);
-    // Android's popup moves it (true), so the host that asks for that writes true here.
-    in property <bool> menu-heading-clears-fold: false;
-    // Start inset of the menu card's heading, rows and dividers in logical pixels, or a negative length for the
-    // window's own rule (the fold clearance on the unfolded layout, none on the folded one). Android's popup keeps its
-    // own 12 px inner-pane inset, so that host writes its inset here.
-    in property <length> menu-start-inset: -1px;
     // Highlighted result of the Search page, or -1.
     in property <int> search-ring: -1;
     // Which element a request for focus is for: 1 folder list, 2 track list, 3 Settings list.
@@ -1293,11 +1286,8 @@ export component AppWindow inherits Window {
             // The window's height bounds the card to the window less its 8 px margins above and below.
             window-height: root.height;
             edge-margin: root.menu-edge-margin;
-            // The rows keep the upright fold's clearance from the card's start when an upright fold crosses a pane (E2),
-            // unless the host wrote its own start inset.
-            start-inset: root.menu-start-inset >= 0px ? root.menu-start-inset : (root.unfolded ? root.pane-clearance : 0px);
-            // The heading hops off the lying fold's band only when the host asks for it.
-            heading-clears-fold: root.menu-heading-clears-fold;
+            // The rows keep the upright fold's clearance from the card's start when an upright fold crosses a pane (E2).
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
             // The lying fold's hinge band in this popup's pixels, so a crossed row hops off it (E3).
             band-top: Fold.lying-band(root.width, root.height) ? Fold.band-top(root.width, root.height) - root.menu-card-y : 0px;
             band-bottom: Fold.lying-band(root.width, root.height) ? Fold.band-bottom(root.width, root.height) - root.menu-card-y : 0px;
