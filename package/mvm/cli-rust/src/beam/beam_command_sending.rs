@@ -98,7 +98,7 @@ use crate::beam::beam_list_command::{
 /// ```ts
 /// import { beamScriptWithEndMarker, beamClientEndsWithGoneWords } from './beam-client-end.ts';
 /// ```
-use crate::beam::beam_exec_answer::{
+use crate::beam::beam_exec_words::{
     GoneKind,
     beam_client_ends_with_gone_words,
     beam_script_with_end_marker,

@@ -89,6 +89,18 @@ use crate::beam::beam_list_reading::{
     beam_json,
     machines_from_list_answer,
 };
+/// Import the listing row type and its `mvm-` prefix.
+/// What:
+///     `Machine` is one readable listing row and `VM_PREFIX` is `mvm-`.
+///     Their sibling is the create answer reader this module adds.
+/// Why:
+///     Cleanup,
+/// quota reading and create checks read the same rows and prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamMachine } from './backend/beam/records.ts';
+/// ```
 use crate::reading_words_and_printing::machine_listing_record::{
     Machine,
     VM_PREFIX,
