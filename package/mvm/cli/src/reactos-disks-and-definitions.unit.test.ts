@@ -25,8 +25,12 @@ import {
   defaultScreenOf,
   diskBusOf,
   domainXml,
+  GUEST_PROGRESS_BYTES,
+  GUEST_STALL_MS,
   NO_BACKING_FILE,
   pciAddress,
+  REACTOS_INSTALL_DEADLINE_MS,
+  REACTOS_INSTALL_SHUTDOWN_LIMITS,
   REACTOS_MEMORY_MIB,
   REACTOS_PCI_SLOTS,
   qcow2BackingFileName,
@@ -132,6 +136,20 @@ await describe({
             expect(reactosInstallTemplateDefinition({ bootIsoPath: '/b.iso', diskPath: '/d.qcow2', firstLogonIsoPath: '/f.iso', name: 'bake', },),).not.toContain('<address type="pci"',);
             expect(domainXml({ diskPath: '/d.qcow2', name: 'l', screen: 'on', },),).not.toContain('<address type="pci"',);
             expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', name: 'w', osFamily: 'windows', },),).not.toContain('<address type="pci"',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the wait for an install to shut down',
+      children: [
+        it({
+          name: 'gives up a quiet install after a sign of its own, at the bake rate, long before its hour',
+          fn: async () => {
+            const limits = REACTOS_INSTALL_SHUTDOWN_LIMITS;
+            expect(limits.leastMs,).toBe(0,);
+            expect(limits.stallMs,).toBeLessThan(REACTOS_INSTALL_DEADLINE_MS / 4,);
+            expect(Math.abs(limits.progressBytes * GUEST_STALL_MS - GUEST_PROGRESS_BYTES * limits.stallMs),).toBeLessThanOrEqual(GUEST_STALL_MS / 2,);
           },
         },),
       ],

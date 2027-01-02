@@ -43,6 +43,7 @@ type Case = {
   readonly bake?: 'all-fail' | 'first-fails';
   readonly failed: readonly string[];
   readonly listsAnswer: boolean;
+  readonly makeImagesFolder?: boolean;
   readonly templates: readonly string[];
 };
 
@@ -55,7 +56,7 @@ type Outcome = { readonly error?: string; readonly files?: readonly string[]; re
  Runs the fixture for one case and returns what it printed. A case that names no
  bake gets one that fails, so a case that should not bake shows it if it does.
  */
-async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Case,): Promise<Outcome> {
+async function choose({ bake = 'all-fail', failed, listsAnswer, makeImagesFolder = true, templates, }: Case,): Promise<Outcome> {
   const home = await mkdtemp(join(await scratchRoot(), 'reactos-choice-',),);
   await using _home = {
     async [Symbol.asyncDispose](): Promise<void> {
@@ -63,11 +64,13 @@ async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Ca
     },
   };
   const images = join(home, 'cache', 'mvm', 'images',);
-  await mkdir(images, { recursive: true, },);
-  await Promise.all([
-    ...templates.map(async (id,) => await writeFile(join(images, `template-reactos-${id}.qcow2`,), 'template',),),
-    ...failed.map(async (id,) => await writeFile(join(images, `reactos-build-failed-${id}.txt`,), 'did not install',),),
-  ],);
+  if (makeImagesFolder) {
+    await mkdir(images, { recursive: true, },);
+    await Promise.all([
+      ...templates.map(async (id,) => await writeFile(join(images, `template-reactos-${id}.qcow2`,), 'template',),),
+      ...failed.map(async (id,) => await writeFile(join(images, `reactos-build-failed-${id}.txt`,), 'did not install',),),
+    ],);
+  }
   const server = createServer(function answer(request, response,) {
     if (!listsAnswer) {
       response.statusCode = 503;
@@ -131,10 +134,19 @@ await describe({
           },
         },),
         it({
-          name: 'is none when both newest builds failed, even with an older template here',
+          name: 'is the newest working template here when both newest builds failed, and says which build it is',
           fn: async () => {
             const outcome = await choose({ failed: [NEWEST, BEFORE,], listsAnswer: true, templates: ['0.4.17-dev-1400-g0000000',], },);
-            expect(outcome.error ?? '',).toContain('no ReactOS guest was made',);
+            expect(outcome.templatePath ?? '',).toContain('template-reactos-0.4.17-dev-1400-g0000000.qcow2',);
+            expect(outcome.notes?.at(-1) ?? '',).toContain('0.4.17-dev-1400-g0000000');
+          },
+        },),
+        it({
+          name: 'records a failed install in a fresh images folder, so a later choice can skip it',
+          fn: async () => {
+            const outcome = await choose({ bake: 'first-fails', failed: [], listsAnswer: true, makeImagesFolder: false, templates: [], },);
+            expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
+            expect(outcome.files,).toContain(`reactos-build-failed-${NEWEST}.txt`,);
           },
         },),
         it({
