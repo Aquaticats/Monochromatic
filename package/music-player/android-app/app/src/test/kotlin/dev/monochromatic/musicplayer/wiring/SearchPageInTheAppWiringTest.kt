@@ -32,6 +32,7 @@ import androidx.compose.ui.test.PlatformTextInputMethodTestOverride
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -47,6 +48,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
@@ -536,6 +538,64 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
         composeTestRule.onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).assertExists()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
+    }
+
+    /** Pixels of every result row on the screen whose title holds [title], from the first row down. */
+    private fun picturesOfResults(title: String): List<IntArray> {
+        /** The rows with that title, as far as they are laid out. */
+        val rows = composeTestRule.onAllNodes(resultRowMatcher(title))
+        return rows.fetchSemanticsNodes().indices.map { at ->
+            /** The picture of one row. */
+            val picture = rows[at].captureToImage()
+            IntArray(picture.width * picture.height).also { pixels -> picture.readPixels(pixels) }
+        }
+    }
+
+    /**
+     * Results look the same whether the query came letter by letter or at once.
+     *
+     * While somebody types, a row that is already drawn gets another song. Its title pieces have to take the widths of
+     * the new words: pieces that kept the old widths cut "Juniper Tide" to "Juniper Ti…" beside an empty half row, and
+     * squeezed the marked match to two dots (2027-01-02, on a tablet).
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun resultsTypedLetterByLetterLookLikeResultsTypedAtOnce() {
+        /** Invented songs of which each further letter of the query leaves other ones over. */
+        val names = listOf("010 Jasmine Lantern", "020 Jubilee March", "070 Juniper River", "090 Juniper Tide")
+        /** The songs, each in several invented folders, so more rows match than one. */
+        val songs = listOf("Amber Umbrella", "Birch Tide", "Copper Snowfall", "Dune River").flatMap { folder ->
+            names.map { name -> Track(uri = "content://invented/$folder/$name", displayPath = "$folder/$name.mp3") }
+        }
+        controller.openLibrary(songs)
+        showHost()
+        openSearch()
+        for (letter in listOf("j", "u", "n")) {
+            typeQuery(letter)
+            awaitResultRow("Juniper")
+            composeTestRule.waitForIdle()
+        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(resultRowMatcher("Jubilee")).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.waitForIdle()
+        /** The rows after three single letters. */
+        val letterByLetter = picturesOfResults("Juniper")
+        composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
+        composeTestRule.waitForIdle()
+        openSearch()
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextClearance()
+        composeTestRule.waitForIdle()
+        typeQuery("jun")
+        awaitResultRow("Juniper")
+        composeTestRule.waitForIdle()
+        /** The rows after the whole query at once. */
+        val atOnce = picturesOfResults("Juniper")
+        assertTrue("several songs match", atOnce.size > 1)
+        assertEquals("rows on the screen", atOnce.size, letterByLetter.size)
+        /** Rows whose pictures differ, counted from the top. */
+        val different = atOnce.indices.filter { at -> !atOnce[at].contentEquals(letterByLetter[at]) }
+        assertEquals("rows that look different when typed letter by letter", emptyList<Int>(), different)
     }
 
     /** On the wide screen Search fills the right pane while the folder browser stays on the left. */
