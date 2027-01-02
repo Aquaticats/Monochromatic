@@ -8582,3 +8582,64 @@ the owner has not been asked.
   one dp of room beside the letter strip in the light theme,
   the strip at the right edge in right-to-left reading,
   and its place after the screen is turned.
+
+### D230. The alpha goes out with Settings opening slower than before (2027-01-02T08:35:15-05:00)
+
+The new Android window scrolls as fast as the old app.
+Some other actions take longer on the test tablet,
+a Galaxy Tab S4 with a Snapdragon 835.
+The owner was shown the slowest moment of each,
+new window against old app,
+measured in turns:
+
+- choosing a folder:
+  62 to 97 ms against 42 to 90,
+- leaving Settings:
+  110 to 148 ms against 92 to 136,
+- the song menu:
+  84 to 104 ms against 23 to 53,
+- turning the tablet upright:
+  224 to 250 ms against 83 to 101,
+- opening Settings:
+  262 to 270 ms against 65 to 84.
+
+Asked whether that is enough for the alpha,
+with one more round of work and waiting until all of it is level as the other answers,
+the owner chose "Publish today (Recommended)".
+
+- The alpha waits for no more speed.
+- What was said with the answer holds:
+  the work on it goes on for the release after this one.
+
+### D231. Turning or folding the device keeps the Android window (2027-01-02T06:23:46-05:00)
+
+This is **written by Claude**;
+the owner has not been asked.
+
+- Android ends an activity and builds it again when the screen is turned,
+  folded or shared with another app.
+  The manifest says that the player takes these changes itself,
+  so the window that is there is laid out for its new size.
+  Google recommends this for apps drawn with Compose alone
+  ([the page on configuration changes](https://developer.android.com/guide/topics/resources/runtime-changes)).
+- After a change of the system's text size,
+  language or dark theme Android still builds the window again,
+  because those have resources of their own.
+- `TurningKeepsTheWindowTest` holds both.
+
+### D232. What does not show costs nothing in the generated window (2027-01-02T05:26:19-05:00)
+
+This is **written by Claude**;
+the owner has not been asked.
+
+- A part made of plain rectangles alone,
+  such as the layer under a pointer or the ring around the focused control,
+  is composed only while it can be seen.
+  A page has more of them than texts.
+- A part that reads its own size,
+  or that the app draws,
+  is composed always.
+- `init` code in the `.slint` files runs once the whole part is made and linked,
+  as in Slint itself.
+  The generator ran it earlier until this day,
+  so the keyboard did not go back to the row a page was opened from.
