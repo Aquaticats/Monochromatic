@@ -109,7 +109,12 @@ pub const STILL_WORKING_QUIET_SECONDS: u64 = 2;
 /// ```
 pub fn take_request(state: &AtomicU8) -> bool {
     return state
-        .compare_exchange(REQUEST_QUEUED, REQUEST_TAKEN, Ordering::SeqCst, Ordering::SeqCst)
+        .compare_exchange(
+            REQUEST_QUEUED,
+            REQUEST_TAKEN,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        )
         .is_ok();
 }
 
@@ -125,7 +130,12 @@ pub fn take_request(state: &AtomicU8) -> bool {
 /// ```
 pub fn withdraw_request(state: &AtomicU8) -> bool {
     return state
-        .compare_exchange(REQUEST_QUEUED, REQUEST_WITHDRAWN, Ordering::SeqCst, Ordering::SeqCst)
+        .compare_exchange(
+            REQUEST_QUEUED,
+            REQUEST_WITHDRAWN,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        )
         .is_ok();
 }
 

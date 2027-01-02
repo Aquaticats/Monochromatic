@@ -321,9 +321,7 @@ fn blocked_folder_for(
 /// ```ts
 /// function serviceAnswersOrReport(env: Environment): AnswersView | undefined
 /// ```
-fn service_answers_or_report(
-    env: &mut dyn Environment,
-) -> Option<AnswersView> {
+fn service_answers_or_report(env: &mut dyn Environment) -> Option<AnswersView> {
     let answer: ReadAnswer<AnswersView> = env.service_answers();
     return match answer {
         ReadAnswer::Value(value) => Some(value),

@@ -54,6 +54,24 @@ use std::time::{
 };
 
 /// What:
+///     `crate::pipe_instance_order::{ REQUEST_QUEUED, request_is_taken, request_not_taken_refusal, take_request, withdraw_request }`
+///     decide whether a queued request was taken or withdrawn.
+/// Why:
+///     A request the loop never took is withdrawn so it cannot run later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { REQUEST_QUEUED, requestIsTaken, requestNotTakenRefusal, takeRequest, withdrawRequest } from '../pipe_instance_order';
+/// ```
+use crate::pipe_instance_order::{
+    REQUEST_QUEUED,
+    STILL_WORKING_QUIET_SECONDS,
+    TAKING_REQUEST_LIMIT_SECONDS,
+    request_is_taken,
+    request_not_taken_refusal,
+    withdraw_request,
+};
+/// What:
 ///     `crate::win::pipe_connection::{ TimedPipe, client_has_raised_rights, create_pipe_instance, refused_message, request_allowed_on_channel, send_reply }`
 ///     are the connected-pipe operations used by the listener and worker.
 /// Why:
@@ -70,6 +88,17 @@ use crate::win::pipe_connection::{
     request_allowed_on_channel,
     send_reply,
 };
+/// What:
+///     `std::sync::atomic::AtomicU8` holds one request's queued,
+///     taken or withdrawn state.
+/// Why:
+///     The runtime and its worker decide without a lock who answers for a request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared atomic state byte.
+/// ```
+use std::sync::atomic::AtomicU8;
 /// What:
 ///     `wfwc_service_messages::{ ClientMessage, FrameError, MESSAGE_TIME_LIMIT_SECONDS, PROTOCOL_VERSION, Reply, Request, ServerMessage, decode_client_message, read_frame }`
 ///     are the shared protocol shapes and framing functions.
@@ -91,35 +120,6 @@ use wfwc_service_messages::{
     decode_client_message,
     read_frame,
 };
-/// What:
-///     `crate::pipe_instance_order::{ REQUEST_QUEUED, request_is_taken, request_not_taken_refusal, take_request, withdraw_request }`
-///     decide whether a queued request was taken or withdrawn.
-/// Why:
-///     A request the loop never took is withdrawn so it cannot run later.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { REQUEST_QUEUED, requestIsTaken, requestNotTakenRefusal, takeRequest, withdrawRequest } from '../pipe_instance_order';
-/// ```
-use crate::pipe_instance_order::{
-    REQUEST_QUEUED,
-    STILL_WORKING_QUIET_SECONDS,
-    TAKING_REQUEST_LIMIT_SECONDS,
-    request_is_taken,
-    request_not_taken_refusal,
-    withdraw_request,
-};
-/// What:
-///     `std::sync::atomic::AtomicU8` holds one request's queued,
-///     taken or withdrawn state.
-/// Why:
-///     The runtime and its worker decide without a lock who answers for a request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Shared atomic state byte.
-/// ```
-use std::sync::atomic::AtomicU8;
 /// What:
 ///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own and release a native pipe handle.
 /// Why:
@@ -436,8 +436,7 @@ pub(crate) fn serve_client(
     {
         return;
     }
-    let not_taken_by: Instant =
-        Instant::now() + Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS);
+    let not_taken_by: Instant = Instant::now() + Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS);
     let still_working_after: Duration = Duration::from_secs(STILL_WORKING_QUIET_SECONDS);
     let mut taken: bool = false;
     let mut quiet_since: Instant = Instant::now();
