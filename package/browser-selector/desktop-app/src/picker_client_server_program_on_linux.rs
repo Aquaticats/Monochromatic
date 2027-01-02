@@ -40,7 +40,7 @@ use browser_selector_shared_by_client_and_server::command_line_of_the_server_pro
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
+use connection_between_a_client_and_its_server::connection as connection;
 /// Everything a start of a background server needs.
 /// What:
 ///     `BackgroundServer` is a record of the starting and watching library:

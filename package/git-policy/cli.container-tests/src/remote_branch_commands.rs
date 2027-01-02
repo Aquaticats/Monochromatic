@@ -568,6 +568,41 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
         &self,
         request: &RentedTaskRequest,
     ) -> Result<CommandOutcome, RemoteBranchError> {
+        // What: `environment` clones the caller environment and adds the backend variable.
+        // Why:  both the mvm destroy and the Cargo task child see the resolved backend
+        //  without mutating the parent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // { ...environment, MVM_BACKEND: backend.kind }
+        // ```
+        let mut environment: BranchEnvironment = request.environment.clone();
+        environment.insert("MVM_BACKEND", kind_word(request.backend.kind));
+        // What: `destroy` is the branch cleanup action and `mvm` ends the named machine itself.
+        // Why:  `mvm destroy` takes seconds and needs no rented task script on the machine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (request.action === 'destroy') return run('mvm', [...request.backend.mvmArgumentWords, 'destroy', request.machine], ...);
+        // ```
+        if request.action == "destroy" {
+            // What: `mvm_args` holds the backend words, the destroy action and the named machine.
+            // Why:  `mvm` resolves the backend from its explicit words and ends that machine.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const mvmArgs = [...request.backend.mvmArgumentWords, 'destroy', request.machine];
+            // ```
+            let mut mvm_args: Vec<String> = request.backend.mvm_argument_words.clone();
+            mvm_args.extend([String::from("destroy"), request.machine.clone()]);
+            return Ok(run_bounded_command(
+                "mvm",
+                mvm_args.as_slice(),
+                request.worktree.as_str(),
+                &environment,
+                RENTED_TASK_DEADLINE_MILLISECONDS,
+            ));
+        }
         // What: `args` holds Cargo's words, then the task's action, backend words, machine and filters.
         // Why:  the task module owns these exact words.
         //
@@ -582,15 +617,6 @@ impl RemoteBranchCommands for PlainRemoteBranchCommands {
             request.machine.as_str(),
             request.filter_words.as_slice(),
         );
-        // What: `environment` clones the caller environment and adds the backend variable.
-        // Why:  the child sees the resolved backend without mutating the parent.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // { ...environment, MVM_BACKEND: backend.kind }
-        // ```
-        let mut environment: BranchEnvironment = request.environment.clone();
-        environment.insert("MVM_BACKEND", kind_word(request.backend.kind));
         return Ok(run_bounded_command(
             self.cargo_program(),
             args.as_slice(),

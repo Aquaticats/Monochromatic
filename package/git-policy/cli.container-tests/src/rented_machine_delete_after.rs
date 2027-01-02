@@ -244,7 +244,7 @@ pub fn rented_action_delete_after_milliseconds_of(bounds: RentedActionBounds) ->
     // ```
     let mut actions: i64 = 0;
     // What: `for word in RENTED_STEPS` walks the list, TS's `for (const word of ...)`.
-    // Why:  `destroy` is a step word and no action, so the words are asked one by one.
+    // Why:  every step word now names an action, and the count reads the parse result.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -252,17 +252,14 @@ pub fn rented_action_delete_after_milliseconds_of(bounds: RentedActionBounds) ->
     // ```
     for word in RENTED_STEPS {
         // What: `RentedStep::parse(word)` answers `Option`, TS's `T | undefined`;
-        //  `.and_then(...)` is TS's `?.`, and `.is_some()` is `!== undefined`.
-        // Why:  only a step with an action costs a call's time.
+        //  `.is_some()` is `!== undefined`.
+        // Why:  only a step word that parses to an action costs a call's time.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (RentedStep.parse(word)?.action() !== undefined) actions += 1;
+        // if (RentedStep.parse(word) !== undefined) actions += 1;
         // ```
-        if RentedStep::parse(word)
-            .and_then(RentedStep::action)
-            .is_some()
-        {
+        if RentedStep::parse(word).is_some() {
             actions += 1;
         }
     }

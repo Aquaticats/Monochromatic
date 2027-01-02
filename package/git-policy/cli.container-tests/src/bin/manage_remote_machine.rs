@@ -38,8 +38,7 @@ use git_policy_cli_container_tests::remote_machine_hooks_production::ProductionR
 /// What:
 ///     `main` is the tested implementation of one rented-machine call:
 ///     it parses options,
-///     may make a machine,
-///     run the action and destroy the round's machines.
+///     may make a machine and run the action.
 /// Why:
 ///     the binary keeps only the process boundary,
 ///     and calls this renamed `run_call` with the real streams.
@@ -116,7 +115,7 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(
     name = "manage_remote_machine",
-    about = "Run one rented machine action or destroy its round's machines"
+    about = "Run one rented machine action"
 )]
 struct Cli {
     /// Every word after the program name,
@@ -149,7 +148,7 @@ fn flush_stdout() {
 ///     run one rented-machine call with the real runner and hooks,
 ///     then flush standard output and return the call's status or failure as one `ExitCode`.
 /// Why:
-///     this is the executable that starts the rented machine action or destroys a round's machines.
+///     this is the executable that starts the rented machine action.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
