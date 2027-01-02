@@ -157,8 +157,11 @@ which the keyboard checks at GitHub need to be green.
 It was started at 21:35 and stopped at its own checks before anything was published:
 the crate lists test support of this repository with a version,
 and cargo looks for that on crates.io
-(`fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`).
-Once that is merged,
+(mended in `file-enforcer` on `main`;
+the crate's own two lines wait on `fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`
+for a release of `file-enforcer`,
+which is asked in [questions for the owner](questions-for-the-owner.md)).
+Once those lines are on `main`,
 start it again with `dispatch-release.ts` of `package/crate-release/cli`.
 No release needs a dry run before it.
 
