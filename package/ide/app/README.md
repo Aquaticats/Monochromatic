@@ -1218,8 +1218,7 @@ The application never installs a tool or runs one.
 
 The toolchain's directories lead the lookup,
 then the application's `PATH`;
-the first executable regular file that is not a leftover mise shim wins.
-A shim is a symbolic link whose final target is named `mise`.
+the first executable regular file wins.
 The `PATH` inside the sandbox is the same list (the toolchain's directories,
 then the definition's or the application's `PATH`),
 so a Node launcher's `#!/usr/bin/env node` finds the project's `node`.
@@ -1236,7 +1235,6 @@ Variables a tool would add to its environment (`GOROOT`,
 #### When the lookup fails
 
 The servers are looked up on `PATH` as before,
-leftover shims are skipped,
 and every file with servers gets this in its language support notice:
 that the toolchain lookup could not be used for the folder,
 the remedy,
@@ -1272,7 +1270,6 @@ read-only mounts,
 the project never an option),
 the time limit,
 the lookup order,
-the shim refusal,
 the retry rule and the notice text.
 `inspect:language-toolchain` runs the production setup on disposable worktrees with the launcher's `PATH`,
 built from the plan file and the program link this checkout itself holds:
@@ -1568,9 +1565,10 @@ A server that ends after it was ready is reported as crashed,
 not stopped,
 with the same lines in its reason.
 The log record of the ended server is unchanged because the hand-over reads a copy of the kept lines.
-For `rust-analyzer` on this host the lines read `info: falling back to ".../mise/shims/rust-analyzer"`
-and `error: infinite recursion detected`
-(`doc/troubleshooting/rustup-proxy-mise-shim-rust-analyzer-recursion.md`).
+For `rust-analyzer` without its rustup component the line reads
+`error: Unknown binary 'rust-analyzer' in official toolchain`:
+rustup puts a program of that name on `PATH` whether or not the component is installed.
+`chromapm.plan.jsonc` declares the component in its row `rust`.
 
 Causes outside the IDE that the entry now names:
 a language server that is not installed,
