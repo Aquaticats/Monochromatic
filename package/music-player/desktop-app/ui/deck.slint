@@ -225,6 +225,10 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-max: 20px;
     // Outside corner radius: a full pill for one row, capped at outer-max when stacked.
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
+    // Height of the transport and mode controls before any fold strip: one line when they fit side by side, otherwise
+    // the transport row, the stacked gap and the mode control's rows.
+    property <length> controls-height: root.one-line ? max(root.target, root.mode-h)
+        : root.target + root.stacked-gap + root.mode-h;
     // Window top edge of the seek row before any fold strip: the deck's window top plus the heading's content height
     // and the gap between them, so the seek row keeps clear of a lying fold's band (E3).
     property <length> seek-row-top: root.window-top + deck-heading.content-height + root.group-gap;
@@ -684,7 +688,7 @@ export component TransportDeck inherits Rectangle {
     // Height of the deck's rows with no lying-fold strip, so a caller can give the panel a place that stays put while a
     // crossed row hops below the band (E3).
     out property <length> plain-height: root.round-up-px(deck-heading.content-height + root.group-gap
-        + seek-row.row-height + root.group-gap + controls.preferred-height + root.pad-y + root.bottom-inset);
+        + seek-row.row-height + root.group-gap + root.controls-height + root.pad-y + root.bottom-inset);
     // Deck background and height: the deck takes exactly its content height. A host that hides the deck reads that
     // height here to give it none.
     out property <length> full-height: root.round-up-px(deck-layout.preferred-height);

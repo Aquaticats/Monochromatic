@@ -184,6 +184,8 @@ fun transportDeck(
         state.revealFolder.f = { actions.onRevealFolder?.invoke() }
         state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
     }
+    /** Width of the deck's root in logical pixels, or false before the first bounded measure assigned it. */
+    val widthKnown: Boolean = state.assignedWidth.isFinite() && state.assignedWidth > 0f
     // What:     `BoxWithConstraints` reports the pane's width during composition, before the deck's first measure.
     // Why:      the generated deck reads its root width to pick the mode control's rows; without a known width the
     //           first frame lays the four play orders out at zero width and jumps to their rows one frame later.
@@ -197,8 +199,9 @@ fun transportDeck(
     BoxWithConstraints(
         modifier = modifier
             // The panel's box keeps the height of its rows with no fold strip, so a crossed row hops inside its
-            // scrollable content instead of growing the box past the screen's foot (E3).
-            .height(state.plainHeight.value.dp)
+            // scrollable content instead of growing the box past the screen's foot (E3). Before the root width is
+            // known the layout's own height stands, as it first did, so the first frame keeps the deck's place.
+            .then(if (widthKnown) Modifier.height(state.plainHeight.value.dp) else Modifier)
             .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
