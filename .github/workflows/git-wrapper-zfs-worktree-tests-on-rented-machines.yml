@@ -64,8 +64,9 @@ jobs:
   suite:
     name: run the ZFS add suite on a machine rented at Google
     runs-on: ubuntu-latest
-    # The rented archive build is bounded at 30 minutes (ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS) and the measured whole
-    # suite took 3,852 seconds in run 53128294082; 120 minutes leaves room for a cold machine and the slowest share.
+    # The rented archive build is bounded at 30 minutes (ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS): one measured start
+    # took 335 seconds, and with --again-when-taken-away mvm starts it at most three times, needing 1,005 seconds.
+    # The measured whole suite took 3,852 seconds in run 53128294082; 120 minutes leaves room for a cold machine and the slowest share.
     timeout-minutes: 120
     env:
       # Every machine this job rents is made under this name, and its last step ends them by it.

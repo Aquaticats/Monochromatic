@@ -6,6 +6,20 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+DPL:
+Repo-wide docs live in `doc/`,
+community-health files in `.github/`,
+package docs beside code.
+Root docs are only `README.md`,
+`SECURITY.md`,
+`AGENTS.md`,
+`CLAUDE.md`,
+`LICENSE`,
+`LICENSES/`.
+
+PLK:
+A rule or fact about one package goes in that package's docs.
+
 HZH:
 Anything read often,
 whatever and wherever it is,
