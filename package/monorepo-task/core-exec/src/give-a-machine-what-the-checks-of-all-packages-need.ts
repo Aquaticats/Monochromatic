@@ -7,7 +7,7 @@
 
  ```sh
  # on a rented machine, in the checkout, as a user who may use sudo without a password
- node package/monorepo-task/pants-build/src/give-the-machine-what-the-checks-need.ts
+ node package/monorepo-task/core-exec/src/give-a-machine-what-the-checks-of-all-packages-need.ts
  ```
 
  @module
@@ -18,15 +18,16 @@ import {
   spawn,
 } from 'node:child_process';
 import { once, } from 'node:events';
-import { tmpdir, } from 'node:os';
 import { dirname, } from 'node:path';
 import { promisify, } from 'node:util';
 
-import { installFirefoxWithoutStoppingOtherCrates, } from '../../core-exec/src/ci-push-checks-rust-tests-install-firefox.ts';
-import { crateLegNeedsOf, } from '../../core-exec/src/ci-push-checks-rust-tests-leg-needs.ts';
-import { installSystemLibraries, } from '../../core-exec/src/ci-push-checks-system-libraries-install-logic.ts';
-import { systemLibrariesFor, } from '../../core-exec/src/ci-push-checks-system-libraries.ts';
-import { PACKAGE_TEST_RUNNER_NEEDS, } from '../../core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import { installFirefoxWithoutStoppingOtherCrates, } from './ci-push-checks-rust-tests-install-firefox.ts';
+import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
+import { installSystemLibraries, } from './ci-push-checks-system-libraries-install-logic.ts';
+import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 
 /**
  Start of a need that names an Ubuntu package.
@@ -115,10 +116,11 @@ const COMMANDS: readonly (readonly string[])[] = [
 
  @throws Error when it ends with another status than 0
  */
-async function run([
-  file = '',
-  ...args
-]: readonly string[],): Promise<void> {
+async function run(command: readonly string[],): Promise<void> {
+  const [
+    file = '',
+    ...args
+  ] = command;
   /**
    The running program.
    */
@@ -165,7 +167,10 @@ function needsStartingWith(start: string,): readonly string[] {
  ```
  */
 export async function giveTheMachineWhatTheChecksNeed(): Promise<void> {
-  const { stdout, } = await promisify(execFile,)(
+  /**
+   Manifest of every Rust package, one in each line.
+   */
+  const manifests = await promisify(execFile,)(
     'git',
     [
       'ls-files',
@@ -177,7 +182,8 @@ export async function giveTheMachineWhatTheChecksNeed(): Promise<void> {
   /**
    Folder of every Rust package.
    */
-  const folders = stdout.split('\n',)
+  const folders = manifests.stdout
+    .split('\n',)
     .filter(Boolean,)
     .map(function folderOf(path,): string {
       return dirname(path,);
@@ -193,7 +199,7 @@ export async function giveTheMachineWhatTheChecksNeed(): Promise<void> {
   ].join(' ',);
   await installSystemLibraries();
   // GitHub names a folder for what a step needs only while it runs.
-  process.env.RUNNER_TEMP ??= tmpdir();
+  process.env.RUNNER_TEMP ??= scratchRoot();
   await installFirefoxWithoutStoppingOtherCrates();
   for (const command of [
     ...COMMANDS,

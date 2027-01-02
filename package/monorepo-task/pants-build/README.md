@@ -313,7 +313,7 @@ also after a red check,
 and ends with the status of the checks.
 
 On the machine `src/run-every-check-with-the-stored-results.ts` first installs what the checks need
-(`src/give-the-machine-what-the-checks-need.ts`,
+(`package/monorepo-task/core-exec/src/give-a-machine-what-the-checks-of-all-packages-need.ts`,
 from the lists of today's jobs)
 and fetches the large files.
 Then it lets Pants run every check whose files have changed since it last passed.

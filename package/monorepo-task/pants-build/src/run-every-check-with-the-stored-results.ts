@@ -35,8 +35,6 @@ import {
   join,
 } from 'node:path';
 
-import { giveTheMachineWhatTheChecksNeed, } from './give-the-machine-what-the-checks-need.ts';
-
 /**
  The packed results, in the checkout's root, where `mvm run-commit` puts files and takes them from.
  */
@@ -196,7 +194,15 @@ await mkdir(
   { recursive: true, },
 );
 
-await giveTheMachineWhatTheChecksNeed();
+/**
+ How the installs of what the checks need ended.
+ */
+const equipped = await run({
+  file: 'node',
+  args: ['package/monorepo-task/core-exec/src/give-a-machine-what-the-checks-of-all-packages-need.ts',],
+},);
+if (equipped !== 0)
+  throw new Error(`The machine lacks something the checks need (status ${String(equipped,)}; the lines before this one say what), so checks would fail for a reason that lies in the machine.`,);
 
 /**
  Runs one Git LFS command.
