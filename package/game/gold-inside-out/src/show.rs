@@ -15,6 +15,11 @@
 //!     `harm`,
 //!     `what_a_message_from_the_rules_adds`,
 //!     `what_moves_by_itself_each_frame`,
+//!     `what_a_frame_is_drawn_with`,
+//!     `planes_and_their_marks`,
+//!     `enemy_machines_and_their_wrecks`,
+//!     `shots_jets_and_fires`,
+//!     `light_smoke_and_night_lights`,
 //!     `what_one_frame_draws`.
 //! Why:
 //!     Each part names what it holds,
@@ -104,6 +109,62 @@ mod what_a_message_from_the_rules_adds;
 /// export * from './what_moves_by_itself_each_frame';
 /// ```
 mod what_moves_by_itself_each_frame;
+/// What:
+///     `mod what_a_frame_is_drawn_with;` declares the part that holds the borrowed frame record shared by every frame painter.
+/// Why:
+///     Every part of one frame reads the same world and writes the same lists through this one record,
+///     so it is the first file the frame painters build on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './what_a_frame_is_drawn_with';
+/// ```
+mod what_a_frame_is_drawn_with;
+/// What:
+///     `mod planes_and_their_marks;` declares the part that draws the planes and the lead plane's aiming and height marks.
+/// Why:
+///     `draw` calls it first so the planes and their marks fill the frame's lists in the right order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './planes_and_their_marks';
+/// ```
+mod planes_and_their_marks;
+/// What:
+///     `mod enemy_machines_and_their_wrecks;` declares the part that draws every enemy machine and every wreck.
+/// Why:
+///     The machines and wrecks follow the planes in the frame's order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './enemy_machines_and_their_wrecks';
+/// ```
+mod enemy_machines_and_their_wrecks;
+/// What:
+///     `mod shots_jets_and_fires;` declares the part that draws shots,
+///     flame jets and fires.
+/// Why:
+///     Shots,
+///     the jets between them and the fires they start follow the wrecks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './shots_jets_and_fires';
+/// ```
+mod shots_jets_and_fires;
+/// What:
+///     `mod light_smoke_and_night_lights;` declares the part that draws lightning,
+///     beams,
+///     bits,
+///     pad arrows and building night lights.
+/// Why:
+///     These effects and night lights finish the frame before the lamp cut.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './light_smoke_and_night_lights';
+/// ```
+mod light_smoke_and_night_lights;
 /// What:
 ///     `mod what_one_frame_draws;` declares the part that builds the whole picture,
 ///     lights and shadows of one frame.
