@@ -715,6 +715,18 @@ fn set_thread_limit(limit: u64) {
 }
 
 /// What:
+/// Sends the request a program sends as soon as it is connected,
+/// and gives it time to arrive.
+/// Why:
+/// The door closes a refused connection with this request unread,
+/// and the program must still find the refusal:
+/// a client that says nothing would not show that.
+fn ask_for_a_site(program: &mut TcpStream) {
+    let _ = program.write_all(b"CONNECT a.site:443 HTTP/1.1\r\nHost: a.site:443\r\n\r\n");
+    std::thread::sleep(Duration::from_millis(50));
+}
+
+/// What:
 /// Reads an HTTP answer until the door closes the connection.
 /// Why:
 /// A refusal is one answer and a closed connection,
@@ -1034,6 +1046,7 @@ fn a_client_at_the_full_door_gets_the_refusal_line() {
     }
     let mut refused =
         TcpStream::connect(address).expect("the client beyond the door's places connects");
+    ask_for_a_site(&mut refused);
     let answer = read_http_answer(&mut refused, ANSWER_BOUND);
     let _ = child.kill();
     let _ = child.wait();
@@ -1050,6 +1063,7 @@ fn a_client_at_the_full_door_gets_the_refusal_line() {
 fn a_client_when_no_thread_can_be_started_gets_the_refusal_line() {
     let (mut child, address) = start_the_door_child("thread");
     let mut client = TcpStream::connect(address).expect("the client connects");
+    ask_for_a_site(&mut client);
     let answer = read_http_answer(&mut client, ANSWER_BOUND);
     let _ = child.kill();
     let _ = child.wait();
@@ -1068,8 +1082,10 @@ fn a_client_when_no_thread_can_be_started_gets_the_refusal_line() {
 fn a_client_with_no_open_file_left_gets_the_refusal_line_and_the_next_one_too() {
     let (mut child, address) = start_the_door_child("open-file");
     let mut first = TcpStream::connect(address).expect("the first client connects");
+    ask_for_a_site(&mut first);
     let first_answer = read_http_answer(&mut first, ANSWER_BOUND);
     let mut second = TcpStream::connect(address).expect("the second client connects");
+    ask_for_a_site(&mut second);
     let second_answer = read_http_answer(&mut second, ANSWER_BOUND);
     let _ = child.kill();
     let _ = child.wait();
