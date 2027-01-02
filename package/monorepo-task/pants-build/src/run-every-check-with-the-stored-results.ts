@@ -98,8 +98,8 @@ const environment: Readonly<NodeJS.ProcessEnv> = {
   CI: 'true',
   CONTAINER_LIMIT_DISK_WEIGHT: 'off',
   PATH: searchPath,
-  // The machine holds one commit and is not signed in at GitHub, and nobody reads the pages built here.
-  SITE_DATES_FROM_FILE_TIMES: 'true',
+  // The machine is thrown away afterwards, so a task that isolates itself in a container elsewhere does without.
+  RUN_WITHOUT_A_CONTAINER: 'true',
   XDG_RUNTIME_DIR: `/run/user/${String(uid,)}`,
 };
 
@@ -187,6 +187,40 @@ await mkdir(
   RESULTS,
   { recursive: true, },
 );
+/**
+ Downloads every picture, font and recording of the packages from Git LFS. A rented machine gets a small text in place of
+ each, and a test that opens one fails. All of them took 20 seconds on 2027-01-02, so no list says which package needs which.
+
+ @throws Error when a download failed
+ */
+async function fetchLargeFiles(): Promise<void> {
+  for (
+    const args of [
+      [
+        'lfs',
+        'install',
+        '--local',
+      ],
+      [
+        'lfs',
+        'pull',
+        '--include=package/**',
+      ],
+    ]
+  ) {
+    /**
+     How the step ended.
+     */
+    const ended = await run({
+      file: 'git',
+      args,
+    },);
+    if (ended !== 0)
+      throw new Error(`git ${args.join(' ',)} ended with status ${String(ended,)}, so tests would read the small texts that stand for large files.`,);
+  }
+}
+
+await fetchLargeFiles();
 if (await hasStoredResults()) await tar(['--extract',],);
 /**
  How the checks ended: 0 when all of them are green.

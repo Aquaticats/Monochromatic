@@ -169,13 +169,6 @@ async function textAtCommit(
 //region Shallow resolution
 
 /**
- Variable that lets a build without a sign-in at GitHub take the files' own times. The checks of the repository set it:
- there nobody reads the pages, and a rented machine has neither the full history nor a sign-in. The published site never
- sets it, because every page would carry the day of its build.
- */
-const DATES_FROM_FILE_TIMES = 'SITE_DATES_FROM_FILE_TIMES';
-
-/**
  Finds the newest GitHub history entry whose commit changed the post's words.
  
  @param ghHistory - GitHub history entries eligible after skip filtering
@@ -278,14 +271,6 @@ export async function resolveShallowPostDates(
     readonly skipHashes: ReadonlySet<string>;
   },
 ): Promise<PostDates> {
-  if (process.env[DATES_FROM_FILE_TIMES] === 'true') {
-    return await datesWithMtimeFallback({
-      filePath,
-      publishedIso: ABSENT,
-      updatedIso: ABSENT,
-      l,
-    },);
-  }
   if (githubSlug === ABSENT) {
     throw new Error(
       `Shallow clone detected but no GitHub remote configured; cannot resolve published date for ${filePath}. Fetch with --unshallow or configure an origin on github.com.`,

@@ -16,9 +16,14 @@ void test('runs the tasks on the host in the rust-lint, rust-tests and release t
   }
 });
 
+void test('runs the tasks on a rented machine that says so', () => {
+  assert.equal(ciJobRunsWithoutAContainer({ environment: { RUN_WITHOUT_A_CONTAINER: 'true' } }), true);
+});
+
 void test('keeps the container path outside those jobs', () => {
   for (const environment of [
     {},
+    { RUN_WITHOUT_A_CONTAINER: '' },
     { GITHUB_JOB: '' },
     { GITHUB_JOB: 'quick' },
     { GITHUB_JOB: 'closure-rust' },

@@ -256,8 +256,6 @@ adhoc_tool(
         "tsconfig.json",
     ],
     extra_env_vars=[
-        # Set by the checks of the repository alone: src/lib/git-dates-shallow.ts.
-        "SITE_DATES_FROM_FILE_TIMES",
         "PATH",
         "HOME",
         "CARGO_HOME",

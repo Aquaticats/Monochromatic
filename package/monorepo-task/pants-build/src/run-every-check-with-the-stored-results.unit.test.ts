@@ -42,9 +42,23 @@ const PACKED = 'check-results.tar.zst';
 const RED = 7;
 
 /**
+ Stand-in for Git: leaves a mark when it is asked for the large files.
+ */
+const GIT = `#!/bin/sh
+[ "$1 $2" = 'lfs pull' ] && : > large-files-are-here
+exit 0
+`;
+
+/**
+ Status the stand-in for Pants ends with when the large files are missing.
+ */
+const TOO_EARLY = 8;
+
+/**
  Stand-in for Pants: stores one result where it is told to, as a run with one red check does, and ends red.
  */
 const PANTS = `#!/bin/sh
+[ -f large-files-are-here ] || exit ${String(TOO_EARLY,)}
 for argument in "$@"; do case "$argument" in --remote-store-address=file://*) store="\${argument#--remote-store-address=file://}";; esac; done
 echo new > "$store/new-result"
 exit ${String(RED,)}
@@ -144,6 +158,14 @@ async function packedAfterARunIn(folder: string,): Promise<{ readonly status: nu
     PANTS,
     { mode: 0o755, },
   );
+  await writeFile(
+    join(
+      programs,
+      'git',
+    ),
+    GIT,
+    { mode: 0o755, },
+  );
   /**
    Result whose state of the repository is long gone.
    */
@@ -214,7 +236,7 @@ await describe({
   name: 'the program of the machine that runs every check',
   children: [
     it({
-      name: 'keeps fresh results and the new ones also after a red check, drops old ones, and ends as Pants did',
+      name: 'fetches the large files first, keeps fresh results and the new ones also after a red check, drops old ones, and ends as Pants did',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(
           scratchRoot(),

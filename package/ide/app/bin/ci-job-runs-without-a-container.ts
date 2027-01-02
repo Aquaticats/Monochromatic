@@ -1,7 +1,8 @@
 // What: the one list of GitHub Actions jobs that run this package's tasks on the machine itself.
 // Why: these jobs already prepared the machine the way the tasks need, so the tasks use one Cargo cache and build no
-// container image. A developer's machine and every other job keep the container path. Each Pants target asks here
-// instead of naming the jobs itself.
+// container image. A rented machine that runs every check says the same with a variable, because it is thrown away
+// afterwards. A developer's machine and every other job keep the container path. Each Pants target asks here instead of
+// naming the jobs itself.
 
 /**
  The GitHub Actions job ids that run this package's tasks on the machine itself.
@@ -13,7 +14,7 @@ export const CI_JOBS_RUNNING_WITHOUT_A_CONTAINER: readonly string[] = [
 ];
 
 /**
- Whether the CI job named in the environment runs this package's tasks on the machine itself.
+ Whether the environment names a CI job that runs this package's tasks on the machine itself, or says so of the machine.
 
  @param environment - the process variables
 
@@ -33,5 +34,5 @@ export function ciJobRunsWithoutAContainer({
    The job's name, or empty outside GitHub Actions.
    */
   const job = environment.GITHUB_JOB ?? '';
-  return CI_JOBS_RUNNING_WITHOUT_A_CONTAINER.includes(job,);
+  return CI_JOBS_RUNNING_WITHOUT_A_CONTAINER.includes(job,) || (environment.RUN_WITHOUT_A_CONTAINER === 'true');
 }
