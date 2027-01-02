@@ -69,16 +69,11 @@ use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_
 
 /// Import who asked for a command.
 /// What:
-///     `WhoAsked` holds the caller's words,
-///environment,
-///working folder,
-///home,
-///streams and wish to end.
+///     `WhoAsked` holds the caller's environment,
+/// home and working folder.
 ///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Each host destroy reads its logger setting,
-///hosts file,
-///settings and socket folder from who asked.
+///     The shared destroy preflight reads its logger and hosts settings for its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,52 +198,13 @@ pub(crate) enum DestroyBeginning {
     },
 }
 
-/// Run every guard a host destroy call shares before it asks a host.
-/// What:
-///     `pub(crate) fn begin_destroy` reads the name word,
-///     hands over `--all`,
-///     `--verbose`,
-///     another logger,
-///     another `--by` reading and malformed settings or hand-over cases,
-///     selects the hosts offering the backend and refuses several when `single_host` is set,
-///     and reads this computer's mark.
-///     Its sibling is today's option and host-selection checks in each destroy command.
-/// Why:
-///     Both host destroys refuse and hand over the same cases in the same order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function beginDestroy(matches, rawWords, provider, singleHost): DestroyBeginning { ... }
-/// ```
-pub(crate) fn begin_destroy(
-    matches: &ArgMatches,
-    raw_words: &[String],
-    provider: &str,
-    single_host: bool,
-) -> DestroyBeginning {
-    return begin_destroy_for(
-        &WhoAsked::of_this_process(),
-        matches,
-        raw_words,
-        provider,
-        single_host,
-    );
-}
-
 /// Run every guard a host destroy call shares before it asks a host for who asked.
 /// What:
-///     `begin_destroy_for` reads who asked's logger setting,
-///hosts file,
-///settings and socket folder and settles the destroy start.
-///     Its sibling `begin_destroy` keeps the process value for providers not moved yet.
+///     `begin_destroy_for` reads every preflight fact from who asked.
 /// Why:
-///     Two commands in one server keep their own hosts files,
-///settings and socket folders apart.
+///     Two commands in one server keep their logger,
+/// hosts file and runtime folder apart.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function beginDestroyFor(who, matches, rawWords, provider, singleHost): DestroyBeginning { ... }
-/// ```
 pub(crate) fn begin_destroy_for(
     who: &WhoAsked,
     matches: &ArgMatches,

@@ -23,6 +23,30 @@ use super::{
 use crate::beam::beam_list_command::BeamCommand;
 /// Import one Beam answer for the formatter controls.
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::ProgramAnswer;
+/// Import the real search path a child finds Node on.
+use monochromatic_empty_home::real_search_path;
+/// Import who asked for a command and its parts.
+/// What:
+///     `WhoAsked` is the caller handed to every port call,
+///     `WhoAskedParts` builds one from a test's environment and streams,
+///     and `AskedToEnd` is the command's own ending request.
+///     Their siblings are the process-wide value `main` builds.
+/// Why:
+///     Each case reads its stand-in folder from this caller's environment rather than the test process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::{
+    AskedToEnd,
+    WhoAsked,
+    WhoAskedParts,
+};
+/// Import the map that holds one command's environment.
+use std::collections::HashMap;
+/// Import the owned operating-system string type of one environment entry.
+use std::ffi::OsString;
 /// Import the filesystem calls that build each world.
 use std::fs;
 /// Import the owned path type for the stand-in and driver paths.
@@ -106,13 +130,11 @@ struct Sandbox {
 /// const sandbox = (world) => { writeFileSync(join(state, 'world.json'), JSON.stringify(world)); };
 /// ```
 fn make_sandbox(world: &serde_json::Value) -> Sandbox {
-    // What: a disposable folder under this test's empty home.
+    // What: a disposable folder this case owns.
     // Why:  the stand-in reads its world from a folder only this case owns.
-    let home: PathBuf =
-        PathBuf::from(std::env::var_os("HOME").expect("the empty home of this test"));
     let root: TempDir = tempfile::Builder::new()
         .prefix("beam-port-")
-        .tempdir_in(home.as_path())
+        .tempdir()
         .expect("the case folder must be creatable");
     let state: PathBuf = root.path().join("beam-state");
     fs::create_dir_all(state.as_path()).expect("the state folder must be creatable");
@@ -168,6 +190,40 @@ fn parsed_json(text: String) -> serde_json::Value {
     return serde_json::from_str(text.as_str()).expect("the built JSON must parse");
 }
 
+/// Make who asked for one port call over this case's stand-in world.
+/// What:
+///     `who_for_port_call` builds a caller whose environment names the stand-in's world folder and Node's search path.
+///     Its sibling is the case's Rust answer below.
+/// Why:
+///     Every port call reads its environment and streams from this caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whoForPortCall(sandbox) { return WhoAsked.fromParts({ words: [], environment: new Map([['MVM_FAKE_BEAM_DIR', sandbox.state], ['PATH', realSearchPath()]]), ... }); }
+/// ```
+fn who_for_port_call(sandbox: &Sandbox) -> WhoAsked {
+    // What: this caller's environment naming the stand-in world and the search path Node sits on.
+    // Why:  the stand-in reads the world from the caller's environment and Beam's command is found on its PATH.
+    let mut environment: HashMap<OsString, OsString> = HashMap::new();
+    environment.insert(
+        OsString::from("MVM_FAKE_BEAM_DIR"),
+        sandbox.state.as_os_str().to_owned(),
+    );
+    environment.insert(OsString::from("PATH"), real_search_path());
+    // What: the caller with those variables and sink streams.
+    // Why:  the port call reads every fact from this value.
+    return WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
+        environment,
+        working_folder: Some(sandbox.work.clone()),
+        home: Some(sandbox._root.path().to_path_buf()),
+        output: Box::new(std::io::sink()),
+        error: Box::new(std::io::sink()),
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+}
+
 /// Answer one case with the Rust port.
 ///
 /// In TS you'd write (pseudocode):
@@ -181,16 +237,12 @@ fn rust_answer(
     let _guard = CASE_LOCK
         .lock()
         .expect("the case lock must not be poisoned");
-    // What: the stand-in folder this call's Beam child reads.
-    // Why:  the case lock keeps another case from answering against this world.
-    // SAFETY: the case lock serializes every case that sets this variable,
-    // and no other test in this binary reads it.
-    unsafe {
-        std::env::set_var("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str());
-    }
+    // What: this case's caller naming the stand-in world.
+    // Why:  the port call reads the world folder from its caller's environment.
+    let who: WhoAsked = who_for_port_call(sandbox);
     let command: BeamCommand = beam_command();
     if case.op == "list" {
-        return match list_templates(&command) {
+        return match list_templates(&who, &command) {
             Ok(names) => parsed_json(format!("{{\"names\": {}}}", serde_json::Value::from(names))),
             Err(message) => parsed_json(format!(
                 "{{\"error\": {}}}",
@@ -204,7 +256,7 @@ fn rust_answer(
         } else {
             Some(case.worktree)
         };
-        return match create_template(&command, case.machine, case.template, worktree) {
+        return match create_template(&who, &command, case.machine, case.template, worktree) {
             Ok(()) => parsed_json(String::from("{\"ok\": true}")),
             Err(message) => parsed_json(format!(
                 "{{\"error\": {}}}",
@@ -213,7 +265,7 @@ fn rust_answer(
         };
     }
     if case.op == "remove" {
-        return match remove_template(&command, case.template) {
+        return match remove_template(&who, &command, case.template) {
             Ok(()) => parsed_json(String::from("{\"ok\": true}")),
             Err(message) => parsed_json(format!(
                 "{{\"error\": {}}}",
@@ -221,7 +273,7 @@ fn rust_answer(
             )),
         };
     }
-    return match machine_gone_after_pull(&command, case.machine) {
+    return match machine_gone_after_pull(&who, &command, case.machine) {
         super::MachinePresence::StillStands => {
             parsed_json(String::from("{\"gone\": \"still-stands\"}"))
         }
@@ -273,7 +325,6 @@ fn ts_answer(
     ])
     .expect("the stand-in command must encode as JSON");
     let output = Command::new("node")
-        .current_dir(sandbox.work.as_path())
         .arg(driver.as_path())
         .env("MVM_BEAM_COMMAND", beam_command_text)
         .env("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str())
@@ -727,12 +778,9 @@ impl monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide
             let _guard = CASE_LOCK
                 .lock()
                 .expect("the case lock must not be poisoned");
-            // SAFETY: the case lock serializes every case that sets this variable.
-            unsafe {
-                std::env::set_var("MVM_FAKE_BEAM_DIR", self.sandbox.state.as_os_str());
-            }
+            let who: WhoAsked = who_for_port_call(&self.sandbox);
             let listed: Vec<String> =
-                list_templates(&beam_command()).expect("the Rust listing must answer");
+                list_templates(&who, &beam_command()).expect("the Rust listing must answer");
             assert_eq!(listed, vec!["wt-a".to_owned()]);
         } else {
             let case: Case = Case {

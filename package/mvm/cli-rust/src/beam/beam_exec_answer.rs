@@ -16,6 +16,19 @@
 //! // stream-beam-command.ts, beam-exec-answer.ts, machine-after-client-gone.ts and exec-shell.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and output streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The exec streams its output to the caller and reads its environment from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `exec` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -70,7 +83,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
-    logging_differs_from_plain,
+    logging_differs_from_plain_for,
     valid_beam_name,
 };
 
@@ -162,7 +175,7 @@ use crate::reading_words_and_printing::masking_addresses_and_identifiers::mask_b
 /// ```ts
 /// import { streamBeamCommand } from './backend/beam/stream-beam-command.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming;
+use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_for;
 
 /// Import the streaming answer type and its write refusal sentence.
 /// What:
@@ -212,7 +225,7 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::typed_exec_sh
 /// ```
 use crate::beam::beam_streamed_stderr::{
     is_beam_output_too_large,
-    stream_stderr,
+    stream_stderr_for,
 };
 
 /// Import the deadline,
@@ -264,10 +277,11 @@ use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
 /// async function resolveBeamMachineAfterClientGone({ fullName }): Promise<{ code: number; sentence: string }> { ... }
 /// ```
 fn gone_answer(
+    who: &WhoAsked,
     full_name: &str,
     command: &BeamCommand,
 ) -> SizesAnswer {
-    let answer = match run_with(command, &["vm", "list"], list_timeout_ms()) {
+    let answer = match run_with(who, command, &["vm", "list"], list_timeout_ms(who)) {
         Ok(found) => found,
         Err(_cannot_start) => {
             return SizesAnswer::Answered {
@@ -357,7 +371,7 @@ fn output_too_large_message(
 /// Answer a `exec` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer` reads the name,
+///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String], who: &WhoAsked) -> SizesAnswer` reads the name,
 ///     `--stdin` and guest words,
 ///     hands over every form whose behavior today's program keeps without streaming,
 ///     streams one Bash command,
@@ -373,6 +387,7 @@ fn output_too_large_message(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
@@ -383,7 +398,7 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     if !valid_beam_name(name.as_str()) {
@@ -396,7 +411,7 @@ pub(crate) fn answer(
     if words.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let Some(command_words) = parse_beam_command() else {
+    let Some(command_words) = parse_beam_command(who) else {
         return SizesAnswer::HandOver;
     };
     let command_line: String = typed_exec_shell_line_from_words(words.as_slice());
@@ -429,13 +444,18 @@ pub(crate) fn answer(
     }
     // What: what Beam answered, or the missing-program sentence.
     // Why:  the refusal below words whichever failure ended the call.
-    let answer: StreamingAnswer = match run_streaming(
+    // What: the caller's error stream, carried into the reader thread.
+    // Why:  the stderr reader forwards command errors to this caller's error stream.
+    let error_who: WhoAsked = who.clone();
+    let answer: StreamingAnswer = match run_streaming_for(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         BEAM_REMEDY,
         args.as_slice(),
-        deadline_ms(),
-        stream_stderr,
+        deadline_ms(who),
+        move |pipe, progress| return stream_stderr_for(&error_who, pipe, progress),
+        Option::None,
     ) {
         Ok(found) => found,
         Err(message) => return refused(message),
@@ -463,7 +483,7 @@ pub(crate) fn answer(
         stderr_text
     };
     if beam_client_ends_with_gone_words(client_text) {
-        return gone_answer(full_name.as_str(), &command_words);
+        return gone_answer(who, full_name.as_str(), &command_words);
     }
     if !answer.saw_command_end_marker && is_beam_output_too_large(stderr_text) {
         return refused(output_too_large_message(

@@ -11,19 +11,6 @@
 //! // package/mvm/cli/src/backend/hosts/host-files.ts and host-note-files.ts
 //! ```
 
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's environment.
-///     Its sibling is this process's own value for providers not moved yet.
-/// Why:
-///     Each command reads its host root override from who asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -36,6 +23,19 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 /// const text = value.trim();
 /// ```
 use monochromatic_javascript_text::trim_javascript;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The host root override belongs to the caller of this command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the one spelling of a word inside a shell command.
 /// What:
@@ -140,32 +140,16 @@ pub(crate) enum HostOs {
     Macos,
 }
 
-/// Root folder of mvm's own files on the host,
+/// Root folder of mvm's own files on the host for who asked,
 /// or the override.
 /// What:
-///     `pub(crate) fn host_root_folder(os: HostOs) -> String` reads the trimmed override or that host's default.
-///     Its sibling is today's `hostRootFolder(os)`.
+///     `host_root_folder_for` reads the trimmed override from who asked or answers that host's default.
 /// Why:
-///     Notes and attempt folders live under it.
+///     Two commands in one server keep their notes under their own host roots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hostRootFolder(os) { const override = (process.env.MVM_HOST_ROOT_FOLDER ?? '').trim(); return override === '' ? (os === 'macos' ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`) : override; }
-/// ```
-pub(crate) fn host_root_folder(os: HostOs) -> String {
-    return host_root_folder_for(&WhoAsked::of_this_process(), os);
-}
-
-/// Root folder of mvm's own files on the host for who asked.
-/// What:
-///     `host_root_folder_for` reads the trimmed override from who asked or that host's default.
-///     Its sibling `host_root_folder` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server may keep their host files under different roots.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRootFolderFor(who, os) { const override = (who.environment.get('MVM_HOST_ROOT_FOLDER') ?? '').trim(); return override === '' ? (os === 'macos' ? '/Volumes/MacData/mvm' : String.raw`C:\ProgramData\mvm`) : override; }
+/// function hostRootFolderFor(who, os) { ... }
 /// ```
 pub(crate) fn host_root_folder_for(
     who: &WhoAsked,
@@ -174,7 +158,7 @@ pub(crate) fn host_root_folder_for(
     let override_text: &str = who
         .environment_text(HOST_ROOT_FOLDER_ENV)
         .unwrap_or_default();
-    let trimmed: String = trim_javascript(override_text).to_owned();
+    let trimmed: &str = trim_javascript(override_text);
     if trimmed.is_empty() {
         return if os == HostOs::Macos {
             String::from(DEFAULT_MACOS_ROOT)
@@ -182,7 +166,7 @@ pub(crate) fn host_root_folder_for(
             String::from(DEFAULT_WINDOWS_ROOT)
         };
     }
-    return trimmed;
+    return trimmed.to_owned();
 }
 
 /// Join one child path onto a host folder with its own separator.
@@ -255,34 +239,15 @@ pub(crate) fn note_path(
     return host_folder_child_path(format!("{attempt}.json").as_str(), folder);
 }
 
-/// Path of one attempt's note file under today's notes folder.
+/// Path of one attempt's note file for who asked.
 /// What:
-///     `pub(crate) fn note_file_path(os: HostOs, attempt: &str) -> String` joins the attempt's file onto the notes folder under the host root.
-///     Its sibling is today's `hostNotePath` with `os: 'windows'`.
+///     `note_file_path_for` joins the attempt's file onto the notes folder under the caller's host root.
 /// Why:
-///     An ended machine's note is removed at this path by both the listing clean-up and the destroy.
+///     Two commands in one server remove notes under their own host roots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-pub(crate) fn note_file_path(
-    os: HostOs,
-    attempt: &str,
-) -> String {
-    return note_file_path_for(&WhoAsked::of_this_process(), os, attempt);
-}
-
-/// Path of one attempt's note file under the notes folder of who asked.
-/// What:
-///     `note_file_path_for` joins the attempt's file onto the notes folder under the host root of who asked.
-///     Its sibling `note_file_path` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server remove notes from their own host roots.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noteFilePathFor(who, os, attempt) { return hostNotePath({ attempt, os }); }
+/// hostNotePathFor(who, { attempt, os });
 /// ```
 pub(crate) fn note_file_path_for(
     who: &WhoAsked,

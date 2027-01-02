@@ -31,6 +31,10 @@ use crate::remote_try_verdict::try_verdict_of;
 /// The library package whose red package line the verdict must list.
 const RED_PACKAGE: &str = "package/fix-packages-after-copying-a-folder/core-rust";
 
+/// A list of excused tests that belongs to these tests.
+/// The repository's own list only shrinks,
+/// so a test that needs a name on it would turn red with every repair.
+const A_LIST_OF_EXCUSED_TESTS: &str = "a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command\ta newer OpenSSH\nan_unknown_host_key_is_refused_at_a_terminal_and_never_asked\ta newer OpenSSH\n";
 /// Lines copied from a real whole run of 2026-12-27.
 const REAL_TESTS_LOG: &str = include_str!("../fixtures/rented-try/try-tests-red.txt");
 /// Lines copied from a real whole run of 2026-12-27.
@@ -76,7 +80,7 @@ fn a_real_compile_log_is_green_and_carries_no_red() {
     let report: LogReport = log_report_of(REAL_COMPILE_LOG);
     assert!(report.reds.is_empty());
     let step: TryStep = try_step_of(&[String::from("compile")]).expect("compile step");
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert!(verdict.ok, "{:?}", verdict.problems);
     assert!(verdict.list_reds.is_empty());
@@ -84,12 +88,13 @@ fn a_real_compile_log_is_green_and_carries_no_red() {
 
 #[test]
 fn the_list_names_every_test_with_a_need_and_refuses_broken_rows() {
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
-    assert!(!entries.is_empty());
-    for entry in &entries {
+    // The list of the repository may be empty: that is where it should end.
+    let of_the_repository = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    for entry in &of_the_repository {
         assert!(!entry.name.is_empty());
         assert!(!entry.need.is_empty());
     }
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     assert!(
         entry_of(
             entries.as_slice(),
@@ -111,7 +116,7 @@ fn zero_tests_matched_is_an_error_not_a_success() {
     assert_eq!(report.tests_run, Some(0));
     let step: TryStep =
         try_step_of(&[String::from("tests"), String::from("no_such_word")]).expect("tests step");
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert!(
@@ -139,7 +144,7 @@ fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
     let step: TryStep =
         try_step_of(&[String::from("tests"), String::from("lock")]).expect("tests step");
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert_eq!(verdict.reds_beyond.len(), 3);
@@ -156,7 +161,7 @@ fn a_red_beyond_the_list_and_a_listed_red_are_told_apart() {
 fn a_listed_test_that_passed_is_named() {
     let report: LogReport = log_report_of(REAL_TESTS_LOG);
     let step: TryStep = TryStep::Tests(vec![String::from("unlock")]);
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert_eq!(verdict.list_now_passing.len(), 1);
     assert!(verdict.list_now_passing[0].name.contains("unlock"));
@@ -169,7 +174,7 @@ fn a_test_step_that_did_not_compile_calls_no_listed_test_passing() {
     let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nTESTS 101 after 70 s\n     Summary [   1.0s] 5 tests run: 5 passed, 0 skipped\nTESTS 0 cli.fuzz\nEND 0\n";
     let report: LogReport = log_report_of(log);
     assert_eq!(report.tests_run, Some(5));
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert!(verdict.list_now_passing.is_empty());
@@ -441,7 +446,7 @@ fn a_container_tests_step_reads_its_result_line_and_counts_reds_beyond_the_list(
     );
     let step: TryStep =
         try_step_of(&[String::from("container-tests")]).expect("container-tests step");
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert_eq!(
@@ -456,7 +461,7 @@ fn a_green_container_tests_step_is_green() {
     let report: LogReport = log_report_of(log);
     let step: TryStep =
         try_step_of(&[String::from("container-tests")]).expect("container-tests step");
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&step, &report, entries.as_slice());
     assert!(verdict.ok, "{:?}", verdict.problems);
 }
@@ -465,7 +470,7 @@ fn a_green_container_tests_step_is_green() {
 fn a_whole_log_requires_the_container_tests_to_have_run() {
     let log: &str = "COMMIT abc\nFMT 0\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nFETCH 0 cli.fuzz\nFETCH 0 cli.bench\nFETCH 0 cli.mutation\nTESTS 0 after 100 s\n     Summary [ 100.0s] 15937 tests run: 15937 skipped\nTESTS 0 after 1 s cli.container-tests\n     Summary [   0.001s] 0 tests run: 0 passed, 0 failed, 3417 skipped\nCLIPPY 0\nTYPES 0 cli.container-tests\nTYPES 0 cli.e2e\nCLIPPY 0 cli.fuzz\nCLIPPY 0 cli.bench\nCLIPPY 0 cli.mutation\nTESTS 0 cli.fuzz\n     Summary [   1.0s] 10 tests run: 10 passed, 0 skipped\nEND 0\n";
     let report: LogReport = log_report_of(log);
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert!(
@@ -483,7 +488,7 @@ fn a_red_format_step_of_a_changed_package_is_named_in_the_verdict() {
         "COMMIT abc\nFMT 0\nFMT 1 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nCLIPPY 0\nCLIPPY 0 {RED_PACKAGE}\nEND 0\n"
     );
     let report: LogReport = log_report_of(log.as_str());
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert!(
@@ -501,7 +506,7 @@ fn a_red_clippy_step_of_a_changed_package_is_named_in_the_verdict() {
         "COMMIT abc\nFMT 0\nFMT 0 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nCLIPPY 0\nCLIPPY 1 {RED_PACKAGE}\nEND 0\n"
     );
     let report: LogReport = log_report_of(log.as_str());
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
     assert!(!verdict.ok);
     assert!(
@@ -519,7 +524,7 @@ fn a_green_changed_package_step_keeps_the_verdict_green() {
         "COMMIT abc\nFMT 0\nFMT 0 {RED_PACKAGE}\nFETCH 0 cli\nFETCH 0 cli.container-tests\nFETCH 0 cli.e2e\nFETCH 0 {RED_PACKAGE}\nCLIPPY 0\nCLIPPY 0 {RED_PACKAGE}\nEND 0\n"
     );
     let report: LogReport = log_report_of(log.as_str());
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     let verdict = try_verdict_of(&TryStep::Compile, &report, entries.as_slice());
     assert!(verdict.ok, "{:?}", verdict.problems);
 }
@@ -527,7 +532,7 @@ fn a_green_changed_package_step_keeps_the_verdict_green() {
 #[test]
 fn a_red_clippy_of_the_wrapper_is_not_hidden_by_green_siblings() {
     let siblings: &str = "CLIPPY 0 cli.fuzz\nCLIPPY 0 cli.bench\nCLIPPY 0 cli.mutation\nEND 0\n";
-    let entries = red_entries_of(RED_ONLY_ON_A_BARE_MACHINE).expect("the list parses");
+    let entries = red_entries_of(A_LIST_OF_EXCUSED_TESTS).expect("the list parses");
     for (own, named) in [("CLIPPY 101\n", true), ("", true), ("CLIPPY 0\n", false)] {
         let report: LogReport = log_report_of(format!("{own}{siblings}").as_str());
         let verdict = try_verdict_of(&TryStep::Whole, &report, entries.as_slice());

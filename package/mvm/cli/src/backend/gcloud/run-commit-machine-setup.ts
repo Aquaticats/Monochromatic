@@ -278,6 +278,7 @@ export async function resolveGcloudRunCommitSetup({
     listing: await storedListingPromise,
     nowMs,
     project,
+    runCommit: true,
   },);
   /**
    Stored image the candidate disk boots, when one was chosen.

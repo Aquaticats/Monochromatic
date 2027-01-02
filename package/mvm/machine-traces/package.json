@@ -1,0 +1,37 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/mvm-machine-traces",
+  "description": "Removal of a baked machine's identity, host keys, histories and pacman keyring.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-rolldown": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "dist/final",
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/mvm/machine-traces"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/mvm/machine-traces"
+}

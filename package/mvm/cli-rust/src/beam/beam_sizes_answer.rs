@@ -53,10 +53,23 @@ use std::path::PathBuf;
 /// ```
 use serde_json::Value;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The kept Beam price list stands under the caller's cache folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the folder and clock readers shared with the Google Cloud listing.
 /// What:
 ///     `system_clock_ms` answers the current moment,
-///     `cache_dir` names the mvm cache folder and `price_lists_dir` the dated price copies under it.
+///     `cache_dir_for` names the caller's mvm cache folder and `price_lists_dir_for` the dated price copies under it.
 ///     Their sibling is the gcloud command runner that asks a provider for data.
 /// Why:
 ///     Beam's dated copy lives in the same folder as Google's and both age rules read the same clock.
@@ -66,8 +79,8 @@ use serde_json::Value;
 /// import { priceListsDir } from '../price-lists/dated-price-copy.ts';
 /// ```
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
-    cache_dir,
-    price_lists_dir,
+    cache_dir_for,
+    price_lists_dir_for,
     system_clock_ms,
 };
 
@@ -469,7 +482,7 @@ fn refusal(message: String) -> SizesAnswer {
 /// Answer `mvm --backend beam sizes` from the kept Beam price list,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer` reads the command's options,
+///     `pub(crate) fn answer(matches: &ArgMatches, who: &WhoAsked) -> SizesAnswer` reads the command's options,
 ///     refuses a disk size,
 ///     named server type or location as today's program does,
 ///     reads the kept price list and answers the listing or hands over whenever the list is missing,
@@ -482,7 +495,10 @@ fn refusal(message: String) -> SizesAnswer {
 /// ```ts
 /// async function beamSizes(request: SizesRequest): Promise<SizesAnswer> { ... }
 /// ```
-pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
+pub(crate) fn answer(
+    matches: &ArgMatches,
+    who: &WhoAsked,
+) -> SizesAnswer {
     // What: the option values clap validated, each absent when the caller did
     // not write it.
     // Why:  the refusals, floors and rental come from these.
@@ -546,13 +562,13 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     let now_ms: i64 = system_clock_ms();
     // What: the account's mvm cache folder, or nothing when HOME is unset.
     // Why:  the dated price copies stand under it.
-    let Some(cache) = cache_dir() else {
+    let Some(cache) = cache_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the dated Beam price list file under its configured folder.
     // Why:  every row's rate and read day come from it.
     let price_path: PathBuf =
-        price_lists_dir(cache.as_path()).join(format!("{BEAM_PRICE_LIST_NAME}.json"));
+        price_lists_dir_for(who, cache.as_path()).join(format!("{BEAM_PRICE_LIST_NAME}.json"));
     // What: the price list read from disk, or nothing when it is damaged.
     // Why:  a damaged copy is refreshed by today's program, which this cannot
     // do.
