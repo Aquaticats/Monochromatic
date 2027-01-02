@@ -294,25 +294,6 @@ pub(crate) fn recover_report_holding_workspace(
 }
 
 /// What:
-/// `fn recover_messages(root, judge, between, mandatory) -> Vec<String>` runs the recovery and sets `mandatory` when a mandatory
-/// phase of finishing a journal failed.
-/// Why:
-/// The early returns of the recovery keep their form.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function recoverMessages(root: string, judge: Judge, between: (path: string) => void, mandatory: { value: boolean }): string[]
-/// ```
-fn recover_messages(
-    root: &Path,
-    judge: &dyn Judge,
-    between: &dyn Fn(&Path),
-    mandatory: &mut bool,
-) -> Vec<String> {
-    return recover_messages_with_workspace(root, judge, between, mandatory, None);
-}
-
-/// What:
 /// `fn recover_messages_with_workspace(root, judge, between, mandatory, held) -> Vec<String>` runs the recovery,
 /// taking the workspace lock when the caller holds none.
 /// Why:
