@@ -381,7 +381,7 @@ pub(crate) fn serve(
         // const due = gather.lock().takeIfDue();
         // ```
         let due = lock_recovering(&gather).take_if_due();
-        if let Some((mut paths, start_playing)) = due {
+        if let Some((mut paths, burst_start_playing)) = due {
             // What:     `sort_paths` puts the burst's paths in the stable case-insensitive order.
             // Why:      Explorer's process start order does not decide the list order.
             //
@@ -403,12 +403,12 @@ pub(crate) fn serve(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // delivery.openReceived({ paths, activationToken: undefined, startPlaying });
+            // delivery.openReceived({ paths, activationToken: undefined, startPlaying: burstStartPlaying });
             // ```
             delivery.open_received(Opened {
                 paths,
                 activation_token: None,
-                start_playing,
+                start_playing: burst_start_playing,
             });
             // What:     Logs the delivered batch.
             // Why:      The trial and a person reading logs see the hand-over.
