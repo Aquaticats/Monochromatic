@@ -17,8 +17,6 @@
 
 /// Import the filesystem calls that write the record through a temporary file.
 use std::fs;
-/// Import the error kind that treats an absent file as nothing to do.
-use std::io::ErrorKind;
 /// Import the write trait that writes the record's text into the new file.
 use std::io::Write as _;
 /// Import the borrowed and owned path types.
@@ -27,23 +25,26 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the JSON value type whose compact text quotes each string as `JSON.stringify` does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.stringify(text).
-/// ```
-
 /// Import today's refusal sentence for a name that cannot name a record file.
-use crate::destroy_checks::gcloud_name_error;
-/// Import the UUID formatter today's `randomUUID` gives an attempt id.
-use crate::gcloud_https_write_requests::new_request_id;
+use crate::checking_and_wording_a_destroy::destroy_checks::gcloud_name_error;
+/// Import the one record type,
+/// its text,
+/// its state and owner words,
+/// and the version a written record carries,
+/// shared with the record reader.
+use crate::files_and_records_of_this_computer::provider_record::{
+    ProviderRecord,
+    RECORD_VERSION,
+    RecordState,
+    RunOwned,
+    record_text,
+};
+/// Import the removal of one machine's leftover temporary files,
+/// shared with the record removal.
+use crate::files_and_records_of_this_computer::provider_record_removal::remove_temporary_files;
 /// Import this computer's mark,
 /// shared with the record reader.
-use crate::provider_record_text::record_text;
-/// Import this computer's mark,
-/// shared with the record reader.
-use crate::reading_provider_records::computer_mark;
+use crate::files_and_records_of_this_computer::reading_provider_records::computer_mark;
 
 /// Import the Linux identity spelling the recorded start tick is stored bare of.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::LINUX_IDENTITY_PREFIX;
@@ -51,15 +52,6 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 
 //region Constants
-
-/// Record format version written into every record,
-/// copied from `PROVIDER_RECORD_VERSION` in `package/mvm/cli/src/backend/provider-record-types.ts:24`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PROVIDER_RECORD_VERSION = 1;
-/// ```
-pub(crate) const PROVIDER_RECORD_VERSION: u32 = 1;
 
 /// Prefix of a temporary file a crash before its rename may leave,
 /// copied from `TEMP_PREFIX` in `package/mvm/cli/src/backend/provider-records.ts:48`.
@@ -92,33 +84,6 @@ const RECORD_FILE_SUFFIX: &str = ".json";
 
 //region Record
 
-/// What a record says about the machine it names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProviderRecordState = 'creating' | 'ready' | 'refused';
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RecordState {
-    /// A create is in progress or left a record behind.
-    Creating,
-    /// The provider answered and the machine stands.
-    Ready,
-    /// A create was refused and the note says why.
-    Refused,
-}
-
-impl RecordState {
-    /// The word the record text and today's program carry for this state.
-    pub(crate) fn as_str(self) -> &'static str {
-        return match self {
-            RecordState::Creating => "creating",
-            RecordState::Ready => "ready",
-            RecordState::Refused => "refused",
-        };
-    }
-}
-
 /// Identity of the process a record names as its owner.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,52 +103,6 @@ pub(crate) struct RecordOwnerIdentity {
     /// Mark of this computer,
     /// or nothing when none was read.
     pub(crate) computer: Option<String>,
-}
-
-/// One machine's provider record with every field today's program writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ProviderRecord = { readonly version: number; readonly name: string; readonly provider: RecordProviderName; readonly rental?: RentalKind; readonly owner?: 'run'; readonly computer?: string; readonly worktree?: string; readonly state: ProviderRecordState; readonly attempt: string; readonly createdAt: string; readonly pid: number; readonly processStart: string; readonly processNamespace?: string; readonly zone?: string; readonly project?: string; readonly providerName?: string; readonly host?: string; readonly note?: string };
-/// ```
-#[derive(Clone)]
-pub(crate) struct ProviderRecord {
-    /// Machine name without mvm's prefix.
-    pub(crate) name: String,
-    /// Provider holding the machine.
-    pub(crate) provider: String,
-    /// Whether a create is in progress,
-    /// finished,
-    /// or refused.
-    pub(crate) state: RecordState,
-    /// Random identifier of one create attempt.
-    pub(crate) attempt: String,
-    /// ISO 8601 timestamp with offset when this record was written.
-    pub(crate) created_at: String,
-    /// Process that owns this record.
-    pub(crate) pid: i64,
-    /// Start time of the owner process.
-    pub(crate) process_start: String,
-    /// Whether a run made the machine for itself.
-    pub(crate) run_owned: bool,
-    /// Whether the machine was rented as spot or on-demand.
-    pub(crate) rental: Option<String>,
-    /// Computer the record was written on.
-    pub(crate) computer: Option<String>,
-    /// Worktree words that named the machine.
-    pub(crate) worktree: Option<String>,
-    /// Process namespace of the owner.
-    pub(crate) process_namespace: Option<String>,
-    /// Compute Engine zone of a Google Cloud machine.
-    pub(crate) zone: Option<String>,
-    /// Compute Engine project of a Google Cloud machine.
-    pub(crate) project: Option<String>,
-    /// Provider's own name for the machine.
-    pub(crate) provider_name: Option<String>,
-    /// SSH alias of the host computer a host backend made the machine on.
-    pub(crate) host: Option<String>,
-    /// Sentence written for the owner.
-    pub(crate) note: Option<String>,
 }
 
 /// The fields a fresh creating record is built from.
@@ -276,7 +195,8 @@ pub(crate) fn provider_record_of(
         created_at: fields.created_at,
         pid: identity.pid,
         process_start: identity.process_start.clone(),
-        run_owned: fields.run_owned,
+        owner: fields.run_owned.then_some(RunOwned::Run),
+        version: RECORD_VERSION,
         rental: fields.rental,
         computer: identity.computer.clone(),
         worktree: fields.worktree,
@@ -305,27 +225,24 @@ pub(crate) fn ready_provider_record_of(
     creating: &ProviderRecord,
     changes: ReadyChanges,
 ) -> ProviderRecord {
-    return ProviderRecord {
-        name: creating.name.clone(),
-        provider: creating.provider.clone(),
-        state: RecordState::Ready,
-        attempt: creating.attempt.clone(),
-        created_at: creating.created_at.clone(),
-        pid: creating.pid,
-        process_start: creating.process_start.clone(),
-        run_owned: creating.run_owned,
-        rental: changes.rental.or_else(|| creating.rental.clone()),
-        computer: creating.computer.clone(),
-        worktree: creating.worktree.clone(),
-        process_namespace: creating.process_namespace.clone(),
-        zone: changes.zone.or_else(|| creating.zone.clone()),
-        project: changes.project.or_else(|| creating.project.clone()),
-        provider_name: changes
-            .provider_name
-            .or_else(|| creating.provider_name.clone()),
-        host: creating.host.clone(),
-        note: changes.note.or_else(|| creating.note.clone()),
-    };
+    let mut ready: ProviderRecord = creating.clone();
+    ready.state = RecordState::Ready;
+    if changes.note.is_some() {
+        ready.note = changes.note;
+    }
+    if changes.project.is_some() {
+        ready.project = changes.project;
+    }
+    if changes.provider_name.is_some() {
+        ready.provider_name = changes.provider_name;
+    }
+    if changes.rental.is_some() {
+        ready.rental = changes.rental;
+    }
+    if changes.zone.is_some() {
+        ready.zone = changes.zone;
+    }
+    return ready;
 }
 
 /// Read the owner identity of this process.
@@ -369,25 +286,7 @@ pub(crate) fn record_owner_identity() -> RecordOwnerIdentity {
     };
 }
 
-/// Make one fresh attempt id for a create.
-/// What:
-///     `pub(crate) fn new_attempt_id` answers a version 4 UUID text,
-///     the formatter `gcloud_https_write_requests` already writes request ids with.
-///     Its sibling is today's `randomUUID()`.
-/// Why:
-///     Every create attempt names itself so a sweep tells one attempt's record from another's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const attempt = randomUUID();
-/// ```
-pub(crate) fn new_attempt_id() -> String {
-    return new_request_id();
-}
-
 //endregion Record
-
-// The record text lives in provider_record_text.rs.
 
 //region Writing
 
@@ -489,50 +388,6 @@ fn flush_directory(path: &Path) {
     }
 }
 
-/// Remove dot temporary files one machine name may have left.
-/// What:
-///     `fn remove_old_temp_files` unlinks every `.name.*.tmp` entry,
-///     treating an absent folder or file as nothing to do,
-///     and reporting any other read or unlink failure.
-/// Why:
-///     A crash before a rename leaves a temporary file the next write clears.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// for (const entry of await readdir(dir)) if (entry.startsWith(`.${name}.`) && entry.endsWith('.tmp')) await unlink(join(dir, entry));
-/// ```
-fn remove_old_temp_files(
-    dir: &Path,
-    name: &str,
-) -> std::io::Result<()> {
-    // What: the folder's entries, or nothing to do when it is absent.
-    // Why:  today's reader ignores an absent folder here.
-    let entries = match fs::read_dir(dir) {
-        Ok(found) => found,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error),
-    };
-    // What: the start of a temporary file this machine may have left.
-    // Why:  only this machine's temporary files are removed.
-    let prefix: String = format!("{TEMP_FILE_PREFIX}{name}.");
-    for entry in entries {
-        let item = entry?;
-        // What: the entry's file name as text.
-        // Why:  the prefix and suffix patterns are text.
-        let file_name = item.file_name();
-        let text = file_name.to_string_lossy();
-        if !text.starts_with(prefix.as_str()) || !text.ends_with(TEMP_FILE_SUFFIX) {
-            continue;
-        }
-        match fs::remove_file(item.path()) {
-            Ok(()) => {}
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(error),
-        }
-    }
-    return Ok(());
-}
-
 /// Write one record through a temporary file and an atomic rename.
 /// What:
 ///     `fn write_atomic` creates the folder,
@@ -588,7 +443,7 @@ fn write_atomic(
             }
         }
     }
-    if let Err(error) = remove_old_temp_files(dir, record.name.as_str()) {
+    if let Err(error) = remove_temporary_files(dir, record.name.as_str()) {
         return Err(WriteRecordError::Io {
             error,
         });
@@ -660,106 +515,5 @@ pub(crate) fn write_replacing(
 
 /// Controls for the record a run writes before asking for its machine.
 #[cfg(test)]
-mod tests {
-    use super::{
-        NewRecord,
-        ProviderRecord,
-        ReadyChanges,
-        RecordOwnerIdentity,
-        RecordState,
-        provider_record_of,
-        ready_provider_record_of,
-        write_creating,
-        write_replacing,
-    };
-    use crate::provider_record_text::record_text;
-    use std::fs;
-
-    /// One identity with fixed words,
-    /// so both programs write the same record.
-    fn fixed_identity() -> RecordOwnerIdentity {
-        return RecordOwnerIdentity {
-            pid: 4242,
-            process_start: String::from("start-1"),
-            process_namespace: Some(String::from("pid:[4026531836]")),
-            computer: Some(String::from("this-computer")),
-        };
-    }
-
-    /// One creating record with fixed words.
-    fn creating() -> ProviderRecord {
-        return provider_record_of(
-            &fixed_identity(),
-            NewRecord {
-                attempt: String::from("attempt-1"),
-                created_at: String::from("2026-12-19T18:00:00-05:00"),
-                host: None,
-                name: String::from("dev-01"),
-                note: None,
-                run_owned: true,
-                project: None,
-                provider: String::from("beam"),
-                provider_name: Some(String::from("mvm-dev-01")),
-                rental: Some(String::from("spot")),
-                state: RecordState::Creating,
-                worktree: Some(String::from("worktree words")),
-                zone: None,
-            },
-        );
-    }
-
-    /// The record text carries today's keys in today's order.
-    #[test]
-    fn record_text_matches_todays_key_order() {
-        let text: String = record_text(&creating());
-        assert!(text.starts_with("{\n  \"attempt\": \"attempt-1\",\n  \"createdAt\": \"2026-12-19T18:00:00-05:00\",\n  \"name\": \"dev-01\",\n  \"pid\": 4242,\n  \"processStart\": \"start-1\",\n  \"provider\": \"beam\",\n  \"state\": \"creating\",\n  \"version\": 1,\n"));
-        assert!(text.contains("\"owner\": \"run\""));
-        assert!(text.ends_with("}\n"));
-    }
-
-    /// A ready record keeps the creating record's attempt and marks it ready.
-    #[test]
-    fn a_ready_record_keeps_the_attempt() {
-        let ready: ProviderRecord = ready_provider_record_of(
-            &creating(),
-            ReadyChanges {
-                note: None,
-                project: None,
-                provider_name: None,
-                rental: None,
-                zone: Some(String::from("zone-a")),
-            },
-        );
-        assert_eq!(ready.attempt, "attempt-1");
-        assert_eq!(ready.state, RecordState::Ready);
-        assert_eq!(ready.zone.as_deref(), Some("zone-a"));
-        assert_eq!(ready.provider_name.as_deref(), Some("mvm-dev-01"));
-    }
-
-    /// A second creating claim for one name is refused and the first stands.
-    #[test]
-    fn a_second_creating_claim_is_refused() {
-        let folder = tempfile::tempdir().expect("a disposable folder");
-        let dir = folder.path();
-        write_creating(dir, &creating()).expect("the first claim writes");
-        let refused = write_creating(dir, &creating());
-        assert_eq!(
-            refused.unwrap_err().to_string(),
-            "a provider record already stands for dev-01; another create may be making that machine now"
-        );
-        let on_disk: String =
-            fs::read_to_string(dir.join("dev-01.json")).expect("the record stands");
-        assert_eq!(on_disk, record_text(&creating()));
-        let ready: ProviderRecord = ready_provider_record_of(
-            &creating(),
-            ReadyChanges {
-                note: None,
-                project: None,
-                provider_name: None,
-                rental: None,
-                zone: None,
-            },
-        );
-        write_replacing(dir, &ready).expect("the owning run replaces its record");
-    }
-}
+#[path = "writing_provider_records_tests.rs"]
+mod tests;

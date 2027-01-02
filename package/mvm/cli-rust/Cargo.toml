@@ -28,6 +28,8 @@ monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-fo
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
 # Reads the hosts file's JSON with comments using the repository's own JSONC reader.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
+# Reads and writes one provider record with today's keys in today's order.
+serde = { workspace = true, features = ["derive"] }
 # Parses the JSON lines of the spot-machine log.
 serde_json = { workspace = true }
 # Names a kept machine-types file by the digest of its project, so no project id stands in clear.
@@ -92,6 +94,7 @@ percent-encoding = ">=2.3.2"
 quick-xml = ">=0.43.0"
 rusqlite = { version = ">=0.44.0", default-features = false }
 rustix = ">=1.1.7"
+serde = ">=1.0.230"
 serde_json = ">=1.0.158"
 sha1 = ">=0.11.0"
 sha2 = ">=0.11.3"
