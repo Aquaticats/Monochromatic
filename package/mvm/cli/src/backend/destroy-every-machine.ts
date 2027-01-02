@@ -196,9 +196,54 @@ async function waitForAcceptedDeletes({
 }
 
 /**
+ Deletes every snapshot in turn, naming each whose delete failed or why the
+ listing failed.
+
+ @param deleteSnapshot - operation deleting one snapshot
+
+ @param snapshots - reads the snapshots to sweep
+
+ @param snapshotNameOf - snapshot name its delete failure names
+
+ @returns one sentence for every snapshot whose delete failed, or one naming
+ the listing failure
+
+ @example
+ ```ts
+ const failures = await sweepSnapshots({ deleteSnapshot, snapshots, snapshotNameOf });
+ ```
+ */
+async function sweepSnapshots<Snapshot>({
+  deleteSnapshot,
+  snapshots,
+  snapshotNameOf,
+}: {
+  readonly deleteSnapshot: (snapshot: Snapshot,) => Promise<void>;
+  readonly snapshots: () => Promise<readonly Snapshot[]>;
+  readonly snapshotNameOf: (snapshot: Snapshot,) => string;
+},): Promise<readonly string[]> {
+  try {
+    /**
+     Sentences naming each snapshot whose delete failed.
+     */
+    const failures = await endEveryMachine({
+      end: async function deleteOne(snapshot,) {
+        await deleteSnapshot(snapshot,);
+      },
+      machines: await snapshots(),
+      nameOf: snapshotNameOf,
+    },);
+    return (failures.length === 0) ? [] : [unremovedSnapshotsSentence(failures,),];
+  }
+  catch (error: unknown) {
+    return [`could not list the snapshots to sweep: ${caughtValueText(error,)}`,];
+  }
+}
+
+/**
  Sweeps one cloud provider's machines: deletes each in turn, waits for the
  accepted deletes, deletes the provider's snapshots, removes folders no machine
- carries, and throws one error naming every machine left and why.
+ carries, and throws one error naming every machine and snapshot left and why.
 
  @param acceptedLine - sentence logged when every delete was accepted
 
@@ -218,7 +263,7 @@ async function waitForAcceptedDeletes({
 
  @param waitForDeleted - waits for the accepted deletes, reading the caller's own record of them
 
- @throws Error naming every machine that may still stand and any wait failure
+ @throws Error naming every machine that may still stand, every snapshot not deleted, any snapshot listing or wait failure
 
  @example
  ```ts
@@ -282,14 +327,12 @@ export async function sweepCloudMachines<Machine, Snapshot>({
       waitForDeleted,
     },);
   /**
-   Sentences naming each snapshot whose delete failed.
+   Sentences naming every snapshot failure.
    */
-  const snapshotFailures = await endEveryMachine({
-    end: async function deleteOne(snapshot,) {
-      await deleteSnapshot(snapshot,);
-    },
-    machines: await snapshots(),
-    nameOf: snapshotNameOf,
+  const snapshotFailures = await sweepSnapshots({
+    deleteSnapshot,
+    snapshots,
+    snapshotNameOf,
   },);
   /**
    Names of machines whose delete the wait confirmed gone.
@@ -311,18 +354,15 @@ export async function sweepCloudMachines<Machine, Snapshot>({
   if (leftovers.length === 0)
     rl.info('this host keeps no folder for a machine the project no longer holds',);
   /**
-   Sentences naming every machine and snapshot whose end failed.
+   Sentences naming every failure this sweep reports.
    */
-  const failures = [
-    ...deleteFailures,
+  const parts = [
+    ...((deleteFailures.length === 0) ? [] : [standingMachinesSentence(deleteFailures,),]),
     ...snapshotFailures,
+    ...((waited.failure === undefined) ? [] : [waited.failure,]),
   ];
-  if ((failures.length > 0) || (waited.failure !== undefined)) {
-    throw new Error([
-      ...((failures.length === 0) ? [] : [standingMachinesSentence(failures,),]),
-      ...((waited.failure === undefined) ? [] : [waited.failure,]),
-    ].join('. ',),);
-  }
+  if (parts.length > 0)
+    throw new Error(parts.join('. ',),);
 }
 
 /**
