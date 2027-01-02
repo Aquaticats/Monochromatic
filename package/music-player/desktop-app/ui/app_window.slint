@@ -175,6 +175,12 @@ export component AppWindow inherits Window {
     // the one Tab visits and reports the track zone; false on the desktop, whose own list stop inside TrackListPane is
     // the stop there and the round stop never takes focus.
     in property <bool> host-track-list: false;
+    // True on the desktop, where the panes under the Search page stay in the tree. The Android host sets it false:
+    // its hand-drawn player shows no pane the Search page covers, so a listener must not be led behind it (D213).
+    in property <bool> covered-pane-stays-accessible: true;
+    // False on the desktop, where a message's dismiss control says only "Dismiss". The Android host sets it true:
+    // its hand-drawn overlay names the kind it closes, and a listener must not lose those words (D213).
+    in property <bool> name-dismiss-by-kind: false;
 
     // Folder picker and library view models.
     in property <string> folder-title: "";
@@ -765,6 +771,8 @@ export component AppWindow inherits Window {
         // Once Search has faded in over the whole window, nothing of the player under it can be reached or read out.
         visible: !root.unfolded && (root.route == 0 || (root.route == 1 && root.page-enter < 1));
         folded-header := CoverTopRow {
+            accessible-role: groupbox;
+            accessible-item-index: 0;
             top-inset: root.safe-top;
             folder-title: root.folded-title;
             picker-open: root.picker-open;
@@ -776,6 +784,8 @@ export component AppWindow inherits Window {
             open => { root.open-files(); }
         }
         if root.first-run-state != 0 : FirstRunPane {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             vertical-stretch: 1;
             state: root.first-run-state;
             title: root.first-run-title;
@@ -792,6 +802,8 @@ export component AppWindow inherits Window {
             bottom-inset: root.under-button;
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             vertical-stretch: 1;
             bottom-inset: root.under-button;
             band-top: Fold.band-top(root.width, root.height);
@@ -832,6 +844,8 @@ export component AppWindow inherits Window {
                 }
             }
             folded-track-list := TrackListPane {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             width: parent.width;
             height: parent.height;
             bottom-inset: root.under-button;
@@ -856,6 +870,8 @@ export component AppWindow inherits Window {
             }
         }
         deck := TransportDeck {
+            accessible-role: groupbox;
+            accessible-item-index: 2;
             // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
             // content height and the layout places it at the foot.
             height: root.deck-short ? 0px : self.full-height;
@@ -907,6 +923,8 @@ export component AppWindow inherits Window {
         cross-axis-alignment: start;
         cross-axis-line-alignment: start;
         unfolded-folders-header := UnfoldedFoldersHeader {
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 ? 1 : 0;
             layout-order: 0;
             top-inset: root.safe-top;
             // The left header spans the left pane, from the window's start edge to the split.
@@ -921,6 +939,8 @@ export component AppWindow inherits Window {
             open => { root.open-files(); }
         }
         FolderPickerPane {
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 ? 1 : 0;
             layout-order: 1;
             // The folder pane spans the left pane between the window's start edge and the split.
             width: root.pane-split-x;
@@ -947,6 +967,9 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(1); }
         }
         unfolded-track-header := UnfoldedTrackHeader {
+            accessible-role: groupbox;
+            accessible-item-index: 2;
+            visible: root.route == 0 || root.covered-pane-stays-accessible;
             layout-order: 3;
             top-inset: root.safe-top;
             // The track header spans the right pane, from the split to the window's end edge.
@@ -961,6 +984,9 @@ export component AppWindow inherits Window {
             band-bottom: Fold.band-bottom(root.width, root.height);
         }
         if root.first-run-state != 0 : FirstRunPane {
+            accessible-role: groupbox;
+            accessible-item-index: 2;
+            visible: root.route == 0 || root.covered-pane-stays-accessible;
             layout-order: 4;
             // The first-run pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
@@ -1004,6 +1030,9 @@ export component AppWindow inherits Window {
             // The track pane takes the height the track header leaves in the right column, down to the window foot.
             height: max(0px, root.player-height - unfolded-track-header.height);
             wide-track-list := TrackListPane {
+            accessible-role: groupbox;
+            accessible-item-index: 2;
+            visible: root.route == 0 || root.covered-pane-stays-accessible;
             width: parent.width;
             height: parent.height;
             start-clearance: root.pane-clearance;
@@ -1031,6 +1060,8 @@ export component AppWindow inherits Window {
         // nothing in a short window so the folder list takes the room and the round button floats over it (D162). It
         // stands after the track list in declaration order for Tab, and layout-order 2 puts it at the left column's foot.
         Rectangle {
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 ? 2 : 1;
             layout-order: 2;
             // The deck place spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
@@ -1077,6 +1108,8 @@ export component AppWindow inherits Window {
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     header-actions := HeaderActions {
+        accessible-role: groupbox;
+        accessible-item-index: root.unfolded ? 2 : 0;
         // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
         x: 0px;
         // The buttons follow the header row down when a lying fold moves it (E3), below the top system inset.
@@ -1096,6 +1129,8 @@ export component AppWindow inherits Window {
     // Search route drawn over the player. Unfolded, it covers only the right pane, where the track list is, so the
     // folder picker and the deck on the left stay visible and usable; folded, it covers the whole window.
     if root.route == 1 : SearchPage {
+        accessible-role: groupbox;
+        accessible-item-index: 0;
         opacity: root.page-enter;
         // Search lies over the right pane in the wide form and over the whole window when folded.
         x: root.unfolded ? root.pane-split-x : 0px;
@@ -1127,6 +1162,8 @@ export component AppWindow inherits Window {
     // or under the folders in the wide form. It is not shown in the narrow form's Search, which covers that place. The
     // deck in its card is a third one: it is only there to be seen while the window is short or the card still travels.
     deck-button := DeckAsAButton {
+        accessible-role: groupbox;
+        accessible-item-index: root.unfolded && root.route == 0 ? 1 : 2;
         // The round button and its card overlay the player from the window's start edge.
         x: 0px;
         // The round button and its card overlay the player from the window's top edge.
@@ -1227,6 +1264,8 @@ export component AppWindow inherits Window {
         // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
         // in the wide form and mark their row selected.
         if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6 || root.route == 7) && root.unfolded) : SettingsPage {
+            accessible-role: groupbox;
+            accessible-item-index: 0;
             // The wide list pane takes the split width, and the narrow list fills the window.
             min-width: root.settings-list-width;
             max-width: root.settings-list-width;
@@ -1325,6 +1364,8 @@ export component AppWindow inherits Window {
 
         // A wide window keeps the Settings list mounted across detail changes.
         if root.route == 4 : LicensesPage {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             // The open page fills the pane the list leaves, or the window when narrow.
             horizontal-stretch: 1;
             min-width: 0px;
@@ -1346,6 +1387,8 @@ export component AppWindow inherits Window {
         // The Text size page: the four size steppers and Reset. On a wide window it fills the right pane beside the list;
         // on a narrow window it fills the window and its header has Back.
         if root.route == 5 : TextSizePage {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             // The open page fills the pane the list leaves, or the window when narrow.
             horizontal-stretch: 1;
             min-width: 0px;
@@ -1368,6 +1411,8 @@ export component AppWindow inherits Window {
         // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
         // beside the list; on a narrow window it fills the window and its header has Back.
         if root.route == 6 : MemoryPage {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             // The open page fills the pane the list leaves, or the window when narrow.
             horizontal-stretch: 1;
             min-width: 0px;
@@ -1401,6 +1446,8 @@ export component AppWindow inherits Window {
         // The Permissions page: its title, and on macOS and Windows the row for notifications (D152). On a wide window it fills the right pane beside the list; on a narrow
         // window it fills the window and its header has Back.
         if root.route == 7 : PermissionsPage {
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             // The open page fills the pane the list leaves, or the window when narrow.
             horizontal-stretch: 1;
             min-width: 0px;
@@ -1426,6 +1473,8 @@ export component AppWindow inherits Window {
         // keeps it mounted for the frame in which narrowing turns the wide pane into the narrow page.
         if root.route == 3 || (root.route == 2 && (root.unfolded || Focus.zone == 7)) : TemplateEditor {
             right-to-left: root.right-to-left;
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             // The editor fills the pane beside the wide list, or the window when it is the narrow page.
             horizontal-stretch: 1;
             min-width: 0px;
@@ -1467,6 +1516,9 @@ export component AppWindow inherits Window {
     // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
     // covers the transport of the left pane.
     FeedbackOverlay {
+        accessible-role: groupbox;
+        accessible-item-index: 3;
+        name-dismiss-by-kind: root.name-dismiss-by-kind;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
         // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.

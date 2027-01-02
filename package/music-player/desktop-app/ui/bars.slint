@@ -549,7 +549,7 @@ export component CoverTopRow inherits Rectangle {
 // Search and settings buttons of the player page, at the right end of the top band in both layouts. They are declared
 // after the lists and the deck so Tab reaches them last (D106), and they stay where the headers always drew them.
 // A layout places them inside the height of the active header, so a taller text line keeps them centred.
-export component HeaderActions inherits HorizontalLayout {
+export component HeaderActions inherits Rectangle {
     // True to show the search button before settings.
     in property <bool> show-search;
     // Width the Open pill takes between search and settings in the folded header; zero when they stand together.
@@ -563,39 +563,45 @@ export component HeaderActions inherits HorizontalLayout {
     property <length> end-padding: 8px;
     property <length> action-spacing: 8px;
 
-    padding-right: root.end-padding;
-    spacing: root.action-spacing;
-    cross-axis-alignment: center;
-    // Room before the actions pushes them to the right end of the band.
-    Rectangle {
-        horizontal-stretch: 1;
-        min-width: 0px;
-    }
-    if root.show-search : IconTarget {
-        label: "Search music";
-        stop-name: "search";
-        tip: "Search music (" + Keys.texts.search + ")";
-        badge: Keys.badges.search;
-        clicked => {
-            root.search();
+    // The row stands in a plain box, not in a layout root, so the accessible group the window writes on this
+    // element has a node of its own on Android; a layout root carries no semantics there.
+    HorizontalLayout {
+        width: root.width;
+        height: root.height;
+        padding-right: root.end-padding;
+        spacing: root.action-spacing;
+        cross-axis-alignment: center;
+        // Room before the actions pushes them to the right end of the band.
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
         }
-        SearchGlyph {
+        if root.show-search : IconTarget {
+            label: "Search music";
+            stop-name: "search";
+            tip: "Search music (" + Keys.texts.search + ")";
+            badge: Keys.badges.search;
+            clicked => {
+                root.search();
+            }
+            SearchGlyph {
+            }
         }
-    }
-    // In the folded header the Open pill stands between search and settings, as it does in the cover row.
-    if root.show-search && root.search-spacer > 0px : Rectangle {
-        // The spacer is as wide as the folded header's Open pill.
-        width: root.search-spacer;
-    }
-    IconTarget {
-        label: "Settings";
-        stop-name: "settings";
-        tip: "Settings (" + Keys.texts.settings + ")";
-        badge: Keys.badges.settings;
-        clicked => {
-            root.settings();
+        // In the folded header the Open pill stands between search and settings, as it does in the cover row.
+        if root.show-search && root.search-spacer > 0px : Rectangle {
+            // The spacer is as wide as the folded header's Open pill.
+            width: root.search-spacer;
         }
-        SettingsGlyph {
+        IconTarget {
+            label: "Settings";
+            stop-name: "settings";
+            tip: "Settings (" + Keys.texts.settings + ")";
+            badge: Keys.badges.settings;
+            clicked => {
+                root.settings();
+            }
+            SettingsGlyph {
+            }
         }
     }
 }

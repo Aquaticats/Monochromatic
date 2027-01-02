@@ -2554,6 +2554,7 @@ fun playerHost(
                     onGo = { next -> go(next) },
                 )
                 wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
+                wholeWindowReadingOrder(window = window)
                 wholeWindowSongMenuAndFileDetails(
                     menuTarget = menuTarget,
                     menuAnchor = menuAnchor,
