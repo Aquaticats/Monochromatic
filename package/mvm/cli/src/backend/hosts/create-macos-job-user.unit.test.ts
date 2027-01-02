@@ -558,6 +558,20 @@ await describe({
           internal,
           'job-user.sb',
         );
+        const oldProfilePath = join(
+          base,
+          'job-user.sb',
+        );
+        const oldSshFolder = join(
+          base,
+          'ssh',
+        );
+        const authorizedKeys = join(
+          base,
+          'home',
+          '.ssh',
+          'authorized_keys',
+        );
         const mac = fakeMac();
         await createMacosJobUser({
           log: () => {},
@@ -567,21 +581,10 @@ await describe({
           run: mac.runner,
         },);
         expect(await pathStands(profilePath,),).toBe(true,);
-        expect(await pathStands(join(
-          base,
-          'job-user.sb',
-        ),),).toBe(false,);
+        expect(await pathStands(oldProfilePath,),).toBe(false,);
         expect(await pathStands(keyPath,),).toBe(true,);
-        expect(await pathStands(join(
-          base,
-          'ssh',
-        ),),).toBe(false,);
-        expect(await pathStands(join(
-          base,
-          'home',
-          '.ssh',
-          'authorized_keys',
-        ),),).toBe(true,);
+        expect(await pathStands(oldSshFolder,),).toBe(false,);
+        expect(await pathStands(authorizedKeys,),).toBe(true,);
         expect((await stat(markerDir,)).mode & 0o777,).toBe(0o711,);
         expect((await stat(internal,)).mode & 0o777,).toBe(0o711,);
         expect((await stat(sshFolder,)).mode & 0o777,).toBe(0o700,);
@@ -676,6 +679,10 @@ await describe({
           markerDir,
           'jobuser',
         );
+        const markerPath = join(
+          markerDir,
+          'jobuser.json',
+        );
         const mac = fakeMac({ failCommand: 'dseditgroup -o edit', },);
         let profileStoodAtFailure = false;
         const run: CommandRunner = async (request,) => {
@@ -707,10 +714,7 @@ await describe({
         expect(lines.some((line,) => line.includes(`take back: folder ${internal}`),),).toBe(true,);
         expect(await pathStands(internal,),).toBe(false,);
         expect(await pathStands(base,),).toBe(false,);
-        expect(await pathStands(join(
-          markerDir,
-          'jobuser.json',
-        ),),).toBe(false,);
+        expect(await pathStands(markerPath,),).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -1852,6 +1856,19 @@ await describe({
           markerDir,
           'jobuser',
         );
+        const profilePath = join(
+          internal,
+          'job-user.sb',
+        );
+        const keyPath = join(
+          internal,
+          'ssh',
+          'id_ed25519',
+        );
+        const markerPath = join(
+          markerDir,
+          'jobuser.json',
+        );
         const mac = fakeMac();
         await createMacosJobUser({
           log: () => {},
@@ -1863,15 +1880,8 @@ await describe({
           ),
           run: mac.runner,
         },);
-        expect(await pathStands(join(
-          internal,
-          'job-user.sb',
-        ),),).toBe(true,);
-        expect(await pathStands(join(
-          internal,
-          'ssh',
-          'id_ed25519',
-        ),),).toBe(true,);
+        expect(await pathStands(profilePath,),).toBe(true,);
+        expect(await pathStands(keyPath,),).toBe(true,);
         const sibling = join(
           markerDir,
           'other',
@@ -1892,10 +1902,7 @@ await describe({
           run: mac.runner,
         },);
         expect(await pathStands(internal,),).toBe(false,);
-        expect(await pathStands(join(
-          markerDir,
-          'jobuser.json',
-        ),),).toBe(false,);
+        expect(await pathStands(markerPath,),).toBe(false,);
         expect(await readFile(sibling, 'utf8',),).toBe('kept',);
       },
       timeout: 30_000,
