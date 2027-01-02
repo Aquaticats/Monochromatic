@@ -71,6 +71,10 @@ use std::os::fd::AsRawFd;
 /// which this file asks for before it makes one.
 use super::start_name_root_folder::root_folder;
 
+/// Imports the birth identity of a process,
+/// which the folder name carries so a number a later process holds is not taken for the process a folder names.
+use super::arrival_marker::process_birth;
+
 /// Re-exports the folder a test states for the names of its starts,
 /// and the call that states it.
 /// Why they leave this file:
@@ -396,8 +400,9 @@ pub fn forget_opened_start_folders_for_test() {
 /// ```
 fn make_start_folder(root: &Path) -> Option<PathBuf> {
     let process: u32 = std::process::id();
+    let birth: String = process_birth(process);
     for attempt in 0..START_FOLDER_ATTEMPTS {
-        let folder: PathBuf = root.join(format!("{START_FOLDER_PREFIX}{process}-{attempt}"));
+        let folder: PathBuf = root.join(format!("{START_FOLDER_PREFIX}{process}-{birth}-{attempt}"));
         let made: std::io::Result<()> = fs::DirBuilder::new().mode(0o700).create(&folder);
         if made.is_ok() {
             return Some(folder);
@@ -410,6 +415,34 @@ fn make_start_folder(root: &Path) -> Option<PathBuf> {
         }
     }
     return None;
+}
+
+/// What:
+/// `fn folder_process_lives(name: &str) -> bool` answers whether a folder name carries the number and birth of a
+/// process that is still that process.
+/// Why:
+/// The sweep must not remove the folder of a start whose process still lives,
+/// however old the folder's time stands,
+/// and a process number another process now holds is not the process the folder names.
+/// A name that carries no birth (an older folder) answers false,
+/// so age decides it as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderProcessLives = (name: string): boolean => { const parts = name.slice('start-'.length).split('-'); if (parts.length !== 3) return false; const pid = Number(parts[0]); return Number.isInteger(pid) && birthOf(pid) === parts[1]; }
+/// ```
+fn folder_process_lives(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix(START_FOLDER_PREFIX) else {
+        return false;
+    };
+    let parts: Vec<&str> = rest.split('-').collect();
+    if parts.len() != 3 {
+        return false;
+    }
+    let Ok(pid) = parts[0].parse::<u32>() else {
+        return false;
+    };
+    return process_birth(pid) == parts[1];
 }
 
 /// What:
@@ -538,6 +571,13 @@ fn sweep_abandoned(
         //       same entry.
         // Why: the sweep reads a name, then opens it, then removes it, and all three have to be of one entry.
         let path: PathBuf = entry.path();
+        // What: a folder whose name records the number and birth of a process that still lives is left alone.
+        // Why: a start that prepares for longer than `ABANDONED_AFTER` still needs its folder when its program starts.
+        if let Some(text) = name.to_str()
+            && folder_process_lives(text)
+        {
+            continue;
+        }
         // What: `named_age` is how long ago the entry's own record was written, read without opening anything.
         // Why: a folder younger than `ABANDONED_AFTER` belongs to a start that is running right now, so this start will
         //      not remove it, and opening it would cost this start four more calls for nothing.

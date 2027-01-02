@@ -921,6 +921,125 @@ fn a_folder_left_by_a_replaced_start_is_removed_and_a_running_ones_is_left_alone
 }
 
 /// What:
+/// `a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program()` is
+/// the control for a start that prepares longer than the sweep's age.
+/// it makes a start's folder,
+/// ages it past the age the sweep acts on,
+/// stages a folder no process owns any more and one whose number a living process holds under another birth,
+/// makes a second start in the same root (whose sweep is the later cargo-shadow),
+/// and then starts the first start's program through its link.
+/// Why:
+/// A build-folder copy can take minutes between a start's folder being made and its program being started,
+/// and a sweep that judges by age alone takes the folder of a start that is still preparing,
+/// so the start then fails with `No such file or directory` although the program and its loader stand.
+/// The folder a living process owns must survive a sweep however old its time stands;
+/// age may still take the folders of processes that have ended,
+/// and a number another process now holds is not the process the folder names.
+/// Aging the folder stands in for the long preparation,
+/// so no minute is waited out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a start folder whose process still lives is left alone by a later start and still starts its program', () => {
+///   const first = startNameMake('true', checked)
+///   age(first.folder, ABANDONED_AFTER + 1)            // the long preparation, without waiting
+///   const second = startNameMake('true', checked)     // the later start, whose sweep runs first
+///   expect(exists(first.link)).toBe(true)
+///   expect(run(first.link).status).toBe(0)
+/// })
+/// ```
+#[test]
+fn a_start_folder_whose_process_still_lives_is_left_alone_by_a_later_start_and_still_starts_its_program() {
+    let folder = scratch();
+    let roots: PathBuf = folder.path().join("start-names");
+    // What: the folder the starts name themselves in, with the mode the code makes it with.
+    // Why: a folder another account may write in is refused as a root before the sweep is reached at all.
+    use std::os::unix::fs::DirBuilderExt;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&roots)
+        .expect("make the folder the starts name themselves in");
+    use_root_for_test(Some(RootChoice::Use(roots.clone())));
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: `first` is the start that is still preparing, made the way a real start makes its folder.
+    // Why: the folder under test has to be one `StartName::make` names, so the control cannot pass on a name shape the code never writes.
+    let first: StartName = StartName::make(OsStr::new("true"), &checked).expect("name a start");
+    let first_link: PathBuf = first.path().to_path_buf();
+    let first_folder: PathBuf = first_link
+        .parent()
+        .expect("the link stands in its start's folder")
+        .to_path_buf();
+    // What: `long_ago` is one hour before the clock, which is past the age the sweep acts on.
+    // Why: it stands in for a preparation that outlasted that age, without waiting one out.
+    let long_ago: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    fs::File::open(&first_folder)
+        .expect("open the preparing start's folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the preparing start's folder past the sweep's age");
+    // What: `dead` is a folder named for a process that has ended: a child started, waited for, and named.
+    // Why: a sweep that removed nothing at all would otherwise pass this control, so an ended process's folder has to go.
+    let mut ended_child: Child =
+        Command::new("/usr/bin/true").spawn().expect("start a short-lived program");
+    let ended_pid: u32 = ended_child.id();
+    ended_child.wait().expect("the short-lived program ends");
+    let dead: PathBuf = roots.join(format!("{START_FOLDER_PREFIX_FOR_TESTS}{ended_pid}-0"));
+    fs::create_dir_all(&dead).expect("make the ended process's folder");
+    fs::write(dead.join("true"), b"").expect("write a file where the link would be");
+    fs::File::open(&dead)
+        .expect("open the ended process's folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the ended process's folder");
+    // What: `reused` is a folder named for this process's number under a birth that is not this process's.
+    // Why: a number a later process holds must not count as the process the folder names still living,
+    // so its folder goes by age like an ended process's.
+    let birth: u64 = process_birth(std::process::id())
+        .parse()
+        .expect("this process's birth identity is a number");
+    let reused: PathBuf = roots.join(format!(
+        "{START_FOLDER_PREFIX_FOR_TESTS}{}-{}-7",
+        std::process::id(),
+        birth + 1
+    ));
+    fs::create_dir_all(&reused).expect("make the reused number's folder");
+    fs::write(reused.join("true"), b"").expect("write a file where the link would be");
+    fs::File::open(&reused)
+        .expect("open the reused number's folder")
+        .set_times(fs::FileTimes::new().set_modified(long_ago))
+        .expect("age the reused number's folder");
+    // What: `second` is the later start, made while the first still stands.
+    // Why: making it sweeps the root first, which is the second cargo-shadow this control is about.
+    let second: StartName = StartName::make(OsStr::new("true"), &checked).expect("name a start");
+    assert!(
+        first_link.symlink_metadata().is_ok(),
+        "the later start's sweep took the folder of a start whose process still lives: {}",
+        first_folder.display()
+    );
+    assert!(
+        !dead.exists(),
+        "the sweep left the folder of a process that has ended: {}",
+        dead.display()
+    );
+    assert!(
+        !reused.exists(),
+        "the sweep took a number another process now holds for the process the folder names: {}",
+        reused.display()
+    );
+    // What: `started` is the first start's program, started through its link after the sweep ran.
+    // Why: the folder is only worth keeping while the start can still enter its program through it.
+    let started: std::process::ExitStatus =
+        Command::new(&first_link).status().expect("start the program through the kept link");
+    assert!(
+        started.success(),
+        "the program behind the kept link did not run: {started}"
+    );
+    drop(second);
+    drop(first);
+    use_root_for_test(None);
+}
+
+/// What:
 /// `const START_FOLDERS_TOO_YOUNG_TO_REMOVE: u32 = 200` is how many folders of a start that is running right now the
 /// control below stages beside the one folder it removes.
 /// Why:

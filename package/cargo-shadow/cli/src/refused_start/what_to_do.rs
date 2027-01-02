@@ -202,7 +202,7 @@ pub(super) fn the_what_to_do_after_the_system_refused(
 /// and only the file system and the program's own bytes say which;
 /// each of those states is repaired by a different command.
 /// When all three stand,
-/// the sentence says so and the caller tries the start once more.
+/// the sentence says so and sends the reader to the system's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -434,28 +434,6 @@ pub(super) fn the_what_to_do_when_everything_stands(program: &Path) -> String {
     let cwd: PathBuf = the_working_folder().unwrap_or_default();
     return format!(
         "the program {}, the loader it names, and the working folder {} all stand, and the start failed again: read the system's answer in the line above",
-        program.display(),
-        cwd.display()
-    );
-}
-
-/// What:
-/// `pub(super) fn the_line_that_says_it_tries_once_more(program: &Path) -> String` is the line printed before the
-/// one retry of a start that found nothing although all stood.
-/// Why:
-/// A person has to know the retry happened because the program,
-/// its loader and the working folder all stand.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theLineThatSaysItTriesOnceMore(program: string): string {
-///   return `cargo-shadow: the program ${program}, the loader it names, and the working folder ${cwd} all stand, so it tries the start once more`;
-/// }
-/// ```
-pub(super) fn the_line_that_says_it_tries_once_more(program: &Path) -> String {
-    let cwd: PathBuf = the_working_folder().unwrap_or_default();
-    return format!(
-        "cargo-shadow: the program {}, the loader it names, and the working folder {} all stand, so it tries the start once more",
         program.display(),
         cwd.display()
     );

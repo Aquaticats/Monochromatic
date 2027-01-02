@@ -351,22 +351,4 @@ impl Vetted {
         command.arg0(&self.named);
         return command;
     }
-
-    /// What:
-    /// `pub fn command_again(&mut self) -> Command` is a command for the same vetted program whose start name is made
-    /// fresh now.
-    /// Why:
-    /// A start's own folder can be removed between the check and the start
-    /// (a later start's sweep removes one older than its threshold,
-    /// and the preparation of a build folder can take minutes),
-    /// so a retried start needs a new folder and link rather than the removed path of the first command.
-    /// The old link and folder are removed when its value drops.
-    pub fn command_again(&mut self) -> Command {
-        if self.through_descriptor {
-            // What: a new folder and link for this start, or none when this machine gives no folder now.
-            // Why: the previous start's link may already have gone, and the retry needs a path that stands.
-            self.start_name = StartName::make(self.named.as_os_str(), &self.file);
-        }
-        return self.command();
-    }
 }
