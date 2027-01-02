@@ -27,7 +27,7 @@ use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
     RunCommitMachineGoneReason,
 };
 /// Import this crate's decisions and sentences under test.
-use monochromatic_mvm_run_commit::sentences_and_exit_statuses::{
+use monochromatic_run_commit::sentences_and_exit_statuses::{
     KeepMachineAsk,
     KeepMachineAskDefaults,
     KeepMachineCall,
@@ -455,9 +455,11 @@ impl Case {
 fn typescript_records(cases: &[Case]) -> Vec<Vec<String>> {
     // The folder holding the TypeScript sources under test.
     let manifest_folder = env!("CARGO_MANIFEST_DIR");
-    // The TypeScript `src` folder beside this crate.
+    // The TypeScript program's `src` folder of mvm.
     let ts_src = std::path::Path::new(manifest_folder)
         .join("..")
+        .join("..")
+        .join("mvm")
         .join("cli")
         .join("src")
         .canonicalize()

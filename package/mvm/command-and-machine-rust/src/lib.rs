@@ -4,7 +4,7 @@
 //!     a lost connection,
 //!     and a gone machine with the reason why.
 //! Why:
-//!     `mvm/cli-rust` and `mvm/run-commit-rust` both need these statuses and sentences,
+//!     `mvm/cli-rust` and `package/run-commit/core-rust` both need these statuses and sentences,
 //!     and neither may use the other.
 //!     A crate of its own keeps them shared without putting one program inside the other.
 //!     [The README](../README.md) says what stands here and what does not.

@@ -4,7 +4,7 @@
 //!     and compares every fate status and sentence.
 //! Why:
 //!     This crate holds the statuses and sentences shared by `mvm/cli-rust`
-//!     and `mvm/run-commit-rust`,
+//!     and `package/run-commit/core-rust`,
 //!     so both must give the same status and the same sentence as today's program
 //!     for every way a command or its machine can end.
 //!

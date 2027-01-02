@@ -18,7 +18,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the crate functions under test.
-use monochromatic_mvm_run_commit::names_of_a_run::{
+use monochromatic_run_commit::names_of_a_run::{
     PlaceNameLimits,
     WorktreeWordsInput,
     legacy_worktree_machine_name_of,

@@ -163,7 +163,7 @@ for `index.lock` and for reference locks.
 - The record is the per-process record already on `main`,
   written before the first Git of a command starts:
   `lock_holder_records.rs`
-  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`)
+  (`package/waits-logs-and-checksums/core-rust/src/the_proof_that_says_which_process_holds_a_lock/lock_holder_records.rs`)
   lines 113 to 132 and 327 to 348.
   It names the wrapper's own process (`self`) and each Git it starts (`child`),
   with its birth identity.

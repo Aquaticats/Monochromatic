@@ -1,7 +1,7 @@
 # LFS upload token written into `lfs.url` and copied into Git config, key names, logs and backups
 
 Note 2026-12-16T23:25:58-05:00:
-`package/git-policy/cli/src/native/lfs/lfs_output_mask.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/hiding_passwords_in_urls.rs`,
+`package/git-policy/cli/src/native/lfs/lfs_output_mask.rs` is now `package/waits-logs-and-checksums/core-rust/src/lines_about_worktrees_and_large_files/hiding_passwords_in_urls.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `b0740795c2`.
 
