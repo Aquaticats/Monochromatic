@@ -29,37 +29,6 @@ use crate::the_pushed_commit::git_answer::{
     GitAnswer,
     git_failure_words_of,
 };
-/// Import the remote's anonymous URL and push command.
-/// What:
-///     `anonymous_remote_url_of` rewrites a configured URL to one with no credential,
-///     and `AnonymousRemoteUrl` is its answer or refusal.
-///     Their sibling is the push command,
-///     which this file asks from the push-command file.
-/// Why:
-///     The commit source carries the anonymous URL,
-///     and a wrong remote URL is refused before any remote question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { anonymousRemoteUrlOf } from './commit-remote.ts';
-/// ```
-use crate::the_pushed_commit::remote_url::{
-    AnonymousRemoteUrl,
-    anonymous_remote_url_of,
-};
-/// Import the push command for the unpublished refusal.
-/// What:
-///     `push_command_of` names the branch push or the commit refspec push.
-///     Its sibling is the anonymous URL,
-///     which names where the commit is fetched from.
-/// Why:
-///     An unpublished commit's refusal tells the person the exact command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pushCommandOf } from './commit-remote.ts';
-/// ```
-use crate::the_pushed_commit::remote_url::push_command_of;
 /// Import the Git questions about the remote,
 /// its refs and the branch.
 /// What:
@@ -86,6 +55,37 @@ use crate::the_pushed_commit::remote_questions::{
     remote_name_of,
     remote_refs_of,
     remote_url_of,
+};
+/// Import the push command for the unpublished refusal.
+/// What:
+///     `push_command_of` names the branch push or the commit refspec push.
+///     Its sibling is the anonymous URL,
+///     which names where the commit is fetched from.
+/// Why:
+///     An unpublished commit's refusal tells the person the exact command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushCommandOf } from './commit-remote.ts';
+/// ```
+use crate::the_pushed_commit::remote_url::push_command_of;
+/// Import the remote's anonymous URL and push command.
+/// What:
+///     `anonymous_remote_url_of` rewrites a configured URL to one with no credential,
+///     and `AnonymousRemoteUrl` is its answer or refusal.
+///     Their sibling is the push command,
+///     which this file asks from the push-command file.
+/// Why:
+///     The commit source carries the anonymous URL,
+///     and a wrong remote URL is refused before any remote question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { anonymousRemoteUrlOf } from './commit-remote.ts';
+/// ```
+use crate::the_pushed_commit::remote_url::{
+    AnonymousRemoteUrl,
+    anonymous_remote_url_of,
 };
 /// Import the JavaScript-style trimming and the full-hash test.
 /// What:
@@ -118,6 +118,7 @@ use crate::the_pushed_commit::text_and_hashes::{
 /// ```ts
 /// type CommitSource = { readonly commit: string; readonly remoteUrl: string };
 /// ```
+#[derive(Debug)]
 pub struct CommitSource {
     /// What:
     ///     `commit` owns the full hash the machine checks before running anything.
@@ -392,8 +393,7 @@ pub fn commit_source_of(
         // ```ts
         // const status = await gitQueryOf({ args, longestMs: GIT_STATUS_TIMEOUT_MS, root });
         // ```
-        let status: GitAnswer =
-            ask_git(root, words.as_slice(), None, GIT_STATUS_TIMEOUT_MS)?;
+        let status: GitAnswer = ask_git(root, words.as_slice(), None, GIT_STATUS_TIMEOUT_MS)?;
         // What: `status.status != 0` is true when Git could not read the worktree.
         // Why:  the refusal names the folder and quotes Git's own words.
         if status.status != 0 {
@@ -433,8 +433,7 @@ pub fn commit_source_of(
         // ```ts
         // const changes = await changesWithoutStaleFolders({ lines, root });
         // ```
-        let changes: Vec<String> =
-            changes_without_stale_folders(lines.as_slice(), root, ask_git)?;
+        let changes: Vec<String> = changes_without_stale_folders(lines.as_slice(), root, ask_git)?;
         // What: `!changes.is_empty()` is true when a real change stands.
         // Why:  the machine can only check out a pushed commit.
         if !changes.is_empty() {
@@ -691,8 +690,7 @@ pub fn commit_source_of(
             // ```ts
             // const holding = await branchHoldingOf({ commit, root });
             // ```
-            let holding: Option<String> =
-                branch_holding_of(root, commit.as_str(), ask_git)?;
+            let holding: Option<String> = branch_holding_of(root, commit.as_str(), ask_git)?;
             // What: `holding.unwrap_or_else(|| branch.clone())` picks the holding branch or the current branch.
             // Why:  a commit no local branch holds pushes its own refspec only when the branch is empty.
             let push_branch: String = match holding {
