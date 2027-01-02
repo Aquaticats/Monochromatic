@@ -332,6 +332,9 @@ private const val INSERT_TITLE_NAME: String = "Insert mi(title)"
 /** Spoken name of the file field row's insert button. */
 private const val INSERT_FILE_NAME: String = "Insert mi(file)"
 
+/** Spoken name of the peak field row's insert button, the last field row of the Track rows template. */
+private const val INSERT_PEAK_NAME: String = "Insert mi(peak)"
+
 /** The call text of the title field row. */
 private const val TITLE_CALL: String = "mi(title)"
 
@@ -601,6 +604,25 @@ class TemplateEditorWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNode(trackRowsRow()).assertExists()
         fieldNode().assertDoesNotExist()
+    }
+
+    /** The last field row stands whole in view after scrolling to it at double text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theLastFieldRowStaysWholeInViewAtDoubleText() {
+        showHost(fontScale = mutableStateOf(2f))
+        openTrackRows()
+        composeTestRule.onNodeWithContentDescription(INSERT_PEAK_NAME).performScrollTo()
+        assertWholeInView(composeTestRule.onNodeWithContentDescription(INSERT_PEAK_NAME))
+    }
+
+    /** The same last field row, whole in view in the wide editor pane at double text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theLastFieldRowStaysWholeInViewBesideTheListAtDoubleText() {
+        showHost(fontScale = mutableStateOf(2f))
+        openTrackRows()
+        composeTestRule.onNodeWithContentDescription(INSERT_PEAK_NAME).performScrollTo()
+        assertWholeInView(composeTestRule.onNodeWithContentDescription(INSERT_PEAK_NAME))
     }
 
     /** System Back returns from the editor to Settings without leaving the app. */

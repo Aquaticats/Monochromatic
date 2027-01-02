@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -228,6 +229,24 @@ class FirstRunWiringTest {
             "headline ink from $left to $right of ${image.width} leaves a larger left gap $leftGap than right gap $rightGap",
             leftGap > rightGap,
         )
+    }
+
+    /** The last button stands whole in view after scrolling to it in a short narrow window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w411dp-h240dp-xxhdpi")
+    fun theLastButtonStaysWholeInViewInAShortNarrowWindow() {
+        showDeclined()
+        composeTestRule.onNodeWithContentDescription(OPEN_FOLDER_LABEL).performScrollTo()
+        assertWholeInView(composeTestRule.onNodeWithContentDescription(OPEN_FOLDER_LABEL))
+    }
+
+    /** The same last button, whole in view after scrolling in a short wide window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h240dp-xxhdpi")
+    fun theLastButtonStaysWholeInViewInAShortWideWindow() {
+        showDeclined()
+        composeTestRule.onNodeWithContentDescription(OPEN_FOLDER_LABEL).performScrollTo()
+        assertWholeInView(composeTestRule.onNodeWithContentDescription(OPEN_FOLDER_LABEL))
     }
 
     /** Presses each button of the declined message by a real click and reads the recorded actions. */

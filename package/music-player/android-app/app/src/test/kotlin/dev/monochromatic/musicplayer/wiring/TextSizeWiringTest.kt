@@ -282,6 +282,23 @@ class TextSizeWiringTest {
         numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP).assertDoesNotExist()
     }
 
+    /** The Reset row is the page's last row: at double text it stands whole in view after scrolling to it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theLastRowStaysWholeInViewAtDoubleText() {
+        openPage(fontScale = 2f)
+        resetNode().performScrollTo()
+        assertWholeInView(resetNode())
+    }
+
+    /** The same last row, whole in view beside the Settings list in the wide layout. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theLastRowStaysWholeInViewBesideTheListAtDoubleText() {
+        openPage(fontScale = 2f)
+        resetNode().performScrollTo()
+        assertWholeInView(resetNode())
+    }
+
     @Test
     fun theGeneratedPageIsBuiltOnlyWhenOpened() {
         showHost()

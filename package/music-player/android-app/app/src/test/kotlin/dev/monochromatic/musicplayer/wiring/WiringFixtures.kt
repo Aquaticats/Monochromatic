@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -42,6 +44,7 @@ import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.rules.TestRule
 import org.junit.runners.model.Statement
 
@@ -214,6 +217,22 @@ internal fun assertOneLineRowHeight(rowHeight: Float) {
 internal fun ComposeContentTestRule.openSettings() {
     onNodeWithContentDescription(SETTINGS_BUTTON_LABEL).performClick()
     waitForIdle()
+}
+
+/** Fails unless [node] is drawn whole inside every clipping ancestor, as a listener's last row must after scrolling. */
+internal fun assertWholeInView(node: SemanticsNodeInteraction) {
+    // Device pixels per logical pixel for comparing the drawn bounds with the written bounds.
+    val density = node.fetchSemanticsNode().layoutInfo.density.density
+    // Bounds clipped by the scroll viewport and every other clipping ancestor.
+    val drawn = node.fetchSemanticsNode().boundsInRoot
+    // Bounds the row would have with nothing cut away, in dp.
+    val whole = node.getUnclippedBoundsInRoot()
+    assertTrue(
+        "the whole row is in view: drawn $drawn, whole $whole",
+        drawn.width >= (whole.right - whole.left).value * density - density &&
+            drawn.height >= (whole.bottom - whole.top).value * density - density &&
+            drawn.width > 0f && drawn.height > 0f,
+    )
 }
 
 /** Switches the composition to keyboard input, where the ring shows. */

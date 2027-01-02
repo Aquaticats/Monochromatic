@@ -23,6 +23,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -270,6 +271,26 @@ class TrackMenuWiringTest {
             composeTestRule.onAllNodesWithText(ROW_LABELS[0], useUnmergedTree = true)
                 .fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    /** The menu's last row stands whole in view after scrolling to it in a short narrow window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = LOW_WINDOW)
+    fun theLastRowStaysWholeInViewInAShortNarrowWindow() {
+        showHost()
+        openByLongPress()
+        rows().last().performScrollTo()
+        assertWholeInView(rows().last())
+    }
+
+    /** The same last row, whole in view after scrolling in a short wide window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h320dp-xxhdpi")
+    fun theLastRowStaysWholeInViewInAShortWideWindow() {
+        showHost()
+        openByLongPress()
+        rows().last().performScrollTo()
+        assertWholeInView(rows().last())
     }
 
     /** A tap on a row runs that row and closes the menu. */

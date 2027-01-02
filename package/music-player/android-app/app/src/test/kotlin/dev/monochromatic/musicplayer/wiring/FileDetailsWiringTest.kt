@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -361,6 +362,34 @@ class FileDetailsWiringTest {
             "End scrolls the last piece into view: piece=$lastPiece body=$body",
             lastPiece.top >= body.top - 1f && lastPiece.bottom <= body.bottom + 1f,
         )
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.Escape) }
+        assertDialogClosed()
+    }
+
+    /** The last lyrics piece stands whole in view after scrolling to it in a short narrow window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w411dp-h240dp-xxhdpi")
+    fun theLastFactStaysWholeInViewInAShortNarrowWindow() {
+        writeInventedFlac(file, listOf("TITLE=Long Comment Song", "LYRICS=FirstPieceMarker short\nSecondPieceMarker last"))
+        openThroughRoute()
+        settleFrames()
+        composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true).performScrollTo()
+        assertWholeInView(composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true))
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.Escape) }
+        assertDialogClosed()
+    }
+
+    /** The same last piece, whole in view after scrolling in a short wide window. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h240dp-xxhdpi")
+    fun theLastFactStaysWholeInViewInAShortWideWindow() {
+        writeInventedFlac(file, listOf("TITLE=Long Comment Song", "LYRICS=FirstPieceMarker short\nSecondPieceMarker last"))
+        openThroughRoute()
+        settleFrames()
+        composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true).performScrollTo()
+        assertWholeInView(composeTestRule.onNode(hasText("SecondPieceMarker", substring = true) or hasContentDescription("SecondPieceMarker", substring = true), useUnmergedTree = true))
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()

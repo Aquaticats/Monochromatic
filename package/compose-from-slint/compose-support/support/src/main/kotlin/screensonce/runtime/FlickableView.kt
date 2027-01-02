@@ -514,18 +514,24 @@ private fun SlintFlickableSurface(
         Box(modifier = Modifier.fillMaxSize()) {
             // The scrolling viewport carries the element's semantics and content and gets the viewport's finite size.
             Box(modifier = viewportModifier) {
-                // What: `contentModifier` measures the content at the written content size, reading content-width and
-                // content-height while it measures rather than from an earlier composition.
+                // What: `contentModifier` measures the content at the written content width and at least the written
+                // content height, unbounded above, reading content-width and content-height while it measures rather
+                // than from an earlier composition.
                 // Why: a content height bound to a layout's preferred height changes after composition when a row grows,
                 // and a fixed size read before that change stretched or shrank the layout's children for a frame, which
-                // moved every fold row in turn.
+                // moved every fold row in turn. A written height can also fall short of the height the content lays out
+                // to for good: a page's `body.preferred-height` is answered before a switch row wraps at the pane width
+                // it is drawn at, so the row draws 28 px taller than the sum the Flickable was given (the Settings
+                // list in the wide layout). Measuring unbounded above lets the content box take the height it actually
+                // lays out to, so the scroll extent and the recorded content size follow the drawn rows and the last
+                // row stays reachable; the written height remains the floor for content that lays out shorter.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // const contentModifier = Modifier.layout((measurable, constraints) => {
                 //   const width = element.contentWidth.value > 0 ? round(element.contentWidth.value * density) : undefined;
                 //   const height = element.contentHeight.value > 0 ? round(element.contentHeight.value * density) : undefined;
-                //   const placeable = measurable.measure(Constraints(width ?? constraints.minWidth, width ?? constraints.maxWidth, height ?? constraints.minHeight, height ?? constraints.maxHeight));
+                //   const placeable = measurable.measure(Constraints(width ?? constraints.minWidth, width ?? constraints.maxWidth, height ?? constraints.minHeight, Infinity));
                 //   return layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0); };
                 // });
                 // ```
@@ -538,7 +544,9 @@ private fun SlintFlickableSurface(
                         minWidth = if (widthPx >= 0) widthPx else constraints.minWidth,
                         maxWidth = if (widthPx >= 0) widthPx else constraints.maxWidth,
                         minHeight = if (heightPx >= 0) heightPx else constraints.minHeight,
-                        maxHeight = if (heightPx >= 0) heightPx else constraints.maxHeight,
+                        // Unbounded above: a child taller than the written height keeps its laid-out height as the
+                        // content box height (see the contentModifier note above), never a smaller one.
+                        maxHeight = Constraints.Infinity,
                     )
                     val placeable = measurable.measure(contentConstraints)
                     layout(
