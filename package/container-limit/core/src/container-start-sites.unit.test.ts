@@ -299,6 +299,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/nested-wayland-session/cli/BUILD',
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
     'package/search-shadow/cli/BUILD',
+    // The hooks service's container proof starts its one capped container through the podman program its helper chose.
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test.ts',
     // The README picture command runs one asg container for each generated SVG, bounded by containerLimitArguments.
     'package/terminal-recording/readme-images/src/asg.ts',
     // The comparison of two recordings runs one asciinema container for each, bounded by containerLimitArguments.
@@ -371,6 +373,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
     // The service's bundle holds the shell analyzer that names both tools, and starts no container.
     'package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs',
+    // The hooks service's container proof helpers choose and run podman, and start no container themselves.
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-exec-proof.ts',
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-host-commands.ts',
+    'package/claude-code-plugin/hooks-answered-by-one-service/src/container-test-podman-program.ts',
     'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',

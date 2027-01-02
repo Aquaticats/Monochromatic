@@ -5960,6 +5960,11 @@ files(
 )
 
 files(
+    name="external_inputs_package_claude-code-plugin_hooks-answered-by-one-service",
+    sources=["package/desktop-notification/core/src/bin/post-notification.ts"],
+)
+
+files(
     name="external_inputs_package_claude-code-plugin_source",
     sources=[
         ".claude-plugin/marketplace.json",
