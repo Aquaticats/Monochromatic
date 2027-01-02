@@ -85,9 +85,9 @@ use git_policy_cli_container_tests::source_layout::source_tree_files;
 ///
 /// What:
 ///     `read_lifted_library_sources` returns each lifted library's package folder,
-///     sources,
-///     and texts
-///     through the one list in `layout-placement/the-libraries-the-split-lifts.json`.
+///     its sources,
+///     and its texts;
+///     it reads the one list in `layout-placement/the-libraries-the-split-lifts.json`.
 ///     Its sibling a list typed here would drift from the lift decision.
 /// Why:
 ///     a control may name a file of a lifted package,
