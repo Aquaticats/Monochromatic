@@ -25,7 +25,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
@@ -326,7 +327,7 @@ class FileDetailsCaptureTest {
         composeTestRule.waitForIdle()
         Thread.sleep(300L)
         composeTestRule.waitForIdle()
-        println("CAPTURE-TREE\n" + composeTestRule.onRoot().printToString())
+        println("CAPTURE-TREE\n" + composeTestRule.onAllNodes(isRoot()).onLast().printToString())
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
                 .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
