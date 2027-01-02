@@ -27,6 +27,7 @@ use super::listen;
 /// ```ts
 /// import { Address, Bind } from './connection_address_on_unix.ts';
 /// ```
+#[cfg(target_os = "linux")]
 use crate::connection_address_on_unix::{
     Address,
     Bind,
@@ -42,22 +43,18 @@ use crate::connection_address_on_unix::{
 /// import { addressFor } from './connection_address_on_unix.ts';
 /// ```
 use crate::connection_address_on_unix::address_for;
-/// The client's side of the connection and the full answer's field.
+/// The client's side of the connection.
 /// What:
-///     `connect` takes a connection only after the server's answer,
-///     and `CONNECTION_ANSWER_FULL` is the one field of the message that turns the next client away.
+///     `connect` takes a connection only after the server's answer.
 /// Why:
-///     The tests read the three answers the server can give,
-///     including the raw message when no descriptor is left.
+///     The tests read the answers the server can give,
+///     and a full server turns the next client away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CONNECTION_ANSWER_FULL, connect } from './connection_on_unix.ts';
+/// import { connect } from './connection_on_unix.ts';
 /// ```
-use crate::connection_on_unix::{
-    CONNECTION_ANSWER_FULL,
-    connect,
-};
+use crate::connection_on_unix::connect;
 /// Read one message.
 /// What:
 ///     `read_message` reads a field list written by `write_message`.
@@ -124,6 +121,7 @@ use std::path::Path;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
+#[cfg(target_os = "linux")]
 use std::path::PathBuf;
 /// A whole number that threads change safely.
 /// What:
@@ -199,19 +197,8 @@ use std::time::Instant;
 /// ```ts
 /// // Built in, so there is nothing to import: a number from `fs.openSync`.
 /// ```
+#[cfg(target_os = "linux")]
 use std::os::fd::AsRawFd;
-/// One end of a raw Unix socket connection.
-/// What:
-///     `UnixStream` is a connection over a socket on this machine.
-/// Why:
-///     The open-file test connects before the server reads,
-/// so it uses the raw call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createConnection } from 'node:net';
-/// ```
-use std::os::unix::net::UnixStream;
 
 /// A program name every test builds its address from.
 /// What:
@@ -270,12 +257,13 @@ fn unused_folder(
 /// What:
 ///     `Address(Bind::Path(...))` wraps the path address.
 /// Why:
-///     A raw client can connect to a socket file without the library's handshake.
+///     The test server's socket file lets the parent count its descriptors from `/proc`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const pathAddress = (path: string) => ({ bind: { kind: 'path', path } });
 /// ```
+#[cfg(target_os = "linux")]
 fn path_address(
     path: &Path,
 ) -> Address {
@@ -292,6 +280,7 @@ fn path_address(
 /// ```ts
 /// const shortDirectory = (name: string) => mkdirSync(join(tmpdir(), `${name}-${process.pid}`));
 /// ```
+#[cfg(target_os = "linux")]
 fn short_directory(
     name: &str,
 ) -> std::io::Result<PathBuf> {
@@ -324,6 +313,30 @@ fn short_directory(
 ///   if (child.status !== 0) throw new Error(child.stderr.toString());
 /// }
 /// ```
+fn test_path_of(test_name: &str) -> String {
+    // `module_path!` starts with the crate's name, which libtest leaves out of a test's name.
+    let module_name: &str = module_path!()
+        .split_once("::")
+        .map_or(module_path!(), |(_crate_name, rest)| return rest);
+    // `format!` builds libtest's exact test name from this module and the function's name.
+    return format!("{module_name}::{test_name}");
+}
+
+/// What:
+///     Runs `body` in a child process of this test binary,
+///     and fails when that child fails.
+/// Why:
+///     Lowering a process's descriptor or thread limit reaches every thread of the process,
+///     so the test doing that runs alone in a child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runInChild(testName: string, body: () => void): void {
+///   if (process.env.CHILD) { body(); return; }
+///   const child = spawnSync(process.execPath, ['--exact', `${modulePath}::${testName}`, '--nocapture'], { env: { ...process.env, CHILD: '1' } });
+///   if (child.status !== 0) throw new Error(child.stderr.toString());
+/// }
+/// ```
 fn run_in_child(
     test_name: &str,
     body: impl FnOnce() -> std::io::Result<()>,
@@ -335,12 +348,8 @@ fn run_in_child(
         // The child is the process with the lowered limit, so the body runs here.
         return body();
     }
-    // `module_path!` starts with the crate's name, which libtest leaves out of a test's name.
-    let module_name: &str = module_path!()
-        .split_once("::")
-        .map_or(module_path!(), |(_crate_name, rest)| return rest);
-    // `format!` builds libtest's exact test name from this module and the function's name.
-    let test_path: String = format!("{module_name}::{test_name}");
+    // The exact libtest name of the test runs in the child.
+    let test_path: String = test_path_of(test_name);
     // `.current_exe()` is this test binary's path.
     let program = std::env::current_exe().expect("this test binary's path");
     // `Command::new` starts the same test binary; `.arg` adds its arguments.
@@ -519,12 +528,14 @@ fn lower_limit(
 /// What:
 ///     How many descriptors this process holds now.
 /// Why:
-///     Setting the open-file limit to that count makes the next accept fail with EMFILE.
+///     Filling holes below that count makes the open descriptors dense,
+///     so a limit equal to the count leaves no free descriptor number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const openFileCount = () => readdirSync('/proc/self/fd').length - 1;
 /// ```
+#[cfg(target_os = "linux")]
 fn open_file_count() -> usize {
     // Linux lists open descriptors under `/proc/self/fd`; macOS under `/dev/fd`.
     let folder: &str = if cfg!(target_os = "linux") {
@@ -551,6 +562,7 @@ fn open_file_count() -> usize {
 /// ```ts
 /// const fillDescriptorHoles = () => { const kept: File[] = []; for (;;) { const count = openFileCount(); const file = open('/dev/null'); if (fdOf(file) < count) { kept.push(file); continue; } close(file); return kept; } };
 /// ```
+#[cfg(target_os = "linux")]
 fn fill_descriptor_holes() -> std::io::Result<Vec<std::fs::File>> {
     // `Vec::new()` holds the opened descriptors while the limit is lowered.
     let mut kept: Vec<std::fs::File> = Vec::new();
@@ -567,6 +579,302 @@ fn fill_descriptor_holes() -> std::io::Result<Vec<std::fs::File>> {
         drop(probe);
         return Ok(kept);
     }
+}
+
+/// The environment variable carrying the test server's socket path.
+/// What:
+///     `TEST_SERVER_SOCKET_VARIABLE` names the variable the parent sets for its child server process.
+/// Why:
+///     The child learns from it which socket file to bind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_SERVER_SOCKET_VARIABLE = 'CONNECTION_LISTENER_TEST_SERVER_SOCKET';
+/// ```
+#[cfg(target_os = "linux")]
+const TEST_SERVER_SOCKET_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_SOCKET";
+
+/// The environment variable carrying the test server's ready file.
+/// What:
+///     `TEST_SERVER_READY_VARIABLE` names the file the child writes once it is listening.
+/// Why:
+///     The parent waits for that file before counting the child's descriptors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_SERVER_READY_VARIABLE = 'CONNECTION_LISTENER_TEST_SERVER_READY';
+/// ```
+#[cfg(target_os = "linux")]
+const TEST_SERVER_READY_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_READY";
+
+/// The environment variable that tells the test server to drop its reserve.
+/// What:
+///     `TEST_SERVER_WITHOUT_RESERVE_VARIABLE` makes the child start with no reserved descriptor.
+/// Why:
+///     That state shows what the server does after the reserve was given away and could not be reopened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TEST_SERVER_WITHOUT_RESERVE_VARIABLE = 'CONNECTION_LISTENER_TEST_SERVER_WITHOUT_RESERVE';
+/// ```
+#[cfg(target_os = "linux")]
+const TEST_SERVER_WITHOUT_RESERVE_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_WITHOUT_RESERVE";
+
+/// A server process of the test's own.
+/// What:
+///     `TestServer` holds the child process,
+///     its address and its folder.
+/// Why:
+///     The test counts and lowers the descriptors of another process without touching its own table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TestServer = { child: ChildProcess; address: Address; directory: string };
+/// ```
+#[cfg(target_os = "linux")]
+struct TestServer {
+    /// The child process that serves.
+    child: std::process::Child,
+    /// The address the child serves.
+    address: Address,
+    /// The folder holding the socket and ready files.
+    directory: PathBuf,
+}
+
+/// What:
+///     Ends the test server and removes its folder when the test ends,
+///     also on failure.
+/// Why:
+///     A failing assertion must leave no server process behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// child.kill(); child.wait(); rmSync(directory, { recursive: true, force: true });
+/// ```
+#[cfg(target_os = "linux")]
+impl Drop for TestServer {
+    /// What:
+    ///     Kills the child this test started,
+///     waits for it and removes the folder.
+    /// Why:
+    ///     The test's own child must not outlive the test.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// child.kill(); child.wait(); rmSync(directory, { recursive: true, force: true });
+    /// ```
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+/// What:
+///     Starts a test server child process and waits until it is listening.
+/// Why:
+///     The open-file tests count and lower the descriptors of the server itself,
+///     not of this test process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startTestServer = (name: string, withoutReserve: boolean) => { /* spawn child and wait for ready */ };
+/// ```
+#[cfg(target_os = "linux")]
+fn start_test_server(
+    name: &str,
+    without_reserve: bool,
+) -> std::io::Result<TestServer> {
+    let directory = short_directory(name)?;
+    let socket = directory.join("s");
+    let address = path_address(&socket);
+    let ready = directory.join("ready");
+    let program = std::env::current_exe().expect("this test binary's path");
+    let test_path: String = test_path_of("the_test_server");
+    let mut command = std::process::Command::new(program);
+    command
+        .arg("--ignored")
+        .arg("--exact")
+        .arg(test_path.as_str())
+        .arg("--nocapture")
+        .env(TEST_SERVER_SOCKET_VARIABLE, socket.as_os_str())
+        .env(TEST_SERVER_READY_VARIABLE, ready.as_os_str());
+    if without_reserve {
+        command.env(TEST_SERVER_WITHOUT_RESERVE_VARIABLE, "1");
+    }
+    let mut child = command.spawn()?;
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        if ready.exists() {
+            break;
+        }
+        if let Some(status) = child.try_wait()? {
+            let _ = std::fs::remove_dir_all(&directory);
+            return Err(std::io::Error::other(format!(
+                "the test server ended before it was ready: {status}"
+            )));
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_dir_all(&directory);
+            return Err(std::io::Error::new(
+                ErrorKind::TimedOut,
+                "the test server was not ready within its bound",
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    return Ok(TestServer {
+        child,
+        address,
+        directory,
+    });
+}
+
+/// What:
+///     The server child of the open-file tests.
+/// Why:
+///     It serves with no handler limit,
+///     so only the reserved descriptor can answer "full".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serve(() => { connection.write('answer'); connection.end(); });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore = "runs only as the server process of the open-file tests"]
+fn the_test_server() -> std::io::Result<()> {
+    let socket = std::env::var(TEST_SERVER_SOCKET_VARIABLE).expect("the test server's socket path");
+    let address = path_address(Path::new(&socket));
+    let mut listener = listen(&address)?.expect("a free address");
+    if std::env::var_os(TEST_SERVER_WITHOUT_RESERVE_VARIABLE).is_some() {
+        listener.reserve = None;
+    }
+    let _fillers = fill_descriptor_holes()?;
+    let ready = std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file");
+    std::fs::write(&ready, b"ready")?;
+    return listener.serve(usize::MAX, |mut connection| {
+        let _ = connection.write_all(b"answer");
+        connection.finish();
+    });
+}
+
+/// What:
+///     How many descriptors another process holds now.
+/// Why:
+///     Lowering the server's limit to that count leaves it with no free descriptor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openFileCountOfProcess = (pid: number) => readdirSync(`/proc/${pid}/fd`).length;
+/// ```
+#[cfg(target_os = "linux")]
+fn open_file_count_of_process(pid: u32) -> std::io::Result<usize> {
+    let entries = std::fs::read_dir(format!("/proc/{pid}/fd"))?;
+    return Ok(entries.count());
+}
+
+/// What:
+///     The open-file limit another process holds now.
+/// Why:
+///     A test puts the old limit back after lowering it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const openFileLimitOfProcess = (pid: number) => prlimit(pid, RLIMIT_NOFILE).old;
+/// ```
+#[cfg(target_os = "linux")]
+fn open_file_limit_of_process(pid: u32) -> std::io::Result<libc::rlimit> {
+    let mut found = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    let process = i32::try_from(pid).expect("a process number fits in i32");
+    // SAFETY: `prlimit` reads a null new-limit pointer and writes only this local rlimit record.
+    if unsafe {
+        libc::prlimit(
+            process,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut found,
+        )
+    } != 0
+    {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(found);
+}
+
+/// What:
+///     Sets the soft open-file limit of another process.
+/// Why:
+///     Keeping its hard limit lets the test lower the server's soft limit and raise it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setOpenFileLimitOfProcess = (pid: number, current: number, maximum: number) => prlimit(pid, RLIMIT_NOFILE, { current, maximum });
+/// ```
+#[cfg(target_os = "linux")]
+fn set_open_file_limit_of_process(
+    pid: u32,
+    current: u64,
+    maximum: u64,
+) -> std::io::Result<()> {
+    let limit = libc::rlimit {
+        rlim_cur: current,
+        rlim_max: maximum,
+    };
+    let process = i32::try_from(pid).expect("a process number fits in i32");
+    // SAFETY: `prlimit` reads this local new-limit record and is given no old-value pointer.
+    if unsafe {
+        libc::prlimit(
+            process,
+            libc::RLIMIT_NOFILE,
+            &raw const limit,
+            std::ptr::null_mut(),
+        )
+    } != 0
+    {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(());
+}
+
+/// What:
+///     Lowers a test server's open-file limit to its number of open descriptors.
+/// Why:
+///     The server then has no free descriptor and its next accept fails with EMFILE.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lowerServerLimitToOpenCount = (server: TestServer) => { const saved = limitOf(server.child.pid); setLimit(server.child.pid, count(server.child.pid), saved.max); return saved; };
+/// ```
+#[cfg(target_os = "linux")]
+fn lower_open_file_limit_to_open_count(server: &TestServer) -> std::io::Result<libc::rlimit> {
+    let saved = open_file_limit_of_process(server.child.id())?;
+    let count = open_file_count_of_process(server.child.id())?;
+    let current = u64::try_from(count).expect("a descriptor count fits in u64");
+    set_open_file_limit_of_process(server.child.id(), current, saved.rlim_max)?;
+    return Ok(saved);
+}
+
+/// What:
+///     Puts a test server's saved open-file limit back.
+/// Why:
+///     The server then has free descriptors and serves its next client again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const restoreOpenFileLimit = (server: TestServer, saved: Rlimit) => setLimit(server.child.pid, saved.current, saved.max);
+/// ```
+#[cfg(target_os = "linux")]
+fn restore_open_file_limit(
+    server: &TestServer,
+    saved: libc::rlimit,
+) -> std::io::Result<()> {
+    return set_open_file_limit_of_process(server.child.id(), saved.rlim_cur, saved.rlim_max);
 }
 
 /// What:
@@ -825,67 +1133,91 @@ fn a_client_that_connects_before_serving_waits_for_the_server() -> std::io::Resu
 /// ```ts
 /// test('no open file left turns away the next client', () => { });
 /// ```
+#[cfg(target_os = "linux")]
 #[test]
 fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Result<()> {
-    return run_in_child("no_open_file_left_turns_away_the_next_client_and_keeps_serving", || {
-        let directory = short_directory("emfile")?;
-        let socket = directory.join("s");
-        let address = path_address(&socket);
-        let listener = listen(&address)?.expect("a free address");
-        let stop = listener.stop_handle();
-        // The reserved descriptor's number bounds the lowered limit below the listener's own descriptors.
-        let reserve_number: u64 = listener
-            .reserve
-            .as_ref()
-            .expect("the listener holds its reserved descriptor")
-            .as_raw_fd() as u64;
-        // A raw connection waits in the queue without waiting for the library's answer.
-        let mut raw = UnixStream::connect(&socket)?;
-        raw.set_read_timeout(Some(WAIT))?;
-        // Fill free descriptor numbers below the open count, so lowering the limit makes the next accept fail.
-        let fillers = fill_descriptor_holes()?;
-        // Start the serving thread before lowering the limit, so its own start opens no descriptor.
-        let start_gate = Gate::new();
-        let handler_gate = Arc::clone(&start_gate);
-        let served = std::thread::spawn(move || {
-            handler_gate.wait();
-            return listener.serve(1, |mut connection| {
-                let _ = connection.write_all(b"answer");
-                connection.finish();
-            });
-        });
-        // Lower the limit just past the reserve's number, so closing the reserve frees the one slot accept needs.
-        let limit = lower_limit(rustix::process::Resource::Nofile, reserve_number + 1);
-        start_gate.open();
-        // The server turns the queued raw client away with its full message.
-        let turn_away = read_message(&mut raw);
-        // Restoring the limit lets the server open its reserved descriptor and serve again.
-        drop(limit);
-        drop(fillers);
-        let next = connect(&address, PATIENCE);
-        // `match` cleans up the server before reporting a failure.
-        let mut next_connection = match next {
-            Ok(connection) => connection,
-            Err(error) => {
-                stop.stop_and_wait();
-                let outcome = served.join().expect("the serving thread ran");
-                outcome?;
-                let _ = std::fs::remove_dir_all(&directory);
-                return Err(error);
-            }
+    let server = start_test_server("emfile", false)?;
+    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let turned_away = connect(&server.address, PATIENCE);
+    restore_open_file_limit(&server, saved)?;
+    let mut next = connect(&server.address, PATIENCE)?;
+    next.set_read_limit(WAIT)?;
+    let mut answer = Vec::new();
+    next.read_to_end(&mut answer)?;
+    assert_eq!(answer, b"answer");
+    let full = turned_away
+        .err()
+        .expect("a server with no open file left turns the next client away");
+    assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
+    return Ok(());
+}
+
+/// What:
+///     Two clients that come while no descriptor is left both hear "full".
+/// Why:
+///     The reserve must hold for each client one after the other,
+///     not only for the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('two clients with no open file left both hear full', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()> {
+    let server = start_test_server("emfile-two", false)?;
+    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let first_address = server.address.clone();
+    let second_address = server.address.clone();
+    let first = std::thread::spawn(move || return connect(&first_address, PATIENCE));
+    let second = std::thread::spawn(move || return connect(&second_address, PATIENCE));
+    let first = first.join().expect("the first connecting thread ran");
+    let second = second.join().expect("the second connecting thread ran");
+    restore_open_file_limit(&server, saved)?;
+    let first = first.err().expect("the first client is turned away");
+    let second = second.err().expect("the second client is turned away");
+    assert_eq!(first.kind(), ErrorKind::WouldBlock, "the first client hears full: {first}");
+    assert_eq!(second.kind(), ErrorKind::WouldBlock, "the second client hears full: {second}");
+    return Ok(());
+}
+
+/// What:
+///     A server whose reserve was given away and could not be reopened waits for room and serves again.
+/// Why:
+///     Losing the reserve must not end the accepting loop;
+///     the next client after descriptors return is served.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a server without its reserve keeps serving', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> std::io::Result<()> {
+    let server = start_test_server("emfile-no-reserve", true)?;
+    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let address = server.address.clone();
+    let connecting = std::thread::spawn(move || return connect(&address, PATIENCE));
+    // The server meets the queued client with no descriptor left and no reserve; it must wait, not end.
+    std::thread::sleep(WAIT);
+    let ended = server.child.try_wait()?;
+    restore_open_file_limit(&server, saved)?;
+    let outcome = connecting.join().expect("the connecting thread ran");
+    if let Some(status) = ended {
+        let client = match outcome {
+            Ok(_connection) => String::from("a connection"),
+            Err(error) => format!("{error}"),
         };
-        next_connection.set_read_limit(WAIT)?;
-        let mut answer = Vec::new();
-        next_connection.read_to_end(&mut answer)?;
-        stop.stop_and_wait();
-        let outcome = served.join().expect("the serving thread ran");
-        let _ = std::fs::remove_dir_all(&directory);
-        outcome?;
-        assert_eq!(answer, b"answer");
-        let fields = turn_away?.expect("the turned-away client is told something");
-        assert_eq!(fields, vec![CONNECTION_ANSWER_FULL.to_vec()]);
-        return Ok(());
-    });
+        return Err(std::io::Error::other(format!(
+            "the server ended when no descriptor was left and no reserve was held: {status}; the client got {client}"
+        )));
+    }
+    let mut next = outcome?;
+    next.set_read_limit(WAIT)?;
+    let mut answer = Vec::new();
+    next.read_to_end(&mut answer)?;
+    assert_eq!(answer, b"answer");
+    return Ok(());
 }
 
 /// What:
