@@ -1,10 +1,7 @@
-import {
-  addAbortListener,
-  on,
-} from 'node:events';
-import {
+import { addAbortListener, } from 'node:events';
+import type {
+  Server,
   Socket,
-  type Server,
 } from 'node:net';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -22,6 +19,13 @@ const HELPER_START_NOTICE_MS = 30_000;
  Connected candidates must send authentication promptly; desktop launch has no deadline.
  */
 const AUTHENTICATION_TIMEOUT_MS = 5_000;
+
+/**
+ At most 16 candidates wait for authentication at once.
+ Each may hold one socket and up to MAX_PROTOCOL_BYTES of token text,
+ so the bound keeps stray connections within 16 descriptors and 256 KiB while the oldest makes room for another helper.
+ */
+const MAX_PENDING_AUTHENTICATIONS = 16;
 
 /**
  Bytes in one kibibyte.
@@ -79,8 +83,28 @@ export type AuthenticatedSocket = {
 //region Authentication
 
 /**
- Accepts connections until a helper authenticates or the caller cancels.
- Desktop startup can legitimately wait for an unlocked or visible surface.
+ Builds cancellation failure preserving caller abort reason.
+ 
+ @param signal - aborted startup signal
+ 
+ @returns AbortError-shaped failure with signal reason as cause
+ */
+function abortError(signal: AbortSignal,): Error {
+  /**
+   Cancellation failure retaining the caller's abort reason.
+   */
+  const error = new Error(
+    'The operation was aborted',
+    { cause: signal.reason, },
+  );
+  error.name = 'AbortError';
+  return error;
+}
+
+/**
+ Accepts connections until the first helper authenticates or the caller cancels.
+ Candidates authenticate concurrently, each bounded by its own timeout;
+ the oldest waits no longer when the pending bound is exceeded.
  
  @param server - loopback listener
  
@@ -88,9 +112,9 @@ export type AuthenticatedSocket = {
  
  @param signal - optional tool cancellation signal
  
- @returns authenticated socket positioned after token line
+ @returns first authenticated socket positioned after token line; other candidates are closed
  
- @throws when caller cancellation aborts waiting or the listener yields an invalid connection
+ @throws when caller cancellation aborts waiting or a candidate fails unexpectedly
  
  @example
  ```ts
@@ -121,33 +145,121 @@ export async function acceptAuthenticatedSocket(
    Only caller cancellation ends a pending desktop launch.
    */
   const startupSignal = signal ?? new AbortController().signal;
-  for await (const connection of on(
-    server,
-    'connection',
-    { signal: startupSignal, },
-  )) {
-      /**
-       Runtime value narrowed to Node socket.
-       */
-    const socketValue: unknown = connection[0];
-    if (!(socketValue instanceof Socket))
-      throw new HelperProtocolError('Answer channel emitted a non-socket connection.',);
-      /**
-       Authentication outcome for candidate socket.
-       */
-    const authenticated = await authenticateSocket({
-      socket: socketValue,
-      token,
-      signal: startupSignal,
-    },);
-    if ((typeof authenticated) !== 'symbol')
-      return authenticated;
-    if (authenticated !== AUTHENTICATION_REJECTED)
-      throw new HelperProtocolError('Answer channel received an unknown authentication state.',);
-    socketValue.destroy();
-    l.warn('rejected unauthenticated answer helper connection',);
+  if (startupSignal.aborted)
+    throw abortError(startupSignal,);
+  /**
+   Candidates still waiting for their authentication line, oldest first.
+   */
+  const pending = new Set<Socket>();
+  /**
+   Settles with the first authenticated candidate or a candidate failure.
+   */
+  const winner = Promise.withResolvers<AuthenticatedSocket>();
+  /**
+   Lifecycle state shared by candidate tasks and cleanup.
+   */
+  const state = {
+    settled: false,
+  };
+  /**
+   Closes every candidate socket still waiting.
+   */
+  function discardPending(): void {
+    for (const socket of pending)
+      socket.destroy();
+    pending.clear();
   }
-  throw new HelperProtocolError('Answer channel stopped before helper authenticated.',);
+  /**
+   Starts one candidate's own bounded authentication.
+   
+   @param socket - candidate local socket
+   */
+  async function authenticateCandidate(socket: Socket,): Promise<void> {
+    if (pending.size >= MAX_PENDING_AUTHENTICATIONS) {
+      /**
+       Oldest silent candidate makes room for the new one.
+       */
+      const [oldest] = pending;
+      if (oldest !== undefined) {
+        pending.delete(oldest,);
+        oldest.destroy();
+        l.warn('closed the oldest unauthenticated answer helper connection',);
+      }
+    }
+    pending.add(socket,);
+    try {
+      /**
+       Candidate authentication outcome or rejection sentinel.
+       */
+      const result = await authenticateSocket({
+        socket,
+        token,
+        signal: startupSignal,
+      },);
+      pending.delete(socket,);
+      if (state.settled)
+        return;
+      if (result === AUTHENTICATION_REJECTED) {
+        socket.destroy();
+        l.warn('rejected unauthenticated answer helper connection',);
+        return;
+      }
+      state.settled = true;
+      discardPending();
+      winner.resolve(result,);
+    }
+    catch (error: unknown) {
+      pending.delete(socket,);
+      if (state.settled)
+        return;
+      state.settled = true;
+      discardPending();
+      winner.reject(error,);
+    }
+  }
+  /**
+   Starts authenticating every accepted connection independently.
+   
+   @param socket - accepted connection
+   */
+  function onConnection(socket: Socket,): void {
+    if (state.settled) {
+      socket.destroy();
+      return;
+    }
+    void authenticateCandidate(socket,);
+  }
+  /**
+   Stops accepting candidates and closes waiting sockets when this wait settles.
+   */
+  using connectionListener = {
+    [Symbol.dispose](): void {
+      state.settled = true;
+      server.off(
+        'connection',
+        onConnection,
+      );
+      discardPending();
+    },
+  };
+  /**
+   Rejects waiting with caller cancellation.
+   */
+  using abortSubscription = addAbortListener(
+    startupSignal,
+    function abortStartup(): void {
+      if (state.settled)
+        return;
+      state.settled = true;
+      discardPending();
+      winner.reject(abortError(startupSignal,),);
+    },
+  );
+  server.on(
+    'connection',
+    onConnection,
+  );
+  return await winner.promise;
 }
 
 /**
