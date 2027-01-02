@@ -10,19 +10,6 @@
 //! // package/mvm/cli/src/backend/beam/machine-presence.ts: readListing and waitUntilBeamGone
 //! ```
 
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
-/// Why:
-///     Today's poll override is read after JavaScript trimmed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(process.env.MVM_BEAM_DESTROY_POLL_MS ?? '');
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
 /// Import the Beam runner helpers shared with the listing and destroy commands.
 /// What:
 ///     `run_with` runs one Beam call with a chosen deadline,
@@ -89,19 +76,6 @@ use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::destroy_not_confirmed;
-
-/// Import the environment reader for the poll override.
-/// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
-/// Why:
-///     A test overrides the delay through `MVM_BEAM_DESTROY_POLL_MS`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env.
-/// ```
-use std::env;
 
 /// Import the sleep call that waits between two listing reads.
 /// What:

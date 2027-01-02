@@ -190,19 +190,6 @@ use crate::podman::podman_list_reading::{
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
 
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
-/// Why:
-///     Today's timeout override is read after JavaScript trimmed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
 /// Import the deliberate pause between two confirmation reads.
 /// What:
 ///     `std::thread::sleep` stops this thread for a span of time.
