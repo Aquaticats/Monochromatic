@@ -248,9 +248,10 @@ impl StderrFilter {
     fn new(forward_client_lines: bool) -> StderrFilter {
         // What: the filter state with default fields.
         // Why:  only the forwarding rule differs between the two sendings.
-        let mut filter: StderrFilter = StderrFilter::default();
-        filter.forward_client_lines = forward_client_lines;
-        return filter;
+        return StderrFilter {
+            forward_client_lines,
+            ..StderrFilter::default()
+        };
     }
 
     /// Write held-back bytes to standard error now.

@@ -149,6 +149,7 @@ pub(crate) fn run_streaming_with_first_output(
         args,
         deadline_ms,
         move |pipe, progress| return read_stderr(pipe, progress),
+        on_first_output,
     );
 }
 
@@ -156,13 +157,15 @@ pub(crate) fn run_streaming_with_first_output(
 /// What:
 ///     `run_streaming_for` starts the program with the caller's environment and working folder,
 ///     forwards its standard output to the caller's output and reads its error through `read_stderr`.
+///     `on_first_output` is called once when the first byte of output arrives,
+///     and `Option::None` asks for no such call.
 ///     Its sibling `run_streaming` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server stream to their own outputs with their own environments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runStreamingFor(who, executable, leading, remedy, args, deadlineMs, readStderr) { ... }
+/// function runStreamingFor(who, executable, leading, remedy, args, deadlineMs, readStderr, onFirstOutput) { ... }
 /// ```
 pub(crate) fn run_streaming_for<F>(
     who: &WhoAsked,
@@ -172,6 +175,7 @@ pub(crate) fn run_streaming_for<F>(
     args: &[String],
     deadline_ms: u64,
     read_stderr: F,
+    on_first_output: Option<&mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String>
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
