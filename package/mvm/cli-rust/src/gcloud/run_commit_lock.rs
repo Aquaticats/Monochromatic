@@ -290,8 +290,7 @@ fn process_namespace() -> String {
 
 /// Say the token text after an old lock's namespace separator.
 /// What:
-///     `fn owned_after_separator(pair)` copies the text after the separator
-///     out of one `split_once` pair.
+///     `fn owned_after_separator(pair)` copies the text after the separator out of one `split_once` pair.
 /// Why:
 ///     The namespace comparison reads owned text that outlives the borrowed pair.
 ///
