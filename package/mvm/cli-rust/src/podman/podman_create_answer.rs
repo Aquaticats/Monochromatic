@@ -155,11 +155,10 @@ use crate::podman::podman_list_reading::{
     podman_output_excerpt,
 };
 
-/// Import the ending-signal handler shared with Hyper-V exec.
+/// Import the ending-signal handler shared by every signal-watching command.
 /// What:
 ///     `watch_ending_signals` records the first ending signal,
-///     `asked_to_end` tells whether one arrived,
-///     and `ending_signal` names its number.
+///     and `end_this_process_with_the_signal_that_came` ends this process by that same signal.
 ///     Their sibling is today's default signal death,
 /// which this handler replaces until cleanup ends.
 /// Why:
@@ -169,9 +168,8 @@ use crate::podman::podman_list_reading::{
 /// ```ts
 /// // process.on('SIGINT', ...) synchronously runs cleanup before process.exit.
 /// ```
-use crate::hyper_v::hyper_v_exec_answer::signals_asking_a_hyper_v_exec_to_end::{
-    asked_to_end,
-    ending_signal,
+use crate::ending_a_started_program::the_signal_that_came::{
+    end_this_process_with_the_signal_that_came,
     watch_ending_signals,
 };
 
@@ -245,31 +243,6 @@ use words::{
     create_words,
     status_word,
 };
-
-/// Remove a container a stopped create made and end with the same signal.
-/// What:
-///     `fn end_by_signal() -> !` restores the default signal disposition and raises the recorded signal,
-///     or exits with 130 when no signal was recorded.
-///     Its sibling is today's default death,
-/// which runs no cleanup.
-/// Why:
-///     The caller sees the same signal while the container is already removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function endBySignal() { const signal = endingSignal(); process.kill(process.pid, signal); }
-/// ```
-fn end_by_signal() -> ! {
-    if let Some(signal) = ending_signal() {
-        // SAFETY: restoring the default disposition and raising the recorded signal ends this process.
-        unsafe {
-            libc::signal(signal, libc::SIG_DFL);
-            libc::raise(signal);
-        }
-        std::process::exit(128 + signal);
-    }
-    std::process::exit(130);
-}
 
 /// Remove one container after a stopped create and ignore every failure.
 /// What:
@@ -388,7 +361,7 @@ pub(crate) fn answer(
     let full_name: String = format!("{VM_PREFIX}{name}");
     // What: the listing answer and whether a signal stopped it.
     // Why:  a taken name is refused before create from this answer.
-    let (before, stopped_before): (ProgramAnswer, bool) = match run_with_stop(
+    let before: ProgramAnswer = match run_with_stop(
         &command_words,
         &[
             "ps",
@@ -399,14 +372,11 @@ pub(crate) fn answer(
             "json",
         ],
         CREATE_TIMEOUT_MS,
-        asked_to_end,
     ) {
-        Ok(found) => found,
+        Ok(Some(answer)) => answer,
+        Ok(Option::None) => end_this_process_with_the_signal_that_came(),
         Err(sentence) => return refused(sentence),
     };
-    if stopped_before || asked_to_end() {
-        end_by_signal()
-    }
     if before.status != Some(0) {
         return refused(format!(
             "podman ps failed before creating {full_name}: {}",
@@ -438,19 +408,18 @@ pub(crate) fn answer(
     let create_arguments: Vec<&str> = words.iter().map(String::as_str).collect();
     // What: what `podman create` answered, and whether a signal stopped it.
     // Why:  a stopped create must remove any container it made before ending.
-    let (created, stopped_create): (ProgramAnswer, bool) = match run_with_stop(
+    let created: ProgramAnswer = match run_with_stop(
         &command_words,
         create_arguments.as_slice(),
         CREATE_TIMEOUT_MS,
-        asked_to_end,
     ) {
-        Ok(found) => found,
+        Ok(Some(answer)) => answer,
+        Ok(Option::None) => {
+            remove_stopped_container(&command_words, full_name.as_str());
+            end_this_process_with_the_signal_that_came()
+        }
         Err(sentence) => return refused(sentence),
     };
-    if stopped_create || asked_to_end() {
-        remove_stopped_container(&command_words, full_name.as_str());
-        end_by_signal()
-    }
     if created.status != Some(0) {
         return refused(format!(
             "podman create {full_name} exited {}: {}",
@@ -460,19 +429,18 @@ pub(crate) fn answer(
     }
     // What: what `podman start` answered, and whether a signal stopped it.
     // Why:  a failed start removes the container just created, as today's program does.
-    let (started, stopped_start): (ProgramAnswer, bool) = match run_with_stop(
+    let started: ProgramAnswer = match run_with_stop(
         &command_words,
         &["start", full_name.as_str()],
         CREATE_TIMEOUT_MS,
-        asked_to_end,
     ) {
-        Ok(found) => found,
+        Ok(Some(answer)) => answer,
+        Ok(Option::None) => {
+            remove_stopped_container(&command_words, full_name.as_str());
+            end_this_process_with_the_signal_that_came()
+        }
         Err(sentence) => return refused(sentence),
     };
-    if stopped_start || asked_to_end() {
-        remove_stopped_container(&command_words, full_name.as_str());
-        end_by_signal()
-    }
     if started.status != Some(0) {
         let _ = run_with(
             &command_words,
