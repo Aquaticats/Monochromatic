@@ -37,18 +37,19 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use std::path::PathBuf;
 
-/// Import the environment reader for the recipe lock root and the TTL variable.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     Today's program reads `MVM_DEV_TOOLS_LOCK_ROOT` and `MVM_BEAM_TTL_SECONDS` from this environment.
+///     The recipe lock root,
+/// TTL and kept price list come from the caller's environment and home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.env.MVM_DEV_TOOLS_LOCK_ROOT;
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem probe for the recipe lock file.
 /// What:
@@ -94,8 +95,8 @@ use crate::files_and_records_of_this_computer::price_list_file::{
 /// import { priceListsDir } from './backend/price-lists/dated-price-copy.ts';
 /// ```
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
-    cache_dir,
-    price_lists_dir,
+    cache_dir_for,
+    price_lists_dir_for,
     system_clock_ms,
 };
 
@@ -254,7 +255,7 @@ pub(crate) struct FreshBeamPrices {
 
 /// Read Beam's published rates from the kept dated copy when it is fresh.
 /// What:
-///     `pub(crate) fn read_fresh_beam_prices` finds the cache folder,
+///     `pub(crate) fn read_fresh_beam_prices(who: &WhoAsked)` finds the caller's cache folder,
 ///     reads `beam.json`,
 /// validates its rates and checks its age.
 ///     Its sibling is today's `readBeamPriceList`,
@@ -266,14 +267,14 @@ pub(crate) struct FreshBeamPrices {
 /// ```ts
 /// async function readFreshPrices() { ... }
 /// ```
-pub(crate) fn read_fresh_beam_prices() -> Option<FreshBeamPrices> {
-    // What: the account's cache folder, or nothing when HOME names none.
+pub(crate) fn read_fresh_beam_prices(who: &WhoAsked) -> Option<FreshBeamPrices> {
+    // What: the caller's cache folder, or nothing when it names no home.
     // Why:  dated copies stand under it.
-    let cache: PathBuf = cache_dir()?;
-    // What: the kept Beam price list file under its configured folder.
+    let cache: PathBuf = cache_dir_for(who)?;
+    // What: the kept Beam price list file under the caller's configured folder.
     // Why:  every price line reads its rates and read day from it.
     let price_path: PathBuf =
-        price_lists_dir(cache.as_path()).join(format!("{BEAM_PRICE_LIST_NAME}.json"));
+        price_lists_dir_for(who, cache.as_path()).join(format!("{BEAM_PRICE_LIST_NAME}.json"));
     // What: the parsed copy, or nothing when absent, unreadable or damaged.
     // Why:  any such copy is refreshed live by today's program.
     let prices_read = read_dated_price_list(price_path.as_path(), beam_prices_of)?;
@@ -302,10 +303,10 @@ pub(crate) fn read_fresh_beam_prices() -> Option<FreshBeamPrices> {
 /// ```ts
 /// function beamTtlSeconds() { ... }
 /// ```
-pub(crate) fn beam_ttl_seconds() -> Result<u64, String> {
-    // What: the variable's value, empty when unset.
+pub(crate) fn beam_ttl_seconds(who: &WhoAsked) -> Result<u64, String> {
+    // What: the variable's value in the caller's environment, empty when unset.
     // Why:  an empty value means today's default.
-    let raw_value: String = env::var(TTL_ENV).unwrap_or_default();
+    let raw_value: String = who.environment_text(TTL_ENV).unwrap_or_default().to_owned();
     // What: the value with JavaScript's whitespace trimmed.
     // Why:  today's program trims before reading and before quoting it in a refusal.
     let raw: &str = trim_javascript(raw_value.as_str());
@@ -460,8 +461,8 @@ pub(crate) fn beam_ready_line(
 
 /// Whether a `chromapm.lock.json` stands at or above the folder today's create would search.
 /// What:
-///     `pub(crate) fn recipe_lock_is_found` starts at `MVM_DEV_TOOLS_LOCK_ROOT` when it is not empty
-///     and otherwise at this process's working folder,
+///     `pub(crate) fn recipe_lock_is_found(who: &WhoAsked)` starts at the caller's `MVM_DEV_TOOLS_LOCK_ROOT` when it is not empty
+///     and otherwise at the caller's working folder,
 ///     and walks parents until it finds the lock file or reaches the root.
 ///     Its sibling is today's `devToolsLockRoot` with `lockRootOf`.
 /// Why:
@@ -472,25 +473,28 @@ pub(crate) fn beam_ready_line(
 /// ```ts
 /// async function recipeLockIsFound() { ... }
 /// ```
-pub(crate) fn recipe_lock_is_found() -> bool {
-    // What: the override value, empty when unset.
+pub(crate) fn recipe_lock_is_found(who: &WhoAsked) -> bool {
+    // What: the override value in the caller's environment, empty when unset.
     // Why:  a non-empty override names the starting folder.
-    let override_value: String = env::var(DEV_TOOLS_LOCK_ROOT_ENV).unwrap_or_default();
+    let override_value: String = who
+        .environment_text(DEV_TOOLS_LOCK_ROOT_ENV)
+        .unwrap_or_default()
+        .to_owned();
     // What: the folder the search starts at.
-    // Why:  a relative override is resolved against the working folder as Node's resolve does.
+    // Why:  a relative override is resolved against the caller's working folder as Node's resolve does.
     let start: PathBuf = if override_value.is_empty() {
-        match env::current_dir() {
-            Ok(found) => found,
-            Err(_) => return false,
+        match who.working_folder() {
+            Some(found) => found.to_path_buf(),
+            None => return false,
         }
     } else {
         let given: PathBuf = PathBuf::from(override_value.as_str());
         if given.is_absolute() {
             given
         } else {
-            match env::current_dir() {
-                Ok(cwd) => cwd.join(given),
-                Err(_) => return false,
+            match who.working_folder() {
+                Some(cwd) => cwd.join(given),
+                None => return false,
             }
         }
     };
