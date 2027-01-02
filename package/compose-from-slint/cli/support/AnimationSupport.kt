@@ -299,8 +299,13 @@ fun SlintPlaced(
 ) {
     // Size and offset are read during layout, so a moving element redraws without recomposing the screen.
     val placeModifier = Modifier.layout { measurable, constraints ->
-        val logicalWidth = width()
-        val logicalHeight = height()
+        // Both are read in one pass, so what they share is worked out once.
+        var logicalWidth = Float.NaN
+        var logicalHeight = Float.NaN
+        SlintLayoutReads.whileReading {
+            logicalWidth = width()
+            logicalHeight = height()
+        }
         // What: a width or height that is not a number keeps the parent's constraints, while a finite one fixes that
         // axis to its written length no smaller than zero, so a written zero draws nothing.
         // Why: a placed element sized from an assigned width or height before the first measure is not a number, and
@@ -321,8 +326,12 @@ fun SlintPlaced(
             // What: `logicalX` and `logicalY` are the placed coordinates, or zero when a coordinate is not a number.
             // Why: a place computed from an assigned width or height before the first measure is not a number, and
             // rounding it for the placement would stop the layout.
-            val logicalX = x()
-            val logicalY = y()
+            var logicalX = Float.NaN
+            var logicalY = Float.NaN
+            SlintLayoutReads.whileReading {
+                logicalX = x()
+                logicalY = y()
+            }
             val placedX = if (logicalX.isFinite()) (logicalX * density).roundToInt() else 0
             val placedY = if (logicalY.isFinite()) (logicalY * density).roundToInt() else 0
             placeable.place(placedX, placedY)
