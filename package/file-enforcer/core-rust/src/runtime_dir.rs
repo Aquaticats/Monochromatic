@@ -58,18 +58,22 @@ use std::path::{
 pub const MAX_SOCKET_PATH_BYTES: usize = 100;
 
 /// What:
-///  Name a server by hashing what it serves (a worktree root,
-/// or the per-user config path).
+///  Name a server by hashing the protocol version and what it serves
+/// (a worktree root,
+///  or the per-user config path).
 /// Why:
 ///  The name is short and fixed-length,
-/// whatever the path.
+/// whatever the path and the version,
+/// and a client never meets a server that greets in another way,
+/// such as one that still runs from before an update.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function serverKey(subject: string): string // first 16 hex digits of sha256
 /// ```
 pub fn server_key(subject: &str) -> String {
-    return sha256_hex(subject.as_bytes()).chars().take(16).collect();
+    let name = format!("protocol-{PROTOCOL_VERSION}:{subject}");
+    return sha256_hex(name.as_bytes()).chars().take(16).collect();
 }
 
 /// What:
@@ -176,10 +180,9 @@ pub fn prepare_runtime_directory(dir: &Path) -> Result<(), Diagnostic> {
 
 /// What:
 ///  Build the socket path for a key and reject one that is too long for the kernel.
-///  The name holds the protocol version.
+///  The key already holds the protocol version,
+///  so the file name keeps its old length.
 /// Why:
-///  A client never meets a server that greets in another way,
-/// such as one that still runs from before an update.
 ///  The kernel fails `bind` with a cryptic error when the path exceeds `sun_path`;
 /// a named diagnostic is better.
 ///
@@ -191,7 +194,7 @@ pub fn socket_path(
     dir: &Path,
     key: &str,
 ) -> Result<PathBuf, Diagnostic> {
-    let path = dir.join(format!("{key}.protocol-{PROTOCOL_VERSION}.sock"));
+    let path = dir.join(format!("{key}.sock"));
     let length = path.as_os_str().len();
     if length > MAX_SOCKET_PATH_BYTES {
         let message = format!(
