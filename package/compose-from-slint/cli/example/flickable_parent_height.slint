@@ -1,0 +1,67 @@
+// Shows a Flickable whose height follows a parent with no written height, so the pane's init reads that height before
+// Compose has assigned it, and its first frame still draws the scrolling rows.
+component FlickableHeightPane inherits Rectangle {
+    background: white;
+    clip: true;
+
+    // Scrolls the pane's content to the top of the row at `top`, kept inside the scroll range.
+    function reveal(top: length) {
+        flick.content-y = max(min(0px, flick.height - flick.content-height), min(0px, -top));
+    }
+
+    init => {
+        root.reveal(0px);
+    }
+
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: root.height;
+        content-width: self.width;
+        content-height: 180px;
+        first := Rectangle {
+            y: 0px;
+            width: 200px;
+            height: 60px;
+            background: #DDEEFF;
+            accessible-role: text;
+            accessible-label: "First shelf row";
+        }
+        second := Rectangle {
+            y: 60px;
+            width: 200px;
+            height: 60px;
+            background: #EEF4FF;
+            accessible-role: text;
+            accessible-label: "Second shelf row";
+        }
+        third := Rectangle {
+            y: 120px;
+            width: 200px;
+            height: 60px;
+            background: #DDEEFF;
+            accessible-role: text;
+            accessible-label: "Third shelf row";
+        }
+    }
+}
+
+export component FlickableParentHeight inherits Window {
+    width: 200px;
+    height: 160px;
+    background: white;
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 160px;
+        spacing: 0px;
+        FlickableHeightPane {
+            width: 200px;
+            vertical-stretch: 1;
+            min-height: 0px;
+        }
+    }
+}

@@ -434,7 +434,7 @@ class UndoTrashedSongWiringTest {
     /** Holds the row titled [title] for the platform long-press time to open its menu. */
     private fun openMenuFor(title: String) {
         /** Row node the finger rests on. */
-        val row = composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        val row = composeTestRule.onNode(rowNamed(title) and hasClickAction())
         row.performTouchInput { down(center) }
         composeTestRule.waitForIdle()
         // The shared row's timer waits on frame time, so a hold advances the test clock as a real phone does.
@@ -491,7 +491,7 @@ class UndoTrashedSongWiringTest {
     private fun awaitChosenRow(title: String) {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(
-                hasText(title) and currentTrackRowState() and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+                rowNamed(title) and currentTrackRowState(),
             ).fetchSemanticsNodes().size == 1
         }
         composeTestRule.waitForIdle()
@@ -833,7 +833,7 @@ class UndoTrashedSongWiringTest {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isEmpty()
+            composeTestRule.rowsTitled(OTHER_TITLE) == 0
         }
         composeTestRule.waitForIdle()
         // What:     The receiver holds only Undo's read, which begins before the next move to the trash.
@@ -887,16 +887,14 @@ class UndoTrashedSongWiringTest {
         // awaitChosenRow(OTHER_TITLE);
         // ```
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.rowsTitled(OTHER_TITLE) > 0
         }
         composeTestRule.waitForIdle()
         assertEquals(oneSong, controller.uiState.queueSize)
         assertEquals(
             "the trashed song is not listed",
             0,
-            composeTestRule.onAllNodes(
-                hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-            ).fetchSemanticsNodes().size,
+            composeTestRule.rowsTitled(TRASHED_TITLE),
         )
     }
 

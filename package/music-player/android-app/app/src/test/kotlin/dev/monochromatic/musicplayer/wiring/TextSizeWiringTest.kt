@@ -41,7 +41,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -507,16 +506,11 @@ class TextSizeWiringTest {
         controller.openLibrary(alpha(count = 8))
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(titleOf(0)).fetchSemanticsNodes().size == 1
+            composeTestRule.rowsTitled(titleOf(0)) == 1
         }
-        /** Semantics node of the first invented track's title. */
-        val node = composeTestRule.onAllNodesWithText(titleOf(0)).fetchSemanticsNodes().single()
-        /** Layout results returned by the node's semantics action. */
-        val results = mutableListOf<TextLayoutResult>()
-        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            ?: error("the track title has no text layout result")
-        assertTrue("the track title layout action ran", action.invoke(results))
-        assertEquals(20f, results.single().layoutInput.style.fontSize.value)
+        /** Layout result of the first invented track's drawn title. */
+        val layout: TextLayoutResult = composeTestRule.drawnTextLayout("title-text", titleOf(0))
+        assertEquals(20f, layout.layoutInput.style.fontSize.value)
     }
 
     /** A lying fold moves every row's number target off its band while the page stays open. */

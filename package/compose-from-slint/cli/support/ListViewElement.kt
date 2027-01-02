@@ -231,7 +231,11 @@ open class ListViewElementState : ItemState() {
     // const contentY = new ListViewProperty(() => runtime?.contentY ?? storedContentY, (v) => { storedContentY = v; runtime?.scrollToContentY(v); });
     // ```
     val contentY = ListViewProperty<Float>(
-        read = { runtimeState?.contentY ?: storedContentY },
+        read = {
+            // What: a stored offset that is not a number reads as the top.
+            // Why: before the first measure an init expression can read an assigned height that is not a number yet.
+            runtimeState?.contentY ?: (if (storedContentY.isFinite()) storedContentY else 0f)
+        },
         write = { value ->
             storedContentY = value
             val runtime = runtimeState
@@ -275,7 +279,12 @@ open class ListViewElementState : ItemState() {
     // const contentWidth = new ListViewProperty(() => runtime?.contentWidth ?? width.value, () => {});
     // ```
     val contentWidth = ListViewProperty<Float>(
-        read = { runtimeState?.contentWidth ?: width.value },
+        read = {
+            // What: a width that is not a number before the first measure counts as zero content width.
+            // Why: a row compares and divides it, and an unmeasured assigned width is not a number.
+            val fallback = width.value
+            runtimeState?.contentWidth ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
 
@@ -287,7 +296,12 @@ open class ListViewElementState : ItemState() {
     // const viewportWidth = new ListViewProperty(() => runtime?.viewportWidth ?? width.value, () => {});
     // ```
     val viewportWidth = ListViewProperty<Float>(
-        read = { runtimeState?.viewportWidth ?: width.value },
+        read = {
+            // What: a width that is not a number before the first measure counts as zero viewport width.
+            // Why: a screen compares it, and an unmeasured assigned width is not a number.
+            val fallback = width.value
+            runtimeState?.viewportWidth ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
 
@@ -299,7 +313,12 @@ open class ListViewElementState : ItemState() {
     // const visibleHeight = new ListViewProperty(() => runtime?.visibleHeight ?? height.value, () => {});
     // ```
     val visibleHeight = ListViewProperty<Float>(
-        read = { runtimeState?.visibleHeight ?: height.value },
+        read = {
+            // What: a height that is not a number before the first measure counts as zero visible height.
+            // Why: a screen compares it, and an unmeasured assigned height is not a number.
+            val fallback = height.value
+            runtimeState?.visibleHeight ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
 
@@ -311,7 +330,12 @@ open class ListViewElementState : ItemState() {
     // const visibleWidth = new ListViewProperty(() => runtime?.visibleWidth ?? width.value, () => {});
     // ```
     val visibleWidth = ListViewProperty<Float>(
-        read = { runtimeState?.visibleWidth ?: width.value },
+        read = {
+            // What: a width that is not a number before the first measure counts as zero visible width.
+            // Why: a screen compares it, and an unmeasured assigned width is not a number.
+            val fallback = width.value
+            runtimeState?.visibleWidth ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
 

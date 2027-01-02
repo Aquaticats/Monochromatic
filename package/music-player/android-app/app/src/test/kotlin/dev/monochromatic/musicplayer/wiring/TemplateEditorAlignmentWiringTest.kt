@@ -17,13 +17,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -103,6 +106,29 @@ class TemplateEditorAlignmentWiringTest {
                         ),
                         embedded = true,
                         startInset = editorStartInset.value,
+                        fold = flatCrease(),
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Shows the editor in right-to-left reading order. */
+    private fun showRtl() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                MaterialTheme {
+                    templateEditor(
+                        state = state,
+                        actions = TemplateEditorActions(
+                            onEdit = { },
+                            onFocusChanged = { },
+                            onInsertField = { },
+                            onReset = { },
+                            onBack = { },
+                        ),
+                        embedded = true,
                         fold = flatCrease(),
                     )
                 }
@@ -245,5 +271,35 @@ class TemplateEditorAlignmentWiringTest {
             .getUnclippedBoundsInRoot()
         assertEquals("heading column", 16f + CREASE_INSET_DP, heading.left.value, COLUMN_SLACK_DP)
         assertEquals("preview title column", heading.left.value, title.left.value, COLUMN_SLACK_DP)
+    }
+
+    /** The template field's floating label stands at the reading start edge in right-to-left. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theFieldLabelStandsAtTheStartEdgeInRightToLeft() {
+        showRtl()
+        /** Bounds of the outline box of the template field. */
+        val box = composeTestRule.onAllNodes(hasSetTextAction(), useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot()
+        /** Bounds of the floating label on the outline, found by its element tag because its role is none. */
+        val label = composeTestRule.onAllNodesWithTag("template-label", useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot()
+        assertTrue(
+            "the label ends at ${label.right.value} near the field's right edge ${box.right.value}",
+            label.right.value >= box.right.value - 24f,
+        )
+        assertTrue(
+            "the label starts at ${label.left.value} past the field centre",
+            label.left.value > (box.left.value + box.right.value) / 2f,
+        )
+    }
+
+    /** The scrollbar is the thin touch bar while the last input is touch. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theScrollbarIsTheThinTouchBar() {
+        show(0.dp)
+        /** Bounds of the scrollbar thumb track. */
+        val bar = composeTestRule.onNode(hasContentDescription("Scroll position"), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        assertEquals("scrollbar width", 4f, bar.right.value - bar.left.value, COLUMN_SLACK_DP)
     }
 }

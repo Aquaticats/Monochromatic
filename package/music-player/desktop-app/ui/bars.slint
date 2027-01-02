@@ -156,6 +156,8 @@ component IconTarget inherits Rectangle {
 // 2026-12-31T08:56.
 // With the glyph alone it is a 40 px circle inside the same least 48 px target, so a narrow header keeps the target and
 // gives the folder title more room (D139, D166).
+// Android sets its old Material sizes: the 48 px visible button height and circle, the 24 px glyph-only icon, and the
+// 8 px vertical button padding that lets the labelled pill grow with large text.
 component OpenPill inherits Rectangle {
     // Key hint badge text; empty draws none.
     in property <string> badge;
@@ -169,17 +171,23 @@ component OpenPill inherits Rectangle {
     property <length> start-padding: 16px;
     property <length> end-padding: 16px;
     property <length> gap: 8px;
-    // The visible circle of the glyph-only pill and the room it leaves inside the least 48 px target.
-    property <length> glyph-only-disc: 40px;
+    // The visible circle of the glyph-only pill and the least visible height of the labelled pill; 48 px on Android.
+    in property <length> glyph-only-disc: 40px;
+    // Size of the folder glyph in the labelled pill, 18 px, and in the glyph-only circle, 24 px on Android.
+    property <length> labeled-glyph-size: 18px;
+    in property <length> glyph-only-size: 18px;
+    // Extra room above and below the label inside the visible pill; Android keeps Material's 8 px button padding.
+    in property <length> label-vertical-padding: 0px;
     // Room between the visible pill and the target edge: 4 px above and below at 100 percent text.
     property <length> target-margin: (Theme.touch-target - root.glyph-only-disc) / 2;
-    // Side padding that centers the 18 px folder glyph in the 40 px glyph-only circle: 11 px on each side.
+    // Side padding that centers the folder glyph in the glyph-only circle: 11 px at the desktop's 18 px glyph.
     property <length> glyph-only-padding: (root.glyph-only-disc - open-glyph.width) / 2;
 
     // Probe for the label's own width while the glyph-only pill hides the label: an element that is not drawn still lays
     // out, so the pill's labelled width stays readable and the header's decision never feeds back on itself.
     m-label := Text {
         font-variations: Theme.variations(self.font-size, 0);
+        line-height-factor: Theme.label-large-line-factor;
         opacity: 0;
         accessible-role: none;
         text: "Open folder";
@@ -187,8 +195,9 @@ component OpenPill inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Width of the pill with its label: 16 px start padding, the glyph, the gap, the label and 16 px end padding.
-    out property <length> labeled-width: root.start-padding + open-glyph.width + root.gap + m-label.preferred-width + root.end-padding;
+    // Width of the pill with its label: 16 px start padding, the 18 px labelled glyph, the gap, the label and
+    // 16 px end padding. The labelled glyph size stays constant here, so the icon-only decision never feeds back.
+    out property <length> labeled-width: root.start-padding + root.labeled-glyph-size + root.gap + m-label.preferred-width + root.end-padding;
     // Width of the pill with the glyph alone: one least 48 px target, which D139 keeps.
     out property <length> icon-width: Theme.touch-target;
 
@@ -202,8 +211,8 @@ component OpenPill inherits Rectangle {
         x: root.icon-only ? root.target-margin : 0px;
         // The visible pill is centered in the target's height.
         y: (root.height - self.height) / 2;
-        // The pill's height is its content row or the 40 px disc, whichever is taller.
-        height: max(root.glyph-only-disc, pill-row.preferred-height);
+        // The pill's height is its content row plus Android's label padding, or the disc, whichever is taller.
+        height: max(root.glyph-only-disc, pill-row.preferred-height + (root.icon-only ? 0px : 2 * root.label-vertical-padding));
         // The pill spans the labelled target and is the 40 px circle when glyph-only.
         width: root.icon-only ? root.glyph-only-disc : parent.width;
         border-radius: self.height / 2;
@@ -225,10 +234,13 @@ component OpenPill inherits Rectangle {
             spacing: root.icon-only ? 0px : root.gap;
             cross-axis-alignment: center;
             open-glyph := FolderOpenGlyph {
+                width: root.icon-only ? root.glyph-only-size : root.labeled-glyph-size;
+                height: root.icon-only ? root.glyph-only-size : root.labeled-glyph-size;
             }
             // The Open folder button speaks its own name, so the drawn label adds no accessible text.
             open-label := Text {
                 font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.label-large-line-factor;
                 text: "Open folder";
                 accessible-role: none;
                 font-size: Theme.label-large;
@@ -300,16 +312,22 @@ export component CoverTopRow inherits Rectangle {
     out property <bool> trigger-focused: trigger-stop.has-focus;
     // Invoked when the Open pill is tapped.
     callback open();
+    // Material Open pill sizes Android keeps: the visible disc and least height, the glyph-only icon and label padding.
+    in property <length> open-pill-disc: 40px;
+    in property <length> open-glyph-only-size: 18px;
+    in property <length> open-pill-label-padding: 0px;
 
     // The row's start and end padding, the gap between controls, and the 4 px room above and below the 48 px target.
     property <length> row-padding-start: 16px;
     property <length> row-padding-end: 8px;
     property <length> row-spacing: 8px;
-    property <length> vertical-padding: 4px;
+    // Room above and below the row's controls; Android keeps its old Material top bar with no extra vertical room.
+    in property <length> vertical-padding: 4px;
     // Room the 24 px caret takes beside the title.
     property <length> caret-room: 24px;
-    // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
+    // Height of the row before a lying-fold strip: the least bar height or its controls with their vertical room.
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    property <length> row-height: max(root.row-min-height, row.preferred-height);
     // Width the Open pill takes between the search and settings targets on the folded layout.
     out property <length> search-spacer: open-pill.width;
     // Left edge of the Open pill when it shows its label.
@@ -357,6 +375,8 @@ export component CoverTopRow inherits Rectangle {
         row := HorizontalLayout {
             // One row: the trigger takes what the Open pill and the reserved actions leave, then the pill.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
@@ -393,6 +413,7 @@ export component CoverTopRow inherits Rectangle {
                     cross-axis-alignment: center;
                     title := Text {
                         font-variations: Theme.variations(self.font-size, 0);
+                        line-height-factor: Theme.title-medium-line-factor;
                         horizontal-stretch: 0;
                         min-width: 0px;
                         // The title takes its line height so a larger system text size grows the header row.
@@ -472,6 +493,9 @@ export component CoverTopRow inherits Rectangle {
             // Open pill sits left of the search and settings buttons, with 8 px between neighbors, so the trigger ends before it.
             open-pill := OpenPill {
                 icon-only: root.icon-only;
+                glyph-only-disc: root.open-pill-disc;
+                glyph-only-size: root.open-glyph-only-size;
+                label-vertical-padding: root.open-pill-label-padding;
                 badge: Keys.badges.open-folder;
                 clicked => {
                     root.open();
@@ -554,16 +578,22 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     in property <length> band-bottom: 0px;
     // Invoked when the Open pill is tapped.
     callback open();
+    // Material Open pill sizes Android keeps: the visible disc and least height, the glyph-only icon and label padding.
+    in property <length> open-pill-disc: 40px;
+    in property <length> open-glyph-only-size: 18px;
+    in property <length> open-pill-label-padding: 0px;
 
     // The row's start padding, spacing and vertical room around the target, and its end padding with the fold inset.
     property <length> row-padding-start: 16px;
     property <length> row-spacing: 8px;
-    property <length> vertical-padding: 4px;
+    // Room above and below the row's controls; Android keeps its old Material top bar with no extra vertical room.
+    in property <length> vertical-padding: 4px;
     property <length> row-padding-end: max(root.row-spacing, root.end-inset);
-    // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
-    // The pane title's line, 24 px at 100 percent and grown with the system text size.
-    property <length> title-line: TextSize.line-height(TextSize.pane-title);
+    // Room the pane title keeps from the pane's end edge, and the least bar height or its controls with their room.
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    property <length> row-height: max(root.row-min-height, row.preferred-height);
+    // The pane title's line, 24 px at 100 percent and grown with the system text size; Android takes its Material line.
+    in property <length> title-line: TextSize.line-height(TextSize.pane-title);
     // Probe for the folder title's own width, so the header can tell when the title is cut.
     m-title := Text {
         font-variations: Theme.variations(self.font-size, 0);
@@ -602,6 +632,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         row := HorizontalLayout {
             // One row: the title takes what the Open pill leaves, then the pill.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
@@ -613,6 +645,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
             // the open folder can be out of view, so it does not stand in for this.
             title-text := HeadingText {
                 font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.title-large-line-factor;
                 horizontal-stretch: 1;
                 min-width: 0px;
                 // The title takes its line height so a larger system text size grows the header row.
@@ -629,6 +662,9 @@ export component UnfoldedFoldersHeader inherits Rectangle {
             }
             open-pill := OpenPill {
                 icon-only: root.icon-only;
+                glyph-only-disc: root.open-pill-disc;
+                glyph-only-size: root.open-glyph-only-size;
+                label-vertical-padding: root.open-pill-label-padding;
                 badge: Keys.badges.open-folder;
                 clicked => {
                     root.open();
@@ -658,11 +694,15 @@ export component UnfoldedTrackHeader inherits Rectangle {
     property <length> row-padding-start: max(16px, root.start-inset);
     property <length> row-padding-end: 8px;
     property <length> action-spacing: 8px;
-    property <length> vertical-padding: 4px;
-    // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
-    // The pane title's line, 24 px at 100 percent and grown with the system text size.
-    property <length> title-line: TextSize.line-height(TextSize.pane-title);
+    // Room above and below the row's controls; Android keeps its old Material top bar with no extra vertical room.
+    in property <length> vertical-padding: 4px;
+    // Extra gap Android keeps between the pane title and the first action target; zero on the desktop.
+    in property <length> title-action-gap: 0px;
+    // The least bar height or its controls with their vertical room.
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    property <length> row-height: max(root.row-min-height, row.preferred-height);
+    // The pane title's line, 24 px at 100 percent and grown with the system text size; Android takes its Material line.
+    in property <length> title-line: TextSize.line-height(TextSize.pane-title);
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
@@ -685,6 +725,8 @@ export component UnfoldedTrackHeader inherits Rectangle {
         row := HorizontalLayout {
             // One row: the title takes what the reserved action targets leave.
             width: root.width;
+            // The row keeps the bar's least height even where Android's controls need no vertical padding.
+            min-height: root.row-min-height;
             vertical-stretch: 1;
             padding-left: root.row-padding-start;
             padding-right: root.row-padding-end;
@@ -698,6 +740,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
                 // Without a folder name only its room is kept, so no empty heading stops a screen reader.
                 visible: root.show-title;
                 font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.title-large-line-factor;
                 horizontal-stretch: 1;
                 min-width: 0px;
                 // The title takes its line height so a larger system text size grows the header row.
@@ -710,6 +753,10 @@ export component UnfoldedTrackHeader inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 wrap: no-wrap;
+            }
+            // Extra gap between the pane title and the first action target, eight px on Android.
+            if root.title-action-gap > 0px : Rectangle {
+                width: root.title-action-gap;
             }
             // The search target's room at the right end (HeaderActions draws over it).
             if root.show-search : Rectangle {

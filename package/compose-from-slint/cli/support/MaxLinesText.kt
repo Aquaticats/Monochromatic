@@ -16,6 +16,21 @@ import androidx.compose.foundation.Canvas
 // ```ts
 // import { BoxWithConstraints } from '@compose/foundation/layout';
 // ```
+// What: `import androidx.compose.foundation.layout.Box` wraps the measured canvas with the element's semantics.
+// Why: the element's box may be taller than its drawn lines through min-height, and its accessible bounds follow the box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Box } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.Box
+// What: `import androidx.compose.foundation.layout.BoxWithConstraints` gives the text its available width.
+// Why: the elided line depends on the width the parent assigned before the text is measured.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BoxWithConstraints } from '@compose/foundation/layout';
+// ```
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 
@@ -27,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 // import { size } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 
 // What: `import androidx.compose.runtime.Composable` and `remember` cache the measured layout across frames.
 // Why: the text is measured once and drawn from that result without measuring it again.
@@ -268,6 +284,14 @@ fun MaxLinesText(
         }
         // The measured width of the canvas in dp.
         val widthDp = with(density) { layoutResult.size.width.toDp() }
+        // What: `cellWidthDp` is the bounded width of the parent's cell, or the measured width when unbounded.
+        // Why: Slint's Text element fills a stretched layout cell, while its glyphs keep their measured width,
+        // so a wrapped supporting line reports the row's width rather than the width of its characters.
+        val cellWidthDp = if (constraints.hasBoundedWidth) {
+            with(density) { constraints.maxWidth.toDp() }
+        } else {
+            widthDp
+        }
         // The height of the kept lines; lines beyond max-lines take no room.
         val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height.toFloat()
         // The measured height of the canvas in dp.
@@ -290,10 +314,11 @@ fun MaxLinesText(
                 builder.toString()
             }
         }
-        // Draw the measured layout, cutting only the last kept line when the text is elided.
-        Canvas(
+        // Keep the element's semantics and test tag on its box so its accessible bounds follow its min-height too.
+        Box(
             modifier = Modifier
-                .size(widthDp, heightDp)
+                .width(cellWidthDp)
+                .fillMaxHeight()
                 .then(
                     Modifier.slintMeasuredTextSemantics(
                         state = state,
@@ -315,29 +340,37 @@ fun MaxLinesText(
                     ),
                 )
                 .slintTestTag(state),
+            contentAlignment = when (state.verticalAlignment.value) {
+                VerticalAlignment.Top -> Alignment.TopStart
+                VerticalAlignment.Center -> Alignment.CenterStart
+                VerticalAlignment.Bottom -> Alignment.BottomStart
+            },
         ) {
-            if (!plan.elided) {
-                // The whole layout fits within max-lines and is drawn as measured.
-                drawText(layoutResult, color = color, topLeft = Offset.Zero)
-                return@Canvas
-            }
-            // The vertical position where the last kept line begins.
-            val lastLineTop = layoutResult.getLineTop(plan.lastLine)
-            // The vertical position where the last kept line ends.
-            val lastLineBottom = layoutResult.getLineBottom(plan.lastLine)
-            if (plan.lastLine > 0) {
-                // Draw every line above the last kept line in full.
-                clipRect(left = 0f, top = 0f, right = size.width, bottom = lastLineTop) {
+            // Draw the measured layout, cutting only the last kept line when the text is elided.
+            Canvas(modifier = Modifier.size(widthDp, heightDp)) {
+                if (!plan.elided) {
+                    // The whole layout fits within max-lines and is drawn as measured.
+                    drawText(layoutResult, color = color, topLeft = Offset.Zero)
+                    return@Canvas
+                }
+                // The vertical position where the last kept line begins.
+                val lastLineTop = layoutResult.getLineTop(plan.lastLine)
+                // The vertical position where the last kept line ends.
+                val lastLineBottom = layoutResult.getLineBottom(plan.lastLine)
+                if (plan.lastLine > 0) {
+                    // Draw every line above the last kept line in full.
+                    clipRect(left = 0f, top = 0f, right = size.width, bottom = lastLineTop) {
+                        drawText(layoutResult, color = color, topLeft = Offset.Zero)
+                    }
+                }
+                // Draw the last kept line only up to the letter Slint keeps.
+                clipRect(left = 0f, top = lastLineTop, right = plan.cutX + 0.5f, bottom = lastLineBottom) {
                     drawText(layoutResult, color = color, topLeft = Offset.Zero)
                 }
+                // Place the ellipsis right after the kept letter, aligned on the same baseline.
+                val ellipsisTop = layoutResult.getLineBaseline(plan.lastLine) - ellipsisLayout.firstBaseline
+                drawText(ellipsisLayout, color = color, topLeft = Offset(plan.cutX, ellipsisTop))
             }
-            // Draw the last kept line only up to the letter Slint keeps.
-            clipRect(left = 0f, top = lastLineTop, right = plan.cutX + 0.5f, bottom = lastLineBottom) {
-                drawText(layoutResult, color = color, topLeft = Offset.Zero)
-            }
-            // Place the ellipsis right after the kept letter, aligned on the same baseline.
-            val ellipsisTop = layoutResult.getLineBaseline(plan.lastLine) - ellipsisLayout.firstBaseline
-            drawText(ellipsisLayout, color = color, topLeft = Offset(plan.cutX, ellipsisTop))
         }
     }
 }

@@ -278,6 +278,13 @@ internal fun placeSlintPopup(
     require(!(hasLyingFold && hasUprightFold)) {
         "a popup cannot be placed against both a lying fold and an upright fold"
     }
+    // What: `finiteX`, `finiteY`, `finitePopupWidth` and `finitePopupHeight` treat an unmeasured length as zero.
+    // Why: a popup place or measured size that reads an assigned width or height before the first measure is not a
+    // number, and the comparisons, clamps and rounding below would fail on it.
+    val finiteX = if (x.isFinite()) x else 0f
+    val finiteY = if (y.isFinite()) y else 0f
+    val finitePopupWidth = if (popupWidth.isFinite()) popupWidth else 0f
+    val finitePopupHeight = if (popupHeight.isFinite()) popupHeight else 0f
     // The safe region's four edges after insets, never inverted; an unanswered window size leaves its axis unclamped.
     val safeLeft = max(0f, insetLeft)
     val safeRight = if (windowWidth.isNaN()) Float.POSITIVE_INFINITY else max(safeLeft, windowWidth - insetRight)
@@ -299,8 +306,8 @@ internal fun placeSlintPopup(
         val chooseLeft = when {
             leftWidth <= 0f && rightWidth > 0f -> false
             rightWidth <= 0f && leftWidth > 0f -> true
-            x <= foldLeft -> true
-            x >= foldRight -> false
+            finiteX <= foldLeft -> true
+            finiteX >= foldRight -> false
             else -> leftWidth >= rightWidth
         }
         if (chooseLeft) {
@@ -327,8 +334,8 @@ internal fun placeSlintPopup(
         val chooseUpper = when {
             upperHeight <= 0f && lowerHeight > 0f -> false
             lowerHeight <= 0f && upperHeight > 0f -> true
-            y <= foldTop -> true
-            y >= foldBottom -> false
+            finiteY <= foldTop -> true
+            finiteY >= foldBottom -> false
             else -> upperHeight >= lowerHeight
         }
         if (chooseUpper) {
@@ -343,10 +350,10 @@ internal fun placeSlintPopup(
     val maxWidth = max(0f, regionRight - regionLeft)
     val maxHeight = max(0f, regionBottom - regionTop)
     // Slint's measured clamp inside the chosen sides: never past the right or bottom edge, never negative.
-    val maxX = max(regionLeft, regionRight - popupWidth)
-    val maxY = max(regionTop, regionBottom - popupHeight)
-    val placedX = x.coerceIn(regionLeft, maxX)
-    val placedY = y.coerceIn(regionTop, maxY)
+    val maxX = max(regionLeft, regionRight - finitePopupWidth)
+    val maxY = max(regionTop, regionBottom - finitePopupHeight)
+    val placedX = finiteX.coerceIn(regionLeft, maxX)
+    val placedY = finiteY.coerceIn(regionTop, maxY)
     return SlintPopupPlacement(
         x = placedX,
         y = placedY,

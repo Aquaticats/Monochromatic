@@ -168,16 +168,22 @@ internal fun computeScrollbarGeometry(
     viewportHeight: Float,
     minThumb: Float,
 ): SlintScrollbarGeometry {
-    val range = max(0f, contentHeight - viewportHeight)
-    val scrollable = range > 0.5f && viewportHeight > 0f
-    val measuredThumb = if (contentHeight > 0f) {
-        min(viewportHeight, max(minThumb, round(viewportHeight * viewportHeight / contentHeight) * 1f))
+    // What: `finiteContentY`, `finiteContentHeight` and `finiteViewportHeight` turn an unmeasured length into zero.
+    // Why: a list size or offset bound to an assigned width or height before the first measure is not a number, and
+    // the division and comparisons below would spread it through the geometry.
+    val finiteContentY = if (contentY.isFinite()) contentY else 0f
+    val finiteContentHeight = if (contentHeight.isFinite()) contentHeight else 0f
+    val finiteViewportHeight = if (viewportHeight.isFinite()) viewportHeight else 0f
+    val range = max(0f, finiteContentHeight - finiteViewportHeight)
+    val scrollable = range > 0.5f && finiteViewportHeight > 0f
+    val measuredThumb = if (finiteContentHeight > 0f) {
+        min(finiteViewportHeight, max(minThumb, round(finiteViewportHeight * finiteViewportHeight / finiteContentHeight) * 1f))
     } else {
         0f
     }
     val thumbHeight = if (scrollable) measuredThumb else 0f
-    val travel = max(0f, viewportHeight - thumbHeight)
-    val fraction = if (range > 0f) (-contentY / range).coerceIn(0f, 1f) else 0f
+    val travel = max(0f, finiteViewportHeight - thumbHeight)
+    val fraction = if (range > 0f) (-finiteContentY / range).coerceIn(0f, 1f) else 0f
     val thumbTop = round(travel * fraction) * 1f
     return SlintScrollbarGeometry(
         range = range,
@@ -594,6 +600,10 @@ class SlintListViewState internal constructor(
         y: Float,
         behavior: SlintScrollBehavior = SlintScrollBehavior.Instant,
     ) {
+        // What: a requested offset that is not a number is ignored.
+        // Why: before the first measure an expression can read an assigned height that is not a number yet, and
+        // clamping and rounding it would stop the list.
+        if (!y.isFinite()) return
         val info = listState.layoutInfo
         recordLayout(info, allowRestore = false)
         val count = info.totalItemsCount

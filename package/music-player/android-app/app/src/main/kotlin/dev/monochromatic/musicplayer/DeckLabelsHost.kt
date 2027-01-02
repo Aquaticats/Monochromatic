@@ -211,7 +211,8 @@ internal class DeckLabelsHost(
 // In TS you'd write (pseudocode):
 // ```ts
 // function useDeckLabelAnswers(widthBeforeLayout: number): void {
-//   const labels = useMemo(() => new DeckLabelsHost(measurer, density, widthBeforeLayout), [measurer, density, widthBeforeLayout]);
+// const labels = useMemo(() => new DeckLabelsHost(measurer, density, widthBeforeLayout), [measurer, density,
+// widthBeforeLayout]);
 //   DeckLabels.heading = labels.heading;
 // }
 // ```

@@ -24,13 +24,15 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
@@ -165,9 +167,9 @@ class TrackListPaneWiringTest {
         }
     }
 
-    /** Count of nodes whose text is exactly [title], zero when the list has not composed that row. */
+    /** Count of rows whose one spoken name is [title], zero when the list has not composed that row. */
     private fun countNodesWithText(title: String): Int =
-        composeTestRule.onAllNodes(hasText(title)).fetchSemanticsNodes().size
+        composeTestRule.rowsTitled(title)
 
     // What:     `@Test fun onlyThePlayingRowSaysItIsTheCurrentTrack()` checks which row tells TalkBack it is the current track.
     // Why:      The rows arrive unflagged, so the marker exists only if the pane passes the playing index to
@@ -184,10 +186,10 @@ class TrackListPaneWiringTest {
         val inputs = HostInputs()
         inputs.playing.value = libraryIndexOf(3)
         show(flatPage(count = 8), inputs)
-        composeTestRule.onNodeWithText(titleOf(3)).assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(2)).assert(hasNoStateDescription())
-        composeTestRule.onNodeWithText(titleOf(4)).assert(hasNoStateDescription())
-        composeTestRule.onNodeWithText(titleOf(0)).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(3))).assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(2))).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(4))).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(0))).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun theMarkerFollowsTheLibraryIndexNotThePosition()` checks the pane names the playing row by
@@ -209,9 +211,9 @@ class TrackListPaneWiringTest {
         val shifted: List<TrackListEntry> =
             listOf(TrackListEntry.HeaderEntry(name = "Alpha", trackCount = 8)) + flatPage(count = 8)
         show(shifted, inputs)
-        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(6)).assert(hasNoStateDescription())
-        composeTestRule.onNodeWithText(titleOf(4)).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(5))).assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(6))).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(4))).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun theMarkerMovesWhenThePlayingTrackChanges()` checks a track change moves the marker.
@@ -230,8 +232,8 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(3)
         show(flatPage(count = 8), inputs)
         change { inputs.playing.value = libraryIndexOf(5) }
-        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(3)).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(5))).assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(3))).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun noPlayingTrackLeavesEveryRowUnmarked()` checks the marker clears when playback is gone.
@@ -251,8 +253,8 @@ class TrackListPaneWiringTest {
         val entries: List<TrackListEntry> =
             flatPage(count = 8).mapIndexed { at, entry -> if (at == 2) trackEntry(2, flaggedCurrent = true) else entry }
         show(entries, inputs)
-        composeTestRule.onNodeWithText(titleOf(2)).assert(hasNoStateDescription())
-        composeTestRule.onNodeWithText(titleOf(0)).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(2))).assert(hasNoStateDescription())
+        composeTestRule.onNode(rowNamed(titleOf(0))).assert(hasNoStateDescription())
     }
 
     // What:     `@Test fun thePageOpensOnThePlayingRow()` checks where a page starts when it holds the playing row.
@@ -271,8 +273,8 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(40)
         show(flatPage(count = 60), inputs)
         awaitRow(titleOf(40))
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(40))).assertIsDisplayed().assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 
     // What:     `@Test fun thePageOpensOnThePlayingRowBehindHeaders()` checks the target is a position, not an index.
@@ -291,8 +293,8 @@ class TrackListPaneWiringTest {
         inputs.playing.value = libraryIndexOf(50)
         show(foldedPage(), inputs)
         awaitRow(titleOf(50))
-        composeTestRule.onNodeWithText(titleOf(50)).assertIsDisplayed().assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(50))).assertIsDisplayed().assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 
     // What:     `@Test fun aPageWithoutThePlayingRowOpensAtTheTop()` checks the fallback target.
@@ -309,8 +311,8 @@ class TrackListPaneWiringTest {
         val inputs = HostInputs()
         inputs.playing.value = libraryIndexOf(500)
         show(flatPage(count = 60), inputs)
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(titleOf(40)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(40))).assertDoesNotExist()
     }
 
     // What:     `@Test fun aTrackChangeNeverMovesTheList()` checks that playing a new track leaves the list in place.
@@ -328,8 +330,8 @@ class TrackListPaneWiringTest {
         val inputs = HostInputs()
         show(flatPage(count = 60), inputs)
         change { inputs.playing.value = libraryIndexOf(40) }
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(titleOf(40)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(40))).assertDoesNotExist()
     }
 
     // What:     `@Test fun aRevealRequestScrollsToThePlayingRow()` checks the reveal reaches the playing row.
@@ -349,8 +351,8 @@ class TrackListPaneWiringTest {
         change { inputs.playing.value = libraryIndexOf(40) }
         change { inputs.reveal.value += 1 }
         awaitRow(titleOf(40))
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed().assert(currentTrackRowState())
-        composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(40))).assertIsDisplayed().assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 
     // What:     `@Test fun aRevealRequestWithoutAPlayingRowDoesNotMoveTheList()` checks the reveal guard.
@@ -367,7 +369,7 @@ class TrackListPaneWiringTest {
         val inputs = HostInputs()
         show(flatPage(count = 60), inputs)
         change { inputs.reveal.value += 1 }
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertIsDisplayed()
     }
 
     // What:     `@Test fun aFolderRevealScrollsToTheHeaderOfThePlayingFolder()` checks the folder reveal target.
@@ -387,8 +389,8 @@ class TrackListPaneWiringTest {
         change { inputs.playing.value = libraryIndexOf(50) }
         change { inputs.folderReveal.value += 1 }
         awaitRow("Beta")
-        composeTestRule.onNodeWithText("Beta").assertIsDisplayed()
-        composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
+        composeTestRule.onNode(hasTestTag("header-text") and hasText("Beta"), useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(0))).assertDoesNotExist()
     }
 
     // What:     `@Test fun aTrackChangeDoesNotReadTheLinesOfOtherRows()` checks a track change rebuilds no other row.
@@ -422,7 +424,7 @@ class TrackListPaneWiringTest {
         assertEquals((0 until 8).map { track -> libraryIndexOf(track) }.toSet(), before.keys)
         change { inputs.playing.value = libraryIndexOf(5) }
         assertEquals(before, reads.toMap())
-        composeTestRule.onNodeWithText(titleOf(5)).assert(currentTrackRowState())
+        composeTestRule.onNode(rowNamed(titleOf(5))).assert(currentTrackRowState())
     }
 
     // What:     `@Test fun everyRowShowsItsOwnSupportingLine()` checks the line source reaches the rows.
@@ -443,30 +445,32 @@ class TrackListPaneWiringTest {
             measureOf = { TrackMeasure(durationSec = 1.0) },
         )
         show(flatPage(count = 8), HostInputs(), lines)
-        assertEquals(1, countNodesWithText("mp3"))
+        composeTestRule.onAllNodes(rowNamed(titleOf(3)) and hasContentDescription("mp3", substring = true))
+            .assertCountEquals(1)
+        assertEquals(1, composeTestRule.rowsNamed("mp3"))
     }
 
     /** Unclipped bounds in root dp of the clickable row whose merged text includes [title]. */
     private fun rowBounds(title: String): DpRect =
-        composeTestRule.onNode(hasClickAction() and hasText(title)).getUnclippedBoundsInRoot()
+        composeTestRule.onNode(hasClickAction() and rowNamed(title)).getUnclippedBoundsInRoot()
 
     /** Height in pixels of the row whose title is [title], before any parent clips it to the viewport. */
     private fun rowHeightPx(title: String): Float =
         with(composeTestRule.density) { rowBounds(title).height.toPx() }
 
-    /** Text parts of one merged semantics node, which carry the row's title and supporting line. */
+    /** Spoken names of one row node, which carry the row's title and supporting line as one name. */
     private fun textsOf(node: SemanticsNode): List<String> =
-        node.config.getOrNull(SemanticsProperties.Text)?.map { part -> part.text }.orEmpty()
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
-    /** Title part of one merged row node, which is the text that starts with [TRACK_TITLE_PREFIX]. */
+    /** Title at the start of one row node's one spoken name, before its comma and second line. */
     private fun titleOfNode(node: SemanticsNode): String =
-        textsOf(node).first { part -> part.startsWith(TRACK_TITLE_PREFIX) }
+        textsOf(node).first { part -> part.startsWith(TRACK_TITLE_PREFIX) }.substringBefore(", ")
 
     /** Visible row nodes whose box overlaps the list viewport. */
     private fun shownRowNodes(): List<SemanticsNode> {
         /** Bounds of the list viewport, whose edges decide what is on screen. */
         val viewport: Rect = composeTestRule.onNodeWithTag(TRACK_LIST_TAG).fetchSemanticsNode().boundsInRoot
-        return composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        return composeTestRule.onAllNodes(hasClickAction() and hasContentDescription(TRACK_TITLE_PREFIX, substring = true) and inTrackList()).fetchSemanticsNodes()
             .filter { node -> node.boundsInRoot.bottom > viewport.top && node.boundsInRoot.top < viewport.bottom }
     }
 
@@ -488,7 +492,7 @@ class TrackListPaneWiringTest {
 
     /** The first node carrying [title] that the list has drawn, or null when the row is not composed yet. */
     private fun rowNode(title: String): SemanticsNode? =
-        composeTestRule.onAllNodes(hasClickAction() and hasText(title)).fetchSemanticsNodes().firstOrNull()
+        composeTestRule.onAllNodes(hasClickAction() and rowNamed(title)).fetchSemanticsNodes().firstOrNull()
 
     // What:     `@Test fun aRowScrollingIntoViewHasItsLineAndFinalHeightInItsFirstFrame()` checks a newly visible row.
     // Why:      The list learned its visible rows one frame late, so a row entering the screen drew one line high and
@@ -531,7 +535,7 @@ class TrackListPaneWiringTest {
         /** Height of the entering row in that first frame. */
         val firstHeight: Float = rowHeightPx(entering)
         /** Whether that first frame already carries its supporting line. */
-        val lineInFirstFrame: Boolean = textsOf(enteringNode).contains(EXTENSION_LINE)
+        val lineInFirstFrame: Boolean = textsOf(enteringNode).any { name -> name.contains(EXTENSION_LINE) }
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Height of the same row once every line has arrived. */
@@ -578,7 +582,7 @@ class TrackListPaneWiringTest {
             .map { node -> titleOfNode(node) }
             .filter { title ->
                 val node: SemanticsNode = rowNode(title) ?: error("the row $title disappeared")
-                !textsOf(node).contains(EXTENSION_LINE)
+                !textsOf(node).any { name -> name.contains(EXTENSION_LINE) }
             }
         assertEquals("rows missing their line in the first frame of the middle page", emptyList<String>(), missingLine)
         composeTestRule.mainClock.autoAdvance = true

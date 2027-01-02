@@ -22,6 +22,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.runtime.Composable
 
+// What: `import androidx.compose.runtime.DisposableEffect` runs a block when this composable leaves composition.
+// Why: a field that held focus clears its generated has-focus property then, so its written changed handler runs
+// and no later screen inherits its focus zone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { DisposableEffect } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.DisposableEffect
+
 // What: `import androidx.compose.runtime.SideEffect` runs the property sync after composition commits.
 // Why: generated `Prop` values must reach the text field state without writing Compose state during composition.
 //
@@ -90,6 +100,15 @@ import androidx.compose.ui.graphics.Color
 // import { SolidColor } from '@compose/ui/graphics';
 // ```
 import androidx.compose.ui.graphics.SolidColor
+
+// What: `import androidx.compose.ui.semantics.SemanticsPropertyReceiver` names the receiver of a wrapper's semantics.
+// Why: an adopted wrapper hands its authored name, description and state to the inner field's semantics node.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SemanticsPropertyReceiver } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 
 // What: `class TextInputTextProp` is the `text` property of a generated `TextInput` state.
 // Why: the authored binding writes the field and a user edit must write the property back without losing an input
@@ -226,6 +245,8 @@ open class TextInputState : ItemState() {
     val fontItalic = Prop(false)
     // Extra spacing between letters in logical pixels.
     val letterSpacing = Prop(0f)
+    // Slint's line-height factor of the field's font, one for its natural line height.
+    val lineHeightFactor = Prop(1f)
     // The written font family name, empty to use the enclosing window default.
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window default.
@@ -340,6 +361,7 @@ open class TextInputState : ItemState() {
             assignedWidth = assignedWidth,
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
+            lineHeightFactor = lineHeightFactor.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
             fontFamily = field.resolvedFontFamily,
@@ -414,9 +436,9 @@ private fun solidColorOf(brush: Brush?): Color? = (brush as? SolidColor)?.value
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function TextInput(state: TextInputState, modifier = Modifier) {
+// @Composable function TextInput(state: TextInputState, modifier = Modifier, accessibleWrapper = undefined) {
 //   syncPropsToField(state);
-//   SlintTextInput(state.field, modifier.fillMaxSize().slintOpacity(state).slintTestTag(state));
+//   SlintTextInput(state.field, modifier.fillMaxSize().slintOpacity(state).slintTestTag(state), wrapperSemantics);
 // }
 // ```
 @Composable
@@ -425,16 +447,29 @@ fun TextInput(
     state: TextInputState,
     // The written geometry, opacity and test tag of the field node.
     modifier: Modifier = Modifier,
+    // The wrapper whose role a hidden field speaks, or null when the field speaks for itself.
+    accessibleWrapper: ItemState? = null,
 ) {
     // A hidden text input draws nothing, but it still observes the field's results so losing focus while hidden
     // reaches the generated properties and their changed callbacks.
     val visible = state.visible.value
+    // When the field leaves composition while focused, clear the generated has-focus property and run its queued
+    // changed handler now, so the focus zone it set does not survive into the next screen drawn in this process.
+    DisposableEffect(state) {
+        onDispose {
+            if (state.hasFocus.value) {
+                state.hasFocus.set(false)
+                SlintChangeQueue.flush()
+            }
+        }
+    }
     // Read every bound property here so a change recomposes this view and refreshes the support field.
     val text = state.text.value
     val fontSize = state.fontSize.value
     val fontWeight = state.fontWeight.value
     val fontItalic = state.fontItalic.value
     val letterSpacing = state.letterSpacing.value
+    val lineHeightFactor = state.lineHeightFactor.value
     val fontFamily = state.fontFamily.value
     val fontVariations = state.fontVariations.value
     val color = state.color.value
@@ -452,6 +487,12 @@ fun TextInput(
     val accessibleLabel = state.accessibleLabel.value
     val accessibleDescription = state.accessibleDescription.value
     val accessibleValue = state.accessibleValue.value
+    // A wrapper's authored semantics apply on the editable node, with the field's own text as the value.
+    val wrapperSemantics: (SemanticsPropertyReceiver.() -> Unit)? = accessibleWrapper?.let { wrapper ->
+        return@let {
+            applySlintAccessibility(wrapper, null, includeAccessibleValue = false)
+        }
+    }
     // Read the field's own observable results so they reach the generated properties and their changed callbacks.
     val innerFocus = state.field.hasFocus
     val innerSelection = state.field.hasSelection
@@ -476,6 +517,7 @@ fun TextInput(
         if (field.fontWeight != fontWeight) field.fontWeight = fontWeight
         if (field.fontItalic != fontItalic) field.fontItalic = fontItalic
         if (field.letterSpacing != letterSpacing) field.letterSpacing = letterSpacing
+        if (field.lineHeightFactor != lineHeightFactor) field.lineHeightFactor = lineHeightFactor
         if (field.fontFamily != fontFamily) field.fontFamily = fontFamily
         if (field.fontVariations != fontVariations) field.fontVariations = fontVariations
         // The field support takes a colour, while Slint's text colour is a brush.
@@ -524,5 +566,6 @@ fun TextInput(
             .fillMaxSize()
             .slintOpacity(state)
             .slintTestTag(state),
+        wrapperSemantics = wrapperSemantics,
     )
 }

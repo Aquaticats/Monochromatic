@@ -324,10 +324,10 @@ class DeckButtonWiringTest {
         openDeck()
         assertTrue(
             "row 0 stands clear of the deck",
-            bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode()
+            bounds(TRANSPORT_DECK_TAG).top > rule.onNode(rowNamed(titleOf(0))).fetchSemanticsNode()
                 .boundsInRoot.center.y,
         )
-        rule.onNodeWithText(titleOf(0)).performClick()
+        rule.onNode(rowNamed(titleOf(0))).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()
     }
@@ -340,7 +340,7 @@ class DeckButtonWiringTest {
             swipeUp(startY = 20f, endY = -200f)
         }
         assertClosed()
-        val first = rule.onAllNodes(hasText(titleOf(0))).fetchSemanticsNodes()
+        val first = rule.onAllNodes(rowNamed(titleOf(0))).fetchSemanticsNodes()
         assertTrue("the list moved", first.none { node -> node.layoutInfo.isPlaced })
     }
 
@@ -437,7 +437,7 @@ class DeckButtonWiringTest {
         rule.onNodeWithTag(TRACK_LIST_TAG).performScrollToIndex(59)
         rule.onNodeWithTag(TRACK_LIST_TAG).performTouchInput { swipeUp() }
         rule.waitForIdle()
-        val last: Rect = rule.onNodeWithText(titleOf(59)).fetchSemanticsNode().boundsInRoot
+        val last: Rect = rule.onNode(rowNamed(titleOf(59))).fetchSemanticsNode().boundsInRoot
         assertTrue("last row ends at ${last.bottom}", last.bottom <= bounds(DECK_BUTTON_TAG).top)
     }
 

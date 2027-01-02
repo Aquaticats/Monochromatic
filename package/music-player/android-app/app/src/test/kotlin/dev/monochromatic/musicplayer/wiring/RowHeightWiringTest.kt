@@ -11,15 +11,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -184,12 +183,9 @@ class RowHeightWiringTest {
     /** Matches nodes inside the app's track list, so the transport deck's copy of a title is never read as a row. */
     private fun inTrackList(): SemanticsMatcher = hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))
 
-    /** Count of drawn text nodes in the track list whose exact text is [text], read from the unmerged tree. */
+    /** Count of rows in the track list whose one spoken name contains [text], read from the merged tree. */
     private fun textNodeCount(text: String): Int =
-        composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
-            .fetchSemanticsNodes().count { node ->
-                node.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true
-            }
+        composeTestRule.rowsNamed(text)
 
     /** Waits until both measured rows have drawn their invented supporting lines. */
     private fun awaitSupportingLines(playingLine: String, subfolderLine: String) {
@@ -197,41 +193,50 @@ class RowHeightWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { textNodeCount(subfolderLine) >= 1 }
     }
 
-    /** Bounds in root pixels of the drawn text node whose exact visible text is [text]. */
+    /** Bounds in root pixels of the drawn text node whose words are [text], read through its Slint id. */
     private fun textBounds(text: String): Rect {
-        /** The drawn text node of [text] that carries a text layout result. */
-        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
-            .fetchSemanticsNodes().first { candidate ->
-                candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true &&
-                    candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
-            }
+        /** The drawn text node whose bounds the case reads. */
+        val node: SemanticsNode = when {
+            text == LONG_HEADING -> composeTestRule.drawnTextNode("header-text")
+            text == "1 track" -> composeTestRule.drawnTextNode("header-count")
+            composeTestRule.rowsTitled(text) > 0 -> composeTestRule.drawnTextNode("title-text", text)
+            else -> composeTestRule.drawnTextNode("supporting-text", text)
+        }
         return node.boundsInRoot
     }
 
-    /** Bounds in root pixels of the clickable song row whose merged text holds [title]. */
+    /** Bounds in root pixels of the clickable song row whose one spoken name holds [title]. */
     private fun songRowBounds(title: String): Rect =
-        composeTestRule.onNode(hasClickAction() and hasText(title, substring = true) and inTrackList())
+        composeTestRule.onNode(hasClickAction() and rowNamed(title))
             .fetchSemanticsNode().boundsInRoot
 
-    /** Bounds in root pixels of the subfolder heading row whose merged text holds [name]. */
-    private fun headingRowBounds(name: String): Rect =
-        composeTestRule.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(name, substring = true) and inTrackList(),
-        ).fetchSemanticsNode().boundsInRoot
-
-    /** Layout result of the drawn text node whose exact text is [text], read from the real Compose layout. */
-    private fun lineCountOf(text: String): Int {
-        /** The drawn text node of [text] that carries a text layout result. */
-        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
-            .fetchSemanticsNodes().first { candidate ->
-                candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true &&
-                    candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+    /** Bounds in root pixels of the subfolder heading row whose one spoken name holds [name]. */
+    private fun headingRowBounds(name: String): Rect {
+        /** The drawn heading name, under the list's one heading row. */
+        val text: SemanticsNode = composeTestRule.drawnTextNode("header-text")
+        check(text.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == name } == true) {
+            "the drawn heading is not $name"
+        }
+        /** Highest ancestor that carries the heading role, which is the heading row's box. */
+        var box: SemanticsNode = text
+        /** Parent walked up from the heading name. */
+        var parent: SemanticsNode? = text.parent
+        while (parent != null) {
+            if (parent.config.contains(SemanticsProperties.Heading)) {
+                box = parent
             }
-        /** Layout results the node's semantics action fills. */
-        val results: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        return results.single().lineCount
+            parent = parent.parent
+        }
+        return box.boundsInRoot
     }
+
+    /** Layout result of the drawn text whose words are [text], read from the real Compose layout. */
+    private fun lineCountOf(text: String): Int =
+        if (text == LONG_HEADING) {
+            composeTestRule.drawnTextLayout("header-text").lineCount
+        } else {
+            composeTestRule.drawnTextLayout("title-text", text).lineCount
+        }
 
     /**
      * Asserts the song row titled [title] holds [lines] inside its box with the row's bottom padding and asks for

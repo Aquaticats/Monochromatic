@@ -1,0 +1,8 @@
+{
+  "component": "ComposeThrows",
+  "width": 320,
+  "height": 160,
+  "rtl": false,
+  "variants": ["text-100-light-ltr"],
+  "entry": "fixtures.compose_throws.ComposeThrowsExampleContent"
+}

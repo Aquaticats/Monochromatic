@@ -348,6 +348,95 @@ await describe({
       },
     },),
     it({
+      name: 'reports a missing picture as not drawn, with its reason, no differing lines and a failing status',
+      timeout: 1_200_000,
+      fn: async function runMissingPictureCheck() {
+        /**
+         Scratch folder holding the missing-picture bench output.
+         */
+        const work = await mkdtemp(join(scratchRoot(), 'compose-conformance-missing-',),);
+        try {
+          /**
+           Output folder of this run's pictures and report.
+           */
+          const output = join(work, 'out',);
+          /** What the bench command printed and how it ended. */
+          const result = await runBench([
+            '--examples', join(PACKAGE_ROOT, 'examples', 'right',),
+            '--fixtures', join(PACKAGE_ROOT, 'test-fixtures', 'wrong',),
+            '--fixtures', join(PACKAGE_ROOT, 'test-fixtures', 'missing',),
+            '--output', output,
+          ],);
+          expect(result.stderr,).toBe('',);
+          // A missing picture fails the command even though it adds no differing lines.
+          expect(result.code,).not.toBe(0,);
+          /** Output lines, one printed record each. */
+          const lines = result.stdout.split('\n',);
+          // A drawn screen beside the missing ones still passes.
+          expect(lines.includes('PASS right text-100-light-ltr',),).toBe(true,);
+          /** The line naming the Compose picture that was not drawn. */
+          const composeMissing = lines.find(function isComposeMissing(line,) {
+            return line.startsWith('NOT DRAWN ',) && line.includes('/compose_throws/',);
+          },);
+          if (composeMissing === undefined) throw new Error('no not-drawn line for compose_throws',);
+          expect(composeMissing,).toContain('Compose picture not drawn',);
+          expect(composeMissing,).toContain('this fixture refuses to draw on the Compose side',);
+          /** The line naming the Slint picture that was not drawn. */
+          const slintMissing = lines.find(function isSlintMissing(line,) {
+            return line.startsWith('NOT DRAWN ',) && line.includes('/slint_throws/',);
+          },);
+          if (slintMissing === undefined) throw new Error('no not-drawn line for slint_throws',);
+          expect(slintMissing,).toContain('Slint picture not drawn',);
+          expect(slintMissing,).toContain('slint_throws.slint',);
+          /** Machine-readable record the bench writes beside its pictures. */
+          const report = JSON.parse(await readFile(join(output, 'report.json',), 'utf8',),) as {
+            readonly variants: readonly {
+              readonly example: string;
+              readonly variant: string;
+              readonly passed: boolean;
+              readonly failures: readonly string[];
+              readonly notDrawn?: string;
+            }[];
+          };
+          /** The Compose-missing record of the slint-throws fixture's partner. */
+          const composeRecord = report.variants.find(function isComposeThrows(record,) {
+            return record.example === 'compose_throws';
+          },);
+          expect(composeRecord?.passed,).toBe(false,);
+          expect(composeRecord?.failures,).toEqual([],);
+          expect(composeRecord?.notDrawn,).toContain('not drawn',);
+          expect(composeRecord?.notDrawn,).toContain('this fixture refuses to draw on the Compose side',);
+          /** The Slint-missing record of the other fixture. */
+          const slintRecord = report.variants.find(function isSlintThrows(record,) {
+            return record.example === 'slint_throws';
+          },);
+          expect(slintRecord?.passed,).toBe(false,);
+          expect(slintRecord?.failures,).toEqual([],);
+          expect(slintRecord?.notDrawn,).toContain('not drawn',);
+          expect(slintRecord?.notDrawn,).toContain('slint_throws.slint',);
+          // The differing-line sum holds only the drawn wrong screen's lines and leaves both missing screens out.
+          /** Total differing lines over every variant in the report. */
+          const allLines = report.variants.reduce(function addFailures(total, record,) {
+            return total + record.failures.length;
+          }, 0,);
+          /** Total differing lines of the drawn made-wrong screen. */
+          const wrongLines = report.variants
+            .filter(function isWrong(record,) {
+              return record.example === 'wrong';
+            },)
+            .reduce(function addWrongFailures(total, record,) {
+              return total + record.failures.length;
+            }, 0,);
+          expect(wrongLines,).toBeGreaterThan(0,);
+          expect(allLines,).toBe(wrongLines,);
+        } catch (error) {
+          await rm(work, { recursive: true, force: true, },);
+          throw error;
+        }
+        await rm(work, { recursive: true, force: true, },);
+      },
+    },),
+    it({
       name: 'draws the example after one that never rests, so a never-idle screen blocks no later case',
       timeout: 1_200_000,
       fn: async function runBlockingCheck() {

@@ -22,6 +22,15 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+// What: `BringIntoViewRequester` and `bringIntoViewRequester` ask the enclosing scroll container to reveal a rectangle.
+// Why: a focused field re-reveals its caret line when the keyboard shrinks the viewport around it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BringIntoViewRequester, bringIntoViewRequester } from '@compose/foundation/relocation';
+// ```
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 // What: `androidx.compose.foundation.text.BasicTextField` is Compose's own text field with a state object.
 // Why: using the state object keeps the caret, selection and input method composition in one place.
 //
@@ -122,6 +131,22 @@ import androidx.compose.ui.focus.onFocusChanged
 // ```
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+// What: `Rect` is the caret's rectangle in pixels inside the field, used for the bring-into-view request.
+// Why: the enclosing Flickable reveals that rectangle above the keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Rect } from '@compose/ui/geometry';
+// ```
+import androidx.compose.ui.geometry.Rect
+// What: `onSizeChanged` reports the field's assigned pixel height.
+// Why: the text layout is centered inside the field when the field is taller than its text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onSizeChanged } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onSizeChanged
 // What: Compose's key event and key event type are imported under their own names.
 // Why: this package also defines Slint's KeyEvent and KeyEventType names.
 //
@@ -150,6 +175,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 // ```ts
 // import { clearAndSetSemantics, contentDescription, semantics, stateDescription } from '@compose/ui/semantics';
 // ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -163,6 +189,7 @@ import androidx.compose.ui.semantics.stateDescription
 // ```
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -569,12 +596,13 @@ fun textInputInfoV(
     assignedWidth: Float,
     fontWeight: Int = 400,
     letterSpacing: Float = 0f,
+    lineHeightFactor: Float = 1f,
     singleLine: Boolean = true,
     wrap: TextWrap = TextWrap.NoWrap,
     fontFamily: FontFamily? = null,
 ): LayoutInfo {
     val shown = textInputMeasuringText(text, singleLine)
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily = fontFamily, lineHeightFactor = lineHeightFactor)
     val softWrap = !singleLine && wrap != TextWrap.NoWrap
     val constraints = if (softWrap && assignedWidth.isFinite() && assignedWidth >= 0f) {
         androidx.compose.ui.unit.Constraints(maxWidth = (assignedWidth * metrics.density.density).toInt())
@@ -593,9 +621,16 @@ fun textInputInfoV(
     // Compose's whole-pixel height of the laid-out lines.
     val measuredHeight = measured.size.height.toFloat() / metrics.density.density
     // Slint's fractional line height for the field's font times its laid-out line count, before ceiling.
-    val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, 1f) * measured.lineCount
+    val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
+    val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, resolvedFactor) * measured.lineCount
     // The field's height in logical pixels, ceiled as Slint ceils its whole paragraph line box and keeping a taller fallback line room.
-    val height = maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
+    val height = if (resolvedFactor == 0f) {
+        0f
+    } else if (resolvedFactor == 1f) {
+        maxOf(measuredHeight, wholePixelsUp(fractionalHeight))
+    } else {
+        wholePixelsUp(fractionalHeight)
+    }
     return LayoutInfo(
         min = height,
         preferred = height,
@@ -695,6 +730,8 @@ class SlintTextInputState(
     private var focusManager: FocusManager? = null
     // The clipboard manager attached by the composable, for copy and paste.
     private var clipboardManager: ClipboardManager? = null
+    // The current text layout provider captured from the field's layout callback, or null before layout.
+    internal var textLayoutResult: (() -> TextLayoutResult?)? = null
 
     // What: `var text` reads or writes Slint's text property.
     // Why: reading gives committed text without preedit; writing follows Slint's clamp-and-keep-selection rule.
@@ -786,6 +823,8 @@ class SlintTextInputState(
     var fontItalic: Boolean by mutableStateOf(false)
     // Extra spacing between letters in sp.
     var letterSpacing: Float by mutableStateOf(0f)
+    // Slint's line-height factor of the field's font, one for its natural line height.
+    var lineHeightFactor: Float by mutableStateOf(1f)
     // The written font family name, empty to use the enclosing window default.
     var fontFamily: String by mutableStateOf("")
     // The written font variation settings, empty to use the enclosing window default.
@@ -855,6 +894,7 @@ class SlintTextInputState(
         assignedWidth = assignedWidth,
         fontWeight = fontWeight,
         letterSpacing = letterSpacing,
+        lineHeightFactor = lineHeightFactor,
         singleLine = singleLine,
         wrap = wrap,
         fontFamily = resolvedFontFamily,
@@ -1371,7 +1411,7 @@ private fun inputTransformationFor(type: InputType): InputTransformation = objec
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable fun SlintTextInput(state: SlintTextInputState, modifier: Modifier = Modifier) { ... }
+// @Composable fun SlintTextInput(state: SlintTextInputState, modifier: Modifier = Modifier, wrapperSemantics = undefined) { ... }
 // ```
 // What: `@Suppress("DEPRECATION")` keeps Compose's deprecated clipboard manager out of compiler warnings.
 // Why: the field still copies, cuts and pastes synchronously; the replacement Clipboard API is suspend.
@@ -1382,10 +1422,15 @@ fun SlintTextInput(
     state: SlintTextInputState,
     // The written geometry and semantics of the field node.
     modifier: Modifier = Modifier,
+    // The wrapper's authored semantics for a hidden field below it, or null when the field speaks for itself.
+    wrapperSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ) {
     if (!state.visible) return
-    val inheritedStyle = LocalTextStyle.current
     val density = LocalDensity.current
+    val viewportChangeCount = LocalSlintFlickableViewportChangeCount.current
+    val focusedNow = state.hasFocus
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var fieldHeightPx by remember { mutableStateOf(0) }
     val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily, state.fontVariations)
     state.resolvedFontFamily = resolvedFontFamily
     val materialColors = MaterialTheme.colorScheme
@@ -1399,13 +1444,20 @@ fun SlintTextInput(
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    val textStyle = inheritedStyle.copy(
+    // What: `metrics` is the measurer of this field's font at this density.
+    // Why: the drawn style must be the style the layout measured with, so wrapped lines fit the box the layout gave.
+    val metrics = rememberSlintTextMetrics(resolvedFontFamily)
+    // What: `textStyle` is the measured style for this field, recoloured and aligned for drawing.
+    // Why: its line height is Slint's factor times the font's natural height, as the measurer counted.
+    val textStyle = metrics.textStyle(
+        fontSize = state.fontSize,
+        fontWeight = state.fontWeight,
+        letterSpacing = state.letterSpacing,
+        fontItalic = state.fontItalic,
+        fontFamily = resolvedFontFamily,
+        lineHeightFactor = state.lineHeightFactor,
+    ).copy(
         color = textColor,
-        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
-        fontSize = state.fontSize.sp,
-        fontWeight = FontWeight(state.fontWeight),
-        fontStyle = if (state.fontItalic) FontStyle.Italic else FontStyle.Normal,
-        letterSpacing = state.letterSpacing.sp,
         textAlign = textAlign,
     )
     val keyboardType = when (state.inputType) {
@@ -1461,6 +1513,9 @@ fun SlintTextInput(
             focusHost.register(focusScope)
         }
         onDispose {
+            if (focusScope.hasFocus) {
+                focusScope.composeFocusChanged(false)
+            }
             if (focusHost != null) focusHost.unregister(focusScope)
         }
     }
@@ -1498,8 +1553,26 @@ fun SlintTextInput(
             }
         }
     }
+    LaunchedEffect(viewportChangeCount, focusedNow) {
+        if (!focusedNow) return@LaunchedEffect
+        val layout = state.textLayoutResult?.invoke() ?: return@LaunchedEffect
+        val caret = fieldState.selection.max.coerceIn(0, layout.layoutInput.text.length)
+        val cursor = layout.getCursorRect(caret)
+        val textOffset = when (state.verticalAlignment) {
+            VerticalAlignment.Top -> 0f
+            VerticalAlignment.Center -> max(0f, (fieldHeightPx - layout.size.height) / 2f)
+            VerticalAlignment.Bottom -> max(0f, (fieldHeightPx - layout.size.height).toFloat())
+        }
+        bringIntoViewRequester.bringIntoView(
+            Rect(cursor.left, cursor.top + textOffset, cursor.right, cursor.bottom + textOffset),
+        )
+    }
 
-    val semanticsModifier = if (roleNone) {
+    val semanticsModifier = if (wrapperSemantics != null) {
+        Modifier.semantics(mergeDescendants = true) {
+            wrapperSemantics()
+        }
+    } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
         Modifier.semantics(mergeDescendants = true) {
@@ -1514,6 +1587,8 @@ fun SlintTextInput(
     }
     val fieldModifier = modifier
         .focusRequester(focusRequester)
+        .onSizeChanged { fieldHeightPx = it.height }
+        .bringIntoViewRequester(bringIntoViewRequester)
         .onFocusChanged { focusState ->
             state.updateFocus(focusState.isFocused)
             if (focusHost != null) focusScope.composeFocusChanged(focusState.isFocused)
@@ -1592,6 +1667,7 @@ fun SlintTextInput(
                 textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = keyboardActionHandler,
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 decorator = decorator,
                 textObfuscationMode = TextObfuscationMode.Hidden,
@@ -1612,6 +1688,7 @@ fun SlintTextInput(
                 } else {
                     TextFieldLineLimits.MultiLine()
                 },
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 outputTransformation = outputTransformation,
                 decorator = decorator,

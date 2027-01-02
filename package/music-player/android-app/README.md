@@ -2925,11 +2925,13 @@ The desktop app follows the same rule.
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
 
 The current song's row tells a screen reader `Current track` as its state (D40),
-so TalkBack reads that state,
-the visible title,
-the line below it and the button role in that order.
+and every song row gives TalkBack one name of its title and the line below it,
+so TalkBack reads that name once with the state and the button role.
+A row's long-press action opens its track menu,
+which reaches TalkBack as the `Open menu` action.
 The other rows say no state,
-and a row being opened says `Opening` instead.
+a row being opened says `Opening` instead,
+and no row reports a selected or checked state.
 `wiring/CurrentTrackSpeechWiringTest` checks the Android accessibility nodes for it.
 
 ## How the heading fits
@@ -2996,6 +2998,10 @@ and stand-in values show only while the library holds no track (D138).
 The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
+With the keyboard open,
+the page scrolls so the line with the caret stays above the keyboard at 130 and 200 percent text
+in both orientations,
+also when the template wraps past the room left.
 
 The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
 beside the label and gets more room without it (D166),
@@ -3204,8 +3210,11 @@ the restore guard and the measurement behind the chord.
 
 D75 keeps the field's accessible name **Search music**,
 separate from the current value.
-The generated field carries that name itself while `field-speaks-for-itself` is true,
-and the drawn placeholder has `accessible-role: none`,
+The shared Slint file gives the wrapping area the `text-input` role and `accessible-role: none` to the `TextInput` inside it,
+and the generator gives Compose's editable node that wrapper's name and value with the field's typing,
+set-text and caret actions,
+as Slint's nearest-accessible-item rule exposes the input once from the area around it.
+The drawn placeholder has `accessible-role: none`,
 so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
 `wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
@@ -3374,6 +3383,9 @@ which passes the playback snapshot and actions,
 seeds the root width before the first frame,
 moves the deck by a lying fold's strip,
 and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
+The shared `SongRow` and `HeadingRow` take their drawn font sizes through the same `Sp` table
+and keep each Material role's line-to-size ratio,
+so the rows and their letters scale as one.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
@@ -3470,7 +3482,8 @@ its Clear hides while the field is empty,
 Ctrl+F puts the caret at the end in its own event,
 arrow keys move the ring and Enter opens the ringed result,
 and Back returns focus to the top bar's Search button.
-Its shared Slint file carries `field-speaks-for-itself` as a property whose default keeps the desktop unchanged.
+Its shared Slint file leaves the `TextInput` with `accessible-role: none` inside the area that carries the `text-input` role,
+which both Slint and the generator speak as one field.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,
@@ -3503,7 +3516,23 @@ What only Android has is a property in `bars.slint` that the desktop leaves at i
 `top-inset` (the status bar and camera cutout inset,
 zero on a desktop),
 `show-trigger` and `trigger-enabled` on the cover header (empty or switched-off folder trigger),
-and `show-title` on the right unfolded header (no empty heading).
+`show-title` on the right unfolded header (no empty heading),
+the old Material geometry (`open-pill-disc`,
+`open-glyph-only-size`,
+`open-pill-label-padding`,
+`row-min-height`,
+`vertical-padding`,
+`title-line`)
+on the headers that draw the Open pill or its title line,
+and `title-action-gap` on the right unfolded header.
+Android passes the 48 dp visible Open button and glyph-only circle,
+the 24 dp glyph-only icon,
+the 8 dp label padding,
+the 56 dp top bar with no extra vertical room,
+the Material title lines (24 dp and 28 dp at 100 percent text)
+and the 8 dp gap before the right header's actions;
+[`HeaderMaterialGeometryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderMaterialGeometryWiringTest.kt)
+checks those sizes through the real wrappers.
 The unfolded headers write the saved pane-title size into the generated `TextSize` global.
 [`GeneratedPlayerHeadersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPlayerHeadersWiringTest.kt)
 checks through the real player host and composition the trigger's spoken name,

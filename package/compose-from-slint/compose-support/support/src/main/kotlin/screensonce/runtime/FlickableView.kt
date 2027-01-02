@@ -37,17 +37,17 @@ import androidx.compose.foundation.verticalScroll
 // ```
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-// What: `Box`, `fillMaxSize`, `requiredHeight` and `requiredWidth` lay out viewport and content.
-// Why: the viewport clips the content and the content box takes the written or measured content size.
+// What: `Box`, `fillMaxSize`, `fillMaxWidth` and `wrapContentHeight` lay out viewport and content.
+// Why: the viewport clips the content and the content box takes the written or measured content size while its layout child keeps its own preferred height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, requiredHeight, requiredWidth } from '@compose/foundation/layout';
+// import { Box, fillMaxSize, fillMaxWidth, wrapContentHeight } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 // What: the bring-into-view relocation API reveals a focused child inside the scroll viewport.
 // Why: a focused element scrolls into view even when it is below the visible content.
 //
@@ -77,6 +77,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,6 +89,7 @@ import androidx.compose.runtime.snapshotFlow
 // ```ts
 // import { Modifier } from '@compose/ui';
 // ```
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 // What: `clipToBounds` clips the content at the viewport edge.
 // Why: Slint's Flickable clips its content to its own rectangle.
@@ -135,14 +137,31 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-// What: `onSizeChanged` reports assigned viewport and content pixel sizes.
-// Why: content height and viewport size decide the scroll range and bar geometry.
+// What: `layout` builds a modifier that measures and places its child, and `onSizeChanged` reports assigned pixel sizes.
+// Why: the content box reads its live content size while measuring, and content height and viewport size decide the scroll range and bar geometry.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { onSizeChanged } from '@compose/ui/layout';
+// import { layout, onSizeChanged } from '@compose/ui/layout';
 // ```
+import androidx.compose.ui.layout.layout
+// What: `onGloballyPositioned` reports the viewport's place in the window.
+// Why: a Flickable whose written source reads absolute-position records its window place.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onGloballyPositioned } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+// What: `positionInRoot` reads the viewport's logical offset inside the activity window.
+// Why: absolute-position is in window logical pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { positionInRoot } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.positionInRoot
 // What: `LocalDensity` converts between device pixels and logical pixels.
 // Why: ScrollState stores pixels while Slint offsets are logical units.
 //
@@ -164,13 +183,14 @@ import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.verticalScrollAxisRange
-// What: `dp` converts logical lengths to Compose density pixels.
-// Why: content sizes are logical units.
+// What: `Constraints`, `LayoutDirection` and `dp` size the content and name the reading direction.
+// Why: content sizes are logical units and the content box builds its measured bounds from Constraints.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { dp } from '@compose/ui/unit';
+// import { Constraints, LayoutDirection, dp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 // What: `launch` starts a coroutine for the suspend bringIntoView call.
@@ -192,6 +212,15 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+// What: `LocalSlintFlickableViewportChangeCount` counts the nearest Flickable's viewport size changes.
+// Why: a focused text field reveals its caret line again when the keyboard shrinks the viewport around it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFlickableViewportChangeCount = createContext(0);
+// ```
+internal val LocalSlintFlickableViewportChangeCount = compositionLocalOf { 0 }
 
 // What: `@Composable fun SlintFlickableElement` draws a Flickable's clipped, scrollable content.
 // Why: generated Flickable elements call it with their state and children.
@@ -258,18 +287,29 @@ private fun SlintFlickableSurface(
     val deviceLayoutDirection = LocalLayoutDirection.current
     // Initial offsets read from bound content-x and content-y before the runtime takes over;
     // an unbound offset reads the stored value so scrolling does not recompose the surface.
-    val initialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
-    val initialY = if (element.contentY.hasBinding()) element.contentY.value else element.storedContentY
+    val rawInitialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
+    val rawInitialY = if (element.contentY.hasBinding()) element.contentY.value else element.storedContentY
+    // What: `initialX` and `initialY` are the finite starting offsets, or zero before the element has a measured size.
+    // Why: a scroll expression that reads an assigned height before the first measure is not a number, and rounding
+    // that offset for the Compose scroll state stopped the screen drawing.
+    val initialX = if (rawInitialX.isFinite()) rawInitialX else 0f
+    val initialY = if (rawInitialY.isFinite()) rawInitialY else 0f
     // One saved Compose scroll state per axis.
     val scrollX = rememberScrollState(initial = max(0, (-initialX * density.density).roundToInt()))
     val scrollY = rememberScrollState(initial = max(0, (-initialY * density.density).roundToInt()))
+    // Counts viewport size changes so a focused text field reveals its caret again after a keyboard inset.
+    val viewportChangeCount = remember(runtime) { mutableStateOf(0) }
     // The composition's coroutine scope runs suspend scroll calls.
     val scope = rememberCoroutineScope()
     // Connect the runtime to the live scroll states before children read the offsets.
     runtime.bindScrollStates(scrollX, scrollY, scope, density.density)
     runtime.updateDensity(density.density)
     // A bound content-x follows later binding changes into the scroll state.
-    val boundX = if (element.contentX.hasBinding()) element.contentX.value else null
+    // What: a bound offset is kept only while it is a number.
+    // Why: an offset computed from an assigned size before the first measure is not a number, and a NaN effect key
+    // restarts the effect on every composition.
+    val rawBoundX = if (element.contentX.hasBinding()) element.contentX.value else null
+    val boundX = if (rawBoundX != null && rawBoundX.isFinite()) rawBoundX else null
     val appliedBoundX = remember { mutableStateOf(boundX) }
     LaunchedEffect(boundX) {
         if (boundX != null && boundX != appliedBoundX.value) {
@@ -278,7 +318,11 @@ private fun SlintFlickableSurface(
         }
     }
     // A bound content-y follows later binding changes into the scroll state.
-    val boundY = if (element.contentY.hasBinding()) element.contentY.value else null
+    // What: a bound offset is kept only while it is a number.
+    // Why: an offset computed from an assigned height before the first measure is not a number, and a NaN effect key
+    // restarts the effect on every composition.
+    val rawBoundY = if (element.contentY.hasBinding()) element.contentY.value else null
+    val boundY = if (rawBoundY != null && rawBoundY.isFinite()) rawBoundY else null
     val appliedBoundY = remember { mutableStateOf(boundY) }
     LaunchedEffect(boundY) {
         if (boundY != null && boundY != appliedBoundY.value) {
@@ -287,8 +331,13 @@ private fun SlintFlickableSurface(
         }
     }
     // Read content and viewport sizes so a change clamps the offset.
-    val contentWidth = element.contentWidth.value
-    val contentHeight = element.contentHeight.value
+    // What: `contentWidth` and `contentHeight` are zero until the content size is known.
+    // Why: a content size bound to an assigned size before the first measure is not a number, and the effect keys and
+    // size comparisons need a finite length.
+    val rawContentWidth = element.contentWidth.value
+    val rawContentHeight = element.contentHeight.value
+    val contentWidth = if (rawContentWidth.isFinite()) rawContentWidth else 0f
+    val contentHeight = if (rawContentHeight.isFinite()) rawContentHeight else 0f
     val viewportWidth = runtime.viewportWidthPx
     val viewportHeight = runtime.viewportHeightPx
     // Whether the content overflows each axis, so only a scrollable axis can take a drag from its children.
@@ -322,7 +371,8 @@ private fun SlintFlickableSurface(
             }
         }
     }
-    // Build the viewport modifier: size, clip, wheel, keys, responder and semantics.
+    // Build the scrolling viewport modifier: size, clip, wheel, keys, responder and semantics.
+    // One node carries both the scrolling modifiers and the authored semantics, so a screen reader meets one scroll stop.
     val viewportModifier = modifier
         .fillMaxSize()
         .clipToBounds()
@@ -330,7 +380,23 @@ private fun SlintFlickableSurface(
         .slintAssignedSize(element)
         .onSizeChanged { size ->
             runtime.recordViewport(size.width / density.density, size.height / density.density)
+            viewportChangeCount.value = viewportChangeCount.value + 1
         }
+        // Record the window place when the written source reads absolute-position.
+        .then(
+            if (element.tracksAbsolutePosition) {
+                Modifier.onGloballyPositioned { coordinates ->
+                    val place = coordinates.positionInRoot()
+                    val logicalX = place.x / density.density
+                    val logicalY = place.y / density.density
+                    element.absoluteX.set(logicalX)
+                    element.absoluteY.set(logicalY)
+                    element.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+                }
+            } else {
+                Modifier
+            },
+        )
         // Mouse drag pans only when mouse-drag-pan-enabled is true; touch panning and the wheel stay unaffected.
         .pointerInput(element.mouseDragPanEnabled.value) {
             if (element.mouseDragPanEnabled.value) return@pointerInput
@@ -377,91 +443,138 @@ private fun SlintFlickableSurface(
                 true
             }
         }
+        // The same node owns the two scroll axes, so their semantics stay on the one stop above rather than a child.
+        .verticalScroll(scrollY, enabled = element.interactive.value && canScrollVertically)
+        .horizontalScroll(scrollX, enabled = element.interactive.value && canScrollHorizontally)
+        .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
+            awaitPointerEventScope {
+                var lastMousePosition: Offset? = null
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (event.type == PointerEventType.Scroll) {
+                        var deltaX = 0f
+                        var deltaY = 0f
+                        for (change in event.changes) {
+                            deltaX += change.scrollDelta.x
+                            deltaY += change.scrollDelta.y
+                        }
+                        if (deltaX != 0f || deltaY != 0f) {
+                            runtime.scrollByLogical(deltaX, deltaY)
+                            for (change in event.changes) change.consume()
+                        }
+                        continue
+                    }
+                    // A mouse drag pans when interactive and mouse-drag-pan-enabled are both true.
+                    for (change in event.changes) {
+                        if (change.type != PointerType.Mouse) continue
+                        if (!change.pressed) {
+                            lastMousePosition = null
+                            continue
+                        }
+                        val previous = lastMousePosition
+                        if (previous == null) {
+                            lastMousePosition = change.position
+                            continue
+                        }
+                        val deltaX = change.position.x - previous.x
+                        val deltaY = change.position.y - previous.y
+                        // Whether each axis has content to pan now, as Slint's mouse drag checks.
+                        val canPanX = runtime.contentRangeX() > runtime.viewportWidthPx + 0.5f ||
+                            abs(runtime.contentOffsetX()) > 0.5f
+                        // Whether vertical content can pan now.
+                        val canPanY = runtime.contentRangeY() > runtime.viewportHeightPx + 0.5f ||
+                            abs(runtime.contentOffsetY()) > 0.5f
+                        // Only drag on an axis that can pan, so a control's own drag is not consumed.
+                        val panX = canPanX && abs(deltaX) > 0.5f
+                        // Only vertical movements with vertical room pan.
+                        val panY = canPanY && abs(deltaY) > 0.5f
+                        if (
+                            element.interactive.value &&
+                            element.mouseDragPanEnabled.value &&
+                            (panX || panY)
+                        ) {
+                            runtime.scrollByLogical(
+                                if (panX) -deltaX / density.density else 0f,
+                                if (panY) -deltaY / density.density else 0f,
+                            )
+                            change.consume()
+                        }
+                        lastMousePosition = change.position
+                    }
+                }
+            }
+        }
+        .onKeyEvent { event -> runtime.handleKey(event) }
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
     // the scrolling content below gets the device's own reading direction back so its layouts can mirror.
     // Count the local this scroll surface provides while an opening is measured.
     SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
-        Box(modifier = viewportModifier) {
-            // The inner box owns the two scroll axes and receives the viewport's finite size.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollY, enabled = element.interactive.value && canScrollVertically)
-                    .horizontalScroll(scrollX, enabled = element.interactive.value && canScrollHorizontally)
-                    .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
-                        awaitPointerEventScope {
-                            var lastMousePosition: Offset? = null
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (event.type == PointerEventType.Scroll) {
-                                    var deltaX = 0f
-                                    var deltaY = 0f
-                                    for (change in event.changes) {
-                                        deltaX += change.scrollDelta.x
-                                        deltaY += change.scrollDelta.y
-                                    }
-                                    if (deltaX != 0f || deltaY != 0f) {
-                                        runtime.scrollByLogical(deltaX, deltaY)
-                                        for (change in event.changes) change.consume()
-                                    }
-                                    continue
-                                }
-                                // A mouse drag pans when interactive and mouse-drag-pan-enabled are both true.
-                                for (change in event.changes) {
-                                    if (change.type != PointerType.Mouse) continue
-                                    if (!change.pressed) {
-                                        lastMousePosition = null
-                                        continue
-                                    }
-                                    val previous = lastMousePosition
-                                    if (previous == null) {
-                                        lastMousePosition = change.position
-                                        continue
-                                    }
-                                    val deltaX = change.position.x - previous.x
-                                    val deltaY = change.position.y - previous.y
-                                    // Whether each axis has content to pan now, as Slint's mouse drag checks.
-                                    val canPanX = runtime.contentRangeX() > runtime.viewportWidthPx + 0.5f ||
-                                        abs(runtime.contentOffsetX()) > 0.5f
-                                    // Whether vertical content can pan now.
-                                    val canPanY = runtime.contentRangeY() > runtime.viewportHeightPx + 0.5f ||
-                                        abs(runtime.contentOffsetY()) > 0.5f
-                                    // Only drag on an axis that can pan, so a control's own drag is not consumed.
-                                    val panX = canPanX && abs(deltaX) > 0.5f
-                                    // Only vertical movements with vertical room pan.
-                                    val panY = canPanY && abs(deltaY) > 0.5f
-                                    if (
-                                        element.interactive.value &&
-                                        element.mouseDragPanEnabled.value &&
-                                        (panX || panY)
-                                    ) {
-                                        runtime.scrollByLogical(
-                                            if (panX) -deltaX / density.density else 0f,
-                                            if (panY) -deltaY / density.density else 0f,
-                                        )
-                                        change.consume()
-                                    }
-                                    lastMousePosition = change.position
-                                }
-                            }
-                        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            // The scrolling viewport carries the element's semantics and content and gets the viewport's finite size.
+            Box(modifier = viewportModifier) {
+                // What: `contentModifier` measures the content at the written content size, reading content-width and
+                // content-height while it measures rather than from an earlier composition.
+                // Why: a content height bound to a layout's preferred height changes after composition when a row grows,
+                // and a fixed size read before that change stretched or shrank the layout's children for a frame, which
+                // moved every fold row in turn.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const contentModifier = Modifier.layout((measurable, constraints) => {
+                //   const width = element.contentWidth.value > 0 ? round(element.contentWidth.value * density) : undefined;
+                //   const height = element.contentHeight.value > 0 ? round(element.contentHeight.value * density) : undefined;
+                //   const placeable = measurable.measure(Constraints(width ?? constraints.minWidth, width ?? constraints.maxWidth, height ?? constraints.minHeight, height ?? constraints.maxHeight));
+                //   return layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0); };
+                // });
+                // ```
+                val contentModifier = Modifier.layout { measurable, constraints ->
+                    val liveWidth = element.contentWidth.value
+                    val liveHeight = element.contentHeight.value
+                    val widthPx = if (liveWidth > 0f) (liveWidth * density.density).roundToInt() else -1
+                    val heightPx = if (liveHeight > 0f) (liveHeight * density.density).roundToInt() else -1
+                    val contentConstraints = Constraints(
+                        minWidth = if (widthPx >= 0) widthPx else constraints.minWidth,
+                        maxWidth = if (widthPx >= 0) widthPx else constraints.maxWidth,
+                        minHeight = if (heightPx >= 0) heightPx else constraints.minHeight,
+                        maxHeight = if (heightPx >= 0) heightPx else constraints.maxHeight,
+                    )
+                    val placeable = measurable.measure(contentConstraints)
+                    layout(
+                        placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                        placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+                    ) {
+                        placeable.place(0, 0)
                     }
-                    .onKeyEvent { event -> runtime.handleKey(event) },
-            ) {
-                // The content box takes the written or measured content size so the scroll range matches Slint.
-                var contentModifier: Modifier = Modifier
-                if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
-                if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
-                contentModifier = contentModifier.onSizeChanged { size ->
+                }.onSizeChanged { size ->
                     runtime.recordContent(size.width / density.density, size.height / density.density)
                 }
                 Box(modifier = contentModifier) {
                     // Count the local this content restores while an opening is measured.
                     SlintMeasurement.recordCompositionLocals(1)
                     CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
-                        content()
+                        // What: The wrapping `Box` fills the content width and measures the Slint content unbounded in
+                        // height, so a layout child takes its own preferred height instead of being stretched to the
+                        // content box.
+                        // Why: a Flickable's content height decides the scroll extent, and stretching a layout child to a
+                        // written content-height that came one frame late moved every fold row below it.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // <Box modifier={Modifier.fillMaxWidth().wrapContentHeight(unbounded = true, align = Alignment.Top)}>{content()}</Box>
+                        // ```
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight(unbounded = true, align = Alignment.Top),
+                        ) {
+                            CompositionLocalProvider(
+                                LocalSlintFlickableViewportChangeCount provides viewportChangeCount.value,
+                            ) {
+                                content()
+                            }
+                        }
                     }
                 }
             }

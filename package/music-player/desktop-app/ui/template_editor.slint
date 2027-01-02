@@ -107,6 +107,9 @@ export component TemplateEditor inherits Rectangle {
     // True when the system keyboard leaves the text as typed, without suggestions, auto-capitalisation or completion.
     // Android sets it for template text; the desktop leaves it false.
     in property <bool> plain-keyboard: false;
+    // True in a right-to-left reading order, so the field label patch stands at the reading start edge.
+    // Android sets it from the device reading order; the desktop leaves it false.
+    in property <bool> right-to-left: false;
 
     // Fires after each edit and each caret or selection move. Arguments are the whole text, then the selection
     // start and end as UTF-8 byte offsets into that text. Slint 1.17 has no substring call, so the host converts
@@ -423,6 +426,7 @@ export component TemplateEditor inherits Rectangle {
                         alignment: start;
                         note-text := Text {
                             font-variations: Theme.variations(self.font-size, 0);
+                            line-height-factor: Theme.body-small-line-factor;
                             text: note;
                             wrap: word-wrap;
                             font-size: Theme.body-small;
@@ -501,8 +505,9 @@ export component TemplateEditor inherits Rectangle {
 
                         // Canvas-coloured patch that breaks the outline behind the label, as a floating label does. It
                         // lies over the outline, so it carries its own place and size; the layout inside places the text.
+                        // In right-to-left reading the patch stands at the reading start edge, as the text starts there.
                         label-patch := Rectangle {
-                            x: 12px;
+                            x: root.right-to-left ? parent.width - 12px - self.width : 12px;
                             y: -self.height / 2;
                             width: label-layout.preferred-width;
                             height: max(16px, Theme.body-small-line);
@@ -550,6 +555,7 @@ export component TemplateEditor inherits Rectangle {
                                 accessible-role: text-input;
                                 accessible-label: "Template";
                                 font-size: Theme.body-large;
+                                line-height-factor: Theme.body-large-line-factor;
                                 color: Theme.on-surface;
                                 selection-background-color: Theme.primary;
                                 selection-foreground-color: Theme.on-primary;
@@ -627,6 +633,7 @@ export component TemplateEditor inherits Rectangle {
                                     // A long unbroken field name may shrink below its longest word to wrap in the block.
                                     min-width: 0px;
                                     font-variations: Theme.variations(self.font-size, 0);
+                                    line-height-factor: Theme.body-small-line-factor;
                                     horizontal-stretch: 1;
                                     text: line;
                                     wrap: word-wrap;
@@ -689,6 +696,7 @@ export component TemplateEditor inherits Rectangle {
                             }
                             help-description := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-small-line-factor;
                                 text: root.help-description;
                                 wrap: word-wrap;
                                 font-size: Theme.body-small;

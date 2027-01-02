@@ -65,6 +65,14 @@ import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+// What: `import androidx.compose.ui.semantics.onLongClick` attaches the long-press action TalkBack reaches with double tap and hold.
+// Why: a row's menu opens on a long press, so its accessible action must be the long-click action.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onLongClick } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selectableGroup
@@ -269,9 +277,10 @@ private fun leadingNumber(text: String): Float? {
 // ```ts
 // function applySlintAccessibility(receiver: SemanticsPropertyReceiver, state: ItemState, fallbackAction?: () => void): void
 // ```
-private fun SemanticsPropertyReceiver.applySlintAccessibility(
+internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     state: ItemState,
     fallbackAction: (() -> Unit)?,
+    includeAccessibleValue: Boolean = true,
 ) {
     // The authored role, or null when the source named none.
     val roleValue = state.accessibleRole.value
@@ -281,8 +290,12 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val label = state.accessibleLabel.value?.takeIf { it.isNotEmpty() }
     // The longer description, or null when empty or absent.
     val description = state.accessibleDescription.value?.takeIf { it.isNotEmpty() }
-    // The current value as words, or null when empty or absent.
-    val value = state.accessibleValue.value?.takeIf { it.isNotEmpty() }
+    // The current value as words, or null when empty or absent; a spoken text field carries its own text.
+    val value = if (includeAccessibleValue) {
+        state.accessibleValue.value?.takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
     // Whether the element is open, or null when the source did not say.
     val expanded = state.accessibleExpanded.value
     // Whether the element can be expanded.
@@ -449,18 +462,27 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
     // Attach the custom actions when there are any.
     if (custom.isNotEmpty()) customActions = custom
-    // The expand action opens or closes an expandable element.
+    // An expand action opens or closes an expandable element; without an open state it is the element's secondary long press.
     val expandAction = state.actionExpand.f
-    // Attach expand or collapse according to the authored expanded state.
+    // Attach expand, collapse or the long press according to what the source authored.
     if (expandAction != null) {
-        // An open element offers collapse; a closed one offers expand.
-        if (expanded == true) {
-            collapse(label = label ?: "Collapse") {
-                expandAction()
-                true
+        // A source with an expanded state or an expandable flag means Expand or Collapse.
+        if (expandable || expanded != null) {
+            // An open element offers collapse; a closed one offers expand.
+            if (expanded == true) {
+                collapse(label = label ?: "Collapse") {
+                    expandAction()
+                    true
+                }
+            } else {
+                expand(label = label ?: "Expand") {
+                    expandAction()
+                    true
+                }
             }
         } else {
-            expand(label = label ?: "Expand") {
+            // A secondary action with no open state opens the row's menu on TalkBack's double tap and hold.
+            onLongClick(label = "Open menu") {
                 expandAction()
                 true
             }
@@ -481,6 +503,10 @@ fun Modifier.slintSemantics(
     // True when the element's children's words belong to this one accessible node, as a button merges its texts.
     mergesDescendants: Boolean = false,
 ): Modifier {
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return this
+    }
     // An explicit none gives the element no accessibility node of its own, while its children keep theirs, as
     // Slint's `accessible-role: none` does on a container such as a list or the box around a query field.
     if (state.accessibleRole.value == AccessibleRole.None) {
@@ -509,12 +535,25 @@ fun Modifier.slintMeasuredTextSemantics(
     textLayout: () -> TextLayoutResult,
     extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ): Modifier {
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return this
+    }
     // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
         // The written element id stays a test tag even when the measured text clears its semantics.
         val testId = state.slintTestId.value
         return this.clearAndSetSemantics {
-            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+            if (testId.isNotEmpty()) {
+                this[SemanticsProperties.TestTag] = testId
+                // Keep the drawn layout queryable by its test tag without speaking the drawn words.
+                getTextLayoutResult(
+                    action = { results ->
+                        results.add(textLayout())
+                        true
+                    },
+                )
+            }
         }
     }
     // An authored label replaces the drawn characters as the spoken name.
@@ -559,6 +598,10 @@ fun Modifier.slintTextSemantics(
 ): Modifier {
     // The written element id stays a test tag even when the text clears its semantics.
     val testId = state.slintTestId.value
+    // A wrapper whose hidden TextInput speaks its words adds no node of its own, as Slint exposes the input once.
+    if (state.accessibleHandedToTextInput) {
+        return Modifier.slintTestTag(state)
+    }
     // An explicit none clears the text's own semantics.
     if (state.accessibleRole.value == AccessibleRole.None) {
         return Modifier.clearAndSetSemantics {
