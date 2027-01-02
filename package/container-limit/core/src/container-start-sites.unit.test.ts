@@ -400,8 +400,16 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/backend_refusal.rs',
+    // The words that ask for the pinned build tools; `podman` is one of them.
+    'package/mvm/run-commit-rust/src/what_a_command_needs/tool_words.rs',
     // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
     'package/mvm/cli-rust/src/which_backend_answers_a_command.rs',
+    // The Podman create answer hands the words with their limits to the runner; `podman_create_answer/words.rs` makes them.
+    'package/mvm/cli-rust/src/podman_create_answer.rs',
+    // Whether a create is answered here or by today's program; `podman` is the provider word of its records.
+    'package/mvm/cli-rust/src/podman_create_answer/handover_checks.rs',
+    // The Podman create disk-weight probe reads the cgroup hierarchy and builds the shared weight options.
+    'package/mvm/cli-rust/src/podman_create_disk_weight.rs',
     // The Podman destroy answer names the provider word it removes for and its record; it starts no container.
     'package/mvm/cli-rust/src/podman_destroy_answer.rs',
     // The Podman exec answer names the tool in its deadline sentence and hands one call to the runner; it starts no container.
@@ -596,6 +604,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/tests/support/service_manager_container.rs',
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
+    // Answers the plain Podman create and hands the create words with the shared disk-weight options to its runner.
+    'package/mvm/cli-rust/src/podman_create_answer/words.rs',
     // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
     'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',
