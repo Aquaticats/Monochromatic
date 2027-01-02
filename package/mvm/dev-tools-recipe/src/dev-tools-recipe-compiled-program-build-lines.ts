@@ -12,9 +12,7 @@ import {
   devToolsPackageInstallLinesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
-import {
-  gitBuildLinesOf,
-} from './dev-tools-recipe-tool-lines.ts';
+import { gitBuildLinesOf, } from './dev-tools-recipe-tool-lines.ts';
 import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 
 //region Build steps
