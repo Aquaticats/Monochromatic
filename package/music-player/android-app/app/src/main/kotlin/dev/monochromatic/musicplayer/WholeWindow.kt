@@ -186,7 +186,8 @@ internal fun wholeWindowDrawing(
                         }
                     }
                 }
-                .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle }),
+                .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle })
+                .compositionTestCounted("windowRoot"),
         )
     }
 }

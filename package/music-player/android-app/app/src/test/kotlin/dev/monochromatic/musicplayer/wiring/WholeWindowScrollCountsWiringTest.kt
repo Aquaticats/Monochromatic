@@ -323,6 +323,8 @@ class WholeWindowScrollCountsWiringTest {
         assertEquals("within-row: no hand-over block ran", 0, handCount(withinRow, "handToWindow"))
         assertEquals("within-row: window outside the list measured", 0, withinRow.outsideMeasures)
         assertEquals("within-row: window outside the list drew", 0, withinRow.outsideDraws)
+        assertEquals("within-row: window root measured", 0, appCount(withinRow, "windowRoot:measure"))
+        assertEquals("within-row: window root drew", 0, appCount(withinRow, "windowRoot:draw"))
         // A step of exactly one row brings one row into view and composes that row alone.
         prepareStep()
         val oneRow = measureStep("one-row", deltaPx = rowHeight, outside = outside)
@@ -332,6 +334,8 @@ class WholeWindowScrollCountsWiringTest {
         assertEquals("one-row: no hand-over block ran", 0, handCount(oneRow, "handToWindow"))
         assertEquals("one-row: window outside the list measured", 0, oneRow.outsideMeasures)
         assertEquals("one-row: window outside the list drew", 0, oneRow.outsideDraws)
+        assertEquals("one-row: window root measured", 0, appCount(oneRow, "windowRoot:measure"))
+        assertEquals("one-row: window root drew", 0, appCount(oneRow, "windowRoot:draw"))
         // A page step composes its entering rows and still nothing outside the list.
         prepareStep()
         val onePage = measureStep("one-page", deltaPx = pageHeight, outside = outside)
@@ -339,6 +343,8 @@ class WholeWindowScrollCountsWiringTest {
         assertEquals("one-page: no hand-over block ran", 0, handCount(onePage, "handToWindow"))
         assertEquals("one-page: window outside the list measured", 0, onePage.outsideMeasures)
         assertEquals("one-page: window outside the list drew", 0, onePage.outsideDraws)
+        assertEquals("one-page: window root measured", 0, appCount(onePage, "windowRoot:measure"))
+        assertEquals("one-page: window root drew", 0, appCount(onePage, "windowRoot:draw"))
     }
 
     /** Prints the same table for the hand-written player frame as the control, without the generated window's rules. */

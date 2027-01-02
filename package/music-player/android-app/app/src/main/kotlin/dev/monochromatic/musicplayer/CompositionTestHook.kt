@@ -7,7 +7,32 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `object CompositionTestHook` counts composition bodies while one measured scroll step runs.
+// What:     `import androidx.compose.ui.Modifier` carries the test's counting nodes on the window root.
+// Why:      The test counts measure and draw passes that reach the window outside its list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Modifier } from '@compose/ui';
+// ```
+import androidx.compose.ui.Modifier
+// What:     `import androidx.compose.ui.draw.drawWithContent` wraps the root's draw pass and counts it.
+// Why:      A draw reaching the window root means what stands outside the list is drawn again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { drawWithContent } from '@compose/ui';
+// ```
+import androidx.compose.ui.draw.drawWithContent
+// What:     `import androidx.compose.ui.layout.layout` wraps the root's measure pass and counts it.
+// Why:      A measure reaching the window root means what stands outside the list is measured again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { layout } from '@compose/ui';
+// ```
+import androidx.compose.ui.layout.layout
+
+// What:     `object CompositionTestHook` counts composition, measure and draw work while one measured scroll step runs.
 // Why:      A branch on a disabled flag keeps normal compositions untouched while a test reads exact counts.
 //
 // In TS you'd write (pseudocode):
@@ -88,3 +113,25 @@ internal object CompositionTestHook {
     // ```
     fun snapshot(): Map<String, Int> = counts.toMap()
 }
+
+// What:     `fun Modifier.compositionTestCounted(label)` adds one measure and one draw check to a node.
+// Why:      The window root records a measure and a draw for every pass, and the check costs one branch when a test
+//           is not measuring.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function compositionTestCounted(modifier: Modifier, label: string): Modifier {
+//   return modifier.layout((m, c) => { record(label + ':measure'); return m.measure(c); })
+//     .drawWithContent((scope) => { record(label + ':draw'); scope.drawContent(); });
+// }
+// ```
+internal fun Modifier.compositionTestCounted(label: String): Modifier = this
+    .layout { measurable, constraints ->
+        CompositionTestHook.record("$label:measure")
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    .drawWithContent {
+        CompositionTestHook.record("$label:draw")
+        drawContent()
+    }
