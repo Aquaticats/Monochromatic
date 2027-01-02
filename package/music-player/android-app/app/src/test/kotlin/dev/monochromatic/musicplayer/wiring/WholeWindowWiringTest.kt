@@ -255,8 +255,8 @@ class WholeWindowWiringTest {
      * TalkBack walks the two-pane window in today's order: the folder header and its letter strip, the panel,
      * the track header, Search, Settings, then the songs.
      *
-     * The case hosts the player directly on the unfolded screen, as the app does, instead of squeezing the
-     * window into a box wider than its screen. It checks the order a listener meets by the stops' own words:
+     * The case runs on the unfolded screen the two-pane window needs, in the sized box the other window cases
+     * use. It checks the order a listener meets by the stops' own words:
      * Open folder and the letter strip's first letter stand for the folder area (the folder names list is
      * another part's stops), Next track for the panel, the track header's folder name for the right header,
      * then Search, Settings and the first song.
@@ -265,21 +265,7 @@ class WholeWindowWiringTest {
     @Config(qualifiers = "w851dp-h883dp-390dpi")
     fun talkBackWalksTheWindowInOrder() {
         controller.openLibrary(library())
-        composeTestRule.setContent {
-            MaterialTheme {
-                playerHost(
-                    controller = controller,
-                    feedback = FeedbackHostState(),
-                    onChooseFolder = { },
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        // The header stops settle a frame after the panes below them: wait until the traversal itself reaches
-        // the Open folder stop, as a listener's screen settles, instead of reading the first frame only.
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            traversalStops().any { stop -> stop.label.contains("Open folder") }
-        }
+        showWindow(widthDp = 851, heightDp = 883)
         /** Stops of Android's TalkBack traversal, in reading order. */
         val stops: List<WholeWindowStop> = traversalStops()
         /** Half the window width in root pixels. */
