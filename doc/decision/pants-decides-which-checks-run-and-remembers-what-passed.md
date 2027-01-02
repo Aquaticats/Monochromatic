@@ -97,6 +97,31 @@ In the evening of 2027-01-01 (America/Toronto) every check of the repository ran
   because it asks GitHub for dates and the machine is not signed in there.
   That ended the call without its summary.
 
+### The whole repository with the checks as single lines
+
+In the night of 2027-01-02 (05:43 UTC) the branch that has every check as one line ran them all from nothing,
+on a rented machine with 64 processors.
+The setup took 142 seconds,
+the first run 1,143 seconds and 785 processor minutes,
+and both runs together cost 18 cents.
+
+- 36 checks were red.
+  The machine lacked programs,
+  large files were there only as placeholders,
+  the converter had left gaps,
+  and a few tests were red themselves.
+- The second run,
+  with nothing changed,
+  still took 502 seconds and 190 processor minutes,
+  because it built again what the checks need.
+  That has a repair since,
+  which the next such run has to prove.
+
+A comparison with every task that today's jobs run,
+1,630 of them,
+found five that the checks had left out.
+They are in now.
+
 ### The size of the `BUILD` files
 
 379 `BUILD` files had 609,679 lines and 29 MB on 2027-01-01.
@@ -183,6 +208,9 @@ The owner has not accepted or rejected this order.
 3.  One short workflow rents one machine for a push and calls `pants test`.
 4.  It runs beside today's checks until both gave the same answers.
 5.  Then the programs go.
+
+How far that is:
+[the handover](../handover/what-is-open-in-the-work-against-waste.md#every-check-through-pants).
 
 The checks that need Windows,
 a Mac,
