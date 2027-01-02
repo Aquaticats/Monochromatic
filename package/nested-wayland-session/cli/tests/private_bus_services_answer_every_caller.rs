@@ -205,13 +205,13 @@ fn lower_own_thread_limit() -> Result<()> {
 }
 
 /// Checks that starting one service failed with the refused-thread error within the bound.
-fn refused_start(
+fn refused_start<T>(
     step: &str,
-    outcome: Result<()>,
+    outcome: Result<T>,
     started: Instant,
 ) -> Result<()> {
     let error = match outcome {
-        Ok(()) => bail!("the start succeeded although the system gave it no further thread"),
+        Ok(_) => bail!("the start succeeded although the system gave it no further thread"),
         Err(error) => error,
     };
     let message = format!("{error:#}");
@@ -240,16 +240,14 @@ fn run_child_service(service: &str) -> Result<()> {
                 color_scheme: Some(ColorSchemePreference::Dark),
                 accent_color: None,
                 bus,
-            })
-            .map(|_portal| return ());
+            });
             return refused_start("starting private XDG Settings portal", outcome, started);
         }
         "plasma" => {
             let bus = Arc::new(PrivateBus::start()?);
             lower_own_thread_limit()?;
             let started = Instant::now();
-            let outcome = PlasmaServices::start(NotificationMode::Kde, bus, Instant::now())
-                .map(|_services| return ());
+            let outcome = PlasmaServices::start(NotificationMode::Kde, bus, Instant::now());
             return refused_start(
                 "starting the private notification services",
                 outcome,
@@ -261,8 +259,7 @@ fn run_child_service(service: &str) -> Result<()> {
             lower_own_thread_limit()?;
             let allowed = Arc::new(Mutex::new(AllowedOrcaRoots::new(std::process::id())));
             let started = Instant::now();
-            let outcome =
-                OrcaKeyboardMonitor::start(bus.address(), allowed).map(|_monitor| return ());
+            let outcome = OrcaKeyboardMonitor::start(bus.address(), allowed);
             return refused_start(
                 "serving org.freedesktop.a11y.KeyboardMonitor on the private session bus",
                 outcome,
@@ -272,7 +269,7 @@ fn run_child_service(service: &str) -> Result<()> {
         "a11y" => {
             let bus = Arc::new(PrivateBus::start()?);
             let started = Instant::now();
-            let outcome = A11yService::start(bus).map(|_service| return ());
+            let outcome = A11yService::start(bus);
             return refused_start(
                 "connecting to the private accessibility bus",
                 outcome,
@@ -404,7 +401,7 @@ fn check_service_unknown(
     let error = outcome.context(format!("a call to {name} unexpectedly succeeded"))?;
     let unknown = match &error {
         zbus::Error::MethodError(error_name, _, _) => {
-            error_name.to_string() == "org.freedesktop.DBus.Error.ServiceUnknown"
+            error_name.as_str() == "org.freedesktop.DBus.Error.ServiceUnknown"
         }
         zbus::Error::FDO(reply) => {
             zbus::DBusError::name(&**reply) == "org.freedesktop.DBus.Error.ServiceUnknown"
@@ -551,15 +548,15 @@ fn the_session_says_why_it_cannot_start_when_the_system_gives_no_further_thread(
         .context("starting the compositor")?;
     let spawned = command.spawn().context("starting the compositor")?;
     let mut guard = ChildGuard(spawned);
-    let status = wait_for_exit(&mut guard.0)?;
+    let waited = wait_for_exit(&mut guard.0)?;
     let log_text = fs::read_to_string(&log_path).unwrap_or_default();
-    let Some(status) = status else {
+    let Some(exit_status) = waited else {
         bail!("the session did not exit within {WAIT_BOUND:?}; log:\n{log_text}");
     };
     assert_eq!(
-        status.code(),
+        exit_status.code(),
         Some(1),
-        "the session should report an error, not panic ({status}); log:\n{log_text}"
+        "the session should report an error, not panic ({exit_status}); log:\n{log_text}"
     );
     assert!(
         log_text.contains(REFUSED_THREAD),
