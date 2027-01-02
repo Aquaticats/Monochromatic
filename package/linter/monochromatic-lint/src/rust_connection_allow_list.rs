@@ -63,15 +63,17 @@ use crate::{
 };
 /// Import syntax node casts for parent `mod` lines.
 /// What:
-///  `ast::Module` recognizes `mod` items and `HasName` reads their names.
+///  `AstNode` provides `cast`,
+/// `ast::Module` recognizes `mod` items and `HasName` reads their names.
 /// Why:
 ///  The parent declaration holds the `#[cfg(test)]` attribute the file does not carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ast, ast.HasName } from 'ra_ap_syntax';
+/// import { AstNode, ast, ast.HasName } from 'ra_ap_syntax';
 /// ```
 use ra_ap_syntax::{
+    AstNode,
     ast,
     ast::HasName,
 };
@@ -131,7 +133,6 @@ fn parent_module_files(file: &Path) -> Vec<PathBuf> {
     let Some(parent) = file.parent() else {
         return Vec::<PathBuf>::new();
     };
-    let parent: &Path = parent;
     let stem: String = file
         .file_stem()
         .and_then(|value| value.to_str())

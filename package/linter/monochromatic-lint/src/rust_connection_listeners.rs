@@ -326,8 +326,8 @@ pub fn check_only_the_library_takes_connections(
             walk.skip_subtree();
             continue;
         }
-        if let Some(call) = ast::CallExpr::cast(node.clone())
-            && let Some(ast::Expr::PathExpr(path_expr)) = call.expr()
+        if let Some(path_call) = ast::CallExpr::cast(node.clone())
+            && let Some(ast::Expr::PathExpr(path_expr)) = path_call.expr()
             && let Some(path) = path_expr.path()
             && let Some(label) = listening_label_for_path(&path, &imports)
         {
@@ -338,9 +338,9 @@ pub fn check_only_the_library_takes_connections(
                 label.as_str(),
             ));
         }
-        if let Some(call) = ast::MethodCallExpr::cast(node.clone())
-            && let Some(label) = listening_label_for_method(&call)
-            && let Some(name_ref) = call.name_ref()
+        if let Some(method_call) = ast::MethodCallExpr::cast(node.clone())
+            && let Some(label) = listening_label_for_method(&method_call)
+            && let Some(name_ref) = method_call.name_ref()
         {
             findings.push(finding_for(
                 context,
