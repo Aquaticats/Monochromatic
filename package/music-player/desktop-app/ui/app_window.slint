@@ -199,6 +199,9 @@ export component AppWindow inherits Window {
     in property <string> folder-title: "";
     // Title of the folded layout's header: the folder shown, or the library's name while no folder page exists (EM5).
     in property <string> folded-title: "";
+    // Name whose width the folded title trigger measures while no folder is named; empty measures the title itself.
+    // Android hands it its music folder's name so the Open action keeps its form when a short folder name arrives.
+    in property <string> folded-title-probe: "";
     in-out property <bool> picker-open: false;
     in property <bool> library-available: true;
     // True while there is a folder to pick; false switches the folded folder title trigger off, as Android's does
@@ -810,6 +813,7 @@ export component AppWindow inherits Window {
             accessible-item-index: 0;
             top-inset: root.safe-top;
             folder-title: root.folded-title;
+            title-probe: root.folded-title-probe;
             show-trigger: root.folded-trigger-shown;
             picker-open: root.picker-open;
             show-search: root.library-available;

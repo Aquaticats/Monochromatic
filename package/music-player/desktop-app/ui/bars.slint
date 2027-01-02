@@ -311,6 +311,9 @@ component OpenPill inherits Rectangle {
 export component CoverTopRow inherits Rectangle {
     // Name of the current folder, shown as the trigger label.
     in property <string> folder-title;
+    // Name whose width decides the trigger's room while the folder title is not yet known; empty probes [folder-title].
+    // Android hands it its music folder's name so the Open action keeps its form when a short folder name arrives.
+    in property <string> title-probe: "";
     // True while the folder picker is open; the caret points up, and false points it down.
     in property <bool> picker-open;
     // True when the search button takes room before the Open pill.
@@ -367,7 +370,7 @@ export component CoverTopRow inherits Rectangle {
         font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
-        text: root.folder-title;
+        text: root.title-probe != "" ? root.title-probe : root.folder-title;
         font-size: Theme.title-medium;
         font-weight: 500;
         wrap: no-wrap;
