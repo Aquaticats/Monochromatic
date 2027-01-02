@@ -2046,6 +2046,6 @@ check("check.test.instrumented", "node bin/instrumented-runner.ts full", needs=[
 check("check.test.instrumented.device", "node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiY2xhc3MiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlLCJkZWZhdWx0IjoiZGV2Lm1vbm9jaHJvbWF0aWMubXVzaWNwbGF5ZXIuUGVha1N3ZWVwV29ya2VyVGVzdCJ9XSwiZW52aXJvbm1lbnQiOnsidXNhZ2VfY2xhc3MiOiJkZXYubW9ub2Nocm9tYXRpYy5tdXNpY3BsYXllci5QZWFrU3dlZXBXb3JrZXJUZXN0In19 WyJub2RlIiwgImJpbi9pbnN0cnVtZW50ZWQtcnVubmVyLnRzIiwgImRldmljZSJd \"$@\"", needs=[":test.instrumented.build"])
 check("check.lint.android", "sh -c './gradlew :app:lintDebug --no-daemon --console=plain'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
 check("check.lint.detekt", "sh -c '../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput=../../music-player/android-app/app/src --no-daemon --console=plain'", sees=["RUSTUP_TOOLCHAIN", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "FORBIDDEN_STRINGS_RULES", "JAVA_HOME", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
-check("check.uniffi-bindgen.clippy", "nice cargo clippy --locked --all-targets -- --deny warnings", workdir="uniffi-bindgen")
-check("check.uniffi-bindgen.rustfmt", "cargo fmt --check", workdir="uniffi-bindgen")
+check("check.uniffi-bindgen.clippy", "nice cargo clippy --locked --all-targets -- --deny warnings", workdir="./uniffi-bindgen")
+check("check.uniffi-bindgen.rustfmt", "cargo fmt --check", workdir="./uniffi-bindgen")
 check_repository_lint()
