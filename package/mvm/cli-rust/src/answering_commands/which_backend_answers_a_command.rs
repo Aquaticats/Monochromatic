@@ -15,6 +15,25 @@
 /// Import clap's parsed options of one command.
 use clap::ArgMatches;
 
+/// Import who asked for this command.
+/// What:
+///     `WhoAsked` holds one caller's words,
+/// environment,
+/// folder,
+/// home,
+/// streams and wish to end.
+///     Its sibling is the process's own value,
+/// which only `main` makes.
+/// Why:
+///     The dispatcher hands the same asker to every provider,
+/// which moves onto it one folder at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import what an answer module returns.
 /// What:
 ///     `SizesAnswer` is either an answer with both streams and a status or the wish to hand the call over.
@@ -49,19 +68,20 @@ pub(crate) fn answer_of_the_backend(
     backend_word: &str,
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     // What: the one provider folder the backend word names.
     // Why:  each provider names its own commands, so only the provider choice stands here.
     return match backend_word {
-        "beam" => crate::beam::answer(command, matches, raw_words),
-        "gcloud" => crate::gcloud::answer(command, matches, raw_words),
-        "podman" => crate::podman::answer(command, matches, raw_words),
-        "aws" => crate::aws::answer(command, matches, raw_words),
-        "libvirt" => crate::libvirt::answer(command, matches, raw_words),
-        "hyper-v" => crate::hyper_v::answer(command, matches, raw_words),
-        "utm" => crate::utm::answer(command, matches, raw_words),
-        "windows-sandbox" => crate::windows_sandbox::answer(command, matches, raw_words),
-        "auto" => crate::answering_commands::auto_exec_answer::answer(command, matches, raw_words),
+        "beam" => crate::beam::answer(command, matches, raw_words, who),
+        "gcloud" => crate::gcloud::answer(command, matches, raw_words, who),
+        "podman" => crate::podman::answer(command, matches, raw_words, who),
+        "aws" => crate::aws::answer(command, matches, raw_words, who),
+        "libvirt" => crate::libvirt::answer(command, matches, raw_words, who),
+        "hyper-v" => crate::hyper_v::answer(command, matches, raw_words, who),
+        "utm" => crate::utm::answer(command, matches, raw_words, who),
+        "windows-sandbox" => crate::windows_sandbox::answer(command, matches, raw_words, who),
+        "auto" => crate::answering_commands::auto_exec_answer::answer(command, matches, raw_words, who),
         // What: a backend word no folder here answers.
         // Why:  the call goes to today's program unchanged.
         _ => None,

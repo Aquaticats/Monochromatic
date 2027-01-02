@@ -448,6 +448,7 @@ dependencies = [
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-who-asked-for-a-command",
  "percent-encoding",
  "quick-xml",
  "rusqlite",
@@ -490,6 +491,14 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "monochromatic-who-asked-for-a-command"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "terminal_size",
 ]
 
 [[package]]

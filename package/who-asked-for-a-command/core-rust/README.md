@@ -1,0 +1,42 @@
+# Who asked for a command
+
+Says who asked for one command:
+its words,
+environment,
+working folder,
+home,
+where standard output and standard error go,
+and whether the asker wants it to end.
+The library is `monochromatic_who_asked_for_a_command`.
+
+A server answers many commands at the same time,
+and each command has its own person,
+environment,
+folder and streams.
+`WhoAsked` carries that whole answer once,
+so no function reads the process's environment,
+working folder,
+home,
+signal state or output streams by itself.
+`WhoAsked::of_this_process()` makes the one value for a program's own process,
+and `WhoAsked::from_parts` makes one from parts a server or a test gives it.
+
+`WhoAsked` knows nothing about any program's machines,
+providers or command line.
+The environment is held once behind a shared reference,
+so passing the value to another thread copies no variable.
+
+## Tests
+
+The controls stand in `src/who_asked_tests.rs` behind `#[cfg(test)]`,
+so a release build compiles none of them.
+They check the parts a test gives it,
+writes to both output streams,
+the ending request,
+and the value made from this process.
+
+## Speed test
+
+No speed test of this crate stands:
+its own cost is one copy of the environment when the program makes its process value,
+and its controls count and compare values rather than time.

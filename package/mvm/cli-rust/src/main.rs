@@ -104,19 +104,23 @@ mod windows_sandbox;
 #[cfg(unix)]
 mod answering_commands;
 
-/// Import the operating-system string that holds one caller argument.
+/// Import who asked for this command.
 /// What:
-///     `OsString` owns one argument as the system gave it.
-///     Its sibling `String` holds only valid UTF-8.
+///     `WhoAsked` owns this process's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and ending wish.
+///     Its sibling `WhoAskedParts` builds one for a server or a test.
 /// Why:
-///     An argument reaches the answer and the hand-over unchanged.
+///     `main` makes the process's value once and the dispatcher hands it to every provider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.argv holds strings.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
 #[cfg(unix)]
-use std::ffi::OsString;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Hand every argument to today's TypeScript program,
 /// or print one refusal and exit nonzero.
@@ -127,22 +131,22 @@ use std::ffi::OsString;
 /// ```
 #[cfg(unix)]
 fn main() {
-    // What:     read every caller argument as an owned operating-system string.
-    // Why:      the help answer and the hand-over both need the caller's words.
+    // What:     this process's words, environment, folder, home, streams and ending wish.
+    // Why:      every answer reads who asked from this one value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const args = process.argv.slice(2);
+    // const who = WhoAsked.ofThisProcess();
     // ```
-    let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let who: WhoAsked = WhoAsked::of_this_process();
     // What:     ask this program to answer or hand over the command line.
     // Why:      help and refusals must answer without starting Node or reading the checkout's script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = answerCommandLine(args);
+    // const answer = answerCommandLine(who);
     // ```
-    match answering_commands::command_line_answer::answer(arguments.as_slice()) {
+    match answering_commands::command_line_answer::answer(&who) {
         answering_commands::command_line_answer::Answer::Help {
             error,
         } => {

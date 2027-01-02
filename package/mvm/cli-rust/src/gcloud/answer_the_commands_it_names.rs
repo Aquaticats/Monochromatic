@@ -12,6 +12,25 @@
 //! ```
 
 /// Import clap's parsed options of one command.
+/// Import who asked for this command.
+/// What:
+///     `WhoAsked` holds one caller's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and wish to end.
+///     Its sibling is this provider's answer,
+/// which does not read it yet.
+/// Why:
+///     The dispatcher hands every provider the same asker,
+/// and each provider moves onto it in turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 use clap::ArgMatches;
 
 /// Import the answer type every command answer returns.
@@ -44,6 +63,7 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
+    _who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "sizes".

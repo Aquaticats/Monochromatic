@@ -23,6 +23,25 @@
 /// ```ts
 /// // Built in: the parsed arguments object returned by the parser.
 /// ```
+/// Import who asked for this command.
+/// What:
+///     `WhoAsked` holds one caller's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and wish to end.
+///     Its sibling is this provider's answer,
+/// which does not read it yet.
+/// Why:
+///     The dispatcher hands every provider the same asker,
+/// and each provider moves onto it in turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 use clap::ArgMatches;
 
 /// Import the two name checks the auto chain makes.
@@ -223,6 +242,7 @@ fn put_back(
 fn answer_exec(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word clap required.
     // Why:  today's exec names one machine to route through its record.
@@ -329,7 +349,7 @@ fn answer_exec(
     // What: the recorded provider's exec answer, or nothing when no module here answers that provider.
     // Why:  the provider's answer is called rather than copied, and an unknown provider is handed over.
     let found: Option<SizesAnswer> =
-        answer_of_the_backend("exec", record.provider.as_str(), matches, raw_words);
+        answer_of_the_backend("exec", record.provider.as_str(), matches, raw_words, who);
     if changed_project {
         put_back(GCLOUD_PROJECT_ENV, prior_project);
     }
@@ -361,11 +381,12 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the only command the auto provider answers.
         // Why:  today's auto chain only answers an exec from a ready provider record.
-        "exec" => Some(answer_exec(matches, raw_words)),
+        "exec" => Some(answer_exec(matches, raw_words, who)),
         // What: any other command is not answered here.
         // Why:  the dispatcher hands it over to today's program.
         _ => None,
