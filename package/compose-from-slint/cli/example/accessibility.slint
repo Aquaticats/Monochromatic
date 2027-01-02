@@ -37,6 +37,8 @@ export component AccessibilitySample inherits Window {
         height: 48px;
         accessible-role: groupbox;
         accessible-label: "Folder controls";
+        // Its place in the reading order makes it no item of a list.
+        accessible-item-index: 0;
         accessible-description: "Actions for the chosen folder";
         // A group inherits a default action from its focus stop; it offers no click to a screen reader.
         accessible-action-default => { }

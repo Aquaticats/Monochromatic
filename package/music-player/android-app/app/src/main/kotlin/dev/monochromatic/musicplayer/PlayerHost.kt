@@ -2411,6 +2411,10 @@ fun playerHost(
     /** Requests focus for the playback area when the player is shown and no control holds focus. */
     LaunchedEffect(route, menuTarget == null) {
         if (route == PlayerRoute.Player) {
+            if (searchButtonFocus.returnRequested && wholeWindowState != null) {
+                // The generated window gives the keyboard back itself, once its buttons take it again.
+                return@LaunchedEffect
+            }
             if (searchButtonFocus.returnRequested) {
                 withFrameNanos { }
                 searchButtonFocus.returnRequested = false
@@ -2520,7 +2524,6 @@ fun playerHost(
                     pendingFocus = pendingFocus,
                     requestFocusZone = { zone -> pendingFocus = zone },
                     reportZone = reportKeyZone,
-                    settingsListShown = route == PlayerRoute.Settings || route == PlayerRoute.Licenses ||
                         route == PlayerRoute.TextSize || route == PlayerRoute.Memory ||
                         route == PlayerRoute.Permissions,
                 )

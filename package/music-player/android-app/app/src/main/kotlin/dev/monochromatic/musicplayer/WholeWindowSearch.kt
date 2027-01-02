@@ -69,13 +69,20 @@ internal fun wholeWindowSearch(
     onOpenResult: (SearchResult) -> Unit,
     onVisibleResultRows: (List<Int>) -> Unit,
 ) {
+    /** Whether leaving Search asked for the keyboard to go back to the button that opened it (D79). */
+    val searchButton: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
     handToWindow {
+        window.state.returnedToPlayer.f = {
+            if (searchButton?.returnRequested == true) {
+                searchButton.returnRequested = false
+                window.state.headerActions.scope_HeaderActions_iconTargetState?.stop?.focus()
+            }
+        }
         window.state.searchQuery.setIfChanged(query)
         window.state.searchQueryEdited.f = { text -> onQueryChange(text) }
         window.state.searchClear.f = { onQueryChange("") }
         window.state.closeSearch.f = { onBack() }
     }
-    publishSearchButtonFocus(holder = HostKeyLocalSearchButtonFocus.current, actions = window.state.headerActions)
     if (!open) {
         return
     }

@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 
 // What:     `fun wholeWindowReadingOrder(window)` turns off the panes the Search page covers.
 // Why:      The desktop leaves those panes in its tree and says only "Dismiss"; the hand-drawn player shows none
@@ -36,7 +35,7 @@ internal fun wholeWindowReadingOrder(
     // The generated window.
     window: WholeWindow,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.coveredPaneStaysAccessible.setIfChanged(false)
         window.state.nameDismissByKind.setIfChanged(true)
     }

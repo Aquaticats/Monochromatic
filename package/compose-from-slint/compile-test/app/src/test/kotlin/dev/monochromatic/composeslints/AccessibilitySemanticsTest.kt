@@ -474,6 +474,9 @@ class AccessibilitySemanticsTest {
         assertNull(groupBox.config.getOrNull(SemanticsProperties.Role))
         assertEquals(true, groupBox.config.getOrNull(SemanticsProperties.IsTraversalGroup))
         assertFalse(groupBox.config.contains(SemanticsActions.OnClick))
+        // Its place orders the reading and makes it no item of a list, which would hide what stands under it.
+        assertEquals(0f, groupBox.config.getOrNull(SemanticsProperties.TraversalIndex))
+        assertNull(groupBox.config.getOrNull(SemanticsProperties.CollectionItemInfo))
         assertEquals(
             listOf("Folder controls", "Actions for the chosen folder"),
             groupBox.config.getOrNull(SemanticsProperties.ContentDescription),

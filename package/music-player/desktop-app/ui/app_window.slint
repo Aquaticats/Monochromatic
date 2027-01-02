@@ -201,6 +201,8 @@ export component AppWindow inherits Window {
     in property <length> scroll-offset: 0px;
     // Bumped by the Rust side on each scroll request, so a repeated request scrolls again.
     in property <int> scroll-tick: 0;
+    // Fired once the player has the keyboard again after a page; Android then gives it to the button that opened Search (D79).
+    callback returned-to-player();
     // Fired when the deck's title is clicked; the Rust side switches to the playing track's folder and bumps the tick.
     callback reveal-playing();
     // Fired when the deck's folder name is clicked; the Rust side shows the folder and bumps the folder tick.
@@ -697,6 +699,7 @@ export component AppWindow inherits Window {
         Focus.player-active = root.route == 0;
         if (root.route == 0) {
             key-scope.focus();
+            root.returned-to-player();
         }
     }
     // A change that destroys the lists the keyboard was in (the picker overlay of the folded layout, the switch between

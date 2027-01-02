@@ -376,13 +376,17 @@ internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
     // An item with a place records its zero-based row.
     if (itemIndex != null) {
-        // One cell in the list's single column.
-        collectionItemInfo = CollectionItemInfo(
-            rowIndex = itemIndex,
-            rowSpan = 1,
-            columnIndex = 0,
-            columnSpan = 1,
-        )
+        // A group that only has a place in the reading order is no item of a list. Android would read it as one, and
+        // would also take an item for something that covers what lies under it, so the stops there would be lost.
+        if (roleValue != AccessibleRole.Groupbox) {
+            // One cell in the list's single column.
+            collectionItemInfo = CollectionItemInfo(
+                rowIndex = itemIndex,
+                rowSpan = 1,
+                columnIndex = 0,
+                columnSpan = 1,
+            )
+        }
         // The authored place also orders TalkBack's traversal when the layout wraps the items into rows.
         traversalIndex = itemIndex.toFloat()
     }
