@@ -940,139 +940,153 @@ fn pure_answers_match_typescript() {
 #[test]
 fn remote_questions_match_typescript() {
     let (commit, _other) = hashes();
-    let fake = Fake {
-        rules: vec![ok(
-            &["config", "--get", "remote.origin.url"],
-            " ssh://git@example.invalid/o/r.git \n",
-        )],
-        calls: RefCell::new(Vec::new()),
-    };
-    let url = remote_url_of("/work", "origin", &|root, args, input, longest| {
-        return fake.ask(root, args, input, longest);
-    })
-    .expect("url");
-    assert_eq!(url, "ssh://git@example.invalid/o/r.git");
-    let fake = Fake {
-        rules: vec![rule(&["config", "--get", "remote.origin.url"], 1, "", "")],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert_eq!(
-        remote_url_of("/work", "origin", &|root, args, input, longest| return fake
-            .ask(root, args, input, longest))
-        .expect("empty url"),
-        ""
-    );
-    let fake = Fake {
-        rules: vec![ok(
-            &[
-                "ls-remote",
-                "--refs",
-                "origin",
-                "refs/heads/*",
-                "refs/tags/*",
-            ],
-            &format!("{commit} refs/heads/main\njunk line\n{commit} refs/tags/x\n"),
-        )],
-        calls: RefCell::new(Vec::new()),
-    };
-    match remote_refs_of("/work", "origin", &|root, args, input, longest| {
-        return fake.ask(root, args, input, longest);
-    })
-    .expect("refs")
     {
-        RemoteRefs::Answered(shas) => assert_eq!(shas, vec![commit.clone()]),
-        RemoteRefs::Unanswered => panic!("answered expected"),
+        let fake = Fake {
+            rules: vec![ok(
+                &["config", "--get", "remote.origin.url"],
+                " ssh://git@example.invalid/o/r.git \n",
+            )],
+            calls: RefCell::new(Vec::new()),
+        };
+        let url = remote_url_of("/work", "origin", &|root, args, input, longest| {
+            return fake.ask(root, args, input, longest);
+        })
+        .expect("url");
+        assert_eq!(url, "ssh://git@example.invalid/o/r.git");
     }
-    let fake = Fake {
-        rules: vec![rule(
-            &[
-                "ls-remote",
-                "--refs",
-                "origin",
-                "refs/heads/*",
-                "refs/tags/*",
-            ],
-            128,
-            "",
-            "fatal\n",
-        )],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert!(matches!(
-        remote_refs_of("/work", "origin", &|root, args, input, longest| return fake
-            .ask(root, args, input, longest))
-        .expect("refs"),
-        RemoteRefs::Unanswered
-    ));
-    let fake = Fake {
-        rules: vec![ok(
-            &[
-                "for-each-ref",
-                "--contains",
+    {
+        let fake = Fake {
+            rules: vec![rule(&["config", "--get", "remote.origin.url"], 1, "", "")],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            remote_url_of("/work", "origin", &|root, args, input, longest| return fake
+                .ask(root, args, input, longest))
+            .expect("empty url"),
+            ""
+        );
+    }
+    {
+        let fake = Fake {
+            rules: vec![ok(
+                &[
+                    "ls-remote",
+                    "--refs",
+                    "origin",
+                    "refs/heads/*",
+                    "refs/tags/*",
+                ],
+                &format!("{commit} refs/heads/main\njunk line\n{commit} refs/tags/x\n"),
+            )],
+            calls: RefCell::new(Vec::new()),
+        };
+        match remote_refs_of("/work", "origin", &|root, args, input, longest| {
+            return fake.ask(root, args, input, longest);
+        })
+        .expect("refs")
+        {
+            RemoteRefs::Answered(shas) => assert_eq!(shas, vec![commit.clone()]),
+            RemoteRefs::Unanswered => panic!("answered expected"),
+        }
+    }
+    {
+        let fake = Fake {
+            rules: vec![rule(
+                &[
+                    "ls-remote",
+                    "--refs",
+                    "origin",
+                    "refs/heads/*",
+                    "refs/tags/*",
+                ],
+                128,
+                "",
+                "fatal\n",
+            )],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert!(matches!(
+            remote_refs_of("/work", "origin", &|root, args, input, longest| return fake
+                .ask(root, args, input, longest))
+            .expect("refs"),
+            RemoteRefs::Unanswered
+        ));
+    }
+    {
+        let fake = Fake {
+            rules: vec![ok(
+                &[
+                    "for-each-ref",
+                    "--contains",
+                    &commit,
+                    "--format=%(refname:short)",
+                    "refs/heads",
+                ],
+                "\n  \nfeature/x\n",
+            )],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
+                .ask(root, args, input, longest))
+            .expect("branch"),
+            Some("feature/x".to_string())
+        );
+    }
+    {
+        let fake = Fake {
+            rules: vec![rule(
+                &[
+                    "for-each-ref",
+                    "--contains",
+                    &commit,
+                    "--format=%(refname:short)",
+                    "refs/heads",
+                ],
+                1,
+                "",
+                "",
+            )],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
+                .ask(root, args, input, longest))
+            .expect("none"),
+            None
+        );
+    }
+    {
+        let fake = Fake {
+            rules: vec![],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            is_published_at_remote_of(
+                "/work",
                 &commit,
-                "--format=%(refname:short)",
-                "refs/heads",
-            ],
-            "\n  \nfeature/x\n",
-        )],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert_eq!(
-        branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
-            .ask(root, args, input, longest))
-        .expect("branch"),
-        Some("feature/x".to_string())
-    );
-    let fake = Fake {
-        rules: vec![rule(
-            &[
-                "for-each-ref",
-                "--contains",
+                "https://example.invalid/o/r.git",
+                std::slice::from_ref(&commit),
+                "/temp",
+                &|root, args, input, longest| return fake.ask(root, args, input, longest)
+            )
+            .expect("pub"),
+            PublishedAtRemote::Published
+        );
+        assert_eq!(
+            is_published_at_remote_of(
+                "/work",
                 &commit,
-                "--format=%(refname:short)",
-                "refs/heads",
-            ],
-            1,
-            "",
-            "",
-        )],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert_eq!(
-        branch_holding_of("/work", &commit, &|root, args, input, longest| return fake
-            .ask(root, args, input, longest))
-        .expect("none"),
-        None
-    );
-    let fake = Fake {
-        rules: vec![],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert_eq!(
-        is_published_at_remote_of(
-            "/work",
-            &commit,
-            "https://example.invalid/o/r.git",
-            std::slice::from_ref(&commit),
-            "/temp",
-            &|root, args, input, longest| return fake.ask(root, args, input, longest)
-        )
-        .expect("pub"),
-        PublishedAtRemote::Published
-    );
-    assert_eq!(
-        is_published_at_remote_of(
-            "/work",
-            &commit,
-            "https://example.invalid/o/r.git",
-            &[],
-            "/temp",
-            &|root, args, input, longest| return fake.ask(root, args, input, longest)
-        )
-        .expect("not"),
-        PublishedAtRemote::NotPublished
-    );
-    assert!(fake.calls.borrow().is_empty());
+                "https://example.invalid/o/r.git",
+                &[],
+                "/temp",
+                &|root, args, input, longest| return fake.ask(root, args, input, longest)
+            )
+            .expect("not"),
+            PublishedAtRemote::NotPublished
+        );
+        assert!(fake.calls.borrow().is_empty());
+    }
     let mut fetch_rule = rule(
         &[
             "fetch",
@@ -1089,35 +1103,37 @@ fn remote_questions_match_typescript() {
     );
     fetch_rule.ended = Some(60_000);
     let other = hashes().1;
-    let fake = Fake {
-        rules: vec![
-            ok(
-                &[
-                    "rev-list",
-                    "--max-count=1",
-                    "--ancestry-path",
-                    &format!("{commit}..{other}"),
-                ],
-                "",
-            ),
-            ok(&["init", "--bare", "--quiet"], ""),
-            fetch_rule,
-        ],
-        calls: RefCell::new(Vec::new()),
-    };
-    assert_eq!(
-        is_published_at_remote_of(
-            "/work",
-            &commit,
-            "https://example.invalid/o/r.git",
-            &[other],
-            "/temp",
-            &|root, args, input, longest| return fake.ask(root, args, input, longest)
-        )
-        .expect("unanswered"),
-        PublishedAtRemote::Unanswered
-    );
-    assert_eq!(fake.calls.borrow().len(), 3);
+    {
+        let fake = Fake {
+            rules: vec![
+                ok(
+                    &[
+                        "rev-list",
+                        "--max-count=1",
+                        "--ancestry-path",
+                        &format!("{commit}..{other}"),
+                    ],
+                    "",
+                ),
+                ok(&["init", "--bare", "--quiet"], ""),
+                fetch_rule,
+            ],
+            calls: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            is_published_at_remote_of(
+                "/work",
+                &commit,
+                "https://example.invalid/o/r.git",
+                &[other],
+                "/temp",
+                &|root, args, input, longest| return fake.ask(root, args, input, longest)
+            )
+            .expect("unanswered"),
+            PublishedAtRemote::Unanswered
+        );
+        assert_eq!(fake.calls.borrow().len(), 3);
+    }
 }
 
 /// The recorded commit-source scenarios of both programs,
