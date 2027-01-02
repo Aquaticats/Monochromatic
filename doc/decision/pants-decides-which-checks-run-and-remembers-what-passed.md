@@ -67,6 +67,50 @@ a throwaway converter had written the new tasks beside the old ones):
 - The machine cost 6.7 cents for all three.
   The same push took 17 jobs and 66 machine minutes at GitHub.
 
+The four red ones had these causes:
+one package was red at GitHub as well,
+one file was not formatted,
+which GitHub had found too,
+and two needed something the rented machine did not have.
+
+### The whole repository on one machine
+
+In the evening of 2027-01-01 (America/Toronto) every check of the repository ran once from nothing,
+1,027 of them on a rented machine with 64 processors:
+
+- 968 seconds and 516 processor minutes
+- 891 green at the first try,
+  136 red
+- 89 of the red ones came from three mistakes of the converter,
+  which are mended:
+  a lint without the build it reads,
+  a filter that lost its quotes,
+  and a helper that only works in a sandbox.
+- Most of the others miss equipment on the machine:
+  Java,
+  `cmake`,
+  `dylint-link`,
+  parts of Rust for Windows,
+  our Git program.
+- The shared store held 19 MB.
+- At the very end the build of the website failed,
+  because it asks GitHub for dates and the machine is not signed in there.
+  That ended the call without its summary.
+
+### The size of the `BUILD` files
+
+379 `BUILD` files had 609,679 lines and 29 MB on 2027-01-01.
+486,321 of these lines were lists of what each task reads,
+written out again for every task.
+Pants follows dependencies from package to package,
+also in a circle,
+so a package needs to name only what it uses itself.
+All checks of all packages then take about 2,900 lines.
+
+What a package uses for its own tests alone has to stay apart from what its users need too.
+Put together,
+the pushes of 2027-01-01 would have started 206 minutes of tests on average instead of 125.
+
 ### The programs
 
 On 2027-01-01 the programs for the push checks had 51,463 lines of code:
@@ -125,11 +169,17 @@ the difference to today's choice is a few cents per push.
 **Written by Claude** on 2027-01-02.
 The owner has not accepted or rejected this order.
 
-1.  Every check in the `BUILD` files becomes a `test_shell_command`,
-    which names everything it reads,
-    and a check of the `BUILD` files refuses one that is not.
-2.  The shared store gets a place.
-    Only machines that run our checks may write to it.
+1.  Every package says in one line what it reads,
+    and each of its checks is one line too.
+    What a check is stands once,
+    in `package/monorepo-task/pants-build/src/what-a-check-is.py`.
+    A test fails when a package uses another one and does not name it.
+2.  The shared store is one file in Google's storage.
+    GitHub's job fetches it before the run and stores it after it;
+    it signs in at Google as it does to rent a machine,
+    and the rented machine gets no sign-in.
+    Two runs at the same time can lose results of each other,
+    and those checks run once more.
 3.  One short workflow rents one machine for a push and calls `pants test`.
 4.  It runs beside today's checks until both gave the same answers.
 5.  Then the programs go.
