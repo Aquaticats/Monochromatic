@@ -56,14 +56,12 @@ fn service_holds_the_lock(lock: &Path) -> bool {
 /// What:
 ///  What the wait for the service's live hold on `index.lock` waits for.
 /// Why:
-///  A merge that is made again or installed waits for the service to finish any landing
-///  under its marked lock,
+///  A merge that is made again or installed waits for the service to finish any landing under its marked lock,
 ///  held record or not,
 ///  while the notices before a command wait only for a held commit of this worktree
 ///  that waits for the service's index lock alone:
 ///  with no held record nothing the command prints depends on that landing,
-///  and waiting would hold every `git status` and `git diff` beside somebody's commit
-///  up to the merge ceiling.
+///  and waiting would hold every `git status` and `git diff` beside somebody's commit up to the merge ceiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +77,7 @@ pub(crate) enum WhatTheWaitIsFor {
 }
 
 /// What:
-///  Wait while the commit service's own live hold on `index.lock`
-///  is landing what `what` names,
+///  Wait while the commit service's own live hold on `index.lock` is landing what `what` names,
 ///  and settle that commit once the lock goes.
 /// Why:
 ///  The service lands the held commit as soon as its reference lock goes;

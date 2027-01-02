@@ -807,8 +807,7 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
 ///  for the branch before the held commit,
 ///  although the next command after the lock goes must move the branch
 ///  before it answers:
-///  a person whose commit is held and who sees `git status` return
-///  must be able to trust what it says
+///  a person whose commit is held and who sees `git status` return must be able to trust what it says
 ///  (run 53217003543,
 ///  `a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge`).
 ///  The order is planted with the service's own stall:
@@ -894,10 +893,8 @@ fn a_status_typed_while_the_service_lands_a_held_commit_answers_for_its_branch()
 }
 
 /// What:
-///  A `git status` typed while the service stands in the middle of an ordinary
-///  landing,
-///  holding its marked `index.lock` and with no held commit of this
-///  worktree,
+///  A `git status` typed while the service stands in the middle of an ordinary landing,
+///  holding its marked `index.lock` and with no held commit of this worktree,
 ///  answers while that lock still stands.
 /// Why:
 ///  Only a held commit being landed makes the next command wait:
