@@ -1358,29 +1358,29 @@ active (`README.md:1-6`).
     the_hooks_service_takes_a_new_hook_in_every_state
   ```
 
-  Its run on 2027-01-02T06:25:37-05:00 on a rented machine recorded:
+  Its run on 2027-01-02T06:37:18-05:00 on a rented machine recorded:
   - all work stuck:
     heard `HTTP/1.1 200 OK`,
     body `{}`,
-    after 44.06 s;
+    after 44.05 s;
   - silent and partial clients:
     heard `HTTP/1.1 200 OK`,
     body `{}`,
-    after 14.35 ms;
+    after 7.57 ms;
   - no open file left:
     connection closed without a word,
     failed after the check retried to 50 s;
   - no further thread:
     heard `HTTP/1.1 200 OK`,
     body `{}`,
-    after 1.17 ms;
+    after 1.02 ms;
   - just started:
     heard `HTTP/1.1 200 OK`,
     body `{}`,
-    after 77.93 ms;
+    after 67.16 ms;
   - ending and waiting:
     connection refused;
-    the door closed 10.12 ms after the runner file was replaced.
+    the door closed 10.16 ms after the runner file was replaced.
 - All work stuck:
   `worker-pool.ts:365-369` puts a task in the queue without a timer,
   and `worker-pool.ts:173-179` starts its timer only when a ready worker takes it.
@@ -1399,7 +1399,7 @@ active (`README.md:1-6`).
   (`src/service.ts:306-314`),
   so two silent clients,
   two partial bodies and three more clients do not fill the worker pool;
-  the measured new hook was answered in 14.35 ms.
+  the measured new hook was answered in 7.57 ms.
 - No open file left:
   the service keeps no descriptor in reserve
   and removes its only `server` error listener after listening
@@ -1418,18 +1418,18 @@ active (`README.md:1-6`).
 - No further thread:
   the two workers started before listening
   (`worker-pool.ts:332-349`,
-  `src/service.ts:361`) answer the new hook in 1.17 ms;
+  `src/service.ts:361`) answer the new hook in 1.02 ms;
   a refused replacement `Worker` start is not handled by `spawnSlot` (`worker-pool.ts:284-292`).
 - Just started:
   the server waits for both workers to report ready before it listens
   (`worker-pool.ts:332-349`,
   `src/service.ts:361`),
-  so a hook arriving during process start waits 77.93 ms for the answer.
+  so a hook arriving during process start waits 67.16 ms for the answer.
 - Ending while waiting:
   replacing the runner file starts retirement (`src/service.ts:234-244`),
   which closes the listener while the stuck request stays open (`src/service.ts:180-194`,
   `:225-229`);
-  the door was closed 10.12 ms after the replacement,
+  the door was closed 10.16 ms after the replacement,
   and the shared check accepts the refused connection for this state.
 - What a tool call of a session sees in the two bad states:
   measured with installed Claude Code 2.1.358 and both hooks configured as HTTP hooks with `timeout: 10`:
