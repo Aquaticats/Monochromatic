@@ -43,8 +43,8 @@ use monochromatic_javascript_text::trim_javascript;
 use crate::starting_programs_and_ssh::notes_on_a_host::{
     HostNote,
     HostOs,
-    host_root_folder,
-    note_file_path,
+    host_root_folder_for,
+    note_file_path_for,
     posix_quote,
     remove_host_file,
 };
@@ -171,8 +171,11 @@ pub(crate) fn clear_orphan_machine_key_folders(
 /// ```ts
 /// function assertAttemptFolder(folder) { const root = utmBaseFolder(); if (!folder.startsWith(`${root}/`) || folder.includes('/../') || folder.endsWith('/..')) throw new Error(...); return folder; }
 /// ```
-pub(crate) fn assert_attempt_folder(folder: &str) -> Result<String, String> {
-    let root: String = host_root_folder(HostOs::Macos);
+pub(crate) fn assert_attempt_folder(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
+    folder: &str,
+) -> Result<String, String> {
+    let root: String = host_root_folder_for(who, HostOs::Macos);
     let prefix: String = format!("{root}/");
     if !folder.starts_with(prefix.as_str()) || folder.contains("/../") || folder.ends_with("/..") {
         return Err(format!(
@@ -300,7 +303,7 @@ pub(crate) fn remove_note_file(
     alias: &str,
     attempt: &str,
 ) -> Result<(), String> {
-    let path: String = note_file_path(HostOs::Macos, attempt);
+    let path: String = note_file_path_for(&host.who, HostOs::Macos, attempt);
     return remove_host_file(host, alias, HostOs::Macos, path.as_str());
 }
 
@@ -325,7 +328,7 @@ pub(crate) fn end_utm_machine(
     settings: &UtmSettings,
     note: &HostNote,
 ) -> Result<bool, String> {
-    let folder: String = assert_attempt_folder(note.folder.as_str())?;
+    let folder: String = assert_attempt_folder(&host.who, note.folder.as_str())?;
     let uuid: Option<&str> = note.machine_id.as_deref();
     let maker: Option<super::mac_process::MakerProcess> =
         read_maker_process(host, alias, folder.as_str())?;

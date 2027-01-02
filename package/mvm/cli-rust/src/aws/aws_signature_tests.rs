@@ -58,7 +58,11 @@ fn signs_the_same_request_as_aws4fetch_for_the_same_moment() {
         secret_access_key: "made-up-secret-key",
     });
     let script: &str = r#"
-import { AwsV4Signer } from "aws4fetch";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const { AwsV4Signer } = await import(
+  pathToFileURL(join(process.env.MVM_CLI_DIR, "node_modules/aws4fetch/dist/aws4fetch.esm.mjs")).href,
+);
 const signed = await new AwsV4Signer({
   accessKeyId: "made-up-access-key-id",
   secretAccessKey: "made-up-secret-key",
@@ -75,7 +79,7 @@ console.log(signed.headers.get("authorization"));
 "#;
     let cli_dir: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli");
     let output = Command::new("node")
-        .current_dir(cli_dir.as_path())
+        .env("MVM_CLI_DIR", cli_dir.as_path())
         .args(["--input-type=module", "--eval", script])
         .output()
         .expect("node must start");

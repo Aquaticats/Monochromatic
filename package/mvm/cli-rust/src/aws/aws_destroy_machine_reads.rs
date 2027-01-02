@@ -12,8 +12,23 @@
 //! // package/mvm/cli/src/backend/aws/machines-found.ts terminateAwsMachines
 //! ```
 
-/// Import the environment reader for retry pauses.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Retry pauses,
+/// deadlines and fallback warnings come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the sleep call between two attempts or looks.
 use std::thread;
 /// Import the clock span type for those pauses.
@@ -59,8 +74,8 @@ const DEFAULT_RETRY_MS: u64 = 10_000;
 /// ```ts
 /// function awsRetryMs() { const text = (process.env.MVM_AWS_RETRY_MS ?? '').trim(); if (text === '') return 10_000; const value = Number(text); if (!Number.isInteger(value) || value < 0) throw new Error(`MVM_AWS_RETRY_MS holds no whole number of milliseconds: "${text}"`); return value; }
 /// ```
-fn aws_retry_ms() -> Result<u64, String> {
-    let raw: String = env::var("MVM_AWS_RETRY_MS").unwrap_or_default();
+fn aws_retry_ms(who: &WhoAsked) -> Result<u64, String> {
+    let raw: &str = who.environment_text("MVM_AWS_RETRY_MS").unwrap_or_default();
     let text: &str = raw.trim();
     if text.is_empty() {
         return Ok(DEFAULT_RETRY_MS);
@@ -89,15 +104,17 @@ fn aws_retry_ms() -> Result<u64, String> {
 /// l.warn(`the Amazon read ${what} cannot go over HTTPS (${maskAwsText(reason)}), so aws runs it`);
 /// ```
 pub(crate) fn warn_fallback(
+    who: &WhoAsked,
     what: &str,
     reason: &str,
 ) {
     // What: the masked failure text the warning quotes.
     // Why:  the reason may hold identifiers.
     let masked: String = mask_aws_text(reason);
-    say_warn(format!(
-        "the Amazon read {what} cannot go over HTTPS ({masked}), so aws runs it"
-    ));
+    say_warn(
+        who,
+        format!("the Amazon read {what} cannot go over HTTPS ({masked}), so aws runs it"),
+    );
 }
 
 /// Read machines directly or through the `aws` command when today's program falls back.
@@ -107,6 +124,7 @@ pub(crate) fn warn_fallback(
 /// async function readInstances(profile, region, filters) { return instancesOf(await readAws({ args: ['ec2','describe-instances','--filters', ...], region })); }
 /// ```
 pub(crate) fn read_instances_query(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
@@ -121,11 +139,11 @@ pub(crate) fn read_instances_query(
             if !failure.fallback {
                 return Err(failure.message);
             }
-            warn_fallback(what.as_str(), failure.message.as_str());
+            warn_fallback(who, what.as_str(), failure.message.as_str());
             // What: the fallback answer through the `aws` command,
             // or its failure sentence.
             // Why:  today's read joins it the same way after the fallback.
-            let listing: InstancesListing = read_instances_fallback(profile, region, filters)?;
+            let listing: InstancesListing = read_instances_fallback(who, profile, region, filters)?;
             instances_of_listing(listing)
         }
     };
@@ -186,6 +204,7 @@ pub(crate) fn ec2_change(
 /// async function terminateAwsMachines({ ids, region }) { await writeAws({ args: ['ec2','terminate-instances','--instance-ids', ...ids], region }); const deadline = Date.now() + awsCallDeadlineMs(); for (;;) { const machines = instancesOf({ answer: await readAws({ args: ['ec2','describe-instances','--filters', `Name=instance-id,Values=${ids.join(',')}`], region }), region }); const standing = machines.find((m) => m.state !== 'terminated'); if (standing === undefined) return; if (Date.now() >= deadline) throw new AwsCallError(`aws ec2 wait instance-terminated in ${region} did not see ${standing.id} terminated (it is ${standing.state}) before its deadline`); await wait(awsRetryMs()); } }
 /// ```
 pub(crate) fn terminate_region(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
@@ -210,7 +229,7 @@ pub(crate) fn terminate_region(
     )?;
     // What: milliseconds one wait may take.
     // Why:  today's wait gives up after `awsCallDeadlineMs` from now.
-    let deadline_ms: u64 = configured_deadline_ms();
+    let deadline_ms: u64 = configured_deadline_ms(who);
     let deadline_at: i64 =
         system_clock_ms().saturating_add(i64::try_from(deadline_ms).unwrap_or(i64::MAX));
     loop {
@@ -219,7 +238,7 @@ pub(crate) fn terminate_region(
         let filters: Vec<(String, Vec<String>)> =
             vec![(String::from("instance-id"), vec![ids.join(",")])];
         let machines: Vec<AwsInstance> =
-            read_instances_query(context, profile, region, filters.as_slice())?;
+            read_instances_query(who, context, profile, region, filters.as_slice())?;
         // What: the first machine not yet reported terminated,
         // or none once every id is gone.
         // Why:  today's wait ends only when every machine is terminated.
@@ -238,7 +257,7 @@ pub(crate) fn terminate_region(
         // What: the pause before the next look,
         // or today's refusal when the variable is malformed.
         // Why:  the loop waits as `awsRetryMs` says.
-        let pause_ms: u64 = aws_retry_ms()?;
+        let pause_ms: u64 = aws_retry_ms(who)?;
         thread::sleep(Duration::from_millis(pause_ms));
     }
 }

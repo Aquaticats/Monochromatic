@@ -96,6 +96,35 @@ pub(crate) fn normal_user_account_lines_of() -> Vec<String> {
 }
 
 /// What:
+///     Lines that enable lingering for the normal account and start its systemd user manager,
+///     or say in one line that this machine answers none.
+/// Why:
+///     `systemctl --user` and `systemd-run --user` need a user manager that answers inside the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function normalUserManagerLinesOf(): string[] {
+///   return [
+///     'if [ ! -d /run/systemd/system ] || ! loginctl --no-ask-password enable-linger ubuntu || ! systemctl --no-ask-password start "user@$(id --user ubuntu).service"; then',
+///     `  printf '%s\\n' 'mvm run-commit --as-normal-user: no systemd user manager answers on this machine, so systemctl --user and systemd-run --user fail inside the command' >&2`,
+///     'fi',
+///   ];
+/// }
+/// ```
+pub(crate) fn normal_user_manager_lines_of() -> Vec<String> {
+    return vec![
+        format!(
+            "if [ ! -d /run/systemd/system ] || ! loginctl --no-ask-password enable-linger {} || ! systemctl --no-ask-password start \"user@$(id --user {}).service\"; then",
+            RUN_COMMIT_NORMAL_ACCOUNT, RUN_COMMIT_NORMAL_ACCOUNT
+        ),
+        String::from(
+            "  printf '%s\\n' 'mvm run-commit --as-normal-user: no systemd user manager answers on this machine, so systemctl --user and systemd-run --user fail inside the command' >&2",
+        ),
+        String::from("fi"),
+    ];
+}
+
+/// What:
 ///     Lines that give the checkout,
 ///     the account's home,
 ///     Cargo's folder,
@@ -204,9 +233,11 @@ pub(crate) fn normal_user_ownership_lines_of(
 /// ```
 pub(crate) fn normal_user_command_line_of(command_line: &str) -> String {
     return format!(
-        "runuser --user {} -- env HOME={} USER={} LOGNAME={} PATH=\"$PATH\" CARGO_HOME=\"$CARGO_HOME\" RUSTUP_HOME=\"$RUSTUP_HOME\" GIT_CONFIG_GLOBAL=\"$GIT_CONFIG_GLOBAL\" GIT_CONFIG_NOSYSTEM=\"$GIT_CONFIG_NOSYSTEM\" GIT_TERMINAL_PROMPT=\"$GIT_TERMINAL_PROMPT\" GIT_LFS_SKIP_SMUDGE=\"$GIT_LFS_SKIP_SMUDGE\" sh -c {}",
+        "runuser --user {} -- env HOME={} USER={} LOGNAME={} PATH=\"$PATH\" XDG_RUNTIME_DIR=\"/run/user/$(id --user {} 2>/dev/null)\" DBUS_SESSION_BUS_ADDRESS=\"unix:path=/run/user/$(id --user {} 2>/dev/null)/bus\" CARGO_HOME=\"$CARGO_HOME\" RUSTUP_HOME=\"$RUSTUP_HOME\" GIT_CONFIG_GLOBAL=\"$GIT_CONFIG_GLOBAL\" GIT_CONFIG_NOSYSTEM=\"$GIT_CONFIG_NOSYSTEM\" GIT_TERMINAL_PROMPT=\"$GIT_TERMINAL_PROMPT\" GIT_LFS_SKIP_SMUDGE=\"$GIT_LFS_SKIP_SMUDGE\" sh -c {}",
         RUN_COMMIT_NORMAL_ACCOUNT,
         RUN_COMMIT_NORMAL_HOME,
+        RUN_COMMIT_NORMAL_ACCOUNT,
+        RUN_COMMIT_NORMAL_ACCOUNT,
         RUN_COMMIT_NORMAL_ACCOUNT,
         RUN_COMMIT_NORMAL_ACCOUNT,
         posix_quoted_word(command_line)

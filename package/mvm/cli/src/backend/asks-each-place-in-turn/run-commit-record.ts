@@ -85,6 +85,10 @@ export function recordedRunCommitPort({
       record: state.record,
     },);
   }
+  /**
+   Port's push operation, when this provider can receive files.
+   */
+  const { pushFile, } = port;
   return {
     ...port,
     recordsOwnMachine: true,
@@ -149,6 +153,13 @@ export function recordedRunCommitPort({
         return await port.pullFile(input,);
       },);
     },
+    ...(pushFile === undefined ? {} : {
+      async pushFile(input,): Promise<string> {
+        return await placed(async function pushPlaced(): Promise<string> {
+          return await pushFile(input,);
+        },);
+      },
+    }),
     async removeTemplate(input,): Promise<void> {
       await placed(async function removeTemplatePlaced(): Promise<void> {
         await port.removeTemplate(input,);

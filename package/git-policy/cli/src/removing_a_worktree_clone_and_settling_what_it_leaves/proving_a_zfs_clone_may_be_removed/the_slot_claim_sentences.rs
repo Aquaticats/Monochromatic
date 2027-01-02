@@ -62,18 +62,18 @@ pub(super) fn the_slot_claim_sentence(
         // return forcedActInFlight(slot, pid, path, since);
         // ```
         Some(since) => format!(
-            "a forced act is in flight on the slot `{slot}` (process {pid}, claim file {}, since {since}), so this command took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that act to finish, and read the receipt it files for how it came out; the next command that reads this slot says that receipt's line once the act has answered, and a claim whose process has gone is taken over by the next command under the claim's own rule.",
+            "another removal of the worktree `{slot}` is still running (process {pid}, lock file {}, since {since}), so this command read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that removal to finish, and read the receipt it files for how it came out; the next command that reads this worktree says that receipt's line once it finishes, and a lock whose process has gone is taken over by the next command.",
             path.display()
         ),
         None => {
             let held_clause: &str = match waited {
                 Some(_duration) => {
-                    "the removal waited for that removal of the same slot to end and gave up at its bound"
+                    "the removal waited for that removal of the same worktree to end and gave up at its bound"
                 }
-                None => "a held slot is refused rather than queued",
+                None => "an unfinished removal is refused rather than queued",
             };
             format!(
-                "another command holds the claim on the slot `{slot}` (process {pid}, claim file {}), so this removal took no claim, read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; {held_clause}, and a removal that was killed leaves a claim the next command takes over under the claim's own rule.",
+                "another command holds the lock on the worktree `{slot}` (process {pid}, lock file {}), so this removal read no record and destroyed nothing. Nothing was destroyed by this run. Ways forward: wait for that command to end, or run the removal again once it has; {held_clause}, and a removal that was killed leaves a lock the next command takes over.",
                 path.display()
             )
         }

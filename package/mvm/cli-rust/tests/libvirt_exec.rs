@@ -19,6 +19,19 @@
 // Why:  the trap script and `/bin/sh` and the stand-in's execute bit are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod leaving_a_sandbox_as_it_is;
+/// Import the shared helpers this file uses.
+use leaving_a_sandbox_as_it_is::leave_as_it_is as keep_linux_record;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_a_stand_in_call_log;
+/// Import the shared helpers this file uses.
+use reading_a_stand_in_call_log::calls_of;
+
 /// Ends a program that outstays a case.
 mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
@@ -130,26 +143,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_VIRSH_COMMAND` and `MVM_QEMU_IMG_COMMAND` JSON array naming the Virsh stand-in.
     virsh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// The stand-in `virsh` script both programs start.
@@ -385,26 +378,6 @@ fn reported(
         .to_str()
         .expect("the sandbox path must be UTF-8");
     return without_markers(text.replace(root, "<sandbox>").as_str());
-}
-
-/// Read the stand-in's call log as one word list per call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const calls = (state) => readFileSync(join(state, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
-/// ```
-fn calls_of(state: &Path) -> Vec<Vec<String>> {
-    let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
-    let mut calls: Vec<Vec<String>> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        calls.push(
-            serde_json::from_str::<Vec<String>>(line).expect("each call line must be a JSON array"),
-        );
-    }
-    return calls;
 }
 
 /// The call log with every marker replaced,
@@ -920,9 +893,6 @@ fn refuses_a_result_without_the_marker() {
         "the sentence must list the discarded result: {rust_stderr:?}"
     );
 }
-
-/// Keep the Linux metadata record a hand-over case starts from.
-fn keep_linux_record(_sandbox: &Sandbox) {}
 
 /// A Windows metadata record prepares a hand-over case.
 fn write_windows_record(sandbox: &Sandbox) {

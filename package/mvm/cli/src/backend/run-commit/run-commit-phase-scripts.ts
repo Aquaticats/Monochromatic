@@ -23,6 +23,7 @@ import { commandStatusPathIn, } from './run-commit-command-status.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
+  normalUserManagerLinesOf,
   normalUserOwnershipLinesOf,
   RUN_COMMIT_NORMAL_ACCOUNT,
 } from './normal-user.ts';
@@ -289,6 +290,7 @@ export function runCommitSetupScriptOf({
     ...((asNormalUser)
       ? [
         ...normalUserAccountLinesOf(),
+        ...normalUserManagerLinesOf(),
         ...normalUserOwnershipLinesOf({
           checkoutDirectory: repositoryDir,
           gitConfigPath,

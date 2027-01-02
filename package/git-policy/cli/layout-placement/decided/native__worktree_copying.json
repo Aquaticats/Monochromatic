@@ -59,6 +59,12 @@
     "file": "a_bound_slots_removal_refusals",
     "why": "It holds the refusals an unforced removal of a mounted clone gives before it reads cleanliness, beside the removal of the bound clone that calls them."
   },
+  "native/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/the_plain_removal_answer.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_around_one_git_command",
+    "file": "the_plain_removal_answer",
+    "why": "It holds the one line that says what a removal did with the worktree's files and its branch, beside the removal of the bound clone that writes it."
+  },
   "native/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_checking_under_the_claim.rs": {
     "crate": "cli",
     "folder": "copying_ignored_files_around_one_git_command",

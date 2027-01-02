@@ -13,6 +13,23 @@
 //! // package/mvm/cli/src/list-command.ts and backend/gcloud/{list-gcloud-machines,machine-presence,list-machine-types,kept-machine-types}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home folder and output width.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The records folder,
+/// project,
+/// zones,
+/// warnings and printed rows come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `list` command.
 use clap::ArgMatches;
 
@@ -26,7 +43,7 @@ use crate::reading_words_and_printing::command_argument_flags::{
 };
 
 /// Import the shared provider-record read a listing needs.
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 /// Import the shared record check every listing runs.
 /// What:
 ///     `worktrees_for_listing` reads the records,
@@ -39,7 +56,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records::provide
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 
 /// Import the project,
 /// account and auth-setting readers.
@@ -94,10 +111,10 @@ use crate::gcloud::gcloud_zone_selection::selected_zones;
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 
 /// Import the shared row printer.
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
 
 /// Import the warning formatter.
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
+use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
 
 /// Import the read context type.
 use crate::gcloud::gcloud_https_token::GcloudReadContext;
@@ -145,11 +162,12 @@ fn refusal(message: String) -> SizesAnswer {
 /// const pushWarning = (warnings, prefix, message) => { const line = warningLine(prefix, message); if (line !== undefined) warnings.push(line); };
 /// ```
 fn push_warning(
+    who: &WhoAsked,
     warnings: &mut Vec<String>,
     prefix: &str,
     message: &str,
 ) {
-    if let Some(line) = warning_line(prefix, message) {
+    if let Some(line) = warning_line_for(who, prefix, message) {
         warnings.push(line);
     }
 }
@@ -167,8 +185,8 @@ fn push_warning(
 /// ```ts
 /// function stampIsFresh(nowMs) { try { const stamp = stat(path); return nowMs - stamp.mtimeMs < 600_000; } catch { return false; } }
 /// ```
-fn gone_run_sweep_is_fresh() -> bool {
-    let Some(directory) = provider_records_dir() else {
+fn gone_run_sweep_is_fresh(who: &WhoAsked) -> bool {
+    let Some(directory) = provider_records_dir_for(who) else {
         return false;
     };
     let path = directory.join(GONE_RUN_SWEEP_STAMP_FILE);
@@ -264,47 +282,47 @@ fn rows_of(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let prefix: Option<String> = matches.get_one::<String>("prefix").cloned();
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if gcloud_command_is_stand_in() {
+    if gcloud_command_is_stand_in(who) {
         return SizesAnswer::HandOver;
     }
-    let Some(worktrees) = worktrees_for_listing(GCLOUD_PROVIDER) else {
+    let Some(worktrees) = worktrees_for_listing_for(who, GCLOUD_PROVIDER) else {
         return SizesAnswer::HandOver;
     };
-    if !gone_run_sweep_is_fresh() {
+    if !gone_run_sweep_is_fresh(who) {
         return SizesAnswer::HandOver;
     }
-    let Some(configuration) = read_gcloud_core_configuration() else {
+    let Some(configuration) = read_gcloud_core_configuration(who) else {
         return SizesAnswer::HandOver;
     };
     if !configuration.auth_setting.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let override_text: String = gcloud_project_override();
+    let override_text: String = gcloud_project_override(who);
     let project: String = if !override_text.is_empty() {
         if !looks_like_project_id(override_text.as_str()) {
             return SizesAnswer::HandOver;
         }
         override_text
     } else {
-        let Some(configured) = project_id() else {
+        let Some(configured) = project_id(who) else {
             return SizesAnswer::HandOver;
         };
         configured
     };
-    let Some(base): Option<GcloudReadContext> = listing_context() else {
+    let Some(base): Option<GcloudReadContext> = listing_context(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the zone entries the environment names, in order.
     // Why:  zone-only entries need no zone list request; a region or none reads the zone list.
     let entries: Vec<String> = parse_zone_list(
-        std::env::var(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
-            .unwrap_or_default()
-            .as_str(),
+        who.environment_text(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default(),
     );
     let needs_zone_list: bool = entries.is_empty()
         || entries.iter().any(|entry| {
@@ -322,7 +340,7 @@ pub(crate) fn answer(
         Ok(zones) => zones,
         Err(message) => return refusal(message),
     };
-    let read = match read_instances(project.as_str(), zones.as_slice(), &base) {
+    let read = match read_instances(who, project.as_str(), zones.as_slice(), &base) {
         Ok(read) => read,
         Err(message) => return refusal(message),
     };
@@ -333,7 +351,7 @@ pub(crate) fn answer(
         return refusal(read.problems[0].clone());
     }
     for problem in read.problems.as_slice() {
-        push_warning(&mut warnings, "[mvm] [gcloudList]", problem.as_str());
+        push_warning(who, &mut warnings, "[mvm] [gcloudList]", problem.as_str());
     }
     // What: the offered machine types used for the size columns.
     // Why:  no machine asks no type, and an unreadable type list leaves sizes unstated.
@@ -354,6 +372,7 @@ pub(crate) fn answer(
             }
         }
         let kept = kept_types_for_wanted(
+            who,
             project.as_str(),
             wanted.as_slice(),
             machine_zones.as_slice(),
@@ -372,6 +391,7 @@ pub(crate) fn answer(
                     }
                 }
                 match read_machine_types(
+                    who,
                     project.as_str(),
                     machine_zones.as_slice(),
                     names.as_slice(),
@@ -380,6 +400,7 @@ pub(crate) fn answer(
                 ) {
                     Ok(offered) => types = offered,
                     Err(error) => push_warning(
+                        who,
                         &mut warnings,
                         "[mvm] [gcloudList]",
                         format!(
@@ -394,11 +415,16 @@ pub(crate) fn answer(
     }
     let rows: Vec<Machine> = rows_of(read.machines.as_slice(), types.as_slice());
     let complete: bool = read.problems.is_empty();
-    let (stdout, rows_stderr) =
-        match show_rows(rows.as_slice(), prefix.as_deref(), complete, &worktrees) {
-            Ok(printed) => printed,
-            Err(message) => return refusal(message),
-        };
+    let (stdout, rows_stderr) = match show_rows_for(
+        who,
+        rows.as_slice(),
+        prefix.as_deref(),
+        complete,
+        &worktrees,
+    ) {
+        Ok(printed) => printed,
+        Err(message) => return refusal(message),
+    };
     if !complete {
         let stderr: String = format!(
             "{}{}mvm: {}\n",

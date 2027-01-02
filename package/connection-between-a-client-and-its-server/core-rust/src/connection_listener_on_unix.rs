@@ -37,6 +37,7 @@ use std::os::linux::net::SocketAddrExt;
 /// ```ts
 /// // Built in: statSync(path).isSocket().
 /// ```
+#[cfg(any(target_os = "macos", test))]
 use std::os::unix::fs::FileTypeExt;
 /// A socket that waits for connections.
 /// What:
@@ -60,6 +61,7 @@ use std::os::unix::net::UnixListener;
 /// ```ts
 /// import { createConnection } from 'node:net';
 /// ```
+#[cfg(any(target_os = "macos", test))]
 use std::os::unix::net::UnixStream;
 /// A borrowed path.
 /// What:
@@ -71,6 +73,7 @@ use std::os::unix::net::UnixStream;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
+#[cfg(any(target_os = "macos", test))]
 use std::path::Path;
 /// Share a value between threads.
 /// What:
@@ -312,6 +315,7 @@ impl Stop {
 /// ```ts
 /// type Claim = { file: File }; // flock held until close
 /// ```
+#[cfg(any(target_os = "macos", test))]
 struct TakeoverClaim {
     /// The lock file whose open descriptor holds the kernel's lock;
     /// closing it releases the lock.
@@ -330,6 +334,7 @@ struct TakeoverClaim {
 /// ```ts
 /// const claimTakeover = (path: string) => { const f = openSync(lockPath, 'a+'); return tryFlock(f) ? { held: f } : undefined; };
 /// ```
+#[cfg(any(target_os = "macos", test))]
 fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
     // `with_extension` names the lock file beside the socket file.
     let lock_path = path.with_extension("sock.taking-over");
@@ -369,6 +374,7 @@ fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
 /// ```ts
 /// function bind_path(path: string): Listener | undefined;
 /// ```
+#[cfg(any(target_os = "macos", test))]
 fn bind_path(path: &Path) -> io::Result<Option<UnixListener>> {
     // First try the plain bind; a free path returns at once.
     match UnixListener::bind(path) {

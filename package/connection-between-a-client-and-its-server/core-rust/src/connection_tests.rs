@@ -209,7 +209,7 @@ fn listener_with_a_queue_of_one(socket: &Path) -> std::io::Result<UnixListener> 
     let descriptor = rustix::net::socket_with(
         rustix::net::AddressFamily::UNIX,
         rustix::net::SocketType::STREAM,
-        rustix::net::SocketFlags::CLOEXEC,
+        rustix::net::SocketFlags::empty(),
         None,
     )?;
     // `SocketAddrUnix::new` turns the path into the kernel's address structure.

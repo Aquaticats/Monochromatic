@@ -13,6 +13,20 @@
 //! // package/mvm/cli/src/backend/gcloud/{remove-template,run-commit-machine-state}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and standard output.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The poll wait,
+/// disk listing and printed line belong to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the span type and thread sleep of the disk-gone wait.
 /// What:
 ///     `Duration` is a length of time and `thread::sleep` stops this thread.
@@ -129,7 +143,7 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::{
     refused,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import the answer type.
@@ -200,17 +214,18 @@ pub(crate) fn removed_line(
 /// async function waitUntilGcloudDiskGone({ diskName, project, zone, zones }): Promise<void> { ... }
 /// ```
 pub(crate) fn wait_until_disk_gone(
+    who: &WhoAsked,
     disk_name: &str,
     project: &str,
     zone: &str,
     base: &GcloudReadContext,
 ) -> Result<(), String> {
     let deadline: i64 = system_clock_ms() + i64::try_from(DESTROY_TIMEOUT_MS).unwrap_or(i64::MAX);
-    let poll_ms: u64 = destroy_poll_ms();
+    let poll_ms: u64 = destroy_poll_ms(who);
     let mut gone_reads: u32 = 0;
     let zones: [String; 1] = [zone.to_owned()];
     while system_clock_ms() < deadline {
-        let disks: Vec<GcloudDisk> = read_disks(project, zones.as_slice(), base)?;
+        let disks: Vec<GcloudDisk> = read_disks(who, project, zones.as_slice(), base)?;
         if disks.iter().any(|disk| return disk.name == disk_name) {
             gone_reads = 0;
         } else {
@@ -242,6 +257,7 @@ pub(crate) fn wait_until_disk_gone(
 /// async function removeMatchedDisks(disks, name, project, zones, base): Promise<SizesAnswer> { ... }
 /// ```
 pub(crate) fn remove_matched_disks(
+    who: &WhoAsked,
     disks: Vec<(&GcloudDisk, bool)>,
     name: &str,
     project: &str,
@@ -255,7 +271,7 @@ pub(crate) fn remove_matched_disks(
         ));
     };
     let template_name: String = template_name_of(first, name);
-    let machines: Vec<GcloudMachine> = match machines_from_listing(machines_listed, warnings) {
+    let machines: Vec<GcloudMachine> = match machines_from_listing(who, machines_listed, warnings) {
         Ok(found) => found,
         Err(answer) => return answer,
     };
@@ -272,7 +288,7 @@ pub(crate) fn remove_matched_disks(
     }
     for (disk, is_left) in disks {
         let answer: GcloudAnswer =
-            delete_disk(base, project, disk.zone.as_str(), disk.name.as_str());
+            delete_disk(who, base, project, disk.zone.as_str(), disk.name.as_str());
         if answer.timed_out || answer.status != Some(0) {
             return refused(delete_disk_failure_of(
                 &answer,
@@ -282,11 +298,12 @@ pub(crate) fn remove_matched_disks(
             ));
         }
         if let Err(message) =
-            wait_until_disk_gone(disk.name.as_str(), project, disk.zone.as_str(), base)
+            wait_until_disk_gone(who, disk.name.as_str(), project, disk.zone.as_str(), base)
         {
             return refused(message);
         }
-        say_info_line(
+        say_info_line_for(
+            who,
             LOGGER_TAG,
             removed_line(disk, is_left, template_name.as_str()),
         );

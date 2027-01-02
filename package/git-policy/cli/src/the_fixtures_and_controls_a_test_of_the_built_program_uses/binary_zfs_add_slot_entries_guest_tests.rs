@@ -272,7 +272,7 @@ fn a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_
                 "a kill between the early publish and its request leaves a plan and request of two nonces, so the plain repeat refuses: {said}"
             );
             assert!(
-                said.contains("is unmounted from its slot"),
+                said.contains("is not mounted"),
                 "the plain repeat refuses as an unmounted clone: {said}"
             );
             assert!(
@@ -440,7 +440,7 @@ fn a_resumed_removal_killed_while_the_clone_is_mounted_leaves_new_work_refused()
         "the removal without force refuses over the newer work: {said}"
     );
     assert!(
-        said.contains("is unmounted from its slot"),
+        said.contains("is not mounted"),
         "the refusal is the unmounted clone's sentence: {said}"
     );
     assert!(
