@@ -11615,7 +11615,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 The gate has a smaller sibling for the wrapper author's everyday check:
-`native.rented.try` (`package/git-policy/cli.container-tests/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
+`native.rented.try` (`package/git-policy/rented-try/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
 with the new Git at `/usr/bin/git`.
 Without `--commit` it tests the worktree's HEAD and refuses a worktree with uncommitted files by naming them.
 With `--commit <revision>` it tests that pushed commit whatever the worktree holds,
@@ -11855,7 +11855,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
 - A `gate` or `checks` call prepares its machine side by side,
   and fetches its commit as soon as the machine has the Debian packages,
   which bring a Git
-  (`gate_call_prepare_script_of` in `package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`).
+  (`gate_call_prepare_script_of` in `package/git-policy/rented-try/src/remote_prepare_prepare_script.rs`).
   Each step below needs only what it names,
   and runs beside every step that does not need it:
   - `packages`:
