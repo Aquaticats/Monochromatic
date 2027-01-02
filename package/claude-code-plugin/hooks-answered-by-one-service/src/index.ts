@@ -25,6 +25,40 @@ export type {
   RunnerReplacementWatch,
   RunnerWatchSources,
 } from './runner-replacement-watch.ts';
+export {
+  type ServiceAnswer,
+  ServiceDidNotAnswerError,
+  askTheHooksService,
+} from './asking-the-service.ts';
+export { checkTheUnits, } from './checking-the-hooks-service.ts';
+export { installTheUnits, } from './installing-the-units.ts';
+export { uninstallTheUnits, } from './removing-the-units.ts';
+export type {
+  AskTheService,
+  CheckStep,
+  InstallStep,
+  RemovalStep,
+  UnitReport,
+} from './what-a-step-of-the-hooks-service-is-given.ts';
+export { main as mainOfInstallTheHooksService, } from './install-the-hooks-service-command.ts';
+export {
+  ALERT_UNIT_NAME,
+  CLAUDE_CODE_SETTINGS_LINES,
+  INSTALL_COMMAND,
+  INTERPRETER_NAME,
+  POST_NOTIFICATION_PROGRAM_PARTS,
+  SERVICE_BASE_URL,
+  SERVICE_BUNDLE_PARTS,
+  SERVICE_LIMITS,
+  SERVICE_PORT,
+  SERVICE_UNIT_NAME,
+  SOCKET_UNIT_NAME,
+  UNIT_SOURCE_FOLDER_PARTS,
+  notificationProgramOf,
+  renderedUnitsOf,
+  serviceBundleOf,
+  valuesOf,
+} from './service-units.ts';
 export { runServiceCli, } from './service-cli.ts';
 export { watchRunnerFile, } from './runner-replacement-watch.ts';
 export { systemdListenFdFromEnvironment, } from './service-cli.ts';

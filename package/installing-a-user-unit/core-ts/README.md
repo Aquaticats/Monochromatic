@@ -13,13 +13,31 @@ the steps here make it let go of an older copy instead,
 and the sentence here says what runs until the manager next reads its files
 as measured in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
 
-The package starts no program itself:
-each caller hands in how it runs one within a bound (`RunCommand`),
-so each keeps its own way of bounding a child.
-It writes no unit file either;
-each program renders and writes its own.
+The package also holds the parts every unit installer of this repository shares:
+rendering an at-sign unit template,
+the folder an account's units live in,
+the interpreter a unit names,
+the check that a checkout is the main one whose path may stand in a unit,
+writing a unit file only when its text differs,
+finding the main checkout a command's own code belongs to,
+and a bounded command runner (`runCommandWithChildProcess`).
+A test hands in its own runner where it wants one instead of asking the machine.
 
 ## What it exports
+
+- `renderUnit` and `renderedTemplateOf`:
+  fill the at-sign placeholders of a unit template and refuse an unpaired at sign or a missing value.
+- `unitFolderOf` and `pathNamedOnPath`:
+  the account's `~/.config/systemd/user` folder and the path `which` answers for the interpreter.
+- `requireMainCheckout` and `checkoutFolderOf`:
+  refuse a linked worktree and find the main checkout from a folder inside it.
+- `writeFileOnlyWhenItDiffers`:
+  writes a unit file only when its text differs,
+  so an unchanged install leaves its time alone.
+- `readOrdinaryFile` and `answerWithinABound`:
+  read a file without waiting on a named pipe and bound a wait on a call.
+- `runCommandWithChildProcess` and `runCommandShowingItsOutput`:
+  run a program within a bound and read what it printed.
 
 - `heldUnits`:
   asks `systemctl --user list-units`,
