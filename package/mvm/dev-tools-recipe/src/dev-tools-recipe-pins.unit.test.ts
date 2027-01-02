@@ -1,6 +1,6 @@
 /**
  Unit tests for the dev-tools recipe pins: every release the recipe shares
- with the rented-machine recipe in `package/git-policy/cli.container-tests`
+ with the rented-machine recipe in `package/git-policy/rented-try`
  must name the same version, address and digest in both languages, and its
  Ubuntu package list must be the union the planning page names.
 
@@ -37,7 +37,7 @@ const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
  */
 const GIT_POLICY_SRC = join(
   REPO_ROOT,
-  'package/git-policy/cli.container-tests/src',
+  'package/git-policy/rented-try/src',
 );
 
 /**
@@ -740,6 +740,8 @@ await describe({
           'libgbm-dev',
           'libseat-dev',
           'libsqlite3-dev',
+          // chromapm asks dpkg which package holds /usr/bin/node.
+          'nodejs',
           // Small graphics libraries and font every window test needs.
           'fonts-dejavu-core',
           'libdrm-dev',

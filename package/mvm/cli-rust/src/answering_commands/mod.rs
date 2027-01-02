@@ -30,8 +30,20 @@
 //! - `scan_a_branch_answer.rs`:
 //!   Answers mvm scan-a-branch from a listing the caller handed,
 //!   or hands the call over to today's Typ...
+//! - `server_client_answer.rs`:
+//!   Finds or starts the account's server and passes one request's words,
+//!   environment and folder,
+//! - `the_answer_of_a_command.rs`:
+//!   Holds the answer one command line gets:
+//!   help,
+//!   a refusal,
+//!   an answer of this program or a hand-over,
+//! - `shutdown_answer.rs`:
+//!   Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it,
 //! - `command_line_answer.rs`:
 //!   Reads one issued command line into text words and the stripped infrastructure flags,
+//! - `server_answer.rs`:
+//!   Serves the account's server and answers each client's request through the command dispatcher,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,8 +69,19 @@ pub(crate) mod scan_a_branch_arguments;
 /// Reads what one branch adds and what its tree holds through Git.
 /// The scan needs the branch's added...
 pub(crate) mod scan_a_branch_git_reads;
+/// Serves the account's server and answers each client's request through the command dispatcher.
+pub(crate) mod server_answer;
+/// Finds or starts the account's server and passes one request to it.
+pub(crate) mod server_client_answer;
+/// Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it.
+pub(crate) mod shutdown_answer;
 /// Prints mvm spot-providers from the spot-machine log without starting Node.
 pub(crate) mod spot_providers_answer;
+/// Holds the answer one command line gets:
+/// help,
+/// a refusal,
+/// an answer of this program or a hand-over.
+pub(crate) mod the_answer_of_a_command;
 /// Names,
 /// for each command and each backend,
 /// the module of this program that answers it,

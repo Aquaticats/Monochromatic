@@ -37,10 +37,8 @@ Not every job of a release goes there:
 the owner added,
 so each one is judged by that measure.
 For the push checks,
-`whichChecksTakeNamespace` in
-`package/monorepo-task/core-exec/src/ci-push-checks-which-checks-take-namespace.ts`
-gets every selected check's end on GitHub's machines (its longest shard and setup included)
-and on Namespace machines,
+`whichChecksTakeNamespace` in `package/monorepo-task/core-exec/src/ci-push-checks-which-checks-take-namespace.ts`
+gets every selected check's end on GitHub's machines (its longest shard and setup included) and on Namespace machines,
 and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
 The run ends with its last check;
 checks whose machine is fixed count with the time they end,
@@ -70,8 +68,7 @@ because raising it for every crate would let a hung test hold a machine longer.
 A run that cannot take a Namespace machine
 (the nightly run,
 a fork,
-or the variable that sends everything to GitHub's machines)
-gives such a crate a longer limit of its own,
+or the variable that sends everything to GitHub's machines) gives such a crate a longer limit of its own,
 and only when the crate's own test configuration ends a hung test:
 `package/git-policy/cli` took 2,028.6 s there in run 52299716029,
 and its limit is 3,000 s.
@@ -191,8 +188,7 @@ What stays on GitHub's machines:
   and only the third attempt got a GitHub machine,
   in 3.6 minutes.
   A dry run of `cargo-publish.yml` on a branch (`monochromatic-chromapm`,
-  run 52140768102)
-  built and verified the same archive on `nsc-runner-9b66l4mqt797u`.
+  run 52140768102) built and verified the same archive on `nsc-runner-9b66l4mqt797u`.
   Its build job holds `contents: read` alone and names no secret;
   it takes no cache label and uses no cache volume,
   because a release reads nothing a branch can write.
@@ -570,8 +566,7 @@ only the owner's computer can.
 
 On 2026-12-31 `mvm run-commit` ran three packages there
 (`package/chromapm/cli`,
-`package/folder-variables/cli` and `package/fy/cli-rust`)
-on a spot machine with 16 processors and 64 GB.
+`package/folder-variables/cli` and `package/fy/cli-rust`) on a spot machine with 16 processors and 64 GB.
 
 - Every test passes there,
   but only as a normal user and after the preparation the job on GitHub does first
@@ -636,8 +631,7 @@ The prices of rented runs on this page are what `mvm` printed for the machine.
 Until 2027-01-01 each run at Google also paid for what its machine fetched
 ([what that came to](a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md#what-it-costs)).
 The check chooser decides it
-(`ci-push-checks-rents-the-rust-tests.ts`)
-for a run started by hand for a branch,
+(`ci-push-checks-rents-the-rust-tests.ts`) for a run started by hand for a branch,
 while the repository variable `RENT_MACHINES_FOR_BRANCH_RUNS` is `true`.
 A branch reads it with its own state of the workflow.
 So when a change makes older states unfit to rent,
@@ -702,6 +696,22 @@ and each of them leaves it by itself once `PUSH_CHECKS_ON_GITHUB_MACHINES` is `t
 So nothing has to be built for that day.
 After it,
 the steps and variables that exist only for Namespace go.
+
+Since 2027-01-02 the two x64 legs of the IDE release stay on GitHub's own machines,
+and `.github/workflows/ide-release.yml` names no Namespace machine and no switch.
+**Written by Claude** on 2027-01-02;
+the owner has not accepted or rejected it.
+Measured on 2027-01-02 in run 53298066909 on GitHub's machines:
+the x64 tests leg took 32 min 39 s,
+the x64 build leg 26 min 20 s,
+and the arm64 tests leg 21 min 7 s.
+A try that rents the x64 legs through `mvm` is on branch `ci/ide-release-the-x64-legs-rent-through-mvm`:
+659 lines and one more right at Google,
+to save about eleven minutes of a rare release,
+so it was decided against.
+The player's tests and its release stay with the session that works on the player.
+Everything else on this list belongs to
+[the work against waste](../handover/what-is-open-in-the-work-against-waste.md#away-from-namespace-by-2027-01-26).
 
 ### What a rented machine has to have
 
@@ -832,8 +842,7 @@ Since then one job (`git-wrapper-zfs-worktree-tests-on-rented-machines.yml`) ren
 one that compiles,
 and one for each part of the tests.
 The machines for the parts are made while the first one still compiles.
-The same tests took 64 minutes on GitHub's machines (run 53128294082)
-and 14 on rented ones (run 53161438941),
+The same tests took 64 minutes on GitHub's machines (run 53128294082) and 14 on rented ones (run 53161438941),
 with all 191 tests green.
 
 When Google refuses the sign-in or has no machine for the compile,

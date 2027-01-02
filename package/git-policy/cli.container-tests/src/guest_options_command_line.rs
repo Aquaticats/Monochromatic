@@ -47,9 +47,9 @@ use crate::guest_options_bounds::{
 /// ```ts
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_options_backend::GuestBackend;
+use git_policy_rented_try::guest_options_backend::GuestBackend;
 /// Import the shared ASCII digit rule a `DONE=` status word follows.
-use crate::rented_options_javascript_text::is_ascii_digits;
+use git_policy_rented_try::rented_options_javascript_text::is_ascii_digits;
 
 /// The first word of the line a detached guest script writes when it ends,
 /// followed by its exit status.

@@ -133,6 +133,20 @@ mod answering_commands;
 #[cfg(unix)]
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
+/// Import the borrowed open-file view of the process's streams.
+/// What:
+///     `AsFd::as_fd` lends a standard stream as the open file the server can receive.
+///     Its sibling `AsRawFd` gives only its number.
+/// Why:
+///     The client hands its open output and error to the server through the connection library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.stdout.fd and process.stderr.fd.
+/// ```
+#[cfg(unix)]
+use std::os::fd::AsFd as _;
+
 /// Hand every argument to today's TypeScript program,
 /// or print one refusal and exit nonzero.
 ///
@@ -150,14 +164,60 @@ fn main() {
     // const who = WhoAsked.ofThisProcess();
     // ```
     let who: WhoAsked = WhoAsked::of_this_process();
+    // What: whether this process was started as the account's server.
+    // Why:  the same built program runs the server loop when the internal server word is first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.argv[2] === SERVER_ARGUMENT) { runServer(who, process.execPath); return; }
+    // ```
+    if let Some(argument) = std::env::args_os().nth(1)
+        && answering_commands::server_client_answer::is_server_argument(argument.as_os_str())
+    {
+        let executable = std::env::current_exe();
+        let served = match executable {
+            Ok(path) => answering_commands::server_answer::run_server(&who, path.as_path()),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = served {
+            eprintln!("mvm server: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    // What: this process's open output and error, kept alive while the server door lends them.
+    // Why:  the client hands the open files themselves to the server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = process.stdout; const error = process.stderr;
+    // ```
+    let output = std::io::stdout();
+    let error_stream = std::io::stderr();
+    // What: the server door and this executable's path when it can be named.
+    // Why:  main owns the process's open streams; the dispatcher reads the words from who asked,
+    //       and shutdown names its build from the executable even without the server switch.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const streams = { output: output.fd, error: error.fd, executable: process.execPath };
+    // ```
+    let server_streams = match std::env::current_exe() {
+        Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
+            output: output.as_fd(),
+            error: error_stream.as_fd(),
+            executable,
+        }),
+        Err(_) => None,
+    };
     // What:     ask this program to answer or hand over the command line.
     // Why:      help and refusals must answer without starting Node or reading the checkout's script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = answerCommandLine(who);
+    // const answer = answerCommandLineWithServer(who, streams);
     // ```
-    match answering_commands::command_line_answer::answer(&who) {
+    match answering_commands::command_line_answer::answer_with_server(&who, server_streams) {
         answering_commands::command_line_answer::Answer::Help {
             error,
         } => {

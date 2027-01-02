@@ -14,22 +14,6 @@
 //! // import { entryLines, firstFew, isNameCharacter, lastSegmentOf, linesOf, nameInTree, oneLine, wordsOf } from './the-crate-split-rounds-left-lines.ts';
 //! ```
 
-/// Import the already ported Node POSIX base-name helper.
-/// What:
-///     `basename_posix` keeps the last slash-separated component,
-/// or empty text for a root or empty path.
-///     Its sibling `Path::file_name` returns `None` for `..` and resolves no trailing slash rules.
-/// Why:
-///     The captured `lastSegmentOf` calls `node:path` `basename`,
-///     so this helper supplies the same answers for root,
-/// empty and slash-ended paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { basename } from 'node:path';
-/// basename(path);
-/// ```
-use crate::guest_script_host_paths::basename_posix;
 /// Import the existing path-based Node POSIX `relative` helper.
 /// What:
 ///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.
@@ -73,6 +57,22 @@ pub use crate::source_placement_text_lines::{
     lines_of,
     words_of,
 };
+/// Import the already ported Node POSIX base-name helper.
+/// What:
+///     `basename_posix` keeps the last slash-separated component,
+/// or empty text for a root or empty path.
+///     Its sibling `Path::file_name` returns `None` for `..` and resolves no trailing slash rules.
+/// Why:
+///     The captured `lastSegmentOf` calls `node:path` `basename`,
+///     so this helper supplies the same answers for root,
+/// empty and slash-ended paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'node:path';
+/// basename(path);
+/// ```
+use git_policy_rented_try::guest_script_host_paths::basename_posix;
 /// Import the shared ECMAScript trimming rule.
 /// What:
 ///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.

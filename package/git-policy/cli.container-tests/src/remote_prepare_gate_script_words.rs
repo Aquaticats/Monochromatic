@@ -17,9 +17,9 @@
 /// imports the rented machine account and the repository folder.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ACCOUNT;
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ACCOUNT;
 /// Import the repository folder that holds the package command folder.
-use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+use git_policy_rented_try::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 
 /// What:
 ///  `ACCOUNT_WORDS` are the words every account-started line begins with.
@@ -285,7 +285,7 @@ pub fn check_source_name_of(task: &str) -> String {
 pub fn words_line_of(words: &[&str]) -> String {
     let mut quoted: Vec<String> = Vec::new();
     for word in words {
-        quoted.push(crate::rented_commit_shell_quote::shell_quote(word));
+        quoted.push(git_policy_rented_try::rented_commit_shell_quote::shell_quote(word));
     }
     return quoted.join(" ");
 }

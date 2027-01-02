@@ -24474,8 +24474,14 @@ on the command's standard error.
 
 For a commit that brings a function whose body stands word for word somewhere else in the repository,
 `code` is `commit/copied-functions`.
-Each `message` names both places and asks the person to use the function that is there or to move it into a package both use:
+Each `message` names one body at its new places first and where it stood before last,
+and asks the person to use the function that is there or to move it into a package both use:
 `` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+A body that stood nowhere before says `Use one of them` in place of `the one that is there`.
+A `message` names at most `SHARED_PATHS_NAMED` places,
+and ends its list with ` and more`,
+with no count,
+when more stand.
 A function counts from five code lines on,
 in `.rs` and `.ts` files outside any `doc/` folder,
 and only when its body checksum was not already in that file's parent version.
@@ -24490,7 +24496,7 @@ through `functions_index_path` in `monochromatic-waits-logs-and-checksums`.
 The commit preparation reads only that one file,
 checks every indexed place in the committer's tree before printing it,
 and compares the changed files with each other too,
-so a missing or unreadable index still names two copies within one commit.
+so a missing or unreadable index still names two new places of one body within one commit.
 A missing index is quiet;
 a damaged or unreadable one writes why it was skipped to the service log and contributes no place.
 The warning never stops a commit and never changes its exit status.
@@ -31100,6 +31106,8 @@ the names are `index stat check` for the in-process answer of whether the real i
 `index copy` for a copy of an index into a private one,
 `policy blob write` for storing a correction's bytes,
 `policy entry write` for pointing a private index entry at a corrected blob,
+`warm request look wait` for the time the warm request spent looking at the processes for the worktree's service,
+`warm request connect wait` for the time the warm request spent connecting to that service,
 and `candidates prepared` for the candidate set a pass's content policies share,
 which the first content policy that asks pays for,
 `policy <name> at <lifecycle point>` for every policy a pass evaluated,
