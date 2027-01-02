@@ -150,7 +150,7 @@ pub(crate) fn worktrees_for_listing_for(
     // Why:  a run-owned record of another computer is skipped by today's sweep.
     let mark = computer_mark()?;
     for record in records.iter() {
-        if record.provider != provider || !record.run_owned {
+        if record.provider != provider || record.owner.is_none() {
             continue;
         }
         if record.computer.as_deref().unwrap_or("") != mark.as_str() {

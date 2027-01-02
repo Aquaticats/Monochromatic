@@ -79,5 +79,6 @@ pub use the_pins::{
 /// the run reads the pins with it and verification names the release.
 pub use toolchain_pins::{
     PODMAN_RELEASE,
+    PODMAN_TARBALL_SHA256,
     read_toolchain_pins,
 };

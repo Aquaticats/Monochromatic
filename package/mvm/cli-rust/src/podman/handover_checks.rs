@@ -225,7 +225,7 @@ pub(crate) fn sweep_is_plain(who: &WhoAsked) -> bool {
         return false;
     };
     for record in records.iter() {
-        if record.provider != PODMAN_PROVIDER || !record.run_owned {
+        if record.provider != PODMAN_PROVIDER || record.owner.is_none() {
             continue;
         }
         if record.computer.as_deref().unwrap_or("") != mark.as_str() {

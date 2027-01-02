@@ -209,7 +209,7 @@ const PODMAN_TARBALL_URL: &str = "https://github.com/mgoltzsche/podman-static/re
 /// const PODMAN_TARBALL_SHA256 =
 ///   'e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f';
 /// ```
-const PODMAN_TARBALL_SHA256: &str =
+pub const PODMAN_TARBALL_SHA256: &str =
     "e95435d3ad37be41ec00a6b10ea5063563c9f8b485da47fbb1cbc21eb102464f";
 
 /// What:

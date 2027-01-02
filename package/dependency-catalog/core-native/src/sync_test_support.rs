@@ -30,18 +30,24 @@ pub(crate) fn text(lines: &[&str]) -> String {
 /// `[package]`,
 /// the body,
 /// then an empty `[workspace]`.
-pub(crate) fn crate_with_version(
+/// `never_published` adds `publish = false` to `[package]`,
+/// the way every crate of this repository that goes to no registry writes it.
+fn crate_manifest(
     dir: &str,
     body: &[&str],
     version: &str,
+    never_published: bool,
 ) -> ManifestFile {
     let name: &str = dir.rsplit('/').next().unwrap_or("x");
     let mut lines: Vec<String> = vec![
         "[package]".to_string(),
         format!("name = \"{name}\""),
         format!("version = \"{version}\""),
-        String::new(),
     ];
+    if never_published {
+        lines.push("publish = false".to_string());
+    }
+    lines.push(String::new());
     for line in body {
         lines.push((*line).to_string());
     }
@@ -51,6 +57,24 @@ pub(crate) fn crate_with_version(
         path: format!("{dir}/Cargo.toml"),
         source: format!("{}\n", lines.join("\n")),
     };
+}
+
+/// Builds a crate manifest fixture at `version`.
+pub(crate) fn crate_with_version(
+    dir: &str,
+    body: &[&str],
+    version: &str,
+) -> ManifestFile {
+    return crate_manifest(dir, body, version, false);
+}
+
+/// A crate at version 0.1.0-alpha.1 that declares `publish = false`,
+/// so it goes to no registry.
+pub(crate) fn crate_never_published(
+    dir: &str,
+    body: &[&str],
+) -> ManifestFile {
+    return crate_manifest(dir, body, "0.1.0-alpha.1", true);
 }
 
 /// A crate at version 0.1.0.
