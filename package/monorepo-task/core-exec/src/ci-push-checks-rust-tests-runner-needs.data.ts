@@ -162,17 +162,13 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/git-policy/cli',
     needs: [
-      'apt:fish',
       'apt:git-lfs',
-      'apt:ksh',
       'apt:strace',
-      'apt:zsh',
       // The oldest Git the wrapper runs with, MINIMUM_GIT_VERSION in its git_version.rs.
       'git:2.56.0',
-      'tool:pwsh',
       'user-namespaces',
     ],
-    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, many of its tests compare it with Git, and its printed-word control reads bash, zsh, ksh, fish and pwsh',
+    reason: 'its upload controls prove against git-lfs, its fault controls run under strace, its private-namespace tests re-execute under unshare, and many of its tests compare it with Git',
   },
   {
     folder: 'package/ide/app',
@@ -328,6 +324,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:mesa-vulkan-drivers',
     ],
     reason: 'its window test starts the built program in the nested compositor, and the program draws with Vulkan alone, for which Mesa has a software driver',
+  },
+  {
+    folder: 'package/waits-logs-and-checksums/core-rust',
+    needs: [
+      'apt:fish',
+      'apt:ksh',
+      'apt:zsh',
+      'tool:pwsh',
+      'user-namespaces',
+    ],
+    reason: 'its printed-word control reads bash, zsh, ksh, fish and pwsh, and its private-namespace tests re-execute under unshare',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',
