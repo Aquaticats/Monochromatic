@@ -40,6 +40,8 @@ import {
 
  @param ioWeightAvailable - whether the guest's control groups offer `io.weight`
 
+ @param marker - text whose appearance on standard output shows the guest command started, when the caller needs it
+
  @param name - machine name without mvm's prefix
 
  @param signal - abort signal that stops the command when the caller is interrupted
@@ -48,28 +50,30 @@ import {
 
  @param words - guest command words
 
- @returns the guest command's exit code, or `ssh`'s own status when the connection closes first
+ @returns the guest command's exit code, or `ssh`'s own status when the connection closes first, and whether the marker appeared
 
  @throws {@link ExecutableNotFoundError} when the configured `gcloud` command cannot be started
 
  @example
  ```ts
- const exitCode = await streamGcloudCommandDirectly({ name: 'dev-01', target, words: ['sh', '-c', 'true'] });
+ const answer = await streamGcloudCommandDirectly({ name: 'dev-01', target, words: ['sh', '-c', 'true'] });
  ```
  */
 export async function streamGcloudCommandDirectly({
   ioWeightAvailable,
+  marker,
   name,
   signal,
   target,
   words,
 }: {
   readonly ioWeightAvailable?: boolean;
+  readonly marker?: string;
   readonly name: string;
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
   readonly words: readonly string[];
-},): Promise<number> {
+},): Promise<{ readonly exitCode: number; readonly sawMarker: boolean }> {
   /**
    Command mvm runs for Google Cloud, read at call time.
    */
@@ -89,9 +93,13 @@ export async function streamGcloudCommandDirectly({
     words: guestWords,
   },);
   /**
-   State of the spawned command: its refusal to start, when it had one.
+   Bytes the start marker carries, when the caller named one.
    */
-  const state: { startError?: unknown; } = {};
+  const markerBytes = (marker === undefined) ? undefined : Buffer.from(marker, 'utf8',);
+  /**
+   State of the spawned command: its refusal to start, when it had one, and whether the marker appeared.
+   */
+  const state: { sawMarker: boolean; startError?: unknown; } = { sawMarker: false, };
   /**
    Exit status the child reported, resolved when it closes.
    */
@@ -129,10 +137,20 @@ export async function streamGcloudCommandDirectly({
      */
     const stderrMasker = projectIdMaskingWriter(target.project
       .id,);
+    /**
+     Bytes kept from the end of the last chunk, so a marker split across two chunks is found.
+     */
+    let tail = Buffer.alloc(0,);
     child.stdout
       ?.on(
       'data',
       function forwardStdout(chunk: Buffer,): void {
+        if ((markerBytes !== undefined) && (!state.sawMarker)) {
+          const whole = Buffer.concat([tail, chunk,],);
+          if (whole.includes(markerBytes,))
+            state.sawMarker = true;
+          tail = whole.subarray(Math.max(0, whole.length - (markerBytes.length - 1),),);
+        }
         stdoutMasker.write(
           chunk,
           process.stdout,
@@ -217,7 +235,10 @@ export async function streamGcloudCommandDirectly({
       throw startError;
     throw new Error(`the gcloud command could not be started: ${caughtValueText(startError,)}`,);
   }
-  return exitCode;
+  return {
+    exitCode,
+    sawMarker: state.sawMarker,
+  };
 }
 
 //endregion Streaming
