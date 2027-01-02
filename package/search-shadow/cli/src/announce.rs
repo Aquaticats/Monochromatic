@@ -442,7 +442,7 @@ pub fn run_announced(
     };
     let mut command: Command = vetted.command();
     command.args(arguments);
-    mark_start(&mut command, StartMode::Spawn, name);
+    mark_start(&mut command, StartMode::Spawn, name, crate::own_identity());
     let status: ExitStatus = match command.status() {
         Ok(status) => status,
         Err(error) => {

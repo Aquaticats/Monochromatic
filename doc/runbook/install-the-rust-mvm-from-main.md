@@ -25,11 +25,15 @@ The target asks the handed-in program for `--version` and `--help` first,
 and switches nothing when `--help` does not answer.
 Neither this program nor the TypeScript program answers `--version`,
 so a refusal of `--version` in the program's own words passes.
-The program goes to `~/.local/share/mvm/program/<hash>/mvm`,
-the data folder mvm itself uses,
-and `~/.local/share/mvm/program/current` is a link to that folder,
-switched by one atomic rename.
-Older folders but the last two go.
+The program that runs is `~/.local/share/mvm/program/current/mvm`,
+in the data folder mvm itself uses:
+the same path for every build,
+replaced by one atomic rename.
+A firewall that allows programs by their path,
+such as OpenSnitch,
+asks about it once and not again with each build.
+A copy of each build stays at `~/.local/share/mvm/program/<hash>/mvm`,
+of which the last two are kept.
 `.cache/mvm-bin/mvm` in the checkout becomes a link to `~/.local/share/mvm/program/current/mvm`,
 and `.cache/mvm-bin` stands in `chromapm.plan.jsonc` under `environment.folders` before `node_modules/.bin`.
 The command prints what runs now and the command to go back.
