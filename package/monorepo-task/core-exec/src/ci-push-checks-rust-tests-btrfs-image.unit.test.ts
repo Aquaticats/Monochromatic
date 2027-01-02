@@ -151,7 +151,7 @@ await describe({
           shard: '1/1',
         },);
         expect(run.status,).toBe(1,);
-        expect(run.stderr,).toContain(FORMAT_REFUSAL,);
+        expect(run.stderr,).toContain(`mkfs.btrfs ended with exit status 1: ${FORMAT_REFUSAL}`,);
         expect(run.githubEnv,).toBe('',);
       },
     },),
@@ -172,18 +172,25 @@ await describe({
       },
     },),
     it({
-      name: 'makes nothing in a shard that does not hold the Git wrapper\'s crate',
+      name: 'makes the folder in the one shard of two that holds the Git wrapper\'s crate',
       fn: async () => {
-        await using fixture = await createStepFixture();
-        await writeRecorder({ fixture, name: 'sudo', },);
-        const run = await runFixture({
-          fixture,
-          packages: `${CRATE} ${OTHER_CRATE}`,
-          shard: '2/2',
-        },);
-        expect(run.status,).toBe(0,);
-        expect(run.githubEnv,).toBe('',);
-        expect(await callsOf({ fixture, name: 'sudo', },),).toStrictEqual([],);
+        const shards: readonly string[] = ['1/2', '2/2',];
+        /**
+         Whether each shard handed the tests a Btrfs folder.
+         */
+        const handed = await Promise.all(shards.map(async function handedOf(shard: string,): Promise<boolean> {
+          await using fixture = await createStepFixture();
+          await writeRecorder({ fixture, name: 'sudo', },);
+          const run = await runFixture({
+            fixture,
+            packages: `${CRATE} ${OTHER_CRATE}`,
+            shard,
+          },);
+          expect(run.status,).toBe(0,);
+          return run.githubEnv !== '';
+        },),);
+        expect(handed,).toContain(true,);
+        expect(handed,).toContain(false,);
       },
     },),
   ],

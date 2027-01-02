@@ -29,10 +29,12 @@ import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import {
   appendToRunnerFile,
+  failWith,
   requiredEnvironment,
-  runProgramOrEnd,
+  runProgram,
   runStep,
   say,
+  type StepExitError,
 } from './github-actions-step-support.ts';
 
 //region Constants
@@ -65,6 +67,55 @@ const MOUNT_OPTIONS = 'loop,user_subvol_rm_allowed';
 const FIXTURE_NAME = 'git-policy-btrfs-fixture';
 
 //endregion Constants
+
+//region The image
+
+/**
+ Runs one program as root with `sudo` and ends the step with the reason when it fails.
+
+ @param program - The program to run
+
+ @param args - Its arguments
+
+ @throws {@link StepExitError} With status 1 and the program's status and message when it fails
+
+ @example
+ ```ts
+ await runAsRoot({ program: 'mkfs.btrfs', args: ['--quiet', '/x.image'] });
+ ```
+ */
+async function runAsRoot({
+  program,
+  args,
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+},): Promise<void> {
+  /**
+   What `sudo` left.
+   */
+  const run = await runProgram({
+    file: 'sudo',
+    args: [
+      program,
+      ...args,
+    ],
+    cwd: process.cwd(),
+    captureStderr: true,
+  },);
+  if (run.status === 0) return;
+  /**
+   What the program printed on standard error, trimmed.
+   */
+  const said = run.stderr
+    .trim();
+  failWith({
+    message: `::error::The Btrfs fixture folder could not be prepared: ${program} ended with exit status ${String(run.status,)}${said === '' ? '' : `: ${said}`}`,
+    status: 1,
+  },);
+}
+
+//endregion The image
 
 //region The step
 
@@ -112,37 +163,31 @@ async function handOverBtrfsFolder(): Promise<void> {
     image,
     IMAGE_BYTES,
   );
-  await runProgramOrEnd({
-    file: 'sudo',
+  await runAsRoot({
+    program: 'mkfs.btrfs',
     args: [
-      'mkfs.btrfs',
       '--quiet',
       image,
     ],
-    cwd: process.cwd(),
   },);
-  await runProgramOrEnd({
-    file: 'sudo',
+  await runAsRoot({
+    program: 'mount',
     args: [
-      'mount',
       `--options=${MOUNT_OPTIONS}`,
       image,
       root,
     ],
-    cwd: process.cwd(),
   },);
   /**
    This account, which owns the fixture folders the controls make below the folder.
    */
   const account = userInfo();
-  await runProgramOrEnd({
-    file: 'sudo',
+  await runAsRoot({
+    program: 'chown',
     args: [
-      'chown',
       `${String(account.uid,)}:${String(account.gid,)}`,
       root,
     ],
-    cwd: process.cwd(),
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
