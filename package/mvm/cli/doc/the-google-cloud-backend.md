@@ -478,11 +478,14 @@ When a `run-commit` machine is gone,
 mvm asks Google Cloud's zone operations for that one machine only:
 `compute.instances.preempted` says Google took it back and `delete` says somebody ended it,
 while a failed or empty question leaves the reason unknown.
-Only a preemption counts as the provider taking the machine away,
-so only it starts the command again under `--again-when-taken-away`
-and writes the spot-machine log line as taken away.
-A deleted or unknown end is not counted against Google,
-and the log line names the machine it recorded.
+A preemption or an unknown reason counts against Google,
+so it starts the command again under `--again-when-taken-away`
+and writes the spot-machine log line as taken away
+(with `unknown` as its reason when no operation gave one).
+A machine Google records as deleted is not counted against Google,
+does not start again,
+and its spot-machine log line stays kept.
+The log line names the machine it recorded.
 Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
