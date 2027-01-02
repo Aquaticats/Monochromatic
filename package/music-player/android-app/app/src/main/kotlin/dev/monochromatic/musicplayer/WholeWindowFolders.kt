@@ -108,10 +108,11 @@ internal fun wholeWindowFolders(
             if (model.sections.isNotEmpty()) model.folderTitle else model.libraryName.takeIf { model.folderOpen }.orEmpty(),
         )
         window.state.libraryName.setIfChanged(model.libraryName)
+        window.state.foldersHostDrawn.setIfChanged(true)
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
         window.state.currentCell.setIfChanged(railCellContaining(model.sections, model.currentFolder))
         window.state.railCells.setIfChanged(slintRailCellsOf(model.sections))
-        window.state.togglePicker.f = { open -> if (open != pickerOpen) actions.onToggleFolderPicker() }
+        window.state.togglePicker.f = { _ -> actions.onToggleFolderPicker() }
         window.state.selectFolder.f = { folder -> actions.onSelectFolder(folder) }
         window.state.openFiles.f = { actions.onOpen() }
     }

@@ -180,6 +180,9 @@ export component AppWindow inherits Window {
     in property <[FolderRailCell]> rail-cells: [];
     in property <string> current-folder: "";
     in property <string> current-cell: "";
+    // True when the host app draws the folder names in its own lazy list (Android); the desktop default draws
+    // the rows this file's Flickable builds instead.
+    in property <bool> folders-host-drawn: false;
     // Name of the opened folder, which heads the unfolded folder pane.
     in property <string> library-name: "Folders";
     in property <[TrackListRow]> track-rows: [];
@@ -731,6 +734,7 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
             opacity: root.picker-enter;
+            host-list: root.folders-host-drawn;
             cells: root.rail-cells;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
@@ -840,6 +844,7 @@ export component AppWindow inherits Window {
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
             bottom-inset: root.under-button;
+            host-list: root.folders-host-drawn;
             cells: root.rail-cells;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
