@@ -255,6 +255,7 @@ fn run_small_server(
     if fault == Fault::BindsLateAfterStarting {
         thread::sleep(LATE_BIND_DELAY);
     }
+    let _ = std::fs::remove_file(socket);
     let listener: UnixListener =
         UnixListener::bind(socket).expect("the small server binds its socket");
     let mut reserve =
