@@ -93,12 +93,21 @@ export component SearchPage inherits Rectangle {
     callback open(int);
 
     // Height of one line of a result's title at the current text size: the Material 3 body-large line (D205, D207).
-    property <length> title-line-height: Theme.body-large-line;
+    // Android writes its grown body-large line here; the desktop leaves the default, one and a half times body-large.
+    in property <length> title-line-height: Theme.body-large-line;
     // Height of one line of a result's parent folder at the current text size: 1.5 times body-medium (D205, D207).
-    property <length> folder-line-height: Theme.body-medium * 1.5;
-    // Vertical padding above and below the header's 48 px targets and the row's lines: 12 px each side at 100 percent
-    // text, so the header is 72 px and a one-line result row is 72 px (D126, D207).
+    // Android writes its grown body-medium line here; the desktop leaves the default.
+    in property <length> folder-line-height: Theme.body-medium * 1.5;
+    // Vertical padding above and below the header's 48 px targets: 12 px each side at 100 percent text, so the
+    // header is 72 px (D126, D207).
     property <length> page-vertical-padding: 12px;
+    // Vertical padding above and below a result row's lines: 12 px each side on the desktop, and none on Android,
+    // whose result rows stand at their lines' full height over the 72 px floor (D126, D207).
+    in property <length> row-vertical-padding: 12px;
+    // True in a right-to-left reading order, so the playing bar stands at the reading start edge. Android sets it
+    // from the device reading order and hands each line's pieces in mirrored order, because the page's rows mirror
+    // as one unit there while a name's pieces keep their reading order inside the line. The desktop leaves it false.
+    in property <bool> right-to-left: false;
     // Inset between the page's right edge and the Clear target.
     property <length> end-inset: 16px;
     // Nominal glyph size, drawn inside its 48 px target.
@@ -311,6 +320,7 @@ export component SearchPage inherits Rectangle {
                             single-line: true;
                             input-type: search;
                             vertical-alignment: center;
+                            line-height-factor: Theme.body-large-line-factor;
                             // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
                             property <int> number;
                             property <int> asked: Focus.return-tick;
@@ -359,6 +369,7 @@ export component SearchPage inherits Rectangle {
                             text: "Search music";
                             accessible-role: none;
                             font-size: Theme.body-large;
+                            line-height-factor: Theme.body-large-line-factor;
                             color: Theme.on-surface-variant;
                             vertical-alignment: center;
                             visible: field.text == "" && field.preedit-text == "";
@@ -406,7 +417,7 @@ export component SearchPage inherits Rectangle {
                                 property <length> title-lines-height: (row.title-second.length > 0 ? 2 : 1) * root.title-line-height;
                                 property <length> folder-lines-height: row.has-parent ? ((row.parent-second.length > 0 ? 2 : 1) * root.folder-line-height) : 0px;
                                 // The row is at least 72 px tall at 100 percent text and grows with its lines and the system text size (D205, D207).
-                                height: max(72px, 2 * root.page-vertical-padding + self.title-lines-height + self.folder-lines-height);
+                                height: max(72px, 2 * root.row-vertical-padding + self.title-lines-height + self.folder-lines-height);
 
                                 // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
                                 // fill (D36). Its rounded shape starts one margin before the content and ends one margin after the end inset,
@@ -479,8 +490,8 @@ export component SearchPage inherits Rectangle {
                                     // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
                                     // The bar stands at the left edge of the rounded shape, so the shape's corners cut it like the fill.
                                     if row.current : current-bar := Rectangle {
-                                        // The bar stands at the shape's left edge.
-                                        x: 0px;
+                                        // The bar stands at the shape's start edge: the left edge, or the right edge in right-to-left reading.
+                                        x: root.right-to-left ? parent.width - self.width : 0px;
                                         // The bar starts at the shape's top edge.
                                         y: 0px;
                                         // The bar is 4 px wide (D115).
@@ -492,7 +503,7 @@ export component SearchPage inherits Rectangle {
                                 }
 
                                 // The row's content fills the row's box: the D58 columns start at the page content inset,
-                                // the end inset leaves room for the scrollbar, and 12 px above and below the lines is the row padding.
+                                // the end inset leaves room for the scrollbar, and the row padding stands above and below the lines.
                                 row-content := HorizontalLayout {
                                     // The content starts at the row's left edge.
                                     x: 0px;
@@ -504,8 +515,8 @@ export component SearchPage inherits Rectangle {
                                     height: parent.height;
                                     padding-left: root.content-start-x;
                                     padding-right: root.end-inset;
-                                    padding-top: root.page-vertical-padding;
-                                    padding-bottom: root.page-vertical-padding;
+                                    padding-top: root.row-vertical-padding;
+                                    padding-bottom: root.row-vertical-padding;
                                     cross-axis-alignment: center;
                                     alignment: start;
 
@@ -576,6 +587,7 @@ export component SearchPage inherits Rectangle {
                                                     text: segment.text;
                                                     accessible-role: none;
                                                     font-size: Theme.body-large;
+                                                    line-height-factor: Theme.body-large-line-factor;
                                                     // The playing track's name is graded like the song list's, and a match is graded on its fill.
                                                     font-weight: 400;
                                                     color: Theme.on-surface;
@@ -609,6 +621,7 @@ export component SearchPage inherits Rectangle {
                                                     text: segment.text;
                                                     accessible-role: none;
                                                     font-size: Theme.body-large;
+                                                    line-height-factor: Theme.body-large-line-factor;
                                                     font-weight: 400;
                                                     color: Theme.on-surface;
                                                     vertical-alignment: center;
@@ -641,6 +654,7 @@ export component SearchPage inherits Rectangle {
                                                     text: segment.text;
                                                     accessible-role: none;
                                                     font-size: Theme.body-medium;
+                                                    line-height-factor: Theme.body-medium-line-factor;
                                                     font-weight: 400;
                                                     color: Theme.on-surface-variant;
                                                     vertical-alignment: center;
@@ -673,6 +687,7 @@ export component SearchPage inherits Rectangle {
                                                     text: segment.text;
                                                     accessible-role: none;
                                                     font-size: Theme.body-medium;
+                                                    line-height-factor: Theme.body-medium-line-factor;
                                                     font-weight: 400;
                                                     color: Theme.on-surface-variant;
                                                     vertical-alignment: center;

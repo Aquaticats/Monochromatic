@@ -35,6 +35,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.CreaseState
@@ -132,6 +134,10 @@ internal class SearchRingOwner {
 private fun segmentsOf(pieces: List<SearchTextPiece>): List<S_SearchSegment> =
     pieces.map { piece -> S_SearchSegment(emphasized = piece.emphasized, text = piece.text) }
 
+/** Reverses one line's pieces in right-to-left reading, so the row layout puts the first piece at the reading start. */
+private fun inReadingOrder(pieces: List<SearchTextPiece>, rightToLeft: Boolean): List<SearchTextPiece> =
+    if (rightToLeft) pieces.reversed() else pieces
+
 /** Measures one result line at [widthPx] and breaks it into at most two lines (D207). */
 private fun wrapSearchLine(
     key: SearchWrapKey,
@@ -208,6 +214,7 @@ private fun buildSearchRows(
     cache: MutableMap<SearchWrapKey, WrappedSearchLine>,
     titleLineHeight: Float,
     folderLineHeight: Float,
+    rightToLeft: Boolean,
 ): Pair<List<S_SearchRow>, List<Float>> {
     /** Rows the generated page draws. */
     val rows: MutableList<S_SearchRow> = ArrayList(results.size)
@@ -245,14 +252,17 @@ private fun buildSearchRows(
         } else {
             WrappedSearchLine(first = emptyList(), second = emptyList(), cut = false)
         }
+        // In right-to-left reading the generated row mirrors its pieces as one row, while the pieces of one line
+        // keep their reading order and only the line stands on the start edge (D214). So the pieces go over in
+        // mirrored order there and the row layout puts the first piece back at the reading start.
         /** First line pieces of the title. */
-        val titleFirst: List<S_SearchSegment> = segmentsOf(title.first)
+        val titleFirst: List<S_SearchSegment> = segmentsOf(inReadingOrder(title.first, rightToLeft))
         /** Second line pieces of the title. */
-        val titleSecond: List<S_SearchSegment> = segmentsOf(title.second)
+        val titleSecond: List<S_SearchSegment> = segmentsOf(inReadingOrder(title.second, rightToLeft))
         /** First line pieces of the parent folder. */
-        val parentFirst: List<S_SearchSegment> = segmentsOf(parentWrap.first)
+        val parentFirst: List<S_SearchSegment> = segmentsOf(inReadingOrder(parentWrap.first, rightToLeft))
         /** Second line pieces of the parent folder. */
-        val parentSecond: List<S_SearchSegment> = segmentsOf(parentWrap.second)
+        val parentSecond: List<S_SearchSegment> = segmentsOf(inReadingOrder(parentWrap.second, rightToLeft))
         rows.add(
             S_SearchRow(
                 current = current,
@@ -311,6 +321,12 @@ internal data class SearchPageContent(
     val statusTitle: String,
     /** Line under that headline, or empty. */
     val statusDetail: String,
+    /** Height of one title line in logical pixels. */
+    val titleLineHeight: Float,
+    /** Height of one folder line in logical pixels. */
+    val folderLineHeight: Float,
+    /** Whether the device reads right to left, which mirrors the rows and puts the playing bar on the start edge. */
+    val rightToLeft: Boolean,
 )
 
 // What:     `@Composable fun searchPageContent(...)` turns the answer of Search into rows and words.
@@ -343,6 +359,8 @@ internal fun searchPageContent(
     val titleLineHeight: Float = SEARCH_TITLE_LINE_HEIGHT_DP * textGrowth(density, titleStyle.fontSize)
     /** Height of one folder line, grown by the text curve the page's own sizes take (D205, D207). */
     val folderLineHeight: Float = SEARCH_FOLDER_LINE_HEIGHT_DP * textGrowth(density, folderStyle.fontSize)
+    /** Whether the device reads right to left. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Result items of the current state, empty when the page shows a status. */
     val results: List<SearchResult> = (state as? SearchState.Results)?.items.orEmpty()
     /** Wrap cache for this page width and text size. */
@@ -361,6 +379,7 @@ internal fun searchPageContent(
         titleStyle,
         folderStyle,
         measurer,
+        rightToLeft,
     ) {
         buildSearchRows(
             results = results,
@@ -374,6 +393,7 @@ internal fun searchPageContent(
             cache = wrapCache,
             titleLineHeight = titleLineHeight,
             folderLineHeight = folderLineHeight,
+            rightToLeft = rightToLeft,
         )
     }
     /** Headline and support line of the status block, or null for a result list. */
@@ -384,6 +404,9 @@ internal fun searchPageContent(
         rowHeights = built.second,
         statusTitle = statusLine?.title.orEmpty(),
         statusDetail = statusLine?.detail.orEmpty(),
+        titleLineHeight = titleLineHeight,
+        folderLineHeight = folderLineHeight,
+        rightToLeft = rightToLeft,
     )
 }
 
@@ -486,6 +509,7 @@ internal fun searchRoute(
                 compact.value = isCover
                 this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
+                takeRowShape(content)
                 this.statusTitle.value = statusTitle
                 this.statusDetail.value = statusDetail
                 this.rows.value = rows
@@ -503,6 +527,7 @@ internal fun searchRoute(
             if (page.compact.value != isCover) page.compact.value = isCover
             if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
             if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
+            page.takeRowShape(content)
             if (page.query.value != query) page.query.value = query
             if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
             if (page.statusDetail.value != statusDetail) page.statusDetail.value = statusDetail
