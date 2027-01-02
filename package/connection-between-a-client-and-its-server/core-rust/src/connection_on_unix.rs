@@ -72,6 +72,18 @@ use std::os::fd::BorrowedFd;
 /// // Built in, so there is nothing to import: a number.
 /// ```
 use std::os::fd::OwnedFd;
+/// Make an abstract socket address on Linux.
+/// What:
+///     `SocketAddrExt` adds `from_abstract_name` to the standard Unix socket address.
+/// Why:
+///     Waking a listener through a Linux abstract name needs that address shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // In Node an abstract name is a path that starts with a zero byte: `\0name`.
+/// ```
+#[cfg(target_os = "linux")]
+use std::os::linux::net::SocketAddrExt;
 /// One end of a connection.
 /// What:
 ///     `UnixStream` is a connection over a socket on this machine.
@@ -83,6 +95,17 @@ use std::os::fd::OwnedFd;
 /// import type { Socket } from 'node:net';
 /// ```
 use std::os::unix::net::UnixStream;
+/// A length of time.
+/// What:
+///     `Duration` is a span of time with its unit in the type.
+/// Why:
+///     A caller bounds how long a connect may take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///     The address and its inside,
@@ -440,23 +463,23 @@ pub(crate) fn other_end_is_this_user(stream: &UnixStream) -> io::Result<bool> {
 }
 
 /// What:
-///     Connects to the server at `address`.
+///     Connects to the server at `address`,
+///     waiting no longer than `within`.
 /// Why:
 ///     The client's side of the connection,
-///     which refuses a server of another user.
+///     which refuses a server of another user,
+///     and gives up when a full queue accepts nothing within the bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function connect(address: Address): Connection; // throws when nobody listens
+/// export function connect(address: Address, within: number): Connection; // throws when nobody listens
 /// ```
-pub fn connect(address: &Address) -> io::Result<Connection> {
-    // Each system's connect takes its own address shape.
-    let stream = match &address.0 {
-        #[cfg(target_os = "linux")]
-        Bind::Abstract(socket) => UnixStream::connect_addr(socket)?,
-        #[cfg(target_os = "macos")]
-        Bind::Path(path) => UnixStream::connect(path)?,
-    };
+pub fn connect(
+    address: &Address,
+    within: Duration,
+) -> io::Result<Connection> {
+    // `connect_within` does the bounded connect; `?` returns its failure at once.
+    let stream = crate::connection_connect_within_a_bound_on_unix::connect_within(address, within)?;
     // `!` is "not"; `Err(...)` is the failure case of `Result`.
     if !other_end_is_this_user(&stream)? {
         return Err(io::Error::new(
@@ -480,8 +503,13 @@ pub fn connect(address: &Address) -> io::Result<Connection> {
 pub(crate) fn connect_raw(address: &Address) -> io::Result<UnixStream> {
     return match &address.0 {
         #[cfg(target_os = "linux")]
-        Bind::Abstract(socket) => Ok(UnixStream::connect_addr(socket)?),
-        #[cfg(target_os = "macos")]
+        // `from_abstract_name` turns the name text into the standard abstract address.
+        Bind::Abstract(name) => {
+            let socket_address =
+                std::os::unix::net::SocketAddr::from_abstract_name(name.as_bytes())?;
+            Ok(UnixStream::connect_addr(&socket_address)?)
+        }
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => Ok(UnixStream::connect(path)?),
     };
 }

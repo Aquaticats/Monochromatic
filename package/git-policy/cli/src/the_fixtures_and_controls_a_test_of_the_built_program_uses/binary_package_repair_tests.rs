@@ -3124,7 +3124,9 @@ fn an_add_in_a_repository_without_a_chromapm_plan_says_and_queues_nothing_about_
         "chromapm was called in a repository without a plan: {:?}",
         recorded(record.as_path())
     );
-    let printed: String = stderr_of(&created);
+    // The fixture's own folder can lie below a folder called `package`, as it does in the container.
+    let printed: String =
+        stderr_of(&created).replace(fixture.root.display().to_string().as_str(), "");
     assert!(
         !printed.contains("package") && !printed.contains("queued"),
         "the add said something about packages: {printed}"

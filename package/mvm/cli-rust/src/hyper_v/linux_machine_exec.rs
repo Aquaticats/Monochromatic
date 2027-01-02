@@ -64,19 +64,33 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
 /// import { parseToolCommand } from './libvirt-tools.ts';
 /// ```
 use crate::hyper_v::hyper_v_exec_answer::host_upload::hyper_v_data_dir;
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the shared shell quoting.
 use crate::reading_words_and_printing::shell_line_from_exec_words::{
     posix_quoted_word,
     shell_line_from_words,
 };
-/// Import the configured command parser.
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable;
-/// Import the shared pump for one started child's streams.
+/// Import the configured command parser for who asked.
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable_for;
+/// Import the shared pump for one started child's streams of who asked.
 use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
     StartedProgram,
     StderrSink,
     StdoutSink,
-    start_streaming_program,
+    start_streaming_program_for,
     stream_started_program,
 };
 
@@ -129,8 +143,8 @@ const HYPER_V_GUEST_USER: &str = "ubuntu";
 const SIGINT_EXIT_STATUS: i32 = 130;
 
 /// Read the configured local guest ssh command.
-pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)> {
-    return command_from_variable(HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
+pub(crate) fn guest_ssh_command(who: &WhoAsked) -> Option<(String, Vec<String>)> {
+    return command_from_variable_for(who, HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
 }
 
 /// Build the local ssh options that reach the guest through the host relay.
@@ -202,6 +216,22 @@ struct GuestSshAnswer {
     stderr: String,
 }
 
+/// Tell whether this process's asker asked to end.
+/// What:
+///     `fn asked_to_end() -> bool` asks this process's `WhoAsked` whether a signal asked it to end.
+///     Its sibling is each caller that checks it.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's,
+///     and the abort callback needs a function path rather than a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const askedToEnd = () => WhoAsked.ofThisProcess().askedToEnd();
+/// ```
+fn asked_to_end() -> bool {
+    return WhoAsked::of_this_process().asked_to_end();
+}
+
 /// Run the local guest ssh client to completion,
 /// forwarding both streams as they arrive.
 fn run_guest_ssh(
@@ -213,7 +243,7 @@ fn run_guest_ssh(
     relay: &Relay,
     guest_tool: &(String, Vec<String>),
 ) -> Result<GuestSshAnswer, String> {
-    if crate::ending_a_started_program::the_signal_that_came::asked_to_end() {
+    if asked_to_end() {
         return Ok(GuestSshAnswer {
             exit_code: SIGINT_EXIT_STATUS,
             stderr: String::new(),
@@ -231,7 +261,7 @@ fn run_guest_ssh(
             options,
         } => options,
     };
-    let Some(data_folder) = hyper_v_data_dir() else {
+    let Some(data_folder) = hyper_v_data_dir(&host.who) else {
         return Err(String::from("no home folder holds the Hyper-V data folder"));
     };
     let key_path = Path::new(data_folder.as_str())
@@ -248,7 +278,8 @@ fn run_guest_ssh(
     args.push(String::from("-T"));
     args.push(guest_target);
     args.push(remote_command);
-    let child = match start_streaming_program(
+    let child = match start_streaming_program_for(
+        &host.who,
         guest_tool.0.as_str(),
         guest_tool.1.as_slice(),
         args.as_slice(),
@@ -262,16 +293,17 @@ fn run_guest_ssh(
             ));
         }
     };
-    let mut should_abort = crate::ending_a_started_program::the_signal_that_came::asked_to_end;
+    let mut should_abort = asked_to_end;
     let answer = stream_started_program(StartedProgram {
         child,
         input: Option::None,
         deadline_ms: Option::None,
         quiet_wait_ms: Option::None,
         abort: Some(&mut should_abort),
-        stdout: StdoutSink::Forward,
+        on_first_output: Option::None,
+        stdout: StdoutSink::ForwardTo(host.who.clone()),
         stderr: StderrSink::Collected {
-            forward: true,
+            forward_to: Some(host.who.clone()),
         },
     });
     let exit_code: i32 = if answer.aborted || answer.wait_failure.is_some() {
@@ -333,7 +365,7 @@ pub(crate) fn run_linux_command(
         guest_tool,
     ) {
         Ok(answer) => {
-            if crate::ending_a_started_program::the_signal_that_came::asked_to_end() {
+            if asked_to_end() {
                 Ok(answer.exit_code)
             } else if !relay_alive(&mut relay)
                 || (answer.exit_code == 255 && ssh_connection_failed_text(answer.stderr.as_str()))

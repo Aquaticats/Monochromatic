@@ -28,7 +28,7 @@
 /// ```ts
 /// import { ANSWER_POLL } from 'monochromatic-starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ANSWER_POLL;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ANSWER_POLL;
 /// What:
 ///  `connect` makes one connection within its own ceiling,
 ///  `listen` reads one greeting line,
