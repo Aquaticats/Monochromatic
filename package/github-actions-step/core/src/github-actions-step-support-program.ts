@@ -7,6 +7,7 @@
  @module
  */
 
+import { Buffer, } from 'node:buffer';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { constants, } from 'node:os';
@@ -65,9 +66,14 @@ export type ProgramResult = {
    */
   readonly status: number;
   /**
-   Standard output, when it was captured rather than passed through to the step's own output; otherwise empty.
+   Standard output decoded as UTF-8, when it was captured rather than passed through to the step's own output;
+   otherwise empty.
    */
   readonly stdout: string;
+  /**
+   Standard output as the exact bytes it wrote, when the caller asked for bytes; otherwise absent.
+   */
+  readonly stdoutBytes?: Buffer;
   /**
    Standard error, when it was captured rather than passed through to the step's own output; otherwise empty.
    */
@@ -97,9 +103,9 @@ export type ProgramRequest = {
    */
   readonly input?: string;
   /**
-   Whether to return standard output instead of printing it.
+   Whether to return standard output instead of printing it, or `'bytes'` to also return the exact bytes it wrote.
    */
-  readonly captureStdout?: boolean;
+  readonly captureStdout?: boolean | 'bytes';
   /**
    Directory to run in.
    */
@@ -204,7 +210,7 @@ export async function runProgram(
       ...(launch.shell ? { shell: true, } : {}),
       stdio: [
         input === undefined ? 'ignore' : 'pipe',
-        captureStdout ? 'pipe' : 'inherit',
+        captureStdout === false ? 'inherit' : 'pipe',
         discardStderr ? 'ignore' : captureStderr ? 'pipe' : 'inherit',
       ],
     },
@@ -212,12 +218,11 @@ export async function runProgram(
   /**
    Pieces of captured standard output.
    */
-  const pieces: string[] = [];
+  const pieces: Buffer[] = [];
   child.stdout
-    ?.setEncoding('utf8',)
-    .on(
+    ?.on(
     'data',
-    function collectStdout(chunk: string,) {
+    function collectStdout(chunk: Buffer,) {
       pieces.push(chunk,);
       if (echoCaptured) process.stdout
         .write(chunk,);
@@ -246,6 +251,25 @@ export async function runProgram(
     },
     )
     .end(input,);
+  /**
+   What the program left, with its captured standard output decoded as text and, when asked for, as its bytes.
+
+   @param status - the status the program ended with
+
+   @returns what the program left
+   */
+  function answerOf(status: number,): ProgramResult {
+    /**
+     The captured standard output as bytes.
+     */
+    const stdoutBytes = Buffer.concat(pieces,);
+    return {
+      status,
+      stdout: stdoutBytes.toString('utf8',),
+      stderr: errorPieces.join('',),
+      ...(captureStdout === 'bytes' ? { stdoutBytes, } : {}),
+    };
+  }
   try {
     /**
      How the child ended.
@@ -254,17 +278,12 @@ export async function runProgram(
       child,
       'close',
     );
-    if (child.exitCode === null)
-      return {
-        status: SIGNAL_STATUS_BASE + (constants.signals[child.signalCode ?? 'SIGTERM'] ?? 0),
-        stdout: pieces.join('',),
-        stderr: errorPieces.join('',),
-      };
-    return {
-      status: child.exitCode,
-      stdout: pieces.join('',),
-      stderr: errorPieces.join('',),
-    };
+    /**
+     The status the child ended with.
+     */
+    const status = child.exitCode
+      ?? (SIGNAL_STATUS_BASE + (constants.signals[child.signalCode ?? 'SIGTERM'] ?? 0));
+    return answerOf(status,);
   }
   catch (error) {
     // `once` rejects when the program could not be started (a missing file, no permission to run it, an argument list the

@@ -78,7 +78,11 @@ const OWNER_WRITES_AGAIN: u32 = 0o700;
 /// const recordFolder = join(fixture.root, 'journal', 'busy');
 /// ```
 fn record_folder(fixture: &Fixture) -> PathBuf {
-    return fixture.root.join("journal").join("busy");
+    return crate::support_fixture_service_start::journal_of_a_worktree(
+        fixture,
+        fixture.root.join("repo/.git").as_path(),
+    )
+    .join("busy");
 }
 
 /// What:

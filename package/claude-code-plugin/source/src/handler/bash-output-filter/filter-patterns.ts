@@ -55,12 +55,17 @@ const loggerForPaths = tagged({ tag: 'bash-output-filter-paths', },);
 type PathPrefix = string | typeof PATH_PREFIX_ABSENT;
 
 /**
- Resolved absolute path to the user's home directory. Missing `$HOME` disables
- home-path collapsing via the explicit sentinel.
+ The four prefixes one call's output collapses, taken from its own folder and home.
+
+ A caller builds one for each event instead of reading the process folder at module load:
+ a standing service answers many sessions from folders that are not its own.
  */
-const HOME_DIR: PathPrefix = process.env
-  .HOME
-  ?? PATH_PREFIX_ABSENT;
+type PathCollapseContext = Readonly<{
+  readonly cwdPrefix: PathPrefix;
+  readonly altCwdPrefix: PathPrefix;
+  readonly homePrefix: PathPrefix;
+  readonly realHomePrefix: PathPrefix;
+}>;
 
 /**
  Adds a trailing slash to a directory path when absent.
@@ -76,19 +81,21 @@ function withTrailingSlash(path: string,): string {
 /**
  Resolves the canonical home directory path, following symlinks. On Fedora
  Atomic, `/home` is a symlink to `/var/home`, so `$HOME` has one spelling while
- its real path has another. Tools differ on which form they emit.
+ its real path has another. Tools differ in which form they emit.
  
- @returns alternate real home path, or {@link PATH_PREFIX_ABSENT} when absent
+ @param homePrefix - the home folder as given, or {@link PATH_PREFIX_ABSENT} when absent
+ 
+ @returns alternate real home path, or {@link PATH_PREFIX_ABSENT} when absent or equal
  */
-async function resolveRealHome(): Promise<PathPrefix> {
-  if (HOME_DIR === PATH_PREFIX_ABSENT)
+async function resolveRealHome(homePrefix: PathPrefix,): Promise<PathPrefix> {
+  if (homePrefix === PATH_PREFIX_ABSENT)
     return PATH_PREFIX_ABSENT;
   try {
     /**
      Canonical home path resolved through filesystem metadata.
      */
-    const resolved = await realpath(HOME_DIR,);
-    return resolved === HOME_DIR ? PATH_PREFIX_ABSENT : resolved;
+    const resolved = await realpath(homePrefix,);
+    return resolved === homePrefix ? PATH_PREFIX_ABSENT : resolved;
   }
   catch (error: unknown) {
     // Collapsing is then disabled rather than guessed at, and the caught value
@@ -103,64 +110,91 @@ async function resolveRealHome(): Promise<PathPrefix> {
 }
 
 /**
- Canonical (real) path to the home directory, following symlinks.
- */
-const REAL_HOME_DIR: PathPrefix = await resolveRealHome();
+ Builds the call-folder spelling that swaps the two home-folder spellings.
 
-/**
- Resolves current working directory with a trailing slash.
- 
- @returns cwd prefix, or {@link PATH_PREFIX_ABSENT} when cwd cannot be read
+ @param cwdPrefix - call folder with a trailing slash
+
+ @param homePrefix - home folder as given
+
+ @param realHomePrefix - canonical home folder's other spelling
+
+ @returns alternating call-folder prefix, or the absent sentinel
+
+ @example
+ ```ts
+ alternateCwdPrefixOf({ cwdPrefix: '/var/home/me/repo/', homePrefix: '/home/me', realHomePrefix: '/var/home/me' }); // '/home/me/repo/'
+ ```
  */
-function resolveCwdPrefix(): PathPrefix {
-  try {
-    /**
-     Current working directory before normalisation.
-     */
-    const cwd = process.cwd();
-    return withTrailingSlash(cwd,);
-  }
-  catch (error: unknown) {
-    // A deleted or unreadable working directory disables cwd collapsing.
-    tagged({
-      tag: resolveCwdPrefix.name,
-      l: loggerForPaths,
-    },)
-      .debug(`working directory could not be read: ${String(error,)}`,);
+function alternateCwdPrefixOf({
+  cwdPrefix,
+  homePrefix,
+  realHomePrefix,
+}: {
+  readonly cwdPrefix: PathPrefix;
+  readonly homePrefix: PathPrefix;
+  readonly realHomePrefix: PathPrefix;
+},): PathPrefix {
+  if ((cwdPrefix === PATH_PREFIX_ABSENT)
+    || (realHomePrefix === PATH_PREFIX_ABSENT)
+    || (homePrefix === PATH_PREFIX_ABSENT))
     return PATH_PREFIX_ABSENT;
-  }
-}
-
-/**
- Current working directory with trailing slash. The filter inherits the piped
- command's cwd, which matches the sandbox's tracked cwd. Used to convert
- absolute paths in tool output to relative paths.
- */
-const CWD_PREFIX: PathPrefix = resolveCwdPrefix();
-
-/**
- Alternate CWD prefix using the other home directory form. `process.cwd()`
- returns the real path, but some tool output uses the `$HOME` symlink form;
- this computes the alternate by swapping the home-directory prefix.
- 
- @returns alternate cwd prefix, or {@link PATH_PREFIX_ABSENT} when unavailable
- */
-function resolveAltCwdPrefix(): PathPrefix {
-  if ((CWD_PREFIX === PATH_PREFIX_ABSENT) || (REAL_HOME_DIR === PATH_PREFIX_ABSENT)
-    || (HOME_DIR === PATH_PREFIX_ABSENT))
-    return PATH_PREFIX_ABSENT;
-
-  if (CWD_PREFIX.startsWith(`${REAL_HOME_DIR}/`,))
-    return `${HOME_DIR}${CWD_PREFIX.slice(REAL_HOME_DIR.length,)}`;
-  if (CWD_PREFIX.startsWith(`${HOME_DIR}/`,))
-    return `${REAL_HOME_DIR}${CWD_PREFIX.slice(HOME_DIR.length,)}`;
+  if (cwdPrefix.startsWith(`${realHomePrefix}/`,))
+    return `${homePrefix}${cwdPrefix.slice(realHomePrefix.length,)}`;
+  if (cwdPrefix.startsWith(`${homePrefix}/`,))
+    return `${realHomePrefix}${cwdPrefix.slice(homePrefix.length,)}`;
   return PATH_PREFIX_ABSENT;
 }
 
 /**
- Alternate CWD prefix using the other home directory form.
+ Reads the path prefixes one call's output collapses from its own folder and home.
+
+ @param cwd - folder the call runs in, from its event
+
+ @param home - the account home folder, or undefined when the environment names none
+
+ @returns prefixes for this call's folder and home
+
+ @example
+ ```ts
+ await pathCollapseContextOf({ cwd: '/repo', home: '/home/me' });
+ ```
  */
-const ALT_CWD_PREFIX: PathPrefix = resolveAltCwdPrefix();
+async function pathCollapseContextOf({
+  cwd,
+  home,
+}: {
+  readonly cwd: string;
+  readonly home?: string;
+},): Promise<PathCollapseContext> {
+  /**
+   Home folder as given, or absent when the environment names none.
+   */
+  const homePrefix: PathPrefix = ((home === undefined) || (home === ''))
+    ? PATH_PREFIX_ABSENT
+    : home;
+  /**
+   Canonical home folder's other spelling, when it has one.
+   */
+  const realHomePrefix = await resolveRealHome(homePrefix,);
+  /**
+   Call folder with a trailing slash, or absent when it is empty.
+   */
+  const cwdPrefix: PathPrefix = (cwd === '') ? PATH_PREFIX_ABSENT : withTrailingSlash(cwd,);
+  /**
+   Alternate call-folder spelling by swapping the two home spellings.
+   */
+  const altCwdPrefix = alternateCwdPrefixOf({
+    cwdPrefix,
+    homePrefix,
+    realHomePrefix,
+  },);
+  return {
+    cwdPrefix,
+    altCwdPrefix,
+    homePrefix,
+    realHomePrefix,
+  };
+}
 
 //endregion
 
@@ -311,16 +345,16 @@ const GIT_TRANSPORT_PROGRESS_PREDICATES: readonly ((line: string,) => boolean)[]
 //endregion
 
 export {
-  ALT_CWD_PREFIX,
-  CWD_PREFIX,
   DEDUP_THRESHOLD,
   GIT_TRANSPORT_PROGRESS_PREDICATES,
-  HOME_DIR,
   isGitFileModeLine,
   MAX_LINE_LENGTH,
   MAX_REPEATED_CHARS,
   PATH_PREFIX_ABSENT,
-  REAL_HOME_DIR,
+  pathCollapseContextOf,
 };
 
-export type { PathPrefix, };
+export type {
+  PathCollapseContext,
+  PathPrefix,
+};

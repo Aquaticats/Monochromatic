@@ -295,19 +295,23 @@ export function wordsMutateRealGitOutsideWrapper({
 
  @param realGitDirectories - folders to use instead of the resolved install's folder
 
+ @param cwd - folder the call runs in, which resolves a relative PATH entry the way the shell would
+
  @returns comparison context, or {@link REAL_GIT_UNRESOLVED} when no real Git executable resolves
 
  @example
  ```ts
- await realGitGuardContextOf({});
+ await realGitGuardContextOf({ cwd: '/repo' });
  ```
  */
 export async function realGitGuardContextOf({
   realGitBasenames,
   realGitDirectories,
+  cwd,
 }: {
   readonly realGitBasenames?: readonly string[];
   readonly realGitDirectories?: readonly string[];
+  readonly cwd?: string;
 },): Promise<RealGitGuardContext | typeof REAL_GIT_UNRESOLVED> {
   /**
    Platform controlling executable-name case sensitivity.
@@ -321,7 +325,7 @@ export async function realGitGuardContextOf({
    Absolute path of the real Git this host exposes, when a default is needed.
    */
   const resolvedPath = needsResolution
-    ? await realGitPathOrNone()
+    ? await realGitPathOrNone(cwd === undefined ? {} : { cwd, },)
     : REAL_GIT_UNRESOLVED;
   /**
    Executable names that mark a word as the real Git.
@@ -462,6 +466,8 @@ function commandHasMutatingRealGitInvocation({
  Resolution failure leaves the guard inactive and logged rather than throwing,
  because a throwing hook would fail every Bash tool call.
  
+ @param cwd - folder the call runs in, which resolves a relative PATH entry
+
  @returns absolute path of the real Git, or {@link REAL_GIT_UNRESOLVED} when resolution failed
  
  @example
@@ -469,9 +475,9 @@ function commandHasMutatingRealGitInvocation({
  await realGitPathOrNone(); // '/usr/bin/git'
  ```
  */
-async function realGitPathOrNone(): Promise<string | typeof REAL_GIT_UNRESOLVED> {
+async function realGitPathOrNone({ cwd, }: { readonly cwd?: string; } = {},): Promise<string | typeof REAL_GIT_UNRESOLVED> {
   try {
-    return await resolveRealGit();
+    return await resolveRealGit(cwd === undefined ? {} : { cwd, },);
   }
   catch (error: unknown) {
     /**
@@ -507,6 +513,10 @@ export type RealGitMutationCheck = {
    so a fixture must inject a folder that this host need not have.
    */
   readonly realGitDirectories?: readonly string[];
+  /**
+   Folder the call runs in, which resolves a relative PATH entry the way the shell would.
+   */
+  readonly cwd?: string;
 };
 
 /**
@@ -540,6 +550,7 @@ export async function invokesMutatingGitThroughRealGitPath({
   command,
   realGitBasenames,
   realGitDirectories,
+  cwd,
 }: RealGitMutationCheck,): Promise<boolean> {
   /**
    Platform controlling executable-name case sensitivity.
@@ -553,7 +564,7 @@ export async function invokesMutatingGitThroughRealGitPath({
    Absolute path of the real Git this host exposes, when a default is needed.
    */
   const resolvedPath = needsResolution
-    ? await realGitPathOrNone()
+    ? await realGitPathOrNone(cwd === undefined ? {} : { cwd, },)
     : REAL_GIT_UNRESOLVED;
 
   /**

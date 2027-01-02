@@ -70,8 +70,22 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```
 use crate::answering_host_commands::host_destroy_preflight::{
     DestroyBeginning,
-    begin_destroy,
+    begin_destroy_for,
 };
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The shared preflight and every host call read this caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the shared host notes and helpers.
 /// What:
@@ -91,8 +105,8 @@ use crate::answering_host_commands::host_destroy_preflight::{
 use crate::starting_programs_and_ssh::notes_on_a_host::{
     HostNote,
     HostOs,
-    host_root_folder,
-    note_file_path,
+    host_root_folder_for,
+    note_file_path_for,
     read_host_notes,
     remove_host_file,
 };
@@ -167,12 +181,13 @@ const WINDOWS_SANDBOX_PROVIDER: &str = "windows-sandbox";
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the settled name word, the one host, its settings and this computer's mark,
     // or the answer a shared guard already decided.
     // Why:  an identifier reading and a verbose call are handed over whole and several hosts are refused,
     // before any host is asked.
-    let start = match begin_destroy(matches, raw_words, WINDOWS_SANDBOX_PROVIDER, true) {
+    let start = match begin_destroy_for(who, matches, raw_words, WINDOWS_SANDBOX_PROVIDER, true) {
         DestroyBeginning::Ready {
             start,
         } => start,
@@ -188,7 +203,7 @@ pub(crate) fn answer(
     let alias: String = entry.alias.clone();
     // What: the host caller with this call's caches and warnings.
     // Why:  notes, sandbox tasks and the note removal share one alias plan and reach.
-    let mut host_ssh: HostSsh = HostSsh::new(start.settings);
+    let mut host_ssh: HostSsh = HostSsh::new_for(who, start.settings);
     // What: the note this backend and word name on the host.
     // Why:  only that exact note's sandbox is ended.
     let notes: Vec<HostNote> = match read_host_notes(&mut host_ssh, alias.as_str(), HostOs::Windows)
@@ -222,7 +237,7 @@ pub(crate) fn answer(
     if note.computer != start.mark {
         return SizesAnswer::HandOver;
     }
-    let root: String = host_root_folder(HostOs::Windows);
+    let root: String = host_root_folder_for(who, HostOs::Windows);
     let winapp: String = winapp_path(root.as_str());
     // What: what ending the sandbox left, or nothing when it is gone.
     // Why:  the note goes only when nothing is left.
@@ -242,7 +257,7 @@ pub(crate) fn answer(
         );
         return refusal(warnings.as_str(), message.as_str());
     }
-    let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
+    let path: String = note_file_path_for(who, HostOs::Windows, note.attempt.as_str());
     if let Err(message) = remove_host_file(
         &mut host_ssh,
         alias.as_str(),
