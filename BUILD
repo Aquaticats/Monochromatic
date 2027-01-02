@@ -6478,7 +6478,13 @@ files(
 
 files(
     name="external_inputs_package_mvm_run-commit-rust",
-    sources=["package/mvm/cli/src/**/*.ts"],
+    sources=[
+        "package/linter/kotlin/**",
+        "package/linter/kotlin/gradlew",
+        "package/music-player/android-app/**",
+        "package/music-player/android-app/BUILD",
+        "package/mvm/cli/src/**/*.ts",
+    ],
 )
 
 files(
