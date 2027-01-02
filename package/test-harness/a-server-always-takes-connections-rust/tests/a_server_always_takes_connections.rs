@@ -14,6 +14,7 @@ use monochromatic_empty_home as _;
 
 mod support;
 
+use std::time::Duration;
 use support::{
     Fault,
     RED_BOUND,
@@ -196,15 +197,32 @@ fn binding_late_after_starting_fails_the_just_started_state() {
 #[test]
 fn leaving_out_one_state_runs_the_other_five() {
     let server = TestServer::new(Fault::NeedsAThread);
-    let error = server
-        .check_leaving_out(
-            Some(RED_BOUND),
-            &[(
-                NO_OPEN_FILE_IS_LEFT,
-                "the runtime itself answers this state",
-            )],
-        )
-        .expect_err("the broken no-further-thread state must still be reported");
+    let mut observed: Vec<&'static str> = Vec::new();
+    let error = {
+        let mut observe =
+            |state: &'static str, _outcome: &Result<Duration, String>| observed.push(state);
+        server
+            .check_leaving_out_observing(
+                Some(RED_BOUND),
+                &[(
+                    NO_OPEN_FILE_IS_LEFT,
+                    "the runtime itself answers this state",
+                )],
+                &mut observe,
+            )
+            .expect_err("the broken no-further-thread state must still be reported")
+    };
+    assert_eq!(
+        observed,
+        vec![
+            ALL_WORK_IS_STUCK,
+            CLIENTS_THAT_SAY_NOTHING,
+            NO_FURTHER_THREAD,
+            JUST_STARTED,
+            ENDING_AND_WAITING,
+        ],
+        "the check must run exactly the five states not left out"
+    );
     let failure: String = error.to_string();
     assert!(
         failure.contains(NO_FURTHER_THREAD),
