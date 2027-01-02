@@ -494,6 +494,7 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-empty-home",
  "monochromatic-installing-a-user-unit",
+ "monochromatic-no-shadow-starts-a-shadow",
  "monochromatic-old-leftover-removal",
  "monochromatic-quoting-a-word-for-every-shell",
  "rusqlite",
@@ -532,6 +533,13 @@ name = "monochromatic-installing-a-user-unit"
 version = "0.1.0-alpha.1"
 dependencies = [
  "rustix",
+]
+
+[[package]]
+name = "monochromatic-no-shadow-starts-a-shadow"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

@@ -362,3 +362,30 @@ fn a_marker_of_a_later_shape_still_stops_this_shadows_own_name_and_runs_another_
         "the count continues from the one the marker named: {marker}"
     );
 }
+
+/// What:
+/// `the_built_program_carries_its_own_identity_section` reads the ELF section of the built `pnpm-shadow`
+/// and compares it with this package's crate name and version.
+/// Why:
+/// The rule lives in a library now,
+/// so the identity text must still land in the program's own file with its own name and version,
+/// which an installed shadow reads to skip it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(readIdentitySection(SHADOW_EXECUTABLE) === `monochromatic-pnpm-shadow ${version}`)
+/// ```
+#[test]
+fn the_built_program_carries_its_own_identity_section() {
+    // What: the built program file, opened for the section reader.
+    // Why: the section and its bytes are what an installed shadow reads.
+    let file = fs::File::open(SHADOW_EXECUTABLE).expect("open the built program");
+    // What: the text the section reader must answer: this package's name and version.
+    // Why: the section holds the identity prefix before these words, and the reader hands back only the words after
+    // it, which is what an installed shadow has always read.
+    let expected: String = format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+    // What: the identity the section reader finds in the built program.
+    // Why: it must be the text this program names itself by.
+    let found: Option<String> = pnpm_shadow::shadow_identity::identity_of_open_file(&file);
+    assert_eq!(found.as_deref(), Some(expected.as_str()));
+}
