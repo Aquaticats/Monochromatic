@@ -2896,6 +2896,12 @@ What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
 so the commits an amend or a rebase took off a branch stay named by that branch's reflog for as long as a collection would keep that entry.
+The proof walks against those references first.
+Only a commit or tag that none of them reaches is asked about against the reflogs:
+the expiry is asked of Git then,
+so the ordinary case,
+where every commit the worktree's own state names is reached by a branch or another surviving reference,
+asks no such question and takes no lock on another branch's reference.
 For a landed worktree,
 the lines of `FETCH_HEAD` proven to come from a network remote are filtered out before its object names are asked of,
 because fetching that commit again costs nothing;
@@ -5803,10 +5809,21 @@ which is wrong for tools that record where they were installed or built;
 [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
 in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
-the wrapper repairs each tool's own state in the new worktree.
+the add writes one `relink` record naming the new worktree and the source folder whose allowance it may borrow,
+and the commit service calls
+`chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background`
+for it once;
+the add runs no repair itself.
+The add writes that record and prints its `has work queued` line only when the new worktree holds `chromapm.plan.jsonc` in its own folder:
+chromapm refuses a folder without it with status 2,
+so a repository that does not use chromapm gets no record and no line about packages,
+even when it has a `pnpm-lock.yaml`.
+When chromapm fails with status 2,
+the worktree's notice carries chromapm's own words;
+the sentence that chromapm is too old to answer `install --background` appears only when those words name an unknown option,
+such as clap's `unexpected argument '--folder' found`.
 The Git program starts no Cargo for a worktree it creates;
-the two tools that rewrite link layouts in place are the commit service's work whenever a service answers,
-and the add's own when none does:
+the two tools that rewrite link layouts in place are chromapm's work through the commit service:
 
 - pnpm:
   `pnpm install --offline --frozen-lockfile` first,
@@ -5826,12 +5843,12 @@ and the add's own when none does:
   (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
-  The add writes this tool in the `relink` record it hands over,
-  and the service runs it there after the add returns;
+  Chromapm's background worker runs it when the copied links leave the folder;
   the specification's [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
   holds the exact rule,
-  the record fields,
-  the retries and the claim the add makes when no service takes the record.
+  the record fields and the retries.
+  A record written by the previous release names its tools,
+  and the service runs them with this release's library job.
 - Cargo build folders:
   the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
@@ -5844,14 +5861,12 @@ and the add's own when none does:
   a `cargo-shadow` clean or an install through it would delete or rewrite the files of the checkout the link names,
   so the repair does nothing there and your first build recompiles what it needs.
 - Toolchain:
-  `chromapm install --frozen-lockfile`,
-  written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
-  The wrapper looks for `chromapm` on PATH,
+  the same one `chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background` call repairs the launcher links too.
+  The service looks for `chromapm` on the add's recorded search path,
   then at `.cache/chromapm-bin/chromapm` in that worktree.
   If the link is missing,
   the worktree's launcher record can still identify the installed program.
   The command repairs links and downloads missing tools at the versions in `chromapm.lock.json`.
-  The success line includes the summary printed by `chromapm install`.
   The install answers only for the launcher names your worktree's lock declares,
    so a launcher record for any other name is a copy of an older release's layout:
   it is removed,
@@ -5863,8 +5878,8 @@ and the add's own when none does:
 
 A successful add says Git created the worktree.
 If the report says `has work queued`,
-the time marked `queued in` measures the hand-over.
-The background tool may still be running or may later fail.
+it names the record that was written.
+Chromapm may still be running or may later fail.
 A clone can contain stale links or lose them during an unsuccessful install.
 Node can then resolve a package in the parent checkout.
 Check the link in the importing workspace before relying on the result.
@@ -5885,12 +5900,11 @@ so the record itself says why after the worktree's notice and the reason beside 
 For a pnpm missing-metadata failure that also failed online,
 `lastFailure` names both install failures.
 The notice for a failed record has the same ID.
-When no service can answer,
+When the record cannot be handed over,
 for instance in a container without a user service manager,
-or a service reads the wake and does not claim the record,
-the add relinks the worktree itself,
-prints one line saying so while it runs unless `--quiet` is given,
-and settles the record it claimed as `done` when the relink finishes.
+the add leaves the worktree made,
+prints one line that names the reason and the command to run,
+and the record stays queued for the next service that starts.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
@@ -5946,13 +5960,13 @@ why the second telling writes the same bytes,
 and that a command shows a notice once and removes it.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
-`--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
+`--quiet` silences the queued line;
 a failure is always printed.
-When a tool is missing,
-its offline data is incomplete,
-a lock does not match or the run exceeds its limit,
-the add still succeeds and prints one line that names the reason and the command to run,
-such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+When chromapm is missing,
+old or fails,
+the add still succeeds and one notice in the worktree names the reason,
+`pants --no-pantsd run //:chromapm.install` and
+`chromapm install --frozen-lockfile --folder <worktree>`.
 Another process changing files while a worktree is copied or repaired is your risk and is not defended against;
 a `cargo-shadow` clean later keeps the `Cargo.lock` bytes it displaces under the repository's Git directory,
 and its warning line names them.

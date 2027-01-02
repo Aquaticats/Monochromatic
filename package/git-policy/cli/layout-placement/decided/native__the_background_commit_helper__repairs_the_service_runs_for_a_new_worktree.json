@@ -1,4 +1,10 @@
 {
+  "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_relink_new_worktree_hand_over.rs": {
+    "crate": "cli",
+    "folder": "repairs_the_service_runs_for_a_new_worktree",
+    "file": "package_repair_relink_new_worktree_hand_over",
+    "why": "It hands one new worktree's packages to chromapm once for both add routes and leaves a folder without a chromapm plan silent."
+  },
   "native/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/worktree_packages_follow_the_lock_a_merge_brought.rs": {
     "crate": "cli",
     "folder": "repairs_the_service_runs_for_a_new_worktree",
