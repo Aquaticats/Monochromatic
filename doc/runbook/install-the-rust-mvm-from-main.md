@@ -61,9 +61,11 @@ else the checkout it was built in.
 pants --no-pantsd run //package/mvm/cli-rust:install -- --back
 ```
 
-`--back` removes only `.cache/mvm-bin/mvm`;
-in the checkout `mvm` is the TypeScript program again,
+`--back` removes only `.cache/mvm-bin/mvm` in the checkout it runs in;
+there `mvm` is the TypeScript program again,
 and the installed folders stay unused under `~/.local/share/mvm/program`.
+A worktree holding a copy of the link keeps running the installed program
+until its own link goes.
 
 ## Worktrees
 

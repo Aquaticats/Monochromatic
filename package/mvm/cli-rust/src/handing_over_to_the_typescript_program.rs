@@ -288,7 +288,9 @@ fn checkout_whose_link_started_this(executable: &Path) -> Option<PathBuf> {
     let started_by: PathBuf = std::env::args_os().next().map(PathBuf::from)?;
     // What:     take the root behind a `.cache/mvm-bin` argv[0] when it names one.
     // Why:      that root is the main checkout whose link started this program.
-    if let Some(root) = root_of_cache_link(started_by.as_path()) {
+    if fs::canonicalize(started_by.as_path()).ok() == Some(executable.to_path_buf())
+        && let Some(root) = root_of_cache_link(started_by.as_path())
+    {
         return Some(root);
     }
     // What:     read PATH as folders when argv[0] holds no link path.
