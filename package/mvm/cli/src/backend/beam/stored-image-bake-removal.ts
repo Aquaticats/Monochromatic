@@ -13,8 +13,8 @@ import { storedImageBakeRemovals, } from '../stored-cloud-images/index.ts';
 import { beamFailureText, } from './failure.ts';
 import {
   type BeamLog,
+  beamRmTimeoutMs,
   listBeamMachines,
-  RM_TIMEOUT_MS,
   waitUntilBeamGone,
 } from './machine-presence.ts';
 import { runBeam, } from './runner.ts';
@@ -63,7 +63,7 @@ async function removeBeamBakeMachine({
       'rm',
       fullName,
     ],
-    deadlineMs: RM_TIMEOUT_MS,
+    deadlineMs: beamRmTimeoutMs(),
   },);
   if (answer.timedOut || (answer.status !== 0)) {
     throw new Error(`removing the bake machine ${fullName} failed: ${beamFailureText(answer,)}`,);

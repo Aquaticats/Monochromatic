@@ -37,12 +37,17 @@
 //!   Answers mvm --backend libvirt list and its ls alias from one virsh list --all call,
 //! - `libvirt_exec_answer.rs`:
 //!   Answers mvm --backend libvirt exec <name> -- <command…> for a Linux machine,
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // libvirt/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Answers mvm --backend libvirt destroy <name> and its hidden rm alias without starting Node,
 pub(crate) mod libvirt_destroy_answer;
 /// Reads and removes the local files of one libvirt machine:
@@ -68,3 +73,6 @@ pub(crate) mod libvirt_tool;
 /// Asks whether libvirt's session daemon answers,
 /// and runs one virsh call with today's words,
 pub(crate) mod running_virsh_for_libvirt;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) use answer_the_commands_it_names::answer;

@@ -62,7 +62,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 ///     `PodmanCommand` holds the executable and leading words,
 ///     `parse_podman_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete deadline this module keeps beside them.
 /// Why:
 ///     Every Podman call of a destroy uses the same configured command and today's words and limits.
@@ -72,7 +72,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
 use crate::podman::podman_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_podman_command,
     run_with,
 };
@@ -190,19 +190,6 @@ use crate::podman::podman_list_reading::{
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
 
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
-/// Why:
-///     Today's timeout override is read after JavaScript trimmed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
 /// Import the deliberate pause between two confirmation reads.
 /// What:
 ///     `std::thread::sleep` stops this thread for a span of time.
@@ -293,26 +280,7 @@ const DESTROY_TIMEOUT_ENV: &str = "MVM_PODMAN_DESTROY_TIMEOUT_MS";
 /// function destroyTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
 fn destroy_timeout_ms() -> u64 {
-    // What: the variable's value as text, empty when unset.
-    // Why:  an empty value parses to zero and keeps the default.
-    let raw: String = std::env::var(DESTROY_TIMEOUT_ENV).unwrap_or_default();
-    // What: the value with JavaScript's whitespace trimmed.
-    // Why:  Number ignores that same whitespace around a number.
-    let trimmed: &str = trim_javascript(raw.as_str());
-    // What: the parsed number, or NaN when the text is not one.
-    // Why:  a non-number keeps today's default.
-    let parsed: f64 = if trimmed.is_empty() {
-        0.0
-    } else {
-        trimmed.parse::<f64>().unwrap_or(f64::NAN)
-    };
-    // What: the number cut toward zero as `Math.trunc` does.
-    // Why:  today's function truncates before testing positivity.
-    let truncated: f64 = parsed.trunc();
-    if truncated.is_finite() && truncated > 0.0 {
-        return truncated as u64;
-    }
-    return DESTROY_TIMEOUT_MS;
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(DESTROY_TIMEOUT_ENV, DESTROY_TIMEOUT_MS);
 }
 
 /// Provider word whose record today's wrapper removes after a Podman destroy,
@@ -447,7 +415,7 @@ pub(crate) fn answer(
         let standing_answer: ProgramAnswer = match run_with(
             &command,
             &["ps", "--all", "--format", "json"],
-            LIST_TIMEOUT_MS,
+            list_timeout_ms(),
         ) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),
