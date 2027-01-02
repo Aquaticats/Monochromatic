@@ -248,7 +248,11 @@ pub const DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES: &[&str] = &["mingw-w64-gcc"
 /// ```ts
 /// export const DEV_TOOLS_QML_PACKAGES: readonly string[] = ['qml-qt6'];
 /// ```
-pub const DEV_TOOLS_QML_PACKAGES: &[&str] = &["qml-qt6"];
+pub const DEV_TOOLS_QML_PACKAGES: &[&str] = &[
+    "qml-qt6",
+    "qml6-module-qtquick",
+    "qml6-module-qtquick-window",
+];
 
 /// What:
 ///     The same Qt 6 QML runtime named as pacman names it.
