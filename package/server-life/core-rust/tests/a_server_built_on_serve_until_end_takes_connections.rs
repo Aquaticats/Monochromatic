@@ -546,8 +546,8 @@ fn voluntary_context_switches(pid: u32) -> u64 {
         .expect("the process's task folder is readable");
     let mut total: u64 = 0;
     for task in tasks {
-        let task = task.expect("a task entry is readable");
-        let path = task.path().join("status");
+        let entry = task.expect("a task entry is readable");
+        let path = entry.path().join("status");
         // What: `let Ok(text) = ... else { continue; }` skips a thread that ended while it was listed.
         // Why:  a thread of the server may end between listing and reading its status.
         let Ok(text) = std::fs::read_to_string(&path) else {
