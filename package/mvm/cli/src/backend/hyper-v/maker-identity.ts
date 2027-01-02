@@ -10,6 +10,7 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -152,26 +153,6 @@ export function isSameMakerProcess({
 //endregion Process matching
 
 //region PowerShell quoting and scripts
-
-/**
- Quotes text as one PowerShell single-quoted string.
-
- @param text - text to quote
-
- @returns the quoted string
-
- @example
- ```ts
- powerShellSingleQuoted('a b'); // "'a b'"
- ```
- */
-export function powerShellSingleQuoted(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    "''",
-  )}'`;
-}
-
 /**
  PowerShell that writes the running script's own process number and start time
  into the attempt folder, creating the folder first. The maker script starts
@@ -191,11 +172,11 @@ export function makerIdentityFirstActScript({ folder, }: { readonly folder: stri
   /**
    Quoted attempt folder.
    */
-  const quotedFolder = powerShellSingleQuoted(folder,);
+  const quotedFolder = powerShellQuote(folder,);
   /**
    Quoted identity file path.
    */
-  const quotedFile = powerShellSingleQuoted(makerIdentityPath(folder,),);
+  const quotedFile = powerShellQuote(makerIdentityPath(folder,),);
   return [
     `New-Item -ItemType Directory -Force -Path ${quotedFolder} | Out-Null`,
     `$mvmMaker = [ordered]@{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }`,
@@ -230,7 +211,7 @@ export function endMakerProcessScript({
   /**
    Quoted identity file path.
    */
-  const quotedFile = powerShellSingleQuoted(makerIdentityPath(folder,),);
+  const quotedFile = powerShellQuote(makerIdentityPath(folder,),);
   return [
     `if (!(Test-Path -LiteralPath ${quotedFile})) { Write-Output 'MAKER_GONE'; exit 0 }`,
     `$mvmMaker = Get-Content -LiteralPath ${quotedFile} -Raw | ConvertFrom-Json`,

@@ -82,8 +82,8 @@ export type CompiledProgramBuildProvider = {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Virtual CPUs each build container or machine gets, so a whole Git or OpenSSH
- build finishes in the least price times time.
+ Virtual CPUs each build container or machine gets, so a whole Git build
+ finishes in the least price times time.
  */
 const BUILD_VCPUS = 8;
 

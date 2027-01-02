@@ -3318,6 +3318,10 @@ importers:
         version: 26.6.12
 
   package/installing-a-user-unit/core-ts:
+    dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -4099,6 +4103,9 @@ importers:
       '@monochromatic-dev/scratch-parent':
         specifier: workspace:*
         version: link:../../scratch/parent
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
@@ -4154,6 +4161,9 @@ importers:
       '@monochromatic-dev/mvm-machine-traces':
         specifier: workspace:*
         version: link:../machine-traces
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*

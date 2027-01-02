@@ -8,7 +8,7 @@
 
 //region Runner command
 
-import { posixQuote, } from './host-files.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 /**
  Builds the line that starts `run.sh` under `sandbox-exec` with the job
@@ -32,7 +32,7 @@ export function macosJobUserRunnerCommand({
   readonly profilePath: string;
   readonly runnerFolder: string;
 },): string {
-  return `cd ${posixQuote(runnerFolder,)} && /usr/bin/sandbox-exec -f ${posixQuote(profilePath,)} ./run.sh`;
+  return `cd ${shellQuote(runnerFolder,)} && /usr/bin/sandbox-exec -f ${shellQuote(profilePath,)} ./run.sh`;
 }
 
 //endregion Runner command
