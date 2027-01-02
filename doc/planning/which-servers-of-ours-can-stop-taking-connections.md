@@ -89,13 +89,13 @@ With no open file left it keeps one open file in reserve through `package/open-f
 on `EMFILE` or `ENFILE` it gives the reserved file up,
 accepts one client,
 answers it `full` and turns its own number into the next reserve
-(`:579-616`).
+(`:579-613`).
 When another open took the freed number before that accept,
 it asks again after 50 ms,
 and the next accept that succeeds refuses that waiting client in words and keeps its number as the reserve
-(`:561-570`,
+(`:559-573`,
 `:581-592`).
-Any other accept error still ends the loop with its error (`:617-621`).
+Any other accept error still ends the loop with its error (`:614-617`).
 A client that says nothing is given no bound by the library,
 and its README says Windows has nothing yet (`core-rust/README.md:24-25`).
 So "move onto the shared library" below is one change once the library's loop and its check hold these states;
@@ -499,9 +499,9 @@ active (`package/browser-selector/desktop-app/README.md:1-10`).
   (`core-rust/src/connection_listener_on_unix.rs:554-558`).
 - No open file left:
   the shared library answers `full` and keeps its reserve
-  (`core-rust/src/connection_listener_on_unix.rs:579-616`),
+  (`core-rust/src/connection_listener_on_unix.rs:579-613`),
   while any other accept error still leaves its `serve` with an error
-  (`core-rust/src/connection_listener_on_unix.rs:617-621`);
+  (`core-rust/src/connection_listener_on_unix.rs:614-617`);
   the picker logs "accepting failed" and asks the event loop to leave
   (`src/picker_server_conversations.rs:267-270`).
   It never asks again,
