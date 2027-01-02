@@ -895,6 +895,7 @@ name = "connection-between-a-client-and-its-server"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-open-file-kept-in-reserve",
  "rustix 1.1.7",
  "sha2",
 ]
@@ -2855,6 +2856,13 @@ name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
 version = "0.1.0-alpha.1"
 dependencies = [
  "monochromatic-speed-comparison-in-turns",
+]
+
+[[package]]
+name = "monochromatic-open-file-kept-in-reserve"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
