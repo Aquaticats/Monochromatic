@@ -2983,3 +2983,10 @@ adhoc_tool(
     tags=["manual"],
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["agent-harness-shared/neuralwatt-listing", "caught-value/core", "env-local-json/core", "logger/core", "ownership-marker/foreign-borrowed", "pi-shared/model-pool"], for_own_checks=["config/rolldown", "config/typescript", "pi-shared/extension-verification", "test-harness/core"], files_of=["cachyos-image/core", "container-limit/core", "shell-argument/core", "test-harness/core-matrix", "type-guard/core"])
+check_types(needs=[":build", "//package/agent-harness-shared/neuralwatt-listing:check.listing-recording"])
+check_oxlint()
+check_unit(needs=[":build"])

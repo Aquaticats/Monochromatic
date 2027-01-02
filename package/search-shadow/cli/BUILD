@@ -927,3 +927,12 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["config/typescript", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["logger/core", "test-harness/core", "test-harness/core-expect"], others=["//:file_github_workflows_cargo_publish_yml"])
+check_types()
+check_oxlint()
+check_clippy()
+check_rustfmt()
+check_nextest()

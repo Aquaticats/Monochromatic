@@ -827,3 +827,10 @@ run_shell_command(
     ],
     workdir=".",
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(for_own_checks=["config/typescript", "fuzz/coverage-gate", "ownership-marker/foreign-borrowed", "test-fixture/toml-edit", "test-harness/core", "toml-edit/core"], files_of=["config/rolldown"], others=["//:file_github_workflows_push_checks_yml"])
+check_types(needs=["//package/toml-edit/core:build.js.browser"])
+check_oxlint(needs=["//package/toml-edit/core:build.js.browser"])
+check_unit(needs=["//package/toml-edit/core:build"])

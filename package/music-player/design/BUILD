@@ -2444,3 +2444,17 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
+check("check.unit", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node selected-search-question.mjs validate")
+check("check.unit.2", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node text-scan-test.mjs")
+check("check.unit.3", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node offline-design-pages-test.ts")
+check("check.unit.4", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node candidate-catalog-test.mjs")
+check("check.unit.5", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node prose-dashes-test.mjs")
+check("check.unit.6", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node prose-emphasis-test.mjs")
+check("check.unit.7", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node crease-floor-question-test.mjs")
+check("check.unit.8", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node command-question-test.mjs")
+check("check.unit.9", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node evidence-text-scan-test.mjs")
+check("check.unit.10", "node ../../monorepo-task/pants-build/src/sandbox-setup.ts -- node evidence-html-scan-test.mjs")

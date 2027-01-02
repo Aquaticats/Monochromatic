@@ -2410,3 +2410,10 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["advisor/evidence-size", "advisor/reviewer-prompt", "async-time/core", "caught-value/core", "claude-code-plugin/session-transcript", "fs-path/tool-folders", "jsonc-edit/core-ts", "logger/core", "mcp/stdio", "or-throw/core", "type-guard/core"], for_own_checks=["config/rolldown", "config/typescript", "test-harness/core"], files_of=["agent-harness-shared/usage-projection"])
+check_types(needs=[":build"])
+check_oxlint()
+check_unit(needs=[":build"])
