@@ -63,3 +63,8 @@ pub(crate) mod spot_providers_answer;
 /// for each command and each backend,
 /// the module of this program that answers it,
 pub(crate) mod which_backend_answers_a_command;
+
+/// Controls for two commands at once in one process.
+#[cfg(test)]
+#[path = "who_asked_tests.rs"]
+mod who_asked_tests;

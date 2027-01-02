@@ -9,6 +9,28 @@
 //! // package/mvm/cli/src/spawn.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Every Git read starts with the caller's environment and folder rather than the server's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the helper that gives a started program the caller's environment and folder.
+/// What:
+///     `configure_command_for` clears the inherited environment and copies who asked's entries and folder.
+///     Its sibling is `run_git`,
+/// which starts Git and reads its answer.
+/// Why:
+///     A server runs Git with the caller's environment instead of its own.
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::configure_command_for;
+
 /// Import the error kind that names a missing program,
 /// and the trait that reads a stream to its end.
 /// What:
@@ -177,7 +199,7 @@ pub(crate) struct GitReadError {
 }
 
 /// What:
-///     `fn run_git_answer(args: &[String], deadline_ms: u64) -> Result<String, String>`
+///     `fn run_git_answer(who: &WhoAsked, args: &[String], deadline_ms: u64) -> Result<String, String>`
 ///     runs one Git read and answers its trimmed standard output or its refusal message.
 /// Why:
 ///     The three branch reads each need only the message of a failure.
@@ -187,18 +209,19 @@ pub(crate) struct GitReadError {
 /// async function spawn({ args, command: 'git', deadlineMs }): Promise<string>
 /// ```
 pub(crate) fn run_git_answer(
+    who: &WhoAsked,
     args: &[String],
     deadline_ms: u64,
 ) -> Result<String, String> {
-    return match run_git(args, deadline_ms) {
+    return match run_git(who, args, deadline_ms) {
         Ok(answer) => Ok(answer),
         Err(error) => Err(error.message),
     };
 }
 
 /// What:
-///     `fn run_git(args: &[String], deadline_ms: u64) -> Result<String, GitReadError>`
-///     starts Git by its name from `PATH`,
+///     `fn run_git(who: &WhoAsked, args: &[String], deadline_ms: u64) -> Result<String, GitReadError>`
+///     starts Git by its name from who asked's PATH,
 /// stops it at the deadline and keeps its trimmed standard output.
 /// Why:
 ///     Today's `spawn` gives Git these same limits and turns a failed run into a refusal that shows Git's own words.
@@ -208,6 +231,7 @@ pub(crate) fn run_git_answer(
 /// async function runGit(args: string[], deadlineMs: number): Promise<string>
 /// ```
 pub(crate) fn run_git(
+    who: &WhoAsked,
     args: &[String],
     deadline_ms: u64,
 ) -> Result<String, GitReadError> {
@@ -224,6 +248,7 @@ pub(crate) fn run_git(
     command.stdin(Stdio::null());
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
+    configure_command_for(who, &mut command);
     let mut child = match command.spawn() {
         Ok(started) => started,
         Err(error) => {
