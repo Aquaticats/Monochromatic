@@ -23,9 +23,9 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -283,20 +283,52 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Counts drawn nodes whose text or spoken description is [text], or holds it when [substring] is set. */
+    /**
+     * Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set.
+     * What:     In the generated window a Settings row's line stands only in its spoken name, "label, line", so a
+     *           description that ends with the sought words counts as the same drawn line.
+     * Why:      The case checks what a listener meets in either frame, without letting a longer name such as
+     *           "Track titles" count as the stand-in title "Track title".
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const shown = (text, substring=false) => nodes.filter(n => n.textMatches(text, substring) || n.description?.endsWith(", " + text)).length;
+     * ```
+     */
     private fun shown(text: String, substring: Boolean = false): Int =
         composeTestRule.onAllNodes(
-            SemanticsMatcher("text or description shows '$text'") { node ->
-                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
-                val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-                (texts + descriptions).any { value -> if (substring) value.contains(text) else value == text }
+            SemanticsMatcher("shown text") { node ->
+                /** Drawn text entries of this node. */
+                val texts: List<String> = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.map { part -> part.text }.orEmpty()
+                /** Spoken names of this node. */
+                val spoken: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { entry -> if (substring) entry.contains(text) else entry == text } ||
+                    spoken.any { entry ->
+                        if (substring) entry.contains(text) else entry == text || entry.endsWith(", " + text)
+                    }
             },
             useUnmergedTree = true,
         ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
 
+    /**
+     * The clickable Settings row of one template, as either frame gives it to a listener.
+     * What:     The hand-written list gives the row its label as text; the generated window gives the row one spoken
+     *           name, the label and its line together.
+     * Why:      The case must find the same row by the name a listener hears in both frames.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const templateRow = (label) => hasText(label).and(clickable).or(hasDescriptionStartsWith(label + ", ").and(clickable));
+     * ```
+     */
+    private fun templateRow(label: String): SemanticsMatcher =
+        (hasText(label) and hasClickAction()) or
+            (hasContentDescription(label + ", ", substring = true) and hasClickAction())
+
     /** Opens the Track rows editor from the Settings page and waits for its first frames. */
     private fun openTrackRowsFromSettings() {
-        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).performScrollTo().performClick()
+        composeTestRule.onNode(templateRow("Track rows")).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 

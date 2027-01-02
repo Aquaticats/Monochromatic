@@ -226,7 +226,7 @@ internal val DESTINATION_SIDE_INSET: Dp = 16.dp
 // }
 // ```
 /** Returns the generated field-row records for the editor state's insertable fields. */
-private fun fieldRowsOf(fields: List<TemplateEditorFieldEntry>): List<S_EditorFieldRow> =
+internal fun fieldRowsOf(fields: List<TemplateEditorFieldEntry>): List<S_EditorFieldRow> =
     fields.map { field ->
         S_EditorFieldRow(label = field.label, insert = field.insert, value = field.value)
     }
@@ -249,7 +249,7 @@ private fun fieldRowsOf(fields: List<TemplateEditorFieldEntry>): List<S_EditorFi
 // }
 // ```
 /** Returns the generated help-signature pieces with the argument around the caret marked. */
-private fun helpSignatureSegmentsOf(help: TemplateHelp?): List<S_EditorHelpSegment> {
+internal fun helpSignatureSegmentsOf(help: TemplateHelp?): List<S_EditorHelpSegment> {
     if (help == null) {
         return emptyList()
     }
@@ -289,7 +289,7 @@ private fun helpSignatureSegmentsOf(help: TemplateHelp?): List<S_EditorHelpSegme
 // }
 // ```
 /** Returns the generated preview-row records for the editor state's preview rows. */
-private fun previewRowsOf(
+internal fun previewRowsOf(
     rows: List<TemplatePreviewRow>,
 ): List<S_EditorPreviewRow> = rows.map { row ->
     S_EditorPreviewRow(title = row.title, supporting = row.supporting)

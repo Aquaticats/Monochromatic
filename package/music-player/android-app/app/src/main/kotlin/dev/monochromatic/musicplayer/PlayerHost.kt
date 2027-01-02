@@ -2557,6 +2557,25 @@ fun playerHost(
                     onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                     showNoKeystoreNotice = keystoreDecision.noKeyring,
                 )
+                wholeWindowEditor(
+                    window = window,
+                    editor = editor,
+                    route = route,
+                    settingsSelection = settingsSelection,
+                    onOpenTemplate = { kind -> openTemplate(kind) },
+                    onSelectTemplate = { kind ->
+                        if (route != PlayerRoute.Settings) {
+                            go(PlayerRoute.Settings)
+                        }
+                        settingsSelection = kind
+                        templates = editor.open(kind)
+                    },
+                    onEdit = { opened, edit -> applyTemplateChange(opened.withEdit(edit)) },
+                    onFocusChanged = { opened, focused -> templates = opened.withFocus(focused) },
+                    onInsertField = { opened, mode -> applyTemplateChange(opened.insertField(mode)) },
+                    onReset = { opened -> applyTemplateChange(opened.resetToDefault()) },
+                    onBack = { go(PlayerRoute.Settings) },
+                )
                 wholeWindowSettingsPages(
                     window = window,
                     route = route,
