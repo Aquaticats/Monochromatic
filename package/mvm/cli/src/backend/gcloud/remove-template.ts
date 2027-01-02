@@ -109,32 +109,28 @@ export async function gcloudRemoveCommitTemplate({
    */
   const candidates = candidateTemplateNames(name,);
   /**
-   The machines listing, asked for beside the disks listing below and read only
-   where the checks under it were read before: a disks failure, the background
-   expiry sweep and the leftover disk's lock keep the order they had.
+   Every disk in the selected zones, read once for the kept disks, the disks a
+   run left and a disk standing under the name, so a disk that a saving run
+   labels meanwhile is seen as one or the other and never as neither; and the
+   machines, asked for at the same time. A failed machines listing is told only
+   where the machines are looked at.
    */
-  const machinesRead = listGcloudMachines({
-    project,
-    zones,
-  },)
-    .then(
-      function machinesRead(machines,) {
-        return { machines, };
-      },
-      function machinesFailed(error: unknown,) {
-        return { error, };
-      },
-    );
+  const [disksListing, machinesListing,] = await Promise.allSettled([
+    listGcloudDisks({
+      project,
+      zones,
+    },),
+    listGcloudMachines({
+      project,
+      zones,
+    },),
+  ],);
+  if (disksListing.status === 'rejected')
+    throw disksListing.reason;
   /**
-   Every disk in the selected zones, read once for the kept disks, the disks
-   a run left and a disk standing under the name: one listing cannot split a
-   disk a saving run labels between two listings, so this disk is read whole
-   here or not at all.
+   The disks of that one listing.
    */
-  const allDisks = await listGcloudDisks({
-    project,
-    zones,
-  },);
+  const { value: allDisks, } = disksListing;
   /**
    Every disk labelled as a run-commit template, in the selected zones.
    */
@@ -184,13 +180,12 @@ export async function gcloudRemoveCommitTemplate({
     ...leftDisks,
   ];
   if (disks.length === 0) {
+    if (machinesListing.status === 'rejected')
+      throw machinesListing.reason;
     /**
-     The machines listing asked for above, answered now as it was read here.
+     Machines the project lists, asked for beside the disks.
      */
-    const read = await machinesRead;
-    if ('error' in read)
-      throw read.error;
-    const { machines, } = read;
+    const { value: machines, } = machinesListing;
     /**
      Machine the typed name names, if any.
      */
@@ -237,13 +232,12 @@ export async function gcloudRemoveCommitTemplate({
   const diskNames = new Set(disks.map(function nameOf(disk,) {
     return disk.name;
   },),);
+  if (machinesListing.status === 'rejected')
+    throw machinesListing.reason;
   /**
-   The machines listing asked for above, answered now as it was read here.
+   Machines the project lists, asked for beside the disks.
    */
-  const read = await machinesRead;
-  if ('error' in read)
-    throw read.error;
-  const { machines, } = read;
+  const { value: machines, } = machinesListing;
   for (const machine of machines) {
     /**
      Attached disks of this machine that are the template's own disks.
