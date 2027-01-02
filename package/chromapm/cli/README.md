@@ -2652,7 +2652,7 @@ whether or not the command line named that row,
 and a failure on any row ends the command with exit code 1,
 the rows that did install left installed.
 When any row failed,
-the report ends with one JSON line naming each failed row and its reason,
+the report prints one JSON line naming each failed row and its reason,
 `{"chromapmInstall":{"failed":[{"id":"<tool id>","reason":"<message>"}]}}`,
 so another program reads which rows failed without parsing the prose lines;
 a successful install prints no JSON line.

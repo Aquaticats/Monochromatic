@@ -64,8 +64,8 @@ fn a_report_with_failed_rows_ends_with_a_json_line_naming_each_failed_tool_and_i
     // What: the last line parsed as JSON.
     // Why: a caller reads fields from it rather than from the words around it.
     // In TS: `const parsed = JSON.parse(last);`
-    let parsed: serde_json::Value = serde_json::from_str(last)
-        .expect("the report's last line is a JSON object");
+    let parsed: serde_json::Value =
+        serde_json::from_str(last).expect("the report's last line is a JSON object");
     // What: the failed rows the JSON object names.
     // Why: the daily update restores exactly these lock rows.
     // In TS: `const failed = parsed.chromapmInstall.failed;`
