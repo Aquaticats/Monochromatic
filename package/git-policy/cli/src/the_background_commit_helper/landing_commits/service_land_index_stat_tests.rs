@@ -307,7 +307,8 @@ fn a_landing_installs_its_copy_with_the_live_index_times() {
     let world: World = world("service-land-index-stat-times");
     make_the_index_stale(&world);
     let stamped: String = recording(&world, STALE_FILE);
-    let bytes_before: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("the live index");
+    let bytes_before: Vec<u8> =
+        std::fs::read(world.repo.join(".git/index")).expect("the live index");
     let before: std::time::SystemTime = index_time(&world);
     let outcomes = land_batch(
         &world.context,
@@ -319,7 +320,8 @@ fn a_landing_installs_its_copy_with_the_live_index_times() {
         matches!(outcomes[0], Outcome::Landed { .. }),
         "{outcomes:?}"
     );
-    let bytes_after: Vec<u8> = std::fs::read(world.repo.join(".git/index")).expect("the live index");
+    let bytes_after: Vec<u8> =
+        std::fs::read(world.repo.join(".git/index")).expect("the live index");
     assert_ne!(bytes_after, bytes_before, "the landing writes the copy");
     assert_eq!(
         recording(&world, STALE_FILE),

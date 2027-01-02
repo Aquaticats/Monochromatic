@@ -263,9 +263,7 @@ pub(crate) fn build_index_with(
     let empty: bool = matches!(paths, IndexPaths::Listed(listed) if listed.is_empty())
         || matches!(paths, IndexPaths::Named(named) if named.is_empty());
     // A commit that changes no path resets nothing, so Git is asked for nothing where this process can write the index.
-    if !empty
-        && reset_in_process(git, repository, new, paths, (lock, &copy), staging).is_none()
-    {
+    if !empty && reset_in_process(git, repository, new, paths, (lock, &copy), staging).is_none() {
         reset_once(git, repository, new, paths, Some(built.as_path()))?;
     }
     split.reset += began.elapsed();

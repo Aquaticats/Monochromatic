@@ -105,13 +105,7 @@ pub(crate) fn landing_reset_copy(
     }
     let done: bool =
         crate::the_background_commit_helper::landing_commits::index_reset_file::reset_index_file(
-            context,
-            repo,
-            new,
-            paths,
-            &held,
-            &copy,
-            staging,
+            context, repo, new, paths, &held, &copy, staging,
         )
         .is_some();
     if done {
