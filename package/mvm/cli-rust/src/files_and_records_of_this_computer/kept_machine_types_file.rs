@@ -95,6 +95,7 @@ pub(crate) const KEPT_ANSWER_MAX_AGE_MS: i64 = 86_400_000;
 /// One machine type read out of a kept list.
 /// What:
 ///     `KeptMachineType` holds the type's name,
+/// the accelerator types built into it,
 /// its architecture when the list named one,
 /// its vCPUs and GiB of memory,
 /// and the zone and region it is offered in.
@@ -105,11 +106,14 @@ pub(crate) const KEPT_ANSWER_MAX_AGE_MS: i64 = 86_400_000;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GcloudMachineType = { name: string; architecture?: string; vcpus: number; memoryGiB: number; zone: string; region: string };
+/// type GcloudMachineType = { name: string; accelerators: string[]; architecture?: string; vcpus: number; memoryGiB: number; zone: string; region: string };
 /// ```
 pub(crate) struct KeptMachineType {
     /// Machine type name.
     pub(crate) name: String,
+    /// Accelerator types built into the machine itself,
+    /// empty when it carries none.
+    pub(crate) accelerators: Vec<String>,
     /// Architecture the provider reported,
     /// absent when the list omitted it.
     pub(crate) architecture: Option<String>,
@@ -366,6 +370,7 @@ fn kept_zone_of(value: &Value) -> Option<KeptZone> {
 ///     `fn kept_type_of(value: &Value) -> Option<KeptMachineType>` requires text `name`,
 ///`zone` and `region`,
 ///     numbers `vcpus` and `memoryGiB`,
+///     a list of text `accelerators`,
 ///     and text `architecture` when present.
 ///     Its sibling is the zone record holding these types.
 /// Why:
@@ -382,6 +387,28 @@ fn kept_type_of(value: &Value) -> Option<KeptMachineType> {
     let region: &str = object.get("region").and_then(Value::as_str)?;
     let vcpus: f64 = object.get("vcpus").and_then(Value::as_f64)?;
     let memory_gib: f64 = object.get("memoryGiB").and_then(Value::as_f64)?;
+    // What: `accelerators` must be a list of text names; any other shape makes the type bad.
+    // Why:  a type with cards built in is refused, and an old record without this list is not trusted.
+    //
+    // In TS you'd write (pseudocode):
+    // const accelerators = object.accelerators;
+    // if (!Array.isArray(accelerators) || !accelerators.every((name) => typeof name === 'string')) return undefined;
+    let accelerators_value = object.get("accelerators").and_then(Value::as_array)?;
+    // What: `Vec::with_capacity` leaves room for one accelerator name per entry.
+    // Why:  every name is kept in file order.
+    //
+    // In TS you'd write (pseudocode):
+    // const accelerators = [];
+    let mut accelerators: Vec<String> = Vec::with_capacity(accelerators_value.len());
+    for accelerator_value in accelerators_value {
+        // What: `.as_str()?` requires this entry to be text, or ends the record with none.
+        // Why:  a non-text entry makes the whole record unknown.
+        //
+        // In TS you'd write (pseudocode):
+        // if (typeof entry !== 'string') return undefined;
+        let accelerator: &str = accelerator_value.as_str()?;
+        accelerators.push(accelerator.to_owned());
+    }
     // What: `architecture` is absent or text; any other value makes the type bad.
     // Why:  the listing uses it to leave ARM64 types out of amd64 images.
     //
@@ -398,6 +425,7 @@ fn kept_type_of(value: &Value) -> Option<KeptMachineType> {
     };
     return Some(KeptMachineType {
         name: name.to_owned(),
+        accelerators,
         architecture,
         vcpus,
         memory_gib,

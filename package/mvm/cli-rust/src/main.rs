@@ -16,6 +16,7 @@
 //!
 //! - `files_and_records_of_this_computer`
 //! - `reading_words_and_printing`
+//! - `ending_a_started_program`
 //! - `starting_programs_and_ssh`
 //! - `prices_and_sizes`
 //! - `checking_and_wording_a_destroy`
@@ -47,6 +48,11 @@ mod files_and_records_of_this_computer;
 /// warnings and the answer shape of a command.
 #[cfg(unix)]
 mod reading_words_and_printing;
+
+/// Ends a started program the one way every command shares,
+/// when a deadline passes or an ending signal came.
+#[cfg(unix)]
+mod ending_a_started_program;
 
 /// Starts programs with deadlines and streams output,
 /// runs SSH calls and reads the notes of a host.

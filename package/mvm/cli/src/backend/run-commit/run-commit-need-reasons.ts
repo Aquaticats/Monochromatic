@@ -24,6 +24,9 @@ export const RUN_COMMIT_NEED_NAMES = [
   'npm',
   'android',
   'pinned-tools',
+  'java',
+  'windows-target',
+  'qml',
 ] as const;
 
 /**
@@ -61,9 +64,12 @@ export type PackageKind = {
  */
 export type RunCommitNeedReasons = {
   readonly android: readonly string[];
+  readonly java: readonly string[];
   readonly npm: readonly string[];
   readonly pinnedTools: readonly string[];
+  readonly qml: readonly string[];
   readonly rust: readonly string[];
+  readonly windowsTarget: readonly string[];
 };
 
 /**
@@ -71,9 +77,12 @@ export type RunCommitNeedReasons = {
  */
 export type MutableNeedReasons = {
   readonly android: Set<string>;
+  readonly java: Set<string>;
   readonly npm: Set<string>;
   readonly pinnedTools: Set<string>;
+  readonly qml: Set<string>;
   readonly rust: Set<string>;
+  readonly windowsTarget: Set<string>;
 };
 
 //endregion Shapes

@@ -20,6 +20,25 @@
 // Why:  the trap script, the stand-in server and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
+/// Import the shared helpers of this job.
+mod snapshotting_a_folder;
+/// Import the shared helpers this file uses.
+use snapshotting_a_folder::record_folder_snapshot;
+
+/// Import the shared helpers of this job.
+mod writing_a_gcloud_stand_in_answer;
+/// Import the shared helpers this file uses.
+use writing_a_gcloud_stand_in_answer::error_body;
+use writing_a_gcloud_stand_in_answer::items_body;
+use writing_a_gcloud_stand_in_answer::zone_of_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -227,14 +246,7 @@ struct TestServer {
     world: Arc<Mutex<WorldState>>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Build one labelled instance seed carrying mvm's ownership label.
 fn labelled_instance(
@@ -404,28 +416,6 @@ fn handle_connection(
     return;
 }
 
-/// Read the zone named in a Compute Engine resource path.
-fn zone_of_path(path: &str) -> String {
-    let parts: Vec<&str> = path.split('/').collect();
-    for (index, part) in parts.iter().enumerate() {
-        if *part == "zones"
-            && let Some(zone) = parts.get(index + 1)
-        {
-            return (*zone).to_owned();
-        }
-    }
-    return String::new();
-}
-
-/// Read a JSON error body with one message.
-fn error_body(message: &str) -> String {
-    let mut error = serde_json::Map::new();
-    error.insert("message".to_owned(), Value::from(message));
-    let mut root = serde_json::Map::new();
-    root.insert("error".to_owned(), Value::Object(error));
-    return Value::Object(root).to_string();
-}
-
 /// Serialise one instance record as Compute Engine lists it.
 fn instance_json(instance: &Instance) -> Value {
     let mut record = serde_json::Map::new();
@@ -471,13 +461,6 @@ fn disk_json(disk: &Disk) -> Value {
     }
     record.insert("labels".to_owned(), Value::Object(labels));
     return Value::Object(record);
-}
-
-/// Serialise an items answer.
-fn items_body(items: Vec<Value>) -> String {
-    let mut root = serde_json::Map::new();
-    root.insert("items".to_owned(), Value::Array(items));
-    return Value::Object(root).to_string();
 }
 
 /// Answer one request against the world and return its HTTP status and body.
@@ -642,21 +625,6 @@ fn program_command(
     return file_sink_off::with_file_sink_off(command);
 }
 
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// One case's disposable folder and trap `node`.
 struct Sandbox {
     /// The root kept alive while the case runs.
@@ -732,34 +700,6 @@ fn write_gcloud_record(
     let path: PathBuf = sandbox.records.join(format!("{name}.json"));
     fs::write(path.as_path(), Value::Object(object).to_string())
         .expect("the test record must be writable");
-}
-
-/// Read the sorted file names and bytes left in one provider-record folder.
-fn record_folder_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
-    let entries = match fs::read_dir(records) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
-        Err(error) => panic!("the record folder must be readable: {error}"),
-    };
-    let mut names: Vec<String> = Vec::new();
-    for entry in entries {
-        let item = entry.expect("a record folder entry must be readable");
-        if item
-            .file_type()
-            .expect("a record entry's type must be readable")
-            .is_file()
-        {
-            names.push(item.file_name().to_string_lossy().into_owned());
-        }
-    }
-    names.sort();
-    let mut snapshot: Vec<(String, Vec<u8>)> = Vec::with_capacity(names.len());
-    for name in names {
-        let bytes: Vec<u8> = fs::read(records.join(name.as_str()))
-            .expect("a record file left behind must be readable");
-        snapshot.push((name, bytes));
-    }
-    return snapshot;
 }
 
 /// Replace the clock reading inside every logger line prefix with `TIME`.

@@ -11,6 +11,7 @@ import {
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
 import { AUTO_BACKEND_KIND, } from './backend/types.ts';
+import { refuseAWordBeforeTheDoubleDash, } from './a-word-before-the-double-dash-is-no-command.ts';
 import { refuseRentalForTheCommand, } from './backend/rental-kind.ts';
 import {
   describeSizeRequest,
@@ -346,6 +347,10 @@ async function dispatch(): Promise<void> {
      Module running a commit on a fresh machine, loaded only when the command line names it.
      */
     const { runCommitInAMachine, } = await import('./run-commit-command.ts');
+    refuseAWordBeforeTheDoubleDash({
+      rawArgs,
+      words: args.words,
+    },);
     await runCommitInAMachine({
       args,
       backend,

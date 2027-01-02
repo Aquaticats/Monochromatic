@@ -16,6 +16,14 @@
 // Why:  the stand-in scripts, permissions and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::now_ms;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -35,11 +43,6 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-};
-/// Import the wall clock for the kept files' moments.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
 };
 
 /// Import the timestamp type that formats the kept files' moments.
@@ -452,29 +455,6 @@ struct Sandbox {
     gcloud_command: String,
 }
 
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
-}
-
 /// Format a moment a given age before now as an ISO timestamp with milliseconds.
 fn iso_ago(age_ms: i64) -> String {
     let instant = Timestamp::from_millisecond(now_ms() - age_ms).expect("moment must be in range");
@@ -564,6 +544,7 @@ fn kept_type(
 ) -> serde_json::Value {
     let mut record = serde_json::Map::new();
     record.insert("name".to_owned(), Value::String(name.to_owned()));
+    record.insert("accelerators".to_owned(), Value::Array(Vec::new()));
     record.insert("zone".to_owned(), Value::String(zone.to_owned()));
     record.insert("region".to_owned(), Value::String(region.to_owned()));
     record.insert("vcpus".to_owned(), Value::from(vcpus));
@@ -695,7 +676,7 @@ fn write_kept_types(
     let file = Value::Object(file_map);
     let dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
     fs::create_dir_all(dir.as_path()).expect("the kept types folder must be creatable");
-    let path: PathBuf = dir.join(format!("{}.shape-1.json", project_digest()));
+    let path: PathBuf = dir.join(format!("{}.shape-2.json", project_digest()));
     fs::write(path.as_path(), file.to_string()).expect("the kept types file must be writable");
 }
 
@@ -862,7 +843,7 @@ fn both_programs_answer_gcloud_sizes_scenarios_byte_for_byte() {
                 .join(".cache")
                 .join("mvm")
                 .join("gcloud-machine-types")
-                .join(format!("{}.shape-1.json", project_digest()));
+                .join(format!("{}.shape-2.json", project_digest()));
             if path.exists() {
                 fs::remove_file(path.as_path()).expect("the kept types file must be removable");
             }

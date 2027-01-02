@@ -19,6 +19,7 @@ import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
 import { fullNameOf, } from './full-name-of-a-google-machine.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
+import { pushFileToGcloudRunCommitMachine, } from './gcloud-run-commit-push-file.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -237,6 +238,18 @@ export function createGcloudRunCommitPort({
           ?.project
           .id
           ?? '',
+      },);
+    },
+    async pushFile({
+      guestPath,
+      hostPath,
+      name,
+    },): Promise<string> {
+      return await pushFileToGcloudRunCommitMachine({
+        guestPath,
+        hostPath,
+        machines,
+        name,
       },);
     },
     async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {

@@ -22,8 +22,9 @@ import {
 } from './dev-tools-recipe-pins.ts';
 import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
 import {
-  devToolsPackagesOf,
+  devToolsPackagesForNeedsOf,
   type DevToolsArchitecture,
+  type DevToolsRecipeNeed,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-guest-lines.ts';
@@ -83,6 +84,8 @@ export type DevToolsRecipe = {
 
  @param compiledPrograms - finished archives to install instead of compiling, absent to compile
 
+ @param needs - large tools the recipe was asked to install
+
  @returns the recipe's digest and shell script, with the digest written into the
  script's marker
 
@@ -96,12 +99,14 @@ export type DevToolsRecipe = {
 export async function devToolsRecipeOf({
   architecture = 'x64',
   compiledPrograms,
+  needs = [],
   root,
   system = 'ubuntu',
   lockText,
 }: {
   readonly architecture?: DevToolsArchitecture;
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
+  readonly needs?: readonly DevToolsRecipeNeed[];
   readonly root: string;
   readonly system?: DevToolsSystem;
   readonly lockText?: string;
@@ -120,6 +125,7 @@ export async function devToolsRecipeOf({
    cloud source bake of one lock carry the same recipe digest.
    */
   const digestTemplate = devToolsRecipeTemplateOf({
+    needs,
     pins,
     system,
   },);
@@ -130,13 +136,17 @@ export async function devToolsRecipeOf({
     ? digestTemplate
     : devToolsRecipeTemplateOf({
       compiledPrograms,
+      needs,
       pins,
       system,
     },);
   /**
    Package names the script installs on this system.
    */
-  const packages = devToolsPackagesOf(system,);
+  const packages = devToolsPackagesForNeedsOf({
+    needs,
+    system,
+  },);
   /**
    Digest of the pins, the package list and the script before the digest is
    written into it.

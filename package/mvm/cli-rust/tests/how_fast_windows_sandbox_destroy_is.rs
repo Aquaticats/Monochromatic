@@ -15,6 +15,14 @@
 // Why:  the program under test and the stand-in exist on Unix alone.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod reading_this_computers_mark;
+/// Import the shared helpers this file uses.
+use reading_this_computers_mark::computer_mark_of_this_computer;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 /// Turns the logger's file sink off for the timed programs.
@@ -24,8 +32,6 @@ use monochromatic_empty_home::real_home_path;
 
 /// Import the filesystem calls that write and reset the stand-in's world.
 use std::fs;
-/// Import `PermissionsExt` to make the trap directory private.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the owned path types.
 use std::path::{
     Path,
@@ -86,34 +92,6 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Read this computer's mark as today's `computerMark` reads it.
-fn computer_mark_of_this_computer() -> String {
-    if let Ok(text) = fs::read_to_string("/etc/machine-id") {
-        let trimmed: &str = text.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_owned();
-        }
-    }
-    let text: String =
-        fs::read_to_string("/proc/sys/kernel/hostname").expect("the host name must be readable");
-    return text.trim().to_owned();
-}
 
 /// Reset the world so one turn ends one standing sandbox with its folder and note.
 fn reset_turn(

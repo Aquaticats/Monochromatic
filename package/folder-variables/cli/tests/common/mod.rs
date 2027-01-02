@@ -42,6 +42,8 @@ use folder_variables::doing_what_is_asked::offering_to_every_shell::{
     tool,
 };
 use folder_variables::shells::Shell;
+/// Import the shared lookup of an executable program on `PATH`.
+pub use monochromatic_empty_home::program_on_path;
 use monochromatic_putting_a_hook_into_every_shell::settings_files_of_shells::SettingsFile;
 use monochromatic_putting_a_hook_into_every_shell::the_line_of_a_shell::line_for;
 
@@ -105,26 +107,6 @@ pub fn start_file_of(
             .join("powershell")
             .join("Microsoft.PowerShell_profile.ps1"),
     };
-}
-
-/// What:
-/// Finds an executable program on PATH.
-/// Why:
-/// A test that installs into real shells needs their real paths.
-pub fn program_on_path(name: &str) -> PathBuf {
-    let Some(path_value) = std::env::var_os("PATH") else {
-        panic!("PATH is not set, so {name} cannot be found");
-    };
-    for folder in std::env::split_paths(&path_value) {
-        let candidate: PathBuf = folder.join(name);
-        if let Ok(metadata) = fs::metadata(&candidate)
-            && metadata.is_file()
-            && (metadata.permissions().mode() & 0o111) != 0
-        {
-            return candidate;
-        }
-    }
-    panic!("{name} is not installed on PATH");
 }
 
 /// The prompt every test shell prints.
