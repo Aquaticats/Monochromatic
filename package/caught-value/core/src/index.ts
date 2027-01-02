@@ -60,3 +60,26 @@ export function caughtValueStack(value: unknown,): string {
     return value.stack ?? value.message;
   return String(value,);
 }
+
+/**
+ Reads the code a caught value carries, so a caller can tell a missing path from
+ another failure without reading the message a program chose to print.
+ 
+ @param value - Caught value to read.
+ 
+ @returns Code, or empty text when the value carries none.
+ 
+ @mutates value - Reading the code may invoke a getter or a proxy trap.
+ 
+ @example
+ ```ts
+ errorCodeOf({ code: 'ENOENT', }); // 'ENOENT'
+ errorCodeOf(new Error('offline')); // ''
+ ```
+ */
+export function errorCodeOf(value: unknown,): string {
+  if (((typeof value) !== 'object') || (value === null)
+    || (!('code' in value)))
+    return '';
+  return ((typeof value.code) === 'string') ? value.code : '';
+}

@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-02T01:28:00-05:00.
+State of 2027-01-02T03:18:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -105,95 +105,77 @@ on the shared branch or on branches based on it:
   The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`.
   The window itself,
   `AppWindow` of `app_window.slint`,
-  stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
+  is the only one on that branch since `1a601b663ef` (2027-01-02T01:54):
+  the old frame and its switch are deleted,
+  and every test draws the new window.
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
-  The whole suite runs with the window on by `./gradlew :app:testDebugUnitTest -PwholeWindow=true`.
-  All of its parts are joined since 21:40:
-  insets,
-  headers,
-  folder names and letter strip,
-  song list,
-  panel and round button,
-  song menu and File details,
-  messages,
-  first start,
-  Search,
-  Settings and its pages,
-  the order for TalkBack and the Tab key.
-  At `9ecb24e303c` (2027-01-02T00:42) 13 of 2,912 tests failed with the window on:
-  seven for the missing buttons and the missing song list,
-  three of `ModeControlFirstFrameWiringTest`,
-  which the mend of those brings back,
-  one for the heading,
-  and two of the scroll count,
-  which are mended since.
-  The desktop suite is green there,
-  2,853 of 2,853,
-  and so are the Compose suites (294).
-  What is left has an agent each:
-  - a part that was hidden once did not come back:
-    after Search the song list and the Search and Settings buttons were gone.
-    Compose loses the record of who reads `visible` when a neighbour's groups move in the same pass.
-    The read goes through a kept derived state since `24eb50fd9e2`;
-    the tests and the tablet say next whether that holds.
-    The branch without the old frame gets round it with an `if` in `app_window.slint`,
-    which goes once it does;
-  - a heading that stays where it is when the text above it grows
-    (`fix/compose-from-slint-the-fields-heading-moves-down-when-the-template-help-grows`);
-  - the old frame is deleted,
-    9,198 lines fewer,
-    on `refactor/music-player-android-app-only-the-window-with-every-test-moved`.
-    Tests that still draw it do not compile there,
-    and two agents move them
-    (`test/music-player-android-app-the-folder-list-tests-look-at-the-window`,
-    `test/music-player-android-app-every-other-test-compiles-without-the-old-frame`).
-    Until both are merged,
-    `feat/music-player-android-app-the-screens-joined-and-under-test` keeps the switch.
-  Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app,
-  and takes 13 to 14 since `315781ff674`.
-  Four things made the difference:
+  The whole Android suite there,
+  with no class left out,
+  is green at `36c0548cd4f`,
+  which holds `main` of 03:38:
+  2,918 tests,
+  lint and detekt without a finding.
+  The desktop is green at `ab3dc29c445`,
+  which holds `main` of 02:15:
+  2,853 tests on Linux,
+  and Windows and Mac (run 53264995252).
+  The generator and its Compose suites are green (303 and 107).
+  Parts of the window kept an old state:
+  the song list stayed away after Search,
+  titles in Search were cut beside an empty half row,
+  the heading "Fields" and the template field did not follow their text,
+  and the play bar could stand too low.
+  Compose 1.13.1 lost the change each time,
+  in two ways:
+  - a part being composed that reads plain and derived states loses a change
+    ([page](../troubleshooting/compose-1-13-1-loses-a-change-for-a-part-that-reads-plain-and-derived-states.md),
+    on that branch until it lands).
+    A kept value counts as changed for parts being composed (`KeptDerivedState.kt`);
+  - a layout that reads a kept size while its children write theirs is forgotten.
+    It reads again at the end of its measuring (`SlintSizesReadWhileMeasuring.kt`);
+    an agent writes its page
+    (`docs/troubleshooting-compose-forgets-a-layout-that-reads-a-derived-state-while-states-are-written`).
+  What is left:
+  - **Search is slower than in the old app** (found 2027-01-02T03:44 on the tablet).
+    Each letter typed takes 37 to 428 ms until its slowest frame is done,
+    against 17 to 49,
+    and a typical frame while the matches scroll takes 14 ms against 9.
+    The time goes into building and measuring the rows of matches;
+    the alpha waits for its repair;
+  - the other lists and pages have not been timed beside the old app yet:
+    folders,
+    Settings,
+    opening a page and turning the screen.
+  Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
+  since `1f525fd0246` a typical frame is level with it (14,
+    9 and 14 ms against 9,
+    9 and 14,
+    in turns).
+  What made the difference:
   - the host asked which rows are seen while it was composed,
     so every row that came into view composed the whole window twice (`066ed4306a3`);
-  - every generated component composed its children inside measuring,
-    six times for one row (`8c00edcc584`,
+  - every generated component composed its children inside measuring (`8c00edcc584`,
     `7b47a696a36`);
-  - the graphics chip worked out every icon and outline anew in each frame,
-    although none of them changed:
+  - the graphics chip worked out every icon and outline anew in each frame:
     a `Path` is kept as a picture now (`1d8ccaea71b`).
-    This was most of it,
-    12 ms of the chip's time against 2 in the old app;
-  - the canvas colour was painted up to five times over each other (`315781ff674`).
+    This was most of it;
+  - the canvas colour was painted up to five times over each other (`315781ff674`);
+  - for each new row 200 songs were looked up by address,
+    in the released app too (`048465d3c81`);
+  - each text of a row was laid out four times (`7f1dd92f8d4`).
   Still open there:
-  one frame in each of the first two swipes after the start takes 35 to 80 ms,
-  so 2.4 to 3.5 percent of the frames are late against 0.9.
-  It is the first new row of a swipe,
-  which costs about 6 ms against 2 in the old app while the processor still runs slowly
-  (`perf/compose-from-slint-a-new-song-row-costs-as-little-as-in-the-old-app`).
-  While the list scrolls,
-  both apps spend more than a third of their processor time on reading the levels of a whole folder again
-  for each row that comes into view
-  (`perf/music-player-android-app-scrolling-reads-the-levels-of-new-rows-only`).
-  Opening the song menu composes the player panel 19 times
-  (`perf/compose-from-slint-opening-the-song-menu-leaves-the-player-panel-alone`).
-  The tablet was toured at system text sizes 1.3 and 2.0 beside the old app on 2027-01-02.
-  Mended since,
-    on the joined branch:
-  - the number on the Text size page touched its box's outline;
-  - Search in the wide window ended a navigation bar's height too early,
-    which hid "Search your music" above the keyboard,
-    and its scroll bar began in the header;
-    Settings and Memory kept the same room twice,
-    and Text size kept none for the keyboard;
-  - the two lines of a switch in Settings stood closer together than in the other rows.
-  - song rows in the whole window were 130 dp tall at 2.0 where the old app has 100:
-    the list made its text measurer outside its own host,
-    so the system text size counted twice.
-    They are 100 dp again on the tablet.
+  the song list is level with the old app since `ad1421511af`:
+  in six rounds taken in turns 9 frames were late against 8.
+  This holds for the song list only.
+  The tablet was toured at system text sizes 1.3 and 2.0 beside the old app on 2027-01-02,
+  and what it showed is mended:
+  the number boxes of Text size,
+  the foot of Search,
+  Settings and the number pages above the keyboard,
+  the switches in Settings,
+  and the height of a song row at large text.
   Search results at 2.0 have no room between the rows,
-  as Android's rows were decided (D126,
-    D207).
-  After Search the wide window misses its Search and Settings buttons too,
-    not only the list.
+  as Android's rows were decided (D126 and D207).
   For measuring,
   `dumpsys gfxinfo <package> framestats` names the stage that is slow,
   `debug.hwui.skia_tracing_enabled` with `atrace` lists the chip's drawing commands,

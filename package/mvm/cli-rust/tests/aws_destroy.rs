@@ -1068,7 +1068,7 @@ fn stops_waiting_when_amazon_never_says_terminated() {
         },
         &[
             ("MVM_AWS_RETRY_MS", "600"),
-            ("MVM_AWS_CALL_DEADLINE_MS", "400"),
+            ("MVM_AWS_WAIT_DEADLINE_MS", "400"),
         ],
         FRESH_EXPIRATION,
         true,
@@ -1082,7 +1082,7 @@ fn stops_waiting_when_amazon_never_says_terminated() {
         snapshot.stderr
     );
     assert_eq!(count_requests(&snapshot, "TerminateInstances"), 1);
-    assert_eq!(count_requests(&snapshot, "Name=instance-id"), 2);
+    assert_eq!(count_requests(&snapshot, "Name=instance-id"), 1);
 }
 
 /// How long one call to Amazon may take in the test with a call that never answers.

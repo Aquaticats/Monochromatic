@@ -17,10 +17,12 @@ import {
   join,
   resolve,
 } from 'node:path';
+
+import { errorCodeOf, } from '@monochromatic-dev/caught-value-core/ts';
+
 import type {
   RunCommand,
 } from './a-command-of-the-machine.ts';
-import { errorCodeOf, } from './error-code-of.ts';
 
 //region Constants
 

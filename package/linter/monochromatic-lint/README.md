@@ -603,6 +603,33 @@ A closure that its callee requires carries rustc's own attribute instead
 and an `expect` that suppresses nothing is reported by this rule as well,
 at the file's severity.
 
+### Shared build folders
+
+The closure check keeps its compiled dependencies and its rule library
+in `<cache>/monochromatic-lint/closure/<toolchain>/`,
+where `<cache>` is `XDG_CACHE_HOME` or `~/.cache`.
+Each run takes the lowest numbered folder whose exclusive non-waiting lock it gets,
+holds that lock until the run ends,
+and gives the folder to Cargo as both `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR`.
+The kernel frees the lock when the process dies.
+So runs one after another reuse one warm folder,
+and runs beside each other take different folders and never wait for one.
+The rule's library is built once for each compiler and each state of its package's build files
+in `<cache>/monochromatic-lint/closure/<toolchain>/library-<hash>/`,
+and `cargo dylint --lib-path <file>` loads it;
+Cargo's own lock makes a second builder wait for the first.
+The Dylint driver of a compiler is built once under a per-compiler lock as well.
+When a run makes a folder for one compiler,
+it removes another compiler's folder only when no run has used that folder for more than a day and nobody holds it;
+nothing else is removed.
+When the shared place cannot be made or written,
+the run adds one `--debug` note and checks with `--path` as before.
+
+One folder for all runs did not work:
+beside `package/git-policy/cli` a small crate with 0.2 seconds of work waited 57 to 88 seconds for Cargo's lock.
+`-Z fine-grain-locking` did not work either:
+three runs in a fresh folder waited for each other for five minutes with no processor time.
+
 ### What a run does
 
 After the per-file rules,
@@ -617,7 +644,9 @@ and checks each package once:
    which ends it `3`.
    Every skip and every processing failure of the rule also adds its closing line
    on standard error (see "When a rule could not run").
-2. It runs `cargo dylint --path <library> --manifest-path <Cargo.toml> -- --locked --message-format json`
+2. It runs `cargo dylint --lib-path <shared library> --manifest-path <Cargo.toml> -- --locked --message-format json`
+   when the shared build folder is available,
+   or `cargo dylint --path <library> --manifest-path <Cargo.toml> -- --locked --message-format json` as before when it is not,
    with `CARGO_NET_OFFLINE=true`,
    `RUSTUP_AUTO_INSTALL=0`,
    `DYLINT_RUSTFLAGS` set to request `avoidable_closure`,

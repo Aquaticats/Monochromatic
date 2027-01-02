@@ -187,4 +187,65 @@ export function pluginsWhoseInputsChanged({
   },);
 }
 
+/**
+ Picks the changed paths that the bundles of some plugins are made from.
+
+ @param plugins - plugins a build is asked for
+
+ @param changedPaths - paths below the checkout that changed, with forward slashes
+
+ @param workspacePackages - every workspace package of the checkout, keyed by its manifest name
+
+ @returns paths one of those builds would read, in the order given
+
+ @example
+ ```ts
+ const inputs = changedInputsOf({ plugins, changedPaths: ['package/ssg/site/src/new-article.mdx'], workspacePackages, },);
+ ```
+ */
+export function changedInputsOf({
+  plugins,
+  changedPaths,
+  workspacePackages,
+}: {
+  readonly plugins: readonly PiPluginBuiltFile[];
+  readonly changedPaths: readonly string[];
+  readonly workspacePackages: ReadonlyMap<string, WorkspacePackage>;
+}): readonly string[] {
+  /**
+   The workspace packages keyed by the folder they sit in.
+   */
+  const byFolder = new Map<string, WorkspacePackage>(Array.from(
+    workspacePackages.values(),
+    function withItsFolder(workspacePackage: WorkspacePackage,): readonly [
+      string,
+      WorkspacePackage,
+    ] {
+      return [
+        workspacePackage.folder,
+        workspacePackage,
+      ];
+    },
+  ),);
+  /**
+   Every folder one of the bundles is built from.
+   */
+  const folders = [...new Set<string>(plugins.flatMap(function foldersOf(plugin: PiPluginBuiltFile,): readonly string[] {
+    return [...inputFoldersOfPlugin({
+      plugin,
+      byFolder,
+      byName: workspacePackages,
+    },),];
+  },),),];
+  return changedPaths.filter(function isAnInput(path: string,): boolean {
+    return FILES_EVERY_PLUGIN_READS.has(path,)
+      || folders.some(function holdsThePath(folder: string,): boolean {
+        return pathLiesInPackage({
+          path,
+          folder,
+        },);
+      },);
+  },);
+}
+
 //endregion Which plugins a change touches

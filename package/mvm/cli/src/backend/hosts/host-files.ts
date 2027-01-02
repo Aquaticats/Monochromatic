@@ -15,6 +15,7 @@ import {
   hostFileReadFailureDetail,
 } from './host-command-failure-detail.ts';
 import { runHostPowerShell, } from './host-powershell.ts';
+import { posixQuote, } from './posix-quote.ts';
 import {
   type HostCommandAnswer,
   runOnHost,
@@ -165,25 +166,6 @@ export function hostTempFilePath(os: HostOs,): string {
 //endregion Paths
 
 //region Shell quoting
-
-/**
- Quotes text as one single-quoted POSIX shell word.
-
- @param text - text to quote
-
- @returns the quoted word
-
- @example
- ```ts
- posixQuote('a b'); // "'a b'"
- ```
- */
-export function posixQuote(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    String.raw`'\''`,
-  )}'`;
-}
 
 /**
  Quotes text as one PowerShell single-quoted string.

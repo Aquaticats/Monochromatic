@@ -51,11 +51,16 @@ That store lay in the checkout disk in the pilot,
 and its measured size after one package task on GitHub was
 1,875,968 bytes in 96 files (`~/.cache/pants` in the push-checks measurement).
 `pants.toml` bounds it with `local_store_processes_max_size_bytes = 1073741824`,
-`local_store_files_max_size_bytes = 4294967296` and `local_store_directories_max_size_bytes = 1073741824`,
-which total 6 GiB and give garbage collection a target of about 614 MiB;
-the 4 GiB file cap also bounds one stored file to 256 MiB at the default sixteen shards.
-Garbage collection runs inside `pantsd` an hour after it starts,
-so a checkout whose daemon is ended before that hour waits for a later daemon to live an hour before the store shrinks.
+`local_store_files_max_size_bytes = 68719476736` and `local_store_directories_max_size_bytes = 1073741824`.
+Each of the sixteen parts of the store may hold a sixteenth of that.
+Only `pantsd` makes the store smaller,
+an hour after it starts,
+and our calls run without it:
+[a full part ends every run that has to keep a new file](../troubleshooting/pants-says-missing-digest-when-a-part-of-its-store-is-full.md).
+So the daily update throws the whole store away once it holds more than a quarter of that limit
+and no running process uses it
+(`package/monorepo-task/core-exec/src/daily-update-large-pants-store.ts`).
+The next runs fill it again.
 The same `pants.toml` sets `pantsd_max_memory_usage = "256MiB"` and `[anonymous-telemetry] enabled = false`.
 The pilot measured idle daemons at about 143 to 147 MiB PSS,
 and `list ::` took about 205 MiB RSS;

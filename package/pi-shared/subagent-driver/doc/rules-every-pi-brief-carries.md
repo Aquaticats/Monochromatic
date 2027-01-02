@@ -678,6 +678,15 @@ The check that decides whether something lands runs on a fresh machine.
   ```
 
   A landing runs the same program and refuses a branch it finds red.
+- Run every test and every lint task of each package the branch changes a file of,
+  also when a file was only moved or now reads a function from elsewhere:
+  `pants --no-pantsd export-codegen //package/<path>:test.unit`,
+  or `:test` for a Rust package,
+  and each `lint` target its `BUILD` names,
+  for a Rust package above all `:lint.clippy`.
+  The program does not run them,
+  and neither does a landing.
+  A suite over five minutes goes to a rented machine with `mvm`.
 - A new package has to be entered in several lists
   (the package server's configuration,
   speed tests,
