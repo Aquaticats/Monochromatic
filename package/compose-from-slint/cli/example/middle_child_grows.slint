@@ -253,14 +253,14 @@ component PageShapeBody inherits Rectangle {
     flick := Flickable {
         x: 0px;
         y: 0px;
-        width: 360px;
-        height: 400px;
-        content-width: 360px;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
         content-height: body.preferred-height;
         body := VerticalLayout {
             x: 0px;
             y: 0px;
-            width: 360px;
+            width: root.width;
             spacing: 0px;
             SlotRow {
                 tracks-place: true;
@@ -286,7 +286,7 @@ component PageShapeBody inherits Rectangle {
                             height: root.supporting-height;
                             clip: true;
                             help-block := VerticalLayout {
-                                width: 300px;
+                                width: root.width - 60px;
                                 visible: root.grown;
                                 alignment: start;
                                 help-text := Text {
