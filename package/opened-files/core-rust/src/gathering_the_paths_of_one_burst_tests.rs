@@ -261,12 +261,14 @@ fn one_later_start_is_delivered_after_its_quiet_time_without_another_start() {
                     // const left = deadline - performance.now();
                     // ```
                     let left: Duration = at.saturating_duration_since(Instant::now());
-                    let _ = condvar
-                        .wait_timeout(woken, left)
-                        .expect("the wake flag lock is healthy");
+                    drop(
+                        condvar
+                            .wait_timeout(woken, left)
+                            .expect("the wake flag lock is healthy"),
+                    );
                 }
                 None => {
-                    let _ = condvar.wait(woken).expect("the wake flag lock is healthy");
+                    drop(condvar.wait(woken).expect("the wake flag lock is healthy"));
                 }
             }
         }
