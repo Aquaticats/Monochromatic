@@ -240,6 +240,12 @@ delete it.
 A tool we already have does it:
 use that.
 
+TBG:
+A package whose checks take too long after a change:
+move its code into several packages,
+each with its own tests and pages.
+Never write a program that picks test files.
+
 IMM:
 Prefer immutable patterns.
 
@@ -984,17 +990,3 @@ commands,
 and code tokens.
 
 ### Doc placement
-
-DPL:
-Repo-wide docs live in `doc/`,
-community-health files in `.github/`,
-package docs beside code.
-Root docs are only `README.md`,
-`SECURITY.md`,
-`AGENTS.md`,
-`CLAUDE.md`,
-`LICENSE`,
-`LICENSES/`.
-
-PLK:
-A rule or fact about one package goes in that package's docs.

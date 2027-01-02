@@ -44,6 +44,17 @@ Then:
 3.  The player's session tries it with a dry run from the branch.
 4.  The programs go in the same landing.
 
+## The push checks do not move, most of them go
+
+Decided by the owner on 2027-01-02:
+[Pants decides which checks run and remembers what passed](../decision/pants-decides-which-checks-run-and-remembers-what-passed.md).
+The order of work is on that page.
+Nothing of it is built yet.
+Until it is,
+nobody builds on the programs that choose,
+divide or remember;
+they are only repaired when they are red.
+
 ## Before any other part moves
 
 The same question comes first:
