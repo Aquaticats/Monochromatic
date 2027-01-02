@@ -796,6 +796,54 @@ mod reading_provider_records;
 mod reading_provider_records_for_a_listing;
 
 /// What:
+///     Formats a moment as ISO 8601 with the local offset for a record's `createdAt`.
+/// Why:
+///     A sweep parses that text back to bound a creating record's age.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isoWithOffset } from './backend/iso-with-offset.ts';
+/// ```
+#[cfg(unix)]
+#[expect(
+    dead_code,
+    reason = "used by the run-commit piece in Rust, which comes later"
+)]
+mod iso_with_offset;
+
+/// What:
+///     Serializes one provider record into today's exact JSON text.
+/// Why:
+///     Records written by either program must read back from the other unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordText } from './backend/provider-record-types.ts';
+/// ```
+#[cfg(unix)]
+#[expect(
+    dead_code,
+    reason = "used by the record writer for the run-commit piece in Rust, which comes later"
+)]
+mod provider_record_text;
+
+/// What:
+///     Writes and completes the provider record of a run's machine.
+/// Why:
+///     A run records its machine before a provider is asked for it and replaces the record when answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+#[expect(
+    dead_code,
+    reason = "called by the run-commit piece in Rust, which comes later"
+)]
+mod writing_provider_records;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:
