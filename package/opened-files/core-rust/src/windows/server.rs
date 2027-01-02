@@ -123,7 +123,10 @@ use crate::delivery::DeliveryState;
 /// ```ts
 /// import { Gather } from '../gathering_the_paths_of_one_burst';
 /// ```
-use crate::gathering_the_paths_of_one_burst::Gather;
+use crate::gathering_the_paths_of_one_burst::{
+    Gather,
+    ListenerWake,
+};
 /// Imports the owned path type and its sorting helper.
 /// What:
 ///     `PathBuf` is an owned file path;
@@ -246,6 +249,39 @@ const ERROR_PIPE_CONNECTED: u32 = 535;
 const ERROR_IO_PENDING: u32 = 997;
 
 /// What:
+///     `NoWake` is the listener wake the server passes while the gather does not signal one yet.
+/// Why:
+///     The red control must compile and fail on the missing wake before the fix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NoWake implements ListenerWake { wake() {} }
+/// ```
+struct NoWake;
+/// What:
+///     `impl ListenerWake for NoWake` makes the stand-in a wake the gather accepts.
+/// Why:
+///     The red control must compile and fail on the missing wake before the fix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // class NoWake implements ListenerWake
+/// ```
+impl ListenerWake for NoWake {
+    /// What:
+    ///     `wake` does nothing here:
+    ///     no event exists for the listener to wait on yet.
+    /// Why:
+    ///     The red control must fail on the missing wake before the fix.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wake(): void {}
+    /// ```
+    fn wake(&self) {}
+}
+
+/// What:
 ///     `serve` runs the owner's pipe loop on its own thread until `stop_event` signals.
 ///     `pipe`,
 ///     `event` and `initial` are the pipe,
@@ -273,9 +309,13 @@ pub(crate) fn serve(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gather = shared(new Gather(initial, startPlaying));
+    // const gather = shared(new Gather(initial, startPlaying, noWake));
     // ```
-    let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(initial, start_playing)));
+    let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(
+        initial,
+        start_playing,
+        Arc::new(NoWake),
+    )));
     // What:     `pending_connect` holds an overlapped connect that is still waiting for a client.
     // Why:      The loop can check gather deadlines and stop without cancelling that connect.
     //

@@ -18,6 +18,19 @@
 /// type PathBuf = string;
 /// ```
 use std::path::PathBuf;
+/// Imports the shared owner of the wake a worker signals.
+/// What:
+///     `Arc` counts owners of one wake across the listener and every worker;
+///     its siblings `Box` and `Rc` own alone or share on one thread only.
+/// Why:
+///     Every worker signals the one wake the listener waits on,
+///     and a worker may outlive the listener briefly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared by reference.
+/// ```
+use std::sync::Arc;
 /// Imports the time types and the quiet windows.
 /// What:
 ///     `Duration` is a length of time;
@@ -59,6 +72,31 @@ const GATHER_QUIET: Duration = Duration::from_millis(100);
 const GATHER_LONGEST: Duration = Duration::from_millis(2000);
 
 /// What:
+///     `ListenerWake` is the signal a worker gives after it adds paths to the gather,
+///     so a listener that waits for the next later start looks at the gather again.
+/// Why:
+///     The Windows listener waits on an event beside the pipe connect and the stop event,
+///     while a Linux control waits on a condition variable,
+///     so the gather asks for the wake without naming the platform's primitive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ListenerWake { wake(): void }
+/// ```
+pub(crate) trait ListenerWake: Send + Sync {
+    /// What:
+    ///     `wake` tells the listener that paths were added.
+    /// Why:
+    ///     The listener's wait ends at once instead of at the next connection.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wake(): void;
+    /// ```
+    fn wake(&self);
+}
+
+/// What:
 ///     `Gather` holds paths received in one burst and decides when to deliver them.
 /// Why:
 ///     Explorer starts one process per selected song;
@@ -66,7 +104,7 @@ const GATHER_LONGEST: Duration = Duration::from_millis(2000);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Gather { paths: string[]; hasPending: boolean; first: Instant; last: Instant; }
+/// class Gather { paths: string[]; hasPending: boolean; first: Instant; last: Instant; wake: ListenerWake; }
 /// ```
 pub(crate) struct Gather {
     /// The paths received since the last delivery.
@@ -80,6 +118,9 @@ pub(crate) struct Gather {
     first: Instant,
     /// When the most recent request of this burst arrived.
     last: Instant,
+    /// The listener's wake,
+    /// signalled after every added request.
+    wake: Arc<dyn ListenerWake>,
 }
 
 /// Methods of `Gather`.
@@ -91,11 +132,12 @@ impl Gather {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(initial: string[], startPlaying: boolean): Gather
+    /// static new(initial: string[], startPlaying: boolean, wake: ListenerWake): Gather
     /// ```
     pub(crate) fn new(
         initial: Vec<PathBuf>,
         start_playing: bool,
+        wake: Arc<dyn ListenerWake>,
     ) -> Gather {
         // What:     `now` is the single arrival time for an initial nonempty path list.
         // Why:      Initial paths start the same quiet window as a client request.
@@ -126,6 +168,7 @@ impl Gather {
             start_playing: start_playing && has_initial,
             first: now,
             last: now,
+            wake,
         };
     }
 
@@ -199,6 +242,15 @@ impl Gather {
         // this.last = now;
         // ```
         self.last = now;
+        // What:     `self.wake` is left unsignalled here: today the listener learns of new paths
+        //           only when its own pipe event or timeout ends its wait.
+        // Why:      The red control must compile and fail on the missing wake before the fix.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // missing: this.wake.wake();
+        // ```
+        let _ = &self.wake;
     }
 
     /// What:

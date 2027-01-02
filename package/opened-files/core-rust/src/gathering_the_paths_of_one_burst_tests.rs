@@ -68,6 +68,46 @@ use std::sync::{
 /// ```
 use std::thread;
 
+/// What:
+///     `TestWake` is the listener's wake in the control:
+///     it sets the guarded flag and wakes the condition variable that stands for the listener's wait.
+/// Why:
+///     The gather wakes the listener through this trait object,
+///     the Linux stand-in for the Windows event the server waits on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TestWake implements ListenerWake { wake() { flag.value = true; condvar.notifyAll(); } }
+/// ```
+struct TestWake {
+    /// The guarded flag and condition variable the waiting listener sleeps on.
+    flag: Arc<(Mutex<bool>, Condvar)>,
+}
+
+impl ListenerWake for TestWake {
+    /// What:
+    ///     `wake` sets the guarded flag and wakes every thread on the condition variable.
+    /// Why:
+    ///     The listener's wait ends here the way the Windows wait ends on the gather's event.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wake(): void { lock(flag).value = true; condvar.notifyAll(); }
+    /// ```
+    fn wake(&self) {
+        // What:     `(flag_lock, condvar)` are the flag and condition variable this wake signals.
+        // Why:      The listener waits on exactly these two.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [flagLock, condvar] = this.flag;
+        // ```
+        let (flag_lock, condvar) = &*self.flag;
+        *flag_lock.lock().expect("the wake flag lock is healthy") = true;
+        condvar.notify_all();
+    }
+}
+
 /// One later start's paths are delivered after their quiet time although no later start connects after them.
 #[test]
 fn one_later_start_is_delivered_after_its_quiet_time_without_another_start() {
@@ -79,14 +119,24 @@ fn one_later_start_is_delivered_after_its_quiet_time_without_another_start() {
     // const wakeFlag = { woken: false, signal: new EventEmitter() };
     // ```
     let wake_flag: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
+    // What:     `wake` is the gather's listener wake, built on that flag and condition variable.
+    // Why:      A push signals it and the listening thread's wait ends on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wake: ListenerWake = new TestWake(wakeFlag);
+    // ```
+    let wake: Arc<dyn ListenerWake> = Arc::new(TestWake {
+        flag: Arc::clone(&wake_flag),
+    });
     // What:     `gather` is the one gather both threads use.
     // Why:      The listening thread waits on it and the worker adds paths to it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gather = new Gather([], false);
+    // const gather = new Gather([], false, wake);
     // ```
-    let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(Vec::new(), false)));
+    let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(Vec::new(), false, wake)));
     // What:     `(sender, receiver)` is the channel carrying the delivered batch.
     // Why:      The test reads what the owner would have received.
     //
