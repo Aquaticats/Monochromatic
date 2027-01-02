@@ -7,7 +7,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -184,8 +184,6 @@ fun transportDeck(
         state.revealFolder.f = { actions.onRevealFolder?.invoke() }
         state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
     }
-    /** Distance the lying fold's strip moves the deck's groups, in logical pixels. */
-    val foldShift: Float = state.deckHeading.foldShift.value + state.foldControls.shift.value
     // What:     `BoxWithConstraints` reports the pane's width during composition, before the deck's first measure.
     // Why:      the generated deck reads its root width to pick the mode control's rows; without a known width the
     //           first frame lays the four play orders out at zero width and jumps to their rows one frame later.
@@ -198,9 +196,9 @@ fun transportDeck(
     // ```
     BoxWithConstraints(
         modifier = modifier
-            // The strip grows the deck upward in its bottom-anchored slot; moving the box down by the same
-            // distance keeps its top and lets the crossed group hop clear of the band in the window.
-            .offset(y = foldShift.dp)
+            // The panel's box keeps the height of its rows with no fold strip, so a crossed row hops inside its
+            // scrollable content instead of growing the box past the screen's foot (E3).
+            .height(state.plainHeight.value.dp)
             .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
