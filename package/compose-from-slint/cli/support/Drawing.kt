@@ -308,6 +308,7 @@ import androidx.compose.foundation.focusGroup
 // import { CompositionLocalProvider } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.NonRestartableComposable
 
 // What: `import androidx.compose.runtime.remember` keeps one root focus requester across recompositions.
 // Why: the requester must stay attached to the root focus group for the screen's life.
@@ -461,6 +462,7 @@ val LocalSlintBoxScope = compositionLocalOf<BoxScope?> { null }
 // }
 // ```
 @Composable
+@NonRestartableComposable
 fun SlintComponent(
     state: ItemState,
     modifier: Modifier = Modifier,
