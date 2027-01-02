@@ -580,6 +580,7 @@ files(
         "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
@@ -3494,6 +3495,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_no-shadow-starts-a-shadow_core-rust",
+    sources=["package/test-harness/empty-home-rust/**"],
+)
+
+files(
     name="workspace_sources_package_null-record_core",
     sources=[
         "package/async-time/core/**",
@@ -4577,6 +4583,7 @@ files(
     sources=[
         "package/catalog-specifier/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
     ],
 )
 
@@ -4821,6 +4828,11 @@ files(
         "package/test-harness/core/**",
         "package/type-guard/core/**",
     ],
+)
+
+files(
+    name="workspace_sources_package_search-shadow_cli",
+    sources=["package/no-shadow-starts-a-shadow/core-rust/**"],
 )
 
 files(
@@ -7233,6 +7245,7 @@ adhoc_tool(
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
         "//package/nested-wayland-session/cli:build",
+        "//package/no-shadow-starts-a-shadow/core-rust:build",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build",
         "//package/null-record/core:build",
         "//package/numeric-format/core:build",
@@ -7881,6 +7894,7 @@ adhoc_tool(
         "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
+        "//package/no-shadow-starts-a-shadow/core-rust:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
         "//package/numeric-format/core:test",
         "//package/old-leftover-removal/core-rust:test",
@@ -8502,6 +8516,7 @@ adhoc_tool(
         "//package/named-error/core:lint",
         "//package/nearest-vectors/core-rust:lint",
         "//package/nested-wayland-session/cli:lint",
+        "//package/no-shadow-starts-a-shadow/core-rust:lint",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint",
         "//package/null-record/core:lint",
         "//package/numeric-format/core:lint",

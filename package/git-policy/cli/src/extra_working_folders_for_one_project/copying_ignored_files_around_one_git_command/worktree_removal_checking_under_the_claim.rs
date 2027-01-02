@@ -78,7 +78,7 @@ pub(super) fn whether_the_clone_is_mounted_at_the_slot(
         CloneMount::Unreadable {
             reason,
         } => Err(format!(
-            "monochromatic-git-policy-cli: refusing to remove the worktree {}: this command waited, and the mount table could not be read afterwards ({reason}), so nobody looked for a file written meanwhile. Nothing was removed. Run the same command again.",
+            "monochromatic-git-policy-cli: refusing to remove the worktree {}: this command waited, and the list of mounted folders could not be read afterwards ({reason}), so nobody looked for a file written meanwhile. Nothing was removed. Run the same command again.",
             slot.display()
         )),
         _somewhere_else => Ok(false),

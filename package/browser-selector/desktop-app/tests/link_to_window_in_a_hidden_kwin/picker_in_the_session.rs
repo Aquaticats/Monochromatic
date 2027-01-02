@@ -505,7 +505,7 @@ impl PickerSession {
         // ```
         let address =
             connection::address_for(SERVER_PROGRAM_NAME, self.kwin.runtime()).expect("an address");
-        let connected = connection::connect(&address).ok()?;
+        let connected = connection::connect(&address, std::time::Duration::from_secs(10)).ok()?;
         let process = connected.process_of_the_other_end().ok()?;
         return u32::try_from(process).ok();
     }
@@ -532,7 +532,8 @@ impl PickerSession {
         // ```ts
         // const connected = tryConnect(address); if (!connected) return;
         // ```
-        let Ok(mut connected) = connection::connect(&address) else {
+        let Ok(mut connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return;
         };
         // What:     A `Request { ... }` record; `b"..."` is a list of bytes written as text, `.to_vec()` makes it
@@ -553,7 +554,7 @@ impl PickerSession {
         // A server that is already leaving may have closed the connection; the wait below judges.
         let _ = write_message(&mut connected, &request.to_fields());
         wait_for("the server to leave", &self.kwin, || {
-            return connection::connect(&address).is_err();
+            return connection::connect(&address, std::time::Duration::from_secs(10)).is_err();
         });
     }
 }

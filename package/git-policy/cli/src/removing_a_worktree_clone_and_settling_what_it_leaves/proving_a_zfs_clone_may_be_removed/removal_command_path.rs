@@ -100,9 +100,10 @@ pub const REMOVED_EXIT_CODE: i32 = 0;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TheRemovalAnswer {
-    /// The lines the person reads,
-    /// which is the report or the sentence that stopped the removal.
+    /// The plain line or words the person reads on the terminal.
     pub lines: String,
+    /// The whole report or stop sentence kept in the removal's log.
+    pub(crate) report: String,
     /// The status the command ends in.
     pub code: i32,
 }
@@ -111,7 +112,8 @@ impl TheRemovalAnswer {
     /// One sentence and the status a removal that changed nothing ends in.
     fn stopped(said: String) -> TheRemovalAnswer {
         return TheRemovalAnswer {
-            lines: said,
+            lines: said.clone(),
+            report: said,
             code: REFUSED_EXIT_CODE,
         };
     }
@@ -316,7 +318,11 @@ pub(crate) fn remove_after_check(
         Ok(done) => {
             clear_held_worktree(common_dir, slot);
             TheRemovalAnswer {
-                lines: done.text(),
+                lines: format!(
+                    "The worktree at `{}` is removed; its branch and commits stay in the repository.",
+                    done.slot
+                ),
+                report: done.text(),
                 code: REMOVED_EXIT_CODE,
             }
         }
@@ -365,13 +371,15 @@ pub(crate) fn the_answer_of_a_stop(stop: RemovalStop) -> TheRemovalAnswer {
         RemovalStop::TheActWentToAChildOfItsOwnSession {
             said,
         } => TheRemovalAnswer {
-            lines: said,
+            lines: said.clone(),
+            report: said,
             code: REFUSED_EXIT_CODE,
         },
         just_removed @ RemovalStop::TheSlotWasJustRemoved {
             ..
         } => TheRemovalAnswer {
             lines: just_removed.message(),
+            report: just_removed.message(),
             code: REMOVED_EXIT_CODE,
         },
         other => TheRemovalAnswer::stopped(other.message()),

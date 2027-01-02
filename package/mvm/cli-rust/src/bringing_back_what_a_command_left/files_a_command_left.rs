@@ -290,15 +290,13 @@ fn resolved_guest_path(
 ///     a folder or another non-file standing at the target,
 ///     then writes a fresh temporary file in the same folder,
 ///     fills it,
-///     syncs it,
 ///     and renames it over the target in one step.
 ///     An existing file's permissions are copied to the temporary file first,
 ///     because the rename replaces the file and today's `writeFile` kept them.
 ///     On any failure the temporary file is removed and the target is untouched.
 /// Why:
 ///     A transfer broken halfway must never leave half a file,
-///     and the machine is gone by the time a short file would be noticed.
-///     The sync is kept because a power loss after the rename would otherwise lose bytes no machine can give back.
+///     and a power loss before the rename leaves the previous file whole and readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -337,11 +335,6 @@ fn write_whole(
     // Why:  a removed temporary file is what keeps a broken transfer from standing at all.
     let mut outcome: Result<(), String> = Ok(());
     if let Err(error) = temporary_file.write_all(bytes) {
-        outcome = Err(error.to_string());
-    }
-    if outcome.is_ok()
-        && let Err(error) = temporary_file.sync_all()
-    {
         outcome = Err(error.to_string());
     }
     if outcome.is_ok()

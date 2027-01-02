@@ -257,6 +257,7 @@ impl RealCargo {
             &mut command,
             crate::shadow_identity::StartMode::Spawn,
             crate::constants::SHADOWED_NAME,
+            crate::own_identity(),
         );
         if !self.toolchain.is_empty() {
             command.env("RUSTUP_TOOLCHAIN", &self.toolchain);

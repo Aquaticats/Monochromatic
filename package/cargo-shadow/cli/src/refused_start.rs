@@ -99,25 +99,6 @@ use crate::constants::{
 use crate::shadow_identity::VetRefusal;
 
 /// What:
-/// `impl std::error::Error for VetRefusal {}` makes the shared refusal a failed value this crate can carry.
-/// Why:
-/// The spawn path hands its failure back as one `std::io::Error`,
-/// and that error keeps the refusal itself as the value it was built around,
-/// so the print asks the error what it carries instead of reading its words back
-/// (`src/shim_running_the_program.rs`,
-/// `run_program`).
-/// The type lives in the shared folder this round must not change,
-/// so the promise is stated here,
-/// where the downcast that uses it lives;
-/// a later round can move it beside the type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class VetRefusal extends Error {}
-/// ```
-impl std::error::Error for VetRefusal {}
-
-/// What:
 /// `pub enum RefusedStart<'a>` is one start that did not happen,
 /// in the two shapes a start fails in:
 /// the check refused the program it was given,

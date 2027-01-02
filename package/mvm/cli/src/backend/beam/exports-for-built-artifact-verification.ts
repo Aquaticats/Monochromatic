@@ -197,6 +197,14 @@ export {
   resultTargetsOf,
 } from '../run-commit/run-commit-results.ts';
 export {
+  attemptsThatCanPushFiles,
+} from '../run-commit/run-commit-attempts.ts';
+export { pinnedToolsAskedForByName, } from '../run-commit/run-commit-need-reasons.ts';
+export {
+  pushTargetsOf,
+  type RunCommitPushTarget,
+} from '../run-commit/run-commit-pushes.ts';
+export {
   createBeamTemplate,
   listBeamTemplates,
   removeBeamTemplate,

@@ -63,7 +63,15 @@ use super::words_of_a_command::push_once;
 /// ```ts
 /// const RUN_COMMIT_NEED_NAMES = ['rust', 'npm', 'android', 'pinned-tools'] as const;
 /// ```
-const RUN_COMMIT_NEED_NAMES: [&str; 4] = ["rust", "npm", "android", "pinned-tools"];
+const RUN_COMMIT_NEED_NAMES: [&str; 7] = [
+    "rust",
+    "npm",
+    "android",
+    "pinned-tools",
+    "java",
+    "windows-target",
+    "qml",
+];
 
 /// What:
 ///     The refusal of a `--needs` value that is neither a known name nor a package folder of this repository.
@@ -144,12 +152,18 @@ impl std::error::Error for UnknownNeed {}
 pub struct NeedReasons {
     /// What asked for the Android SDK and Java.
     pub android: Vec<String>,
+    /// What asked for only the JDK.
+    pub java: Vec<String>,
     /// What asked for the repository's npm packages.
     pub npm: Vec<String>,
     /// What asked for the repository's pinned build tools.
     pub pinned_tools: Vec<String>,
+    /// What asked for the Qt QML runtime.
+    pub qml: Vec<String>,
     /// What asked for Rust and a C compiler.
     pub rust: Vec<String>,
+    /// What asked for the Windows Rust target and its linker.
+    pub windows_target: Vec<String>,
 }
 
 /// What:
@@ -178,6 +192,24 @@ impl NeedReasons {
         reason: String,
     ) {
         push_once(&mut self.android, reason);
+    }
+
+    /// What:
+    ///     Add one reason for the repository's npm packages,
+    ///     keeping first-asked order.
+    /// Why:
+    ///     A package folder,
+    ///     a JavaScript tool name and `--needs` all ask for the workspace install.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.npm.add(reason);
+    /// ```
+    pub(crate) fn add_java(
+        &mut self,
+        reason: String,
+    ) {
+        push_once(&mut self.java, reason);
     }
 
     /// What:
@@ -226,11 +258,46 @@ impl NeedReasons {
     /// ```ts
     /// reasons.rust.add(reason);
     /// ```
+    pub(crate) fn add_qml(
+        &mut self,
+        reason: String,
+    ) {
+        push_once(&mut self.qml, reason);
+    }
+
+    /// What:
+    ///     Add one reason for Rust and a C compiler,
+    ///     keeping first-asked order.
+    /// Why:
+    ///     A package folder,
+    ///     a C tool name and `--needs` all ask for the Rust preparation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.rust.add(reason);
+    /// ```
     pub(crate) fn add_rust(
         &mut self,
         reason: String,
     ) {
         push_once(&mut self.rust, reason);
+    }
+
+    /// What:
+    ///     Add one reason for the Windows Rust target and its linker,
+    ///     keeping first-asked order.
+    /// Why:
+    ///     `--needs windows-target` asks for that preparation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reasons.windowsTarget.add(reason);
+    /// ```
+    pub(crate) fn add_windows_target(
+        &mut self,
+        reason: String,
+    ) {
+        push_once(&mut self.windows_target, reason);
     }
 }
 

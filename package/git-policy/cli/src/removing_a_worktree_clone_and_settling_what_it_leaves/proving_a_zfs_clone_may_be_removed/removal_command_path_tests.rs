@@ -151,6 +151,114 @@ fn the_same_moment_reads_back_as_the_attempts_own_time() {
 }
 
 /// What:
+///  Every stop speaks plainly,
+///  names what stands in the way,
+///  and keeps every way on.
+/// Why:
+///  A refusal that a person cannot act on is the page this change removes,
+///  so a stop's terminal line carries no word of the wrapper's records
+///  while the worktree,
+///  process or file it names stays readable.
+#[test]
+fn a_stop_speaks_plainly_and_names_the_obstacle() {
+    let stops: Vec<RemovalStop> = vec![
+        RemovalStop::NoBinding {
+            slot: String::from("fix-flaky-test"),
+            reason: String::from("the record has no owner"),
+        },
+        RemovalStop::TheSlotIsClaimed {
+            slot: String::from("fix-flaky-test"),
+            pid: 4242,
+            path: std::path::PathBuf::from("/repo/.git/one.claim"),
+            forced_act_since: None,
+            waited: None,
+        },
+        RemovalStop::APlanStands {
+            slot: String::from("fix-flaky-test"),
+            path: std::path::PathBuf::from("/repo/.git/plan-file"),
+        },
+        RemovalStop::DoesNotAnswer {
+            object: String::from("tank/wt/fix-flaky-test"),
+            reason: String::from("the storage system answered nothing"),
+        },
+    ];
+    for stop in stops {
+        let answer: TheRemovalAnswer = the_answer_of_a_stop(stop);
+        for word in [
+            "slot",
+            "binding",
+            "nonce",
+            "evidence:",
+            "state:",
+            "GUID",
+            "dataset",
+        ] {
+            assert!(
+                !answer.lines.contains(word),
+                "the stop's line carries no record word {word:?}: {}",
+                answer.lines
+            );
+        }
+        assert!(
+            !answer.lines.contains("holds the claim"),
+            "the stop's line carries no record word for its lock: {}",
+            answer.lines
+        );
+        assert!(
+            answer.lines.contains("Ways forward:") || answer.lines.contains("again"),
+            "the stop keeps its ways on: {}",
+            answer.lines
+        );
+    }
+    let missing: TheRemovalAnswer = the_answer_of_a_stop(RemovalStop::NoBinding {
+        slot: String::from("fix-flaky-test"),
+        reason: String::from("the record has no owner"),
+    });
+    assert!(
+        missing.lines.contains("the record has no owner")
+            && missing.lines.contains("fix-flaky-test"),
+        "the stop names what is in the way and the worktree: {}",
+        missing.lines
+    );
+    let locked: TheRemovalAnswer = the_answer_of_a_stop(RemovalStop::TheSlotIsClaimed {
+        slot: String::from("fix-flaky-test"),
+        pid: 4242,
+        path: std::path::PathBuf::from("/repo/.git/one.claim"),
+        forced_act_since: None,
+        waited: None,
+    });
+    assert!(
+        locked.lines.contains("4242") && locked.lines.contains("/repo/.git/one.claim"),
+        "the stop names the program and the file in the way: {}",
+        locked.lines
+    );
+}
+
+/// What:
+///  A rare stop prints the sentence its source wrote,
+///  with no word replaced on the way to the terminal.
+/// Why:
+///  A word replacer turned rare sentences into wrong ones and hid what the source printed.
+#[test]
+fn a_rare_stop_prints_the_sentence_its_source_wrote() {
+    let stop: RemovalStop = RemovalStop::DoesNotAnswer {
+        object: String::from("tank/wt/fix-flaky-test"),
+        reason: String::from("the storage system answered nothing"),
+    };
+    let said: String = stop.message();
+    let answer: TheRemovalAnswer = the_answer_of_a_stop(stop);
+    assert_eq!(
+        answer.lines, said,
+        "the terminal prints the sentence its source wrote"
+    );
+    assert_eq!(answer.report, said, "the log keeps the same sentence");
+    assert!(
+        said.contains("the pool does not answer"),
+        "the source sentence keeps its own words: {said}"
+    );
+}
+
+/// What:
 ///  A forced act that went on in a child of the command's own session ends the command with a status that is not the
 ///  one a clone that is gone answers with,
 ///  and every other stop ends it as a refusal.

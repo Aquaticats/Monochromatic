@@ -189,5 +189,5 @@ fn arrival_for_exec(tool: &str) -> String {
     }
     // What:     `hops_in + 1` counts this start, and the marker goes into the started program's environment only.
     // Why:      A chain that changes its name at every start never repeats one, so only a count ends it.
-    return arrival_value(StartMode::Exec, tool, hops_in + 1);
+    return arrival_value(StartMode::Exec, tool, hops_in + 1, crate::own_identity());
 }

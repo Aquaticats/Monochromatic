@@ -15,6 +15,13 @@
 // Why:  the stand-in server and the process calls are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -85,19 +92,6 @@ use serde_json::Value;
 /// import { mkdirSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-
-/// Import `PermissionsExt` to test whether a `node` candidate is executable.
-/// What:
-///     `PermissionsExt::mode` answers a file's Unix permission bits.
-///     Its sibling `set_readonly` cannot express an executable mode.
-/// Why:
-///     Only an executable regular file named `node` is the Node this test starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: statSync(candidate).mode & 0o111.
-/// ```
-use std::os::unix::fs::PermissionsExt as _;
 
 /// Import the owned path types.
 /// What:
@@ -270,14 +264,7 @@ struct TestServer {
     handle: Option<thread::JoinHandle<()>>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Start one keep-alive stand-in answering zones,
 /// per-zone instances and the aggregated instances list.
@@ -392,26 +379,6 @@ fn handle_connection(
         let _ = stream.write_all(response.as_bytes());
         let _ = stream.flush();
     }
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(folder => join(folder, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// The two programs that take turns and the environment both read.

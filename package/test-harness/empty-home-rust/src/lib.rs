@@ -45,21 +45,6 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the error kind checked when a fresh folder name already exists.
-/// What:
-///  `ErrorKind::AlreadyExists` is the operating system's answer for a folder name another kill left behind.
-///  Its siblings are the other `ErrorKind` values,
-/// such as `NotFound` and `PermissionDenied`.
-/// Why:
-///  A killed test process leaves its folder,
-///  so a later process with the same number must try another name instead of refusing to start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // error.code === 'EEXIST'
-/// ```
-use std::io::ErrorKind;
-
 /// Import the borrowed and owned path types.
 /// What:
 ///  `Path` borrows a file-system path and `PathBuf` owns one.
@@ -91,36 +76,6 @@ use std::path::{
 /// // let freshRoot: string | undefined;
 /// ```
 use std::sync::OnceLock;
-
-/// Import the time span between removal retries.
-/// What:
-///  `Duration` is a span of time with its unit in the type.
-///  Its sibling is a bare number,
-/// whose unit the reader has to remember.
-/// Why:
-///  The exit hook waits a short span between tries when a late writer still fills the fresh folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // const retryDelayMs = 100;
-/// ```
-use std::time::Duration;
-
-/// Import the Unix permission bits used to make each fresh folder private.
-/// What:
-///  `PermissionsExt` adds `from_mode(0o700)` to `std::fs::Permissions` on Unix,
-///  which `std::fs::Permissions::readonly` alone cannot give on its own.
-///  Its sibling is the cross-platform `set_readonly`,
-/// which cannot express an owner-only mode.
-/// Why:
-///  Programs that keep sockets in `XDG_RUNTIME_DIR` expect a folder only its account can reach.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // fs.chmodSync(path, 0o700);
-/// ```
-#[cfg(unix)]
-use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///  The name of the variable that marks an already isolated process and holds its real home.
@@ -247,20 +202,7 @@ const REMOVAL_RETRIES: usize = 10;
 /// ```ts
 /// const REMOVAL_RETRY_DELAY_MS = 100;
 /// ```
-const REMOVAL_RETRY_DELAY: Duration = Duration::from_millis(100);
-
-/// What:
-///  The private mode of the fresh root and each of its folders:
-///  only the test account may enter them.
-///  Its siblings are `0o750` (the group may enter) and `0o755` (everyone may enter).
-/// Why:
-///  A runtime folder holding sockets and a home holding private state must not be readable by other accounts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PRIVATE_FOLDER_MODE = 0o700;
-/// ```
-const PRIVATE_FOLDER_MODE: u32 = 0o700;
+const REMOVAL_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// What:
 ///  The fresh folder names created inside the fresh root.
@@ -477,6 +419,43 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 mod real_git_on_the_search_path;
 
 /// What:
+///  `mod folder_only_this_account_may_enter` declares the sibling file that gives a folder its private mode.
+/// Why:
+///  The fresh folders here and the folder of the real Git are made private by the same function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as privateFolder from './folder_only_this_account_may_enter.ts';
+/// ```
+mod folder_only_this_account_may_enter;
+
+/// What:
+///  `use folder_only_this_account_may_enter::make_private` names the function here,
+///  so the sibling files reach it as `crate::make_private`.
+/// Why:
+///  Every fresh folder is made private right after it exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makePrivate } from './folder_only_this_account_may_enter.ts';
+/// ```
+use folder_only_this_account_may_enter::make_private;
+
+/// What:
+///  `mod test_process_number` declares the sibling file that records this test process's number before main.
+///  Its sibling is `real_git_on_the_search_path`,
+///  which finds the real Git behind the wrapper.
+/// Why:
+///  The fresh environment and the test-only rule that tells a test binary from a program it starts need the number,
+///  and keeping it beside `lib.rs` keeps this file under its line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testProcessNumber from './test_process_number.ts';
+/// ```
+mod test_process_number;
+
+/// What:
 ///  `pub use real_git_on_the_search_path::real_search_path` keeps the public name in this crate's root.
 ///  Its sibling is the module path,
 ///  which moves the function when its file moves.
@@ -488,6 +467,48 @@ mod real_git_on_the_search_path;
 /// export { realSearchPath } from './real_git_on_the_search_path.ts';
 /// ```
 pub use real_git_on_the_search_path::real_search_path;
+
+/// What:
+///  `mod finding_a_program_on_the_search_path` declares the sibling file that finds a program,
+///  such as `node`,
+///  on `PATH`.
+///  Its sibling is `real_git_on_the_search_path`,
+///  which finds the real Git behind the wrapper.
+/// Why:
+///  Tests of several packages need a real program on their `PATH`,
+///  and the lookup stood as a copy in each test file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as findingAProgramOnTheSearchPath from './finding_a_program_on_the_search_path.ts';
+/// ```
+mod finding_a_program_on_the_search_path;
+
+/// What:
+///  `pub use finding_a_program_on_the_search_path::node_on_path` keeps the Node lookup in this crate's root.
+///  Its sibling is the module path,
+///  which moves the function when its file moves.
+/// Why:
+///  A comparison test calls `monochromatic_empty_home::node_on_path`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { nodeOnPath } from './finding_a_program_on_the_search_path.ts';
+/// ```
+pub use finding_a_program_on_the_search_path::node_on_path;
+
+/// What:
+///  `pub use finding_a_program_on_the_search_path::program_on_path` keeps the general program lookup in this crate's root.
+///  Its sibling is `node_on_path`,
+///  which names one program.
+/// Why:
+///  A test that needs a real program other than Node calls `monochromatic_empty_home::program_on_path`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { programOnPath } from './finding_a_program_on_the_search_path.ts';
+/// ```
+pub use finding_a_program_on_the_search_path::program_on_path;
 
 /// What:
 ///  `fn is_zero_byte(byte: &u8) -> bool` tells whether one byte of the command line is the separator.
@@ -800,50 +821,6 @@ fn fresh_parent(root_name: &str) -> PathBuf {
 }
 
 /// What:
-///  `fn make_private(path: &Path)` gives one fresh folder mode 0700 on Unix.
-/// Why:
-///  A fresh home,
-///  runtime folder and temporary folder are for this account alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function makePrivate(path: string): void { fs.chmodSync(path, 0o700); }
-/// ```
-#[cfg(unix)]
-pub(crate) fn make_private(path: &Path) {
-    // What: `PermissionsExt::from_mode(PRIVATE_FOLDER_MODE)` builds the owner-only permission bits.
-    // Why:  `set_permissions` writes those bits on the fresh folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const mode = 0o700;
-    // ```
-    let permissions: fs::Permissions = fs::Permissions::from_mode(PRIVATE_FOLDER_MODE);
-    // What: `fs::set_permissions(path, permissions)` applies the owner-only mode to the folder.
-    // Why:  the folder is private from the moment it exists,
-    //  and a failure to set a mode on our own new folder is reported nowhere because the mode follows from the process's umask.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.chmodSync(path, permissions);
-    // ```
-    let _set: std::io::Result<()> = fs::set_permissions(path, permissions);
-}
-
-/// What:
-///  `fn make_private(_path: &Path)` does nothing on systems without Unix permission bits.
-/// Why:
-///  Windows and other non-Unix systems compile the same fresh-folder path,
-///  and their temporary folders are private through the account's own profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function makePrivate(_path: string): void {}
-/// ```
-#[cfg(not(unix))]
-pub(crate) fn make_private(_path: &Path) {}
-
-/// What:
 ///  `fn make_fresh_root(parent: &Path, root_name: &str) -> Option<PathBuf>` creates the one fresh root folder.
 /// Why:
 ///  The process needs one new folder that no earlier run or killed process left behind.
@@ -934,7 +911,7 @@ fn make_fresh_root(
                 // ```
                 return Some(root);
             }
-            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                 // What: `continue` tries the next name when a killed process left this folder.
                 // Why:  another attempt may still create a fresh folder.
                 //
@@ -1087,7 +1064,7 @@ extern "C" fn remove_fresh_folder() {
         // ```
         match fs::remove_dir_all(root.as_path()) {
             Ok(()) => return,
-            Err(error) if error.kind() == ErrorKind::NotFound => return,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
             Err(_error) => {
                 // What: `std::thread::sleep(REMOVAL_RETRY_DELAY)` waits a short span before another try.
                 // Why:  a late writer may stop during that span.
@@ -1229,6 +1206,15 @@ fn refuse_to_run_in_the_real_home(missing: &str) -> ! {
 /// function isolateEnvironment(): void { ... }
 /// ```
 extern "C" fn isolate_environment() {
+    // What: `test_process_number::record(std::process::id())` records this process's number and answers it.
+    // Why:  the fresh root's short name keeps two processes' fresh folders apart, and the variable tells a rule that
+    //  this is a test process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processId = recordTestProcess(process.pid);
+    // ```
+    let process_id: u32 = test_process_number::record(std::process::id());
     // What: `env::var_os(GUARD_VARIABLE)` is present when a parent test process already isolated this child.
     // Why:  a child, including this same test binary started again, inherits its test's home and makes none of its own.
     //
@@ -1259,14 +1245,6 @@ extern "C" fn isolate_environment() {
     let Some(real_home) = env::home_dir() else {
         refuse_to_run_in_the_real_home("this account has no home folder");
     };
-    // What: `std::process::id()` is this process's number, unique among live processes.
-    // Why:  the fresh root's short name keeps two processes' fresh folders apart.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const processId = process.pid;
-    // ```
-    let process_id: u32 = std::process::id();
     // What: `short_process_name(process_id)` builds the short fresh root name.
     // Why:  the name leaves socket-path room under the runtime folder.
     //
