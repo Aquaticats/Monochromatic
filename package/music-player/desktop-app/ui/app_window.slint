@@ -157,6 +157,8 @@ export component AppWindow inherits Window {
     in-out property <int> folder-page-rows: 8;
     // Fired when a list gains keyboard focus (1 folder list, 2 track list).
     callback list-focused(int);
+    // True when the app draws its own lazy song list inside the window, so its focus stop is the one Tab visits.
+    in property <bool> host-track-list: false;
 
     // Folder picker and library view models.
     in property <string> folder-title: "";
@@ -662,6 +664,8 @@ export component AppWindow inherits Window {
     VerticalLayout {
         visible: !root.unfolded && root.route < 2;
         folded-header := CoverTopRow {
+            accessible-role: groupbox;
+            accessible-item-index: 0;
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
@@ -672,6 +676,8 @@ export component AppWindow inherits Window {
         }
         if root.first-run-state != 0 : FirstRunPane {
             vertical-stretch: 1;
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             state: root.first-run-state;
             title: root.first-run-title;
             body: root.first-run-body;
@@ -681,6 +687,8 @@ export component AppWindow inherits Window {
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
             vertical-stretch: 1;
+            accessible-role: groupbox;
+            accessible-item-index: 1;
             bottom-inset: root.under-button;
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
@@ -700,8 +708,25 @@ export component AppWindow inherits Window {
             page-rows(n) => { root.folder-page-rows = n; }
             focused => { root.list-focused(1); }
         }
-        if root.first-run-state == 0 && !root.picker-open : TrackListPane {
+        if root.first-run-state == 0 && !root.picker-open : track-list-focus-folded := FocusScope {
             vertical-stretch: 1;
+            accessible-role: groupbox;
+            accessible-item-index: 1;
+            focus-on-click: false;
+            focus-on-tab-navigation: root.host-track-list;
+            focus-gained(reason) => {
+                Focus.zone = 2;
+                Focus.label = "track-list";
+            }
+            focus-lost(reason) => {
+                if (Focus.zone == 2) {
+                    Focus.zone = 0;
+                    Focus.label = "";
+                }
+            }
+            folded-track-list := TrackListPane {
+            width: parent.width;
+            height: parent.height;
             bottom-inset: root.under-button;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
@@ -721,8 +746,11 @@ export component AppWindow inherits Window {
             open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
             page-rows(n) => { root.track-page-rows = n; }
             focused => { root.list-focused(2); }
+            }
         }
         deck := TransportDeck {
+            accessible-role: groupbox;
+            accessible-item-index: 2;
             // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
             // content height and the layout places it at the foot.
             height: root.deck-short ? 0px : self.full-height;
@@ -768,6 +796,8 @@ export component AppWindow inherits Window {
         cross-axis-line-alignment: start;
         unfolded-folders-header := UnfoldedFoldersHeader {
             layout-order: 0;
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 && root.unfolded ? 1 : 0;
             // The left header spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
             // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
@@ -781,6 +811,8 @@ export component AppWindow inherits Window {
         }
         FolderPickerPane {
             layout-order: 1;
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 && root.unfolded ? 1 : 0;
             // The folder pane spans the left pane between the window's start edge and the split.
             width: root.pane-split-x;
             // The folder pane takes the height its header and the deck's place leave in the left column, so it ends at
@@ -807,6 +839,8 @@ export component AppWindow inherits Window {
         }
         unfolded-track-header := UnfoldedTrackHeader {
             layout-order: 3;
+            accessible-role: groupbox;
+            accessible-item-index: 2;
             // The track header spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The header's own height is its row height plus any lying-fold strip; the flexbox cell takes that same
@@ -830,8 +864,27 @@ export component AppWindow inherits Window {
             primary-label: root.first-run-primary-label;
             primary => { root.first-run-primary(); }
         }
-        if root.first-run-state == 0 : TrackListPane {
+        if root.first-run-state == 0 : track-list-focus-unfolded := FocusScope {
             layout-order: 4;
+            accessible-role: groupbox;
+            accessible-item-index: 2;
+            focus-on-click: false;
+            focus-on-tab-navigation: root.host-track-list;
+            focus-gained(reason) => {
+                Focus.zone = 2;
+                Focus.label = "track-list";
+            }
+            focus-lost(reason) => {
+                if (Focus.zone == 2) {
+                    Focus.zone = 0;
+                    Focus.label = "";
+                }
+            }
+            width: root.width - root.pane-split-x;
+            height: max(0px, root.height - unfolded-track-header.height);
+            unfolded-track-list := TrackListPane {
+            width: parent.width;
+            height: parent.height;
             // The track pane spans the right pane, from the split to the window's end edge.
             width: root.width - root.pane-split-x;
             // The track pane takes the height the track header leaves in the right column, down to the window foot.
@@ -855,12 +908,15 @@ export component AppWindow inherits Window {
             open-menu(i, x, y) => { root.show-track-menu(i, x, y); }
             page-rows(n) => { root.track-page-rows = n; }
             focused => { root.list-focused(2); }
+            }
         }
         // The left column's deck place keeps the deck's content height while the card travels in, and collapses to
         // nothing in a short window so the folder list takes the room and the round button floats over it (D162). It
         // stands after the track list in declaration order for Tab, and layout-order 2 puts it at the left column's foot.
         Rectangle {
             layout-order: 2;
+            accessible-role: groupbox;
+            accessible-item-index: root.route == 1 && root.unfolded ? 2 : 1;
             // The deck place spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
             // This place reserves the deck's content height, or none in a short window, so the folder list keeps
@@ -900,6 +956,8 @@ export component AppWindow inherits Window {
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     HeaderActions {
+        accessible-role: groupbox;
+        accessible-item-index: root.unfolded ? 2 : 0;
         // The actions overlay both player forms from the window's start edge, over the room their headers reserve.
         x: 0px;
         // The buttons follow the header row down when a lying fold moves it (E3).
@@ -919,6 +977,8 @@ export component AppWindow inherits Window {
     // Search route drawn over the player. Unfolded, it covers only the right pane, where the track list is, so the
     // folder picker and the deck on the left stay visible and usable; folded, it covers the whole window.
     if root.route == 1 : SearchPage {
+        accessible-role: groupbox;
+        accessible-item-index: 0;
         opacity: root.page-enter;
         // Search lies over the right pane in the wide form and over the whole window when folded.
         x: root.unfolded ? root.pane-split-x : 0px;
@@ -1233,6 +1293,8 @@ export component AppWindow inherits Window {
     // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
     // covers the transport of the left pane.
     FeedbackOverlay {
+        accessible-role: groupbox;
+        accessible-item-index: 3;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
         // The messages stay over the track pane when wide and over the whole window when folded, inside the side inset.
