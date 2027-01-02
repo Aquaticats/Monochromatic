@@ -66,7 +66,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// The folder of saved copies inside a Git directory.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
 /// Whether the audit record can take the line a removal is about to write.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::check_appendable;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::check_appendable;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

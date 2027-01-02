@@ -58,7 +58,7 @@ use crate::concurrent_worker_process::{
 /// their sibling a plain string path would lose the exact bytes commuting through Git.
 /// Why:
 /// the stand-in answers Git path queries with these encoded bytes.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     bytes_of_hex,
     hex_of_bytes,
 };

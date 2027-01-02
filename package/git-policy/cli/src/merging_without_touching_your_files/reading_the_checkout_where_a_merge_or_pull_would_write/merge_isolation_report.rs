@@ -13,7 +13,7 @@
 //! ```
 
 /// The cut between the entries of a `-z` listing.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The status commands restricted to the paths asked about.
@@ -23,7 +23,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// One Git start and what it wrote.
 /// The request with its pathspecs declared the wrapper's own.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
@@ -38,7 +38,7 @@ use std::ffi::OsString;
 /// The folder the start runs in.
 use std::path::Path;
 /// A path's bytes as the text a message holds.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// The finding event and its rendering.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::PolicyEvent;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::events_of_a_policy_pass::render_policy_events;

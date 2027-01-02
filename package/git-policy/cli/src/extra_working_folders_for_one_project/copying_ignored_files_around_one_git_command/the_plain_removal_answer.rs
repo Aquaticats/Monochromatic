@@ -23,7 +23,7 @@
 // ```ts
 // import { appendLine } from '../log_lines_appended_without_a_lock';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 // What: `UNPINNED_LOG` is the shared rotation bound of every log whose lines pin nothing.
 // Why:  the removal log names no saved copy that must keep its generation.
 //
@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 // ```ts
 // import { UNPINNED_LOG } from '../log_generations_kept_to_a_bound';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
 // What: `verbose_enabled` is the existing `MONOCHROMATIC_VERBOSE=true` switch.
 // Why:  it is the one existing switch that shows all of the kept removal text without a new flag.
 //
@@ -39,7 +39,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { verboseEnabled } from '../the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
 // What: `debug` reports a log write that failed without failing the removal.
 // Why:  a failed log write must not change what the person's removal did.
 //
@@ -47,7 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { debug } from '../debug_and_warning_lines_on_standard_error';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What: the shared name of the worktree removal log.
 // Why:  every place that names or reads the log takes the one spelled name.
 //
@@ -55,7 +55,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 // ```ts
 // import { WORKTREE_REMOVAL_LOG } from '../wrapper_names_old_and_new';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_REMOVAL_LOG;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_REMOVAL_LOG;
 // What: `Path`/`PathBuf` are borrowed/owned filesystem paths.
 // Why:  the log lives in the common Git directory the caller hands in.
 //
@@ -218,9 +218,9 @@ pub(super) fn the_terminal_answer(
             // ```ts
             // const notices = new StandardErrorOffTheCallingThread();
             // ```
-            let mut notices: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
-            > = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
+            let mut notices: monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
+            > = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: plain_opening.as_str(),
                 said_to: &mut notices,

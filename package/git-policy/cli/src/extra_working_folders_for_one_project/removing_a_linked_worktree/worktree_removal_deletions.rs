@@ -47,17 +47,17 @@
 //! ```
 
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::{
     recorded_deletions_for_work_item,
     remember_recorded_deletions_for_work_item,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -263,7 +263,7 @@ impl LineSink for StreamingSink<'_> {
             add_payload_to_digest(self.digest.get_or_insert_with(sha2::Sha256::new), payload);
         }
         if let Err(error) = append_line(self.log, line.as_bytes(), &UNPINNED_LOG) {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!(
                     "what the removal of {} takes is not recorded in {}: {error}",
@@ -331,7 +331,7 @@ fn visit_the_entries_a_removal_takes(
     let mut visited: bool = false;
     for entry in output
         .stdout
-        .split(crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte)
+        .split(monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte)
     {
         if entry.is_empty() {
             continue;
@@ -554,7 +554,7 @@ pub(crate) fn record_the_entries_a_removal_takes_for_service_work(
     let log: PathBuf = common_dir.join(DELETIONS_LOG);
     for line in lines {
         if let Err(error) = append_line(log.as_path(), line.as_bytes(), &UNPINNED_LOG) {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!(
                     "what the removal of {} takes is not recorded in {}: {error}",

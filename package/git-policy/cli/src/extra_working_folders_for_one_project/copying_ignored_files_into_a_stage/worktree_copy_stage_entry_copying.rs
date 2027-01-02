@@ -18,7 +18,7 @@
 //! const leaf = copyOneLeaf({ sourceRoot, stagePath, entry }); // { kind: 'staged', stamp } | { kind: 'gone' }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
@@ -199,7 +199,7 @@ fn symlink_at(
     _target: &Path,
     _link: &Path,
 ) -> Result<(), WorktreeCopyError> {
-    return Err(crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
+    return Err(monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::raw_failure(
         &std::io::Error::other("symbolic links are not staged on this platform"),
     ));
 }

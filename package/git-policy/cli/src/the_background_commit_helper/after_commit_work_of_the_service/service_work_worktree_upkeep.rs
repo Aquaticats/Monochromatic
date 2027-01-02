@@ -194,7 +194,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             ));
         }
         return match tokio::time::timeout(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
             receiver,
         )
         .await
@@ -208,7 +208,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             Err(_expired) => Verdict::Retry(format!(
                 "the removal of {} gave no answer within {:?}",
                 item.repository.display(),
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
             )),
         };
     });
@@ -259,7 +259,7 @@ pub(super) fn landed_sweep_awaiting<'a>(
         handlers,
         item,
         PathBuf::from(PROCESS_TABLE),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
         None,
     );
 }
@@ -284,7 +284,7 @@ pub(crate) fn landed_sweep_awaiting_within<'a>(
                 item.repository.display()
             ));
         };
-        let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             handlers.context.clone();
         let held: WorkItem = item.clone();
         let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));

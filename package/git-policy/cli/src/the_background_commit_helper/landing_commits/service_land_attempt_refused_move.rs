@@ -46,11 +46,11 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
     batch_path,
 };
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
 /// What a refused branch write of one attempt came to.

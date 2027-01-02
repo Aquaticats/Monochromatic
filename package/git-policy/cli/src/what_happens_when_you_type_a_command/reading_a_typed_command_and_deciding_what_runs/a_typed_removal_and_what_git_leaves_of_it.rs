@@ -39,7 +39,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 /// ```ts
 /// import { ENGINE_FAILURE_EXIT_CODE } from './anEngineFailureExitCode';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import how a forwarded Git ended.
 /// What:
 ///     `ForwardedRun` is the exit status,

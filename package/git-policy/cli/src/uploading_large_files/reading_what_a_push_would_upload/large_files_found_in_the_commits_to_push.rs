@@ -36,7 +36,7 @@ use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_
     Verdict,
     decode_pointer,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::large_file_pointer::BLOB_SIZE_CUTOFF;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::large_file_pointer::BLOB_SIZE_CUTOFF;
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_pointer_scan_object_reads::Scan;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::ObjectKind;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;

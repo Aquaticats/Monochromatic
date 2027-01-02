@@ -16,7 +16,7 @@
 ///  its event types and the names it prints.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
 use super::{render_policy_event, render_policy_events};
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::strip_hint_fields;
 
 /// The rendering of one event without its additive `hint` field.
@@ -75,7 +75,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     PolicyId,
     Severity,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// A finding with only its required fields.
 fn finding(severity: Severity) -> FindingEvent {

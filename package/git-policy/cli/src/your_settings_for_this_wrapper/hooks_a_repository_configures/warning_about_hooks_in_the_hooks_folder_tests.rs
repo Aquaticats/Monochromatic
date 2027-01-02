@@ -6,15 +6,15 @@
 use super::*;
 /// The answer whether a value of the key is the wrapper's own,
 /// which its own controls ask directly.
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::is_wrapper_hooks_path;
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::is_wrapper_hooks_path;
 /// The absent hooks directory the wrapper's own overrides use.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 /// `Path` is a borrowed filesystem path a control probes.
 use std::path::Path;
 
@@ -387,7 +387,7 @@ fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {
     let held = std::io::stderr().lock();
     let delivered: bool = warn_traditional_hooks(
         Some(&configured),
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor,
     );
     drop(held);
     assert!(

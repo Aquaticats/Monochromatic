@@ -31,7 +31,7 @@ use super::{
     pinned_code_lines,
     squeezed,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use std::path::Path;
 
 /// The one module allowed to read the name this program was started under.
@@ -69,7 +69,7 @@ const NAMES_CODE: &[&str] = &[
     "OsString,",
     "};",
     "use std::path::Path;",
-    "use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;",
+    "use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;",
     "pub const ZEDLET_START_NAME: &str = \"history_event-mount_git_worktree_clone_datasets\";",
     "pub const ROOT_GROUP_WORD: &str = \"zfs-root\";",
     "pub enum RootModeMisuse<'arguments> {",

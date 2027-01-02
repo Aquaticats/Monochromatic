@@ -40,13 +40,13 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 /// What a commit request names,
 /// and the facts a shadow is made from.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::{
     RepositoryFormat,
     read_repository_format,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     POOL_LIMIT,
     fill,
@@ -54,7 +54,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     pool_root_for,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

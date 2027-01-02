@@ -21,8 +21,8 @@
 //! await claim.release();
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
 };
@@ -31,7 +31,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     write_atomic,
     write_atomic_unsynced,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
@@ -355,9 +355,9 @@ impl StageClaim {
             return;
         }
         let Some(child) =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process(child_pid)
+            monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::copy_owner_of_process(child_pid)
         else {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeCopyStageClaim", format!("the Git of {} was started and its identity cannot be read; the record stays unnamed", destination.display()).as_str());
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeCopyStageClaim", format!("the Git of {} was started and its identity cannot be read; the record stays unnamed", destination.display()).as_str());
             return;
         };
         // The copy this add owes survives the rewriting: the name of its Git is written beside the source, not instead of it.
@@ -371,7 +371,7 @@ impl StageClaim {
             .as_bytes(),
             "destination record",
         ) {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "worktreeCopyStageClaim",
                 format!(
                     "the Git of {} could not be named in its record ({}); the record stays unnamed",

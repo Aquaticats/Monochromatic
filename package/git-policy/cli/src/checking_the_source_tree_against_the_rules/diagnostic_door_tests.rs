@@ -39,18 +39,16 @@
 // ```ts
 // import { releaseSourcesIn, sourceText, sourceRoot, realRoots } from './source_guard'
 // ```
-use crate::checking_the_source_tree_against_the_rules::release_sources_in;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_release_sources,
     source_text,
 };
 
 /// The file of the door every diagnostic level goes through.
-const DOOR: &str = "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs";
+const DOOR: &str = "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs";
 
 /// The file of the thread that writes the lines.
-const WRITER: &str = "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/diagnostic_lines_off_the_calling_thread.rs";
+const WRITER: &str = "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/diagnostic_lines_off_the_calling_thread.rs";
 
 /// The words the door must carry,
 /// which is its call to the writer.
@@ -189,7 +187,7 @@ fn eprintln_in_release(files: &[(String, String)]) -> Vec<String> {
 /// ```
 fn eprintln_in_the_release_sources() -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for path in release_sources_in(&source_root(), &real_roots()).expect("the release sources") {
+    for path in both_release_sources().expect("the release sources") {
         // What:
         //  `source_text` reads this one file, and `eprintln_in_release` judges one `(path, text)` pair,
         //  which is the same call the planted controls below hand a made-up pair.
@@ -205,8 +203,7 @@ fn eprintln_in_the_release_sources() -> Vec<String> {
 /// The door hands every line over and writes no stream of its own.
 #[test]
 fn the_door_hands_every_line_to_the_writer_and_writes_no_stream_itself() {
-    let door: String =
-        std::fs::read_to_string(source_root().join(DOOR)).expect("the door's source");
+    let door: String = source_text(DOOR);
     assert_eq!(
         findings_of_the_door(door.as_str()),
         Vec::<String>::new(),
@@ -217,8 +214,7 @@ fn the_door_hands_every_line_to_the_writer_and_writes_no_stream_itself() {
 /// The writer writes the descriptor and never the process's shared standard error.
 #[test]
 fn the_writer_writes_the_descriptor_and_never_the_shared_standard_error() {
-    let writer: String =
-        std::fs::read_to_string(source_root().join(WRITER)).expect("the writer's source");
+    let writer: String = source_text(WRITER);
     assert_eq!(
         findings_of_the_writer(writer.as_str()),
         Vec::<String>::new(),
@@ -293,7 +289,7 @@ fn the_door_check_fails_on_a_door_that_writes_the_stream_itself() {
 fn the_writer_check_fails_on_a_writer_that_takes_the_shared_standard_error() {
     let (_door_path, writer_path) = a_planted_tree(
         "diagnostic-door-planted-writer",
-        "fn write_line(line: &str) { crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write(line); }\n",
+        "fn write_line(line: &str) { monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write(line); }\n",
         "fn write_it(bytes: &[u8]) { let _ = std::io::stderr().write_all(bytes); }\n",
     );
     let text: String = std::fs::read_to_string(writer_path.as_path()).expect("the planted writer");

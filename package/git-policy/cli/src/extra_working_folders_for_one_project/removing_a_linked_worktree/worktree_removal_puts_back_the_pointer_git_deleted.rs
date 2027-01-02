@@ -66,7 +66,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// ```ts
 /// import * as testOnlySwitches from './testOnlySwitches';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the trait that lets bytes be written to a file.
 /// What:
 ///     `Write` is the standard library's interface of everything bytes can be written to;

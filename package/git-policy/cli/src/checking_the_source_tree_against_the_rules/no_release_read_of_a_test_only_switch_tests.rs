@@ -178,7 +178,7 @@ fn no_release_source_reads_a_test_only_switch() {
     assert!(
         found.is_empty(),
         "a test-only switch read here is compiled into the release, and a unit's `Environment=` line can set one, so \
-         take the value through `crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches`:\n{}",
+         take the value through `monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches`:\n{}",
         found.join("\n")
     );
 }

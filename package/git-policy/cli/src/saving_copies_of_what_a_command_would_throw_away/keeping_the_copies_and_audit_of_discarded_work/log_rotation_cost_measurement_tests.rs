@@ -43,14 +43,14 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
     DecidedForm,
     audit_line,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     LogRetention,
     UNPINNED_LOG,
     a_pass_is_running,
     trim_generations,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
@@ -170,10 +170,10 @@ fn rotate_now(
     target: &Path,
     opened: &std::fs::File,
 ) {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::move_aside_between(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::move_aside_between(
         target,
         opened,
-        &mut |_step: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::RotationStep| {},
+        &mut |_step: monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::RotationStep| {},
     )
     .expect("the rotation");
 }

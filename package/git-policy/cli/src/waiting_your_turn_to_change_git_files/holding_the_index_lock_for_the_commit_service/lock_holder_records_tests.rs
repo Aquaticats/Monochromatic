@@ -15,12 +15,12 @@
 //! expect(holdersOf(recordText([['self', 42, id]]))).toEqual([[42, id]]);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::{
     MOST_ENTRIES_READ,
     identities_recorded,
     sweep,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     CHILD_KIND,
     RECORD_HEADER,
     SELF_KIND,

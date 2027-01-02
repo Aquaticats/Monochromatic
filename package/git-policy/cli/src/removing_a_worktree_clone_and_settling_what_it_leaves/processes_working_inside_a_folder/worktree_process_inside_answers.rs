@@ -37,7 +37,7 @@
 /// ```ts
 /// import { SHARED_PROGRAMS_NAMED } from '../waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/how_many_programs_a_message_names';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_programs_a_message_names::SHARED_PROGRAMS_NAMED;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_programs_a_message_names::SHARED_PROGRAMS_NAMED;
 
 /// What the reads of one process showed:
 /// where it works,

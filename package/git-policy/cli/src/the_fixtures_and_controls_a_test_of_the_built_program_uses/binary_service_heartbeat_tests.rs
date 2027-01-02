@@ -20,11 +20,11 @@
 //! ```
 
 use git_policy_cli::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_submit::SubmitTrace;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::{
     position_notice,
     silent_notice,
@@ -49,7 +49,7 @@ use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit
 const UNPLACED_SAID: &str = "has not said where this commit stands";
 use git_policy_cli::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
@@ -152,7 +152,7 @@ fn request() -> CommitRequest {
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: PathBuf::from("/nowhere/.git"),
-        reference: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: vec![Change {
             path: PathBuf::from("a.txt"),
@@ -188,10 +188,10 @@ fn config(name: &str) -> ClientConfig {
         heartbeat_silence: QUICK_SILENCE,
         start_watch: None,
         keep_fresh: None,
-        answer_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
-        withdraw_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
-        extra_wait: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
-        start_ceiling: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
+        answer_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+        withdraw_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        extra_wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        start_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::START_CEILING,
         waiting_notice_after: QUICK_NOTICE,
     };
 }
@@ -393,10 +393,10 @@ fn a_commit_whose_notice_stream_stopped_taking_lines_still_lands() {
         kept: Arc::clone(&kept),
     };
     // The stream the command says its lines to, which is written by a thread of its own: this is the fix the control holds.
-    let mut stream: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
+    let mut stream: monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
             Box::new(stalled),
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
         );
     let (answered_sender, answered) = mpsc::channel::<Result<Submitted, ClientFailure>>();
     let client_config: ClientConfig = config(name.as_str());
@@ -1104,7 +1104,7 @@ fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
         root.as_path(),
         std::time::SystemTime::now(),
         SCRATCH_STALE_AFTER,
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::SCRATCH_REMOVAL_CEILING,
         SERVICE_SCRATCH_PREFIX,
     );
     let commit: String = "f".repeat(40);
@@ -1572,7 +1572,7 @@ fn trace_after(
 fn proven_notice() -> ServiceMessage {
     let end: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+            within: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS,
         };
     return ServiceMessage::Waiting {
@@ -1912,7 +1912,7 @@ fn a_holder_proven_alive_stays_proven_when_a_later_notice_names_no_proof() {
 fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
     let end: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
-            within: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+            within: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             ending: git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {

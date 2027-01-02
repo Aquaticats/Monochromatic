@@ -12,7 +12,7 @@
 //! const message = noChangeMessage(conflicted);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 
 /// The core of the no-change finding.
 pub const NO_CHANGE_CORE_ID: &str = "commit-normalization";

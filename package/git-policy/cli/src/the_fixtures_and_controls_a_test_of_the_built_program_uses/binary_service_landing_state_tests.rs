@@ -588,7 +588,7 @@ fn a_commit_lands_in_a_repository_whose_configuration_moves_its_objects() {
     let base: PathBuf = base_repository(&fixture);
     write(&base, "a.txt", "changed\n");
     let release: Option<(u64, u64, u64)> =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
             text(&fixture, &base, &["--version"]).as_bytes(),
         );
     let honors_the_setting: bool = release.expect("a release number") >= (2, 98, 0);
@@ -858,7 +858,7 @@ fn awkward_change_lists_land_as_native_git_commits_them() {
     let many: PathBuf = base.join("many");
     std::fs::create_dir(&many).expect("directory");
     for number in
-        0..git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_CHANGES + 100
+        0..monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_CHANGES + 100
     {
         std::fs::write(many.join(format!("f{number}.txt")), format!("{number}\n")).expect("file");
     }

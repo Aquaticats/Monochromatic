@@ -75,12 +75,17 @@ use crate::checking_the_source_tree_against_the_rules::blocking_code_off_the_run
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
     CrateRoot,
     SourceFile,
-    classified_sources,
     module_tree,
 };
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
+    WAITS_CRATE_SOURCE_PREFIX,
+    both_classified_sources,
+    both_release_sources,
+    read_source_text,
     real_roots,
     source_root,
+    waits_crate_roots,
+    waits_crate_source_root,
 };
 
 /// The library root,
@@ -438,19 +443,24 @@ fn findings_in(
     return Ok(found);
 }
 
-/// Every statement of the crate's targets that re-exports a name of another file outside an index file.
+/// Every statement of both crates' targets that re-exports a name of another file outside an index file.
 fn the_findings() -> Vec<ReExport> {
-    let root: std::path::PathBuf = source_root();
-    // Every file of the source root must be placed by some target before a part of it is read:
-    // a file no `mod` declaration reaches is text this ban would otherwise skip in silence.
-    let placed: Vec<SourceFile> = classified_sources(root.as_path(), real_roots().as_slice())
-        .expect("every source file of this crate placed by a target of the manifest");
+    let placed: Vec<SourceFile> = both_classified_sources()
+        .expect("every source file of both crates placed by a target of the manifests");
     assert!(
         placed.iter().any(|file| return file.path == LIBRARY_ROOT),
-        "the manifest's targets must reach the library root"
+        "the manifests' targets must reach the library root"
     );
-    return findings_in(root.as_path(), real_roots().as_slice())
-        .expect("the manifest's targets' sources");
+    let mut found: Vec<ReExport> = findings_in(source_root().as_path(), real_roots().as_slice())
+        .expect("this crate's targets' sources");
+    let waits_root: std::path::PathBuf = waits_crate_source_root();
+    for mut finding in findings_in(waits_root.as_path(), waits_crate_roots().as_slice())
+        .expect("the waits crate's targets' sources")
+    {
+        finding.file = format!("{WAITS_CRATE_SOURCE_PREFIX}{}", finding.file);
+        found.push(finding);
+    }
+    return found;
 }
 
 /// No file outside an index file re-exports a name of another file,
@@ -482,13 +492,25 @@ fn no_file_outside_an_index_re_exports_a_name_by_name() {
 /// The scope reaches the library root's own words that state the rule.
 #[test]
 fn the_scope_reaches_the_library_roots_own_words() {
-    let root: std::path::PathBuf = source_root().join(LIBRARY_ROOT);
-    let text: String =
-        std::fs::read_to_string(root.as_path()).expect("the library root's own file");
+    let text: String = read_source_text(LIBRARY_ROOT).expect("the library root's own file");
     assert!(
         text.contains(THE_ROOTS_OWN_WORDS),
         "the scope must reach the library root, whose doc says `{THE_ROOTS_OWN_WORDS}`; \
          a scope that reaches nothing passes every tree"
+    );
+}
+
+/// The scope reaches the waits crate's release sources,
+/// so a release file of that crate must appear in its finding list when it re-exports.
+#[test]
+fn the_scope_reaches_a_waits_crate_release_source() {
+    let sources: Vec<String> = both_release_sources().expect("the release sources");
+    assert!(
+        sources
+            .iter()
+            .any(|path| return path.ends_with("lib.rs")
+                && path.starts_with(WAITS_CRATE_SOURCE_PREFIX)),
+        "the waits crate's library root is no release source, so this ban reads only the program crate"
     );
 }
 

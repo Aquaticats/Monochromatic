@@ -13,7 +13,7 @@
 /// Import the reconcile run's state the refusal reads.
 use super::auto_push_reconcile_run_state::Reconciling;
 /// Import the diagnostic log of the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the standing question and the notice for a foreign branch of the destination name.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_another_name::{
     ReconcileStanding,

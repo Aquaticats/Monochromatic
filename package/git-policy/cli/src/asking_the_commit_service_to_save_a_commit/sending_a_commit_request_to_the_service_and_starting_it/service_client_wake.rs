@@ -19,7 +19,7 @@
 //! await wake(config, gitDir, reviewKey, pushPrograms); await forgetPrograms(config, gitDir, recordIds);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::{
     Heard,
@@ -37,12 +37,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_reach_service::reach_current;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace;
 use std::io::{
     BufReader,
@@ -81,7 +81,7 @@ pub fn wake(
     review_key: Option<&ReviewKey>,
     push_programs: &[(
         String,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
     )],
     notices: &mut dyn Write,
 ) -> Result<(), ClientFailure> {
@@ -116,7 +116,7 @@ pub(crate) fn wake_and_answer(
     review_key: Option<&ReviewKey>,
     push_programs: &[(
         String,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
     )],
     notices: &mut dyn Write,
 ) -> Result<Woken, ClientFailure> {
@@ -243,8 +243,8 @@ fn send_to_a_running_service(
     let written: Wrote = write_within(
         reader.get_ref(),
         line.as_bytes(),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_SILENCE,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_SILENCE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_CEILING,
     );
     if written == Wrote::Ended {
         // What: This line reached no service, and it is one the command wrote itself: no commit was built for it.
@@ -292,8 +292,8 @@ fn send_one(
     let written: Wrote = write_within(
         reader.get_ref(),
         line.as_bytes(),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_SILENCE,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_SILENCE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REQUEST_WRITE_CEILING,
     );
     match written {
         Wrote::All => {}

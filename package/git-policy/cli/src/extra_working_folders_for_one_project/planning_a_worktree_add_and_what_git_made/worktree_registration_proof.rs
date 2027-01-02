@@ -31,7 +31,7 @@ use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registrat
     RegistrationRefusal,
     read_record_here,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,

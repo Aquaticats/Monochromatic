@@ -19,15 +19,8 @@
 //! expect(anchorsOverTheReleaseTree()).toEqual(LINT_LEVELS);
 //! ```
 
-use super::{
-    release_sources_in,
-    squeezed,
-};
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
-};
-use std::path::PathBuf;
+use super::squeezed;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::both_release_sources_with_text;
 
 /// The attributes that name a lint level,
 /// and so can silence one.
@@ -47,7 +40,7 @@ const LINT_LEVEL_ATTRIBUTES: &[&str] = &[
 /// so an attribute split over two lines is one anchor and a reason's prose is not part of it.
 const LINT_LEVELS: &[(&str, &str)] = &[
     (
-        "waits_logs_names_and_checksums_used_everywhere/recording_the_write_the_program_is_stuck_in/current_step_record.rs",
+        "package/waits-logs-and-checksums/core-rust/src/recording_the_write_the_program_is_stuck_in/current_step_record.rs",
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
@@ -156,7 +149,7 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[allow(clippy::module_inception)]",
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/mod.rs",
+        "package/waits-logs-and-checksums/core-rust/src/environment_variables_for_git_children/mod.rs",
         "#[allow(clippy::module_inception)]",
     ),
     (
@@ -298,10 +291,8 @@ fn after_one_meta_value(
 /// The release code sets a lint level only where this pin names it.
 #[test]
 fn the_release_code_sets_a_lint_level_only_where_this_pin_names_it() {
-    let root: PathBuf = source_root();
     let mut found: Vec<(String, String)> = Vec::new();
-    for file in release_sources_in(&root, &real_roots()).expect("the release sources") {
-        let text: String = std::fs::read_to_string(root.join(file.as_str())).expect("source file");
+    for (file, text) in both_release_sources_with_text().expect("the release sources") {
         for anchor in anchors(text.as_str()) {
             found.push((file.clone(), anchor));
         }

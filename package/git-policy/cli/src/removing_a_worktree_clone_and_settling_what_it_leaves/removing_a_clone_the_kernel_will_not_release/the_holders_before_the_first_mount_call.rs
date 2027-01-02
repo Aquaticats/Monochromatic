@@ -106,8 +106,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
     scan_holders,
     the_machines_own_root,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_text_at,
 };
@@ -228,7 +228,7 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         };
         let unfinished: usize = scan.incomplete_reads();
         if unfinished > 0 {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "thePreflightTheUnmountTurnMakes",
                 format!(
                     "the holder scan of `{}` could not finish {unfinished} reads, and no unfinished read of the scan stops a removal",

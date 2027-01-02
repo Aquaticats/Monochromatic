@@ -35,6 +35,8 @@
 //! - `kept_zones_file.rs`:
 //!   Reads the kept Google Cloud zone list and selects zones from it.
 //!   A fresh kept zone list answers a...
+//! - `gcloud_http_agent.rs`:
+//!   Builds the one HTTP agent this process keeps and hands each listing a clone of it,
 //! - `gcloud_https_token.rs`:
 //!   Holds one HTTPS read context,
 //!   obtains its bearer token from gcloud's database or command,
@@ -128,6 +130,8 @@ pub(crate) mod gcloud_exec_answer;
 /// Asks whether a Google Cloud kept connection answers,
 /// and carries one command over it with OpenSSH...
 pub(crate) mod gcloud_exec_ssh;
+/// Builds the one HTTP agent this process keeps and hands each listing a clone of it.
+pub(crate) mod gcloud_http_agent;
 /// Sends one authenticated Compute Engine HTTPS request and renews the token once on 401.
 pub(crate) mod gcloud_https_client;
 /// Reads every page of one Compute Engine list,

@@ -32,7 +32,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     BuiltFlavor,
     RuntimeBuild,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::RUNTIME_BUILD_PATIENCE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::RUNTIME_BUILD_PATIENCE;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
 /// The exit status of a service that has no worker thread to run a task it cannot serve without:

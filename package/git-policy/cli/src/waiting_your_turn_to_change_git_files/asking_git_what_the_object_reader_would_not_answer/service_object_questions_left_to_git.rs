@@ -20,7 +20,7 @@
 //! ```
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -201,7 +201,7 @@ fn a_named_object_is_gone(
     let output: GitOutput = match run_git(scoped, &request) {
         Ok(output) => output,
         Err(error) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!(
                     "Git was not asked whether the request's own objects are gone ({error}), so the walk answers \
@@ -349,7 +349,7 @@ fn asked_or_logged(asked: std::io::Result<GitOutput>) -> Option<GitOutput> {
     return match asked {
         Ok(output) => Some(output),
         Err(error) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("the objects Git cannot read were not asked about ({error}): nothing is said about whether any of them is gone").as_str());
             None
         }
     };

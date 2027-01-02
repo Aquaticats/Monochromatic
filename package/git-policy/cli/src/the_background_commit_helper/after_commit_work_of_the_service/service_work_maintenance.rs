@@ -31,12 +31,12 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune::prune;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     WORKTREE_ADD_TIMING_LOG,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     UNPINNED_LOG,
     trim_generations,
 };
@@ -347,6 +347,39 @@ pub(crate) fn maintenance_awaiting<'a>(
         )
         .await;
         let common: std::path::PathBuf = common_directory_of(item.git_dir.as_path());
+        // What: the main checkout's service brings the repository's functions index up to date after a landing,
+        //       on a blocking job at idle I/O priority.
+        // Why:  main may have moved, and no person waits for the index; a service that is not the main checkout's looks at none of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (common === item.gitDir) await inABlockingJob(() => updateTheFunctionsIndexInAJob([handlers.context, item.repository, item.gitDir]));
+        // ```
+        if common.as_path() == item.git_dir.as_path() {
+            let folders: (monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, std::path::PathBuf, std::path::PathBuf) =
+                (handlers.context.clone(), item.repository.clone(), item.git_dir.clone());
+            match run_a_job_awaited_no_longer_than(
+                AFTER_COMMIT_STATE_CEILING,
+                folders,
+                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_functions_index::update_the_functions_index_in_a_job,
+            )
+            .await
+            {
+                TheAnswerOfAJobAwaited::Ran(Ok(update)) => log(format!(
+                    "the functions index of main: rebuilt={} changed_files={} files_read={} source_bytes_read={}",
+                    update.rebuilt, update.changed_files, update.files_read, update.source_bytes_read
+                ).as_str()),
+                TheAnswerOfAJobAwaited::Ran(Err(reason)) => warn(format!(
+                    "the functions index of main was not brought up to date: {reason}"
+                ).as_str()),
+                TheAnswerOfAJobAwaited::NotRun => warn(
+                    "the functions index of main was not brought up to date: no place of the blocking pool came in time",
+                ),
+                TheAnswerOfAJobAwaited::NoAnswer => warn(
+                    "the functions index of main goes on beside the upkeep",
+                ),
+            }
+        }
         // A job of the blocking pool, because a folder of many copies takes long to remove and a mount can stop answering.
         match run_a_job_awaited_no_longer_than(
             AFTER_COMMIT_STATE_CEILING,

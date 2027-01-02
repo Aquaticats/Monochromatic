@@ -176,7 +176,7 @@ fn copy_the_index_for_each_worker(
     copies: &[PathBuf],
 ) -> Result<(), String> {
     for copy in copies {
-        if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+        if let Err(error) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
             index,
             copy.as_path(),
         ) {

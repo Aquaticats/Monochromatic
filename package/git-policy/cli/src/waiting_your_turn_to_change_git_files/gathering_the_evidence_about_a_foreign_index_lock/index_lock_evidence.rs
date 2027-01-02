@@ -43,9 +43,9 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     resolve_process_start,
 };
 /// Git's PID file path.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 /// Opening only a plain file and judging the index content it holds.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::{
     IndexContent,
     judge_index_at,
@@ -322,7 +322,7 @@ pub fn read_lock_metadata(lock_path: &Path) -> std::io::Result<Option<LockMetada
 pub fn parse_pid_file_text(text: &str) -> Option<i64> {
     let trimmed: &str = monochromatic_javascript_text::trim_javascript_end(text);
     let digits: &str = trimmed.strip_prefix("pid ")?;
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::decimal_attempt(digits);
+    return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::text_operations_like_javascript::decimal_attempt(digits);
 }
 
 /// What:
@@ -375,9 +375,9 @@ pub fn read_pid_file_evidence(
     pid_path: &Path,
     resolve: fn(i64) -> PidProcess,
 ) -> PidFile {
-    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         pid_path,
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     ) {
         Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
         Err(error) if is_missing(&error) => return PidFile::Absent,
@@ -561,7 +561,7 @@ fn gather_when(
     if let PidFile::Owner(pid, process) = &pid_file
         && process.names_git()
     {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "gatherIndexLockEvidence",
             format!("PID file proves live owner {pid}").as_str(),
         );

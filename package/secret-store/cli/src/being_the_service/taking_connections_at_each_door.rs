@@ -47,17 +47,6 @@ use std::sync::Arc;
 use std::os::fd::IntoRawFd;
 
 /// What:
-/// Whether a future has its answer already.
-/// Why:
-/// A full service looks once whether a client is in line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Poll<T> = { ready: T } | 'pending';
-/// ```
-use std::task::Poll;
-
-/// What:
 /// A length of time.
 /// Why:
 /// A failed accept waits this long before it asks again,
@@ -93,7 +82,10 @@ use tokio::net::{
 /// ```ts
 /// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
 /// ```
-use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    look_once,
+};
 
 /// What:
 /// Answering a question,
@@ -354,27 +346,6 @@ async fn restore_the_reserve(
     if !reserve.is_held() {
         let _recovered: bool = win_the_reserve_back(held, reserve).await;
     }
-}
-
-/// What:
-/// Asks a future once and does not wait for it.
-/// Why:
-/// A bound of no time still waits for the next tick of the clock,
-/// and the reserved file is given up for as long as that.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A promise cannot be asked whether it is settled.
-/// ```
-async fn look_once<Found>(looking: impl Future<Output = Found>) -> Option<Found> {
-    let mut pinned = std::pin::pin!(looking);
-    return std::future::poll_fn(|context| {
-        return Poll::Ready(match pinned.as_mut().poll(context) {
-            Poll::Ready(found) => Some(found),
-            Poll::Pending => None,
-        });
-    })
-    .await;
 }
 
 /// What:

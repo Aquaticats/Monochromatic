@@ -39,7 +39,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     without_the_zfs_route_section,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMAND_WORD,
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
