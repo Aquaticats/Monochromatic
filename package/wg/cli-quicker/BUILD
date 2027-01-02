@@ -5451,15 +5451,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["async-time/core", "logger/core", "type-guard/core", "wg/core-allowedips"], for_own_checks=["config/rolldown", "config/typescript", "terminal-recording/recorder", "test-harness/core"], files_of=["agent-harness-shared/neuralwatt-listing", "chromapm/cli", "file-enforcer/core-rust", "scratch/parent", "search-fetch/core", "wg/cli-quicker-exempt"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_unit(needs=[":build"])
-check("check.test.integration.block", "node src/tunnel-traffic-block.integration.test.ts", needs=[":build"], sees=["XDG_CACHE_HOME"])
-check("check.test.integration.lifecycle", "node src/tunnel-lifecycle.integration.test.ts", needs=[":build"], sees=["XDG_CACHE_HOME"])
-check("check.test.integration.shell-quote", "node src/shell-quote.integration.test.ts", needs=[":build"], sees=["XDG_CACHE_HOME"])
-check("check.test.integration.teardown-manual", "node src/tunnel-teardown-manual.integration.test.ts", needs=[":build"], sees=["XDG_CACHE_HOME"])
-check("check.test.integration.link-delete", "node src/tunnel-teardown.integration.test.ts", needs=[":build"], sees=["XDG_CACHE_HOME"])

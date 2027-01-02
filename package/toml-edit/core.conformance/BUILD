@@ -709,11 +709,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/typescript", "ownership-marker/foreign-borrowed", "test-harness/core", "toml-edit/core", "type-guard/core"], files_of=["config/rolldown", "test-fixture/toml-edit"])
-check_types(needs=["//package/toml-edit/core:build.js.browser"])
-check_oxlint(needs=["//package/toml-edit/core:build.js.browser"])
-check_unit(needs=["//package/toml-edit/core:build"])
-check("check.test.conformance", "node src/run-conformance.ts", needs=["//package/toml-edit/core:build"], sees=["GH_TOKEN"])

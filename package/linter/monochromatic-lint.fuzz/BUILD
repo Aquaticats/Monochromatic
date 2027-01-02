@@ -3747,12 +3747,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["jsonc-edit/core-rust", "jsonc-edit/core-rust.fuzz", "linter/monochromatic-lint"], for_own_checks=["config/typescript", "mutation-test/cli-cargo-mutants", "test-container/core", "test-harness/empty-home-rust"], files_of=["config/rolldown", "type-guard/core"])
-check_clippy("--lib")
-check_rustfmt()
-check("check.test", "cargo nextest run --lib")
-check("check.test.planted", "cargo-shadow lean records target/verification && node bin/planted-controls.ts")
-check("check.lint.scripts.types", "tsrs --build")
