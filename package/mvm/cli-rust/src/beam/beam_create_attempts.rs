@@ -142,21 +142,6 @@ use crate::beam::beam_create_setup::{
 /// ```ts
 /// // Built in: import { name } from './module.ts';
 /// ```
-use crate::beam::beam_create_signals::{
-    CreateRunOutcome,
-    interrupted_signal,
-    run_beam_new,
-};
-/// Import names this module uses below.
-/// What:
-///     The line below brings the named items of one module into this file.
-/// Why:
-///     The code below calls them under their own names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: import { name } from './module.ts';
-/// ```
 use crate::beam::beam_create_text::{
     CreatedMachine,
     beam_create_reason,
@@ -180,7 +165,31 @@ use crate::beam::beam_create_text::{
 /// ```ts
 /// // Built in: import { name } from './module.ts';
 /// ```
+use crate::beam::beam_new_call::run_beam_new;
+/// Import names this module uses below.
+/// What:
+///     The line below brings the named items of one module into this file.
+/// Why:
+///     The code below calls them under their own names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: import { name } from './module.ts';
+/// ```
 use crate::beam::beam_sizes_answer::beam_tiers_for_rental;
+/// Import the shared ending-signal check.
+/// What:
+///     `asked_to_end` answers whether an ending signal arrived.
+///     Its sibling is `run_beam_new`,
+/// which ends its own call on that signal.
+/// Why:
+///     An attempt loop checks it between steps and between tiers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// heard.signal !== undefined;
+/// ```
+use crate::ending_a_started_program::the_signal_that_came::asked_to_end;
 
 /// The facts one create's attempt loop needs.
 ///
@@ -246,7 +255,7 @@ pub(crate) fn run_attempts(
     let mut quota_wait: QuotaWaitState = QuotaWaitState::default();
     let quota_retry_delay: u64 = quota_retry_interval_ms();
     for &tier in tiers {
-        if interrupted_signal().is_some() {
+        if asked_to_end() {
             break;
         }
         say_info_line(
@@ -259,7 +268,7 @@ pub(crate) fn run_attempts(
         );
         let mut try_next_tier: bool = false;
         loop {
-            if interrupted_signal().is_some() {
+            if asked_to_end() {
                 break;
             }
             // What: how many idle seconds Beam may wait before pausing this machine.
@@ -280,7 +289,7 @@ pub(crate) fn run_attempts(
             );
             // What: what this attempt came to, or the operating system's start error.
             // Why:  a missing program and an interruption each end this create differently.
-            let outcome: CreateRunOutcome = match run_beam_new(
+            let outcome: Option<ProgramAnswer> = match run_beam_new(
                 command.executable.as_str(),
                 command.leading.as_slice(),
                 args.as_slice(),
@@ -297,15 +306,17 @@ pub(crate) fn run_attempts(
                 }
                 Err(error) => return Err(error.to_string()),
             };
-            let answer: ProgramAnswer = match outcome {
-                CreateRunOutcome::Interrupted {
-                    signal: _signal,
-                } => break,
-                CreateRunOutcome::Answer {
-                    answer,
-                } => answer,
+            // What: the attempt's answer, or the inner loop ended when a signal stopped it.
+            // Why:  a stopped create leaves the attempt loop and cleans up what was made.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const answer = outcome; if (answer === undefined) break;
+            // ```
+            let Some(answer) = outcome else {
+                break;
             };
-            if interrupted_signal().is_some() {
+            if asked_to_end() {
                 break;
             }
             if !answer.timed_out && answer.status == Some(0) {
@@ -418,7 +429,7 @@ pub(crate) fn run_attempts(
         if try_next_tier {
             continue;
         }
-        if interrupted_signal().is_some() || made_tier.is_some() {
+        if asked_to_end() || made_tier.is_some() {
             break;
         }
     }

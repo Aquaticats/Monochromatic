@@ -3,6 +3,153 @@
 Documenting tasks where AI assistance failed to produce usable results,
 so future sessions don't repeat the same dead ends.
 
+## Writing the Android player's window from the desktop's files (2026-12-31 to 2027-01-01)
+
+Written by Claude,
+the session that led the work,
+because the owner asked it to record what it had done wrong.
+The owner has not reviewed this entry.
+Each claim was checked on 2027-01-01 against commits,
+run logs or the conversation log;
+what could not be checked is named at the end.
+
+### Goal
+
+On 2026-12-31 the owner handed over a review of `package/music-player`
+and chose to have the whole Android window generated from the desktop's `.slint` files:
+"The end goal is complete unification."
+The review was on `main` the same evening (`835db186570`).
+Everything after that is the window,
+and it was not finished when this was written.
+
+### What it cost the owner
+
+The finished review stayed unreleased behind the unfinished window.
+On 2027-01-01 the owner asked for the time left six times between 14:11 and 22:18.
+Three of the changes that made the work faster began with an objection of the owner's:
+machines that keep what they built,
+briefs in small pieces,
+and work side by side.
+
+### Mistakes by the leading session
+
+- It looked at the real thing last.
+  The window could be drawn from 16:04 on (`a2687d3ad82`),
+  and was first built for the owner's test tablet at 22:18.
+  The tablet had last been used at 15:42.
+  Within minutes it showed what no test had:
+  headers pushed down by the status bar,
+  page titles cut off,
+  bars coloured at full width,
+  and scrolling with a median frame of 19 ms against 8 to 14.
+- It had set the right condition for a part and forgot it for the whole.
+  At 12:23 it wrote that the generated song list goes in
+  "only when your tablet shows that it scrolls as smoothly as today".
+  It never asked that of the window before 22:26.
+- It built a form in between that the window replaces.
+  Eight files of about 4,000 lines,
+  first committed between 08:06 and 15:07 that day,
+  drew single pages and parts from the shared files inside hand-written frames.
+  Removing the old frames began at 22:22;
+  how much of the eight files goes with them was not known yet.
+- It merged fifteen times within an hour,
+  from 16:33 to 17:33,
+  and went on after a full run at 17:02 had 62 failures.
+  None of 2,865 tests had failed at 16:16;
+  504 of 2,900 failed at 18:02,
+  and the suite was green again only at 22:03.
+  In between,
+  agents started from a base that was red.
+- Its first nine briefs for the window were too large,
+  and most of them started from code that did not compile.
+  Those runs took 1,017 minutes together,
+  and two of the nine brought code that had run.
+  Of the next eight,
+  told to build,
+  run and push one small piece at a time,
+  seven did.
+  The owner named the cause before the session did.
+- It queued work that could have run side by side.
+  The Windows and Mac tests,
+  the removal of the old frames,
+  the measuring on the tablet and the release text needed none of the open repairs,
+  and waited for them until the owner asked "Can we parallelize better?"
+  Windows and Mac then took eleven minutes.
+- It built the whole app from nothing for every test run until the owner said at 14:14:
+  "no just no".
+- Its estimates counted the known work and left out what a first look at the device would find.
+  The owner corrected them twice in the afternoon.
+  At 21:56 it called Saturday afternoon "on track" and its biggest risk gone,
+  before the window had run on any device.
+  The owner decided to keep everything in one release on estimates of that kind.
+- It let a failure go because a smaller run was green,
+  and that run had left the failing class out.
+  In a full run at 21:17 twenty cases of the Licenses page failed.
+  The session's script for smaller runs still excluded `LicensesWiringTest` and `SettingsPaneTabWiringTest`,
+  from the hours when those two classes never ended.
+  So every smaller run reported no failure there,
+  and at 22:38 the session told the owner that all tests of the page were green.
+  They had not run.
+  On the tablet the license texts never arrived.
+  The exclusion was found at 22:59,
+  when a full run and a smaller one disagreed again and the session looked for the reason.
+- It knew the cause of that fault beforehand:
+  a value read only inside `handToWindow` is not watched.
+  It had written this nowhere but in its own notes,
+  and had not searched the parts for it.
+- It asked the owner about a first release of a program that had thirteen releases,
+  started a trial run before a release that checks itself (run 53236544651,
+  cancelled),
+  used a table in a reply after the owner had banned them,
+  and gave two commits the message of an earlier one (`e17d9dcc120`,
+  `059922f6381`,
+  corrected by comments).
+
+### Root causes
+
+- The plan went part by part and put the whole window last.
+  The step that would teach the most,
+  and could overturn the most,
+  came at the end.
+- Passing tests stood in for the picture.
+  They check what somebody thought of,
+  and nobody had thought of these faults.
+- The session spent its turns on reports and merges.
+  It asked what else could start only when the owner did.
+
+### What future sessions should do
+
+- Build the thinnest whole first,
+  put it on the real device within the hour,
+  and fill it in afterwards.
+- Put each batch of merges on the device before the next batch,
+  and look at the pictures.
+- Write down at the start what the result is measured by,
+  such as the frame times of today's version,
+  and measure the first build that runs.
+- Run the whole suite between batches,
+  and stop merging while the number of failures rises.
+- Give an agent one result and a base that compiles.
+  Name the failing test;
+  the cause is the agent's to find.
+- At each merge,
+  list what needs none of the open repairs,
+  and start it.
+- Give no finish time while a part has never run on the device;
+  name that part instead.
+- When a full run and a selection disagree about a test,
+  believe the one that failed until the difference is explained.
+- Report a class as green only when the run's own output names it among the tests that ran.
+- Take an exclusion out in the same commit or hour in which its reason goes.
+- Write a trap down where the next person meets it,
+  in the hour it is found.
+
+### Not checked
+
+What the session told the owner about the time left between 14:11 and 20:42 on 2027-01-01
+is not in the conversation log word for word,
+so no estimate from those hours is quoted.
+
 ## Delegated GPU migration of the Slint IDE (2026-10-19 to 2026-10-21)
 
 ### Goal

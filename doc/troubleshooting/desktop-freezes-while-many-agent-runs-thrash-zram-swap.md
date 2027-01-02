@@ -1229,6 +1229,27 @@ and the setting stays at 8 GiB.
 Less memory in use is what would leave more for files;
 the setting only decides who gives way.
 
+A floor under the cache (`zfs_arc_min`) is the other way to make it keep more,
+and it was tried on 2026-11-29 with the 8 GiB kept free as today:
+within two minutes of a floor of 8 GiB free memory fell to 0.3 GiB and swapping jumped,
+so the session put it back after less than four minutes
+([the readings](openzfs-linkat-of-an-unnamed-temporary-file-waits-for-a-transaction-group-sync-so-qt-programs-stall-when-they-save.md),
+"A floor under the ZFS cache").
+The ten minutes with both settings at once,
+listed here last,
+say nothing about the floor:
+the cache's target stood above it the whole time.
+
+On 2027-01-01 at 23:08 -05:00 a minute of readings showed what the cache lacks memory for:
+it held 9.5 to 9.9 GiB with a target of 1.9 GiB,
+nearly every one of its 14,000 misses a second was for something it had just thrown out,
+and the disk was busy at 98 % with 17,755 reads a second.
+What asks so much of it is mostly our own programs:
+each commit looked at all 65,473 tracked files twice.
+That is repaired first,
+and the same minute read again,
+before anybody asks the owner about this setting once more.
+
 Applied at runtime at 2026-11-25T13:24:47-05:00 and read back:
 
 ```sh

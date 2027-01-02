@@ -38,7 +38,7 @@ import type { Passover, } from '../run-commit/run-commit-plan.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { keepingNoNewDisk, } from '../run-commit/port-that-keeps-no-disk.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
-import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
+import { attemptsThatCanTakeJob, } from '../run-commit/run-commit-attempts.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
@@ -418,15 +418,14 @@ export async function runCommitOverChain({
       // With no offer at all, the core says so itself.
       if (attempts.length === 0) return attempts;
       /**
-       Offers that may run a command as the normal account.
+       Offers that can receive pushed files and run the command as asked.
        */
-      const allowedAttempts = attemptsThatCanRunAsNormalUser({
+      const allowedAttempts = attemptsThatCanTakeJob({
         asNormalUser: args.asNormalUser === true,
         attempts,
-        notePassover: function notePassoverForNormalUser(reason: string,): void {
-          passovers.push(reason,);
-          notePassover(reason,);
-        },
+        notePassover,
+        passovers,
+        pushesRequested: (args.push ?? []).length > 0,
         rl,
       },);
       return [

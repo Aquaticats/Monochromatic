@@ -111,7 +111,7 @@ function moveGuestPathsUnderRoot(script: string, root: string,): string {
   /**
    Guest absolute paths the script uses outside the checkout and host fixtures.
    */
-  const guestPaths = ['/home/ubuntu', '/opt/mvm-dev-tools', '/etc', '/tmp',];
+  const guestPaths = ['/home/ubuntu', '/opt/mvm-dev-tools', '/run/systemd/system', '/etc', '/tmp',];
   let moved = '';
   let index = 0;
   while (index < script.length) {
@@ -213,17 +213,25 @@ async function commitSymlinkInFixture({
  @param pnpmCalls - file recording every call the stand-in pnpm receives
 
  @param pnpmStore - store path the stand-in pnpm answers
+
+ @param loginctlCalls - file recording every call the stand-in loginctl receives
+
+ @param systemctlCalls - file recording every call the stand-in systemctl receives
  */
 async function installThrowawayRootStandIns({
   chownLog,
   guestHome,
+  loginctlCalls,
   pnpmCalls,
   pnpmStore,
+  systemctlCalls,
 }: {
   readonly chownLog: string;
   readonly guestHome: string;
+  readonly loginctlCalls: string;
   readonly pnpmCalls: string;
   readonly pnpmStore: string;
+  readonly systemctlCalls: string;
 },): Promise<void> {
   await installRunuserStandIn(guestHome,);
   /**
@@ -264,6 +272,28 @@ async function installThrowawayRootStandIns({
       '#!/bin/sh',
       `printf '%s\\n' "$*" >> '${pnpmCalls}'`,
       `printf '%s\\n' '${pnpmStore}'`,
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  await writeFile(loginctlCalls, '',);
+  await writeFile(systemctlCalls, '',);
+  await writeFile(
+    join(bin, 'loginctl',),
+    [
+      '#!/bin/sh',
+      `printf '%s\\n' "$*" >> '${loginctlCalls}'`,
+      'exit 0',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  await writeFile(
+    join(bin, 'systemctl',),
+    [
+      '#!/bin/sh',
+      `printf '%s\\n' "$*" >> '${systemctlCalls}'`,
+      'exit 0',
       '',
     ].join('\n',),
     { mode: 0o755, },
@@ -318,6 +348,9 @@ await describe({
         expect(setup,).toContain('ubuntu ALL=(ALL) NOPASSWD:ALL',);
         expect(setup,).toContain('/etc/sudoers.d/mvm-normal-user',);
         expect(setup,).toContain('chmod 0440 /etc/sudoers.d/mvm-normal-user',);
+        expect(setup,).toContain('loginctl --no-ask-password enable-linger ubuntu',);
+        expect(setup,).toContain('systemctl --no-ask-password start "user@$(id --user ubuntu).service"',);
+        expect(setup,).toContain('no systemd user manager answers on this machine, so systemctl --user and systemd-run --user fail inside the command',);
         expect(setup,).toContain(`chmod a+rx '/root'`,);
         expect(setup,).toContain(`chown --recursive ubuntu:ubuntu '${repositoryDir}' '/home/ubuntu'`,);
         expect(setup,).toContain(`chown --recursive ubuntu:ubuntu '/root/.cargo'`,);
@@ -335,6 +368,8 @@ await describe({
         },);
         expect(oneShot,).toContain('useradd --create-home --shell /bin/bash ubuntu',);
         expect(oneShot,).toContain('ubuntu ALL=(ALL) NOPASSWD:ALL',);
+        expect(oneShot,).toContain('loginctl --no-ask-password enable-linger ubuntu',);
+        expect(oneShot,).toContain('systemctl --no-ask-password start "user@$(id --user ubuntu).service"',);
         expect(oneShot,).toContain(`chown --recursive ubuntu:ubuntu '${repositoryDir}' '/home/ubuntu'`,);
         expect(oneShot,).toContain(`chown ubuntu:ubuntu '/tmp'`,);
         /**
@@ -345,8 +380,10 @@ await describe({
         expect(rootSetup,).not.toContain('useradd',);
         expect(rootSetup,).not.toContain('sudoers.d',);
         expect(rootSetup,).not.toContain('ubuntu:ubuntu',);
+        expect(rootSetup,).not.toContain('enable-linger',);
         expect(rootOneShot,).not.toContain('useradd',);
         expect(rootOneShot,).not.toContain('runuser',);
+        expect(rootOneShot,).not.toContain('enable-linger',);
       },
     },),
     it({
@@ -359,7 +396,7 @@ await describe({
           asNormalUser: true,
           words: ['echo hi',],
         },);
-        expect(command,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
+        expect(command,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id --user ubuntu 2>/dev/null)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id --user ubuntu 2>/dev/null)/bus" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
         expect(command,).toContain(`sh -c 'echo hi'`,);
         /**
          Root default command script.
@@ -375,7 +412,7 @@ await describe({
           source: SOURCE,
           words: ['echo hi',],
         },);
-        expect(oneShot,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
+        expect(oneShot,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id --user ubuntu 2>/dev/null)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id --user ubuntu 2>/dev/null)/bus" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
         expect(oneShot,).toContain(`sh -c 'echo hi'`,);
       },
     },),
@@ -544,7 +581,10 @@ await describe({
         const toolsRoot = join(root, 'opt', 'mvm-dev-tools',);
         const toolchains = join(toolsRoot, 'rustup', 'toolchains',);
         const chownLog = join(root, 'chown-calls',);
+        const loginctlCalls = join(root, 'loginctl-calls',);
         const pnpmCalls = join(root, 'pnpm-calls',);
+        const systemctlCalls = join(root, 'systemctl-calls',);
+        await mkdir(join(root, 'run', 'systemd', 'system',), { recursive: true, },);
         await mkdir(linkedPackage, { recursive: true, },);
         await writeFile(join(linkedPackage, 'index.js',), 'old\n',);
         await mkdir(toolchains, { recursive: true, },);
@@ -565,8 +605,10 @@ await describe({
         await installThrowawayRootStandIns({
           chownLog,
           guestHome,
+          loginctlCalls,
           pnpmCalls,
           pnpmStore: storePath,
+          systemctlCalls,
         },);
         const source = { commit, remoteUrl: fixture.bare, };
         const env = {
@@ -580,12 +622,15 @@ await describe({
         const ranSetup = spawnSync('sh', ['-c', setup,], { encoding: 'utf8', env, },);
         expect(ranSetup.stderr,).toBe('',);
         expect(ranSetup.status,).toBe(0,);
+        expect(await readFile(loginctlCalls, 'utf8',),).toBe('--no-ask-password enable-linger ubuntu\n',);
+        expect(await readFile(systemctlCalls, 'utf8',),).toBe('--no-ask-password start user@4242.service\n',);
         expect(await readFile(pnpmCalls, 'utf8',),).toContain('store path',);
         const commandLine = [
           `printf 'linked\\n' > node_modules/linked-package/new.txt`,
           `printf 'store\\n' > '${storePath}/probe.txt'`,
           `mkdir --parents '${toolchains}/probe/bin'`,
           `printf 'rustc\\n' > '${toolchains}/probe/bin/rustc'`,
+          `printf '%s|%s\\n' "$XDG_RUNTIME_DIR" "$DBUS_SESSION_BUS_ADDRESS" > runtime-env.txt`,
         ].join('\n',);
         const command = moveGuestPathsUnderRoot(
           runCommitCommandScriptOf({ asNormalUser: true, gitConfigPath, home: guestHome, repositoryDir, words: [commandLine,], },),
@@ -597,6 +642,7 @@ await describe({
         expect(await readFile(join(repositoryDir, 'node_modules', 'linked-package', 'new.txt',), 'utf8',),).toBe('linked\n',);
         expect(await readFile(join(storePath, 'probe.txt',), 'utf8',),).toBe('store\n',);
         expect(await readFile(join(toolchains, 'probe', 'bin', 'rustc',), 'utf8',),).toBe('rustc\n',);
+        expect(await readFile(join(repositoryDir, 'runtime-env.txt',), 'utf8',),).toBe('/run/user/4242|unix:path=/run/user/4242/bus\n',);
         const chowned = await readFile(chownLog, 'utf8',);
         expect(chowned,).not.toContain(`${root}/etc`,);
         expect(chowned,).not.toContain(`${root}/usr`,);
@@ -610,13 +656,18 @@ await describe({
         const repositoryDir = join(root, 'mvm-run-commit', 'repository',);
         const gitConfigPath = join(guestHome, '.mvm', 'gitconfig',);
         const pnpmCalls = join(root, 'pnpm-calls',);
+        const loginctlCalls = join(root, 'loginctl-calls',);
+        const systemctlCalls = join(root, 'systemctl-calls',);
+        await mkdir(join(root, 'run', 'systemd', 'system',), { recursive: true, },);
         await writeFile(pnpmCalls, '',);
         const fixture = await gitFixture();
         await installThrowawayRootStandIns({
           chownLog: join(root, 'chown-calls',),
           guestHome,
+          loginctlCalls,
           pnpmCalls,
           pnpmStore: join(root, 'unused-store',),
+          systemctlCalls,
         },);
         const setup = moveGuestPathsUnderRoot(
           runCommitSetupScriptOf({
@@ -635,6 +686,44 @@ await describe({
         expect(ranSetup.stderr,).toBe('',);
         expect(ranSetup.status,).toBe(0,);
         expect(await readFile(pnpmCalls, 'utf8',),).toBe('',);
+      },
+    },),
+    it({
+      name: 'says one line naming what fails when the machine answers no user manager',
+      fn: async () => {
+        const root = await mkdtemp(join(scratchRoot(), 'mvm-normal-user-no-manager-',),);
+        const guestHome = join(root, 'root',);
+        const repositoryDir = join(root, 'mvm-run-commit', 'repository',);
+        const gitConfigPath = join(guestHome, '.mvm', 'gitconfig',);
+        const loginctlCalls = join(root, 'loginctl-calls',);
+        const systemctlCalls = join(root, 'systemctl-calls',);
+        const fixture = await gitFixture();
+        await installThrowawayRootStandIns({
+          chownLog: join(root, 'chown-calls',),
+          guestHome,
+          loginctlCalls,
+          pnpmCalls: join(root, 'pnpm-calls',),
+          pnpmStore: join(root, 'unused-store',),
+          systemctlCalls,
+        },);
+        const setup = moveGuestPathsUnderRoot(
+          runCommitSetupScriptOf({
+            asNormalUser: true,
+            gitConfigPath,
+            home: guestHome,
+            repositoryDir,
+            source: { commit: fixture.commit, remoteUrl: fixture.bare, },
+          },),
+          root,
+        );
+        const ranSetup = spawnSync('sh', ['-c', setup,], {
+          encoding: 'utf8',
+          env: { ...fixtureGitEnvironment(), HOME: root, },
+        },);
+        expect(ranSetup.status,).toBe(0,);
+        expect(ranSetup.stderr,).toBe('mvm run-commit --as-normal-user: no systemd user manager answers on this machine, so systemctl --user and systemd-run --user fail inside the command\n',);
+        expect(await readFile(loginctlCalls, 'utf8',),).toBe('',);
+        expect(await readFile(systemctlCalls, 'utf8',),).toBe('',);
       },
     },),
     it({
@@ -688,6 +777,7 @@ await describe({
         expect(scripts,).toContain('/root/mvm-run-commit/repository',);
         expect(scripts,).toContain('/home/ubuntu',);
         expect(scripts,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu',);
+        expect(scripts,).toContain('loginctl --no-ask-password enable-linger ubuntu',);
       },
     },),
   ],

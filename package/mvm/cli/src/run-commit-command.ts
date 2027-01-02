@@ -100,6 +100,7 @@ export async function runCommitInAMachine({
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...(args.pull === undefined ? {} : { pull: args.pull, }),
+    ...(args.push === undefined ? {} : { push: args.push, }),
     ...(args.quietReport === undefined ? {} : { quietReport: args.quietReport, }),
     words: args.words,
   },);
