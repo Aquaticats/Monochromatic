@@ -2524,7 +2524,7 @@ fun playerHost(
             )
             wholeWindowSettings(
                 window = window,
-                templateLines = editor.settingsLines,
+                templateLines = settingsLines,
                 settingsIsWide = settingsIsWide,
                 autoPlayOnSelect = autoPlayOnSelect,
                 onToggleAutoPlay = { toggleAutoPlayOnSelect() },
