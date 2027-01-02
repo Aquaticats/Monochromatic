@@ -20,7 +20,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import {
   GCLOUD_DEFAULT_IMAGE_FAMILY,
@@ -66,7 +66,7 @@ import {
   cachyosDevToolsImageLabels,
   cachyosDevToolsImageNameOf,
 } from './cachyos-image-labels.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
 /**

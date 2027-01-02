@@ -12,7 +12,7 @@ import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   HOST_HOLD_WAIT_ENV,

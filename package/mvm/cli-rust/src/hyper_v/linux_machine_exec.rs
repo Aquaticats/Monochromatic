@@ -142,6 +142,24 @@ const HYPER_V_GUEST_USER: &str = "ubuntu";
 /// ```
 const SIGINT_EXIT_STATUS: i32 = 130;
 
+/// Seconds between OpenSSH's own signs of life on a guest connection,
+/// copied from `ALIVE_INTERVAL_SECONDS` in `package/mvm/cli/src/backend/hyper-v/guest-ssh.ts:27`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALIVE_INTERVAL_SECONDS = 5;
+/// ```
+const ALIVE_INTERVAL_SECONDS: u64 = 5;
+
+/// Unanswered signs of life after which a guest ssh connection is taken as dead,
+/// copied from `ALIVE_COUNT_MAX` in `package/mvm/cli/src/backend/hyper-v/guest-ssh.ts:32`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALIVE_COUNT_MAX = 3;
+/// ```
+const ALIVE_COUNT_MAX: u64 = 3;
+
 /// Read the configured local guest ssh command.
 pub(crate) fn guest_ssh_command(who: &WhoAsked) -> Option<(String, Vec<String>)> {
     return command_from_variable_for(who, HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
@@ -183,6 +201,10 @@ fn guest_ssh_options(
     options.push(String::from("LogLevel=ERROR"));
     options.push(String::from("-o"));
     options.push(String::from("ConnectTimeout=10"));
+    options.push(String::from("-o"));
+    options.push(format!("ServerAliveInterval={ALIVE_INTERVAL_SECONDS}"));
+    options.push(String::from("-o"));
+    options.push(format!("ServerAliveCountMax={ALIVE_COUNT_MAX}"));
     return options;
 }
 

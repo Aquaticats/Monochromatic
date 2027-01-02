@@ -38,8 +38,8 @@ import {
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
-import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
+import type { DevToolsRecipePins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
+import { compiledProgramBuildLinesOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-compiled-program-build-lines.ts';
 import { fileDigest, } from './verify-image-download.ts';
 
 export {
