@@ -130,10 +130,7 @@ use connection_between_a_client_and_its_server::{
 /// import { performance } from 'node:perf_hooks';
 /// ```
 use std::{
-    ffi::{
-        OsStr,
-        OsString,
-    },
+    ffi::OsStr,
     fs::OpenOptions,
     io::{
         self,
