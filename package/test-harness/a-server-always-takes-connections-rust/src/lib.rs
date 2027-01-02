@@ -17,6 +17,10 @@
 //! // const result = aServerAlwaysTakesConnections({ start, connect, firstWords, saidSomething, makeWorkStick, askToEnd });
 //! ```
 
+// What: The check exists only on Linux.
+// Why: The open-file and thread limits are set on the running process with the Linux `prlimit` system call.
+#![cfg(target_os = "linux")]
+
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;

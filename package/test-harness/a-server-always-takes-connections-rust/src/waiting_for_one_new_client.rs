@@ -167,6 +167,24 @@ pub(crate) fn connect_before(
 }
 
 /// What:
+///  Says whether a connect failure is a door that is closed.
+///  Its sibling is a door that takes the connection and says nothing.
+/// Why:
+///  A server that is ending may refuse the connection or remove its socket,
+///  and either is a right answer for the ending state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isClosedDoor(error: Error): boolean {
+///   return error.code === 'ECONNREFUSED' || error.code === 'ENOENT';
+/// }
+/// ```
+fn is_closed_door(error: &io::Error) -> bool {
+    return error.kind() == io::ErrorKind::ConnectionRefused
+        || error.kind() == io::ErrorKind::NotFound;
+}
+
+/// What:
 ///  Waits up to `bound` for one new client to connect,
 ///  send `first_words`,
 ///  and get a word.
@@ -174,53 +192,79 @@ pub(crate) fn connect_before(
 ///  which only connects and holds a connection.
 /// Why:
 ///  This is the failure every state names:
-///  the server took nobody within the bound.
+///  the server took nobody within the bound,
+///  and the verdict says what the client met and after how long.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function probeNewClient(server, boundMs): void {
-///   const deadline = Instant.now() + boundMs;
-///   while (Instant.now() < deadline) {
+/// function probeNewClient(server, boundMs, aClosedDoorIsAnAnswer): void {
+///   const start = Date.now();
+///   const deadline = start + boundMs;
+///   let met = 'no connection';
+///   while (Date.now() < deadline) {
 ///     try {
-///       const c = server.connect(deadline - Instant.now());
-///       c.setTimeout(deadline - Instant.now());
+///       const c = server.connect(deadline - Date.now());
+///       c.setTimeout(deadline - Date.now());
 ///       c.write(server.firstWords);
-///       if (server.saidSomething(c)) return;
-///     } catch {}
-///     sleep(min(deadline - Instant.now(), 10));
+///       const answer = server.saidSomething(c);
+///       if (answer === 'said something') return;
+///       met = answer === 'said nothing' ? 'a connection without a word' : 'a connection closed without a word';
+///     } catch (error) {
+///       if (aClosedDoorIsAnAnswer && isClosedDoor(error)) return;
+///       met = 'no connection';
+///     }
+///     sleep(min(deadline - Date.now(), 10));
 ///   }
-///   throw new Error(`a new client got no connection or no word within ${boundMs} ms`);
+///   throw new Error(`a new client met ${met} after ${Date.now() - start} ms`);
 /// }
 /// ```
 pub(crate) fn probe_new_client(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
+    a_closed_door_is_an_answer: bool,
 ) -> Result<(), String> {
-    let deadline: Instant = Instant::now() + bound;
+    let start: Instant = Instant::now();
+    let deadline: Instant = start + bound;
+    let mut met: &str = "no connection";
     loop {
         let remaining: Duration = match remaining_before(deadline) {
             Ok(remaining) => remaining,
             Err(_) => {
                 return Err(format!(
-                    "a new client got no connection or no word within {bound:?}"
+                    "a new client met {met} after {:?}",
+                    start.elapsed()
                 ));
             }
         };
-        if let Ok(mut connection) = (server.connect)(remaining) {
-            let write_bounded: bool = connection.set_write_timeout(remaining).is_ok();
-            let read_bounded: bool = connection.set_read_timeout(remaining).is_ok();
-            if write_bounded && read_bounded {
-                let _ = connection.write_all(server.first_words);
-                match (server.said_something)(connection.as_mut()) {
-                    ServerAnswer::SaidSomething => return Ok(()),
-                    ServerAnswer::SaidNothing | ServerAnswer::ClosedWithoutWord => {}
+        match (server.connect)(remaining) {
+            Ok(mut connection) => {
+                let write_bounded: bool = connection.set_write_timeout(remaining).is_ok();
+                let read_bounded: bool = connection.set_read_timeout(remaining).is_ok();
+                if write_bounded && read_bounded {
+                    let _ = connection.write_all(server.first_words);
+                    match (server.said_something)(connection.as_mut()) {
+                        ServerAnswer::SaidSomething => return Ok(()),
+                        ServerAnswer::SaidNothing => met = "a connection without a word",
+                        ServerAnswer::ClosedWithoutWord => {
+                            met = "a connection closed without a word";
+                        }
+                    }
+                } else {
+                    met = "a connection without a word";
                 }
+            }
+            Err(error) => {
+                if a_closed_door_is_an_answer && is_closed_door(&error) {
+                    return Ok(());
+                }
+                met = "no connection";
             }
         }
         let now: Instant = Instant::now();
         if now >= deadline {
             return Err(format!(
-                "a new client got no connection or no word within {bound:?}"
+                "a new client met {met} after {:?}",
+                now.duration_since(start)
             ));
         }
         let left: Duration = deadline.saturating_duration_since(now);

@@ -69,9 +69,9 @@ fn handling_clients_on_the_accepting_thread_fails_when_work_is_stuck_and_clients
 fn a_server_serving_more_clients_than_the_old_check_held_fails_when_silent_clients_exceed_it() {
     let server = TestServer::new(Fault::StopsAtItsCapacity)
         .with_serves_at_once(CAPACITY_ABOVE_THE_OLD_FIXED_CLIENT_COUNT);
-    let error = server
-        .check(Some(RED_BOUND))
-        .expect_err("a server that stops above its capacity must fail when more silent clients arrive");
+    let error = server.check(Some(RED_BOUND)).expect_err(
+        "a server that stops above its capacity must fail when more silent clients arrive",
+    );
     let failure: String = error.to_string();
     assert!(
         failure.contains(CLIENTS_THAT_SAY_NOTHING),
@@ -90,9 +90,9 @@ fn removing_the_socket_when_ending_passes_the_ending_state() {
 #[test]
 fn refusing_connections_when_ending_passes_the_ending_state() {
     let server = TestServer::new(Fault::RefusesWhileEnding);
-    server
-        .check(Some(RED_BOUND))
-        .expect("a server whose socket refuses connections while ending closes its door and must pass");
+    server.check(Some(RED_BOUND)).expect(
+        "a server whose socket refuses connections while ending closes its door and must pass",
+    );
 }
 
 #[test]

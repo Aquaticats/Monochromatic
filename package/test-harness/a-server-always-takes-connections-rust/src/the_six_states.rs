@@ -36,18 +36,18 @@ use crate::ServerConnection;
 /// ```
 use crate::ServerUnderCheck;
 /// What:
-///  The limit choice for one state.
-///  Its siblings are the system's own limits and the lowered two.
+///  The started server process and its process id.
+///  Its sibling is the command that starts it.
 /// Why:
-///  Only the open-file and thread states lower one limit.
+///  The open-file and thread states change limits on the running process id.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // type Limits = ...
+/// // const running = startServer(command);
 /// ```
-use crate::a_server_process_the_check_starts::Limits;
+use crate::a_server_process_the_check_starts::RunningServer;
 /// What:
-///  Starting the server command under a state's limits.
+///  Starting the server command.
 ///  Its sibling is the guard it answers,
 ///  which kills the server when dropped.
 /// Why:
@@ -55,9 +55,42 @@ use crate::a_server_process_the_check_starts::Limits;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const running = startServer(command, limits);
+/// // const running = startServer(command);
 /// ```
 use crate::a_server_process_the_check_starts::start_server;
+/// What:
+///  Lowering the running server's thread limit so it can start none.
+///  Its sibling is the open-file limit above.
+/// Why:
+///  The thread state must fail when the server is an administrator's and not bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // forbidFurtherThreads(running.pid());
+/// ```
+use crate::limits_of_the_running_server::forbid_further_threads;
+/// What:
+///  Lowering the running server's open-file limit to what it holds plus a few.
+///  Its sibling is the thread limit below.
+/// Why:
+///  The open-file state must start from the running server's own file count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // limitOpenFilesToWhatItHoldsAndAFew(running.pid());
+/// ```
+use crate::limits_of_the_running_server::limit_open_files_to_what_it_holds_and_a_few;
+/// What:
+///  Counting the descriptors the running server holds.
+///  Its sibling is the open-file limit setter.
+/// Why:
+///  Clients are opened until this count stops growing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // openFileCount(running.pid());
+/// ```
+use crate::limits_of_the_running_server::open_file_count;
 /// What:
 ///  Opening a connection before a deadline and checking the time left.
 ///  Its sibling is `probe_new_client`,
@@ -213,52 +246,28 @@ pub(crate) const JUST_STARTED: &str = "it has just started, and is not ready for
 pub(crate) const ENDING_AND_WAITING: &str = "it is ending, and still waits for work it began";
 
 /// What:
-///  The soft open-file limit used in the no-open-file state.
-///  Its siblings are the default system limit and the thread limit of one.
+///  How many extra clients the saying-nothing state opens after the clients it serves at once.
+///  Its siblings are the silent and partial-message client counts it derives from the server's capacity.
 /// Why:
-///  Measured on this package's small server,
-///  start-up and its own files use five descriptors,
-///  so thirty-two leaves room for a small real server while its clients fill the limit.
+///  A few clients beyond the server's capacity make a full door meet the probe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const OPEN_FILE_LIMIT = 32;
+/// const MORE_CLIENTS_THAN_IT_SERVES = 3;
 /// ```
-const OPEN_FILE_LIMIT: u64 = 32;
+const MORE_CLIENTS_THAN_IT_SERVES: usize = 3;
 /// What:
-///  The soft process and thread limit used in the no-further-thread state.
-///  Its siblings are the default system limit and the open-file limit above.
+///  How long the open-file setup waits for the server's file count to change after a new client.
+///  Its sibling is the caller's bound.
 /// Why:
-///  One task is this server itself,
-///  so every thread start it makes is refused.
+///  An accepting server changes the count within this settle,
+///  while a server that holds no more files does not change it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THREAD_LIMIT = 1;
+/// const HOLD_STILL_FOR = 250; // ms
 /// ```
-const THREAD_LIMIT: u64 = 1;
-/// What:
-///  How many silent clients the saying-nothing state opens before probing.
-///  Its siblings are the partial-message client count below and the open-file count.
-/// Why:
-///  Sixteen is more than a small server serves at once while keeping the test light.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SILENT_CLIENTS = 16;
-/// ```
-const SILENT_CLIENTS: usize = 16;
-/// What:
-///  How many partial-message clients the saying-nothing state opens before probing.
-///  Its sibling is the silent client count above.
-/// Why:
-///  A server that reads whole messages must not block on the clients that stopped mid-message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PARTIAL_MESSAGE_CLIENTS = 16;
-/// ```
-const PARTIAL_MESSAGE_CLIENTS: usize = 16;
+const HOLD_STILL_FOR: Duration = Duration::from_millis(250);
 
 /// What:
 ///  The all-work-stuck state check.
@@ -276,7 +285,7 @@ pub(crate) fn check_all_work_is_stuck(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, bring_into_stuck_work);
+    return check_one_state(server, bound, false, bring_into_stuck_work);
 }
 
 /// What:
@@ -305,12 +314,7 @@ pub(crate) fn check_clients_that_say_nothing(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(
-        server,
-        bound,
-        Limits::SystemDefault,
-        bring_into_silent_clients,
-    );
+    return check_one_state(server, bound, false, bring_into_silent_clients);
 }
 
 /// What:
@@ -333,14 +337,7 @@ pub(crate) fn check_no_open_file_is_left(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(
-        server,
-        bound,
-        Limits::OpenFiles {
-            limit: OPEN_FILE_LIMIT,
-        },
-        bring_into_no_open_file,
-    );
+    return check_one_state(server, bound, false, bring_into_no_open_file);
 }
 
 /// What:
@@ -359,14 +356,7 @@ pub(crate) fn check_no_further_thread(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(
-        server,
-        bound,
-        Limits::Threads {
-            limit: THREAD_LIMIT,
-        },
-        bring_into_no_setup,
-    );
+    return check_one_state(server, bound, false, bring_into_no_further_thread);
 }
 
 /// What:
@@ -385,7 +375,7 @@ pub(crate) fn check_just_started(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, bring_into_no_setup);
+    return check_one_state(server, bound, false, bring_into_no_setup);
 }
 
 /// What:
@@ -408,7 +398,7 @@ pub(crate) fn check_ending_and_waiting(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
 ) -> Result<(), String> {
-    return check_one_state(server, bound, Limits::SystemDefault, bring_into_ending);
+    return check_one_state(server, bound, true, bring_into_ending);
 }
 
 /// What:
@@ -438,13 +428,17 @@ pub(crate) fn check_ending_and_waiting(
 fn check_one_state(
     server: &ServerUnderCheck<'_>,
     bound: Duration,
-    limits: Limits,
-    bring_into_state: impl FnOnce(&ServerUnderCheck<'_>, Duration) -> io::Result<Box<dyn Any>>,
+    a_closed_door_is_an_answer: bool,
+    bring_into_state: impl FnOnce(
+        &ServerUnderCheck<'_>,
+        &RunningServer,
+        Duration,
+    ) -> Result<Box<dyn Any>, String>,
 ) -> Result<(), String> {
     let command = (server.start)();
-    let running = start_server(command, limits).map_err(start_error)?;
-    let held: Box<dyn Any> = bring_into_state(server, bound).map_err(setup_error)?;
-    probe_new_client(server, bound)?;
+    let running = start_server(command).map_err(start_error)?;
+    let held: Box<dyn Any> = bring_into_state(server, &running, bound)?;
+    probe_new_client(server, bound, a_closed_door_is_an_answer)?;
     drop(held);
     drop(running);
     return Ok(());
@@ -453,53 +447,97 @@ fn check_one_state(
 /// Runs the caller's step that makes all the server's work stick.
 fn bring_into_stuck_work(
     server: &ServerUnderCheck<'_>,
+    _running: &RunningServer,
     bound: Duration,
-) -> io::Result<Box<dyn Any>> {
-    return (server.make_work_stick)(bound);
+) -> Result<Box<dyn Any>, String> {
+    return (server.make_work_stick)(bound).map_err(setup_error);
 }
 
 /// Opens silent clients and partial-message clients and holds them until the state ends.
 fn bring_into_silent_clients(
     server: &ServerUnderCheck<'_>,
+    _running: &RunningServer,
     bound: Duration,
-) -> io::Result<Box<dyn Any>> {
+) -> Result<Box<dyn Any>, String> {
     let deadline: Instant = Instant::now() + bound;
     let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
-    for _ in 0..SILENT_CLIENTS {
-        held.push(connect_before(server, deadline)?);
+    for _ in 0..server.serves_at_once {
+        held.push(connect_before(server, deadline).map_err(setup_error)?);
     }
     let prefix_length: usize = server.first_words.len() / 2;
     let prefix: &[u8] = &server.first_words[..prefix_length];
-    for _ in 0..PARTIAL_MESSAGE_CLIENTS {
-        let mut connection: Box<dyn ServerConnection> = connect_before(server, deadline)?;
-        let remaining: Duration = remaining_before(deadline)?;
-        connection.set_write_timeout(remaining)?;
+    for _ in 0..server.serves_at_once {
+        let mut connection: Box<dyn ServerConnection> =
+            connect_before(server, deadline).map_err(setup_error)?;
+        let remaining: Duration = remaining_before(deadline).map_err(setup_error)?;
+        connection
+            .set_write_timeout(remaining)
+            .map_err(setup_error)?;
         let _ = connection.write_all(prefix);
         held.push(connection);
     }
-    return Ok(Box::new(held) as Box<dyn Any>);
-}
-
-/// Opens as many clients as the open-file limit and holds them until the state ends.
-fn bring_into_no_open_file(
-    server: &ServerUnderCheck<'_>,
-    bound: Duration,
-) -> io::Result<Box<dyn Any>> {
-    let deadline: Instant = Instant::now() + bound;
-    let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
-    let clients: usize = usize::try_from(OPEN_FILE_LIMIT)
-        .expect("the open-file limit is a small non-negative count");
-    for _ in 0..clients {
-        held.push(connect_before(server, deadline)?);
+    for _ in 0..MORE_CLIENTS_THAN_IT_SERVES {
+        held.push(connect_before(server, deadline).map_err(setup_error)?);
     }
     return Ok(Box::new(held) as Box<dyn Any>);
 }
 
-/// Holds nothing for the states whose condition comes from the process limit or just its start.
+/// Waits for a first word,
+/// limits the running server's open files,
+/// and opens clients until the server holds no more.
+fn bring_into_no_open_file(
+    server: &ServerUnderCheck<'_>,
+    running: &RunningServer,
+    bound: Duration,
+) -> Result<Box<dyn Any>, String> {
+    probe_new_client(server, bound, false)?;
+    let pid: u32 = running.pid();
+    limit_open_files_to_what_it_holds_and_a_few(pid).map_err(setup_error)?;
+    let deadline: Instant = Instant::now() + bound;
+    let mut held: Vec<Box<dyn ServerConnection>> = Vec::new();
+    let mut last: usize = open_file_count(pid).map_err(setup_error)?;
+    loop {
+        held.push(connect_before(server, deadline).map_err(setup_error)?);
+        let settle_until: Instant =
+            Instant::now() + HOLD_STILL_FOR.min(remaining_before(deadline).map_err(setup_error)?);
+        let mut changed: bool = false;
+        loop {
+            let now: usize = open_file_count(pid).map_err(setup_error)?;
+            if now != last {
+                last = now;
+                changed = true;
+                break;
+            }
+            if Instant::now() >= settle_until {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        if !changed {
+            break;
+        }
+    }
+    return Ok(Box::new(held) as Box<dyn Any>);
+}
+
+/// Waits for a first word,
+/// then forbids the running server any further thread.
+fn bring_into_no_further_thread(
+    server: &ServerUnderCheck<'_>,
+    running: &RunningServer,
+    bound: Duration,
+) -> Result<Box<dyn Any>, String> {
+    probe_new_client(server, bound, false)?;
+    forbid_further_threads(running.pid()).map_err(setup_error)?;
+    return Ok(Box::new(()) as Box<dyn Any>);
+}
+
+/// Holds nothing for the just-started state.
 fn bring_into_no_setup(
     _server: &ServerUnderCheck<'_>,
+    _running: &RunningServer,
     _bound: Duration,
-) -> io::Result<Box<dyn Any>> {
+) -> Result<Box<dyn Any>, String> {
     return Ok(Box::new(()) as Box<dyn Any>);
 }
 
@@ -508,10 +546,11 @@ fn bring_into_no_setup(
 /// and keeps the work guard until the state ends.
 fn bring_into_ending(
     server: &ServerUnderCheck<'_>,
+    _running: &RunningServer,
     bound: Duration,
-) -> io::Result<Box<dyn Any>> {
-    let held: Box<dyn Any> = (server.make_work_stick)(bound)?;
-    (server.ask_to_end)(bound)?;
+) -> Result<Box<dyn Any>, String> {
+    let held: Box<dyn Any> = (server.make_work_stick)(bound).map_err(setup_error)?;
+    (server.ask_to_end)(bound).map_err(setup_error)?;
     return Ok(held);
 }
 
@@ -522,5 +561,5 @@ fn start_error(error: io::Error) -> String {
 
 /// Turns a failed setup into the state's failure text.
 fn setup_error(error: io::Error) -> String {
-    return format!("could not bring the server into this state: {error}");
+    return format!("cannot bring the server into this state: {error}");
 }
