@@ -358,9 +358,10 @@ await describe({
           // oxlint-disable-next-line no-await-in-loop -- one bounded look at the held removals per interval
           await wait(SWEEP_POLL_MS,);
           // oxlint-disable-next-line no-await-in-loop -- one read of the call record per look
+          const seen = await removalCallCount({ state, },);
           peak = Math.max(
             peak,
-            await removalCallCount({ state, },),
+            seen,
           );
         }
         expect(peak,).toBe(REMOVALS_AT_ONCE,);
@@ -413,7 +414,7 @@ await describe({
           return (at !== (-1)) && (call[at + 1] === 'rm');
         },);
         expect(removals.filter(function namesOldOne(call,) {
-          return call[call.length - 1] === 'old-one';
+          return call.at(-1,) === 'old-one';
         },).length,).toBeLessThanOrEqual(1,);
       },
     },),

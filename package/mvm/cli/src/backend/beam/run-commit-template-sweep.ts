@@ -1,8 +1,8 @@
 /**
  Removing the kept Beam `run-commit` worktree templates older than 24 hours in
- the background of the next `run-commit`, a bounded number per run and several
- at once, so a run never waits for them and a refused or vanished template says
- nothing about the person's own command.
+ the background of the next `run-commit`, every expired one and eight at once,
+ so a run never waits for them; a removal that fails is logged with its reason
+ and stops no other removal, and never fails the person's own command.
 
  A template is this program's kept `run-commit` template when its description
  begins with `mvm worktree ` and its name carries no dev-tools prefix; a
@@ -12,6 +12,7 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   scriptOfTheMvmCommand,
@@ -35,6 +36,16 @@ import {
   removeBeamTemplateRecord,
 } from './stored-image-store.ts';
 
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, });
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
+
 //region Constants
 
 /**
@@ -55,17 +66,9 @@ export const INTERNAL_BEAM_RUN_COMMIT_TEMPLATE_SWEEP_FLAG = '--internal-beam-run
 let sweepStarted = false;
 
 /**
- Most expired worktree templates one run removes: a removal is one Beam CLI
- call that measured 1.6 s on 2027-01-01, so fifty keeps a sweep well under a
- run-commit's own minutes while repeated runs clear a backlog, and the rest
- wait for the next runs.
- */
-export const RUN_COMMIT_TEMPLATE_SWEEP_LIMIT = 50;
-
-/**
  Removals the worker runs at once: with each Beam CLI call measured at 1.6 s,
- eight at once clears fifty in roughly ten seconds without crowding the
- account's other Beam calls.
+ eight at once clears a backlog without crowding the account's other Beam
+ calls.
  */
 const REMOVALS_AT_ONCE = 8;
 
@@ -96,12 +99,14 @@ const SWEEP_LOCK_NAME = 'sweep-beam-run-commit-templates';
 function isRunCommitWorktreeTemplateRecord(record: BeamTemplateRecord,): boolean {
   if (isBeamDevToolsTemplateName(record.name,))
     return false;
-  if (!record.description.startsWith(BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,))
+  if (!record.description
+    .startsWith(BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,))
     return false;
   /**
    Worktree words after the description prefix.
    */
-  const worktree = record.description.slice(BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX.length,);
+  const worktree = record.description
+    .slice(BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX.length,);
   return (worktree !== '') && (!worktree.includes('\n',));
 }
 
@@ -149,8 +154,14 @@ export function isExpiredRunCommitTemplateRecord({
 function templateNamesInUse(machines: readonly {
   readonly templateName?: string;
 }[],): ReadonlySet<string> {
+  /**
+   * Template names machines use, as written and without the prefix.
+   */
   const used = new Set<string>();
   for (const machine of machines) {
+    /**
+     * Template name the machine boots from.
+     */
     const name = machine.templateName;
     if (name === undefined)
       continue;
@@ -166,9 +177,9 @@ function templateNamesInUse(machines: readonly {
 //region Sweeping
 
 /**
- Removes expired kept `run-commit` templates this program made, up to one run's
- bound, several at once, skipping any machine uses or live local run locks. A
- failed removal is swallowed so the worker never speaks for the command.
+ Removes every expired kept `run-commit` template this program made, eight at
+ once, skipping any machine uses or live local run locks. A failed removal is
+ logged with its reason and template name; the rest still go.
 
  @param nowMs - current time in milliseconds since the Unix epoch
 
@@ -205,16 +216,17 @@ async function sweepExpiredRunCommitTemplates({
         && (!used.has(record.name,))
         && (!used.has(`${VM_PREFIX}${record.name}`,));
     },)
-    .toSorted(function oldestFirst(left, right,) {
+    .toSorted(function oldestFirst(
+      left,
+      right,
+    ) {
       return left.createdAtMs - right.createdAtMs;
     },);
   /**
-   Templates chosen for removal this run, at most the bound, skipping locks.
+   Templates chosen for removal, skipping locks.
    */
   const chosen: BeamTemplateRecord[] = [];
   for (const record of expired) {
-    if (chosen.length >= RUN_COMMIT_TEMPLATE_SWEEP_LIMIT)
-      break;
     // oxlint-disable-next-line no-await-in-loop -- one local lock check before the next template is chosen
     if (await isRunCommitLockHeld({ name: record.name, },))
       continue;
@@ -229,16 +241,28 @@ async function sweepExpiredRunCommitTemplates({
       index + REMOVALS_AT_ONCE,
     );
     // oxlint-disable-next-line no-await-in-loop -- one batch of removals before the next batch
-    await Promise.allSettled(batch.map(async function remove(record,) {
-      await removeBeamTemplateRecord({ name: record.name, },);
+    await Promise.all(batch.map(async function remove(record,) {
+      /**
+       Logger scoped to this removal.
+       */
+      const rl = tagged({
+        tag: remove.name,
+        l,
+      },);
+      try {
+        await removeBeamTemplateRecord({ name: record.name, },);
+      }
+      catch (error: unknown) {
+        rl.info(`could not remove the expired run-commit template ${record.name}: ${caughtValueText(error,)}`,);
+      }
     },),);
   }
 }
 
 /**
  Runs the detached sweep worker: takes the sweep lock, removes expired kept
- `run-commit` templates, and swallows every failure so no command line fails
- because of it.
+ `run-commit` templates, and logs every failure it catches so no command line
+ fails because of it.
 
  @example
  ```ts
@@ -246,14 +270,25 @@ async function sweepExpiredRunCommitTemplates({
  ```
  */
 export async function runBeamRunCommitTemplateSweepWorker(): Promise<void> {
+  /**
+   Logger scoped to this worker.
+   */
+  const rl = tagged({
+    tag: runBeamRunCommitTemplateSweepWorker.name,
+    l,
+  },);
   try {
+    /**
+     Sweep lock held for this worker's life.
+     */
     await using _lock = await acquireRunCommitLock({ name: SWEEP_LOCK_NAME, },);
     await sweepExpiredRunCommitTemplates({ nowMs: Date.now(), },);
   }
   catch (error: unknown) {
-    // A worker that cannot lock, list or remove changes nothing and says nothing.
-    void caughtValueText(error,);
+    rl.info(`could not sweep the expired run-commit templates: ${caughtValueText(error,)}`,);
   }
+  // The command line exits this worker as soon as it returns, before a batched log flush.
+  await rl.flush();
 }
 
 /**
@@ -286,8 +321,14 @@ export async function startBeamRunCommitTemplateSweep(): Promise<void> {
     },);
   }
   catch (error: unknown) {
-    // A sweep that could not start changes nothing and says nothing.
-    void caughtValueText(error,);
+    /**
+     Logger scoped to this start.
+     */
+    const rl = tagged({
+      tag: startBeamRunCommitTemplateSweep.name,
+      l,
+    },);
+    rl.info(`could not start the expired run-commit template sweep: ${caughtValueText(error,)}`,);
   }
 }
 

@@ -289,7 +289,8 @@ type StandInWorld = {
    */
   readonly templateRmLeaves?: boolean;
   /**
-   * Whether `beam vm template rm` waits until the case releases the stand-ins before it removes anything.
+   * Whether `beam vm template rm` waits until the case releases the stand-ins
+   * before it removes anything.
    */
   readonly templateRmHeld?: boolean;
   /**

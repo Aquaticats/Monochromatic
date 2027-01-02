@@ -312,7 +312,6 @@ export { beamRemoveStoredImage, } from './remove-image.ts';
 export {
   BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
   INTERNAL_BEAM_RUN_COMMIT_TEMPLATE_SWEEP_FLAG,
-  RUN_COMMIT_TEMPLATE_SWEEP_LIMIT,
   isExpiredRunCommitTemplateRecord,
   runBeamRunCommitTemplateSweepWorker,
   startBeamRunCommitTemplateSweep,

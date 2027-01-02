@@ -172,7 +172,12 @@ export type BeamWorld = {
    */
   readonly templateRmFailsFor?: Readonly<Record<string, string>>;
   /**
-   * Whether `beam vm template rm` waits until the case releases the stand-ins before it removes anything.
+   * Text `beam vm template rm` writes on standard error before exiting 1.
+   */
+  readonly templateRmFails?: string;
+  /**
+   * Whether `beam vm template rm` waits until the case releases the stand-ins
+   * before it removes anything.
    */
   readonly templateRmHeld?: boolean;
   /**
