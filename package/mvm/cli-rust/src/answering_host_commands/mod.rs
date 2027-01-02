@@ -23,3 +23,7 @@ pub(crate) mod host_destroy_preflight;
 /// Answers a host backend's list or ls call from the hosts file,
 /// the SSH layer and the shared row pr...
 pub(crate) mod host_list_answering;
+
+/// Controls for two host commands at once in one process.
+#[cfg(test)]
+mod who_asked_tests;

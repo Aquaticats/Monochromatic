@@ -52,6 +52,19 @@ use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
     stream_started_program,
 };
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     One streaming ssh call starts with its caller's environment and folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Milliseconds without output after ssh exited that end the wait for its pipes.
 const PIPE_QUIET_WAIT_MS: u64 = 300;
 

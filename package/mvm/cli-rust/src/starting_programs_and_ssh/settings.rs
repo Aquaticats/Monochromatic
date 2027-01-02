@@ -537,10 +537,10 @@ pub(crate) fn short_hash(text: &str) -> String {
 /// async function sshConfigurationText() { try { return await readFile(join(homedir(), '.ssh/config'), 'utf8'); } catch { return ''; } }
 /// ```
 fn ssh_configuration_text_for(who: &WhoAsked) -> String {
-    let Some(home) = who.home().and_then(Path::to_str) else {
+    let Some(home) = who.home() else {
         return String::new();
     };
-    let path: PathBuf = Path::new(home).join(".ssh").join("config");
+    let path: PathBuf = home.join(".ssh").join("config");
     return fs::read_to_string(path.as_path()).unwrap_or_default();
 }
 
