@@ -12,7 +12,6 @@
  */
 
 import {
-  lstat,
   mkdir,
   readdir,
   symlink,
@@ -25,6 +24,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { isRunCommitLockHeld, } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -214,24 +214,17 @@ async function sweepMessages(sandbox: Sandbox,): Promise<readonly string[]> {
 
  @param sandbox - sandbox whose provider records folder holds the lock
 
- @returns whether the worker lock link exists
+ @returns whether the worker lock is held
  */
 async function sweepLockStands(sandbox: Sandbox,): Promise<boolean> {
-  try {
-    await lstat(join(
+  return await isRunCommitLockHeld({
+    lockDirectory: join(
       sandbox.home,
       'provider-records',
       SWEEP_LOCK_FOLDER,
-      `${SWEEP_LOCK_NAME}.lock`,
-    ),);
-    return true;
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return false;
-    throw error;
-  }
+    ),
+    name: SWEEP_LOCK_NAME,
+  },);
 }
 
 /**
