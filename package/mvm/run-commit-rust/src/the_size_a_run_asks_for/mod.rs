@@ -27,9 +27,20 @@
 //! - `record_and_choice_shapes.rs`:
 //!   the record fields the choice reads,
 //!   the offered size and the chosen size with its reason and line.
+//! - `numbers_as_javascript_writes_them.rs`:
+//!   JavaScript number spelling and fixed decimals for the line.
 //! - `records_that_count.rs`:
 //!   whether a record is a successful measured priced run,
 //!   and whether it lost a process to the memory killer.
+//! - `medians_and_observations.rs`:
+//!   medians of one size's records and the cheapest observation.
+//! - `offered_processor_counts.rs`:
+//!   the counts a provider offers,
+//!   a wanted count mapped onto them,
+//!   and whether a neighbour was already tried at no better cost.
+//! - `memory_the_chosen_size_needs.rs`:
+//!   the memory floor from peaks,
+//!   headroom and memory kills.
 //! - `the_chosen_size_and_its_line.rs`:
 //!   the choice from records and offered sizes,
 //!   and whether that choice applies to one call.
@@ -38,6 +49,18 @@
 //! ```ts
 //! // size-choice-from-run-records.ts, recorded-size-choice.ts, run-commit-recorded-size.ts (the calculating parts)
 //! ```
+
+/// Medians of one size's records and the cheapest observation.
+pub mod medians_and_observations;
+
+/// The memory floor a chosen size must ask for.
+pub mod memory_the_chosen_size_needs;
+
+/// Writing numbers as JavaScript writes them.
+pub mod numbers_as_javascript_writes_them;
+
+/// The processor counts a provider offers and neighbours already tried.
+pub mod offered_processor_counts;
 
 /// The record fields the choice reads and the choice it answers.
 pub mod record_and_choice_shapes;
