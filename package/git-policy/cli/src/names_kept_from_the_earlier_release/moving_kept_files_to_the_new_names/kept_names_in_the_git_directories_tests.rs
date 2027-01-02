@@ -21,12 +21,12 @@ use super::{
     settle_kept_names_within,
 };
 /// The steps a fold reports through when nothing stops it.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::earlier_name_moved_to_current_in_place::place_kept_name;
 /// The surroundings the controls give the fold,
 /// which name no process and no state folder of this host.
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::FoldSurroundings;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     DISCARD_AUDIT_LOG,

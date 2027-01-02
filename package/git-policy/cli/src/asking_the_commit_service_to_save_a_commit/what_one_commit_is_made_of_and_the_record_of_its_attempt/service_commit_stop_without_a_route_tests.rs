@@ -24,7 +24,7 @@ fn an_unreachable_git_directory_is_named_as_the_cause() {
     assert!(text.contains("cannot be resolved"), "{text}");
     assert!(
         !text.contains(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
         ),
         "the account's manager is no part of this cause: {text}"
     );
@@ -59,7 +59,7 @@ fn a_session_with_no_place_of_its_own_is_told_which_places_it_needs() {
     assert!(words.contains("this commit was not made"), "{words}");
     assert!(
         !words.contains(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
         ),
         "no service manager is named, because the wrapper needs none: {words}"
     );
@@ -94,7 +94,7 @@ fn a_program_that_is_not_a_file_is_named() {
     assert!(words.contains("this commit was not made"), "{words}");
     assert!(
         !words.contains(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
+            monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LINGER_COMMAND
         ),
         "no service manager is named, because the wrapper needs none: {words}"
     );

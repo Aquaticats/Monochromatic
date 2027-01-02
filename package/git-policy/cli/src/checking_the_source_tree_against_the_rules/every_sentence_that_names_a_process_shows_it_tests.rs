@@ -55,7 +55,8 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::
     classified_sources,
 };
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
+    both_classified_sources,
+    read_source_text,
     release_root,
     source_root,
     write_tree,
@@ -212,7 +213,7 @@ const THE_SENTENCES: &[ASentence] = &[
         why: "the process whose command line this check could not read",
     },
     ASentence {
-        file: "waits_logs_names_and_checksums_used_everywhere/what_a_wait_for_the_index_lock_found_and_where_its_time_went/service_index_found.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/what_a_wait_for_the_index_lock_found_and_where_its_time_went/service_index_found.rs",
         function: "open_by_text",
         wrapping: "Parentheses",
         names: 1,
@@ -527,18 +528,9 @@ fn balanced_end(
 /// ```ts
 /// function findingsIn(root, roots): string[];
 /// ```
-fn findings_in(
-    root: &Path,
-    roots: &[CrateRoot],
-) -> Result<Vec<String>, String> {
-    let sources: Vec<SourceFile> = sources_in(root, roots)?;
+fn findings_of_texts(texts: &[(String, String)]) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for file in &sources {
-        if file.test_only {
-            continue;
-        }
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
+    for (path, text) in texts {
         for (call, start) in format_calls(text.as_str()) {
             if call.contains(THE_ESCAPE) || !names_a_process(call.as_str()) {
                 continue;
@@ -548,18 +540,16 @@ fn findings_in(
             if written.trim_start().starts_with("//") {
                 continue;
             }
-            found.push(format!("{}:{line}", file.path));
+            found.push(format!("{path}:{line}"));
         }
     }
-    return Ok(found);
+    return found;
 }
 
-/// The sources of this crate's release build,
-/// each read once.
-fn release_texts(
+fn findings_in(
     root: &Path,
     roots: &[CrateRoot],
-) -> Result<Vec<(String, String)>, String> {
+) -> Result<Vec<String>, String> {
     let sources: Vec<SourceFile> = sources_in(root, roots)?;
     let mut texts: Vec<(String, String)> = Vec::new();
     for file in &sources {
@@ -570,7 +560,21 @@ fn release_texts(
             .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
         texts.push((file.path.clone(), text));
     }
-    return Ok(texts);
+    return Ok(findings_of_texts(texts.as_slice()));
+}
+
+/// The release sources of both crates,
+/// each read once.
+fn both_release_texts() -> Vec<(String, String)> {
+    let mut texts: Vec<(String, String)> = Vec::new();
+    for file in both_classified_sources().expect("the classified sources") {
+        if file.test_only {
+            continue;
+        }
+        let text: String = read_source_text(file.path.as_str()).expect("a release source");
+        texts.push((file.path, text));
+    }
+    return texts;
 }
 
 /// What:
@@ -589,9 +593,7 @@ fn release_texts(
 #[test]
 fn every_sentence_that_names_a_process_shows_it_for_the_wrapping_it_uses() {
     let root: PathBuf = source_root();
-    let roots: Vec<CrateRoot> = real_roots();
-    let texts: Vec<(String, String)> =
-        release_texts(root.as_path(), roots.as_slice()).expect("the crate's own sources");
+    let texts: Vec<(String, String)> = both_release_texts();
     let read: Vec<&str> = texts
         .iter()
         .map(|(path, _text)| return path.as_str())
@@ -628,8 +630,7 @@ fn every_sentence_that_names_a_process_shows_it_for_the_wrapping_it_uses() {
 /// ```
 #[test]
 fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_escape() {
-    let found: Vec<String> =
-        findings_in(&source_root(), &real_roots()).expect("the crate's sources");
+    let found: Vec<String> = findings_of_texts(both_release_texts().as_slice());
     assert!(
         found.is_empty(),
         "a name another program chose is read through a `format!` without `{THE_ESCAPE}..)`, so the \
@@ -751,10 +752,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
 /// ```
 #[test]
 fn every_listed_sentence_is_still_a_function_of_the_file_it_names() {
-    let root: PathBuf = source_root();
-    let roots: Vec<CrateRoot> = real_roots();
-    let texts: Vec<(String, String)> =
-        release_texts(root.as_path(), roots.as_slice()).expect("the crate's own sources");
+    let texts: Vec<(String, String)> = both_release_texts();
     let mut missing: Vec<String> = Vec::new();
     for sentence in THE_SENTENCES {
         let body: Option<String> = texts

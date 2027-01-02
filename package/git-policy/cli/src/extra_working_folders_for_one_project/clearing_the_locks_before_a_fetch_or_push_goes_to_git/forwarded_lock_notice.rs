@@ -16,8 +16,8 @@
 //! const notice = forwardedLockNotice({ word: 'fetch', globalPrefix, environment, judge }); process.stderr.write(notice);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::git_folder_roots::roots_for;

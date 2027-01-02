@@ -7,7 +7,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::alias_value::lookup_alias;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::alias_value::split_alias_command;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::forwarded_command_without_autocorrection::without_autocorrection;
@@ -34,7 +34,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     git,
     git_output,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 use std::path::{

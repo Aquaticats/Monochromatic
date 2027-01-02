@@ -23,7 +23,7 @@
 //! ```
 
 /// The commands an index is read and written with.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -31,17 +31,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// One run of real Git.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// Records of the commands this run makes for Git's own hooks and filters.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// Who made the private directory,
 /// and whether that process still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     current_transaction_owner,
     encode_transaction_owner,
 };
 /// The clock the owner record is stamped with.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A name no other run's record has.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Takes the worktree's index lock for a stopped merge.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,7 +50,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_take_the_index_lock::take_the_lock;
 /// The stop a test places between two steps.
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     Phase,
 };
 /// The claim of the worktree's one name,
@@ -253,7 +253,7 @@ fn prepare(
     )?;
     told(std::fs::create_dir(private.join("info")), what.as_str())?;
     for name in FILES_GIT_READS {
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+        match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
             merge.git_dir.join(name).as_path(),
             private.join(name).as_path(),
         ) {

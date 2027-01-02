@@ -57,7 +57,7 @@ use clap::ValueEnum;
 /// ```ts
 /// import { GuestBackendKind } from './mvm-guest-backend.ts';
 /// ```
-use crate::guest_options_backend::{
+use git_policy_rented_try::guest_options_backend::{
     GuestBackendKind,
     kind_word,
 };

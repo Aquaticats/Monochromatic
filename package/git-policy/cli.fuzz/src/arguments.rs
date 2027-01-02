@@ -31,7 +31,7 @@ use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_comma
 };
 /// The production conversion of raw bytes to an argument,
 /// so the generators feed the code under test the same way.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes as argument;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes as argument;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:

@@ -139,6 +139,10 @@ type MachineInWorld = {
    */
   readonly deleteActionId?: number;
   /**
+   Text a delete of this machine answers with as HTTP 500 instead of deleting.
+   */
+  readonly deleteFailure?: string;
+  /**
    Region the provider says this machine stands in, read only for an OVHcloud
    instance, which prints it as the place the machine stands in. A case that names
    none gets the region the stand-in answers for every machine.
@@ -158,6 +162,8 @@ type MachineInWorld = {
 
  @param deleteActions - statuses the scripted Hetzner delete actions answer
 
+ @param imageListingFailure - text a Hetzner image listing answers with as HTTP 500
+
  @param machines - the provider's machines, keyed by backend kind
 
  @param sandbox - sandbox whose home and stand-in directory are used
@@ -171,10 +177,12 @@ type MachineInWorld = {
  */
 export async function prepareCloud({
   deleteActions,
+  imageListingFailure,
   machines,
   sandbox,
 }: {
   readonly deleteActions?: Readonly<Record<string, readonly string[]>>;
+  readonly imageListingFailure?: string;
   readonly machines: {
     readonly instances?: readonly MachineInWorld[];
     readonly servers?: readonly MachineInWorld[];
@@ -199,6 +207,7 @@ export async function prepareCloud({
     ),
     JSON.stringify({
       deleteActions: deleteActions ?? {},
+      ...(imageListingFailure === undefined ? {} : { imageListingFailure, }),
       instances: machines.instances ?? [],
       servers: machines.servers ?? [],
     },),

@@ -41,7 +41,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     hold_limit_for_an_ordering,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::{
     strace_available_or_acknowledged,
     strace_program,
@@ -507,7 +507,7 @@ fn held_before_the_pid_file_goes(
 ) -> String {
     let microseconds: u128 = hold.as_micros();
     let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(tracer.as_os_str()),
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(tracer.as_os_str()),
     );
     return format!(
         "{quoted} -f -o /dev/null --kill-on-exit -P \"$PID_FILE\" -e trace=unlink,unlinkat \
@@ -943,8 +943,8 @@ fn watched_step(
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
+        connected_window: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(
@@ -1187,8 +1187,8 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
-        window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
+        connected_window: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+        window_variable: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(

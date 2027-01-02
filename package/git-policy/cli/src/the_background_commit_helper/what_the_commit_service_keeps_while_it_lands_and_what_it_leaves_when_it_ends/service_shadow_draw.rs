@@ -38,18 +38,18 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal;
 /// The claim a live process keeps on the tree it builds in,
 /// and the question a sweep asks of it.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::{
     ClaimOnAMadeTree,
     HeldTree,
     TreeIsGoing,
     claim_a_made_tree,
 };
 /// The pace a holding command renews at.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// What a commit request names.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 /// Where a Git step stands and how to start it.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -493,13 +493,13 @@ impl DrawnShadows {
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::TheAnswerOfAThreadOfWork::Ran(true) => gone.push(path),
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::TheAnswerOfAThreadOfWork::Ran(false) => {}
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::TheAnswerOfAThreadOfWork::NoThreadToStart => {
-                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         "shadowDraw",
                         format!("no thread was left to ask about {}, so the stock keeps it", path.display()).as_str(),
                     );
                 }
                 monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::TheAnswerOfAThreadOfWork::NoAnswer => {
-                    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         "shadowDraw",
                         format!("whether {} is still there cannot be asked within {THE_STOCK_IS_ASKED_FOR_AT_MOST:?}, so the stock keeps it", path.display()).as_str(),
                     );

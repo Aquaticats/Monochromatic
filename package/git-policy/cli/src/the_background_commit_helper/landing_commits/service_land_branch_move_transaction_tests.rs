@@ -15,7 +15,7 @@ use super::{
     reference_move_transaction,
 };
 /// A reference name as the bytes Git printed it.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 
 /// The name of the branch one control moves,
 /// with a byte that is not text in it.
@@ -37,11 +37,11 @@ fn the_branch_question_names_the_branch_by_its_bytes() {
     let reference: RefName = RefName::from_git_output(RAW_NAME);
     let words: [std::ffi::OsString; 4] = branch_commit_question(&reference);
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(words[3].as_os_str()),
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(words[3].as_os_str()),
         b"refs/heads/topic-\xff^{commit}"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(words[0].as_os_str()),
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(words[0].as_os_str()),
         b"rev-parse"
     );
 }

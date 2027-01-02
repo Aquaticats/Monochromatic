@@ -38,7 +38,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// One rename that never replaces,
 /// and what it answered.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
@@ -69,7 +69,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// The private name a take and a kept entry are given.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_take_aside_names::aside_name;
 /// The Git context a read and a write take.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{
@@ -199,7 +199,7 @@ async fn place_bytes_awaiting(
     else {
         return Err(CarryFailure::Failed(format!(
             "{} was planned as bytes and is not",
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(path)
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(path)
         )));
     };
     let location: PathBuf = worktree_path(root, path);

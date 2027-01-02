@@ -18,7 +18,7 @@
 
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
@@ -201,11 +201,11 @@ pub(crate) fn say_falling_back_to_the_older_way(
             "monochromatic-git-policy-cli: {reason}; the worktree is made anyway, the older way: the capture is taken before the snapshot\n"
         ));
     }
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "originSnapshotMount",
         detail,
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
         "zfsOriginSnapshotFallback",
         detail,
     );

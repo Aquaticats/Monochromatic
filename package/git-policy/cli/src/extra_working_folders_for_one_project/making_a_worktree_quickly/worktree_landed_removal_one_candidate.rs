@@ -147,7 +147,7 @@ fn remove_here_or_hand_over(
     let recorded_deletions: Option<String> = match remove_with(operations, &request) {
         RemoveOutcome::Removed => {
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(one.worktree.as_path());
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!("destroyed the subvolume of {}", one.worktree.display()).as_str(),
             );

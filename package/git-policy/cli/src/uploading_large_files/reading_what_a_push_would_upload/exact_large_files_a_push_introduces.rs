@@ -71,8 +71,8 @@ pub fn narrow_plan_with_commits(
     #[cfg(unix)]
     {
         let Some(found) = layout else {
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
-                crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoLayout,
+            monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
+                monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoLayout,
             );
             return Some(plan);
         };
@@ -89,8 +89,8 @@ pub fn narrow_plan_with_commits(
     {
         let _unused = layout;
         let _unused_commits = commits;
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoReaders,
+        monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::scan_said(
+            monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::GitLfsWord::NoReaders,
         );
         return Some(plan);
     }

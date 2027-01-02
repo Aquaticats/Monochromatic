@@ -20,6 +20,9 @@
 //!  and the scratch commit reads those entries just as native `git commit` does.
 //!  The entries of paths the commit stages from the worktree are skipped as well,
 //!  because `git add` writes their stat data into the private index afresh.
+//!  An explicit-path preparation marks every entry the base shares unchanged assume-unchanged in its private index,
+//!  so this walk and Git's own refresh skip every file the commit does not name;
+//!  the changed entries it stages carry the worktree's stat data already.
 //!  Anything this reading does not fully understand answers "stale",
 //!  and Git's own refresh decides.
 //!
@@ -33,7 +36,7 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_index_stat_staleness_walk::StaleStatData;
 /// The context the question runs in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

@@ -66,6 +66,7 @@ const {
   HOST_ROOT_FOLDER_ENV,
   HOST_SCP_COMMAND_ENV,
   HOSTS_FILE_ENV,
+  computerMark,
   HYPERV_BASE_FOLDER_NAME,
   HYPERV_WINDOWS_DIRECT_TIMEOUT_ENV,
   hostNotesPath,
@@ -1144,6 +1145,98 @@ await describe({
             expect(notes,).toHaveLength(1,);
             expect(notes[0]?.name,).toBe('win-foreign',);
             expect(await readFile(join(foreignFolder, 'marker.txt',), 'utf8',),).toBe('kept',);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'destroy --all ends the other two machines, fails, and names da-02 with Hyper-V\'s reason',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            const computer = await computerMark();
+            const ids = [
+              '11111111-1111-1111-1111-111111111101',
+              '11111111-1111-1111-1111-111111111102',
+              '11111111-1111-1111-1111-111111111103',
+            ];
+            const names = [
+              'da-01',
+              'da-02',
+              'da-03',
+            ];
+            const vms = names.map(function vm(name, index) {
+              /**
+               Attempt folder the note and machine carry.
+               */
+              const folder = join(world.root, `windows-${name}`,);
+              return {
+                computerName: `mvm-${name}`,
+                diskPath: join(folder, 'disk.vhdx',),
+                folder,
+                id: ids[index] ?? '',
+                mac: '00155D000001',
+                name: `mvm-${name}`,
+                networkAdapter: true,
+                parentPath: '',
+                state: 'Running',
+              };
+            },);
+            for (const vm of vms) {
+              // oxlint-disable-next-line no-await-in-loop -- one short folder, each named
+              await mkdir(vm.folder, { recursive: true, },);
+              // oxlint-disable-next-line no-await-in-loop -- one short file beside its folder
+              await writeFile(join(vm.folder, 'marker.txt',), 'kept',);
+            }
+            await mkdir(join(world.state, 'x13-win',), { recursive: true, },);
+            await writeFile(join(world.state, 'x13-win', 'hyperv-vms.json',), JSON.stringify(vms,),);
+            await writeFile(
+              hostNotesPath('windows',),
+              JSON.stringify(names.map(function note(name, index) {
+                return {
+                  attempt: `${name}-attempt`,
+                  backend: 'hyper-v',
+                  checkout: '/checkout',
+                  computer,
+                  createdAt: '2026-12-25T20:00:00.000Z',
+                  folder: join(world.root, `windows-${name}`,),
+                  machineId: ids[index] ?? '',
+                  name,
+                  pid: 1,
+                  state: 'ready',
+                };
+              },),),
+            );
+            await world.setWorld({ hypervDestroyStays: [ids[1] ?? ''], },);
+            let refused: unknown;
+            try {
+              await hyperVBackend.destroyAll();
+            }
+            catch (error: unknown) {
+              refused = error;
+            }
+            expect(String(refused,),).toContain('da-02',);
+            expect(String(refused,),).toContain(`left machine ${ids[1] ?? ''}`,);
+            const leftVms = await standInVms(world.state,);
+            expect(leftVms.map(function name(vm,) {
+              return vm.name;
+            },),).toStrictEqual(['mvm-da-02',],);
+            const leftNotes = await readHostNotes({ alias: 'x13-win', os: 'windows', },);
+            expect(leftNotes.map(function name(note,) {
+              return note.name;
+            },),).toStrictEqual(['da-02',],);
+            expect(
+              await pathStands(join(world.root, 'windows-da-01',),),
+            ).toBe(false,);
+            expect(
+              await pathStands(join(world.root, 'windows-da-03',),),
+            ).toBe(false,);
           },
         );
       },

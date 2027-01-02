@@ -13,9 +13,9 @@
 //! await setToHeadPaths(git, gitDir, commitIndex, paths);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 // Copies bytes by reading and writing so no block clone waits for a write round.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
     Entry,
     head_entries,
@@ -24,7 +24,7 @@ use crate::what_a_landed_commit_owes_the_index::owed_index_entries::{
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The request with its pathspecs declared the wrapper's own.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
@@ -55,14 +55,14 @@ pub(super) fn set_to_head_with(
     }
     let kept: PathBuf = index.with_extension("before-head");
     if let Err(error) = copy_file_bytes_by_reading_and_writing(index, kept.as_path()) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("servicePrepare", format!("the commit's own index cannot be copied aside before it is set to the head ({error})").as_str());
         return Err(FailureCode::Unavailable);
     }
     let restored: Result<(), FailureCode> = set_to_head_unchecked(git, repository, index, paths);
     if restored.is_err()
         && let Err(error) = copy_file_bytes_by_reading_and_writing(kept.as_path(), index)
     {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "servicePrepare",
             format!("the commit's own index could not be put back after a refused step ({error})")
                 .as_str(),

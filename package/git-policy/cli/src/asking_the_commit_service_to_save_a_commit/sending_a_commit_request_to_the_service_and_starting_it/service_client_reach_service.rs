@@ -85,7 +85,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     ClientConfig,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_retire;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
 };
@@ -166,7 +166,7 @@ pub(crate) fn reach_current_untimed(
         //       A text this build cannot order is not proven newer, so the old answer stands.
         let kept: bool = match release.as_deref() {
             Some(theirs) => matches!(
-                crate::waits_logs_names_and_checksums_used_everywhere::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::compare(theirs, RELEASE),
+                monochromatic_waits_logs_and_checksums::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::compare(theirs, RELEASE),
                 Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
             ),
             // A service that announces no release at all is not proven newer either, and a text nobody wrote cannot be
@@ -192,7 +192,7 @@ pub(crate) fn reach_current_untimed(
                 //       a reader who is not told which text could not be read cannot tell a downgrade from a broken
                 //       announcement.
                 if let Some(theirs) = release.as_deref()
-                    && crate::waits_logs_names_and_checksums_used_everywhere::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::compare(theirs, RELEASE).is_none()
+                    && monochromatic_waits_logs_and_checksums::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::compare(theirs, RELEASE).is_none()
                 {
                     // What: The sentence about the two texts that cannot be read against each other, said once beside the
                     //       line that an update is under way.
@@ -205,7 +205,7 @@ pub(crate) fn reach_current_untimed(
                     let _told = writeln!(
                         notices,
                         "{}",
-                        crate::waits_logs_names_and_checksums_used_everywhere::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::not_orderable_notice(
+                        monochromatic_waits_logs_and_checksums::which_release_is_newer_and_whether_a_writer_holds_a_file_open::service_release_order::not_orderable_notice(
                             theirs, RELEASE
                         )
                     );

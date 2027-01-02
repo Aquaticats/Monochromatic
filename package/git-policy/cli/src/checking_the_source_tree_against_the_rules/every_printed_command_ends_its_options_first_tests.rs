@@ -77,8 +77,8 @@ use std::path::Path;
 use super::release_sources_in;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_release_sources,
+    both_release_sources_with_text,
 };
 
 /// The programs a printed line of this crate tells a person to run.
@@ -319,7 +319,7 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
     // while its `{name}` was counted in `service_messages.rs`: the entry moved with the place, and the two files add
     // up to what they added up to before (issue 6289).
     (
-        "waits_logs_names_and_checksums_used_everywhere/the_checked_message_values_and_the_commands_a_failure_gives/service_messages_what_a_failure_gives_a_person.rs",
+        "package/waits-logs-and-checksums/core-rust/src/the_checked_message_values_and_the_commands_a_failure_gives/service_messages_what_a_failure_gives_a_person.rs",
         1,
         "reference-or-commit-id",
     ),
@@ -903,10 +903,23 @@ fn placeholders_no_mark_protects(
     root: &Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<String>, String> {
-    let mut findings: Vec<String> = Vec::new();
+    let mut sources: Vec<(String, String)> = Vec::new();
     for path in release_sources_in(root, roots)? {
         let text: String = std::fs::read_to_string(root.join(path.as_str()))
             .map_err(|error| return format!("cannot read {path}: {error}"))?;
+        sources.push((path, text));
+    }
+    return Ok(placeholders_of_sources(sources.as_slice()));
+}
+
+/// What:
+///  `placeholders_of_sources(sources)` is every placeholder of every printed command of `sources`
+///  that no builder builds and no mark stands before.
+/// Why:
+///  The real tree and a fixture tree answer through this one body.
+fn placeholders_of_sources(sources: &[(String, String)]) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::new();
+    for (path, text) in sources {
         let bound: BTreeMap<String, String> = names_the_file_bound(text.as_str());
         let lines: Vec<&str> = text.lines().collect();
         for (at, line) in lines.iter().enumerate() {
@@ -973,7 +986,7 @@ fn placeholders_no_mark_protects(
             }
         }
     }
-    return Ok(findings);
+    return findings;
 }
 
 /// What:
@@ -1056,12 +1069,15 @@ fn findings_in(
     return reported;
 }
 
-/// The findings in this crate's own sources.
+/// The findings in both crates' release sources.
 fn findings() -> Vec<String> {
     return findings_in(
-        placeholders_no_mark_protects(source_root().as_path(), real_roots().as_slice())
-            .expect("the crate's sources")
-            .as_slice(),
+        placeholders_of_sources(
+            both_release_sources_with_text()
+                .expect("the release sources")
+                .as_slice(),
+        )
+        .as_slice(),
         &the_ledger(),
     );
 }
@@ -1121,8 +1137,7 @@ fn every_listed_class_carries_a_reason_and_keeps_a_place() {
 /// so a file that moved or became test-only does not go on excusing a count.
 #[test]
 fn every_listed_file_is_a_release_source() {
-    let sources: Vec<String> = release_sources_in(source_root().as_path(), real_roots().as_slice())
-        .expect("the crate's sources");
+    let sources: Vec<String> = both_release_sources().expect("the release sources");
     let stale: Vec<String> = KEPT_PLACES
         .iter()
         .map(|(path, _count, _class)| return String::from(*path))

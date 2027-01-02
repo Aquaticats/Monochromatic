@@ -1630,7 +1630,7 @@ fn a_resumed_removal_publishes_before_its_request_only_while_the_clone_is_mounte
 /// afterTheStagingFileIsWritten = () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); };
 /// ```
 fn a_publish_that_meets_a_full_disk() {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
             return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
         }));
@@ -1649,7 +1649,7 @@ fn a_publish_that_meets_a_full_disk() {
 /// afterTheStagingFileIsWritten = undefined;
 /// ```
 fn no_publish_is_refused() {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }

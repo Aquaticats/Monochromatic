@@ -4,16 +4,22 @@
  The controls pair a file inside the bound with one past it:
  the first is still judged exactly as before,
  the second is not read at all and the guard says so in its own words.
+ A named pipe is the third kind:
+ reading it waits for a writer who may never come.
 
  @module
  */
 
+import { execFileSync, } from 'node:child_process';
+import { constants, } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
+  open,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as waitFor, } from 'node:timers/promises';
 
 import {
   describe,
@@ -102,6 +108,24 @@ const MISSING_PATH = join(fixtureRoot, 'missing.sh',);
  */
 const FOLDER_PATH = join(fixtureRoot, 'folder',);
 
+/**
+ Named pipe nobody writes to, which only systems with `mkfifo` have.
+ */
+const PIPE_PATH = join(fixtureRoot, 'pipe',);
+
+/**
+ How long the pipe's test waits before it says that the read hangs.
+ The read of the small script beside it takes about a millisecond.
+ */
+const READ_HANGS_AFTER_MILLISECONDS = 2_000;
+
+/**
+ Answer of the pipe's test when the read still waits.
+ */
+const STILL_WAITING = 'still waiting for a writer';
+
+if (process.platform !== 'win32')
+  execFileSync('mkfifo', [PIPE_PATH,],);
 await writeFile(AT_THE_BOUND_PATH, AT_THE_BOUND_TEXT,);
 await writeFile(
   PAST_THE_BOUND_PATH,
@@ -160,6 +184,23 @@ await describe({
           fn: async function testUnreadableFile() {
             const read = await readGuardFileText({ path: FOLDER_PATH, },);
             expect(read.outcome,).toBe('unreadable',);
+          },
+        },),
+        it({
+          name: 'answers that a pipe is unreadable without waiting for a writer',
+          skip: process.platform === 'win32' ? 'Windows has no named pipe in a folder' : false,
+          fn: async function testPipe() {
+            const reading = readGuardFileText({ path: PIPE_PATH, },);
+            const answer = await Promise.race([
+              reading,
+              waitFor(READ_HANGS_AFTER_MILLISECONDS, STILL_WAITING,),
+            ],);
+            if (answer === STILL_WAITING) {
+              // A writer lets the hanging read end, so that this process can end too.
+              await using _writer = await open(PIPE_PATH, constants.O_WRONLY | constants.O_NONBLOCK,);
+              await reading;
+            }
+            expect(answer,).toHaveProperty('outcome', 'unreadable',);
           },
         },),
       ],

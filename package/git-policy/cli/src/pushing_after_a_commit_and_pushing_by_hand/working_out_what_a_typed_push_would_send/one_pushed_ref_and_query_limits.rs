@@ -174,7 +174,7 @@ pub(crate) fn range_error(
 /// (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 /// because each of them reads the object store or the refs and answers at once.
 /// A query that is slower than that is reported rather than waited for longer.
-const RANGE_QUERY_CEILING: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const RANGE_QUERY_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Run a Git query with stdin text and return its exact stdout bytes.

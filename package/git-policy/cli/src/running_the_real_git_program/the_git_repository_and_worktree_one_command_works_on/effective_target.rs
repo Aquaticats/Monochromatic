@@ -11,7 +11,7 @@
 //! ```
 
 /// Import getenv-style lookup and the resolved repository identity.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
     WorktreeIdentity,
     common_directory,
@@ -20,12 +20,12 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// Import where the invocation was started and what it was started with.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the one chromapm cache-folder question and its answer reader.
-use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::cache_folder_question::{
+use monochromatic_waits_logs_and_checksums::asking_chromapm_for_cache_folders::cache_folder_question::{
     CacheFolder,
     cache_folders,
 };
 /// Import the program's one warning line and the place it is written.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:

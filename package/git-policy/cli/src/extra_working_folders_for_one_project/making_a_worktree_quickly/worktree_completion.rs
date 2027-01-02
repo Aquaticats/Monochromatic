@@ -14,18 +14,18 @@
 //! ```
 
 /// Diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 /// Exact path bytes as file names,
 /// and as text for messages.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     os_from_path_bytes,
     path_message_text,
 };
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
@@ -38,7 +38,7 @@ use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_a
 /// ```ts
 /// import { GitContext } from './transaction_git_request_and_reply_types';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `BTreeMap` is a sorted map keyed by exact path bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -55,7 +55,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 /// The result and state types of one completion.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
+use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
 /// The inspection that accepts the original input and a retry's proven winning bytes.
 ///

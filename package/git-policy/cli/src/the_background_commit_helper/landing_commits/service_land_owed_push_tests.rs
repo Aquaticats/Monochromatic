@@ -16,7 +16,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     PENDING,
     state_directory,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_reply::Reply;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_land_group::land_group;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::Arrival;
@@ -63,8 +63,8 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
         group,
         &mut landed,
         &mut captures,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_WATCH_NOTE_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_AFTER,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_WATCH_NOTE_CEILING,
         &mut handed_back,
         &crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows::none_yet(),
     );
@@ -291,7 +291,7 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: base.clone(),
             new: commit.clone(),
             ids: vec![String::from("landed")],
@@ -307,8 +307,8 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
         captures: Vec::new(),
         corrections: Vec::new(),
         };
-    let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+    let programs: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]);
@@ -364,7 +364,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: base.clone(),
             new: commit.clone(),
             ids: vec![String::from("landed")],
@@ -400,8 +400,8 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     .join(item.id());
     let text: String =
         std::fs::read_to_string(held.as_path()).expect("the batch held the commit's push");
-    let holding: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::Holding =
-        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::holding_in(text.as_str());
+    let holding: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::Holding =
+        monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::holding_in(text.as_str());
     assert_eq!(
         holding.holder, holder,
         "the record names the command that will decide the commit's checks"
@@ -437,7 +437,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             seq: 1,
             repository: repo.clone(),
             common_dir: git_dir.clone(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: base.clone(),
             new: commit.clone(),
             ids: vec![String::from("landed")],
@@ -453,8 +453,8 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
         captures: Vec::new(),
         corrections: Vec::new(),
         };
-    let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+    let programs: monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             OsString::from("GIT_SSH_COMMAND"),
             OsString::from("ssh -i /nowhere/control-fake"),
         )]);

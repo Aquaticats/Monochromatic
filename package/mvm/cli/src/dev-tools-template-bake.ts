@@ -34,6 +34,9 @@ import {
   NO_FIXED_IMAGE_TEMPLATE,
 } from './fixed-image-templates.ts';
 import {
+  localDevToolsTemplateAge,
+} from './local-dev-tools-image-age.ts';
+import {
   IMAGES,
   type LinuxImageSpec,
 } from './registry.ts';
@@ -235,8 +238,10 @@ export async function devToolsSpecificationOf({
  ```
  */
 export async function bakeDevToolsTemplate({
+  nowMs = Date.now(),
   system = devToolsSystemFromEnvironment(),
 }: {
+  readonly nowMs?: number;
   readonly system?: DevToolsSystem;
 } = {},): Promise<void> {
   /**
@@ -277,7 +282,11 @@ export async function bakeDevToolsTemplate({
     && (devToolsDigestOfTemplateName({
       name: basename(newest,),
       spec,
-    },) === choice.digest)) {
+    },) === choice.digest)
+    && (!(await localDevToolsTemplateAge({
+      nowMs,
+      templatePath: newest,
+    },)).tooOld)) {
     rl.info(`a dev-tools template of this recipe already stands at ${newest}, so no bake runs for ${basename(newest,)}`,);
     return;
   }

@@ -15,14 +15,14 @@
 //! ```
 
 /// Diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 /// Unique temporary names.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
     io_failure,
 };
@@ -63,7 +63,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 /// ```ts
 /// import { WorktreeFileIdentity } from './worktree_completion_file_inspection';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
+use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
 /// The check before the exchange,
 /// which asks only the copy's identity.
 ///

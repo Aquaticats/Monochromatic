@@ -16,14 +16,14 @@
 //! ```
 
 /// Diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The plain-file reader that opens without blocking and refuses anything but a regular file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readPlainFile } from './waiting/.../plain_file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// The extended attributes a file carries outside its bytes.
 ///
 /// In TS you'd write (pseudocode):
@@ -47,7 +47,7 @@ use crate::running_every_check_in_order::the_built_in_policies::direct_fix_insta
 /// import { WorktreeFileIdentity, identityOf, isConflictError, linkCount } from './worktree_completion_file_inspection';
 /// ```
 /// The identity of an unchanged worktree copy and its reading from metadata.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::{
+use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::{
     WorktreeFileIdentity,
     identity_of,
 };

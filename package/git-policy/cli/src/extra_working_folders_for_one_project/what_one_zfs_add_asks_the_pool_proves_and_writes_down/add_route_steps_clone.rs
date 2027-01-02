@@ -115,11 +115,11 @@ pub fn step_clone(
         },
     };
     refuse_a_clone_that_is_not_legacy_from_the_container(steps, &facts)?;
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note(
         "cloneMade",
         "yes",
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note(
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note(
         "whyNoClone",
     );
     // What: the slot is written here only when no origin snapshot mount request follows.

@@ -29,7 +29,7 @@
 //   The file is read line by line.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
 //  Whether a byte is NUL.
@@ -37,7 +37,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 //   Git reads a line only up to a NUL.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 // What:
 //  Whether a byte is a slash.
@@ -45,7 +45,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_qu
 //   Paths and patterns are split on their slashes.
 //
 // The answer is the shared one: `is_slash`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// The attributes that change a file's bytes on the way into the index,
 /// besides the line-ending ones.

@@ -17,7 +17,7 @@
 
 /// The landing figures the service answers with,
 /// which this trace carries.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandingFigures;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandingFigures;
 /// What the client did to reach a service that speaks this release,
 /// with the waits that reaching cost.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace;

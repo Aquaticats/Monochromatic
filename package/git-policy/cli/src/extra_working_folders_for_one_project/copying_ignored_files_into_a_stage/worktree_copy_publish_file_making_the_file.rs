@@ -14,7 +14,7 @@
 //! const file = openUnnamed(directory, mode) ?? createNamed(directory, temporary, mode);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
@@ -117,7 +117,7 @@ pub(crate) fn open_directory(path: &Path) -> Result<std::fs::File, WorktreeCopyE
         Err(error) => Err(failure_with_cause(
             format!(
                 "monochromatic-git-policy-cli: the directory {} holding an ignored-state entry could not be opened.",
-                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
+                monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
             )
             .as_str(),
             Some(&error),
@@ -143,7 +143,7 @@ pub(crate) fn last_name(path: &Path) -> Result<&OsStr, WorktreeCopyError> {
         None => Err(failure_with_cause(
             format!(
                 "monochromatic-git-policy-cli: {} names no entry to install.",
-                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
+                monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(path.to_string_lossy().as_ref())
             )
             .as_str(),
             None,

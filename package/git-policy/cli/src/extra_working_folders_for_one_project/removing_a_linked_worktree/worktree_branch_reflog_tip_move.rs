@@ -4,7 +4,7 @@
 //!  Both the reflog reader and the witness parser read line fields,
 //!  and keeping them here breaks the module loop.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// What:
 ///  When one branch's reflog first named a commit as its new value from another commit.

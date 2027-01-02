@@ -36,7 +36,7 @@ use super::unanswered_requests_one_entry_read::{
     read_or_empty,
 };
 /// All entry operations are relative to the same open directory.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     remove_entry,

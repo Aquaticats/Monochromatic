@@ -20,7 +20,7 @@ use super::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::{
     AStreamThatRefusesEveryByte,
     SharedSink,
 };
@@ -300,9 +300,9 @@ fn a_reader_that_stopped_draining_still_lets_the_removal_run() {
     // ```ts
     // const notices = new StandardErrorOffTheCallingThread();
     // ```
-    let mut notices: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
-    > = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
+    let mut notices: monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
+    > = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
     let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
         said: THE_LINE,
         said_to: &mut notices,

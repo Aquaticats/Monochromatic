@@ -25,7 +25,7 @@
 //! async function removeWith(operations: RemoveOperations, request: RemoveRequest): Promise<RemoveOutcome>;
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{debug, warn};` imports the two log sinks
+// What:     `use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{debug, warn};` imports the two log sinks
 //           this file writes to.
 // Why:      A check that leaves the removal to Git is a debug line, and a report the
 //           person must read is a warning.
@@ -34,7 +34,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::file_operations_that_never_follow_a_link::handle_path;` imports the path of a directory this
 //           removal holds open, taken from the descriptor rather than from a name.
 // Why:      The clear of the pools ahead of an add acts on the held administrative

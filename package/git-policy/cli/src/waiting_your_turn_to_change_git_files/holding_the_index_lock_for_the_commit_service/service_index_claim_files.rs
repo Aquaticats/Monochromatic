@@ -20,12 +20,12 @@
 //! const slot = lookAt(path) // 'free' | 'dead' | 'live' | { unjudged } | { elsewhere }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     holder_is_elsewhere,
     holder_is_gone,
     holder_is_running,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
     Marked,
     parse_marker,
 };

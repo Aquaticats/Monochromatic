@@ -30,11 +30,11 @@
 /// One job of the process's bound on blocking work,
 /// for the filesystem lookups a task may not make.
 /// Tells the clock of the service's push that `git-lfs` ran.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::git_lfs_started;
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::git_lfs_started;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The invocation's environment values,
 /// merged with the overlay its children run under.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     environment_value,
     environment_with_overlay,
 };
@@ -43,7 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::exit_code;
 use crate::uploading_large_files::reading_the_configuration_a_push_carries::lfs_command_line_configuration::child_configuration_variables;
 /// The hosts a text names.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
 /// The program lookup,
 /// and the words that say a login was refused.
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::{
@@ -110,7 +110,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     PushAttempt,
     SingleFlightError,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::STOPPED_EXIT_CODE;
 /// What ended a stopped child,
 /// whose stall cause the stop message names.

@@ -53,7 +53,7 @@
 //! const plan = planFinish({ command, environment, gitDir, configuredOptions, finishes }); // undefined: leave the operation stopped
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::ResolvedCommand;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish_stops::{
     Operation,
@@ -229,9 +229,9 @@ pub struct Finish {
 fn todo_needs_editor(git_dir: &Path) -> bool {
     // The todo list is read as a plain file and to a bound, so a named pipe at its name answers as a list that asks for no
     //  editor rather than holding the finish (`merge_second_pass_finish_tests`).
-    let Ok(todo) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+    let Ok(todo) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
         git_dir.join("rebase-merge/git-rebase-todo").as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return false;
     };

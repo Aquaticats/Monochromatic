@@ -15,7 +15,7 @@
 
 /// Import the guest driver refusal type:
 /// an empty or incomplete pulled log refuses with the quoted last lines.
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 
 /// The markers a log lacks,
 /// in the order the driver asked for them.

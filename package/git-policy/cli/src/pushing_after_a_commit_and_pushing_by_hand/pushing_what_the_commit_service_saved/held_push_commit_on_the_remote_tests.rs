@@ -66,7 +66,7 @@ fn world(name: &str) -> World {
 
 /// The proof asked of the world's repository.
 fn proof<'a>(
-    context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &'a monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     world: &'a World,
 ) -> GitRemoteRecord<'a> {
     return GitRemoteRecord {
@@ -91,7 +91,7 @@ fn head(repo: &Path) -> String {
 #[test]
 fn a_commit_a_later_push_carried_is_on_the_remote() {
     let world: World = world("proof-carried");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let held: String = head(world.repo.as_path());
     std::fs::write(world.repo.join("b.txt"), "later\n").expect("b.txt");
@@ -122,7 +122,7 @@ fn a_commit_a_later_push_carried_is_on_the_remote() {
 #[test]
 fn a_commit_no_push_carried_is_not_on_the_remote() {
     let world: World = world("proof-not-carried");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     std::fs::write(world.repo.join("b.txt"), "local\n").expect("b.txt");
     git(&world.repo, &["add", "b.txt"]);
@@ -145,7 +145,7 @@ fn a_commit_no_push_carried_is_not_on_the_remote() {
 #[test]
 fn a_branch_with_no_upstream_is_unknown() {
     let world: World = world("proof-no-upstream");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     git(&world.repo, &["branch", "--quiet", "solo"]);
     assert_eq!(
@@ -172,7 +172,7 @@ fn a_branch_with_no_upstream_is_unknown() {
 #[test]
 fn a_commit_this_repository_does_not_have_is_unknown() {
     let world: World = world("proof-missing-object");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     assert_eq!(
         proof(&context, &world).on_the_remote(
@@ -194,7 +194,7 @@ fn a_commit_this_repository_does_not_have_is_unknown() {
 #[test]
 fn a_commit_on_the_branchs_own_remote_branch_is_on_the_remote_though_the_branch_follows_main() {
     let world: World = world("proof-own-name-follows-main");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     git(
         &world.repo,
@@ -242,7 +242,7 @@ fn a_commit_on_the_branchs_own_remote_branch_is_on_the_remote_though_the_branch_
 #[test]
 fn a_remote_tracking_ref_that_lags_the_remote_is_the_proof_s_limit() {
     let world: World = world("proof-lagging");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     std::fs::write(world.repo.join("b.txt"), "later\n").expect("b.txt");
     git(&world.repo, &["add", "b.txt"]);

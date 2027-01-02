@@ -62,42 +62,42 @@ export function shareLogFolderOf({
 /**
  The guest name one plan share gets, so every share has a guest of its own.
 
+ A joined module or the library share is named by its number among these, counted from one in plan order.
+ Its number in the whole plan would not do,
+ because the plan that makes guests ahead of the archive's list can hold another number of add-family shares.
+ A name made from the module's own name once passed the length Google takes for a machine (2027-01-02),
+ and then no machine was made and the module's tests never ran.
+
  @param runName - the run's guest name prefix
 
  @param share - one share of the plan
+
+ @param moduleNumber - place of this share among the joined modules and the library share, counted from one
 
  @returns the guest name for this share
 
  @example
  ```ts
- guestNameOfShare({ runName: 'zfs-suite', share: { index: 0, module: 'add-family' } });
+ guestNameOfShare({ runName: 'zfs-suite', share: { index: 2, module: 'zfs_adoption_guest' }, moduleNumber: 1 }); // 'zfs-suite-module-1'
  ```
  */
 export function guestNameOfShare({
   runName,
   share,
+  moduleNumber,
 }: {
   readonly runName: string;
   readonly share: {
     readonly index: number;
     readonly module: string;
   };
+  readonly moduleNumber: number;
 },): string {
   if (share.module === ADD_FAMILY_SHARE_MODULE)
     return `${runName}-part-${String(share.index + 1,)}`;
   if (share.module === ADD_ACCOUNT_SHARE_MODULE)
     return `${runName}-account`;
-  // Providers take lowercase letters, digits and hyphens in a machine's name, and Rust modules are written with underscores.
-  /**
-   The share module written in the characters providers take.
-   */
-  const providerModuleName = share
-    .module
-    .replaceAll(
-    '_',
-    '-',
-    );
-  return `${runName}-${providerModuleName}`;
+  return `${runName}-module-${String(moduleNumber,)}`;
 }
 
 /**
@@ -131,6 +131,13 @@ export function rentedSharesOfPlan({
    Every guest name used so far, so no two shares can share one guest.
    */
   const usedNames = new Set<string>();
+  /**
+   The shares that run one joined module or the library's tests, in plan order.
+   */
+  const moduleShares = plan.shares
+    .filter(function runsOneModule(share: { readonly module: string },): boolean {
+      return (share.module !== ADD_FAMILY_SHARE_MODULE) && (share.module !== ADD_ACCOUNT_SHARE_MODULE);
+    },);
   for (const share of plan.shares) {
     /**
      The guest name this share asks for.
@@ -138,6 +145,7 @@ export function rentedSharesOfPlan({
     const name = guestNameOfShare({
       runName: options.name,
       share,
+      moduleNumber: moduleShares.indexOf(share,) + 1,
     },);
     if (usedNames.has(name,))
       throw new Error(`two shares of the add suite would use the guest name '${name}'`,);

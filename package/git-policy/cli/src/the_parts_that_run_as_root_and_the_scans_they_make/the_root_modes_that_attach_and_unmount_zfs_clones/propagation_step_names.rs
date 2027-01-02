@@ -98,7 +98,7 @@ impl PropagationPlaces {
     /// # Errors
     /// This boot's identifier could not be read.
     pub fn live() -> Result<Self, String> {
-        let boot: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH)) {
+        let boot: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH)) {
             Ok(boot) => boot,
             Err(error) => {
                 return Err(format!(
