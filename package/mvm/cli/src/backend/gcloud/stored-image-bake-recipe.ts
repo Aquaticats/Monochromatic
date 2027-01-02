@@ -4,6 +4,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import {
   devToolsRecipeOf,
   type DevToolsRecipe,
@@ -11,7 +13,10 @@ import {
 import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
+import { GCLOUD_DEFAULT_IMAGE_FAMILY, } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
+import type { GcloudProject, } from './runner.ts';
+import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
 
 /**
  Builds the recipe one bake runs. The Ubuntu image is made from the lock that
@@ -72,4 +77,71 @@ export async function storedImageBakeRecipeOf({
     },),
     system,
   },);
+}
+
+/**
+ Sentinel for no fresh stored image of the bake's system carrying the recipe
+ digest, when none stands or the listing cannot be read.
+ */
+export const NO_STORED_RECIPE_IMAGE: unique symbol = Symbol('no fresh stored Google Cloud image matches this bake recipe digest',);
+
+/**
+ Name of the newest fresh stored image of this bake's system that already
+ carries a recipe digest, or the absent sentinel when none does or the listing
+ cannot be read.
+
+ @param digest - recipe digest the bake would make
+
+ @param nowMs - current time in milliseconds since the Unix epoch
+
+ @param project - project holding the stored images
+
+ @param rl - logger the listing failure reports through
+
+ @param system - system whose stored image is checked
+
+ @returns name of the matching fresh image, or {@link NO_STORED_RECIPE_IMAGE}
+
+ @example
+ ```ts
+ const name = await newestStoredImageOfRecipe({ digest, nowMs, project, rl, system: 'ubuntu' });
+ ```
+ */
+export async function newestStoredImageOfRecipe({
+  digest,
+  nowMs,
+  project,
+  rl,
+  system,
+}: {
+  readonly digest: string;
+  readonly nowMs: number;
+  readonly project: GcloudProject;
+  readonly rl: GcloudLog;
+  readonly system: DevToolsSystem;
+},): Promise<string | typeof NO_STORED_RECIPE_IMAGE> {
+  try {
+    /**
+     Stored images after the expired sweep.
+     */
+    const stored = await readGcloudStoredImagesAt({
+      nowMs,
+      project,
+      rl,
+    },);
+    /**
+     Newest fresh stored image of this bake's system.
+     */
+    const newest = stored.fresh
+      .find(function isForThisSystem(image,) {
+        return (system === 'cachyos')
+          ? (image.guestSystem === 'cachyos-devtools')
+          : ((image.guestSystem === undefined) && (image.base === GCLOUD_DEFAULT_IMAGE_FAMILY));
+      },);
+    return (newest?.digest === digest) ? newest.name : NO_STORED_RECIPE_IMAGE;
+  }
+  catch (error: unknown) {
+    rl.debug(`the stored dev-tools images could not be read before baking: ${caughtValueText(error,)}`,);
+    return NO_STORED_RECIPE_IMAGE;
+  }
 }

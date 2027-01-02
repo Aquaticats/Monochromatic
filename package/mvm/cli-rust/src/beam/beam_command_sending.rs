@@ -13,6 +13,20 @@
 //! // package/mvm/cli/src/backend/beam/stream-beam-command.ts and beam-command-sending.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder and streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The sending reads its environment and streams from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -148,7 +162,7 @@ use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 /// ```
 use crate::beam::beam_streamed_stderr::{
     is_beam_output_too_large,
-    stream_stderr_forwarding_client_lines,
+    stream_stderr_forwarding_client_lines_for,
 };
 
 /// Import the streaming runner that hears a first output.
@@ -164,7 +178,7 @@ use crate::beam::beam_streamed_stderr::{
 /// ```ts
 /// import { spawnBeamSending } from './beam-command-sending.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_with_first_output;
+use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_for;
 
 /// Import the streaming answer type and its write refusal sentence.
 /// What:
@@ -199,19 +213,6 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 /// const parsed = JSON.parse(stdout);
 /// ```
 use serde_json::Value;
-
-/// Import the byte writer trait for the gone sentence.
-/// What:
-///     `Write::write_all` sends bytes to one locked handle.
-///     Its sibling `Read` drains a pipe.
-/// Why:
-///     The gone sentence reaches standard error before the outcome answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stderr.write(`${sentence}\n`);
-/// ```
-use std::io::Write;
 
 /// Guest file holding a streamed command's exit status,
 /// copied from `RUN_COMMIT_COMMAND_STATUS_PATH` in
@@ -257,8 +258,8 @@ const MACHINE_QUESTION_TIMEOUT_ENV: &str = "MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS
 /// ```ts
 /// const questionTimeoutMs = millisecondsFromEnv({ fallback: MACHINE_QUESTION_TIMEOUT_MS, name: MACHINE_QUESTION_TIMEOUT_ENV });
 /// ```
-pub(crate) fn question_timeout_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(MACHINE_QUESTION_TIMEOUT_ENV, MACHINE_QUESTION_TIMEOUT_MS);
+pub(crate) fn question_timeout_ms(who: &WhoAsked) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, MACHINE_QUESTION_TIMEOUT_ENV, MACHINE_QUESTION_TIMEOUT_MS);
 }
 
 /// Parse one guest status text into an exit status.
@@ -305,6 +306,7 @@ fn status_from_text(text: &str) -> Option<i32> {
 /// const status = await streamedCommandStatusOnBeam({ name, questionTimeoutMs });
 /// ```
 fn status_after_refusal(
+    who: &WhoAsked,
     command_words: &BeamCommand,
     full_name: &str,
     question_timeout_ms: u64,
@@ -323,7 +325,7 @@ fn status_after_refusal(
         "-c",
         cat_words.as_str(),
     ];
-    let answer = run_with(command_words, args.as_slice(), question_timeout_ms).ok()?;
+    let answer = run_with(who, command_words, args.as_slice(), question_timeout_ms).ok()?;
     if answer.timed_out || answer.status != Some(0) {
         return Option::None;
     }
@@ -386,17 +388,18 @@ fn outcome_of_code(code: i32) -> GuestCommandOutcome {
 /// const code = await streamBeamCommand({ name, words });
 /// ```
 pub(crate) fn send_script_once_to_beam(
+    who: &WhoAsked,
     name: &str,
     script: &str,
     on_first_output: &mut dyn FnMut(),
 ) -> GuestCommandOutcome {
-    let Some(command_words) = parse_beam_command() else {
+    let Some(command_words) = parse_beam_command(who) else {
         return GuestCommandOutcome::Unanswered {
             detail: String::from("beamCommand answered no executable"),
         };
     };
     let full_name: String = format!("{VM_PREFIX}{name}");
-    let question_timeout_ms: u64 = question_timeout_ms();
+    let question_timeout_ms: u64 = question_timeout_ms(who);
     // What: the words after `--`: a shell whose script carries the end marker.
     // Why:  standard error then tells the guest's own end from the client's lines.
     //
@@ -421,13 +424,19 @@ pub(crate) fn send_script_once_to_beam(
     ];
     // What: what one sending answered, or the sentence that it never started.
     // Why:  a client that cannot start leaves no status to read.
-    let answer: StreamingAnswer = match run_streaming_with_first_output(
+    // What: the caller's error stream, carried into the reader thread.
+    // Why:  the stderr reader forwards client lines to this caller's error stream.
+    let error_who: WhoAsked = who.clone();
+    let answer: StreamingAnswer = match run_streaming_for(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         BEAM_REMEDY,
         args.as_slice(),
-        deadline_ms(),
-        stream_stderr_forwarding_client_lines,
+        deadline_ms(who),
+        move |pipe, progress| {
+            return stream_stderr_forwarding_client_lines_for(&error_who, pipe, progress);
+        },
         Some(on_first_output),
     ) {
         Ok(found) => found,
@@ -457,7 +466,7 @@ pub(crate) fn send_script_once_to_beam(
         stderr_text
     };
     if beam_client_ends_with_gone_words(client_text) {
-        let resolution = gone_resolution(full_name.as_str(), &command_words);
+        let resolution = gone_resolution(who, full_name.as_str(), &command_words);
         let sentence: String = match resolution.kind {
             GoneKind::Unanswered => {
                 connection_broke_unanswered_sentence(full_name.as_str(), "Beam")
@@ -470,11 +479,9 @@ pub(crate) fn send_script_once_to_beam(
                 resolution.reason.as_ref(),
             ),
         };
-        // What: the gone sentence on this process's standard error.
+        // What: the gone sentence on the caller's error stream.
         // Why:  today's sending prints it before answering the outcome.
-        let mut error_stream = std::io::stderr().lock();
-        let _written = error_stream.write_all(format!("{sentence}\n").as_bytes());
-        let _flushed = error_stream.flush();
+        let _written = who.write_error(format!("{sentence}\n").as_bytes());
         return GuestCommandOutcome::ConnectionLost {
             code: Some(resolution.status),
             gone_reason: resolution.reason,
@@ -482,7 +489,12 @@ pub(crate) fn send_script_once_to_beam(
         };
     }
     if is_beam_output_too_large(stderr_text) {
-        return match status_after_refusal(&command_words, full_name.as_str(), question_timeout_ms) {
+        return match status_after_refusal(
+            who,
+            &command_words,
+            full_name.as_str(),
+            question_timeout_ms,
+        ) {
             Some(code) => outcome_of_code(code),
             Option::None => GuestCommandOutcome::Unanswered {
                 detail: String::from(BEAM_COMMAND_STATUS_LOST_MESSAGE),

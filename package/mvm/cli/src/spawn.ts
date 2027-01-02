@@ -23,9 +23,11 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import {
+  CommandArgumentTooLongError,
   CommandFailedError,
   CommandTimedOutError,
   ExecutableNotFoundError,
+  isArgumentTooLong,
   isMissingExecutable,
   renderCommandLine,
 } from './spawn-errors.ts';
@@ -158,6 +160,46 @@ async function openCapture(): Promise<Capture> {
 
 //endregion Output capture
 
+//region Starting
+
+/**
+ Starts one command, naming an argument too long for the operating system.
+
+ @param args - arguments after the command's own
+
+ @param command - executable to start
+
+ @param options - spawn options
+
+ @returns the started child
+
+ @throws {@link CommandArgumentTooLongError} when the operating system refused an argument as too long
+ */
+function startHostProcess({
+  args,
+  command,
+  options,
+}: {
+  readonly args: readonly string[];
+  readonly command: string;
+  readonly options: Parameters<typeof startProcess>[2];
+},): ReturnType<typeof startProcess> {
+  try {
+    return startProcess(
+      command,
+      [...args,],
+      options,
+    );
+  }
+  catch (error: unknown) {
+    if (isArgumentTooLong(error,))
+      throw new CommandArgumentTooLongError();
+    throw error;
+  }
+}
+
+//endregion Starting
+
 //region Exit
 
 /**
@@ -220,6 +262,8 @@ async function endingOf({
     };
   }
   catch (error) {
+    if (isArgumentTooLong(error,))
+      throw new CommandArgumentTooLongError();
     if (isMissingExecutable(error,)) {
       rl.debug(`executable ${command} does not exist`,);
       throw new ExecutableNotFoundError({
@@ -310,10 +354,10 @@ export async function spawn(
   /**
    Running command.
    */
-  const child = startProcess(
+  const child = startHostProcess({
+    args,
     command,
-    [...args,],
-    {
+    options: {
       env: {
         ...process.env,
         ...env,
@@ -330,7 +374,7 @@ export async function spawn(
           timeout: deadlineMs,
         }),
     },
-  );
+  },);
   /**
    How the command ended.
    */
@@ -442,10 +486,10 @@ export async function runToExit({
    How the command ended.
    */
   const ending = await endingOf({
-    child: startProcess(
+    child: startHostProcess({
+      args,
       command,
-      [...args,],
-      {
+      options: {
         env: {
           ...process.env,
           ...env,
@@ -458,7 +502,7 @@ export async function runToExit({
         ],
         timeout: deadlineMs,
       },
-    ),
+    },),
     command,
     notFoundRemedy,
   },);
