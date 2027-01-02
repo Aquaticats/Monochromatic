@@ -1704,6 +1704,33 @@ Clippy,
 type checks and each package's own tests stay out of the command:
 they are the tests for the change and belong to whoever changed it.
 
+### A landing that moves a file tells who still names its old place
+
+When a range moves or deletes tracked files,
+`src/quick-checks-a-moved-file-is-named-nowhere-at-its-old-place.ts` names every line of code,
+configuration or BUILD file that still names one of them at its old place,
+with the new place beside it.
+It reads the range with one `git diff --raw --find-renames`,
+the paths tracked at the head with one `git ls-tree`,
+and searches the head tree once with `git grep` over every name at once,
+so moving many files costs one search.
+The search looks for the whole old path,
+the path below the old package,
+a folder the range emptied,
+and a quoted file name no other tracked path carries;
+names like `mod.rs`,
+`lib.rs` and `index.ts` are searched only with their folder.
+A range leaves out `doc/audit`,
+`doc/handover`,
+dated records,
+fixtures,
+`package/git-policy/cli/layout-placement`,
+the files `file-enforcer` writes,
+and the recorded measurements of past runs.
+A page a person reads today (a Markdown or HTML page) is named as well but does not make the check red.
+A line that means to name an old place carries `names-the-old-place-on-purpose:` and its reason on the same line;
+a marker with no reason still fails.
+
 ## Landing a branch on main
 
 Status:
