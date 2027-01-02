@@ -30,6 +30,7 @@ const input = JSON.parse(
 ) as {
   commandExitCode: number;
   guestFiles: Record<string, string | { error: string }>;
+  loop?: number;
   machineName: string;
   style: 'posix' | 'windows';
   targetsFromGuestPaths: string[];
@@ -48,19 +49,24 @@ catch (error: unknown) {
 }
 let failures: unknown = [];
 if (targets !== undefined) {
-  failures = await bringBackRunCommitResults({
-    guestPathStyle: input.style,
-    machineName: input.machineName,
-    pullFile: async ({ guestPath, }) => {
-      const entry = input.guestFiles[guestPath];
-      if (entry === undefined)
-        throw new Error(`stand-in has no guest file ${guestPath}`,);
-      if (typeof entry === 'string')
-        return Buffer.from(entry, 'utf8',);
-      throw new Error(entry.error,);
-    },
-    targets: targets as never,
-  },);
+  const pullFile = async ({ guestPath, }: { guestPath: string }) => {
+    const entry = input.guestFiles[guestPath];
+    if (entry === undefined)
+      throw new Error(`stand-in has no guest file ${guestPath}`,);
+    if (typeof entry === 'string')
+      return Buffer.from(entry, 'utf8',);
+    throw new Error(entry.error,);
+  };
+  // The speed test asks for the same bringing back `loop` times in one
+  // Node start, so the start itself is not the work being timed.
+  for (let turn = 0; turn < (input.loop ?? 1); turn += 1) {
+    failures = await bringBackRunCommitResults({
+      guestPathStyle: input.style,
+      machineName: input.machineName,
+      pullFile,
+      targets: targets as never,
+    },);
+  }
 }
 const lines: string[] = [];
 const exitCode = exitStatusWithWhatCameBack({

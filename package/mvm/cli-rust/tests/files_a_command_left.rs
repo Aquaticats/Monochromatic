@@ -1,6 +1,5 @@
 //! What:
-//!     Compares the Rust bringing back of `--pull` files with today's TypeScript functions
-//!     on the same guest paths,
+//!     Compares the Rust bringing back of `--pull` files with today's TypeScript functions on the same guest paths,
 //!     the same stand-in reader answers and the same host folders,
 //!     including hostile names.
 //! Why:
@@ -513,8 +512,7 @@ fn paths_naming_no_file_are_refused_with_todays_sentence() {
 /// A folder standing at the host target fails on both sides and stays a folder.
 ///
 /// Today's reason is Node's `EISDIR` sentence;
-/// the Rust reason is this crate's own
-/// folder sentence,
+/// the Rust reason is this crate's own folder sentence,
 /// so only the guest path,
 /// status and tree are compared here.
 #[test]
@@ -574,12 +572,9 @@ fn the_before_the_run_check_refuses_a_folder_target() {
 /// the Rust piece refuses it.
 ///
 /// Measured on today's functions (probe in the run report):
-/// today's `writeFile`
-/// overwrites the link's victim and reports no failure.
-/// The Rust piece must not
-/// write through a link,
-/// so this case asserts the deliberate divergence instead
-/// of agreement.
+/// today's `writeFile` overwrites the link's victim and reports no failure.
+/// The Rust piece must not write through a link,
+/// so this case asserts the deliberate divergence instead of agreement.
 #[test]
 fn a_symbolic_link_at_the_target_is_refused_not_followed() {
     let mut files: BTreeMap<String, GuestAnswer> = BTreeMap::new();

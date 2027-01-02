@@ -6,8 +6,7 @@
 //!     and saying in one line each file that stayed behind.
 //! Why:
 //!     The machine is destroyed after this runs,
-//!     so a file that arrived half written
-//!     cannot be asked for again.
+//!     so a file that arrived half written cannot be asked for again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,8 +27,7 @@ use std::sync::atomic::{
 };
 
 /// The checkout folder inside the guest,
-/// copied from `RUN_COMMIT_REPOSITORY_DIR`
-/// in `package/mvm/cli/src/backend/run-commit/commit-checkout.ts:36`.
+/// copied from `RUN_COMMIT_REPOSITORY_DIR` in `package/mvm/cli/src/backend/run-commit/commit-checkout.ts:36`.
 pub const GUEST_CHECKOUT_DIR: &str = "/root/mvm-run-commit/repository";
 
 /// How many times a taken temporary name is retried before the write fails.
@@ -254,8 +252,7 @@ pub fn refuse_folder_target(
 ///     A windows path stands when it starts with `\`
 ///     or holds a drive letter,
 ///     separator at the third character;
-///     any other windows path stands under the checkout folder
-///     with `/` turned to `\`.
+///     any other windows path stands under the checkout folder with `/` turned to `\`.
 ///     This is today's `resolvedGuestPathOf` unchanged.
 /// Why:
 ///     The reader is asked for one path per named file,
@@ -301,8 +298,7 @@ fn resolved_guest_path(
 /// Why:
 ///     A transfer broken halfway must never leave half a file,
 ///     and the machine is gone by the time a short file would be noticed.
-///     The sync is kept because a power loss after the rename
-///     would otherwise lose bytes no machine can give back.
+///     The sync is kept because a power loss after the rename would otherwise lose bytes no machine can give back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -371,8 +367,7 @@ fn write_whole(
 /// retrying a taken name.
 ///
 /// What:
-///     Names the file `.{host_name}.mvm-pull-{process}-{sequence}.tmp`
-///     in the host folder and creates it exclusively,
+///     Names the file `.{host_name}.mvm-pull-{process}-{sequence}.tmp` in the host folder and creates it exclusively,
 ///     up to the small bound of tries above.
 /// Why:
 ///     The rename must stay on one filesystem,
@@ -431,15 +426,12 @@ fn create_temporary(
 ///
 /// What:
 ///     For each target in the caller's order,
-///     asks `read_file` for the bytes
-///     at the resolved guest path,
+///     asks `read_file` for the bytes at the resolved guest path,
 ///     then writes them whole under the host name.
-///     A reader refusal or a failed write becomes one failure naming the guest
-///     path as the caller named it,
+///     A reader refusal or a failed write becomes one failure naming the guest path as the caller named it,
 ///     in that same order,
 ///     and the rest are still attempted.
-///     Today's program pulls in parallel and so can reorder writes
-///     to one host name;
+///     Today's program pulls in parallel and so can reorder writes to one host name;
 ///     this piece is sequential,
 ///     so the later of two names sharing a host name wins.
 /// Why:
@@ -492,14 +484,12 @@ pub fn bring_back_results<ReadFile: FnMut(&str) -> Result<Vec<u8>, String>>(
 /// and answer the run's status with that taken in.
 ///
 /// What:
-///     Speaks `could not bring back {guest}: {reason}` per failure
-///     through `log_line`,
+///     Speaks `could not bring back {guest}: {reason}` per failure through `log_line`,
 ///     in order,
 ///     then answers 1 when failures stand and the command ended 0,
 ///     else the command's own status unchanged.
 /// Why:
-///     A successful command whose named file stayed behind
-///     must not report success,
+///     A successful command whose named file stayed behind must not report success,
 ///     and a failed command keeps its own status and its own story.
 ///
 /// In TS you'd write (pseudocode):

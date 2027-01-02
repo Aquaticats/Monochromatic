@@ -90,8 +90,7 @@ mod commands_transfer_and_maintenance;
 ///     the whole-or-nothing write and the failure lines plus status.
 /// Why:
 ///     The run-commit piece that will call it (step 9c of
-///     `doc/planning/mvm-run-commit-in-rust.md`) brings named files back
-///     with it instead of starting Node for them.
+///     `doc/planning/mvm-run-commit-in-rust.md`) brings named files back with it instead of starting Node for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

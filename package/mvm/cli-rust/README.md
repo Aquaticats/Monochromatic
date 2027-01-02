@@ -738,6 +738,11 @@ The reading of the provider records stands in its own module for other commands 
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
+The files a `run-commit` command names with `--pull` have their Rust piece in
+`src/files_a_command_left.rs` (host naming,
+the folder check before the run,
+the whole-or-nothing write and the failure lines with their status),
+but nothing calls it yet and `run-commit` is still handed over.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
 including a test that compares every command name,
