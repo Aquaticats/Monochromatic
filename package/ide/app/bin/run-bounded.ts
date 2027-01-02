@@ -89,7 +89,13 @@ export type BoundedRun = {
  @returns absolute path inside the container
  */
 function buildFolderInContainer(workDirectory: string,): string {
-  return `/cargo/build/${createHash('sha256',).update(resolve(workDirectory,),).digest('hex',)}`;
+  /**
+   Names the host folder in characters a path may hold, and two folders never the same.
+   */
+  const nameOfTheHostFolder = createHash('sha256',)
+    .update(resolve(workDirectory,),)
+    .digest('hex',);
+  return `/cargo/build/${nameOfTheHostFolder}`;
 }
 
 /**
