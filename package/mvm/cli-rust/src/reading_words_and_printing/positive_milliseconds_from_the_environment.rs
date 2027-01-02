@@ -12,6 +12,19 @@
 //! return Number.isFinite(configured) && configured > 0 ? configured : fallback;
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each command reads its own limit from the environment of who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Trims what JavaScript's `Number` ignores around a number.
 use monochromatic_javascript_text::trim_javascript;
 
@@ -50,10 +63,26 @@ pub(crate) fn positive_milliseconds(
     variable: &str,
     fallback: u64,
 ) -> u64 {
-    return milliseconds_of_text(
-        std::env::var(variable).unwrap_or_default().as_str(),
-        fallback,
-    );
+    return positive_milliseconds_for(&WhoAsked::of_this_process(), variable, fallback);
+}
+
+/// Read a limit from who asked's environment.
+/// What:
+///     `positive_milliseconds_for` reads one variable from who asked and answers the limit or fallback.
+///     Its sibling `positive_milliseconds` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server may set different limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function positiveMillisecondsFor(who, variable, fallback) { ... }
+/// ```
+pub(crate) fn positive_milliseconds_for(
+    who: &WhoAsked,
+    variable: &str,
+    fallback: u64,
+) -> u64 {
+    return milliseconds_of_text(who.environment_text(variable).unwrap_or_default(), fallback);
 }
 
 /// Checks which texts are a limit and which keep the caller's.

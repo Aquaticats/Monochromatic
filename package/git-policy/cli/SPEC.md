@@ -8674,10 +8674,14 @@ and the slot's per-slot claim is its first step and its last:
    so no command meets a free slot whose removal's last witness still stands.
 
 Before the order's first step,
-a removal that runs writes to standard error the line
-[the `A managed clone's slot while it is unmounted, moved or pruned` section](README.md#a-managed-clones-slot-while-it-is-unmounted-moved-or-pruned) in `README.md` describes,
-naming the slot and saying that a whole managed clone is bound to it and that Git does not run,
-with the slot's own report beside it.
+a removal that runs writes to standard error one plain line naming the worktree and saying its branch and commits stay in the repository.
+A finished removal prints no second line on the terminal,
+and its whole report and the slot's state go to `monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory.
+A refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on,
+and the whole report goes to the same log.
+`MONOCHROMATIC_VERBOSE=true` prints the whole kept text on the terminal.
 The line is the wrapper's own notice,
 so the release hands the call the crate's own stream of standard error,
 which writes each line on a thread of its own,

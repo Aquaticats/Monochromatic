@@ -49,7 +49,7 @@ export const GUARD_STARTS_VARIABLE = 'MONOCHROMATIC_PANTS_GUARD_STARTED';
 /**
  How many guards one chain of starts may pass. A usual call passes one, because the guard takes its own folder off the
  search path it gives Pants, so what Pants starts does not meet it again. The other wrappers of this repository stop a
- chain at the same count (`MAX_ARRIVAL_HOPS` in `package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs`).
+ chain at the same count (`MAX_ARRIVAL_HOPS` in `package/no-shadow-starts-a-shadow/core-rust/src/arrival_marker.rs`).
  */
 export const MOST_GUARD_STARTS_IN_ONE_CHAIN = 8;
 

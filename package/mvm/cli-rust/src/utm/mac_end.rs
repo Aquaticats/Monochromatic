@@ -53,7 +53,7 @@ pub(super) fn end_mac_machine(
     settings: &UtmSettings,
     note: &HostNote,
 ) -> Result<bool, String> {
-    let folder: String = assert_attempt_folder(note.folder.as_str())?;
+    let folder: String = assert_attempt_folder(&host.who, note.folder.as_str())?;
     let starter: Option<crate::utm::utm_on_a_mac::MakerProcess> =
         read_mac_starter_process(host, alias, folder.as_str())?;
     if let Some(record) = starter.as_ref() {

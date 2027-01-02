@@ -9,25 +9,18 @@
 //! // package/mvm/cli/src/list-command.ts: showRows
 //! ```
 
-/// Import the terminal-width reader clap's `wrap_help` already brings.
+/// Import who asked for a command.
 /// What:
-///     `terminal_size_of` asks one file descriptor for its terminal size and answers
-///     nothing when it is not a terminal,
-///     and `Width` is the column count it answers.
-///     Its sibling `terminal_size` falls back to stderr and stdin,
-/// which Node's `process.stdout.columns` does not.
+///     `WhoAsked` holds the caller's standard output and its terminal width.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Today's listing reads only standard output's columns,
-///     and this saves an ioctl wrapper of our own.
+///     A listing pads its names to the width of the output its caller sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.stdout.columns.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use terminal_size::{
-    Width,
-    terminal_size_of,
-};
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the prefix every machine name mvm owns begins with.
 /// What:
@@ -122,11 +115,11 @@ const DEFAULT_TERMINAL_COLUMNS: usize = 120;
 /// ```ts
 /// const terminalColumns = process.stdout.columns ?? 120;
 /// ```
-fn terminal_columns() -> usize {
-    // What: standard output's terminal width when standard output is a terminal.
+fn terminal_columns_for(who: &WhoAsked) -> usize {
+    // What: the caller's output terminal width when its output is a terminal.
     // Why:  Node's `process.stdout.columns` reads only standard output and is undefined elsewhere.
-    if let Some((Width(columns), _)) = terminal_size_of(std::io::stdout()) {
-        return usize::from(columns);
+    if let Some(columns) = who.output_terminal_columns() {
+        return columns;
     }
     return DEFAULT_TERMINAL_COLUMNS;
 }
@@ -179,6 +172,33 @@ fn pad_name(
 /// function showRows({ vms, prefix, complete, worktrees }) { ... }
 /// ```
 pub(crate) fn show_rows(
+    machines: &[Machine],
+    prefix: Option<&str>,
+    complete: bool,
+    worktrees: &HashMap<String, String>,
+) -> Result<(String, String), String> {
+    return show_rows_for(
+        &WhoAsked::of_this_process(),
+        machines,
+        prefix,
+        complete,
+        worktrees,
+    );
+}
+
+/// Print one listing's rows for who asked in today's words.
+/// What:
+///     `show_rows_for` pads names to the terminal width of who asked and applies the prefix rule.
+///     Its sibling `show_rows` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server may write to outputs of different widths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showRowsFor(who, machines, prefix, complete, worktrees) { ... }
+/// ```
+pub(crate) fn show_rows_for(
+    who: &WhoAsked,
     machines: &[Machine],
     prefix: Option<&str>,
     complete: bool,
@@ -247,7 +267,7 @@ pub(crate) fn show_rows(
     }
     // What: the width the terminal leaves for this listing.
     // Why:  a narrow terminal uses a one-space name column.
-    let terminal_width: usize = terminal_columns();
+    let terminal_width: usize = terminal_columns_for(who);
     let name_col_width: usize = if terminal_width >= (natural_width + OTHER_COLUMNS_WIDTH) {
         if natural_width > NAME_COL_WIDTH {
             natural_width

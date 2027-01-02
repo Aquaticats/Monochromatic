@@ -121,18 +121,18 @@ use serde_json::Value;
 /// ```
 use monochromatic_jsonc_edit::parse_jsonc;
 
-/// Import the environment reader for the folder override and HOME.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     The folder path comes from the same variables today's program reads.
+///     The provider-record folder is found from the caller's environment and home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem calls that read paths and folders.
 /// What:
@@ -289,16 +289,34 @@ pub(crate) use crate::files_and_records_of_this_computer::provider_record::{
 /// function providerRecordsDir(): string { const override = (process.env.MVM_PROVIDER_RECORDS_DIR ?? '').trim(); return override !== '' ? override : join(DATA_DIR, 'provider-records'); }
 /// ```
 pub(crate) fn provider_records_dir() -> Option<PathBuf> {
+    return provider_records_dir_for(&WhoAsked::of_this_process());
+}
+
+/// Find the provider-record folder of who asked.
+/// What:
+///     `provider_records_dir_for` answers the trimmed override or the folder under the caller's home.
+///     Its sibling `provider_records_dir` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server read records from their own override and home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function providerRecordsDirFor(who) { ... }
+/// ```
+pub(crate) fn provider_records_dir_for(who: &WhoAsked) -> Option<PathBuf> {
     // What: the override variable's trimmed value.
     // Why:  a non-empty override replaces the folder under HOME.
-    let override_text: String = env::var(PROVIDER_RECORDS_DIR_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(override_text.as_str());
+    let override_text: &str = who
+        .environment_text(PROVIDER_RECORDS_DIR_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = trim_javascript(override_text);
     if !trimmed.is_empty() {
         return Some(PathBuf::from(trimmed));
     }
     // What: the home folder's text value.
     // Why:  today's data folder stands under it.
-    let home: String = env::var("HOME").ok()?;
+    let home_path: &Path = who.home()?;
+    let home: &str = home_path.to_str()?;
     if home.is_empty() {
         return None;
     }

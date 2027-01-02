@@ -580,6 +580,7 @@ files(
         "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
@@ -2523,6 +2524,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-container/core/**",
@@ -2572,6 +2574,7 @@ files(
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/server-life/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-harness/core-diagnostic/**",
@@ -3430,6 +3433,11 @@ files(
 files(
     name="workspace_sources_package_nested-wayland-session_cli",
     sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_no-shadow-starts-a-shadow_core-rust",
+    sources=["package/test-harness/empty-home-rust/**"],
 )
 
 files(
@@ -4516,6 +4524,7 @@ files(
     sources=[
         "package/catalog-specifier/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/no-shadow-starts-a-shadow/core-rust/**",
     ],
 )
 
@@ -4763,6 +4772,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_search-shadow_cli",
+    sources=["package/no-shadow-starts-a-shadow/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_shell-argument_core",
     sources=[
         "package/async-time/core/**",
@@ -4820,6 +4834,15 @@ files(
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_server-life_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
     ],
 )
@@ -7171,6 +7194,7 @@ adhoc_tool(
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
         "//package/nested-wayland-session/cli:build",
+        "//package/no-shadow-starts-a-shadow/core-rust:build",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build",
         "//package/null-record/core:build",
         "//package/numeric-format/core:build",
@@ -7231,6 +7255,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:build",
         "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
+        "//package/server-life/core-rust:build",
         "//package/starting-and-watching-programs/core-rust:build",
         "//package/syllable-break-demo/app:build",
         "//package/system-monitor/app:build",
@@ -7817,6 +7842,7 @@ adhoc_tool(
         "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
+        "//package/no-shadow-starts-a-shadow/core-rust:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
         "//package/numeric-format/core:test",
         "//package/old-leftover-removal/core-rust:test",
@@ -7829,6 +7855,7 @@ adhoc_tool(
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
+        "//package/server-life/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/terminal-recording/bash-command-colors:test",
@@ -8436,6 +8463,7 @@ adhoc_tool(
         "//package/named-error/core:lint",
         "//package/nearest-vectors/core-rust:lint",
         "//package/nested-wayland-session/cli:lint",
+        "//package/no-shadow-starts-a-shadow/core-rust:lint",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint",
         "//package/null-record/core:lint",
         "//package/numeric-format/core:lint",
@@ -8503,6 +8531,7 @@ adhoc_tool(
         "//package/rewrite-template/core-rust:lint",
         "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
+        "//package/server-life/core-rust:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
         "//package/syllable-break-demo/app:lint",
         "//package/system-monitor/app:lint",
