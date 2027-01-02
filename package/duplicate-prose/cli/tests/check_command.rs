@@ -2403,14 +2403,14 @@ const MAINTENANCE_FILLER_FILES: usize = 4;
 const MAINTENANCE_FILLER_BYTES: usize = 16 * 1024 * 1024;
 
 /// What:
-///     The linear generator the maintenance filler bytes come from.
+///     The generator the maintenance filler bytes come from,
+///     and its three shifts.
 /// Why:
-///     Bytes that repeat compress in a moment,
-///     while these keep a repack busy long enough to see.
-///     The constants are copied from `STREAM_MULTIPLIER`,
-///     `STREAM_ADDEND` and `STREAM_SEED` of `package/git-policy/cli`'s maintenance control (`binary_commit_tests.rs`).
-const STREAM_MULTIPLIER: u64 = 6_364_136_223_846_793_005;
-const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
+///     Byte patterns that repeat compress in a moment,
+///     while xorshift64 bytes are incompressible enough to keep a repack busy long enough to see.
+const STREAM_SHIFT_LEFT: u32 = 13;
+const STREAM_SHIFT_RIGHT: u32 = 7;
+const STREAM_SHIFT_LEFT_AGAIN: u32 = 17;
 const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
 
 /// What:
@@ -2449,7 +2449,9 @@ fn a_fixture_ends_the_automatic_maintenance_its_commit_started() {
         let mut state: u64 = STREAM_SEED.wrapping_add(index as u64);
         let mut bytes: Vec<u8> = Vec::with_capacity(MAINTENANCE_FILLER_BYTES);
         while bytes.len() < MAINTENANCE_FILLER_BYTES {
-            state = state.wrapping_mul(STREAM_MULTIPLIER).wrapping_add(STREAM_ADDEND);
+            state ^= state << STREAM_SHIFT_LEFT;
+            state ^= state >> STREAM_SHIFT_RIGHT;
+            state ^= state << STREAM_SHIFT_LEFT_AGAIN;
             bytes.extend_from_slice(&state.to_le_bytes());
         }
         bytes.truncate(MAINTENANCE_FILLER_BYTES);
