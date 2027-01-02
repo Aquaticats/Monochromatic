@@ -15,6 +15,17 @@
 /// import { listen } from './connection_listener_on_unix.ts';
 /// ```
 use super::listen;
+/// Build an address from a program name and folder.
+/// What:
+///     `address_for` hashes a program's name and the account's folder into an address.
+/// Why:
+///     Tests that only need a listener take an address no other test uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addressFor } from './connection_address_on_unix.ts';
+/// ```
+use crate::connection_address_on_unix::address_for;
 /// An address and the platform address inside it.
 /// What:
 ///     `Address` is what a server listens on and a client connects to;
@@ -32,17 +43,6 @@ use crate::connection_address_on_unix::{
     Address,
     Bind,
 };
-/// Build an address from a program name and folder.
-/// What:
-///     `address_for` hashes a program's name and the account's folder into an address.
-/// Why:
-///     Tests that only need a listener take an address no other test uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { addressFor } from './connection_address_on_unix.ts';
-/// ```
-use crate::connection_address_on_unix::address_for;
 /// The client's side of the connection.
 /// What:
 ///     `connect` takes a connection only after the server's answer.
@@ -78,17 +78,6 @@ use crate::messages::read_message;
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io::ErrorKind;
-/// The writing methods of a connection.
-/// What:
-///     `Write` gives `write_all` and `flush`.
-/// Why:
-///     A client sends a request and a handler answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Writable } from 'node:stream';
-/// ```
-use std::io::Write;
 /// The reading methods of the standard library.
 /// What:
 ///     `Read` gives `read_to_end`.
@@ -100,6 +89,31 @@ use std::io::Write;
 /// import type { Readable } from 'node:stream';
 /// ```
 use std::io::Read;
+/// The writing methods of a connection.
+/// What:
+///     `Write` gives `write_all` and `flush`.
+/// Why:
+///     A client sends a request and a handler answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Writable } from 'node:stream';
+/// ```
+use std::io::Write;
+/// The number behind an open descriptor.
+/// What:
+///     `AsRawFd` lends the kernel's number for a file.
+///     Its sibling is `AsFd`,
+/// which lends the descriptor as a handle.
+/// Why:
+///     The open-file test checks whether an opened descriptor filled a number below the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number from `fs.openSync`.
+/// ```
+#[cfg(target_os = "linux")]
+use std::os::fd::AsRawFd;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -123,6 +137,18 @@ use std::path::Path;
 /// ```
 #[cfg(target_os = "linux")]
 use std::path::PathBuf;
+/// A value shared between threads.
+/// What:
+///     `Arc` is a counted reference freed when its last clone goes.
+///     Its siblings are `Rc` (one thread only) and `Box` (one owner).
+/// Why:
+///     Handlers and the test share the barriers and counters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: every object is a shared reference.
+/// ```
+use std::sync::Arc;
 /// A whole number that threads change safely.
 /// What:
 ///     `AtomicUsize` is a count the size of an address that several threads may change at once.
@@ -139,18 +165,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// A value shared between threads.
-/// What:
-///     `Arc` is a counted reference freed when its last clone goes.
-///     Its siblings are `Rc` (one thread only) and `Box` (one owner).
-/// Why:
-///     Handlers and the test share the barriers and counters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: every object is a shared reference.
-/// ```
-use std::sync::Arc;
 /// A list of two ends for sending values between threads.
 /// What:
 ///     `mpsc` is the standard multi-producer single-consumer channel.
@@ -185,20 +199,6 @@ use std::time::Duration;
 /// // Built in, so there is nothing to import: `performance.now()`.
 /// ```
 use std::time::Instant;
-/// The number behind an open descriptor.
-/// What:
-///     `AsRawFd` lends the kernel's number for a file.
-///     Its sibling is `AsFd`,
-/// which lends the descriptor as a handle.
-/// Why:
-///     The open-file test checks whether an opened descriptor filled a number below the count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a number from `fs.openSync`.
-/// ```
-#[cfg(target_os = "linux")]
-use std::os::fd::AsRawFd;
 
 /// A program name every test builds its address from.
 /// What:
@@ -246,11 +246,12 @@ const WAIT: Duration = Duration::from_secs(2);
 /// ```ts
 /// const unusedFolder = (name: string) => `/nonexistent/${name}-${process.pid}`;
 /// ```
-fn unused_folder(
-    name: &str,
-) -> String {
+fn unused_folder(name: &str) -> String {
     // The process number keeps two test processes apart.
-    return format!("/nonexistent/connection-listener-test-{}-{name}", std::process::id());
+    return format!(
+        "/nonexistent/connection-listener-test-{}-{name}",
+        std::process::id()
+    );
 }
 
 /// An address whose platform shape is a socket file at `path`.
@@ -264,9 +265,7 @@ fn unused_folder(
 /// const pathAddress = (path: string) => ({ bind: { kind: 'path', path } });
 /// ```
 #[cfg(target_os = "linux")]
-fn path_address(
-    path: &Path,
-) -> Address {
+fn path_address(path: &Path) -> Address {
     return Address(Bind::Path(path.to_path_buf()));
 }
 
@@ -281,9 +280,7 @@ fn path_address(
 /// const shortDirectory = (name: string) => mkdirSync(join(tmpdir(), `${name}-${process.pid}`));
 /// ```
 #[cfg(target_os = "linux")]
-fn short_directory(
-    name: &str,
-) -> std::io::Result<PathBuf> {
+fn short_directory(name: &str) -> std::io::Result<PathBuf> {
     // `TMPDIR` is the private temporary folder the test harness set before main.
     let temporary_folder = std::env::var_os("TMPDIR")
         .map(PathBuf::from)
@@ -489,8 +486,7 @@ impl Drop for SavedLimit {
     /// ```
     fn drop(&mut self) {
         // `.expect` fails loudly when the kernel refuses to restore the limit.
-        rustix::process::setrlimit(self.resource, self.saved)
-            .expect("put the process limit back");
+        rustix::process::setrlimit(self.resource, self.saved).expect("put the process limit back");
     }
 }
 
@@ -618,7 +614,8 @@ const TEST_SERVER_READY_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_READY"
 /// const TEST_SERVER_WITHOUT_RESERVE_VARIABLE = 'CONNECTION_LISTENER_TEST_SERVER_WITHOUT_RESERVE';
 /// ```
 #[cfg(target_os = "linux")]
-const TEST_SERVER_WITHOUT_RESERVE_VARIABLE: &str = "CONNECTION_LISTENER_TEST_SERVER_WITHOUT_RESERVE";
+const TEST_SERVER_WITHOUT_RESERVE_VARIABLE: &str =
+    "CONNECTION_LISTENER_TEST_SERVER_WITHOUT_RESERVE";
 
 /// A server process of the test's own.
 /// What:
@@ -655,7 +652,7 @@ struct TestServer {
 impl Drop for TestServer {
     /// What:
     ///     Kills the child this test started,
-///     waits for it and removes the folder.
+    ///     waits for it and removes the folder.
     /// Why:
     ///     The test's own child must not outlive the test.
     ///
@@ -752,13 +749,29 @@ fn the_test_server() -> std::io::Result<()> {
     if std::env::var_os(TEST_SERVER_WITHOUT_RESERVE_VARIABLE).is_some() {
         listener.reserve = None;
     }
-    let _fillers = fill_descriptor_holes()?;
     let ready = PathBuf::from(
         std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file"),
     );
+    let folder = ready
+        .parent()
+        .expect("the ready file's folder")
+        .to_path_buf();
+    let free_marker = folder.join("free");
+    let freeable = std::fs::File::open("/dev/null")?;
+    std::thread::spawn(move || {
+        while !free_marker.exists() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        drop(freeable);
+    });
+    let _fillers = fill_descriptor_holes()?;
     let writing = ready.with_extension("writing");
     std::fs::write(&writing, b"ready")?;
     std::fs::rename(&writing, &ready)?;
+    let go_marker = folder.join("go");
+    while !go_marker.exists() {
+        std::thread::sleep(Duration::from_millis(10));
+    }
     return listener.serve(usize::MAX, |mut connection| {
         let _ = connection.write_all(b"answer");
         connection.finish();
@@ -882,7 +895,7 @@ fn set_open_file_limit_of_process(
 /// ```
 #[cfg(target_os = "linux")]
 fn lower_open_file_limit_to_open_count(
-    server: &TestServer,
+    server: &TestServer
 ) -> std::io::Result<(libc::rlimit, usize, Vec<String>, u64)> {
     let saved = open_file_limit_of_process(server.child.id())?;
     let count = open_file_count_of_process(server.child.id())?;
@@ -949,9 +962,15 @@ fn a_client_beyond_the_handler_limit_hears_full_while_a_handler_is_stuck() -> st
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
     // `.err()` takes out any failure and `.expect` demands that the second client was turned away.
-    let full = second.err().expect("a full server turns the next client away");
+    let full = second
+        .err()
+        .expect("a full server turns the next client away");
     // `ErrorKind::WouldBlock` is the kind `connect` gives a full server.
-    assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
+    assert_eq!(
+        full.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full: {full}"
+    );
     return Ok(());
 }
 
@@ -991,7 +1010,11 @@ fn a_silent_client_holds_its_place_and_the_next_client_hears_full() -> std::io::
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
     let full = second.err().expect("a silent client's place is not free");
-    assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
+    assert_eq!(
+        full.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full: {full}"
+    );
     return Ok(());
 }
 
@@ -1006,7 +1029,8 @@ fn a_silent_client_holds_its_place_and_the_next_client_hears_full() -> std::io::
 /// test('a half message holds one place', () => { });
 /// ```
 #[test]
-fn a_client_that_stops_mid_message_holds_its_place_and_the_next_client_hears_full() -> std::io::Result<()> {
+fn a_client_that_stops_mid_message_holds_its_place_and_the_next_client_hears_full()
+-> std::io::Result<()> {
     let address = address_for(PROGRAM, Path::new(&unused_folder("half")))?;
     let listener = listen(&address)?.expect("a free address");
     let stop = listener.stop_handle();
@@ -1035,7 +1059,11 @@ fn a_client_that_stops_mid_message_holds_its_place_and_the_next_client_hears_ful
     stop.stop_and_wait();
     served.join().expect("the serving thread ran")?;
     let full = second.err().expect("a half message's place is not free");
-    assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
+    assert_eq!(
+        full.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full: {full}"
+    );
     return Ok(());
 }
 
@@ -1141,7 +1169,9 @@ fn a_client_that_connects_before_serving_waits_for_the_server() -> std::io::Resu
             served.join().expect("the serving thread ran")?;
             panic!("connect answered before the server started serving: {outcome:?}");
         }
-        Err(mpsc::RecvTimeoutError::Disconnected) => panic!("the connecting thread ended without an answer"),
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            panic!("the connecting thread ended without an answer")
+        }
     }
     // Once the server serves, the waiting client learns it is served.
     let outcome = receiver
@@ -1171,26 +1201,16 @@ fn a_client_that_connects_before_serving_waits_for_the_server() -> std::io::Resu
 fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Result<()> {
     let server = start_test_server("emfile", false)?;
     let (saved, count, before, after) = lower_open_file_limit_to_open_count(&server)?;
+    let _ = (before, after);
+    std::fs::write(server.directory.join("go"), b"go")?;
     let turned_away = connect(&server.address, PATIENCE);
-    let first_was = match &turned_away {
-        Ok(_connection) => String::from("served"),
-        Err(error) => format!("{error}"),
-    };
+    std::fs::write(server.directory.join("free"), b"free")?;
+    let deadline = Instant::now() + WAIT;
+    while open_file_count_of_process(server.child.id())? >= count && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let mut next = connect(&server.address, PATIENCE)?;
     restore_open_file_limit(&server, saved)?;
-    let after_restore = open_file_limit_of_process(server.child.id())?;
-    let names_now = open_file_names_of_process(server.child.id())?;
-    let saved_current = saved.rlim_cur;
-    let saved_maximum = saved.rlim_max;
-    let restored_current = after_restore.rlim_cur;
-    let restored_maximum = after_restore.rlim_max;
-    let mut next = match connect(&server.address, PATIENCE) {
-        Ok(connection) => connection,
-        Err(error) => {
-            return Err(std::io::Error::other(format!(
-                "the first client got {first_was}; lowered from {saved_current}/{saved_maximum} to {count} (read back {after}) with descriptors {before:?}; restored to {saved_current}/{saved_maximum} (read back {restored_current}/{restored_maximum}) with descriptors {names_now:?}; the next client got: {error}"
-            )));
-        }
-    };
     next.set_read_limit(WAIT)?;
     let mut answer = Vec::new();
     next.read_to_end(&mut answer)?;
@@ -1204,7 +1224,11 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         }
         Err(error) => error,
     };
-    assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
+    assert_eq!(
+        full.kind(),
+        ErrorKind::WouldBlock,
+        "the next client hears full: {full}"
+    );
     return Ok(());
 }
 
@@ -1223,6 +1247,7 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
 fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()> {
     let server = start_test_server("emfile-two", false)?;
     let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
     let first_address = server.address.clone();
     let second_address = server.address.clone();
     let first = std::thread::spawn(move || return connect(&first_address, PATIENCE));
@@ -1240,11 +1265,23 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
         Err(error) => error,
     };
     let second = match second {
-        Ok(_connection) => return Err(std::io::Error::other("the second client was served with no descriptor left")),
+        Ok(_connection) => {
+            return Err(std::io::Error::other(
+                "the second client was served with no descriptor left",
+            ));
+        }
         Err(error) => error,
     };
-    assert_eq!(first.kind(), ErrorKind::WouldBlock, "the first client hears full: {first}");
-    assert_eq!(second.kind(), ErrorKind::WouldBlock, "the second client hears full: {second}");
+    assert_eq!(
+        first.kind(),
+        ErrorKind::WouldBlock,
+        "the first client hears full: {first}"
+    );
+    assert_eq!(
+        second.kind(),
+        ErrorKind::WouldBlock,
+        "the second client hears full: {second}"
+    );
     return Ok(());
 }
 
@@ -1263,6 +1300,7 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
 fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> std::io::Result<()> {
     let mut server = start_test_server("emfile-no-reserve", true)?;
     let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
     let address = server.address.clone();
     let connecting = std::thread::spawn(move || return connect(&address, PATIENCE));
     // The server meets the queued client with no descriptor left and no reserve; it must wait, not end.
@@ -1301,50 +1339,61 @@ fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> st
 /// ```
 #[test]
 fn no_thread_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Result<()> {
-    return run_in_child("no_thread_left_turns_away_the_next_client_and_keeps_serving", || {
-        let address = address_for(PROGRAM, Path::new(&unused_folder("no-thread")))?;
-        let listener = listen(&address)?.expect("a free address");
-        let stop = listener.stop_handle();
-        let served = std::thread::spawn(move || {
-            return listener.serve(4, |mut connection| {
-                let _ = connection.write_all(b"answer");
-                connection.finish();
+    return run_in_child(
+        "no_thread_left_turns_away_the_next_client_and_keeps_serving",
+        || {
+            let address = address_for(PROGRAM, Path::new(&unused_folder("no-thread")))?;
+            let listener = listen(&address)?.expect("a free address");
+            let stop = listener.stop_handle();
+            let served = std::thread::spawn(move || {
+                return listener.serve(4, |mut connection| {
+                    let _ = connection.write_all(b"answer");
+                    connection.finish();
+                });
             });
-        });
-        // Lower the process limit to one thread, so the next thread start is refused.
-        let limit = lower_limit(rustix::process::Resource::Nproc, 1);
-        // A privileged account may exceed the limit; that run has no refusal to show.
-        if let Ok(probe) = std::thread::Builder::new().spawn(|| {}) {
-            probe.join().expect("the probe thread ended");
-            drop(limit);
-            stop.stop_and_wait();
-            served.join().expect("the serving thread ran")?;
-            eprintln!("skipped: this user may exceed RLIMIT_NPROC, so no thread start was refused");
-            return Ok(());
-        }
-        let first = connect(&address, PATIENCE);
-        drop(limit);
-        let second = connect(&address, PATIENCE);
-        let mut next_connection = match second {
-            Ok(connection) => connection,
-            Err(error) => {
+            // Lower the process limit to one thread, so the next thread start is refused.
+            let limit = lower_limit(rustix::process::Resource::Nproc, 1);
+            // A privileged account may exceed the limit; that run has no refusal to show.
+            if let Ok(probe) = std::thread::Builder::new().spawn(|| {}) {
+                probe.join().expect("the probe thread ended");
+                drop(limit);
                 stop.stop_and_wait();
-                let outcome = served.join().expect("the serving thread ran");
-                outcome?;
-                return Err(error);
+                served.join().expect("the serving thread ran")?;
+                eprintln!(
+                    "skipped: this user may exceed RLIMIT_NPROC, so no thread start was refused"
+                );
+                return Ok(());
             }
-        };
-        next_connection.set_read_limit(WAIT)?;
-        let mut answer = Vec::new();
-        next_connection.read_to_end(&mut answer)?;
-        stop.stop_and_wait();
-        let outcome = served.join().expect("the serving thread ran");
-        outcome?;
-        assert_eq!(answer, b"answer");
-        let full = first.err().expect("a server with no thread left turns the next client away");
-        assert_eq!(full.kind(), ErrorKind::WouldBlock, "the next client hears full: {full}");
-        return Ok(());
-    });
+            let first = connect(&address, PATIENCE);
+            drop(limit);
+            let second = connect(&address, PATIENCE);
+            let mut next_connection = match second {
+                Ok(connection) => connection,
+                Err(error) => {
+                    stop.stop_and_wait();
+                    let outcome = served.join().expect("the serving thread ran");
+                    outcome?;
+                    return Err(error);
+                }
+            };
+            next_connection.set_read_limit(WAIT)?;
+            let mut answer = Vec::new();
+            next_connection.read_to_end(&mut answer)?;
+            stop.stop_and_wait();
+            let outcome = served.join().expect("the serving thread ran");
+            outcome?;
+            assert_eq!(answer, b"answer");
+            let full = first
+                .err()
+                .expect("a server with no thread left turns the next client away");
+            assert_eq!(
+                full.kind(),
+                ErrorKind::WouldBlock,
+                "the next client hears full: {full}"
+            );
+            return Ok(());
+        },
+    );
 }
 
 /// What:
@@ -1391,13 +1440,20 @@ fn a_stopping_server_closes_its_door_before_it_waits_for_its_work() -> std::io::
         }
     }
     // The door is closed while the server still waits for its stuck handler.
-    assert!(!served.is_finished(), "the server must wait for its handler");
+    assert!(
+        !served.is_finished(),
+        "the server must wait for its handler"
+    );
     let late = connect(&address, PATIENCE);
     // Let the handler finish; the server ends after it.
     release.open();
     stopping.join().expect("the stopping thread ran");
     served.join().expect("the serving thread ran")?;
     let refused = late.err().expect("a late client is refused at once");
-    assert_eq!(refused.kind(), ErrorKind::ConnectionRefused, "the late client hears the end: {refused}");
+    assert_eq!(
+        refused.kind(),
+        ErrorKind::ConnectionRefused,
+        "the late client hears the end: {refused}"
+    );
     return Ok(());
 }
