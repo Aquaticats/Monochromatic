@@ -107,7 +107,8 @@ const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 /// ```
 pub const MAX_CONVERSATIONS: usize = 8;
 
-/// How long a control client may stay silent between bytes.
+/// How long a control client may take for the rest of a line it has begun,
+/// and how long it keeps its place when it only says nothing and another client needs it.
 ///
 /// What:
 ///      `pub const CLIENT_IO_BOUND: Duration = Duration::from_secs(5);`.
@@ -115,7 +116,7 @@ pub const MAX_CONVERSATIONS: usize = 8;
 ///  its sibling `Instant` is a moment on a clock,
 ///  and `Duration` states the unit in the type.
 /// Why:
-///       A client that says nothing or stops mid-line must not hold a conversation for good,
+///       A client that stops mid-line must not hold a conversation for good,
 ///  and five seconds matches the other bounded control and bus waits in this crate.
 ///
 /// In TS you'd write (pseudocode):

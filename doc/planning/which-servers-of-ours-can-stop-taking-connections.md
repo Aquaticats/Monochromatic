@@ -852,8 +852,9 @@ hands each connection to a conversation thread up to eight at once,
 and otherwise tells the client the session is busy and closes it
 (`src/control/serving_clients.rs:123-203`;
 `src/control.rs:92-108`).
-A conversation bounds reads and writes at five seconds
-and answers with an `err` line before closing a silent or partial client
+A conversation bounds the rest of a begun line and its writes at five seconds,
+and answers with an `err` line before closing a client that stopped mid-line.
+A client that only says nothing keeps its connection until another one needs its place
 (`src/control/serving_clients.rs:261-313`;
 `src/control.rs:110-125`).
 The line-per-request protocol is unchanged and sends no greeting before a request,
@@ -886,7 +887,11 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   `src/control/serving_clients.rs:165-201`).
   A client above the cap receives `err session busy` on the accepting thread and is closed
   (`src/control/serving_clients.rs:165-173`).
-  A client that says nothing or stops mid-line is closed after `CLIENT_IO_BOUND` of five seconds with an `err` line
+  A client that stops mid-line is closed after `CLIENT_IO_BOUND` of five seconds with an `err` line.
+  With every place taken,
+  `a_place_is_free` ends the conversation that is silent longest,
+  when that is at least as long,
+  and tells it why
   (`src/control.rs:110-125`;
   `src/control/serving_clients.rs:266-305`).
 - No open file left:

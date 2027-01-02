@@ -29,15 +29,18 @@ use std::{
         ErrorKind,
         Write,
     },
+    net::Shutdown,
     os::unix::net::{
         UnixListener,
         UnixStream,
     },
     sync::{
         Arc,
+        Mutex,
+        MutexGuard,
+        PoisonError,
         atomic::{
             AtomicBool,
-            AtomicUsize,
             Ordering,
         },
         mpsc::{
@@ -46,6 +49,7 @@ use std::{
             sync_channel,
         },
     },
+    time::Instant,
 };
 
 /// What:
@@ -108,6 +112,131 @@ use crate::protocol::{
 };
 
 /// What:
+///      One conversation that runs now:
+///  its number,
+///  its socket,
+///  and since when its client says nothing.
+/// Why:
+///       A client that only says nothing keeps its connection until somebody else needs the place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Conversation = { number: number; stream: Socket; silentSince: number | undefined };
+/// ```
+struct Conversation {
+    /// The number this conversation is found by.
+    number: u64,
+    /// Its client's socket.
+    stream: Arc<UnixStream>,
+    /// Since when its client says nothing,
+    /// and nothing while a request is read or answered.
+    silent_since: Option<Instant>,
+}
+
+/// What:
+///      The conversations that run now,
+///  shared by the accepting thread and each conversation.
+/// Why:
+///       The accepting thread counts them and may end a silent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Conversations = Conversation[];
+/// ```
+type Conversations = Mutex<Vec<Conversation>>;
+
+/// What:
+///      Takes the lock of the conversations.
+/// Why:
+///       A conversation that panicked must not stop the door.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = (conversations) => conversations;
+/// ```
+fn held(conversations: &Conversations) -> MutexGuard<'_, Vec<Conversation>> {
+    return conversations.lock().unwrap_or_else(PoisonError::into_inner);
+}
+
+/// What:
+///      Says whether a place is free,
+///  after ending the conversation that is silent longest when none is.
+/// Why:
+///       Somebody who types requests by hand thinks longer than any bound,
+///  so silence alone closes nothing;
+///  but silent clients must not keep everybody else out.
+///  A client that has been silent for less than `CLIENT_IO_BOUND` keeps its place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPlaceIsFree(conversations: Conversation[]): boolean
+/// ```
+fn a_place_is_free(conversations: &Conversations) -> bool {
+    let mut running = held(conversations);
+    if running.len() < MAX_CONVERSATIONS {
+        return true;
+    }
+    let longest: Option<usize> = running
+        .iter()
+        .enumerate()
+        .filter_map(|(at, conversation)| {
+            return conversation.silent_since.map(|since| return (since, at));
+        })
+        .filter(|(since, _at)| return since.elapsed() >= CLIENT_IO_BOUND)
+        .min()
+        .map(|(_since, at)| return at);
+    let Some(at) = longest else {
+        return false;
+    };
+    let silent: Conversation = running.swap_remove(at);
+    drop(running);
+    tell_client(
+        &silent.stream,
+        "err session busy: another client needs the place of this silent one; closing",
+    );
+    let _ = silent.stream.shutdown(Shutdown::Both);
+    return true;
+}
+
+/// What:
+///      Notes since when a client says nothing,
+///  or that it speaks.
+/// Why:
+///       Only a silent conversation may be ended for somebody else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noteSilence(conversations: Conversation[], number: number, since: number | undefined): void
+/// ```
+fn note_silence(
+    conversations: &Conversations,
+    number: u64,
+    since: Option<Instant>,
+) {
+    for conversation in held(conversations).iter_mut() {
+        if conversation.number == number {
+            conversation.silent_since = since;
+        }
+    }
+}
+
+/// What:
+///      Takes a conversation that has ended out of the running ones.
+/// Why:
+///       Its place is free again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forget(conversations: Conversation[], number: number): void
+/// ```
+fn forget(
+    conversations: &Conversations,
+    number: u64,
+) {
+    held(conversations).retain(|conversation| return conversation.number != number);
+}
+
+/// What:
 ///      `pub(super) fn control_thread(listener: UnixListener, sender: Sender<ControlRequest>)`.
 ///  Owns the listening socket,
 ///  accepts every connection,
@@ -124,10 +253,10 @@ pub(super) fn control_thread(
     listener: UnixListener,
     sender: Sender<ControlRequest>,
 ) {
-    // What:     `let active = Arc::new(AtomicUsize::new(0));`. The number of conversations
-    //           running now, shared with their threads.
+    // What:     The conversations running now, shared with their threads.
     // Why:      Bounds the work done at once to `MAX_CONVERSATIONS`.
-    let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let conversations: Arc<Conversations> = Arc::new(Mutex::new(Vec::new()));
+    let mut next_number: u64 = 0;
     // What:     `let ending = Arc::new(AtomicBool::new(false));`. Whether a quit request has
     //           begun ending the session, shared with every conversation.
     // Why:      New clients are told the session is ending instead of sitting unanswered.
@@ -162,9 +291,7 @@ pub(super) fn control_thread(
             tell_client(&stream, "err session is ending");
             continue;
         }
-        let current = active.fetch_add(1, Ordering::AcqRel);
-        if current >= MAX_CONVERSATIONS {
-            active.fetch_sub(1, Ordering::AcqRel);
+        if !a_place_is_free(&conversations) {
             tell_client(
                 &stream,
                 &format!("err session busy: {MAX_CONVERSATIONS} conversations are already running"),
@@ -178,21 +305,31 @@ pub(super) fn control_thread(
         let thread_stream = Arc::clone(&shared_stream);
         let thread_sender = sender.clone();
         let thread_ending = Arc::clone(&ending);
-        let thread_active = Arc::clone(&active);
+        let thread_conversations = Arc::clone(&conversations);
+        next_number += 1;
+        let number: u64 = next_number;
+        held(&conversations).push(Conversation {
+            number,
+            stream: Arc::clone(&shared_stream),
+            silent_since: Some(Instant::now()),
+        });
         // What:     Spawn one named thread for the conversation.
         // Why:      Reading a line and waiting for the event loop stay off the accepting
         //           thread and off every other client.
         let spawned = std::thread::Builder::new()
             .name("nws-control-client".to_string())
             .spawn(move || {
-                if let Err(error) = handle_connection(thread_stream, &thread_sender, &thread_ending)
-                {
+                let ended =
+                    handle_connection(thread_stream, &thread_sender, &thread_ending, |since| {
+                        return note_silence(&thread_conversations, number, since);
+                    });
+                if let Err(error) = ended {
                     warn!("control connection ended with error: {error}");
                 }
-                thread_active.fetch_sub(1, Ordering::AcqRel);
+                forget(&thread_conversations, number);
             });
         if let Err(error) = spawned {
-            active.fetch_sub(1, Ordering::AcqRel);
+            forget(&conversations, number);
             warn!("spawning a control conversation thread failed: {error}");
             tell_client(
                 shared_stream.as_ref(),
@@ -247,7 +384,7 @@ fn refuse_when_no_file_is_left(
 ///  read request lines and write response lines within a bound.
 ///
 /// What:
-///      `fn handle_connection(stream: Arc<UnixStream>, sender: &Sender<ControlRequest>, ending: &AtomicBool) -> Result<()>`.
+///      `fn handle_connection(stream: Arc<UnixStream>, sender: &Sender<ControlRequest>, ending: &AtomicBool, note_silence: impl Fn(Option<Instant>)) -> Result<()>`.
 ///  Reads lines until the client closes,
 ///  the silence bound passes,
 ///  or the session ends.
@@ -262,11 +399,9 @@ fn handle_connection(
     stream: Arc<UnixStream>,
     sender: &Sender<ControlRequest>,
     ending: &AtomicBool,
+    note_silence: impl Fn(Option<Instant>),
 ) -> Result<()> {
     let socket: &UnixStream = stream.as_ref();
-    socket
-        .set_read_timeout(Some(CLIENT_IO_BOUND))
-        .context("bounding the control client read")?;
     socket
         .set_write_timeout(Some(CLIENT_IO_BOUND))
         .context("bounding the control client write")?;
@@ -280,19 +415,36 @@ fn handle_connection(
         // What:     `line.clear()` empties the previous request before reading the next.
         // Why:      Each line is parsed and answered on its own.
         line.clear();
+        // What:     Waits for the first byte of the next request without a bound.
+        // Why:      Somebody who types requests by hand thinks longer than any bound;
+        //           `a_place_is_free` ends a silent conversation when its place is needed.
+        socket
+            .set_read_timeout(None)
+            .context("waiting for the next request")?;
+        note_silence(Some(Instant::now()));
+        match reader.fill_buf() {
+            Ok([]) => return Ok(()),
+            Ok(_begun) => {}
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(error) => {
+                return Err(anyhow::Error::new(error).context("waiting for a control line"));
+            }
+        }
+        note_silence(None);
+        socket
+            .set_read_timeout(Some(CLIENT_IO_BOUND))
+            .context("bounding the control client read")?;
         match reader.read_line(&mut line) {
             Ok(0) => return Ok(()),
             Ok(_) => {}
             Err(error) if error.kind() == ErrorKind::Interrupted => continue,
             Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                // What:     A silent or half-said client hears why it is closed.
+                // What:     A client that stopped in the middle of a line hears why it is closed.
                 // Why:      The decision record asks the door to say something before closing.
-                let message: String = if line.is_empty() {
-                    format!("err no request line arrived within {CLIENT_IO_BOUND:?}; closing")
-                } else {
-                    format!("err incomplete request line within {CLIENT_IO_BOUND:?}; closing")
-                };
-                let _ = write_line(socket, &message);
+                let _ = write_line(
+                    socket,
+                    &format!("err incomplete request line within {CLIENT_IO_BOUND:?}; closing"),
+                );
                 return Ok(());
             }
             Err(error) => {
