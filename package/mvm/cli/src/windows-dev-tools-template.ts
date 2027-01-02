@@ -59,7 +59,7 @@ import {
   windowsDevToolsReleasesOf,
   windowsDevToolsTemplateUseLine,
 } from './windows-dev-tools-release-record.ts';
-import { windowsDevToolsRecipeOf, } from './windows-dev-tools-recipe.ts';
+import { windowsDevToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-recipe.ts';
 
 export { windowsDevToolsPlainFallbackLine, } from './windows-dev-tools-template-lines.ts';
 

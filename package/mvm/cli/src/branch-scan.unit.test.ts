@@ -84,24 +84,12 @@ const A_DOCUMENTATION_IPV6_ADDRESS = '2001:db8::1';
  A provider identifier of a machine's shape: thirty-two hexadecimal digits made
  up here, never read from a provider.
  */
-const AN_INVENTED_THIRTY_TWO_HEX = [
-  '0f8fad5b',
-  'd9cb469f',
-  'a1657086',
-  '7728950e',
-].join('',);
+const AN_INVENTED_THIRTY_TWO_HEX = '0f8fad5bd9cb469fa16570867728950e';
 
 /**
- A made-up version-4 identifier of a machine's shape, joined from its five groups
- so it never stands in this file whole.
+ A made-up version-4 identifier of a machine's shape.
  */
-const AN_INVENTED_UUID = [
-  '0f8fad5b',
-  'd9cb',
-  '469f',
-  'a165',
-  '70867728950e',
-].join('-',);
+const AN_INVENTED_UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 /**
  The body of a made-up key fingerprint: base64 characters and nothing a real key

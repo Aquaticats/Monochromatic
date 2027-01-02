@@ -27,7 +27,7 @@ import {
   devToolsLockRoot,
   devToolsSystemFromEnvironment,
 } from './dev-tools-image.ts';
-import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import {
   devToolsDigestOfTemplateName,
   newestFixedImageTemplate,
