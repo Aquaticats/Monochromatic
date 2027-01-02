@@ -166,7 +166,7 @@ pub(super) fn act(world: &mut World) {
             Act::Size => {
                 let mut q = world.resource_mut::<Quality>();
                 // Automatic comes before the fixed sizes.
-                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|candidate, other| return (candidate.1 - q.scale).abs().total_cmp(&(other.1 - q.scale).abs())).expect("the Size setting always has a fixed size to step from").0 as i32 };
+                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|candidate, other| return (candidate.1 - q.scale).abs().total_cmp(&(other.1 - q.scale).abs())).unwrap().0 as i32 };
                 let next = (now + dir).rem_euclid(SIZES.len() as i32 + 1) as usize;
                 q.auto = next == 0;
                 q.scale = if next == 0 { Quality::default().scale } else { SIZES[next - 1] };

@@ -100,7 +100,7 @@ impl Terrain {
         self.start_fall(site);
         self.claim(site);
         self.state[site] = Built::Rises;
-        let f = self.falling.last_mut().expect("the building is in the falling list after start_fall");
+        let f = self.falling.last_mut().unwrap();
         // Craters and trees that got in the way stay under its feet.
         for (n, left) in f.left.iter_mut().enumerate() {
             *left = self.h[(f.y0 + n / f.w) * MAP_W + f.x0 + n % f.w];
