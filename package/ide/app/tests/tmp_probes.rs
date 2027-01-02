@@ -82,7 +82,9 @@ fn probe_document_edges() {
     let reload = doc.prepare_reload(&next);
     assert!(doc.apply_reload(reload));
     println!("long line reload {:?} pos {:?}", start.elapsed(), doc.position());
+    panic!("probe done");
 }
+
 
 #[test]
 fn probe_build_open() {
@@ -125,7 +127,9 @@ fn probe_build_open() {
             }
         }
     }
+    panic!("probe done");
 }
+
 
 #[test]
 fn probe_large_folder() {
@@ -163,7 +167,9 @@ fn probe_large_folder() {
         while refresh.next(&shown, &watched, t).is_some() { picked += 1; }
     }
     println!("schedule picked {} over 1000 ticks", picked);
+    panic!("probe done");
 }
+
 
 #[test]
 fn probe_linked_worktree_git() {
@@ -203,4 +209,5 @@ fn probe_linked_worktree_git() {
     let out = child.wait_with_output().expect("wait");
     let git_names: Vec<String> = out.stdout.split(|b| *b == 0).filter(|c| !c.is_empty()).map(|c| String::from_utf8_lossy(c).trim_end_matches('/').to_string()).collect();
     println!("linked root git ignored: {:?} status {:?} stderr {}", git_names, out.status, String::from_utf8_lossy(&out.stderr));
+    panic!("probe done");
 }
