@@ -76,7 +76,7 @@ struct AndroidRow {
 #[derive(Debug, serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(tag = "kind")]
 enum Answer {
-    Value(Comparable),
+    Value(Box<Comparable>),
     Refused { message: String },
 }
 
@@ -166,20 +166,43 @@ for (const item of request.downloads) {
 process.stdout.write(JSON.stringify({ locks: out, downloads }));
 "#;
 
+/// One download query the node reader answers.
+#[derive(serde::Serialize)]
+struct DownloadQuery {
+    text: String,
+    row: String,
+    artifact: String,
+}
+
+/// The request text the node reader reads from its standard input.
+#[derive(serde::Serialize)]
+struct NodeRequest {
+    locks: Vec<String>,
+    downloads: Vec<DownloadQuery>,
+}
+
 /// Runs the node reader once over the lock texts and download queries.
 fn node_answers(
     locks: &[&str],
     downloads: &[(&str, &str, &str)],
 ) -> serde_json::Value {
-    let request = serde_json::json!({
-        "locks": locks,
-        "downloads": downloads
+    let request = NodeRequest {
+        locks: locks
             .iter()
-            .map(|(text, row, artifact)| serde_json::json!({
-                "text": text, "row": row, "artifact": artifact,
-            }))
-            .collect::<Vec<serde_json::Value>>(),
-    });
+            .map(|text| return String::from(*text))
+            .collect(),
+        downloads: downloads
+            .iter()
+            .map(|(text, row, artifact)| {
+                return DownloadQuery {
+                    text: String::from(*text),
+                    row: String::from(*row),
+                    artifact: String::from(*artifact),
+                };
+            })
+            .collect(),
+    };
+    let request_text = serde_json::to_string(&request).expect("request JSON");
     let mut child = std::process::Command::new("node")
         .args(["--input-type=module", "-e", NODE_READER])
         .current_dir("../cli")
@@ -192,7 +215,7 @@ fn node_answers(
         .stdin
         .take()
         .expect("take node stdin")
-        .write_all(request.to_string().as_bytes())
+        .write_all(request_text.as_bytes())
         .expect("write node stdin");
     let output = child.wait_with_output().expect("wait for node");
     assert!(output.status.success(), "node failed: {output:?}");
@@ -227,7 +250,7 @@ fn made_lock(
 fn rust_answer(text: &str) -> Answer {
     let reading = read_toolchain_pins(text);
     return match reading {
-        Ok(value) => Answer::Value(comparable_of(&value)),
+        Ok(value) => Answer::Value(Box::new(comparable_of(&value))),
         Err(message) => Answer::Refused {
             message,
         },
@@ -271,17 +294,17 @@ fn the_lock_reading_matches_todays_program() {
     for (at, text) in texts.iter().enumerate() {
         let mine = rust_answer(text);
         let theirs = expected[at].clone();
-        if theirs["kind"] == "Refused" {
-            let theirs_message = theirs["message"].as_str().unwrap_or_default();
-            if let Answer::Refused { message } = &mine {
-                if !theirs_message.contains("chromapm.lock.json")
-                    && !message.contains("chromapm.lock.json")
-                {
-                    // Both refuse a text that is no JSON;
-                    // the parsers' own messages differ and are not this crate's words.
-                    continue;
-                }
-            }
+        let theirs_message = theirs["message"].as_str().unwrap_or_default();
+        if theirs["kind"] == "Refused"
+            && let Answer::Refused {
+                message,
+            } = &mine
+            && !theirs_message.contains("chromapm.lock.json")
+            && !message.contains("chromapm.lock.json")
+        {
+            // Both refuse a text that is no JSON;
+            // the parsers' own messages differ and are not this crate's words.
+            continue;
         }
         let expected_answer: Answer = serde_json::from_value(theirs).expect("expected answer");
         assert_eq!(mine, expected_answer, "input at {at}");
@@ -312,11 +335,32 @@ fn a_download_row_matches_and_refuses_the_same_broken_locks() {
         };
         assert_eq!(architecture.lock_artifact(), *artifact);
         let mine = match download_in_lock(&lock, row, architecture) {
-            Ok(release) => serde_json::json!({
-                "kind": "Value",
-                "release": release.release, "url": release.url, "sha256": release.sha256,
-            }),
-            Err(message) => serde_json::json!({ "kind": "Refused", "message": message }),
+            Ok(release) => {
+                let mut fields = serde_json::Map::new();
+                fields.insert(
+                    String::from("kind"),
+                    serde_json::Value::String(String::from("Value")),
+                );
+                fields.insert(
+                    String::from("release"),
+                    serde_json::Value::String(release.release),
+                );
+                fields.insert(String::from("url"), serde_json::Value::String(release.url));
+                fields.insert(
+                    String::from("sha256"),
+                    serde_json::Value::String(release.sha256),
+                );
+                serde_json::Value::Object(fields)
+            }
+            Err(message) => {
+                let mut fields = serde_json::Map::new();
+                fields.insert(
+                    String::from("kind"),
+                    serde_json::Value::String(String::from("Refused")),
+                );
+                fields.insert(String::from("message"), serde_json::Value::String(message));
+                serde_json::Value::Object(fields)
+            }
         };
         assert_eq!(mine, expected[at], "query at {at}");
     }
@@ -324,21 +368,24 @@ fn a_download_row_matches_and_refuses_the_same_broken_locks() {
 
 #[test]
 fn field_refusals_keep_their_words() {
-    let missing = serde_json::json!({ "tools": {} });
+    let missing: serde_json::Value =
+        serde_json::from_str(r#"{"tools": {}}"#).expect("made lock parses");
     assert_eq!(
         text_in_lock(&missing, &["tools", "node", "version"], "the node version"),
         Err(String::from(
             "the node version names no field node in chromapm.lock.json"
         ))
     );
-    let scalar = serde_json::json!({ "tools": 7 });
+    let scalar: serde_json::Value =
+        serde_json::from_str(r#"{"tools": 7}"#).expect("made lock parses");
     assert_eq!(
         text_in_lock(&scalar, &["tools", "node", "version"], "the node version"),
         Err(String::from(
             "the node version is not an object at node in chromapm.lock.json"
         ))
     );
-    let number = serde_json::json!({ "tools": { "node": { "version": 1 } } });
+    let number: serde_json::Value =
+        serde_json::from_str(r#"{"tools": {"node": {"version": 1}}}"#).expect("made lock parses");
     assert_eq!(
         text_in_lock(&number, &["tools", "node", "version"], "the node version"),
         Err(String::from(
