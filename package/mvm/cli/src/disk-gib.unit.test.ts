@@ -128,7 +128,6 @@ await describe({
           model: 'SPOT',
           projectArgs: [],
           publicKey: 'ssh-ed25519 AAAA',
-          route: 'iap-nat',
         },);
         expect(create,).toContain('--boot-disk-size=100GB',);
         expect(runCommitDiskCreateArgs({
