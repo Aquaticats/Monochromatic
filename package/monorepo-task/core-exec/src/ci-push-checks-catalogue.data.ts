@@ -858,14 +858,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-cargo-shadow-suite-v1`,
     reads: [
       'package/cargo-shadow/cli/',
-      'package/pnpm-shadow/cli/src/shadow_identity/',
-      'package/pnpm-shadow/cli/src/shadow_identity.rs',
-      'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
-      'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
-      'package/search-shadow/cli/src/shadow_identity/',
-      'package/search-shadow/cli/src/shadow_identity.rs',
-      'package/search-shadow/cli/src/shadow_identity_tests.rs',
-      'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      'package/no-shadow-starts-a-shadow/core-rust/',
       // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
       // listed: a change there must not start this suite.
       'package/test-harness/core-expect/src/disk-work.ts',

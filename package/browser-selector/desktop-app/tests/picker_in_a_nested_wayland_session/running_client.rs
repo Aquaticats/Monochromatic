@@ -368,7 +368,8 @@ impl Desk {
         // `std::cell::Cell` is a slot the closure can write although it is lent for reading only.
         let found = std::cell::Cell::new(None);
         wait_without_a_session("a listening server", || {
-            let Ok(connected) = connection::connect(&address) else {
+            let Ok(connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+            else {
                 return false;
             };
             found.set(connected.process_of_the_other_end().ok());
@@ -431,7 +432,8 @@ impl Desk {
     pub fn ask_the_server_to_leave(&self) {
         let address = connection::address_for(SERVER_PROGRAM_NAME, &self.hosting.runtime)
             .expect("an address");
-        let Ok(mut connected) = connection::connect(&address) else {
+        let Ok(mut connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return;
         };
         let request = Request {
