@@ -275,33 +275,6 @@ class TemplateEditorFitWiringTest {
         }
     }
 
-    /** PROBE temporary: prints help bounds per arm. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun probeHelpBounds() {
-        /** The focused state whose caret sits inside tf(. */
-        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
-        /** The help the editor shows for that caret. */
-        val help = state.help ?: error("help")
-        /** The mutable content the case renders once. */
-        val first = arms().first()
-        val scene = showScene(state, first.first, first.second)
-        for ((width, scale) in arms()) {
-            scene.state.value = state
-            scene.width.value = width
-            scene.scale.value = scale
-            composeTestRule.waitForIdle()
-            /** Bounds of the signature. */
-            val signature = boundsOf(hasContentDescription(help.signature))
-            /** Bounds of the description. */
-            val description = boundsOf(hasText(help.description))
-            /** Bounds of the heading. */
-            val heading = boundsOf(hasText("Fields"))
-            /** Bounds of the support area. */
-            val area = composeTestRule.onAllNodesWithTag("support-area", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-            println("PROBE w=$width s=$scale sig=$signature desc=$description area=$area heading=$heading deficit=${description.bottom.value - heading.top.value}")
-        }
-    }
-
     /** A three-line template keeps all three lines inside the field box. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aThreeLineTemplateFitsInsideTheFieldBox() {
