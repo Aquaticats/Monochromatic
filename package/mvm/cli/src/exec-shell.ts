@@ -36,6 +36,12 @@ function posixQuotedWord(word: string,): string {
 }
 
 /**
+ Path in a POSIX guest of the file a `run-commit` setup writes there: it
+ starts a typed `exec` as the account and in the checkout the run worked in.
+ */
+export const START_WHERE_THE_RUN_WORKED_PATH = '/usr/local/lib/mvm-start-where-the-run-works';
+
+/**
  The line the guest's shell reads, built from the words the caller gave after `--`.
 
  One word is the whole line and is handed over unchanged, so a shell line keeps
@@ -54,6 +60,8 @@ function posixQuotedWord(word: string,): string {
 
  @param osFamily - guest OS family, which decides whether the quoting is a POSIX shell's
 
+ @param startWhereRunWorked - typed `exec` asks to start where a `run-commit` ran, when the guest has the start file
+
  @param words - words the caller gave after `--`, in the order it gave them
 
  @returns the line to hand the guest's shell
@@ -64,13 +72,16 @@ function posixQuotedWord(word: string,): string {
  ```ts
  shellLineFromWords({ osFamily: 'linux', words: ['uname -a'] }); // => 'uname -a'
  shellLineFromWords({ osFamily: 'linux', words: ['sh', '-c', 'a; b'] }); // => `'sh' '-c' 'a; b'`
+ shellLineFromWords({ osFamily: 'linux', startWhereRunWorked: true, words: ['uname -a'] }); // => `f=/usr/local/lib/mvm-start-where-the-run-works; [ -x "$f" ] && exec "$f" 'uname -a'; uname -a`
  ```
  */
 export function shellLineFromWords({
   osFamily,
+  startWhereRunWorked,
   words,
 }: {
   readonly osFamily: OsFamily;
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): string {
   /**
@@ -84,13 +95,16 @@ export function shellLineFromWords({
   }
   if ((osFamily === 'windows') || (osFamily === 'reactos'))
     return words.join(' ',);
-  if (rest.length === 0)
-    return only;
-  return words
-    .map(function quoteWord(word: string,): string {
-      return posixQuotedWord(word,);
-    },)
-    .join(' ',);
+  const line = (rest.length === 0)
+    ? only
+    : words
+      .map(function quoteWord(word: string,): string {
+        return posixQuotedWord(word,);
+      },)
+      .join(' ',);
+  if (startWhereRunWorked !== true)
+    return line;
+  return `f=${START_WHERE_THE_RUN_WORKED_PATH}; [ -x "$f" ] && exec "$f" ${posixQuotedWord(line,)}; ${line}`;
 }
 
 //endregion The line the guest's shell reads

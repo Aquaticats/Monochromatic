@@ -17,6 +17,7 @@ import {
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
 import { tmpdir, } from 'node:os';
 import {
+  delimiter,
   dirname,
   join,
 } from 'node:path';
@@ -30,10 +31,7 @@ import {
 import spawn from 'nano-spawn';
 
 
-import {
-  QUOTED_END_CHARACTERS,
-  RUN_COMMIT_REPOSITORY_DIR,
-} from '../../../dist/final/node/index.mjs';
+import { QUOTED_END_CHARACTERS, } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   CLI_PATH,
@@ -265,45 +263,6 @@ async function connectionCase({
 }
 
 /**
- Writes this computer's record of a machine `run-commit` made for a root command.
-
- @param sandbox - sandbox whose home holds the provider records
- */
-async function writeRunCommitRecord(sandbox: Sandbox,): Promise<void> {
-  /**
-   Folder this account's provider records live in.
-   */
-  const folder = join(
-    sandbox.home,
-    '.local',
-    'share',
-    'mvm',
-    'provider-records',
-  );
-  await mkdir(
-    folder,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      folder,
-      `${NAME}.json`,
-    ),
-    JSON.stringify({
-      attempt: 'attempt-1',
-      commandUser: 'root',
-      createdAt: '2027-01-01T12:00:00+00:00',
-      name: NAME,
-      pid: 1,
-      processStart: '1',
-      provider: 'gcloud',
-      state: 'ready',
-      version: 1,
-    },),
-  );
-}
-
-/**
  What a command threw, as text.
  */
 async function thrown(call: Promise<unknown>,): Promise<string> {
@@ -429,7 +388,12 @@ await describe({
           },),
           DBUS_SESSION_BUS_ADDRESS: USER_BUS,
           MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '45',
-          PATH: '/usr/bin:/bin',
+          // A person typing `mvm` also needs Node on PATH, as this service does.
+          PATH: [
+            dirname(process.execPath,),
+            '/usr/bin',
+            '/bin',
+          ].join(delimiter,),
         };
         // The service opens the connection with one call, then stays until the
         // other program's command travels it.
@@ -524,32 +488,6 @@ await describe({
         const kept = (await box.lines('ssh-calls.jsonl',)).at(-1,);
         expect(kept,).toContain('ProxyCommand=false',);
         expect(kept,).toContain('LogLevel=DEBUG1',);
-      },
-    },),
-    it({
-      name: 'a typed command in a recorded machine sends the wrapped line and asks gcloud nothing more',
-      fn: async () => {
-        await using box = await connectionCase();
-        await box.exec('true',);
-        /**
-         Google calls made before the recorded command.
-         */
-        const asked = await box.gcloudCallCount();
-        await writeRunCommitRecord(box.sandbox,);
-        await box.exec('id --user --name; pwd',);
-        /**
-         Every command the stand-in guest ran, as text.
-         */
-        const ran = await box.lines('guest-ran.jsonl',) as readonly string[];
-        /**
-         The last command the stand-in guest ran.
-         */
-        const last = ran.at(-1,) ?? '';
-        expect(last,).toContain(RUN_COMMIT_REPOSITORY_DIR,);
-        expect(last,).toContain(`mvm cannot run the command as root in ${RUN_COMMIT_REPOSITORY_DIR}: the checkout is missing`,);
-        expect(last,).toContain('id --user --name; pwd',);
-        expect(await box.gcloudCallCount(),).toBe(asked,);
-        expect((await box.tunnels()).length,).toBe(1,);
       },
     },),
     it({

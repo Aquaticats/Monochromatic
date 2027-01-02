@@ -13,7 +13,6 @@
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
@@ -144,15 +143,11 @@ export async function beamExec({
   /**
    Line the guest's POSIX shell reads, built from the caller's words.
    */
-  const callerLine = shellLineFromWords({
+  const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
     words,
   },);
-  /**
-   Line the guest reads: the caller's line, or one starting where a
-   `run-commit` machine's command worked.
-   */
-  const command = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   return await runShellLine({
     command,
     ...(deadlineMs === undefined ? {} : { deadlineMs, }),

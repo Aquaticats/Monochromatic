@@ -14,7 +14,6 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import type { ExecResult, } from '../../exec.ts';
 import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import {
   utmPullFile,
@@ -68,7 +67,6 @@ export async function macosGuestExec({
   input,
   keyPath,
   standardInput = 'end',
-  startWhereRunWorked,
   words,
 }: {
   readonly address: string;
@@ -76,18 +74,13 @@ export async function macosGuestExec({
   readonly input?: string;
   readonly keyPath: string;
   readonly standardInput?: 'end' | 'forward';
-  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
-  /**
-   Line the macOS guest's shell reads, built from the caller's words.
-   */
-  const callerLine = shellLineFromWords({
-    osFamily: 'linux',
-    words,
-  },);
   return await runMacGuestSsh({
-    command: (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine,
+    command: shellLineFromWords({
+      osFamily: 'linux',
+      words,
+    },),
     ...(input === undefined ? {} : { input, }),
     standardInput,
     target: {

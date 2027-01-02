@@ -13,7 +13,6 @@ import type { ExecResult, } from '../../exec.ts';
 import { isMissingExecutable, } from '../../spawn-errors.ts';
 import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import {
   guestSshArgs,
   utmSshCommand,
@@ -115,24 +114,14 @@ export async function utmGuestExec({
   alias,
   keyPath,
   standardInput = 'end',
-  startWhereRunWorked,
   words,
 }: {
   readonly alias: string;
   readonly address: string;
   readonly keyPath: string;
   readonly standardInput?: 'end' | 'forward';
-  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
-  /**
-   Line the guest's shell reads: the caller's words, or one starting where a
-   `run-commit` machine's command worked.
-   */
-  const callerLine = shellLineFromWords({
-    osFamily: 'linux',
-    words,
-  },);
   if (standardInput === 'forward') {
     /**
      Command and leading words.
@@ -148,7 +137,10 @@ export async function utmGuestExec({
           ...guestSshArgs({
             address,
             alias,
-            command: (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine,
+            command: shellLineFromWords({
+              osFamily: 'linux',
+              words,
+            },),
             keyPath,
           },),
         ],
@@ -176,7 +168,10 @@ export async function utmGuestExec({
     args: guestSshArgs({
       address,
       alias,
-      command: (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine,
+      command: shellLineFromWords({
+        osFamily: 'linux',
+        words,
+      },),
       keyPath,
     },),
   },);

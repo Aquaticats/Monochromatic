@@ -7,7 +7,6 @@ import {
   VMS_DIR,
 } from './config.ts';
 import { shellLineFromWords, } from './exec-shell.ts';
-import { lineOnRunCommitMachine, } from './run-commit-machine-file.ts';
 import {
   type ExecResult,
   runGuestCommand,
@@ -21,7 +20,10 @@ export type { ExecResult, } from './guest-exec.ts';
 
  @internal
  */
-export { shellLineFromWords, } from './exec-shell.ts';
+export {
+  shellLineFromWords,
+  START_WHERE_THE_RUN_WORKED_PATH,
+} from './exec-shell.ts';
 /**
  Logger root for mvm after removing the package log shim.
 
@@ -110,17 +112,11 @@ export async function exec(
   /**
    Line the guest's shell reads, built from the caller's words for this guest's shell.
    */
-  const callerLine = shellLineFromWords({
+  const command = shellLineFromWords({
     osFamily: meta.osFamily,
+    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
     words,
   },);
-  /**
-   Line the guest reads: the caller's line, or one starting where a
-   `run-commit` machine's command worked, for a Linux guest only.
-   */
-  const command = ((startWhereRunWorked === true) && (meta.osFamily === 'linux'))
-    ? lineOnRunCommitMachine(callerLine,)
-    : callerLine;
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);
   return await runGuestCommand({
     command,

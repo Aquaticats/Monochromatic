@@ -18,7 +18,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import type { ExecResult, } from '../../exec.ts';
 import type { ExitedCommand, } from '../../spawn.ts';
 import {
@@ -292,15 +291,11 @@ export async function awsExec({
   /**
    Line the guest's shell reads.
    */
-  const callerLine = shellLineFromWords({
+  const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
     words,
   },);
-  /**
-   Line the guest reads: the caller's line, or one starting where a
-   `run-commit` machine's command worked.
-   */
-  const command = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   await requireSessionPlugin();
   /**
    Machine reached.

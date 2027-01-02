@@ -14,10 +14,7 @@ import { dirname, } from 'node:path';
 
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import {
-  runCommitMachineFileLinesOf,
-  RUN_COMMIT_ROOT_ACCOUNT,
-} from '../../run-commit-machine-file.ts';
+import { startFileLinesOf, } from './start-file.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
 import {
@@ -210,8 +207,8 @@ export function runCommitScriptOf({
         },),
       ]
       : []),
-    ...runCommitMachineFileLinesOf({
-      account: asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : RUN_COMMIT_ROOT_ACCOUNT,
+    ...startFileLinesOf({
+      account: asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
       directory: repositoryDir,
     },),
     `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,

@@ -15,7 +15,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { runGcloudWaitingForIap, } from './iap-not-ready-retry.ts';
 import { runOnGcloudMachine, } from './kept-ssh-connection.ts';
@@ -134,15 +133,11 @@ export async function gcloudExec({
   /**
    Line the guest's shell reads, built from the caller's words.
    */
-  const callerLine = shellLineFromWords({
+  const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked ? { startWhereRunWorked: true, } : {}),
     words,
   },);
-  /**
-   Line the guest reads: the caller's line, or one starting where a
-   `run-commit` machine's command worked.
-   */
-  const command = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   /**
    What the command answered over a connection this backend made itself, or the
    machine to reach through `gcloud compute ssh` when it made none.

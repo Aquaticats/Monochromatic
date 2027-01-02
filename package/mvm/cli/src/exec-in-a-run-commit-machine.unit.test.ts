@@ -153,7 +153,7 @@ function typedLine({
 }): string {
   return shellLineFromWords({
     osFamily: 'linux',
-    startWhereTheRunWorked: true,
+    startWhereRunWorked: true,
     words,
   },).replaceAll(START_WHERE_THE_RUN_WORKED_PATH, startFile,);
 }
@@ -198,7 +198,15 @@ async function typedExecFolder() {
   const work = join(root.path, 'work',);
   await mkdir(checkout, { recursive: true, },);
   await mkdir(work, { recursive: true, },);
-  return { bin, checkout, root, work, };
+  return {
+    bin,
+    checkout,
+    root: root.path,
+    work,
+    [Symbol.asyncDispose]() {
+      return root[Symbol.asyncDispose]();
+    },
+  };
 }
 
 //region The line and the file
@@ -212,7 +220,7 @@ await describe({
       fn: async () => {
         const line = shellLineFromWords({
           osFamily: 'linux',
-          startWhereTheRunWorked: true,
+          startWhereRunWorked: true,
           words: ['uname -a',],
         },);
         expect(line,).toBe(
@@ -225,7 +233,7 @@ await describe({
         },),).toBe('uname -a',);
         expect(shellLineFromWords({
           osFamily: 'windows',
-          startWhereTheRunWorked: true,
+          startWhereRunWorked: true,
           words: ['Get-ChildItem', 'C:\\',],
         },),).toBe('Get-ChildItem C:\\',);
       },
@@ -249,7 +257,7 @@ await describe({
           account: 'root',
           bin: folder.bin,
           directory: folder.checkout,
-          root: folder.root.path,
+          root: folder.root,
         },);
         expect(await readFile(path, 'utf8',),).toBe(`${expected}\n`,);
         await access(path, constants.X_OK,);
@@ -275,7 +283,7 @@ await describe({
           account: 'ubuntu',
           bin: folder.bin,
           directory: folder.checkout,
-          root: folder.root.path,
+          root: folder.root,
         },);
         expect(await readFile(path, 'utf8',),).toBe(`${expected}\n`,);
         await access(path, constants.X_OK,);
@@ -297,7 +305,7 @@ await describe({
             account: testCase.account,
             bin: folder.bin,
             directory: folder.checkout,
-            root: folder.root.path,
+            root: folder.root,
           },);
           const ran = runShell({
             bin: folder.bin,
@@ -349,7 +357,7 @@ await describe({
             account: 'root',
             bin: folder.bin,
             directory: folder.checkout,
-            root: folder.root.path,
+            root: folder.root,
           },);
           const ran = runShell({
             bin: folder.bin,
@@ -372,7 +380,7 @@ await describe({
           account: 'ubuntu',
           bin: folder.bin,
           directory: folder.checkout,
-          root: folder.root.path,
+          root: folder.root,
         },);
         const ran = runShell({
           bin: folder.bin,
@@ -395,7 +403,7 @@ await describe({
           account: 'root',
           bin: folder.bin,
           directory: folder.checkout,
-          root: folder.root.path,
+          root: folder.root,
         },);
         for (const words of [['exit 7',], ['sh', '-c', 'exit 7',],] as const) {
           const ran = runShell({
@@ -414,7 +422,7 @@ await describe({
       name: 'a machine without the file runs the line as today',
       fn: async () => {
         await using folder = await typedExecFolder();
-        const absent = join(folder.root.path, 'no-such-start-file',);
+        const absent = join(folder.root, 'no-such-start-file',);
         const identity = runShell({
           bin: folder.bin,
           cwd: folder.work,

@@ -93,19 +93,16 @@ export async function hetznerExec(
   {
     name,
     standardInput,
-    startWhereRunWorked,
     words,
   }: {
     readonly name: string;
     readonly standardInput?: 'end' | 'forward';
-    readonly startWhereRunWorked?: boolean;
     readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
   return sshExec({
     ip: await resolveIp(name,),
     ...(standardInput === undefined ? {} : { standardInput, }),
-    ...(startWhereRunWorked === undefined ? {} : { startWhereRunWorked, }),
     words,
   },);
 }
