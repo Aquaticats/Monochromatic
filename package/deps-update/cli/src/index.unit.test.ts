@@ -125,7 +125,7 @@ function standInPnpm({ updateLines, }: { readonly updateLines: readonly string[]
     "  process.stdout.write(JSON.stringify([{ name: '@invented/rocket', version: '1.4.0', "
       + "dependents: [{ name: 'invented-workspace', version: '1.0.0' }] }]),)",
     '} else {',
-    "  process.stderr.write(`stand-in pnpm: unexpected command ${args.join(' ')}\\n`)",
+    String.raw`  process.stderr.write('stand-in pnpm: unexpected command ' + args.join(' ') + '\n')`,
     '  process.exitCode = 2',
     '}',
   ].join('\n',);
@@ -139,7 +139,7 @@ function standInPnpm({ updateLines, }: { readonly updateLines: readonly string[]
  @returns finished child with its status and both output streams
  */
 async function runEntry({ updateLines, }: { readonly updateLines: readonly string[]; }): Promise<{
-  readonly status: number | null;
+  readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
 }> {
@@ -170,6 +170,8 @@ async function runEntry({ updateLines, }: { readonly updateLines: readonly strin
     encoding: 'utf8',
     timeout: 30_000,
   },);
+  if (child.status === null)
+    throw new Error(`entry point did not exit: ${child.stderr}`,);
   return {
     status: child.status,
     stdout: child.stdout,
