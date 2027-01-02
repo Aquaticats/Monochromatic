@@ -62,12 +62,12 @@ impl SideGuns {
     /// and a little down.
     fn middle(nose: Vec3, side: f32) -> Vec3 {
         let (s, c) = (t::BROAD_DOWN.to_radians().sine(), t::BROAD_DOWN.to_radians().cosine());
-        nose.cross(Vec3::Z).normalize_or(Vec3::X) * side * c - Vec3::Z * s
+        return nose.cross(Vec3::Z).normalize_or(Vec3::X) * side * c - Vec3::Z * s
     }
     /// Which side something is on:
     /// 1 is right.
     fn side_of(nose: Vec3, d: Vec3) -> f32 {
-        if d.dot(nose.cross(Vec3::Z)) < 0.0 { -1.0 } else { 1.0 }
+        if d.dot(nose.cross(Vec3::Z)) < 0.0 { return -1.0 } else { return 1.0 }
     }
 }
 /// The Broadside as one of the game's weapons.
@@ -97,15 +97,15 @@ impl Arm for SideGuns {
     /// name(): string { return 'Side guns'; }
     /// ```
     fn name(&self) -> &'static str {
-        "Side guns"
+        return "Side guns"
     }
     /// One line in the shop saying what the weapon does.
     fn note(&self) -> &'static str {
-        "Rows of guns on both sides, for what you fly along"
+        return "Rows of guns on both sides, for what you fly along"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("More guns", "More of them in each row"), ("Bursting shells", "They burst, and hurt what is close by too"), ("Swivel mounts", "The guns turn farther")]
+        return [("More guns", "More of them in each row"), ("Bursting shells", "They burst, and hurt what is close by too"), ("Swivel mounts", "The guns turn farther")]
     }
     /// Fires once from the gun that is next along the row.
     /// What:
@@ -144,7 +144,7 @@ impl Arm for SideGuns {
         // ```ts
         // const near = g.list.map(f => sub(f.at, g.at)).sort((a, b) => length2(a) - length2(b))[0];
         // ```
-        let near = g.list.iter().map(|f| f.at - g.at).min_by(|a, b| a.length_squared().total_cmp(&b.length_squared()));
+        let near = g.list.iter().map(|f| return f.at - g.at).min_by(|a, b| return a.length_squared().total_cmp(&b.length_squared()));
         let side = Self::side_of(g.mid, g.aim.or(near).unwrap_or(Vec3::X));
         let mid = Self::middle(g.mid, side);
         let n = t::BROAD_GUNS[guns];
@@ -167,49 +167,49 @@ impl Arm for SideGuns {
         // ```ts
         // return { cool: BROAD_GAP / n, shots: 1, bombs: 0, fuel: 0, kick: scale(way, -BROAD_KICK / g.weight) };
         // ```
-        Spent { cool: t::BROAD_GAP / n as f32, shots: 1, kick: -way * t::BROAD_KICK / g.weight, ..default() }
+        return Spent { cool: t::BROAD_GAP / n as f32, shots: 1, kick: -way * t::BROAD_KICK / g.weight, ..default() }
     }
     /// Harm of one shot of a new weapon.
     fn harm(&self) -> f32 {
-        t::BROAD_DAMAGE
+        return t::BROAD_DAMAGE
     }
     /// The middle of what the guns can reach:
     /// to the side where the target is.
     fn mid(&self, s: &Stance) -> Vec3 {
-        Self::middle(s.nose, Self::side_of(s.nose, s.to.unwrap_or(Vec3::X)))
+        return Self::middle(s.nose, Self::side_of(s.nose, s.to.unwrap_or(Vec3::X)))
     }
     /// The guns have a middle on both sides.
     fn both(&self) -> bool {
-        true
+        return true
     }
     /// How far from the middle of its cone the guns can turn,
     /// in degrees,
     /// after the "Swivel mounts" upgrade.
     fn cone(&self, up: &Upgrades) -> f32 {
         let (a, b) = t::BROADSIDE.aim;
-        a + (b - a) * up.of(Kind::Broadside)[2] as f32 / 3.0
+        return a + (b - a) * up.of(Kind::Broadside)[2] as f32 / 3.0
     }
     /// Speed,
     /// drop and range of its shots,
     /// to show where they arrive on the land.
     fn sight(&self, _: &Upgrades) -> Option<(f32, f32, f32)> {
-        Some((t::BROAD_SPEED, 0.0, t::BROAD_RANGE))
+        return Some((t::BROAD_SPEED, 0.0, t::BROAD_RANGE))
     }
     /// Nearest and farthest that a target may be beside the plane,
     /// in units.
     fn reach(&self, _: &Upgrades) -> (f32, f32) {
-        (-16.0, 95.0)
+        return (-16.0, 95.0)
     }
     /// How far in front of a still target it is best used,
     /// in units.
     fn stand(&self, _: f32) -> f32 {
-        0.0
+        return 0.0
     }
     /// Harm in a second to something in its sights,
     /// for the computer to compare weapons.
     fn power(&self, up: &Upgrades) -> f32 {
         let [guns, burst, _] = up.of(Kind::Broadside);
-        t::BROAD_DAMAGE * t::BROAD_GUNS[guns] as f32 / t::BROAD_GAP * (1.0 + 0.12 * burst as f32)
+        return t::BROAD_DAMAGE * t::BROAD_GUNS[guns] as f32 / t::BROAD_GAP * (1.0 + 0.12 * burst as f32)
     }
     /// Where to be to bring building `i` down.
     /// What:
@@ -225,7 +225,7 @@ impl Arm for SideGuns {
     /// }
     /// ```
     fn siege(&self, l: &Look, i: usize) -> Option<Vec2> {
-        Some(self.post(l, &super::super::wing::target_site(&l.terrain.sites[i])))
+        return Some(self.post(l, &super::super::wing::target_site(&l.terrain.sites[i])))
     }
     /// How well a target is in the guns' sights from some place,
     /// from 0 to 1.
@@ -253,7 +253,7 @@ impl Arm for SideGuns {
         let down = far.max(4.0) * t::BROAD_DOWN.to_radians().tangent();
         let up = (q.z - down - x.top - give).max(0.0) + (x.low - give - q.z + down).max(0.0);
         let near = (6.0 - far).max(0.0);
-        (1.0 - (along + up + near) / 9.0).max(0.0)
+        return (1.0 - (along + up + near) / 9.0).max(0.0)
     }
     /// Where the plane should be to have the target in its guns' sights.
     /// What:
@@ -273,7 +273,7 @@ impl Arm for SideGuns {
         let slope = t::BROAD_DOWN.to_radians().tangent();
         let s = l.side_of(x, away);
         let z = if x.building { (x.low + (x.top - x.low) * 0.7) + away * slope * 0.8 } else { x.at.z + away * slope };
-        Vec2::new((x.at.x + s * away).clamp(-t::EDGE + 2.0, t::EDGE - 2.0), z)
+        return Vec2::new((x.at.x + s * away).clamp(-t::EDGE + 2.0, t::EDGE - 2.0), z)
     }
     /// Where to point the guns now to hit something worth it,
     /// if there is anything.
@@ -291,7 +291,7 @@ impl Arm for SideGuns {
     fn pick(&self, l: &Look) -> Option<Vec3> {
         let cone = self.cone(l.up);
         // The better of the two sides.
-        let side = |s: f32| best_shot(l, &Gun { mid: Self::middle(Vec3::Y, s), ..l.gun(t::BROAD_SPEED, 0.0, t::BROAD_RANGE, cone) }, self.power(l.up), None);
+        let side = |s: f32| return best_shot(l, &Gun { mid: Self::middle(Vec3::Y, s), ..l.gun(t::BROAD_SPEED, 0.0, t::BROAD_RANGE, cone) }, self.power(l.up), None);
         // What: `match (side(1.0), side(-1.0))` switches on a pair of `Option<Vec3>` values,
         //       `Some(a)` being a present value and `None` an absent one.
         // Why:  When both sides have a shot,
@@ -308,10 +308,10 @@ impl Arm for SideGuns {
         // ```
         match (side(1.0), side(-1.0)) {
             (Some(a), Some(b)) => {
-                let near = |w: Vec3| l.foes.iter().filter(|f| between(f.at - l.at, w) < 12.0).map(value).sum::<f32>();
-                Some(if near(b) > near(a) { b } else { a })
+                let near = |w: Vec3| return l.foes.iter().filter(|f| return between(f.at - l.at, w) < 12.0).map(value).sum::<f32>();
+                return Some(if near(b) > near(a) { b } else { a })
             }
-            (a, b) => a.or(b),
+            (a, b) => return a.or(b),
         }
     }
     /// How much a spot lies in the way of the side guns,
@@ -331,7 +331,7 @@ impl Arm for SideGuns {
         let d = at - from;
         let mid = Self::middle(Vec3::Y, d.x.signum());
         let far = d.length();
-        if far > t::BROAD_RANGE || far < 2.0 { 0.0 } else { (1.0 - (between(d, mid) - cone - (size / far).arctan().to_degrees()) / 8.0).clamp(0.0, 1.0) }
+        if far > t::BROAD_RANGE || far < 2.0 { return 0.0 } else { return (1.0 - (between(d, mid) - cone - (size / far).arctan().to_degrees()) / 8.0).clamp(0.0, 1.0) }
     }
     /// Where an enemy armed with side guns wants to be:
     /// along your side while it is loaded,
@@ -352,6 +352,6 @@ impl Arm for SideGuns {
     /// ```
     fn haunt(&self, ready: bool, _: &t::FoeStats) -> Option<Vec3> {
         // Along your side, then out in front to load.
-        Some(if ready { Vec3::new(36.0, 7.0, 9.0) } else { Vec3::new(30.0, 74.0, 4.0) })
+        return Some(if ready { Vec3::new(36.0, 7.0, 9.0) } else { Vec3::new(30.0, 74.0, 4.0) })
     }
 }

@@ -79,7 +79,7 @@ pub(super) fn tips(
     mut text: Query<(&Word, &mut Text, &mut TextColor)>,
 ) {
     let list = sorted(planes.iter());
-    news.swapped |= pilot.swap || orders.read().any(|o| *o == Order::FlyOther);
+    news.swapped |= pilot.swap || orders.read().any(|o| return *o == Order::FlyOther);
     let mut say = String::new();
     if auto.0 {
         if matches!(mode.get(), Mode::Fly | Mode::Shop) {
@@ -97,8 +97,8 @@ pub(super) fn tips(
         news.bombed |= pilot.bombs && up;
         // Pads and buildings a little way ahead.
         let near = |pad: bool, far: f32| {
-            terrain.sites.iter().enumerate().any(|(i, s)| {
-                (s.kind == Built::Pad) == pad && (-6.0..far).contains(&(s.pos.y - b.pos.y)) && if pad { !sites.list[i].mine } else { sites.standing(i) }
+            return terrain.sites.iter().enumerate().any(|(i, s)| {
+                return (s.kind == Built::Pad) == pad && (-6.0..far).contains(&(s.pos.y - b.pos.y)) && if pad { !sites.list[i].mine } else { sites.standing(i) }
             })
         };
         let two = list.len() == 2;
@@ -123,7 +123,7 @@ pub(super) fn tips(
             say = hand.word("Point with the mouse and hold its left button to fire. The dashed line shows how far your guns can turn.", "The right stick points your guns, the right bumper fires. The dashed line shows how far they can turn.", "Touch an enemy or a building to fire at it, and hold your finger there to go on. The dashed line shows how far your guns can turn.").into();
         } else if !news.bombed && goals.seconds > 12.0 && near(false, 60.0) {
             say = format!("{} drops a bomb on the gold ring", hand.word("The right mouse button", "The left bumper", "The red button"));
-        } else if near(true, 260.0) && (p.told.0 > 0 || p.told.1 > 1) && sites.open_pads(&terrain) > list.iter().filter(|x| x.1.flying()).count() {
+        } else if near(true, 260.0) && (p.told.0 > 0 || p.told.1 > 1) && sites.open_pads(&terrain) > list.iter().filter(|x| return x.1.flying()).count() {
             say = "Land on a pad to buy fuel, shots and repairs".into();
         } else if two && !news.swapped && !one_down {
             say = format!("{} changes to your other plane", hand.word("Tab", "Y", "Swap plane"));

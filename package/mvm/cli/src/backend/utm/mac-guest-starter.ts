@@ -7,6 +7,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { runOnHost, } from '../hosts/index.ts';
@@ -19,7 +20,6 @@ import {
   WINDOWS_GUEST_QEMU_STARTER_C_SOURCE,
   WINDOWS_GUEST_QEMU_STARTER_ENTITLEMENTS,
 } from './windows-guest-qemu-starter-source.ts';
-import { posixQuote, } from './utmctl.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -214,20 +214,20 @@ export async function ensureMacStarter({
    when the binary is missing or older than the source.
    */
   const script = `set -e
-folder=${posixQuote(folder,)}
+folder=${shellQuote(folder,)}
 mkdir -p "$folder"
-src=${posixQuote(sourcePath,)}
+src=${shellQuote(sourcePath,)}
 tmp="$folder/.source.$$"
-printf %s ${posixQuote(encodedSource,)} | base64 -d > "$tmp"
+printf %s ${shellQuote(encodedSource,)} | base64 -d > "$tmp"
 if [ -f "$src" ] && cmp -s "$tmp" "$src"; then
   rm -f -- "$tmp"
 else
   mv -- "$tmp" "$src"
 fi
-bin=${posixQuote(binaryPath,)}
+bin=${shellQuote(binaryPath,)}
 if [ ! -x "$bin" ] || [ "$src" -nt "$bin" ]; then
   ent="$folder/.entitlements.$$"
-  printf %s ${posixQuote(encodedEntitlements,)} | base64 -d > "$ent"
+  printf %s ${shellQuote(encodedEntitlements,)} | base64 -d > "$ent"
   ${buildLine}
   codesign --force --sign - --entitlements "$ent" "$bin"
   rm -f -- "$ent"
@@ -244,7 +244,7 @@ fi`;
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0) {

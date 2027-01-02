@@ -175,7 +175,7 @@ impl Crater {
         }
         let bowl = if q < 1.0 { -(1.0 - q * q) } else { 0.0 };
         let rim = (-((q - 1.05) / 0.22) * ((q - 1.05) / 0.22)).expo() * 0.26;
-        (bowl + rim) * self.deep
+        return (bowl + rim) * self.deep
     }
 }
 
@@ -226,7 +226,7 @@ impl Scars {
         for (i, t) in trees.iter().enumerate() {
             s.tree_rows[(t.p.y / ROW).max(0.0) as usize].push(i as u32);
         }
-        s
+        return s
     }
     /// What:
     ///     `rows(list, y0, y1)` walks every stored index in the rows that cover the valley stretch from `y0` to `y1`.
@@ -245,7 +245,7 @@ impl Scars {
     fn rows(list: &[Vec<u32>], y0: f32, y1: f32) -> impl Iterator<Item = usize> + '_ {
         let a = ((y0 / ROW).max(0.0) as usize).min(list.len());
         let b = ((y1 / ROW).max(0.0) as usize + 1).min(list.len()).max(a);
-        list[a..b].iter().flatten().map(|&i| i as usize)
+        return list[a..b].iter().flatten().map(|&i| return i as usize)
     }
     /// What:
     ///     `is_empty()` is true when no crater exists and no tree has burnt.
@@ -257,7 +257,7 @@ impl Scars {
     /// isEmpty(): boolean { return this.craters.length === 0 && this.burnt === 0; }
     /// ```
     pub fn is_empty(&self) -> bool {
-        self.craters.is_empty() && self.burnt == 0
+        return self.craters.is_empty() && self.burnt == 0
     }
     /// What:
     ///     `kindling()` is true while at least one burnt tree still has to fall down.
@@ -269,7 +269,7 @@ impl Scars {
     /// kindling(): boolean { return this.kindled.length > 0; }
     /// ```
     pub fn kindling(&self) -> bool {
-        !self.kindled.is_empty()
+        return !self.kindled.is_empty()
     }
 }
 
@@ -309,7 +309,7 @@ type Col = [f32; 3];
 /// function load(c: Uint8Array): Col { return [c[0] / 255, c[1] / 255, c[2] / 255]; }
 /// ```
 fn load(c: [u8; 4]) -> Col {
-    [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0]
+    return [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0]
 }
 /// What:
 ///     `store(c, glow)` turns three color floats and one glow float back into four bytes.
@@ -327,8 +327,8 @@ fn load(c: [u8; 4]) -> Col {
 /// }
 /// ```
 fn store(c: Col, glow: f32) -> [u8; 4] {
-    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
-    [q(c[0]), q(c[1]), q(c[2]), q(glow)]
+    let q = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    return [q(c[0]), q(c[1]), q(c[2]), q(glow)]
 }
 
 /// What:
@@ -351,7 +351,7 @@ impl Terrain {
     /// Trees near a spot,
     /// by number.
     fn trees_near(&self, p: Vec2, reach: f32) -> Vec<usize> {
-        Scars::rows(&self.scars.tree_rows, p.y - reach - 4.0, p.y + reach + 4.0).filter(|&i| self.trees[i].p.distance(p) < reach + self.trees[i].r).collect()
+        return Scars::rows(&self.scars.tree_rows, p.y - reach - 4.0, p.y + reach + 4.0).filter(|&i| return self.trees[i].p.distance(p) < reach + self.trees[i].r).collect()
     }
 
     /// Burn the ground around a spot.
@@ -408,17 +408,17 @@ impl Terrain {
         self.char_ground(p, r * 1.5, 0.95, None);
         self.reshape(p - r - 0.8, p + r + 0.8, false);
         self.paint_stumps(p - r, p + r);
-        Some(Lit { at: p.extend(z), tall })
+        return Some(Lit { at: p.extend(z), tall })
     }
 
     /// Blow a crater and burn what is around it.
     pub fn blast(&mut self, p: Vec2, r: f32, deep: f32, burn: f32) {
         // Not under buildings and pads, and not under water.
         let wet = self.solid(p) <= WATER;
-        let built = self.sites.iter().zip(&self.state).filter(|x| *x.1 != Built::Planned).any(|(s, _)| {
+        let built = self.sites.iter().zip(&self.state).filter(|x| return *x.1 != Built::Planned).any(|(s, _)| {
             let l = s.to_local(p);
             let d = if s.kind == Kind::Wall { vec2((l.x.abs() - s.r).max(0.0), l.y).length() - 3.0 } else { l.length() - s.r * s.kind.reach().min(1.3) };
-            d < if s.kind == Kind::Pad { r * 1.2 } else { r * 0.5 }
+            return d < if s.kind == Kind::Pad { r * 1.2 } else { r * 0.5 }
         });
         if wet {
             return;
@@ -428,7 +428,7 @@ impl Terrain {
         }
         // Bombs on the same spot dig a little deeper each time, up to a point.
         let mut c = Crater { p, r, deep };
-        let worn: f32 = self.craters_near(p, 0.0).iter().map(|&i| -self.scars.craters[i].shape(p)).sum::<f32>().max(0.0);
+        let worn: f32 = self.craters_near(p, 0.0).iter().map(|&i| return -self.scars.craters[i].shape(p)).sum::<f32>().max(0.0);
         c.deep *= (1.0 - worn / 6.5).clamp(0.12, 1.0);
         let n = self.scars.craters.len() as u32;
         self.scars.craters.push(c);
@@ -457,7 +457,7 @@ impl Terrain {
         }
         let along = Vec2::from_angle(s.rot);
         let n = (s.r / 7.0).ceil() as i32;
-        (-n..=n).map(|k| (s.pos + along * (s.r * k as f32 / n as f32), 13.0)).collect()
+        return (-n..=n).map(|k| return (s.pos + along * (s.r * k as f32 / n as f32), 13.0)).collect()
     }
 
     /// What:
@@ -477,7 +477,7 @@ impl Terrain {
     /// ```
     fn craters_near(&self, p: Vec2, reach: f32) -> Vec<usize> {
         let r = reach + FAR * 1.75;
-        Scars::rows(&self.scars.crater_rows, p.y - r, p.y + r).filter(|&i| self.scars.craters[i].p.distance(p) < reach + self.scars.craters[i].r * 1.75).collect()
+        return Scars::rows(&self.scars.crater_rows, p.y - r, p.y + r).filter(|&i| return self.scars.craters[i].p.distance(p) < reach + self.scars.craters[i].r * 1.75).collect()
     }
 
     /// What:
@@ -491,7 +491,7 @@ impl Terrain {
     /// trees(): readonly Tree[] { return this.trees; }
     /// ```
     pub fn trees(&self) -> &[Tree] {
-        &self.trees
+        return &self.trees
     }
 
     /// Work out the heights of a block again from land,
@@ -510,13 +510,13 @@ impl Terrain {
         let mid = (lo + hi) * 0.5;
         let reach = (hi - lo).length() * 0.5;
         let mut z: Vec<f32> = Vec::with_capacity(w * (y1 - y0));
-        let holes: Vec<Crater> = self.craters_near(mid, reach).into_iter().map(|i| self.scars.craters[i]).collect();
+        let holes: Vec<Crater> = self.craters_near(mid, reach).into_iter().map(|i| return self.scars.craters[i]).collect();
         for y in y0..y1 {
             self.bare_row(y, x0, x1, &mut z);
             for (v, x) in z[(y - y0) * w..].iter_mut().zip(x0..) {
                 if *v > WATER - 0.2 {
                     let p = vec2(x as f32 / c - HALF_W, y as f32 / c);
-                    *v += holes.iter().map(|h| h.shape(p)).sum::<f32>();
+                    *v += holes.iter().map(|h| return h.shape(p)).sum::<f32>();
                 }
             }
         }
@@ -619,7 +619,7 @@ impl Terrain {
         }
         let mid = (lo + hi) * 0.5;
         for i in self.trees_near(mid, (hi - lo).length() * 0.5) {
-            let Some(t) = self.trees[i].shown().filter(|t| t.state == TreeState::Burnt) else { continue };
+            let Some(t) = self.trees[i].shown().filter(|t| return t.state == TreeState::Burnt) else { continue };
             let r = t.r + 0.3;
             for j in ((t.p.y - r) * 2.0).max(0.0) as usize..=((t.p.y + r) * 2.0) as usize {
                 for i in ((t.p.x - r + HALF_W) * 2.0).max(0.0) as usize..=(((t.p.x + r + HALF_W) * 2.0) as usize).min(HALF - 1) {

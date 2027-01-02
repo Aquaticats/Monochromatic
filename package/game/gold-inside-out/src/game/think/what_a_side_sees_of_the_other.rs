@@ -80,11 +80,11 @@ pub struct Seen {
 /// ```
 pub fn seen<'a>(foes: impl Iterator<Item = (Entity, &'a Foe, &'a Body)>, scroll: f32) -> Vec<Seen> {
     let mut v: Vec<Seen> = foes
-        .filter(|(_, f, b)| f.hull > 0.0 && (-60.0..230.0).contains(&(b.pos.y - scroll)))
-        .map(|(who, f, b)| Seen { who, id: b.id, kind: f.kind, at: b.pos, vel: f.vel, size: f.stats().size, hull: f.hull, doomed: f.burns.rest() >= f.hull, gold: f.gold(), mark: f.mark, front: f.front() })
+        .filter(|(_, f, b)| return f.hull > 0.0 && (-60.0..230.0).contains(&(b.pos.y - scroll)))
+        .map(|(who, f, b)| return Seen { who, id: b.id, kind: f.kind, at: b.pos, vel: f.vel, size: f.stats().size, hull: f.hull, doomed: f.burns.rest() >= f.hull, gold: f.gold(), mark: f.mark, front: f.front() })
         .collect();
-    v.sort_unstable_by_key(|x| x.id);
-    v
+    v.sort_unstable_by_key(|x| return x.id);
+    return v
 }
 
 /// Machines that a plane of yours should keep away from.
@@ -116,7 +116,7 @@ pub fn bodies(foes: &[Seen]) -> Vec<Danger> {
             }
         }
     }
-    v
+    return v
 }
 
 /// Cost of being where a rival's weapon reaches.
@@ -132,5 +132,5 @@ pub fn glare(foes: &[Seen], p: Vec3) -> f32 {
             }
         }
     }
-    sum
+    return sum
 }

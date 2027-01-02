@@ -243,7 +243,7 @@ impl Bit {
     /// });
     /// ```
     pub(super) fn new(look: Look, pos: Vec3, vel: Vec3, life: f32, size: (f32, f32), col: Vec3) -> Self {
-        Bit { look, pos, vel, age: 0.0, life, size, col, alpha: 1.0, spin: 0.0, turn: 0.0, seed: 0.0, drag: 0.0, fall: 0.0, bounce: false }
+        return Bit { look, pos, vel, age: 0.0, life, size, col, alpha: 1.0, spin: 0.0, turn: 0.0, seed: 0.0, drag: 0.0, fall: 0.0, bounce: false }
     }
 }
 /// What:
@@ -425,11 +425,11 @@ impl Bits {
     /// ```
     pub(super) fn roll(&mut self) -> f32 {
         self.seed = self.seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (self.seed >> 8) as f32 / 16_777_216.0
+        return (self.seed >> 8) as f32 / 16_777_216.0
     }
     /// A share between 0 and 1 that goes with the next roll.
     pub(super) fn seed_share(&self) -> f32 {
-        (self.seed >> 9 & 1023) as f32 / 1023.0
+        return (self.seed >> 9 & 1023) as f32 / 1023.0
     }
     /// What:
     ///     `within` returns a random number between `a` and `b` from one roll.
@@ -444,7 +444,7 @@ impl Bits {
     /// }
     /// ```
     pub(super) fn within(&mut self, a: f32, b: f32) -> f32 {
-        a + (b - a) * self.roll()
+        return a + (b - a) * self.roll()
     }
     /// What:
     ///     `way` returns a random direction on the unit sphere from two rolls:
@@ -465,7 +465,7 @@ impl Bits {
         let a = self.roll() * std::f32::consts::TAU;
         let z = self.roll() * 2.0 - 1.0;
         let r = (1.0 - z * z).sqrt();
-        Vec3::new(a.cos() * r, a.sin() * r, z)
+        return Vec3::new(a.cos() * r, a.sin() * r, z)
     }
     /// What:
     ///     `add` gives a bit its seed and random turn and spin and appends it to the list,

@@ -84,7 +84,7 @@ use std::sync::LazyLock;
 /// Pack a square picture of four bytes a pixel.
 /// Its side is a multiple of four.
 pub fn pack(px: &[u8], w: usize) -> Vec<u8> {
-    super::squeeze::blocks(px, w, block)
+    return super::squeeze::blocks(px, w, block)
 }
 
 /// What:
@@ -111,7 +111,7 @@ pub fn pack(px: &[u8], w: usize) -> Vec<u8> {
 static TRITS: LazyLock<[u8; 243]> = LazyLock::new(|| {
     let mut all = [255u8; 243];
     for t in (0..=255u8).rev() {
-        let bit = |k: u32| t >> k & 1;
+        let bit = |k: u32| return t >> k & 1;
         let (c, t3, t4) = if t >> 2 & 7 == 7 {
             ((t >> 5) << 2 | t & 3, 2, 2)
         } else if t >> 5 & 3 == 3 {
@@ -119,7 +119,7 @@ static TRITS: LazyLock<[u8; 243]> = LazyLock::new(|| {
         } else {
             (t & 31, t >> 5 & 3, bit(7))
         };
-        let b = |k: u32| c >> k & 1;
+        let b = |k: u32| return c >> k & 1;
         let (t0, t1, t2) = if c & 3 == 3 {
             (b(3) << 1 | b(2) & !b(3) & 1, b(4), 2)
         } else if c >> 2 & 3 == 3 {
@@ -131,7 +131,7 @@ static TRITS: LazyLock<[u8; 243]> = LazyLock::new(|| {
         // The smallest number that says it: what is cut off at the end of a list is then 0.
         all[at] = t;
     }
-    all
+    return all
 });
 
 /// What:
@@ -191,7 +191,7 @@ impl Shades {
         let value = |code: u32| {
             let (low, d) = (code & ((1 << bits) - 1), code >> bits);
             let a = if low & 1 == 1 { 511 } else { 0 };
-            let k = |n: u32| low >> n & 1;
+            let k = |n: u32| return low >> n & 1;
             // Which of the bits stands where, and what the digit counts, as the format says.
             let (b, c) = match bits {
                 4 => (k(3) << 8 | k(2) << 7 | k(1) << 6 | k(3) << 2 | k(2) << 1 | k(1), 22),
@@ -199,13 +199,13 @@ impl Shades {
                 _ => (k(5) << 8 | k(4) << 7 | k(3) << 6 | k(2) << 5 | k(1) << 4 | k(5), 5),
             };
             let t = (d * c + b) ^ a;
-            a & 0x80 | t >> 2
+            return a & 0x80 | t >> 2
         };
         let near = std::array::from_fn(|v| {
-            let best = (0..3u32 << bits).min_by_key(|c| value(*c).abs_diff(v as u32)).unwrap();
-            (best as u8, value(best) as u8)
+            let best = (0..3u32 << bits).min_by_key(|c| return value(*c).abs_diff(v as u32)).unwrap();
+            return (best as u8, value(best) as u8)
         });
-        Shades { bits, near }
+        return Shades { bits, near }
     }
     /// What:
     ///     `fn value(&self, v: Vec4) -> Vec4` rounds a pixel's four channels to the nearest values that this shade table can store,
@@ -221,7 +221,7 @@ impl Shades {
     /// }
     /// ```
     fn value(&self, v: Vec4) -> Vec4 {
-        Vec4::from_array(v.to_array().map(|v| self.near[v.round().clamp(0.0, 255.0) as usize].1 as f32))
+        return Vec4::from_array(v.to_array().map(|v| return self.near[v.round().clamp(0.0, 255.0) as usize].1 as f32))
     }
 }
 /// What:
@@ -235,7 +235,7 @@ impl Shades {
 /// ```ts
 /// const CLEAR = new Shades(5);
 /// ```
-static CLEAR: LazyLock<Shades> = LazyLock::new(|| Shades::new(5));
+static CLEAR: LazyLock<Shades> = LazyLock::new(|| return Shades::new(5));
 /// What:
 ///     `static SOLID` is the shade table used for fully opaque blocks,
 ///     where each colour has six plain bits and one three-valued digit.
@@ -247,7 +247,7 @@ static CLEAR: LazyLock<Shades> = LazyLock::new(|| Shades::new(5));
 /// ```ts
 /// const SOLID = new Shades(6);
 /// ```
-static SOLID: LazyLock<Shades> = LazyLock::new(|| Shades::new(6));
+static SOLID: LazyLock<Shades> = LazyLock::new(|| return Shades::new(6));
 /// What:
 ///     `static OUTLINE` is the shade table used for the outline mode,
 ///     where each colour has four plain bits and one three-valued digit.
@@ -259,7 +259,7 @@ static SOLID: LazyLock<Shades> = LazyLock::new(|| Shades::new(6));
 /// ```ts
 /// const OUTLINE = new Shades(4);
 /// ```
-static OUTLINE: LazyLock<Shades> = LazyLock::new(|| Shades::new(4));
+static OUTLINE: LazyLock<Shades> = LazyLock::new(|| return Shades::new(4));
 
 /// What:
 ///     `const SIXTEEN` is the table of the 16 steps of a solid block's colour line:
@@ -327,7 +327,7 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: Vec4, b: Vec4, to: &[(u8, u8)]) 
         at[i] = k;
         off += (a + line * (to[k as usize].0 as f32 / 64.0)).distance_squared(p[i]) * weight[i];
     }
-    (at, off)
+    return (at, off)
 }
 
 /// What:
@@ -344,18 +344,18 @@ fn steps(p: &[Vec4; 16], weight: &[f32; 16], a: Vec4, b: Vec4, to: &[(u8, u8)]) 
 /// function block(four: [number, number, number, number][]): number[] { ... }
 /// ```
 fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
-    let mut p = four.map(|q| Vec4::from_array(q.map(|v| v as f32)));
-    if four.iter().all(|q| q == &four[0]) {
+    let mut p = four.map(|q| return Vec4::from_array(q.map(|v| return v as f32)));
+    if four.iter().all(|q| return q == &four[0]) {
         return flat(four[0]);
     }
-    let Some(weight) = seen_only(&mut p) else { return flat((p.iter().sum::<Vec4>() / 16.0).to_array().map(|v| v as u8)) };
-    let solid = four.iter().all(|q| q[3] == 255);
+    let Some(weight) = seen_only(&mut p) else { return flat((p.iter().sum::<Vec4>() / 16.0).to_array().map(|v| return v as u8)) };
+    let solid = four.iter().all(|q| return q[3] == 255);
     let (shades, to): (&Shades, &[(u8, u8)]) = if solid { (&SOLID, &SIXTEEN) } else { (&CLEAR, &TWELVE) };
     let (a, b) = line(&p, &weight);
     let (mut a, mut b) = (shades.value(a), shades.value(b));
     let (mut at, mut off) = steps(&p, &weight, a, b, to);
     for _ in 0..2 {
-        let Some((c, d)) = ends(&p, &weight, |i| to[at[i] as usize].0 as f32 / 64.0) else { break };
+        let Some((c, d)) = ends(&p, &weight, |i| return to[at[i] as usize].0 as f32 / 64.0) else { break };
         let (c, d) = (shades.value(c), shades.value(d));
         let (t, o) = steps(&p, &weight, c, d, to);
         if o >= off {
@@ -367,11 +367,11 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
         return write(a, b, at, None, solid);
     }
     // An outline: does it look better with opacity on a line of its own?
-    let first: f32 = (0..16).map(|i| shows(p[i], a + (b - a) * (to[at[i] as usize].0 as f32 / 64.0))).sum();
+    let first: f32 = (0..16).map(|i| return shows(p[i], a + (b - a) * (to[at[i] as usize].0 as f32 / 64.0))).sum();
     let (c, d, at2, lit) = apart(&p);
-    let part = |k: u8| FOUR[k as usize].0 as f32 / 64.0;
-    let second: f32 = (0..16).map(|i| shows(p[i], c.truncate().lerp(d.truncate(), part(at2[i])).extend(c.w + (d.w - c.w) * part(lit[i])))).sum();
-    if second < first { write(c, d, at2, Some(lit), false) } else { write(a, b, at, None, false) }
+    let part = |k: u8| return FOUR[k as usize].0 as f32 / 64.0;
+    let second: f32 = (0..16).map(|i| return shows(p[i], c.truncate().lerp(d.truncate(), part(at2[i])).extend(c.w + (d.w - c.w) * part(lit[i])))).sum();
+    if second < first { return write(c, d, at2, Some(lit), false) } else { return write(a, b, at, None, false) }
 }
 
 /// What:
@@ -391,13 +391,13 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
 /// which counts by how much of it shows,
 /// and one through opacity.
 fn apart(p: &[Vec4; 16]) -> (Vec4, Vec4, [u8; 16], [u8; 16]) {
-    let flat = p.map(|q| q.truncate().extend(0.0));
-    let (a, b) = line(&flat, &p.map(|q| q.w));
-    let (lo, hi) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| (a.min(q.w), b.max(q.w)));
+    let flat = p.map(|q| return q.truncate().extend(0.0));
+    let (a, b) = line(&flat, &p.map(|q| return q.w));
+    let (lo, hi) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| return (a.min(q.w), b.max(q.w)));
     let (a, b) = (OUTLINE.value(a.truncate().extend(lo)), OUTLINE.value(b.truncate().extend(hi)));
-    let pick = |from: f32, len: f32| ((from / len.max(1e-6)) * 3.0 + 0.5).clamp(0.0, 3.0) as u8;
+    let pick = |from: f32, len: f32| return ((from / len.max(1e-6)) * 3.0 + 0.5).clamp(0.0, 3.0) as u8;
     let way: Vec3 = b.truncate() - a.truncate();
-    (a, b, p.map(|q| pick((q.truncate() - a.truncate()).dot(way), way.length_squared())), p.map(|q| pick(q.w - a.w, b.w - a.w)))
+    return (a, b, p.map(|q| return pick((q.truncate() - a.truncate()).dot(way), way.length_squared())), p.map(|q| return pick(q.w - a.w, b.w - a.w)))
 }
 
 /// What:
@@ -458,7 +458,7 @@ impl Bits {
     /// each a digit of three values over some plain bits.
     fn list(&mut self, codes: &[u8], bits: u32) {
         for five in codes.chunks(5) {
-            let digit = |i: usize| five.get(i).map_or(0, |c| (c >> bits) as usize);
+            let digit = |i: usize| return five.get(i).map_or(0, |c| return (c >> bits) as usize);
             let t = TRITS[digit(0) + 3 * (digit(1) + 3 * (digit(2) + 3 * (digit(3) + 3 * digit(4))))] as u32;
             for (c, (from, len)) in five.iter().zip([(0, 2), (2, 2), (4, 1), (5, 2), (7, 1)]) {
                 self.put(*c as u32 & ((1 << bits) - 1), bits);
@@ -494,8 +494,8 @@ fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, soli
     if b.truncate().element_sum() < a.truncate().element_sum() {
         std::mem::swap(&mut a, &mut b);
         let last = steps.len() as u8 - 1;
-        at = at.map(|k| last - k);
-        lit = lit.map(|l| l.map(|k| last - k));
+        at = at.map(|k| return last - k);
+        lit = lit.map(|l| return l.map(|k| return last - k));
     }
     // Four by four steps: how many there are, whether opacity has its own, and how the ends are given.
     let mut bits = Bits(0, 0);
@@ -522,7 +522,7 @@ fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, soli
     // The steps come from the other end, backwards.
     let mut back = Bits(0, 0);
     match (steps.len(), lit) {
-        (12, _) => back.list(&at.map(|k| steps[k as usize].1), 2),
+        (12, _) => back.list(&at.map(|k| return steps[k as usize].1), 2),
         (_, None) => at.iter().for_each(|k| back.put(*k as u32, 4)),
         (_, Some(lit)) => {
             for (c, o) in at.iter().zip(&lit) {
@@ -533,7 +533,7 @@ fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, soli
             back.put(3, 2);
         }
     }
-    (bits.0 | back.0.reverse_bits()).to_le_bytes()
+    return (bits.0 | back.0.reverse_bits()).to_le_bytes()
 }
 
 /// What:
@@ -553,7 +553,7 @@ fn flat(c: [u8; 4]) -> [u8; 16] {
     for (k, v) in c.into_iter().enumerate() {
         (b[8 + k * 2], b[9 + k * 2]) = (v, v);
     }
-    b
+    return b
 }
 
 /// Import the tests of this file.

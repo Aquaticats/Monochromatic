@@ -5,6 +5,7 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WINDOWS_DEV_TOOLS_ROOT,
   type WindowsDevToolsChecksumFileRelease,
@@ -33,26 +34,6 @@ export const TOOL_FOLDER = {
 //endregion Constants
 
 //region Helpers
-
-/**
- One text as a PowerShell single-quoted literal.
-
- @param word - literal text
-
- @returns the text between single quotes, with embedded quotes doubled
-
- @example
- ```ts
- psQuoted("it's"); // "'it''s'"
- ```
- */
-export function psQuoted(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    "''",
-  )}'`;
-}
-
 /**
  A PowerShell line that throws when the last native command failed.
 
@@ -66,7 +47,7 @@ export function psQuoted(word: string,): string {
  ```
  */
 export function throwIfFailedLineOf(message: string,): string {
-  return `if ($LASTEXITCODE -ne 0) { throw ${psQuoted(message,)} }`;
+  return `if ($LASTEXITCODE -ne 0) { throw ${powerShellQuote(message,)} }`;
 }
 
 /**
@@ -82,7 +63,7 @@ export function throwIfFailedLineOf(message: string,): string {
  ```
  */
 export function startStepLineOf(name: string,): string {
-  return `$script:StepStart = Get-Date; Write-Output ${psQuoted(`mvm dev tools: step start ${name}`,)}`;
+  return `$script:StepStart = Get-Date; Write-Output ${powerShellQuote(`mvm dev tools: step start ${name}`,)}`;
 }
 
 /**
@@ -98,7 +79,7 @@ export function startStepLineOf(name: string,): string {
  ```
  */
 export function doneStepLineOf(name: string,): string {
-  return `Write-Output (${psQuoted(`mvm dev tools: step done ${name} `,)} + [math]::Round(((Get-Date) - $script:StepStart).TotalSeconds, 1) + 's')`;
+  return `Write-Output (${powerShellQuote(`mvm dev tools: step done ${name} `,)} + [math]::Round(((Get-Date) - $script:StepStart).TotalSeconds, 1) + 's')`;
 }
 
 /**
@@ -147,8 +128,8 @@ export function verifiedDownloadLinesOf({
   readonly release: WindowsDevToolsRelease;
 },): readonly string[] {
   return [
-    `$archive = Join-Path $Downloads ${psQuoted(archiveName,)}`,
-    `Get-VerifiedDownload -Url ${psQuoted(release.url,)} -Destination $archive -Sha256 ${psQuoted(release.sha256,)}`,
+    `$archive = Join-Path $Downloads ${powerShellQuote(archiveName,)}`,
+    `Get-VerifiedDownload -Url ${powerShellQuote(release.url,)} -Destination $archive -Sha256 ${powerShellQuote(release.sha256,)}`,
   ];
 }
 
@@ -178,11 +159,11 @@ function publishedDownloadLinesOf({
   readonly release: WindowsDevToolsChecksumFileRelease;
 },): readonly string[] {
   return [
-    `$checksumFile = Join-Path $Downloads ${psQuoted(checksumFileName,)}`,
-    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--fail', '--silent', '--show-error', '--location', '--retry', '5', '--retry-all-errors', '--output', $checksumFile, ${psQuoted(release.checksumUrl,)})`,
+    `$checksumFile = Join-Path $Downloads ${powerShellQuote(checksumFileName,)}`,
+    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--fail', '--silent', '--show-error', '--location', '--retry', '5', '--retry-all-errors', '--output', $checksumFile, ${powerShellQuote(release.checksumUrl,)})`,
     digestLine,
-    `$archive = Join-Path $Downloads ${psQuoted(archiveName,)}`,
-    `Get-VerifiedDownload -Url ${psQuoted(release.url,)} -Destination $archive -Sha256 $publishedSha256`,
+    `$archive = Join-Path $Downloads ${powerShellQuote(archiveName,)}`,
+    `Get-VerifiedDownload -Url ${powerShellQuote(release.url,)} -Destination $archive -Sha256 $publishedSha256`,
   ];
 }
 
@@ -215,7 +196,7 @@ export function publishedChecksumDownloadLinesOf({
   return publishedDownloadLinesOf({
     archiveName,
     checksumFileName,
-    digestLine: `$publishedSha256 = Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)}`,
+    digestLine: `$publishedSha256 = Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${powerShellQuote(archiveName,)}`,
     release,
   },);
 }
@@ -253,7 +234,7 @@ export function publishedGitHubAssetDigestDownloadLinesOf({
   return publishedDownloadLinesOf({
     archiveName,
     checksumFileName,
-    digestLine: `$publishedSha256 = Get-GitHubAssetDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)} -Tool ${psQuoted(tool,)} -Release ${psQuoted(release.release,)}`,
+    digestLine: `$publishedSha256 = Get-GitHubAssetDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${powerShellQuote(archiveName,)} -Tool ${powerShellQuote(tool,)} -Release ${powerShellQuote(release.release,)}`,
     release,
   },);
 }
@@ -305,14 +286,14 @@ function zipToolFolderLinesOf({
    */
   const toolPathExpression = pathRelative === ''
     ? folderVariable
-    : `(Join-Path ${folderVariable} ${psQuoted(pathRelative,)})`;
+    : `(Join-Path ${folderVariable} ${powerShellQuote(pathRelative,)})`;
   return [
-    `${folderVariable} = ${psQuoted(toolFolderOf({
+    `${folderVariable} = ${powerShellQuote(toolFolderOf({
       release,
       tool,
     },),)}`,
     `Expand-ArchiveTo -Archive $archive -Destination ${folderVariable} -StripComponents ${String(stripComponents,)}`,
-    `Invoke-MvmNative -Name ${psQuoted(tool,)} -FilePath (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) -Arguments @('--version')`,
+    `Invoke-MvmNative -Name ${powerShellQuote(tool,)} -FilePath (Join-Path ${folderVariable} ${powerShellQuote(executablePath,)}) -Arguments @('--version')`,
     `Use-ToolPath ${toolPathExpression}`,
     doneStepLineOf(tool,),
   ];
@@ -365,7 +346,7 @@ export function zipToolLinesOf({
     ?? `${tool}.zip`;
   return [
     startStepLineOf(tool,),
-    `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
+    `Write-Output ${powerShellQuote(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName,
       release,
@@ -438,7 +419,7 @@ function zipToolWithPublishedLinesOf({
     ?? `${archiveName}.sha256`;
   return [
     startStepLineOf(tool,),
-    `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
+    `Write-Output ${powerShellQuote(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
     ...downloadLinesOf({
       archiveName,
       checksumFileName,

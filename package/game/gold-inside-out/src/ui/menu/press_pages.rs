@@ -145,7 +145,7 @@ pub(super) fn press(
         }
     }
     // Holding left or right on a bar keeps it moving.
-    let hold = keys.any_pressed([ArrowRight, KeyD]) as i32 - keys.any_pressed([ArrowLeft, KeyA]) as i32 + pads.iter().map(|g| g.pressed(GamepadButton::DPadRight) as i32 - g.pressed(GamepadButton::DPadLeft) as i32).sum::<i32>() + (stick.x > 0.6) as i32 - (stick.x < -0.6) as i32;
+    let hold = keys.any_pressed([ArrowRight, KeyD]) as i32 - keys.any_pressed([ArrowLeft, KeyA]) as i32 + pads.iter().map(|g| return g.pressed(GamepadButton::DPadRight) as i32 - g.pressed(GamepadButton::DPadLeft) as i32).sum::<i32>() + (stick.x > 0.6) as i32 - (stick.x < -0.6) as i32;
     if hold == 0 {
         desk.held = 0.0;
     } else {
@@ -162,8 +162,8 @@ pub(super) fn press(
         desk.pick = (desk.pick as i32 + go).rem_euclid(n as i32) as usize;
     }
     // The mouse picks what it moves onto.
-    let spot = window.iter().next().and_then(|w| w.physical_cursor_position()).map(|p| p - cam.iter().next().and_then(|c| c.viewport.as_ref()).map_or(Vec2::ZERO, |v| v.physical_position.as_vec2()));
-    let over = spot.and_then(|p| rows.iter().find(|(_, n, at)| n.contains_point(**at, p)).map(|(r, ..)| r.0)).filter(|r| *r < n);
+    let spot = window.iter().next().and_then(|w| return w.physical_cursor_position()).map(|p| return p - cam.iter().next().and_then(|c| return c.viewport.as_ref()).map_or(Vec2::ZERO, |v| return v.physical_position.as_vec2()));
+    let over = spot.and_then(|p| return rows.iter().find(|(_, n, at)| return n.contains_point(**at, p)).map(|(r, ..)| return r.0)).filter(|r| return *r < n);
     if spot != desk.mouse {
         desk.mouse = spot;
         if let Some(r) = over {
@@ -172,13 +172,13 @@ pub(super) fn press(
     }
     if *hand == Hand::Touch {
         // Up or down moves the list, sideways a bar, and a tap is a press.
-        let from = cam.iter().next().and_then(|c| c.viewport.as_ref()).map_or(Vec2::ZERO, |v| v.physical_position.as_vec2());
-        let dense = window.iter().next().map_or(1.0, |w| w.scale_factor());
-        let place = |p: Vec2| p * dense - from;
-        let slide = list.iter().next().map(|(_, n, at)| (*n, *at));
+        let from = cam.iter().next().and_then(|c| return c.viewport.as_ref()).map_or(Vec2::ZERO, |v| return v.physical_position.as_vec2());
+        let dense = window.iter().next().map_or(1.0, |w| return w.scale_factor());
+        let place = |p: Vec2| return p * dense - from;
+        let slide = list.iter().next().map(|(_, n, at)| return (*n, *at));
         // Rows that are dragged out of the list are not there.
-        let row_at = |p: Vec2| rows.iter().filter(|(r, n, at)| r.0 < n_rows(&sheet) && n.contains_point(**at, p)).map(|(r, ..)| r.0).find(|&r| pinned(&sheet.rows[r]) || slide.is_none_or(|(n, at)| n.contains_point(at, p)));
-        let bar_at = |p: Vec2| bars.iter().find(|(b, n, at)| n.contains_point(**at, p) && row_at(p) == Some(b.0)).map(|(b, n, at)| (b.0, share(n, at, p)));
+        let row_at = |p: Vec2| return rows.iter().filter(|(r, n, at)| return r.0 < n_rows(&sheet) && n.contains_point(**at, p)).map(|(r, ..)| return r.0).find(|&r| return pinned(&sheet.rows[r]) || slide.is_none_or(|(n, at)| return n.contains_point(at, p)));
+        let bar_at = |p: Vec2| return bars.iter().find(|(b, n, at)| return n.contains_point(**at, p) && row_at(p) == Some(b.0)).map(|(b, n, at)| return (b.0, share(n, at, p)));
         if let Some(f) = touches.iter().next() {
             let (start, now) = (place(f.start_position()), place(f.position()));
             let far = f.position() - f.start_position();
@@ -190,7 +190,7 @@ pub(super) fn press(
                 }
             }
             if desk.finger == Finger::Rests && far.length() > 9.0 * scale.0 {
-                match bar_at(start).filter(|_| far.x.abs() > far.y.abs()) {
+                match bar_at(start).filter(|_| return far.x.abs() > far.y.abs()) {
                     Some(b) => {
                         desk.finger = Finger::Holds;
                         desk.set = Some(b);
@@ -210,7 +210,7 @@ pub(super) fn press(
                     }
                 }
                 (Finger::Holds, Some((row, _))) => {
-                    if let Some((_, n, at)) = bars.iter().find(|b| b.0.0 == row) {
+                    if let Some((_, n, at)) = bars.iter().find(|b| return b.0.0 == row) {
                         desk.set = Some((row, share(n, at, now)));
                         desk.todo.push((sheet.rows[row].act, 0));
                     }
@@ -239,12 +239,12 @@ pub(super) fn press(
     }
     let pick = desk.pick.min(n - 1);
     // Drag a bar with the mouse.
-    let bar = spot.and_then(|p| bars.iter().find(|(_, n, at)| n.contains_point(**at, p)).map(|(r, n, at)| (r.0, share(n, at, p))));
+    let bar = spot.and_then(|p| return bars.iter().find(|(_, n, at)| return n.contains_point(**at, p)).map(|(r, n, at)| return (r.0, share(n, at, p))));
     if !mouse.pressed(MouseButton::Left) {
         desk.set = None;
     } else if let Some((row, _)) = desk.set {
         // It goes on following, also beside the bar.
-        if let (Some(p), Some((_, n, at))) = (spot, bars.iter().find(|b| b.0.0 == row)) {
+        if let (Some(p), Some((_, n, at))) = (spot, bars.iter().find(|b| return b.0.0 == row)) {
             desk.set = Some((row, share(n, at, p)));
             desk.todo.push((sheet.rows[row].act, 0));
         }
@@ -298,10 +298,10 @@ fn step_back(desk: &mut Desk, sheet: &Sheet) {
 /// function nRows(s: Sheet): number; return s.rows.length;
 /// ```
 fn n_rows(s: &Sheet) -> usize {
-    s.rows.len()
+    return s.rows.len()
 }
 /// How far along a bar a point is.
 fn share(n: &ComputedNode, at: &UiGlobalTransform, p: Vec2) -> f32 {
     let x = at.inverse().transform_point2(p).x;
-    (x / n.size().x.max(1.0) + 0.5).clamp(0.0, 1.0)
+    return (x / n.size().x.max(1.0) + 0.5).clamp(0.0, 1.0)
 }

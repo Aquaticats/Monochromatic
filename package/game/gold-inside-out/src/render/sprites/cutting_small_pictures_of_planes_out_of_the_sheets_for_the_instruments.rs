@@ -140,17 +140,17 @@ with whether it is seen from above. */Vec<(Pic, bool, Handle<Image>)>);
 impl Icons {
     /// Seen from behind and a little to the side.
     pub fn get(&self, p: Pic) -> Handle<Image> {
-        self.find(p, false)
+        return self.find(p, false)
     }
     /// Seen from above,
     /// nose up.
     pub fn above(&self, k: crate::game::planes::Kind) -> Handle<Image> {
-        self.find(crate::show::plane_pic(k), true)
+        return self.find(crate::show::plane_pic(k), true)
     }
     /// `find` searches for the icon of picture `p` taken from the asked angle,
     /// returning an empty handle when the picture was not cut.
     fn find(&self, p: Pic, above: bool) -> Handle<Image> {
-        self.0.iter().find(|i| i.0 == p && i.1 == above).map(|i| i.2.clone()).unwrap_or_default()
+        return self.0.iter().find(|i| return i.0 == p && i.1 == above).map(|i| return i.2.clone()).unwrap_or_default()
     }
     /// What:
     ///     `fill` replaces the icon list with the freshly cut pictures,
@@ -158,7 +158,7 @@ impl Icons {
     /// Why:
     ///     `setup` cuts the icons once at startup and stores their handles so the interface can draw them.
     pub fn fill(&mut self, list: Vec<(Pic, bool, Image)>, images: &mut Assets<Image>) {
-        self.0 = list.into_iter().map(|(p, a, i)| (p, a, images.add(i))).collect();
+        self.0 = list.into_iter().map(|(p, a, i)| return (p, a, images.add(i))).collect();
     }
 }
 
@@ -197,7 +197,7 @@ fn cut(colour: &[u8], surface: &[u8], p: Pic, i: u32, j: u32) -> Image {
     let (cw, sw) = (pictures::SHEET as usize, pictures::SHEET as usize / div);
     let half = size / 2;
     let sun = Vec3::new(-0.45, 0.62, 0.64).normalize();
-    let to_light = |v: u8| (v as f32 / 255.0).powf(2.2);
+    let to_light = |v: u8| return (v as f32 / 255.0).powf(2.2);
     let mut px = Vec::with_capacity(half * half * 4);
     for y in 0..half {
         for x in 0..half {
@@ -225,7 +225,7 @@ fn cut(colour: &[u8], surface: &[u8], p: Pic, i: u32, j: u32) -> Image {
     img.texture_descriptor.mip_level_count = 4;
     img.data = Some(px);
     img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor { mag_filter: ImageFilterMode::Linear, min_filter: ImageFilterMode::Linear, mipmap_filter: ImageFilterMode::Linear, ..default() });
-    img
+    return img
 }
 
 /// Decode the sheets and cut the icons.
@@ -242,20 +242,20 @@ pub fn load_sheets(small: bool, packing: Packing) -> (Image, Image, Vec<(Pic, bo
             .filter(|(p, _, i, j)| {
                 let (_, l0, first, size, _, cols, _) = pictures::PICTURES[*p as usize];
                 let per = pictures::SHEET / size;
-                l0 + (first + j * cols + i) / (per * per) == layer as u32
+                return l0 + (first + j * cols + i) / (per * per) == layer as u32
             })
-            .map(|&(p, above, i, j)| (p, above, cut(&c, &n, p, i, j)))
+            .map(|&(p, above, i, j)| return (p, above, cut(&c, &n, p, i, j)))
             .collect();
-        (with_mips(c, w, true, MIPS, skip, packing), with_mips(n, w / pictures::SURFACE_DIV as usize, false, MIPS - 1, skip, Packing::None), icons)
+        return (with_mips(c, w, true, MIPS, skip, packing), with_mips(n, w / pictures::SURFACE_DIV as usize, false, MIPS - 1, skip, Packing::None), icons)
     };
     // Each sheet goes straight to its place. A few at a time: an open sheet takes a lot of memory.
-    let bytes = |w: usize, mips: usize, pixel: usize| (skip..mips).map(|m| (w >> m) * (w >> m) * 4 / pixel).sum::<usize>();
+    let bytes = |w: usize, mips: usize, pixel: usize| return (skip..mips).map(|m| return (w >> m) * (w >> m) * 4 / pixel).sum::<usize>();
     let (cb, nb) = (bytes(w, MIPS, if packing == Packing::None { 1 } else { 4 }), bytes(w / pictures::SURFACE_DIV as usize, MIPS - 1, 1));
     let (mut c, mut n) = (vec![0u8; cb * SHEETS.len()], vec![0u8; nb * SHEETS.len()]);
     let jobs = std::sync::Mutex::new(c.chunks_exact_mut(cb).zip(n.chunks_exact_mut(nb)).enumerate());
     let cut = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {
-        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(1, if cfg!(target_os = "android") { 4 } else { 8 });
+        let threads = std::thread::available_parallelism().map_or(4, |n| return n.get()).clamp(1, if cfg!(target_os = "android") { 4 } else { 8 });
         for _ in 0..threads {
             s.spawn(|| {
                 loop {
@@ -269,11 +269,11 @@ pub fn load_sheets(small: bool, packing: Packing) -> (Image, Image, Vec<(Pic, bo
         }
     });
     let mut cut = cut.into_inner().unwrap();
-    cut.sort_by_key(|c| c.0);
+    cut.sort_by_key(|c| return c.0);
     let count = SHEETS.len() as u32;
-    (
+    return (
         array_image(c, count, pictures::SHEET >> skip, MIPS - skip, packing.format()),
         array_image(n, count, pictures::SHEET / pictures::SURFACE_DIV >> skip, MIPS - 1 - skip, TextureFormat::Rgba8Unorm),
-        cut.into_iter().flat_map(|c| c.1).collect(),
+        cut.into_iter().flat_map(|c| return c.1).collect(),
     )
 }

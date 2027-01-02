@@ -18,9 +18,6 @@ pub const RENTED_MACHINE_ROOT: &str = "/home/ubuntu/git-policy-cli-rented";
 /// The built Git release prefix the action puts first on its search path.
 pub const RENTED_GIT_PREFIX: &str = "/opt/git";
 
-/// The built OpenSSH prefix the action names for terminal controls.
-pub const RENTED_OPENSSH_PREFIX: &str = "/opt/openssh";
-
 /// The btrfs fixture root the action exports to the crate's controls.
 pub const RENTED_BTRFS_ROOT: &str = "/home/ubuntu/git-policy-cli-rented/btrfs-fixture";
 

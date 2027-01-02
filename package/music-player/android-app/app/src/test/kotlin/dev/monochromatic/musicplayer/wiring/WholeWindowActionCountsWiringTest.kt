@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
@@ -20,13 +21,16 @@ import androidx.activity.ComponentActivity
 import android.view.ViewConfiguration
 import dev.monochromatic.musicplayer.CompositionTestHook
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.MEASURE_TAG
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +38,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
+import kotlin.math.ceil
 
 /** Folders of the invented library, one for each letter the strip shows. */
 private val ACTION_FOLDERS: List<String> = listOf("Amber Umbrella", "Birch Tide", "Copper Snowfall", "Dune River", "Ember Quiet Street")
@@ -55,6 +61,9 @@ private const val WORDS_PRINTED: Int = 24
 
 /** Nanoseconds in a millisecond. */
 private const val NANOSECONDS_IN_A_MILLISECOND: Long = 1_000_000L
+
+/** Longest wait for a page's measures and read ahead to finish, in milliseconds. */
+private const val ACTION_READ_SETTLE_MS: Long = 10_000L
 
 /**
  * Counts what one action of a listener makes the whole window compose, measure and wake.
@@ -138,6 +147,54 @@ class WholeWindowActionCountsWiringTest {
     /** Goes back as the system's button does. */
     private fun goBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    /** Waits for the settled page whose measures fill [settled] tracks, so later composition is the action's alone. */
+    private fun waitForMeasures(settled: Int) {
+        composeTestRule.waitUntil(ACTION_READ_SETTLE_MS) {
+            /** What the measure reads have logged so far. */
+            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+            lines.any { line -> line.startsWith("page measures are complete") } &&
+                lines.any { line -> line == "scroll read ahead done" } &&
+                controller.uiState.measures.size == settled
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Choosing a folder composes only the song rows that fit on the screen, each once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun choosingAFolderComposesEachShownSongRowAtMostOnce() {
+        showHost()
+        waitForMeasures(settled = ACTION_SONGS_IN_A_FOLDER)
+        /** Height of the song list, from the top of its viewport to its foot. */
+        val listHeight: Float = composeTestRule.onNodeWithTag(TRACK_LIST_TAG).fetchSemanticsNode().boundsInRoot.height
+        /** Height of one drawn song row on that list. */
+        val rowHeight: Float = composeTestRule.onNode(rowNamed(titleOf(0)), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.height
+        /** Song rows that fit on the screen, each composed once at most. */
+        val rowsThatFit: Int = ceil(listHeight / rowHeight).toInt()
+        assertTrue("the list shows rows at all: $listHeight / $rowHeight", rowsThatFit > 0)
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        ShadowLog.clear()
+        press("Birch Tide")
+        composeTestRule.waitForIdle()
+        waitForMeasures(settled = ACTION_SONGS_IN_A_FOLDER * 2)
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        /** Compositions of the app's own drawn row for one folder choice. */
+        val trackRows: Int = CompositionTestHook.snapshot()["trackRow"] ?: 0
+        /** Compositions of the generated shared row for one folder choice. */
+        val songRows: Long = SlintMeasurement.compositionCounts()["SongRow"] ?: 0L
+        println("ACTION folder chosen rows: $trackRows trackRow, $songRows SongRow, $rowsThatFit rows fit")
+        assertTrue(
+            "choosing a folder composed $trackRows drawn rows for $rowsThatFit that fit",
+            trackRows <= rowsThatFit,
+        )
+        assertTrue(
+            "choosing a folder composed $songRows shared rows for $rowsThatFit that fit",
+            songRows <= rowsThatFit.toLong(),
+        )
     }
 
     /** Each action of a listener, one after the other. */

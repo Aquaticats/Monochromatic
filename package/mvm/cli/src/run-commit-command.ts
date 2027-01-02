@@ -102,6 +102,7 @@ export async function runCommitInAMachine({
     ...(args.pull === undefined ? {} : { pull: args.pull, }),
     ...(args.push === undefined ? {} : { push: args.push, }),
     ...(args.quietReport === undefined ? {} : { quietReport: args.quietReport, }),
+    ...(args.writeMachineName === undefined ? {} : { writeMachineName: args.writeMachineName, }),
     words: args.words,
   },);
   if (outcome.exitCode !== 0)

@@ -65,7 +65,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
         }
         Page::Keys if s.touch => {
             s.title = "Controls".into();
-            let f = |a: &str, b: &str| [a.to_string(), b.to_string(), String::new()];
+            let f = |a: &str, b: &str| return [a.to_string(), b.to_string(), String::new()];
             s.facts = vec![
                 f("Steer, climb, dive", "The stick, with your left thumb"),
                 f("Speed", "The lever. The plane keeps the speed you leave it at"),
@@ -79,7 +79,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
         }
         Page::Keys => {
             s.title = "Keys".into();
-            let f = |a: &str, b: &str, c: &str| [a.to_string(), b.to_string(), c.to_string()];
+            let f = |a: &str, b: &str, c: &str| return [a.to_string(), b.to_string(), c.to_string()];
             s.facts = vec![
                 f("", "Keys and mouse", "Gamepad"),
                 f("Steer", "A and D", "Left stick"),
@@ -101,11 +101,11 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             if let Some(n) = crate::cards::CHOSEN.get() {
                 s.line = format!("Drawn by {n}");
             }
-            let on = |b: bool| if b { "On" } else { "Off" };
+            let on = |b: bool| if b { return "On" } else { return "Off" };
             let want = |w: Want| match w {
-                Want::Auto => "Auto",
-                Want::On => "On",
-                Want::Off => "Off",
+                Want::Auto => return "Auto",
+                Want::On => return "On",
+                Want::Off => return "Off",
             };
             let size = if q.auto { if q.scale < 0.995 { format!("Auto, now {:.0}%", q.scale * 100.0) } else { "Auto".into() } } else { format!("{:.0}%", q.scale * 100.0) };
             s.rows = vec![
@@ -122,7 +122,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
         }
         Page::Won => {
             s.title = "The valley is yours".into();
-            let f = |a: &str, b: String| [a.to_string(), b, String::new()];
+            let f = |a: &str, b: String| return [a.to_string(), b, String::new()];
             s.facts = vec![
                 f("Time", clock(goals.seconds)),
                 f("Buildings wrecked", format!("{} of {}", goals.wrecked, goals.total)),
@@ -137,26 +137,26 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             s.rows = vec![Row::new(Act::Start, "Fly again"), Row::new(Act::ToTitle, "Title"), Row::new(Act::Quit, "Quit")];
         }
         Page::Lost => {
-            let broke = goals.last.is_some_and(|x| x.1 == Cause::Broke);
-            let shut = goals.last.is_some_and(|x| x.1 == Cause::NoPad);
+            let broke = goals.last.is_some_and(|x| return x.1 == Cause::Broke);
+            let shut = goals.last.is_some_and(|x| return x.1 == Cause::NoPad);
             s.title = if broke { "Out of fuel, out of gold" } else if shut { "No pad left" } else { "Every plane is lost" }.into();
             s.line = goals.last.map_or(String::new(), |(k, c)| {
                 let k = k.name();
                 match c {
-                    Cause::Shots => format!("Your last plane, the {k}, was shot down."),
-                    Cause::Fire => format!("Your last plane, the {k}, burnt up."),
-                    Cause::Land => format!("Your last plane, the {k}, flew into the land."),
-                    Cause::Tower => format!("Your last plane, the {k}, flew into a building."),
-                    Cause::Water => format!("Your last plane, the {k}, fell into the water."),
-                    Cause::Ram => format!("Your last plane, the {k}, flew into an enemy."),
-                    Cause::Fuel => format!("Your last plane, the {k}, ran out of fuel."),
-                    Cause::Skid => format!("Your last plane, the {k}, landed too fast."),
-                    Cause::NoPad if goals.met() => format!("The {k} needs a pad to land on, and every one is used up."),
-                    Cause::NoPad => format!("Every pad is used up, so the {k} could never land again."),
-                    Cause::Broke => format!("The {k} stands on a pad with an empty tank, you have no gold for fuel, and no other plane can fly on."),
+                    Cause::Shots => return format!("Your last plane, the {k}, was shot down."),
+                    Cause::Fire => return format!("Your last plane, the {k}, burnt up."),
+                    Cause::Land => return format!("Your last plane, the {k}, flew into the land."),
+                    Cause::Tower => return format!("Your last plane, the {k}, flew into a building."),
+                    Cause::Water => return format!("Your last plane, the {k}, fell into the water."),
+                    Cause::Ram => return format!("Your last plane, the {k}, flew into an enemy."),
+                    Cause::Fuel => return format!("Your last plane, the {k}, ran out of fuel."),
+                    Cause::Skid => return format!("Your last plane, the {k}, landed too fast."),
+                    Cause::NoPad if goals.met() => return format!("The {k} needs a pad to land on, and every one is used up."),
+                    Cause::NoPad => return format!("Every pad is used up, so the {k} could never land again."),
+                    Cause::Broke => return format!("The {k} stands on a pad with an empty tank, you have no gold for fuel, and no other plane can fly on."),
                 }
             });
-            let f = |a: &str, b: String| [a.to_string(), b, String::new()];
+            let f = |a: &str, b: String| return [a.to_string(), b, String::new()];
             s.facts = vec![
                 f("Buildings wrecked", format!("{} of {}", goals.wrecked, goals.needed)),
                 f("Machines wrecked", goals.foes.to_string()),
@@ -169,14 +169,14 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
         }
         Page::Gear | Page::Planes | Page::Weapon(_) => {
             let (sell, title, line): (Vec<Offer>, String, String) = match page {
-                Page::Weapon(k) => ((0..3).map(|i| Offer::Arm(k, i)).collect(), format!("{}: {}", k.name(), k.arm().name().to_lowercase()), format!("For your {}", k.name())),
+                Page::Weapon(k) => ((0..3).map(|i| return Offer::Arm(k, i)).collect(), format!("{}: {}", k.name(), k.arm().name().to_lowercase()), format!("For your {}", k.name())),
                 Page::Gear => (GEAR.to_vec(), "Better gear".into(), "For every plane you own, now and later".into()),
                 _ => (planes_for_sale().collect(), "More planes".into(), "Only one of each. Fuel, shots and bombs are extra.".into()),
             };
             (s.title, s.line) = (title, line);
             if page == Page::Gear {
                 // The weapons first: each kind of plane has upgrades of its own.
-                let mine: Vec<Kind> = KINDS.into_iter().filter(|&k| up.has(k)).collect();
+                let mine: Vec<Kind> = KINDS.into_iter().filter(|&k| return up.has(k)).collect();
                 // Many planes have to share the height of the screen.
                 s.tight = mine.len() > 4 && !s.touch;
                 for k in mine {
@@ -209,13 +209,13 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
                 r.coin = cost.is_some();
                 r.right = cost.map_or_else(
                     || match o {
-                        Offer::Plane(k) if up.has(k) => "Yours".into(),
-                        Offer::Plane(_) => "Lost".into(),
-                        _ => "Full".into(),
+                        Offer::Plane(k) if up.has(k) => return "Yours".into(),
+                        Offer::Plane(_) => return "Lost".into(),
+                        _ => return "Full".into(),
                     },
-                    |c| c.to_string(),
+                    |c| return c.to_string(),
                 );
-                r.open = cost.is_some_and(|c| c <= wallet.gold);
+                r.open = cost.is_some_and(|c| return c <= wallet.gold);
                 s.rows.push(r);
             }
             s.rows.push(Row::new(Act::Back, if matches!(page, Page::Weapon(_)) { "Back to better gear" } else { "Back to loading" }).gap());
@@ -223,7 +223,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
         Page::Gold => {
             (s.title, s.line) = ("Gold paint".into(), "For one plane, inside and out. Enemies go for a golden plane first. It is lost with the plane.".into());
             s.side = side_of(planes);
-            let mut list: Vec<&Plane> = planes.iter().map(|x| &x.1).filter(|p| p.lead && !p.flying()).collect();
+            let mut list: Vec<&Plane> = planes.iter().map(|x| return &x.1).filter(|p| return p.lead && !p.flying()).collect();
             list.extend(&hangar.0);
             for (i, p) in list.into_iter().enumerate() {
                 let mut r = Row::new(Act::Order(Order::Gild { slot: i as u8 }), p.kind.name()).note(if p.gold {
@@ -241,12 +241,12 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             s.rows.push(Row::new(Act::Back, "Back to loading").gap());
         }
         Page::Shop => {
-            let mut list: Vec<Plane> = planes.iter().map(|x| x.1.clone()).filter(|p| p.lead && !p.flying()).collect();
+            let mut list: Vec<Plane> = planes.iter().map(|x| return x.1.clone()).filter(|p| return p.lead && !p.flying()).collect();
             list.extend(hangar.0.iter().cloned());
-            let other = planes.iter().find(|x| !x.1.lead).map(|x| &x.1);
+            let other = planes.iter().find(|x| return !x.1.lead).map(|x| return &x.1);
             s.title = "On the pad".into();
             let cost = plan.cost(&list);
-            s.line = if goals.met() && other.is_some_and(|p| p.flying()) {
+            s.line = if goals.met() && other.is_some_and(|p| return p.flying()) {
                 "The valley is broken. Land your other plane on another pad to win.".into()
             } else {
                 "Choose who flies and what each carries. You pay when you leave.".into()
@@ -266,7 +266,7 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
                 let role = if first { "You fly it" } else if second { "Flies along" } else { "Stays here" };
                 let mut r = Row::new(Act::Role(i), if p.gold { format!("Golden {}", p.kind.name()) } else { p.kind.name().to_string() }).right(role);
                 r.pic = Some(plane_pic(p.kind));
-                r.gap = i > 0 && (first || second || !tight || s.rows.last().is_some_and(|r| r.bar.is_some()));
+                r.gap = i > 0 && (first || second || !tight || s.rows.last().is_some_and(|r| return r.bar.is_some()));
                 r.note = if (first || second) && slow < 1.0 {
                     "Empty".into()
                 } else if first || second {
@@ -311,11 +311,11 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
             s.rows.push(Row::new(Act::Open(Page::Gear), "Better gear").gap());
             s.rows.push(Row::new(Act::Open(Page::Planes), "More planes"));
             s.rows.push(Row::new(Act::Open(Page::Gold), "Gold paint"));
-            let dry = plan.loads.get(plan.first).is_none_or(|l| l.fuel == 0);
-            let pay = |r: Row| if cost > 0 { Row { coin: true, ..r.right(cost.to_string()) } } else { r.right(hand.word("Space", "A", "")) };
-            let fly = other.filter(|p| p.flying() || p.fuel > 0.0).map(|p| Row::new(Act::Leave(true), format!("Fly the {}", p.kind.name())).note(format!("The {} stays parked here, safe", list.first().map_or("plane", |p| p.kind.name()))));
+            let dry = plan.loads.get(plan.first).is_none_or(|l| return l.fuel == 0);
+            let pay = |r: Row| if cost > 0 { return Row { coin: true, ..r.right(cost.to_string()) } } else { return r.right(hand.word("Space", "A", "")) };
+            let fly = other.filter(|p| return p.flying() || p.fuel > 0.0).map(|p| return Row::new(Act::Leave(true), format!("Fly the {}", p.kind.name())).note(format!("The {} stays parked here, safe", list.first().map_or("plane", |p| return p.kind.name()))));
             // This pad shuts behind whoever leaves it. How many are left for those in the air then?
-            let air = 1 + plan.second.is_some() as usize + other.is_some_and(|p| p.flying()) as usize;
+            let air = 1 + plan.second.is_some() as usize + other.is_some_and(|p| return p.flying()) as usize;
             let mut off = Row::new(Act::Leave(false), "Take off").note(if dry {
                 "The plane you fly has no fuel".to_string()
             } else if open < air {
@@ -336,9 +336,9 @@ pub(super) fn sheet_of(page: Page, hand: Hand, q: &Quality, full: &Full, auto: &
     }
     if s.touch {
         // A phone has no window, and its apps are left with its own buttons.
-        s.rows.retain(|r| !matches!(r.act, Act::Quit | Act::Full));
-        s.rows.iter_mut().filter(|r| r.act == Act::Open(Page::Keys)).for_each(|r| r.name = "Controls".into());
+        s.rows.retain(|r| return !matches!(r.act, Act::Quit | Act::Full));
+        s.rows.iter_mut().filter(|r| return r.act == Act::Open(Page::Keys)).for_each(|r| r.name = "Controls".into());
         s.tight = false;
     }
-    s
+    return s
 }

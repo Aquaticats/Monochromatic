@@ -43,10 +43,10 @@ fn open(b: &[u8]) -> [[u8; 4]; 16] {
     let mut take = |len: u32| {
         let v = (bits >> n) as u32 & ((1 << len) - 1);
         n += len;
-        v
+        return v
     };
     let mut ends = [[0u32; 4]; 2];
-    let mix = |a: u32, b: u32, s: u32| (((64 - s) * a + s * b + 32) >> 6) as u8;
+    let mix = |a: u32, b: u32, s: u32| return (((64 - s) * a + s * b + 32) >> 6) as u8;
     if outline {
         for k in 0..3 {
             for e in &mut ends {
@@ -57,8 +57,8 @@ fn open(b: &[u8]) -> [[u8; 4]; 16] {
         for e in &mut ends {
             e[3] = take(8);
         }
-        let [col, see]: [[u32; 16]; 2] = std::array::from_fn(|_| std::array::from_fn(|i| FEW[take(if i == 0 { 1 } else { 2 }) as usize]));
-        return std::array::from_fn(|i| std::array::from_fn(|k| mix(ends[0][k], ends[1][k], if k == 3 { see[i] } else { col[i] })));
+        let [col, see]: [[u32; 16]; 2] = std::array::from_fn(|_| return std::array::from_fn(|i| return FEW[take(if i == 0 { 1 } else { 2 }) as usize]));
+        return std::array::from_fn(|i| return std::array::from_fn(|k| return mix(ends[0][k], ends[1][k], if k == 3 { see[i] } else { col[i] })));
     }
     for k in 0..4 {
         for e in &mut ends {
@@ -69,9 +69,9 @@ fn open(b: &[u8]) -> [[u8; 4]; 16] {
         let more = take(1);
         e.iter_mut().for_each(|v| *v |= more);
     }
-    std::array::from_fn(|i| {
+    return std::array::from_fn(|i| {
         let s = STEPS[take(if i == 0 { 3 } else { 4 }) as usize];
-        std::array::from_fn(|k| mix(ends[0][k], ends[1][k], s))
+        return std::array::from_fn(|k| return mix(ends[0][k], ends[1][k], s))
     })
 }
 
@@ -90,17 +90,17 @@ fn open(b: &[u8]) -> [[u8; 4]; 16] {
 fn flat_and_sloping_blocks_come_back() {
     for c in [[0, 0, 0, 0], [255, 255, 255, 255], [12, 200, 77, 255], [90, 90, 91, 128]] {
         for q in open(&block(&[c; 16])) {
-            assert!(q.iter().zip(&c).all(|(a, b)| a.abs_diff(*b) <= 1), "{q:?} for {c:?}");
+            assert!(q.iter().zip(&c).all(|(a, b)| return a.abs_diff(*b) <= 1), "{q:?} for {c:?}");
         }
     }
     // A slope from one colour to another, both ways round.
     for back in [false, true] {
         let p: [[u8; 4]; 16] = std::array::from_fn(|i| {
             let t = if back { 15 - i } else { i } as u8;
-            [20 + t * 9, 200 - t * 7, 60 + t * 2, 255]
+            return [20 + t * 9, 200 - t * 7, 60 + t * 2, 255]
         });
         for (a, b) in open(&block(&p)).iter().zip(&p) {
-            assert!(a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 3), "{a:?} for {b:?}");
+            assert!(a.iter().zip(b).all(|(a, b)| return a.abs_diff(*b) <= 3), "{a:?} for {b:?}");
         }
     }
 }
@@ -118,8 +118,8 @@ fn flat_and_sloping_blocks_come_back() {
 /// ```
 #[test]
 fn slopes_come_back() {
-    let v: [u8; 16] = std::array::from_fn(|i| (40 + i % 4 * 9 + i / 4 * 13) as u8);
-    for v in [v, v.map(|v| 255 - v), [7; 16]] {
+    let v: [u8; 16] = std::array::from_fn(|i| return (40 + i % 4 * 9 + i / 4 * 13) as u8);
+    for v in [v, v.map(|v| return 255 - v), [7; 16]] {
         let b = u64::from_le_bytes(slope(v));
         let (a, z) = ((b & 255) as f32, (b >> 8 & 255) as f32);
         for (i, was) in v.into_iter().enumerate() {
@@ -177,7 +177,7 @@ fn a_sheet_keeps_its_looks() {
             let was = &px[at..at + 4];
             let (a, b) = (was[3] as f64 / 255.0, q[3] as f64 / 255.0);
             if a > 0.0 || b > 0.0 {
-                sum += (0..3).map(|c| (was[c] as f64 * a - q[c] as f64 * b).powi(2)).sum::<f64>() / 3.0;
+                sum += (0..3).map(|c| return (was[c] as f64 * a - q[c] as f64 * b).powi(2)).sum::<f64>() / 3.0;
                 n += 1.0;
             }
         }

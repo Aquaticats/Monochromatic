@@ -105,20 +105,20 @@ impl Moves {
             }
             it.open[k] = w;
         }
-        it
+        return it
     }
     /// Where the plane is after that long if it makes this move.
     fn place(&self, m: &Mark, k: usize, time: f32) -> Vec3 {
         let p = m.at + self.way[k] * time + (m.vel - self.way[k]) * m.lag * (1.0 - (-time / m.lag).expo());
         let side = t::edge(p.z);
-        Vec3::new(p.x.clamp(-side, side), p.y, p.z.min(t::CEILING))
+        return Vec3::new(p.x.clamp(-side, side), p.y, p.z.min(t::CEILING))
     }
     /// Where a burst after that long catches the most moves:
     /// a place,
     /// and the share it catches.
     pub fn burst(&self, m: &Mark, time: f32, reach: f32) -> Vec3 {
-        let spots: [Vec3; MOVES] = std::array::from_fn(|k| self.place(m, k, time));
-        let worth = |p: Vec3| (0..MOVES).map(|k| self.open[k] * near((spots[k] - p) / reach)).sum::<f32>();
+        let spots: [Vec3; MOVES] = std::array::from_fn(|k| return self.place(m, k, time));
+        let worth = |p: Vec3| return (0..MOVES).map(|k| return self.open[k] * near((spots[k] - p) / reach)).sum::<f32>();
         let mut best = (f32::MIN, m.at);
         for p in spots {
             let w = worth(p);
@@ -126,7 +126,7 @@ impl Moves {
                 best = (w, p);
             }
         }
-        best.1
+        return best.1
     }
     /// Ways to fire,
     /// best first:
@@ -138,16 +138,16 @@ impl Moves {
     /// `fan` is how many shots leave side by side.
     pub fn ways(&self, from: Vec3, speed: f32, own: Vec3, m: &Mark, fan: u32) -> Vec<(f32, f32, Vec3, Vec3)> {
         let half = hull_half();
-        let meets: [Option<(f32, Vec3, Vec3)>; MOVES] = std::array::from_fn(|k| meet_turning(from, speed, own, m, self.way[k]));
+        let meets: [Option<(f32, Vec3, Vec3)>; MOVES] = std::array::from_fn(|k| return meet_turning(from, speed, own, m, self.way[k]));
         let all: f32 = self.open.iter().sum::<f32>().max(1e-3);
         let mut list: Vec<(f32, f32, Vec3, Vec3)> = Vec::with_capacity(MOVES);
         // Where the plane is when a shot at each of its moves gets there.
-        let there: [Option<(f32, Vec3)>; MOVES] = std::array::from_fn(|k| meets[k].map(|(time, ..)| (time, self.place(m, k, time))));
+        let there: [Option<(f32, Vec3)>; MOVES] = std::array::from_fn(|k| return meets[k].map(|(time, ..)| return (time, self.place(m, k, time))));
         let fan = fan.max(1);
         for (when, spot, way) in meets.iter().flatten() {
             let side = |i: u32| {
                 let a = (i as f32 - (fan - 1) as f32 * 0.5) * t::FAN.to_radians();
-                if a == 0.0 { *way } else { Quat::from_xyzw(0.0, 0.0, (a * 0.5).sine(), (a * 0.5).cosine()) * *way }
+                if a == 0.0 { return *way } else { return Quat::from_xyzw(0.0, 0.0, (a * 0.5).sine(), (a * 0.5).cosine()) * *way }
             };
             let mut most = [0.0f32; MOVES];
             for i in 0..fan {
@@ -158,21 +158,21 @@ impl Moves {
                     }
                 }
             }
-            let sum: f32 = (0..MOVES).filter(|&k| there[k].is_some()).map(|k| self.open[k] * most[k]).fold(0.0, |a, b| a + b);
+            let sum: f32 = (0..MOVES).filter(|&k| return there[k].is_some()).map(|k| return self.open[k] * most[k]).fold(0.0, |a, b| return a + b);
             list.push((sum / all, *when, *spot, *way));
         }
-        list.sort_by(|a, b| b.0.total_cmp(&a.0));
-        list
+        list.sort_by(|a, b| return b.0.total_cmp(&a.0));
+        return list
     }
 }
 
 /// Half the size of the part of a plane that shots can hit.
 fn hull_half() -> Vec3 {
-    Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE
+    return Vec3::from(t::SHOT_HIT) * t::PLANE_SIZE
 }
 
 /// 1 in the middle,
 /// 0 at the edge and outside.
 fn near(p: Vec3) -> f32 {
-    (1.15 - p.length_squared()).clamp(0.0, 1.0)
+    return (1.15 - p.length_squared()).clamp(0.0, 1.0)
 }

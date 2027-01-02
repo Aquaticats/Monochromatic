@@ -21,6 +21,7 @@ import {
   findRootCached,
   PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
@@ -190,25 +191,6 @@ export function awsWorldOf({
 //endregion World
 
 //region Git and guest
-
-/**
- Quotes one word for a POSIX shell.
-
- @param word - word to quote
-
- @returns the quoted word
-
- @example
- ```ts
- shellQuoted(`it's`); // `'it'\\''s'`
- ```
- */
-function shellQuoted(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
 
 /**
  The ssh or scp stand-in command, as one JSON array.
@@ -404,7 +386,7 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
 function guestGitScript(bare: string,): string {
   return [
     '#!/bin/sh',
-    `exec ${shellQuoted(standingGitProgram,)} -c ${shellQuoted(`url.${bare}.insteadOf=${REMOTE_URL}`,)} "$@"`,
+    `exec ${shellQuote(standingGitProgram,)} -c ${shellQuote(`url.${bare}.insteadOf=${REMOTE_URL}`,)} "$@"`,
     '',
   ].join('\n',);
 }

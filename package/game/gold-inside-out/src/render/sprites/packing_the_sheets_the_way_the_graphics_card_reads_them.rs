@@ -144,11 +144,11 @@ impl Packing {
     ///     so all sheets use the fastest format the card reported.
     pub fn of(can: CompressedImageFormats) -> Self {
         if can.contains(CompressedImageFormats::BC) {
-            Packing::Computer
+            return Packing::Computer
         } else if can.contains(CompressedImageFormats::ASTC_LDR) {
-            Packing::Phone
+            return Packing::Phone
         } else {
-            Packing::None
+            return Packing::None
         }
     }
     /// What:
@@ -158,9 +158,9 @@ impl Packing {
     ///     `with_mips` calls it once per mip level so every level ends up in the card's format.
     fn pack(self, px: &[u8], w: usize) -> Vec<u8> {
         match self {
-            Packing::Computer => squeeze::squeeze(px, w),
-            Packing::Phone => astc::pack(px, w),
-            Packing::None => px.to_vec(),
+            Packing::Computer => return squeeze::squeeze(px, w),
+            Packing::Phone => return astc::pack(px, w),
+            Packing::None => return px.to_vec(),
         }
     }
     /// What:
@@ -172,9 +172,9 @@ impl Packing {
     ///     The sheet array picture must declare the pixel format its packed bytes actually have.
     pub(crate) fn format(self) -> TextureFormat {
         match self {
-            Packing::Computer => TextureFormat::Bc7RgbaUnormSrgb,
-            Packing::Phone => TextureFormat::Astc { block: AstcBlock::B4x4, channel: AstcChannel::UnormSrgb },
-            Packing::None => TextureFormat::Rgba8UnormSrgb,
+            Packing::Computer => return TextureFormat::Bc7RgbaUnormSrgb,
+            Packing::Phone => return TextureFormat::Astc { block: AstcBlock::B4x4, channel: AstcChannel::UnormSrgb },
+            Packing::None => return TextureFormat::Rgba8UnormSrgb,
         }
     }
 }
@@ -197,7 +197,7 @@ pub(super) fn with_mips(px: Vec<u8>, mut w: usize, by_alpha: bool, mips: usize, 
         }
         out.extend_from_slice(&packing.pack(&cur, w));
     }
-    out
+    return out
 }
 
 /// What:
@@ -222,23 +222,23 @@ pub(crate) fn halve(cur: &[u8], w: usize, by_alpha: bool) -> Vec<u8> {
             let four = [i, i + 4, i + w * 4, i + w * 4 + 4];
             let o = (y * n + x) * 4;
             if by_alpha {
-                let a: u32 = four.iter().map(|&k| cur[k + 3] as u32).sum();
+                let a: u32 = four.iter().map(|&k| return cur[k + 3] as u32).sum();
                 for c in 0..3 {
                     next[o + c] = if a == 0 {
-                        (four.iter().map(|&k| cur[k + c] as u32).sum::<u32>() / 4) as u8
+                        (four.iter().map(|&k| return cur[k + c] as u32).sum::<u32>() / 4) as u8
                     } else {
-                        (four.iter().map(|&k| cur[k + c] as u32 * cur[k + 3] as u32).sum::<u32>() / a) as u8
+                        (four.iter().map(|&k| return cur[k + c] as u32 * cur[k + 3] as u32).sum::<u32>() / a) as u8
                     };
                 }
                 next[o + 3] = (a / 4) as u8;
             } else {
                 for c in 0..4 {
-                    next[o + c] = ((four.iter().map(|&k| cur[k + c] as u32).sum::<u32>() + 2) / 4) as u8;
+                    next[o + c] = ((four.iter().map(|&k| return cur[k + c] as u32).sum::<u32>() + 2) / 4) as u8;
                 }
             }
         }
     }
-    next
+    return next
 }
 
 /// What:
@@ -255,7 +255,7 @@ pub(crate) fn halve(cur: &[u8], w: usize, by_alpha: bool) -> Vec<u8> {
 /// }
 /// ```
 pub(crate) fn array_image(data: Vec<u8>, count: u32, w: u32, mips: usize, format: TextureFormat) -> Image {
-    Image {
+    return Image {
         texture_descriptor: TextureDescriptor {
             label: Some("pictures"),
             size: Extent3d { width: w, height: w, depth_or_array_layers: count },

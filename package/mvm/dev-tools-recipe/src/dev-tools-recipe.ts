@@ -23,6 +23,7 @@ import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   devToolsPinsOf,
 } from './dev-tools-recipe-pins.ts';
+import { pinnedToolsBinSourcedToolsOf, } from './dev-tools-recipe-pinned-tools-lines.ts';
 import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
 import {
   devToolsPackagesForNeedsOf,
@@ -62,7 +63,7 @@ export type DevToolsRecipe = {
    */
   readonly script: string;
   /**
-   Finished archives the script installs instead of compiling Git and OpenSSH.
+   Finished archive the script installs instead of compiling Git.
    */
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
 };
@@ -121,12 +122,23 @@ export async function devToolsRecipeOf({
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
   /**
+   Bin-sourced lock rows the pinned-tools need installs from their own archives.
+   */
+  const pinnedToolsBinSourced = needs.includes('pinned-tools',)
+    ? await pinnedToolsBinSourcedToolsOf({
+      architecture,
+      root,
+      ...((lockText === undefined) ? {} : { lockText, }),
+    },)
+    : [];
+  /**
    Script with the digest left as a placeholder so the digest covers every line.
    The digest uses the source-build form either way, so a cached bake and a
    cloud source bake of one lock carry the same recipe digest.
    */
   const digestTemplate = devToolsRecipeTemplateOf({
     needs,
+    pinnedToolsBinSourced,
     pins,
     system,
   },);
@@ -138,6 +150,7 @@ export async function devToolsRecipeOf({
     : devToolsRecipeTemplateOf({
       compiledPrograms,
       needs,
+      pinnedToolsBinSourced,
       pins,
       system,
     },);

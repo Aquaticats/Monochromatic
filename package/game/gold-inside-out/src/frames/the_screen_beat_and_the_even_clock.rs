@@ -89,8 +89,8 @@ pub struct Beat(/** How many milliseconds one beat of the screen lasts when the 
 /// ```
 pub(super) fn find_beat(mut beat: ResMut<Beat>, monitors: Query<&Monitor>, windows: Query<Option<&OnMonitor>, With<PrimaryWindow>>) {
     let on = windows.iter().next().flatten();
-    if let Some(m) = on.and_then(|o| monitors.get(o.0).ok()).or_else(|| monitors.iter().next())
-        && let Some(r) = m.refresh_rate_millihertz.filter(|r| *r > 20_000)
+    if let Some(m) = on.and_then(|o| return monitors.get(o.0).ok()).or_else(|| return monitors.iter().next())
+        && let Some(r) = m.refresh_rate_millihertz.filter(|r| return *r > 20_000)
     {
         beat.0 = Some(1e6 / r as f32);
     }
@@ -142,7 +142,7 @@ impl Even {
             at + (whole + off * 0.04) * beat
         };
         self.at = Some(to);
-        to
+        return to
     }
 }
 /// What:

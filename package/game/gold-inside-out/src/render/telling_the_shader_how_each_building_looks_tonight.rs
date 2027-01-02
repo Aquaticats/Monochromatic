@@ -85,8 +85,8 @@ pub(super) fn send_buildings(terrain: Res<Terrain>, stage: Res<Stage>, mut buffe
         .iter()
         .enumerate()
         .map(|(i, s)| {
-            let l = state.as_ref().and_then(|b| b.0.get(i)).copied().unwrap_or(BuildingState { power: 1.0, ..default() });
-            BuildingU {
+            let l = state.as_ref().and_then(|b| return b.0.get(i)).copied().unwrap_or(BuildingState { power: 1.0, ..default() });
+            return BuildingU {
                 a: Vec4::new(s.pos.x, s.pos.y, s.base, s.tall),
                 b: Vec4::new(s.r, s.rot, s.kind as u32 as f32, l.power),
                 c: Vec4::new(l.flash, l.ruin, l.heat, i as f32 * 3.7),
@@ -137,7 +137,7 @@ pub struct BuildingState {
 }
 /// Where in the round of night colours a building starts.
 pub fn neon_hue(kind: u32, i: usize) -> f32 {
-    (kind as f32 * 0.19 + i as f32 * 0.037).fract()
+    return (kind as f32 * 0.19 + i as f32 * 0.037).fract()
 }
 /// Colours of the night,
 /// the same as in common.wgsl:
@@ -152,7 +152,7 @@ pub fn led(x: f32) -> Vec3 {
     /// green and blue triple.
     const C: [Vec3; 6] = [Vec3::new(0.06, 1.00, 0.42), Vec3::new(0.03, 0.80, 1.00), Vec3::new(0.10, 0.28, 1.25), Vec3::new(0.50, 0.10, 1.20), Vec3::new(1.10, 0.06, 0.78), Vec3::new(1.10, 0.06, 0.78)];
     let t = (x.rem_euclid(1.0) * 2.0 - 1.0).abs() * 4.0;
-    C[t as usize].lerp(C[t as usize + 1], t.fract())
+    return C[t as usize].lerp(C[t as usize + 1], t.fract())
 }
 /// How each building looks right now,
 /// in the order of the level's list.
