@@ -37,6 +37,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     refusal_of_a_replaced_or_unregistered_worktree,
     verdict_for_a_refusal,
 };
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_chromapm_install::install_new_worktree_with_chromapm;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
     SearchPathOfTheAdd,
@@ -204,6 +205,12 @@ pub(crate) async fn relink_with(
         Err(refusal) => return verdict_for_a_refusal(refusal),
     };
     let as_the_add_left_it: RepairEnvironment = environment_as_the_add_left_it(&entry, environment);
+    if let Some(source) = entry.same_allowance_as.as_ref() {
+        if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
+            return verdict;
+        }
+        return install_new_worktree_with_chromapm(item, &entry, source, &as_the_add_left_it).await;
+    }
     // What: the program's own part of the repair, which the toolchain lane asks for a notice a killed pass left.
     // Why:  this service process is a program of its own, so it builds the one value the lane takes rather than reading
     //       it from anywhere else.
