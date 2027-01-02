@@ -54,7 +54,7 @@ pub(super) fn unreadable_record_sentence(
     reason: &str,
 ) -> String {
     return format!(
-        "`git worktree remove` is refused: a record is filed under the slot name `{slot}` and cannot be read ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. No command of this release settles such a record. Deleting it makes the removal Git's own for a slot nothing then proves: with no record filed under the slot name and no mount at the slot, Git deletes the registration and the slot folder, and a clone bound to that slot is then reachable by nobody. {THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ}"
+        "`git worktree remove` is refused: the wrapper's record for the worktree `{slot}` cannot be read ({reason}), so nothing proves which saved copy belongs to this worktree. Nothing was removed and Git did not run. No command of this wrapper repairs such a record. Deleting it makes `git worktree remove` delete the worktree itself and leave the saved copy unreachable. {THE_WAY_FORWARD_FOR_A_RECORD_THAT_CANNOT_BE_READ}"
     );
 }
 
@@ -94,19 +94,19 @@ pub(super) fn repair_of(
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return match stopped_by {
         ProofStoppedBy::AMountNoRecordNames => String::from(
-            "If the mount at the slot belongs to a managed clone, restore that clone's binding record; if a person mounted it, unmount it; then run the removal again.",
+            "If the folder mounted there belongs to a worktree copy the wrapper made, restore that copy's record; if a person mounted it, unmount it; then run the removal again.",
         ),
         ProofStoppedBy::ARecordOfAnotherPath => String::from(
-            "The record belongs to another slot, so a record filed under this slot's name must be corrected or settled before this slot can be removed; then run the removal again.",
+            "The record belongs to another worktree, so the record under this worktree's name must be corrected or removed first; then run the removal again.",
         ),
         ProofStoppedBy::AMountThatCannotBeRead => String::from(
-            "Read this process's mount table again, and the mount at the slot, so the slot's state can be proved; then run the removal again.",
+            "Read the system's list of mounted folders again, so the worktree's state can be proved; then run the removal again.",
         ),
         ProofStoppedBy::ADestructionPlanThatCannotBeRead => format!(
-            "The plan's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the clone GUID the record holds>` settles nothing from a plan it cannot read, so it is no way through this. One force is this route's way through such a plan: `git worktree remove --force {operand_slot}` proves the clone by the record's GUID against the pool, destroys the clone and its snapshots from the pool's own list, and deletes the plan file with the removal's own records."
+            "The record's file is named above. `git monochromatic-git-policy-cli settle-worktree-clone-record {quoted_slot} --confirm-removal-of {quoted_slot} --confirm-clone-guid <the last four decimal digits of the saved copy's id the record holds>` cannot settle a record it cannot read, so it is no way through this. One force is the way through such a record: `git worktree remove --force {operand_slot}` checks the saved copy against the storage system, removes the copy and its saved points from the storage system's own list, and deletes that record with the removal's own records."
         ),
         ProofStoppedBy::ACloneAtTheStagingFolder => format!(
-            "`git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` puts the clone back at its slot from the staging folder, and `git worktree remove --force {operand_slot}` is this route's way through a clone standing there: it unmounts the clone and destroys it once the record's GUID proves it. Issue 6673 records that this release's handler does not finish that unmount."
+            "`git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` puts the worktree copy back from the temporary folder, and `git worktree remove --force {operand_slot}` is the way through a copy standing there: it unmounts the copy and removes it once the record's id proves it. Issue 6673 records that this release's handler does not finish that unmount."
         ),
         ProofStoppedBy::AnotherReading => {
             String::from("Read what the reason names, then run the removal again.")
@@ -138,7 +138,7 @@ pub(super) fn unproved_slot_sentence(
 ) -> String {
     let repair: String = repair_of(slot, stopped_by);
     return format!(
-        "`git worktree remove` is refused: nothing proves what the slot `{slot}` holds ({reason}), so nothing proves this removal would not delete a managed clone's slot. Nothing was removed and Git did not run. {repair}"
+        "`git worktree remove` is refused: nothing proves what the worktree `{slot}` holds ({reason}), so nothing proves removing it would not lose saved files. Nothing was removed and Git did not run. {repair}"
     );
 }
 
@@ -160,7 +160,7 @@ pub(super) fn an_unproved_clones_absence_sentence(
     let operand_slot: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: the storage pool did not answer whether the clone bound to the slot `{slot}` still stands ({reason}), so nothing proves this removal would not lose a managed clone's slot. Nothing was removed and Git did not run. Ways forward: import or repair the pool if it is exported or not answering, then run `git worktree remove {operand_slot}` again."
+        "`git worktree remove` is refused: the storage system did not answer whether the worktree `{slot}` still has its files ({reason}), so nothing proves removing it would not lose them. Nothing was removed and Git did not run. Ways forward: import or repair the storage pool if it is exported or not answering, then run `git worktree remove {operand_slot}` again."
     );
 }
 
@@ -181,7 +181,7 @@ pub(super) fn a_set_aside_clones_unforced_removal_sentence(slot: &str) -> String
     let operand_slot: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: the slot `{slot}` holds the half-filled checkout of an add that set its clone aside, and the add's binding still names that clone. Nothing was removed and Git did not run. Ways forward: from the original checkout, run the same `git worktree add` again, which finishes the whole worktree at `{slot}`; or, if you mean to discard what the half-filled slot holds, run `git worktree remove --force {operand_slot}`, which drops the add's binding and leaves the set-aside clone and its records to the commit service. Here one force passes this refusal."
+        "`git worktree remove` is refused: the worktree `{slot}` holds a half-finished checkout whose saved copy was set aside, and the wrapper's record still names that copy. Nothing was removed and Git did not run. Ways forward: from the original checkout, run the same `git worktree add` again, which finishes the whole worktree at `{slot}`; or, if you mean to discard what the half-finished worktree holds, run `git worktree remove --force {operand_slot}`, which drops that record and leaves the set-aside copy and its records to the commit service. Here one force passes this refusal."
     );
 }
 
@@ -212,7 +212,7 @@ pub(super) fn written_trash_files_sentence(
     let quoted_slot: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(slot.as_bytes());
     return format!(
-        "monochromatic-git-policy-cli: the worktree at the slot `{slot}` cannot be removed: {reason}. Nothing was removed and Git did not run. If it must go anyway, `git worktree remove --force -- {quoted_slot}` runs as real Git runs it and deletes all of it."
+        "monochromatic-git-policy-cli: the worktree `{slot}` cannot be removed: {reason}. Nothing was removed and Git did not run. If it must go anyway, `git worktree remove --force -- {quoted_slot}` runs as real Git runs it and deletes all of it."
     );
 }
 
@@ -240,6 +240,6 @@ pub(super) fn an_unmounted_clones_sentence(slot: &str) -> String {
     let operand_slot: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: the clone bound to the slot `{slot}` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files. Nothing was removed and Git did not run. If a removal was interrupted, wait for it and its child processes to exit. From the original checkout, run `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` to request the mount back. This cannot restore destroyed snapshots. If the clone remains unmounted, run `git monochromatic-git-policy-cli doctor` to check its mount request. Once mounted, inspect your files before trying removal again. If you mean to discard all its files without checking, run `git worktree remove --force {operand_slot}`, which destroys the clone with whatever its dataset holds. Here one force passes this refusal."
+        "`git worktree remove` is refused: the worktree `{slot}` is not mounted, so nothing could read whether it holds changes you have not committed. Nothing was removed and Git did not run. If a removal was interrupted, wait for it and its helper processes to exit. From the original checkout, run `git monochromatic-git-policy-cli cancel-worktree-removal {operand_slot}` to mount it again. This cannot restore saved points already destroyed. If the worktree stays unmounted, run `git monochromatic-git-policy-cli doctor` to check its mount request. Once mounted, inspect your files before trying removal again. If you mean to discard all its files without checking, run `git worktree remove --force {operand_slot}`, which deletes the worktree and everything in it. Here one force passes this refusal."
     );
 }
