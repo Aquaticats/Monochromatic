@@ -1,0 +1,112 @@
+# Google Cloud commands in the Rust mvm
+
+Unapproved and non-final.
+Moved here from the package `README.md` Status section when each provider started naming its own commands;
+the words below are unchanged.
+
+## `gcloud sizes`
+
+`--backend gcloud sizes` is answered here from the kept zone list,
+machine types and dated price list:
+the same files today's program reads,
+with today's lines and status,
+including a call with no named zones or with a region in `--location` or `MVM_GCLOUD_ZONES` while the kept zone list is fresh,
+and the whole call is handed over when any file is missing,
+unreadable,
+of another shape,
+from the future or older than today's program accepts.
+No request to Google is written here.
+
+## `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
+the socket's path is named from what stands on this computer,
+exactly as today's program names it,
+the connection is asked to run `true`,
+and the command then travels the same socket with today's kept-only OpenSSH words,
+this crate's quoting,
+captured streams,
+exit status and one-hour deadline sentence.
+No Google request is made and no program other than `ssh` is started.
+When no kept connection stands,
+when the probe finds it dead,
+when it refuses another session,
+or for `--stdin`,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+an invalid name,
+an empty command,
+a malformed ssh command variable,
+a malformed `MVM_GCLOUD_NETWORK` route or an unusable socket folder,
+the whole call is handed over to today's program,
+which opens the connection and answers.
+Starting the connection,
+replacing a dead one,
+its waiting and retries through the tunnel,
+and its fallback through `gcloud compute ssh` stay today's program's.
+
+## `gcloud list`
+
+`--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
+with the sign-in read from gcloud's configuration files and token command,
+the ordered zones,
+when no zones are named one aggregated instances request for every project zone (two calls and one kept connection instead of one call per zone) and otherwise the paginated instances per zone,
+and the machine types the rows name:
+the same rows,
+sizes,
+gone times,
+prefix filter and count,
+record and request failure words,
+masking of the project and every token,
+and exit status are printed without Node,
+through the TLS client of rustls with the embedded public roots.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the Google Cloud gone-run sweep is due,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_GCLOUD_COMMAND` names a stand-in command,
+when gcloud's configuration carries an auth setting or cannot be read,
+or when the configured project or sign-in cannot be read.
+
+## `gcloud destroy`
+
+`--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:
+a valid name whose machine carries mvm's ownership label and is not a run-commit machine,
+with no host folder under the vms directory and no kept SSH connection socket.
+The program refuses an identifier reading and an invalid name in today's words before any request,
+lists the instances,
+sends one instance delete per matching zone over HTTPS with one request id,
+waits for each operation by its name,
+reads the instance and disk listings until two reads in a row find the machine and its boot disk gone,
+and removes the valid gcloud provider record under the name as today's wrapper does.
+A delete that got no answer is asked again only where today's program asks it again,
+with the same request id and growing pauses,
+and a repeat that answers not found counts as done;
+a refused delete is not asked again.
+A machine whose name begins the same way,
+and a machine named exactly so without mvm's ownership label,
+get no changing request.
+The info lines,
+refusal words,
+exit status,
+requests and provider records match today's program,
+except the moment inside each info line,
+which each program reads from its own clock,
+and the request id,
+which each program makes random.
+Before the first changing request,
+the call is handed over whole for `--all`,
+`--by`,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a kept run-commit template disk,
+a run-commit machine,
+a standing host folder,
+a kept connection socket,
+a stand-in gcloud command,
+gcloud's auth setting,
+an unreadable configuration or project,
+and a project id or sign-in this program cannot read.
