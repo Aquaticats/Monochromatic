@@ -80,16 +80,5 @@ pub fn roomy(meminfo: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::roomy;
-
-    #[test]
-    fn a_phone_with_little_memory_gets_small_pictures() {
-        let says = |all: u32, free: u32| format!("MemTotal:        {all} kB\nMemFree:          200000 kB\nMemAvailable:    {free} kB\nBuffers: 1 kB\n");
-        // A Pixel 6 with eight gigabytes, the same one crammed full, and a phone with four.
-        assert!(roomy(&says(7_800_000, 3_500_000)));
-        assert!(!roomy(&says(7_800_000, 900_000)));
-        assert!(!roomy(&says(3_800_000, 1_900_000)));
-        assert!(!roomy(""));
-    }
-}
+#[path = "start_tests.rs"]
+mod tests;
