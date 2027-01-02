@@ -1038,6 +1038,7 @@ fn delivers_one_sigint_to_the_handed_over_program_once() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        .current_dir(checkout.root.path())
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .env("MVM_FIXTURE_MODE", "signal")
@@ -1262,6 +1263,7 @@ fn refuses_when_the_checkout_holds_no_typescript_program() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        .current_dir(root.path())
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .output()
@@ -1326,6 +1328,7 @@ fn refuses_when_path_holds_no_node_and_the_parent_is_not_node() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        .current_dir(checkout.root.path())
         .env_clear()
         .env("PATH", empty_bin.as_os_str())
         .env("MVM_FIXTURE_MODE", "report")
@@ -1386,6 +1389,7 @@ fn uses_the_parent_node_when_path_holds_no_node() {
 const { spawnSync } = require('node:child_process');
 const program = process.argv[1];
 const result = spawnSync(program, ["--backend", "libvirt", "list"], {
+  cwd: process.argv[2],
   env: { PATH: '', MVM_FIXTURE_MODE: 'report', MVM_FIXTURE_MARKER: 'from-parent-node' },
   stdio: ['ignore', 'pipe', 'pipe'],
   encoding: 'utf8',
@@ -1405,6 +1409,7 @@ process.exit(result.status ?? 1);
         .arg("-e")
         .arg(script)
         .arg(checkout.mvm.as_os_str())
+        .arg(checkout.root.path().as_os_str())
         .output()
         .expect("Node must start and finish");
     // What:     the Node-script process's exit status.
@@ -1485,6 +1490,7 @@ fn hands_a_run_commit_no_machine_status_over() {
     // What:     the words a caller types for a `run-commit` on Beam.
     // Why:      the wrapper must parse this call and hand it over without an answer of its own.
     command.args(["--backend", "beam", "run-commit", "--", "true"]);
+    command.current_dir(checkout.root.path());
     // What:     drop every inherited variable.
     // Why:      the stand-in then sees exactly the test's variables.
     command.env_clear();
@@ -1514,5 +1520,154 @@ fn hands_a_run_commit_no_machine_status_over() {
         Some(NO_MACHINE_EXIT_STATUS),
         "the caller must see the handed-over run-commit status: stderr={:?}",
         String::from_utf8_lossy(output.stderr.as_slice())
+    );
+}
+
+/// The hand-over runs the TypeScript program of the checkout the caller stands in,
+/// not the one that built the executable.
+///
+/// In TS you'd write (pseudocode):
+///
+#[test]
+fn hands_over_to_the_typescript_program_of_the_callers_checkout() {
+    let built: FakeCheckout = fake_checkout("hand-over-built-checkout-");
+    let caller_root: TempDir = Builder::new()
+        .prefix("hand-over-caller-checkout-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the caller checkout folder must be creatable");
+    fs::create_dir_all(caller_root.path().join("package/mvm/cli-rust"))
+        .expect("the fake crate folder must be creatable");
+    fs::write(
+        caller_root.path().join("package/mvm/cli-rust/Cargo.toml"),
+        "[package]\nname = \"stand-in\"\n",
+    )
+    .expect("the fake crate manifest must be writable");
+    let script_folder: PathBuf = caller_root.path().join("package/mvm/cli/src");
+    fs::create_dir_all(script_folder.as_path()).expect("the fake script folder must be creatable");
+    fs::write(
+        script_folder.join("cli.ts"),
+        "process.stdout.write('caller-checkout\\n');\n",
+    )
+    .expect("the caller stand-in must be writable");
+    let node: PathBuf = node_on_path();
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), built.root.path());
+    let output: Output = Command::new(built.mvm.as_path())
+        .args(["--backend", "libvirt", "list"])
+        .current_dir(caller_root.path())
+        .env_clear()
+        .env("PATH", binary_folder.as_os_str())
+        .output()
+        .expect("the copied mvm must start and finish");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+        "caller-checkout",
+        "the caller checkout's program must run"
+    );
+}
+
+/// From `/`,
+/// the hand-over runs the TypeScript program of the checkout
+/// whose `.cache/mvm-bin` link started this program.
+#[test]
+fn hands_over_to_the_main_checkout_whose_cache_link_started_it() {
+    // The installed program, outside every checkout.
+    let installed_root: TempDir = Builder::new()
+        .prefix("hand-over-installed-program-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the installed program folder must be creatable");
+    let program_folder: PathBuf = installed_root.path().join("program/deadbeef");
+    fs::create_dir_all(program_folder.as_path()).expect("the program folder must be creatable");
+    let program: PathBuf = program_folder.join("mvm");
+    fs::copy(BIN, program.as_path()).expect("the built mvm must be copyable");
+    fs::set_permissions(program.as_path(), fs::Permissions::from_mode(0o700))
+        .expect("the copied mvm must be made executable");
+    // The main checkout holding the `.cache/mvm-bin/mvm` link to it.
+    let main_root: TempDir = Builder::new()
+        .prefix("hand-over-main-checkout-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the main checkout folder must be creatable");
+    fs::create_dir_all(main_root.path().join("package/mvm/cli-rust"))
+        .expect("the fake crate folder must be creatable");
+    fs::write(
+        main_root.path().join("package/mvm/cli-rust/Cargo.toml"),
+        "[package]\nname = \"stand-in\"\n",
+    )
+    .expect("the fake crate manifest must be writable");
+    let script_folder: PathBuf = main_root.path().join("package/mvm/cli/src");
+    fs::create_dir_all(script_folder.as_path()).expect("the fake script folder must be creatable");
+    fs::write(
+        script_folder.join("cli.ts"),
+        "process.stdout.write('main-checkout\\n');\n",
+    )
+    .expect("the main stand-in must be writable");
+    let link_folder: PathBuf = main_root.path().join(".cache/mvm-bin");
+    fs::create_dir_all(link_folder.as_path()).expect("the link folder must be creatable");
+    let link: PathBuf = link_folder.join("mvm");
+    symlink(program.as_path(), link.as_path()).expect("the cache link must be creatable");
+    let node: PathBuf = node_on_path();
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), main_root.path());
+    let output: Output = Command::new(link.as_path())
+        .args(["--backend", "libvirt", "list"])
+        .current_dir("/")
+        .env_clear()
+        .env("PATH", binary_folder.as_os_str())
+        .output()
+        .expect("the linked mvm must start and finish");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+        "main-checkout",
+        "the main checkout's program must run"
+    );
+}
+
+/// From `/`,
+/// started by path with no link,
+/// the hand-over runs the TypeScript program,
+/// of the checkout this executable was built in.
+#[test]
+fn hands_over_to_the_checkout_it_was_built_in_from_outside_any_checkout() {
+    let installed_root: TempDir = Builder::new()
+        .prefix("hand-over-built-in-program-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the installed program folder must be creatable");
+    let program: PathBuf = installed_root.path().join("mvm");
+    fs::copy(BIN, program.as_path()).expect("the built mvm must be copyable");
+    fs::set_permissions(program.as_path(), fs::Permissions::from_mode(0o700))
+        .expect("the copied mvm must be made executable");
+    let node: PathBuf = node_on_path();
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), installed_root.path());
+    let output: Output = Command::new(program.as_path())
+        .args(["scan-a-branch", "--bogus"])
+        .current_dir("/")
+        .env("PATH", binary_folder.as_os_str())
+        .output()
+        .expect("the copied mvm must start and finish");
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "the real TypeScript program must refuse the call: stdout={:?} stderr={:?}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(
+        said.contains("mvm: Unknown option '--bogus'"),
+        "the real TypeScript program's refusal must print: {said}"
     );
 }

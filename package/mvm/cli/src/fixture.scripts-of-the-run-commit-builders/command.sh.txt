@@ -1,0 +1,34 @@
+set -eu
+export HOME='/root'
+export CARGO_HOME='/root/.cargo'
+export RUSTUP_HOME=/opt/mvm-dev-tools/rustup
+export PATH='/root/.local/bin':'/root/mvm-run-commit/repository/node_modules/.bin':/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+export GIT_CONFIG_GLOBAL='/root/.mvm/gitconfig'
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_TERMINAL_PROMPT=0
+export GIT_LFS_SKIP_SMUDGE=1
+if [ -r '/root/.mvm/gitconfig.exported-values.sh' ]; then . '/root/.mvm/gitconfig.exported-values.sh'; fi
+cd '/root/mvm-run-commit/repository'
+mvm_command_end_path=""
+if [ -n "${MVM_RUN_METRICS_MARK:-}" ]; then
+  mvm_metrics_mark_up=0.00
+  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true
+  printf '%s\n' "$mvm_metrics_mark_up" 2>/dev/null > "$MVM_RUN_METRICS_MARK" || true
+  mvm_command_end_path="$MVM_RUN_METRICS_MARK.command-end"
+fi
+unset MVM_RUN_METRICS_MARK MVM_RUN_METRICS_CHECKOUT
+mvm_command_status_path='/root/.mvm/command-status'
+mkdir --parents '/root/.mvm'
+rm --force "$mvm_command_status_path"
+set +eu
+(
+true
+)
+run_commit_status=$?
+printf '%s\n' "$run_commit_status" > "$mvm_command_status_path"
+if [ -n "$mvm_command_end_path" ]; then
+  mvm_command_end_up=0.00
+  read -r mvm_command_end_up mvm_command_end_rest 2>/dev/null < /proc/uptime || true
+  printf '%s\n' "$mvm_command_end_up" 2>/dev/null > "$mvm_command_end_path" || true
+fi
+exit "$run_commit_status"

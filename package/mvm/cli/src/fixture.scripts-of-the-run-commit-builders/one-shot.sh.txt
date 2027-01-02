@@ -1,0 +1,82 @@
+set -eu
+command_started=0
+trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$command_started" -eq 0 ]; then exit 125; fi; exit "$status"' EXIT
+mkdir --parents '/root/mvm-run-commit'
+exec 9>'/root/mvm-run-commit/repository.lock'
+if ! flock --nonblock 9; then
+  printf '%s\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2
+  exit 75
+fi
+export GIT_ASKPASS=''
+export HOME='/root'
+export GIT_TERMINAL_PROMPT=0
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_LFS_SKIP_SMUDGE=1
+chown --recursive "$(id --user):$(id --group)" '/root/mvm-run-commit/repository' 2>/dev/null || true
+if ! test -d '/root/mvm-run-commit/repository'/.git; then
+  rm --recursive --force '/root/mvm-run-commit/repository'
+  mkdir --parents '/root/mvm-run-commit/repository'
+  git -C '/root/mvm-run-commit/repository' init --quiet
+fi
+if ! git -C '/root/mvm-run-commit/repository' remote get-url origin > /dev/null 2>&1; then
+  git -C '/root/mvm-run-commit/repository' remote add origin 'https://example.invalid/owner/repo.git'
+else
+  git -C '/root/mvm-run-commit/repository' remote set-url origin 'https://example.invalid/owner/repo.git'
+fi
+if test "$(git -C '/root/mvm-run-commit/repository' rev-parse HEAD 2>/dev/null || true)" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then
+fetch_low_speed_time="${MVM_RUN_COMMIT_FETCH_LOW_SPEED_TIME_SECONDS:-60}"
+fetch_attempt=1
+fetch_succeeded=0
+while [ "$fetch_attempt" -le 3 ]; do
+  rm --force '/root/mvm-run-commit/repository'/.git/shallow.lock
+  if GIT_HTTP_LOW_SPEED_LIMIT=1000000 GIT_HTTP_LOW_SPEED_TIME="$fetch_low_speed_time" git -C '/root/mvm-run-commit/repository' fetch --quiet --depth=1 origin 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then
+    if [ "$fetch_attempt" -gt 1 ]; then
+      printf '%s\n' "mvm run-commit: fetch attempt $fetch_attempt of 3 succeeded" >&2
+    fi
+    fetch_succeeded=1
+    break
+  else
+    fetch_status=$?
+    if [ "$fetch_attempt" -lt 3 ]; then
+      printf '%s\n' "mvm run-commit: fetch attempt $fetch_attempt of 3 failed with exit status $fetch_status; trying again" >&2
+    else
+      printf '%s\n' "mvm run-commit: fetch attempt $fetch_attempt of 3 failed with exit status $fetch_status; giving up" >&2
+    fi
+  fi
+  fetch_attempt=$((fetch_attempt + 1))
+done
+if [ "$fetch_succeeded" -ne 1 ]; then
+  exit 1
+fi
+  git -C '/root/mvm-run-commit/repository' checkout --quiet --force --detach 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+fi
+git -C '/root/mvm-run-commit/repository' reset --hard --quiet 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+git -C '/root/mvm-run-commit/repository' clean --force -d --quiet
+( cd '/root/mvm-run-commit/repository' && git ls-files --others --ignored --exclude-standard --directory -z | xargs --null --no-run-if-empty sh -c 'for path do case "/$path" in */node_modules/|*/target/|*/.pants.d/|*/.gradle/|*/.kotlin/) continue;; */build/) if test -e "${path%build/}build.gradle" || test -e "${path%build/}build.gradle.kts"; then continue; fi;; esac; rm --recursive --force -- "$path" || exit 1; done' sh )
+if test "$(git -C '/root/mvm-run-commit/repository' rev-parse HEAD)" != 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; then
+  rm --recursive --force '/root/mvm-run-commit/repository'
+  exit 1
+fi
+cd '/root/mvm-run-commit/repository'
+if [ -n "${MVM_RUN_METRICS_CHECKOUT:-}" ]; then
+  mvm_metrics_checkout_up=0.00
+  read -r mvm_metrics_checkout_up mvm_metrics_checkout_rest 2>/dev/null < /proc/uptime || true
+  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true
+fi
+if [ -n "${MVM_RUN_METRICS_MARK:-}" ]; then
+  mvm_metrics_mark_up=0.00
+  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true
+  printf '%s\n' "$mvm_metrics_mark_up" 2>/dev/null > "$MVM_RUN_METRICS_MARK" || true
+fi
+unset MVM_RUN_METRICS_MARK MVM_RUN_METRICS_CHECKOUT
+command_started=1
+mkdir --parents '/root/.mvm'
+rm --force '/root/.mvm/command-status'
+set +eu
+(
+true
+)
+run_commit_status=$?
+printf '%s\n' "$run_commit_status" > '/root/.mvm/command-status'
+exit "$run_commit_status"

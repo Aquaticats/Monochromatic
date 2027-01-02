@@ -28,6 +28,7 @@ const GUEST_SCRIPT_ENTRY_NAMES = [
   'runCommitSetupScriptOf',
   'runCommitCommandScriptOf',
   'runCommitScriptOf',
+  'runCommitRefreshScriptOf',
   'runCommitGuestScript',
   'runOneShotGuestScript',
   'runCommitTwoPhaseGuestScripts',
