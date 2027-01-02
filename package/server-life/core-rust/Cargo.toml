@@ -20,6 +20,8 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Starts a server apart from the command that needs it, waits until it answers, and keeps its life above any one program."
 
 [dependencies]
+# The connection a client and its server share: the address, bounded connect, peer check and bounded messages.
+connection-between-a-client-and-its-server = { path = "../../connection-between-a-client-and-its-server/core-rust", version = "=0.1.0" }
 # The fork, session, descriptor and signal calls a detached start needs and the standard library does not expose.
 libc = { workspace = true }
 # The program watch library the start and its wait keep using: the retried start that rides out a process shortage,
