@@ -802,6 +802,8 @@ export component AppWindow inherits Window {
         folded-header := CoverTopRow {
             accessible-role: groupbox;
             accessible-item-index: 0;
+            // The folded header spans the window, so its title room is measured inside the window.
+            width: root.width;
             top-inset: root.safe-top;
             folder-title: root.folded-title;
             picker-open: root.picker-open;
