@@ -1711,6 +1711,15 @@ jobs:
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+      - name: Mount a Btrfs image for the wrapper's controls that need one
+        if: ${{ env.RUNS_HERE == 'true' }}
+# The step makes and mounts the image only on a leg whose crates include package/git-policy/cli, and writes
+# CLI_GIT_BTRFS_TEST_ROOT to GITHUB_ENV, which the test step hands through the crate's Pants target in place of the
+# absence acknowledgement.
+        env:
+          PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-btrfs-image.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
         if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
