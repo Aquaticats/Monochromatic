@@ -173,7 +173,10 @@ class WholeWindowFoldersWiringTest {
         assertTrue("the folder names show, found Beta", countText("Beta") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        assertTrue("the songs are back once Back closed the list", countSpoken(titleOf(0)) >= 1)
+        /** Configs of nodes that mention the song, for a readable failure. */
+        val found = composeTestRule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes().map { node -> node.config.toString() }.filter { text -> text.contains("Track 00") }
+        assertTrue("the songs are back once Back closed the list, found=$found", countSpoken(titleOf(0)) >= 1)
     }
 
     /** Tapping a folder name in the open list selects its folder and closes the list. */
