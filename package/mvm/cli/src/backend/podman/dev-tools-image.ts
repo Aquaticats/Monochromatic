@@ -32,19 +32,19 @@ import {
   devToolsCompiledProgramInputsOf,
   ensureDevToolsCompiledPrograms,
 } from '../../dev-tools-compiled-programs.ts';
-import {
-  DEV_TOOLS_GUEST_SCRIPT_PATH,
-  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
-} from '../../dev-tools-recipe-paths.ts';
-import { devToolsPinsOf, } from '../../dev-tools-recipe-pins.ts';
+import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import { devToolsPinsOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
 import {
   devToolsRecipeOf,
-  machineTracesRemovalScript,
   type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import {
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+  machineTracesRemovalScript,
+} from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
-import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-container.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/pacman-hooks-in-a-container.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
 import { LOWEST_CPU_SHARES, } from '../../priority-of-an-image-bake.ts';
@@ -93,7 +93,7 @@ export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
  Memory one step of the image build may use.
 
  The steps of a whole build reached 1,573 MiB at most, on a workstation with 30 processors on 2026-12-23
- (`doc/ubuntu-dev-tools-bake-measurements.md`). Git and OpenSSH are compiled with one job for each processor, so a larger
+ (`doc/ubuntu-dev-tools-bake-measurements.md`). Git is compiled with one job for each processor, so a larger
  machine needs more, and the limit leaves room for more than twice the measured peak. The build keeps every processor,
  because its weight already puts it behind all other work.
  */

@@ -39,7 +39,7 @@ monochromatic-dependent-version-bump-check = { path = "../../dependent-version-b
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # The finding model and the two results of one in-process run, which the Markdown policy reads
 # (`markdown_linter_output::interpret_embedded_run`); the same feature selection as the subject, so one build of it.
-monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.38", default-features = false }
+monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.39", default-features = false }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

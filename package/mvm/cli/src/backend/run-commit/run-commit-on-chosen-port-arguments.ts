@@ -22,6 +22,7 @@ export type RunOnChosenPortArguments = {
   readonly job?: RunJob;
   readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly machineNameFile?: string;
   readonly pushes: readonly {
     readonly guestPath: string;
     readonly localPath: string;

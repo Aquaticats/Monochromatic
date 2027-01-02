@@ -53,6 +53,15 @@ use crate::aws::aws_requests::aws_text_masking::{
 /// ```
 const AWS_CALL_DEADLINE_ENV: &str = "MVM_AWS_CALL_DEADLINE_MS";
 
+/// Environment variable overriding the wait for a machine to end,
+/// in milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AWS_WAIT_DEADLINE_ENV = 'MVM_AWS_WAIT_DEADLINE_MS';
+/// ```
+const AWS_WAIT_DEADLINE_ENV: &str = "MVM_AWS_WAIT_DEADLINE_MS";
+
 /// Milliseconds one call may take when the environment names none.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,6 +195,27 @@ pub(crate) fn configured_deadline_ms(who: &WhoAsked) -> u64 {
         return value;
     }
     return DEFAULT_DEADLINE_MS;
+}
+
+/// Read the deadline of the wait for a machine to end,
+/// or the call deadline when the environment names none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function awsWaitDeadlineMs(): number { ... }
+/// ```
+pub(crate) fn configured_wait_deadline_ms(who: &WhoAsked) -> u64 {
+    let raw: &str = who
+        .environment_text(AWS_WAIT_DEADLINE_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = raw.trim();
+    if !trimmed.is_empty()
+        && let Ok(value) = trimmed.parse::<u64>()
+        && value > 0
+    {
+        return value;
+    }
+    return configured_deadline_ms(who);
 }
 
 /// Build the failure for a call past its deadline.

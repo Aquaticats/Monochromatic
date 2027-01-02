@@ -162,3 +162,7 @@ each `CLI_GIT_TEST_ROOT` names the folder `pid-namespace-controls` below the ren
 because the controls came to run while the suite's container,
 which mounts that root,
 is running.
+
+On 2027-01-02 the expected program words of the PID-namespace control cases were edited over the parsed JSON,
+not recaptured:
+`CLI_GIT_OPENSSH_DIRECTORY` is gone.

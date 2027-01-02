@@ -1463,12 +1463,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: true,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate',], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate',], windowsTarget: [], },
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
@@ -1478,12 +1479,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['package/js-package',], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: ['package/js-package',], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
             await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
@@ -1499,12 +1501,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: true,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate-with-typescript',], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate-with-typescript',], windowsTarget: [], },
             },);
             const plainPackageNeeds = await runCommitNeedsOf({
               root,
@@ -1514,12 +1517,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             const plain = await runCommitNeedsOf({
               root,
@@ -1529,12 +1533,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: false,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const tsrsNeeds = await runCommitNeedsOf({
               root,
@@ -1544,12 +1549,13 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: true,
               needsWindowsTarget: false,
               needsWorkspace: true,
-              reasons: { android: [], java: [], npm: ['tsrs',], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: ['tsrs',], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
@@ -1558,12 +1564,13 @@ await describe({
             expect(noLock,).toEqual({
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsDesktop: false,
               needsJava: false,
               needsQmlRuntime: false,
               needsToolchain: false,
               needsWindowsTarget: false,
               needsWorkspace: false,
-              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
+              reasons: { android: [], desktop: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
           },
         },),

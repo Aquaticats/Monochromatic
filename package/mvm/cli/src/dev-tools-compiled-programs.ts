@@ -1,6 +1,6 @@
 /**
- Checking and keeping the finished archives of the two programs the dev-tools
- recipe compiles (Git and OpenSSH).
+ Checking and keeping the finished archive of the program the dev-tools recipe
+ compiles (Git).
 
  A cache hit verifies the recorded sha256 before use. A miss calls the builder
  (a rented machine by default) and stores the archive and its sha256 under the
@@ -38,8 +38,8 @@ import {
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
-import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
+import type { DevToolsRecipePins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
+import { compiledProgramBuildLinesOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-compiled-program-build-lines.ts';
 import { fileDigest, } from './verify-image-download.ts';
 
 export {
@@ -398,14 +398,13 @@ export async function ensureDevToolsCompiledPrograms({
 //region Program sources and recipe entries
 
 /**
- The two programs the recipe compiles, with their pinned sources and target
- base.
+ The program the recipe compiles, with its pinned source and target base.
 
  @param pins - recipe pins
 
- @param system - dev-tools system whose base the archives are for
+ @param system - dev-tools system whose base the archive is for
 
- @returns Git and OpenSSH sources
+ @returns Git source
 
  @example
  ```ts
@@ -426,36 +425,20 @@ export function devToolsCompiledProgramInputsOf({
    */
   const chosenBase = base ?? devToolsCompiledBaseOf({ system, },);
   /**
-   Pinned Git and OpenSSH sources.
+   Pinned Git source.
    */
-  const {
-    git,
-    openssh,
-  } = pins;
+  const { git, } = pins;
   return [
     {
       base: chosenBase,
       buildLines: compiledProgramBuildLinesOf({
         pins,
-        program: 'git',
         system,
       },),
       name: 'git',
       release: git.release,
       sha256: git.sha256,
       url: git.url,
-    },
-    {
-      base: chosenBase,
-      buildLines: compiledProgramBuildLinesOf({
-        pins,
-        program: 'openssh',
-        system,
-      },),
-      name: 'openssh',
-      release: openssh.release,
-      sha256: openssh.sha256,
-      url: openssh.url,
     },
   ];
 }
@@ -479,14 +462,7 @@ export function compiledProgramRecipeEntriesOf(
    Git entry when its archive was ensured.
    */
   const gitProgram = ensured.get('git',);
-  /**
-   OpenSSH entry when its archive was ensured.
-   */
-  const opensshProgram = ensured.get('openssh',);
-  return {
-    ...((gitProgram === undefined) ? {} : { git: { sha256: gitProgram.sha256, }, }),
-    ...((opensshProgram === undefined) ? {} : { openssh: { sha256: opensshProgram.sha256, }, }),
-  };
+  return (gitProgram === undefined) ? {} : { git: { sha256: gitProgram.sha256, }, };
 }
 
 //endregion Program sources and recipe entries

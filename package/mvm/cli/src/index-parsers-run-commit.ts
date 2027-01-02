@@ -195,7 +195,7 @@ const needsOption = multiple(
     string({ metavar: 'NEED', },),
     {
       description:
-        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned build tools), java (only the JDK), windows-target (the Windows Rust target and its linker), qml (the Qt QML runtime), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
+        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned build tools), java (only the JDK), windows-target (the Windows Rust target and its linker), qml (the Qt QML runtime), desktop (the desktop packages), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
     },
   ),
 );
@@ -215,6 +215,22 @@ const needsVmOption = multiple(
     {
       description:
         message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--write-machine-name FILE`, the file that holds the
+ ephemeral machine's name for `mvm exec`.
+ */
+const writeMachineNameOption = optional(
+  option(
+    '--write-machine-name',
+    string({ metavar: 'FILE', },),
+    {
+      description:
+        message`Write the ephemeral machine's name, as mvm exec takes it and nothing else, to this file: a file left from an earlier run is removed before anything is rented, the file's folder must already exist and be writable, the file appears by a rename once mvm exec can reach the machine, follows a replacement machine, and is removed when the machine is destroyed or stays when the machine is kept`,
     },
   ),
 );
@@ -253,7 +269,7 @@ const pushOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... [--push PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--write-machine-name FILE] [--pull PATH]... [--push PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -303,6 +319,7 @@ export const runCommitCmd: SubcommandParser = command(
       vcpus: vcpusOption,
       memory: memoryOption,
       disk: runCommitDiskOption,
+      writeMachineName: writeMachineNameOption,
       pull: pullOption,
       push: pushOption,
       noRunReport: noRunReportOption,
@@ -332,6 +349,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
+        ...(v.writeMachineName === undefined ? {} : { writeMachineName: v.writeMachineName, }),
         pull: v.pull,
         push: v.push,
       };

@@ -32,11 +32,13 @@ build_ignore = ["package/git-policy/cli.container-tests/fixtures/"]
 # sources reached 281.32 MiB PSS on model-pool lint.types and 405.76 MiB on subagent-driver lint.oxlint
 # on 2026-12-17, restarting a 256 or 384 MiB daemon; 512 MiB left about 106 MiB over the highest observed peak.
 pantsd_max_memory_usage = "512MiB"
-# The local store is shared by every checkout on this account at ~/.cache/pants/lmdb_store; the pilot's store grew to
-# 1,875,968 bytes (1.8 MiB) in 96 files after one package task on GitHub. The caps below total 6 GiB, which garbage
-# collection shrinks to one tenth (about 614 MiB), and the 4 GiB file cap keeps each shard's per-file bound at 256 MiB.
+# The local store is shared by every checkout on this account at ~/.cache/pants/lmdb_store. Only the background service
+# of Pants ever shrinks it, an hour after its start, and our calls run without that service. So the cap on files has to
+# hold what accumulates: 4 GiB filled up from 2026-12-18 to 2027-01-02, and then runs ended with "Missing digest".
+# The store is split into 16 parts, each with a sixteenth of the cap.
+# doc/troubleshooting/pants-says-missing-digest-when-a-part-of-its-store-is-full.md
 local_store_processes_max_size_bytes = 1073741824
-local_store_files_max_size_bytes = 4294967296
+local_store_files_max_size_bytes = 68719476736
 local_store_directories_max_size_bytes = 1073741824
 
 [anonymous-telemetry]

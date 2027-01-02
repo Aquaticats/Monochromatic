@@ -223,6 +223,17 @@ export type BeamWorld = {
     readonly stderr: string;
   };
   /**
+   Byte answer for a streaming exec, optionally held after its first stdout or stderr line.
+   */
+  readonly execBytes?: {
+    readonly contains?: string;
+    readonly exit_code: number;
+    readonly holdAfterFirstStderrLine?: boolean;
+    readonly holdAfterFirstStdoutLine?: boolean;
+    readonly stderrBase64: string;
+    readonly stdoutBase64: string;
+  };
+  /**
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;

@@ -9,6 +9,7 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   removeHostFile,
 } from '../hosts/host-files.ts';
@@ -16,7 +17,6 @@ import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   hostPathJoin,
   makerFilePath,
-  powerShellSingleQuoted,
   SANDBOX_REQUEST_MARKER,
   sandboxTaskName,
 } from './power-shell.ts';
@@ -117,15 +117,15 @@ export function registerAndWaitScript({
   /**
    Quoted task name.
    */
-  const name = powerShellSingleQuoted(taskName,);
+  const name = powerShellQuote(taskName,);
   /**
    Quoted status file path.
    */
-  const status = powerShellSingleQuoted(statusPath,);
+  const status = powerShellQuote(statusPath,);
   /**
    Quoted identity file path.
    */
-  const identity = powerShellSingleQuoted(identityPath,);
+  const identity = powerShellQuote(identityPath,);
   /**
    Wait loop lines: unbounded exec watches its process and start, bounded waits stop at the deadline.
    */
@@ -161,7 +161,7 @@ export function registerAndWaitScript({
     ];
   return [
     '$ProgressPreference = \'SilentlyContinue\'',
-    `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "${scriptPath}"`,)}`,
+    `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellQuote(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "${scriptPath}"`,)}`,
     '$mvmPrincipal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited',
     'try {',
     `  Register-ScheduledTask -TaskName ${name} -Action $mvmAction -Principal $mvmPrincipal -Force | Out-Null`,
@@ -350,8 +350,8 @@ export async function runSandboxTask({
         ...(boundedWait === undefined ? {} : { deadlineMs: boundedWait + TASK_CALL_EXTRA_MS, }),
         script: [
           `${SANDBOX_REQUEST_MARKER}${payload}`,
-          `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
-          `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(scriptPath,)}, [Convert]::FromBase64String(${powerShellSingleQuoted(taskScriptBase64,)}))`,
+          `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null`,
+          `[System.IO.File]::WriteAllBytes(${powerShellQuote(scriptPath,)}, [Convert]::FromBase64String(${powerShellQuote(taskScriptBase64,)}))`,
           registerAndWaitScript({
             identityPath,
             scriptPath,

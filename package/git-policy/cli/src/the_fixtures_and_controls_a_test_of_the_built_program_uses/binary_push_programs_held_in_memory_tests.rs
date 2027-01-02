@@ -57,7 +57,6 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     state_directory,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT;
 use std::ffi::{
     OsStr,
     OsString,
@@ -75,6 +74,7 @@ use std::time::{
 /// The longest a control waits for anything,
 /// far beyond what a healthy run needs.
 const PATIENCE: Duration = Duration::from_secs(120);
+const AFTER_ANSWER: &str = "after-answer";
 
 /// The plainly fake command line a commit's shell chooses its transport with.
 const FAKE_TRANSPORT_ONE: &str = "ssh -i /nowhere/FAKE_KEY_ONE_4b1d";
@@ -479,19 +479,19 @@ fn a_commit_and_a_typed_push_write_neither_command_line_anywhere() {
 /// and the person is handed the one command that sends the commit.
 ///  The scene the control names is made by the control,
 /// never by a race:
-/// the command is killed once its gate approved the push and before it promoted the record,
-/// so the record waits in `held`,
-/// which no round drains.
+/// the command is killed once the service answered its landing and before its gate ran or promoted the record,
+/// so the record waits in `held` with no verdict,
+/// which no round drains and the running service's look does not promote.
 /// The service that holds the settings is stopped while the record waits there,
-/// and only then does the control take the step the killed command would have taken.
-/// A push a service that still held the settings ran would complete,
+/// and only then does the control promote the record and start the next service.
+/// A passed record a running service's look would promote and push,
 /// which removes the scene's premise rather than refuting anything:
 /// the control would then wait out its bound for words about a push nothing had taken the settings from.
 #[test]
 fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     let world: World = world("push-programs-restarted");
-    // A wrapper killed after its gate approved the push leaves the record held, and the service that landed the commit still
-    //  holds the settings in its memory.
+    // A wrapper killed after the service answered its landing leaves the record held with no verdict, and the service that
+    //  landed the commit still holds the settings in its memory.
     let mut committing: Command = wrapped_commit(
         &world.fixture,
         world.repo.as_path(),
@@ -500,7 +500,7 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     committing.env("GIT_SSH_COMMAND", FAKE_TRANSPORT_ONE);
     committing.env(
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
-        AFTER_THE_VERDICT,
+        AFTER_ANSWER,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
@@ -513,13 +513,13 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
     );
     let commit: String = head_of(&world);
     assert_ne!(origin_main(&world), commit, "the push has not been made");
-    // The approved record is the one thing the killed command left behind, and no round lists the state it waits in.
+    // The killed command's record is the one thing it left behind, and no round lists the state it waits in.
     let work: PathBuf = work_directory(git_dir(&world).as_path());
     let held: Vec<String> = names_in(state_directory(work.as_path(), HELD).as_path());
     assert_eq!(
         held.len(),
         1,
-        "the push the gate approved is the one record held: {held:?}"
+        "the killed command's push is the one record held: {held:?}"
     );
     // The values are on no disk even with the client gone.
     assert!(

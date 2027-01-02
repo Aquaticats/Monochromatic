@@ -1,0 +1,31 @@
+# Source of the account's user service that answers Claude Code's guardrail and Bash output filter HTTP hooks.
+# `node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/install-the-hooks-service.mjs --install` renders the at-sign
+# placeholders and copies it, the socket beside it and the failure alert template into the account's
+# `~/.config/systemd/user`.
+#
+# There is deliberately no [Install] section: only claude-code-hooks.socket starts this service, on the first question
+# after login, and never a login or a boot without a question.
+[Unit]
+Description=Standing service that answers Claude Code's guardrail and Bash output filter hooks
+Documentation=file://@REPOSITORY@/package/claude-code-plugin/hooks-answered-by-one-service/README.md
+# A failed start or a killed run starts one desktop notification.
+OnFailure=@ALERT_ON_FAILURE@
+# No start limit: the service ends with status 0 when its own bundle is replaced and starts again on the next
+# question, and a run killed in the middle starts again the same way. The manager's default limit of five starts in ten
+# seconds would leave it failed and every later Claude Code hook unchecked (the rebuild unit met that on 2026-12-15).
+StartLimitIntervalSec=0
+
+[Service]
+# The committed bundle of the main checkout, run by the node the install found on PATH.
+ExecStart=@NODE@ @BUNDLE@
+WorkingDirectory=@REPOSITORY@
+# Memory cap sized from a measurement of the real bundle on 2027-01-02: after a start and 1000 guardrail questions it
+# held VmHWM 123356 kB (about 120.5 MiB) with 12 threads, so 384M is a little over three times that peak and leaves
+# room for garbage collection while a runaway service cannot take the machine down.
+MemoryMax=@MEMORY_MAX@
+# The swap cap equals the memory cap, so a runaway service cannot page this machine out, as two runaway units did on
+# 2026-12-08 before their swap cap was set.
+MemorySwapMax=@MEMORY_SWAP_MAX@
+# The same measurement saw 12 threads; 64 is over five times that, leaving room for a replacement worker while one
+# judgment is ending.
+TasksMax=@TASKS_MAX@

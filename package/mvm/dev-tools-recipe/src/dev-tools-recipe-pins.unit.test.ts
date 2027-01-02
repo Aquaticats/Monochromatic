@@ -643,7 +643,7 @@ await describe({
   name: 'dev-tools recipe pins',
   children: [
     it({
-      name: 'names the same Git, git-lfs, OpenSSH, podman and rustup releases, addresses and digests as the rented recipe',
+      name: 'names the same Git, git-lfs, podman and rustup releases, addresses and digests as the rented recipe',
       fn: async () => {
         /**
          Recipe pins read from the repository's lock and recorded constants.
@@ -665,9 +665,6 @@ await describe({
         expect(pins.gitLfs.release,).toBe(await rustStringOf(releases, 'RENTED_GIT_LFS_RELEASE',),);
         expect(pins.gitLfs.url,).toBe(await rustStringOf(releases, 'RENTED_GIT_LFS_TARBALL_URL',),);
         expect(pins.gitLfs.sha256,).toBe(await rustStringOf(releases, 'RENTED_GIT_LFS_TARBALL_SHA256',),);
-        expect(pins.openssh.release,).toBe(await rustStringOf(releases, 'RENTED_OPENSSH_RELEASE',),);
-        expect(pins.openssh.url,).toBe(await rustStringOf(releases, 'RENTED_OPENSSH_TARBALL_URL',),);
-        expect(pins.openssh.sha256,).toBe(await rustStringOf(releases, 'RENTED_OPENSSH_TARBALL_SHA256',),);
         expect(pins.podman.release,).toBe(await rustStringOf(machine, 'RENTED_PODMAN_RELEASE',),);
         expect(pins.podman.url,).toBe(await rustStringOf(machine, 'RENTED_PODMAN_TARBALL_URL',),);
         expect(pins.podman.sha256,).toBe(await rustStringOf(machine, 'RENTED_PODMAN_TARBALL_SHA256',),);
@@ -734,9 +731,20 @@ await describe({
           'libgbm-dev',
           'libseat-dev',
           'libsqlite3-dev',
+          // Small graphics libraries and font every window test needs.
+          'fonts-dejavu-core',
+          'libdrm-dev',
+          'libegl-mesa0',
+          'libegl1',
+          'libgl1-mesa-dri',
+          'libgles2',
+          'libglib2.0-bin',
+          'libvulkan1',
           'uidmap',
           'unzip',
           'zip',
+          // zstd for the CachyOS image write script's decompression.
+          'zstd',
           // Programs several crates' Rust tests start.
           'bubblewrap',
           'catatonit',

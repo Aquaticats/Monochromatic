@@ -3,11 +3,14 @@
  machine started from the plain Ubuntu family, and the image made from its boot
  disk once the guest has halted.
 
- The bake machine is as small as the plain family allows for the recipe's
- packages: an `e2-medium` (2 vCPUs, 4 GiB) on spot with the delete termination
- action, a balanced Persistent Disk boot disk of the size a create asks for,
- and the same network route and credential-less metadata as every other mvm
- machine.
+ The bake machine is the cheapest type at the measured optimum: an
+ `n4-highcpu-2` (2 vCPUs, 4 GiB) on spot with the delete termination action,
+ a boot disk of the size a create asks for, and the same network route and
+ credential-less metadata as every other mvm machine.
+
+ What size costs least over a whole bake, measured on 2027-01-02, is recorded
+ in `doc/what-a-baked-dev-tools-image-in-google-cloud-is.md`, section "The bake
+ machine's measured size".
 
  @module
  */
@@ -33,16 +36,20 @@ import {
   gcloudProvisioningArgs,
 } from './create-arguments.ts';
 import type { GcloudProject, } from './runner.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 //region Constants
 
 /**
- Machine type the small bake machine runs: an `e2-medium` with 2 vCPUs and 4
- GiB, the smallest predefined E2 type with room for the recipe's package
- installations.
+ Machine type the small bake machine runs: an `n4-highcpu-2` with 2 vCPUs and 4
+ GiB, the cheapest suitable type at the size whose whole bake cost least:
+ measured on 2027-01-02 at 0.013372 USD per hour spot, 0.1828 and 0.1976 cents
+ for the recipe against 0.2593 and 0.2756 cents at 4 vCPUs, 0.4442 and 0.4606 at
+ 8, and 0.7934 and 0.8410 at 16; the numbers are in
+ `doc/what-a-baked-dev-tools-image-in-google-cloud-is.md`, section "The bake
+ machine's measured size".
  */
-export const BAKE_MACHINE_TYPE: string = 'e2-medium';
+export const BAKE_MACHINE_TYPE: string = 'n4-highcpu-2';
 
 /**
  Label list the bake machine and its boot disk carry.

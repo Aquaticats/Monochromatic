@@ -309,10 +309,14 @@ Rust through rustup,
 static Podman,
 PowerShell 7,
 git-lfs,
-Git and OpenSSH,
+Git,
 and `desktop-file-validate` from the distribution's `desktop-file-utils` package.
 The distribution packages also carry `cmake` and `libfontconfig-dev` for crates whose build scripts ask for them.
-The Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs qml` or `--needs windows-target` asks for them.
+The desktop packages,
+the Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs desktop`,
+`--needs qml` or `--needs windows-target` asks for them.
+The tools of `chromapm.lock.json` that the recipe does not bring stay out too,
+and `--needs pinned-tools` installs them with the repository's `chromapm`.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,
@@ -349,7 +353,7 @@ and if any step fails it prints the step's output and ends with one line naming 
 while the released program stays linked.
 The recipe's digest covers these lines,
 so a second run with the same digest exits before installing or building anything.
-Git and OpenSSH are built from source in the pinned releases,
+Git is built from source in the pinned release,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
 
@@ -417,10 +421,10 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
-### Where Git and OpenSSH are compiled
+### Where Git is compiled
 
-A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles neither program on this computer.
-Each one is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
+A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles Git not on this computer.
+It is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
 packed into an archive,
 brought here and installed by the recipe.
 mvm asks Google Cloud first,
@@ -597,8 +601,7 @@ which names the recipe,
 pins and package list the image was built from.
 The following lines name each release,
 such as `node=`,
-`rust=`,
-`git=` and `openssh=`,
+`rust=` and `git=`,
 and the last line lists the packages of the system the template prepares.
 The same marker is inside the local Podman images,
 `localhost/mvm-dev-tools:<digest>` for Ubuntu and `localhost/mvm-dev-tools-cachyos:<digest>` for CachyOS.

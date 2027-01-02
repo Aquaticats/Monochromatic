@@ -5,8 +5,8 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runOnHost, } from '../hosts/index.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Host script
 
@@ -46,7 +46,7 @@ export async function runMacScript({
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   if (answer.status !== 0) {

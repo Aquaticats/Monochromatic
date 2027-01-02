@@ -125,6 +125,34 @@ export function awsCallDeadlineMs(): number {
 }
 
 /**
+ Environment variable giving the wait for a machine to end another deadline,
+ in milliseconds.
+ */
+export const AWS_WAIT_DEADLINE_ENV = 'MVM_AWS_WAIT_DEADLINE_MS';
+
+/**
+ The deadline of the wait for a machine to end after terminate.
+
+ @returns the whole number above zero {@link AWS_WAIT_DEADLINE_ENV} holds, or
+ what {@link awsCallDeadlineMs} answers
+
+ @example
+ ```ts
+ awsWaitDeadlineMs(); // 1_800_000 without the variable
+ ```
+ */
+export function awsWaitDeadlineMs(): number {
+  /**
+   The number the variable holds, not a number when it holds none.
+   */
+  const configured = Number(process.env[AWS_WAIT_DEADLINE_ENV]
+    ?? '',);
+  return (Number.isInteger(configured,) && (configured > 0))
+    ? configured
+    : awsCallDeadlineMs();
+}
+
+/**
  The command mvm runs for every AWS operation, read at call time so a test can
  point it at a stand-in.
 

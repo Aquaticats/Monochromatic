@@ -10,10 +10,11 @@
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { spawn, } from '../../spawn.ts';
-import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import {
   removeHostNote,
   writeHostText,
@@ -37,7 +38,6 @@ import {
 } from './utm-base-record.ts';
 import { utmIpAddress, } from './utm-list.ts';
 import {
-  posixQuote,
   runUtmctl,
 } from './utmctl.ts';
 import { utmConfigPlist, } from './utm-bundle.ts';
@@ -217,7 +217,7 @@ package_update: false
     await runMacScript({
       alias,
       script: `set -e
-open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
+open -g -a /Applications/UTM.app ${shellQuote(bundle,)}`,
     },);
     /**
      Start answer of the base.

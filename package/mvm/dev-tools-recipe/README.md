@@ -28,11 +28,17 @@ Both verify every archive's recorded sha256 and write a manifest naming the dige
 
 Needs only some runs ask for stay out of the baked image:
 
-- `qml` and `windows-target` are not installed.
+- `desktop`,
+  `pinned-tools`,
+  `qml` and `windows-target` are not installed.
 - `java` (the JDK) is not installed.
 
 A run gets them afterwards through `mvm run-commit`:
-its preparation reruns this recipe with the needs its command words or
+its preparation reruns this recipe with the needs its command words or `--needs desktop`,
+`--needs pinned-tools`,
 `--needs qml` or `--needs windows-target` ask for.
+`--needs pinned-tools` runs the repository's `chromapm` from the checkout,
+installs every tool of `chromapm.lock.json` into `/opt/mvm-dev-tools/pinned-tools`,
+and links each program into `/usr/local/bin` where that name has no link yet.
 `--needs java` installs only the JDK into the run's home under `~/.mvm/prepared-java`,
 outside the image.

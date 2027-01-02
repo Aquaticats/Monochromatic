@@ -5,21 +5,21 @@
  while a bake runs beside it.
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import {
   WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
   WINDOWS_DEV_TOOLS_REPOSITORY_URL,
   WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
-} from '../../windows-dev-tools-pins.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-pins.ts';
 import {
   windowsDevToolsRecipeFor,
   type WindowsDevToolsRecipe,
-} from '../../windows-dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-recipe.ts';
 import {
   doneStepLineOf,
-  psQuoted,
   startStepLineOf,
-} from '../../windows-dev-tools-recipe-helpers.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-recipe-helpers.ts';
 import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { HYPER_V_WINDOWS_BASE_BAKE_UNIT, } from './windows-base-dev-tools-start.ts';
@@ -70,7 +70,7 @@ function repositoryLinesOf(): readonly string[] {
     "    Write-Output ('mvm dev tools: repository objects not stored: ' + $_.Exception.Message)",
     '  }',
     '}',
-    `Get-RepositoryObjects -Store ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,)} -UrlFile ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,)} -Url ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL,)}`,
+    `Get-RepositoryObjects -Store ${powerShellQuote(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,)} -UrlFile ${powerShellQuote(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,)} -Url ${powerShellQuote(WINDOWS_DEV_TOOLS_REPOSITORY_URL,)}`,
     doneStepLineOf('repository',),
   ];
 }
