@@ -54,7 +54,7 @@ private const val PHONE_WIDTH_DP: Int = 486
 private const val PHONE_HEIGHT_DP: Int = 1080
 
 /** Rounded-up width of a 1080 px screen at the reporting Pixel's 356 dpi. */
-private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-356dpi"
+private const val PHONE = "w" + PHONE_WIDTH_DP + "dp-h" + PHONE_HEIGHT_DP + "dp-mdpi"
 
 /** Short, single-line name in the report. */
 private const val FOLDER = "Music"
