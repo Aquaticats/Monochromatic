@@ -212,7 +212,7 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
         })
         .collect();
     let cells: BTreeMap<char, (f32, f32, f32, f32)> =
-        ElementHandle::find_by_element_id(app, "FolderPickerPane::cell-touch")
+        ElementHandle::find_by_element_id(app, "FolderPickerPane::cell-label")
             .filter_map(|element| {
                 let label = element.accessible_label()?;
                 let mut letters = label.chars();
@@ -443,7 +443,7 @@ fn a_tall_window_follows_the_names_down_and_up() {
 #[test]
 fn the_rail_waits_while_pressed_and_catches_up_after_release() {
     let app = window_with_letters(TALL_HEIGHT);
-    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some("A"))
         .expect("the rail cell A");
     let (left, top, width, height) = box_of(&cell);
@@ -519,7 +519,7 @@ fn opens_with_the_current_folders_letter_on_the_rail() {
 #[test]
 fn a_rail_tap_moves_the_rail_to_the_tapped_letter() {
     let app = window_with_letters(SHORT_HEIGHT);
-    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some("C"))
         .expect("the rail cell C");
     let (left, top, width, height) = box_of(&cell);
@@ -560,7 +560,7 @@ fn a_screen_reader_moves_the_names_to_a_letter_it_chooses() {
         .find(|letter| return !before.letters_in_view.contains(letter))
         .expect("a letter on the rail whose folders are out of view");
     let chosen_label = chosen.to_string();
-    ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some(chosen_label.as_str()))
         .expect("the rail cell of the chosen letter")
         .invoke_accessible_default_action();

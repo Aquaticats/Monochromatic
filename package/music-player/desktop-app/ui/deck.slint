@@ -272,7 +272,8 @@ export component TransportDeck inherits Rectangle {
         seek-row := SeekRow {
             position-seconds: root.position-seconds;
             duration-seconds: root.duration-seconds;
-            enabled: Focus.player-active && !DeckState.disabled;
+            // Pointer seeks wherever the deck stands usable; the seek stop itself stays with the player page.
+            enabled: !DeckState.disabled;
             keeps-tab: root.keeps-tab;
             talkback-steps: root.talkback-steps;
             reader-on-slider: root.reader-on-slider;
@@ -320,6 +321,7 @@ export component TransportDeck inherits Rectangle {
                         stop-name: "previous";
                         badge: Keys.badges.previous;
                         enabled: Focus.player-active && !DeckState.disabled;
+                        pointer-enabled: !DeckState.disabled;
                         target: root.target;
                         circle: root.circle;
                         icon-size: root.icon-size;
@@ -338,6 +340,7 @@ export component TransportDeck inherits Rectangle {
                         description: root.output-description;
                         stop-name: "play";
                         enabled: Focus.player-active && !DeckState.disabled;
+                        pointer-enabled: !DeckState.disabled;
                         target: root.target;
                         circle: root.circle;
                         icon-size: root.icon-size;
@@ -354,6 +357,7 @@ export component TransportDeck inherits Rectangle {
                         stop-name: "next";
                         badge: Keys.badges.next;
                         enabled: Focus.player-active && !DeckState.disabled;
+                        pointer-enabled: !DeckState.disabled;
                         target: root.target;
                         circle: root.circle;
                         icon-size: root.icon-size;
@@ -430,7 +434,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 0;
-                        enabled: Focus.player-active && !DeckState.disabled;
+                        enabled: !DeckState.disabled;
                         badge: Keys.badges.mode-repeat;
                         tip: "Repeat track (" + Keys.texts.mode-repeat + ")";
                         label: "Repeat";
@@ -454,7 +458,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 1;
-                        enabled: Focus.player-active && !DeckState.disabled;
+                        enabled: !DeckState.disabled;
                         badge: Keys.badges.mode-in-order;
                         tip: "Play in order (" + Keys.texts.mode-in-order + ")";
                         label: "In order";
@@ -476,7 +480,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 2;
-                        enabled: Focus.player-active && !DeckState.disabled;
+                        enabled: !DeckState.disabled;
                         badge: Keys.badges.mode-shuffle-folder;
                         tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
                         label: root.shuffle-prefix + root.shuffle-shown-head;
@@ -500,7 +504,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 3;
-                        enabled: Focus.player-active && !DeckState.disabled;
+                        enabled: !DeckState.disabled;
                         badge: Keys.badges.mode-shuffle-all;
                         tip: "Shuffle all folders (" + Keys.texts.mode-shuffle-all + ")";
                         label: "Shuffle all";

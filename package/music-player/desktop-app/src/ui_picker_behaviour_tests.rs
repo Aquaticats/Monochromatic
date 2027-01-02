@@ -208,7 +208,7 @@ fn the_ring_the_rail_and_a_letter_each_land_on_their_name() {
         });
     advance(500);
     // A letter of the rail takes the list back to the top.
-    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|cell| return cell.accessible_label().as_deref() == Some("A"))
         .expect("the rail cell A");
     let at = cell.absolute_position();
@@ -368,7 +368,7 @@ fn accented_latin_folder_names_stand_under_their_plain_letters() {
     send(&app, &accented_latin_library());
     wait(&app);
     let cells: BTreeSet<String> =
-        ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
             .filter_map(|cell| {
                 return cell
                     .accessible_label()

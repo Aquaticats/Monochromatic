@@ -31,6 +31,8 @@ export component TransportButton inherits Rectangle {
     in property <string> badge: "";
     // True while the button takes pointer input and keyboard focus.
     in property <bool> enabled: true;
+    // True while the button takes pointer input even when its keyboard stop is off, as the deck beside Search does.
+    in property <bool> pointer-enabled: true;
     // Least width and height of the touch target, passed from the deck.
     in property <length> target: Theme.touch-target;
     // Diameter of the drawn circle inside the target, passed from the deck.
@@ -106,7 +108,7 @@ export component TransportButton inherits Rectangle {
     }
     // Whole target takes the pointer.
     button-touch := TouchArea {
-        enabled: root.enabled;
+        enabled: root.pointer-enabled;
         mouse-cursor: pointer;
         clicked => {
             Focus.ring-visible = false;
