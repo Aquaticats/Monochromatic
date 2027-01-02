@@ -554,12 +554,7 @@ fn a_function_moved_inside_one_commit_stays_silent() {
     git(
         &fixture,
         repo.as_path(),
-        &[
-            "add",
-            "--",
-            "package/a/src/old.rs",
-            "package/a/src/new.rs",
-        ],
+        &["add", "--", "package/a/src/old.rs", "package/a/src/new.rs"],
     );
     let observed: Observed = run_commit(
         &fixture,

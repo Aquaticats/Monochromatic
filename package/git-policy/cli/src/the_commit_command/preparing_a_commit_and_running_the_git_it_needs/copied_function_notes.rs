@@ -498,7 +498,10 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
             line: first_new.line,
             checksum,
         };
-        lines.insert(key, copy_sentence(new_places.as_slice(), old_places.as_slice()));
+        lines.insert(
+            key,
+            copy_sentence(new_places.as_slice(), old_places.as_slice()),
+        );
     }
     let mut sentences: Vec<String> = lines.into_values().collect();
     if sentences.len() > AT_MOST_COPY_LINES {

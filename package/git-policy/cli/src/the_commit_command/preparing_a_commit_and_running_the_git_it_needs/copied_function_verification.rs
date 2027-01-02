@@ -287,7 +287,11 @@ pub(crate) fn copy_sentence(
         // What: all but the last other place with commas, then ` and ` and the last.
         // Why:  a person reads the last place as the end of the list.
         let last_index: usize = others.len() - 1;
-        format!("{} and {}", others[..last_index].join(", "), others[last_index])
+        format!(
+            "{} and {}",
+            others[..last_index].join(", "),
+            others[last_index]
+        )
     };
     // What: the advice says to use the one that is there only when the body stood somewhere before.
     // Why:  with every place new, there is no old one to point at.
