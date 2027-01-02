@@ -50,6 +50,20 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 /// What:
+/// How long a connection may say nothing before its door answers it,
+/// in seconds.
+/// Why:
+/// Every door and the command are local and answer at once,
+/// so a connection that says nothing for ten seconds gives its place to another one.
+/// The door inside a container already waits this long for a request or an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WAITING_LIMIT = 10_000;
+/// ```
+pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
+
+/// What:
 /// How many connections are open.
 /// Why:
 /// There is one of these for the whole service.
