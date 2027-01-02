@@ -59,6 +59,12 @@ import org.robolectric.annotation.GraphicsMode
 private const val NEXT_IN_TRAVERSAL_KEY: String =
     "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
 
+/** Width of the reporting phone whose whole window the narrow deck case renders. */
+private const val NARROW_PHONE_WIDTH_DP: Int = 320
+
+/** Vertical gap in window pixels beyond which two stop centers stand in different rows. */
+private const val ROW_CENTER_TOLERANCE_PX: Float = 24f
+
 /** Extra-data key the Compose accessibility delegate fills with the previous node's semantics id. */
 private const val PREVIOUS_IN_TRAVERSAL_KEY: String =
     "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALAFTER_VAL"
@@ -188,6 +194,52 @@ class WholeWindowWiringTest {
         assertTrue("the panel names the playing song, found ${allWords()}", countSpoken(titleOf(3)) >= 1)
         composeTestRule.onAllNodes(currentTrackRowState(), useUnmergedTree = true)
             .fetchSemanticsNodes().size.let { rows -> assertTrue("the current row says so", rows >= 1) }
+    }
+
+    /**
+     * D1, D135 and D18 through the hand-over the whole window uses:
+     * at the reporting phone's narrow width,
+     * the panel names the tapped song's folder and the four play orders stand in two rows,
+     * because the cell's room decides the cut and never the folder name.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aNarrowWholeWindowKeepsThePanelInTwoRows() {
+        controller.openLibrary(library())
+        showWindow(widthDp = NARROW_PHONE_WIDTH_DP)
+        composeTestRule.onAllNodes(hasText(titleOf(3)) or hasContentDescription(titleOf(3), substring = true))[0].performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("the tapped song is current", 3, controller.uiState.currentIndex)
+        /** Every TalkBack stop of the rendered window, in reading order. */
+        val stops: List<WholeWindowStop> = traversalStops()
+        /** The four play-order stops, by the words a listener is given for each segment. */
+        val segments: List<WholeWindowStop> = stops.filter { stop ->
+            stop.label == "Repeat track" ||
+                stop.label == "Play in order" ||
+                (stop.label.startsWith("Shuffle ") && stop.label != "Shuffle all folders") ||
+                stop.label == "Shuffle all folders"
+        }
+        assertEquals(
+            "the four play orders are TalkBack stops, found stops ${stops.map { it.label }}",
+            4,
+            segments.size,
+        )
+        /** Sorted vertical centers of the four play-order stops, which count the rows they stand in. */
+        val centers: List<Float> = segments.map { stop -> stop.bounds.center.y }.sorted()
+        /** Rows counted by a gap larger than [ROW_CENTER_TOLERANCE_PX] between neighbouring centers. */
+        var countedRows: Int = 1
+        /** Last center seen, to compare the next stop with. */
+        var lastCenter: Float = centers.first()
+        for (center in centers.drop(1)) {
+            if (center - lastCenter > ROW_CENTER_TOLERANCE_PX) {
+                countedRows++
+            }
+            lastCenter = center
+        }
+        assertEquals(
+            "$NARROW_PHONE_WIDTH_DP dp keeps the four play orders in two rows, stops ${segments.map { it.label to it.bounds }}",
+            2,
+            countedRows,
+        )
     }
 
     /** Settings opens from the top bar and Android's Back returns to the player. */
