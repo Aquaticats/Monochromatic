@@ -545,7 +545,7 @@ fn the_server_of_the_control() {
                             return;
                         };
                         match held.as_slice() {
-                            [word, ..] if word.as_slice() == RELEASE => {
+                            [released, ..] if released.as_slice() == RELEASE => {
                                 if let Some(path) = hold_ended.as_ref() {
                                     add_line(path.as_path(), "ended");
                                 }
@@ -588,7 +588,7 @@ fn a_running_server_is_reached_without_starting_another() {
     let starts: PathBuf = root.join("starts.txt");
     let mut command: Command =
         server_command(root.as_path(), name.as_str(), &build, None, None, None);
-    let mut old: Child = spawn_owned_quiet(&mut command).expect("the old server starts");
+    let old: Child = spawn_owned_quiet(&mut command).expect("the old server starts");
     assert!(wait_until_it_accepts(&address), "the old server listens");
     let stop = StopOnDrop::new(name.as_str(), &build);
     let config: BackgroundServer = server_config(
@@ -681,7 +681,7 @@ fn twenty_clients_that_ask_at_once_start_one_server_and_all_are_connected() {
                 &caller_build,
                 LONG_ENOUGH_FOR_AN_ANSWER,
             )
-            .and_then(|mut connection| ping(&mut connection));
+            .and_then(|mut connection| return ping(&mut connection));
             let _ = caller_sender.send(result);
         }));
     }

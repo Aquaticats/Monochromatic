@@ -40,7 +40,6 @@ use super::the_build_the_client_asks_for::{
 /// import { StarterClaim, readAnswer, takeStarterClaim } from './the_starter_claim_and_the_build_answer.js';
 /// ```
 use super::the_starter_claim_and_the_build_answer::{
-    StarterClaim,
     read_answer,
     take_starter_claim,
 };
