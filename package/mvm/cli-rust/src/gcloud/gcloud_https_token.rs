@@ -1,6 +1,6 @@
 //! What:
 //!     Holds one HTTPS read context,
-//!     obtains its bearer token from gcloud's database or command,
+//!     uses its sign-in's shared bearer token,
 //!     and keeps every token out of messages.
 //! Why:
 //!     The Google Cloud listing signs in with the same cached token today's program uses,
@@ -41,75 +41,6 @@ use std::sync::{
     Mutex,
 };
 
-/// Import the map that maps one sign-in identity to its shared token record.
-/// What:
-///     `HashMap` looks up a token record by its sign-in identity in constant expected time.
-///     Its sibling `BTreeMap` keeps identities sorted instead of hashed.
-/// Why:
-///     The server finds one caller's token record by account and credential files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tokenPool = new Map<string, TokenState>();
-/// ```
-
-/// Import the owned path type of a gcloud configuration folder.
-/// What:
-///     `PathBuf` owns a filesystem path that may be joined with a file name.
-///     Its sibling `Path` borrows a path and cannot outlive its source.
-/// Why:
-///     A sign-in identity keeps the credential folder past the request that read it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string paths.
-/// ```
-
-/// Import the zero length used as SQLite's busy timeout.
-/// What:
-///     `Duration::ZERO` is a span of zero milliseconds.
-///     Its sibling `Duration::from_millis` names another span.
-/// Why:
-///     Today's token reader refuses to wait on a locked database and renews through gcloud at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new DatabaseSync(path, { readOnly: true, timeout: 0 });
-/// ```
-use std::time::Duration;
-
-/// Import the JavaScript whitespace trim the token check uses.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at two code points.
-/// Why:
-///     Today's token command trims its printed newline before checking the token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: text.trim().
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
-/// Import the read-only SQLite connection and its value types.
-/// What:
-///     `Connection` opens gcloud's token database,
-/// `OpenFlags` chooses read-only mode and `ValueRef` reads a column.
-///     Their sibling is a read-write connection,
-/// which could create a journal in gcloud's folder.
-/// Why:
-///     The listing reads gcloud's cached token without changing its database.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DatabaseSync } from 'node:sqlite';
-/// ```
-use rusqlite::{
-    Connection,
-    OpenFlags,
-    types::ValueRef,
-};
-
 /// Import the ureq agent that keeps connections alive between requests.
 /// What:
 ///     `Agent` holds the connection pool,
@@ -137,13 +68,12 @@ use ureq::Agent;
 /// ```
 use crate::gcloud::gcloud_http_agent::shared_http_agent;
 
-/// Import the gcloud configuration readers.
+/// Import the gcloud configuration reader.
 /// What:
-///     `read_gcloud_core_configuration` answers the active account and project and `gcloud_configuration_folder` names gcloud's folder.
-///     Their sibling is today's token database reader,
-/// which takes the account and folder.
+///     `read_gcloud_core_configuration` reads the active account and auth setting from gcloud's configuration files and environment.
+///     Its sibling reads the current project.
 /// Why:
-///     The cached token is looked up by the configured account in gcloud's folder.
+///     A configured account names the sign-in whose token is shared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,7 +81,6 @@ use crate::gcloud::gcloud_http_agent::shared_http_agent;
 /// ```
 use crate::gcloud::gcloud_configuration::{
     GcloudCoreConfiguration,
-    gcloud_configuration_folder,
     read_gcloud_core_configuration,
 };
 
@@ -161,35 +90,6 @@ use crate::gcloud::gcloud_shared_sign_ins::{
     gcloud_print_access_token,
     shared_token_state,
 };
-
-/// Import the shared bounded program runner for who asked.
-/// What:
-///     `run_program_for` starts a program with who asked's environment and folder,
-/// its words and optional deadline,
-/// and answers its streams and status.
-///     Its sibling is today's `spawn`,
-/// which trims and raises typed errors.
-/// Why:
-///     Renewing a token starts `gcloud auth print-access-token` with today's sixty-second deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runProviderCommand } from '../run-provider-command.ts';
-/// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
-
-/// Import the RFC 3339 moment parser for a stored token expiry.
-/// What:
-///     `parse_moment` turns RFC 3339 text into milliseconds since 1970.
-///     Its sibling `format_iso_millis` writes moments back as text.
-/// Why:
-///     gcloud's token database stores the expiry as a UTC timestamp without a zone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Date.parse(iso).
-/// ```
-use crate::files_and_records_of_this_computer::spot_machine_log::parse_moment;
 
 /// Import the clock that reads the current moment.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;

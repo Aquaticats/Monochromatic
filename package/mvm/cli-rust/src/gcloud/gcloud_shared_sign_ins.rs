@@ -11,7 +11,6 @@ use crate::gcloud::gcloud_configuration::{
     GcloudCoreConfiguration,
     active_configuration_name,
     gcloud_configuration_folder,
-    read_gcloud_core_configuration,
 };
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
 use monochromatic_javascript_text::trim_javascript;
