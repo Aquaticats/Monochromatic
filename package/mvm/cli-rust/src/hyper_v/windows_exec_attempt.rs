@@ -8,6 +8,20 @@
 //! // package/mvm/cli/src/backend/hyper-v/windows-machine-exec-attempt.ts
 //! ```
 
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the host binary upload.
 use super::host_upload::write_host_binary;
 /// Import the path helper.
@@ -188,7 +202,7 @@ pub(super) fn run_windows_exec_attempt(
         apply_progress_line(line, line_shared.as_ref());
     };
     let mut should_abort = || {
-        if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+        if WhoAsked::of_this_process().asked_to_end() {
             return true;
         }
         let timed_out_already: bool = abort_shared.start_timed_out.load(Ordering::Relaxed);

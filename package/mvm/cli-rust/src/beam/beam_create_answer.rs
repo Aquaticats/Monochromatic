@@ -122,13 +122,12 @@ use crate::beam::beam_create_attempts::{
 /// ```
 use crate::beam::beam_create_cleanup::discard_failed_create;
 
-/// Import the signal watcher and the signal ending.
+/// Import who asked for this command and its ending request.
 /// What:
-///     `watch_ending_signals` installs the handlers,
-///     `interrupted_signal` reads the arrived signal,
-///     `signal_name` names it,
-///     and `end_with_signal` ends this process with it.
-///     Their sibling is today's `watchingBeamCreateSignals` and `process.kill`.
+///     `WhoAsked` holds this process's ending request,
+///     installs its signal handlers and answers the signal that came.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
 /// Why:
 ///     A stopped create removes what Beam may have made and then ends with that signal.
 ///
@@ -136,11 +135,23 @@ use crate::beam::beam_create_cleanup::discard_failed_create;
 /// ```ts
 /// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
 /// ```
-use crate::beam::beam_create_signals::{
-    end_with_signal,
-    interrupted_signal,
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the program entry's signal name and signal ending.
+/// What:
+///     `signal_name` names the signal,
+///     and `end_this_process_with_the_signal_that_came` ends this process with it.
+///     Their sibling is today's `watchingBeamCreateSignals` and `process.kill`.
+/// Why:
+///     A stopped create names the signal and ends this process by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
+/// ```
+use crate::ending_this_process::{
+    end_this_process_with_the_signal_that_came,
     signal_name,
-    watch_ending_signals,
 };
 
 /// Import names this module uses below.
@@ -217,7 +228,8 @@ pub(crate) fn answer(
         fresh,
         boot_template,
     } = *plan_box;
-    if let Err(message) = watch_ending_signals() {
+    let who: WhoAsked = WhoAsked::of_this_process();
+    if let Err(message) = who.watch_for_ending() {
         return refused(message);
     }
     // What: the longest this create waits for quota room, when a deadline was named.
@@ -244,7 +256,7 @@ pub(crate) fn answer(
     // What: the machine made, its tier and each tier refusal.
     // Why:  the final lines and no-tier refusal read them.
     let (made, made_tier, state_level_refusals) = attempts;
-    if let Some(signal) = interrupted_signal() {
+    if let Some(signal) = who.ending_signal() {
         // What: the signal's name as today's sentences spell it.
         // Why:  the interruption line and ending line name it.
         let sig_name: &str = signal_name(signal);
@@ -271,7 +283,7 @@ pub(crate) fn answer(
         let mut error_out = std::io::stderr().lock();
         let _ = error_out.write_all(line.as_bytes());
         let _ = error_out.flush();
-        end_with_signal(signal);
+        end_this_process_with_the_signal_that_came(&who);
     }
     // What: the machine Beam made, or the refusal naming every tier's words.
     // Why:  a create no tier took failed.

@@ -14,12 +14,14 @@ import { dirname, } from 'node:path';
 
 import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { startFileLinesOf, } from './start-file.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { runCommitCheckoutLinesOf, } from './commit-checkout-lines.ts';
 import {
   normalUserAccountLinesOf,
   normalUserCommandLineOf,
   normalUserOwnershipLinesOf,
+  RUN_COMMIT_NORMAL_ACCOUNT,
 } from './normal-user.ts';
 import {
   RUN_METRICS_CHECKOUT_ENV,
@@ -182,6 +184,10 @@ export function runCommitScriptOf({
         },),
       ]
       : []),
+    ...startFileLinesOf({
+      account: asNormalUser ? RUN_COMMIT_NORMAL_ACCOUNT : 'root',
+      directory: repositoryDir,
+    },),
     `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,
     '  mvm_metrics_mark_up=0.00',
     '  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true',

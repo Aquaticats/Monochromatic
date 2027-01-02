@@ -64,6 +64,20 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
 /// import { parseToolCommand } from './libvirt-tools.ts';
 /// ```
 use crate::hyper_v::hyper_v_exec_answer::host_upload::hyper_v_data_dir;
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds this process's ending request and answers whether a signal asked to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the shared shell quoting.
 use crate::reading_words_and_printing::shell_line_from_exec_words::{
     posix_quoted_word,
@@ -213,7 +227,7 @@ fn run_guest_ssh(
     relay: &Relay,
     guest_tool: &(String, Vec<String>),
 ) -> Result<GuestSshAnswer, String> {
-    if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+    if WhoAsked::of_this_process().asked_to_end() {
         return Ok(GuestSshAnswer {
             exit_code: SIGINT_EXIT_STATUS,
             stderr: String::new(),
@@ -262,7 +276,7 @@ fn run_guest_ssh(
             ));
         }
     };
-    let mut should_abort = super::signals_asking_a_hyper_v_exec_to_end::asked_to_end;
+    let mut should_abort = || return WhoAsked::of_this_process().asked_to_end();
     let answer = stream_started_program(StartedProgram {
         child,
         input: Option::None,
@@ -333,7 +347,7 @@ pub(crate) fn run_linux_command(
         guest_tool,
     ) {
         Ok(answer) => {
-            if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+            if WhoAsked::of_this_process().asked_to_end() {
                 Ok(answer.exit_code)
             } else if !relay_alive(&mut relay)
                 || (answer.exit_code == 255 && ssh_connection_failed_text(answer.stderr.as_str()))

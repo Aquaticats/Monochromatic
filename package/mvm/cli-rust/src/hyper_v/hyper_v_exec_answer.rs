@@ -23,9 +23,6 @@ mod linux_relay;
 /// Declare the PowerShell script builders.
 #[path = "powershell_scripts.rs"]
 mod powershell_scripts;
-/// Declare the ending-signal handler a Hyper-V exec and a stopped create install.
-#[path = "signals_asking_a_hyper_v_exec_to_end.rs"]
-pub(crate) mod signals_asking_a_hyper_v_exec_to_end;
 /// Declare one Windows exec script attempt.
 #[path = "windows_exec_attempt.rs"]
 mod windows_exec_attempt;
@@ -38,6 +35,20 @@ mod windows_machine_exec;
 /// Declare the Windows marker reader and guest stop helper.
 #[path = "windows_machine_stop.rs"]
 mod windows_machine_stop;
+
+/// Import who asked for this command and its ending request.
+/// What:
+///     `WhoAsked` holds this process's ending request and installs its signal handlers.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds the ending request alone.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import clap's parsed option values of the `exec` command.
 /// What:
@@ -315,7 +326,7 @@ pub(crate) fn answer(
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
-    if let Err(message) = signals_asking_a_hyper_v_exec_to_end::watch_ending_signals() {
+    if let Err(message) = WhoAsked::of_this_process().watch_for_ending() {
         return refusal("", message.as_str());
     }
     if names_verbose(raw_words) {
