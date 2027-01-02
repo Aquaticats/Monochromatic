@@ -822,12 +822,6 @@ fun playerHost(
         publishMeasures(controller, updates)
         MeasureInvalidation.settle(asked = asked, read = updates.keys)
     }
-    /** Measures of the example tracks, keyed by load-order index, which the Settings preview and field list read. */
-    val previewMeasures: Map<Int, TrackMeasure> = measuresByIndex(
-        pageIndices = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).map { example -> example.entry.index },
-        uriAt = controller::uriAt,
-        measures = state.measures,
-    )
     /** Saved template of the track rows, parsed once by the template cache and applied to every row. */
     val trackRowsTemplate: String = templates.lastValid.getValue(TemplateKind.TRACK_ROWS)
     /** Name of the selected page, which titles the folder that the rows belong to. */
@@ -1105,12 +1099,25 @@ fun playerHost(
         playingMeasure = playingMeasure,
         rowEntries = rowEntries,
     )
+    // What:     `editor`, `settingsLines` are kept until the templates, the example tracks or their measures change.
+    // Why:      Rebuilding them on every host composition gave the generated window new editor and Settings arguments,
+    //           so opening the song menu composed both parts again even though neither showed a different value.
     /** Editor view with the preview drawn from the library's example tracks and their measured durations and peaks. */
-    val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
-        editor = templates,
-        examples = state.exampleTracks,
-        measuresByIndex = previewMeasures,
-    )
+    val editor: TemplateEditorState = remember(templates, SameList(state.exampleTracks), state.measures) {
+        /** Measures of the example tracks by load-order index, read by the Settings preview and field rows. */
+        val previewMeasures: Map<Int, TrackMeasure> = measuresByIndex(
+            pageIndices = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).map { example -> example.entry.index },
+            uriAt = controller::uriAt,
+            measures = state.measures,
+        )
+        PlayerHostModel.editorWithPreview(
+            editor = templates,
+            examples = state.exampleTracks,
+            measuresByIndex = previewMeasures,
+        )
+    }
+    /** Lines each template yields for the Settings list, kept with their editor so another composition skips it. */
+    val settingsLines: Map<TemplateKind, String> = remember(editor) { editor.settingsLines }
 
     // What:     `fun go(next: PlayerRoute)` moves the host to one destination and saves its token.
     // Why:      Every route change goes through here, so each one is logged and saved the same way.
@@ -2612,7 +2619,7 @@ fun playerHost(
                 )
                 wholeWindowSettings(
                     window = window,
-                    templateLines = editor.settingsLines,
+                    templateLines = settingsLines,
                     settingsIsWide = settingsIsWide,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = { toggleAutoPlayOnSelect() },
@@ -2911,7 +2918,7 @@ fun playerHost(
                             // The open folder cannot be written: the line stands for as long as that holds.
                             readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
                             onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
-                            templateLines = editor.settingsLines,
+                            templateLines = settingsLines,
                             selected = if (linkOf(route) != null) null else shownKind,
                             selectedLink = linkOf(route),
                             onSelect = { kind ->
@@ -3030,7 +3037,7 @@ fun playerHost(
                             // The open folder cannot be written: the line stands for as long as that holds.
                             readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
                             onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
-                            templateLines = editor.settingsLines,
+                            templateLines = settingsLines,
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },
                             appVolumePercent = appVolumePercent,
