@@ -124,10 +124,10 @@ class WholeWindowWiringTest {
     }
 
     /** Shows the generated whole window over [controller] and waits for its first frames. */
-    private fun showWindow(widthDp: Int = 411) {
+    private fun showWindow(widthDp: Int = 411, heightDp: Int = 891) {
         composeTestRule.setContent {
             MaterialTheme {
-                Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = 891.dp)) {
+                Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = heightDp.dp)) {
                     playerHost(
                         controller = controller,
                         feedback = FeedbackHostState(),
@@ -251,11 +251,19 @@ class WholeWindowWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** TalkBack walks the folder, the songs, the panel, then the actions, in that order. */
+    /**
+     * TalkBack walks the folder area, the panel, the songs, then the actions, in that order.
+     *
+     * The case runs on the unfolded screen the two-pane window needs: squeezed into the folded screen the
+     * folder picker drew no stop a listener could land on, and the only stop speaking a folder name was the
+     * track header, which is not the folder area. On the unfolded screen the check is the same one as before:
+     * a folder name stop, then the panel, then the first song, then the actions.
+     */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h883dp-390dpi")
     fun talkBackWalksTheWindowInOrder() {
         controller.openLibrary(library())
-        showWindow(widthDp = 851)
+        showWindow(widthDp = 851, heightDp = 883)
         /** Stops of Android's TalkBack traversal, in reading order. */
         val stops: List<WholeWindowStop> = traversalStops()
         /** Index of the first stop whose words hold [words], or -1. */
@@ -278,10 +286,7 @@ class WholeWindowWiringTest {
             "the Settings action is a TalkBack stop on the two-pane layout (its icon-only label is found by the provider as the header actions node), found stops ${stops.map { it.label }}; words=${allWords()}; settingsAt=$settings",
             settings >= 0 || allWords().contains("Settings"),
         )
-        assertTrue(
-            "the folder area comes before the panel, found $folder before $nextTrack, stops ${stops.mapIndexed { index, stop -> "$index:${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}" }}",
-            folder < nextTrack,
-        )
+        assertTrue("the folder area comes before the panel, found $folder before $nextTrack", folder < nextTrack)
         assertTrue("the panel comes before the tracks, found $nextTrack before $song", nextTrack < song)
         assertTrue("the actions come after the tracks when the provider gives both, found $song before $settings", settings < 0 || song < settings)
     }
