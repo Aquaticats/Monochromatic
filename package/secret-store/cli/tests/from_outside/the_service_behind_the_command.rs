@@ -887,10 +887,10 @@ fn a_client_that_stops_in_the_middle_hears_a_line_and_a_silent_program_can_ask_l
     BufReader::new(&mut silent_programs)
         .read_until(b'\n', &mut first_line)
         .expect("a program is answered after a long silence");
-    let first_line: String = String::from_utf8_lossy(&first_line).into_owned();
+    let said: String = String::from_utf8_lossy(&first_line).into_owned();
     assert!(
-        first_line.starts_with("HTTP/1.1 ") && !first_line.contains("408"),
-        "the program got another answer: {first_line:?}"
+        said.starts_with("HTTP/1.1 ") && !said.contains("408"),
+        "the program got another answer: {said:?}"
     );
     silent_ssh
         .write_all(&LIST_THE_KEYS)
