@@ -114,52 +114,17 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     StreamingAnswer,
 };
 
-/// Start one streaming program call and answer its streams and status.
-/// What:
-///     `pub(crate) fn run_streaming` starts `executable` with `leading` and `args`,
-///     gives it no standard input,
-///     forwards standard output bytes unchanged,
-///     reads standard error through `read_stderr`,
-///     stops it at the deadline or when the standard-output reader is gone,
-///     and answers the bounded tails and status.
-///     Its sibling is the shared runner's `run_with`,
-///     which captures both streams to their end.
-/// Why:
-///     Streaming output and byte-exact forwarding need their own way of reading both pipes,
-///     and Beam's and Podman's `exec` start theirs the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer>
-/// ```
-pub(crate) fn run_streaming_with_first_output(
-    executable: &str,
-    leading: &[String],
-    remedy: &str,
-    args: &[String],
-    deadline_ms: u64,
-    read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
-    on_first_output: Option<&mut dyn FnMut()>,
-) -> Result<StreamingAnswer, String> {
-    return run_streaming_for(
-        &WhoAsked::of_this_process(),
-        executable,
-        leading,
-        remedy,
-        args,
-        deadline_ms,
-        move |pipe, progress| return read_stderr(pipe, progress),
-        on_first_output,
-    );
-}
-
 /// Start one streaming program call for who asked.
 /// What:
 ///     `run_streaming_for` starts the program with the caller's environment and working folder,
-///     forwards its standard output to the caller's output and reads its error through `read_stderr`.
+///     gives it no standard input,
+///     forwards standard output bytes to the caller's output and reads its error through `read_stderr`,
+///     stops it at the deadline or when the standard-output reader is gone,
+///     and answers the bounded tails and status.
 ///     `on_first_output` is called once when the first byte of output arrives,
 ///     and `Option::None` asks for no such call.
-///     Its sibling `run_streaming` keeps the process value for providers not moved yet.
+///     Its sibling is the shared runner's `run_with`,
+///     which captures both streams to their end.
 /// Why:
 ///     Two commands in one server stream to their own outputs with their own environments.
 ///
@@ -230,35 +195,4 @@ where
         stdout_tail: answer.stdout.tail,
         stdout_write_error: answer.stdout.write_error,
     });
-}
-
-/// Start one streaming program call and answer its streams and status.
-/// What:
-///     `pub(crate) fn run_streaming` calls `run_streaming_with_first_output`
-///     without a first-output place.
-///     Its sibling is `run_streaming_with_first_output`.
-/// Why:
-///     Podman's exec and Beam's plain exec need no first-output signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer> { ... }
-/// ```
-pub(crate) fn run_streaming(
-    executable: &str,
-    leading: &[String],
-    remedy: &str,
-    args: &[String],
-    deadline_ms: u64,
-    read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
-) -> Result<StreamingAnswer, String> {
-    return run_streaming_with_first_output(
-        executable,
-        leading,
-        remedy,
-        args,
-        deadline_ms,
-        read_stderr,
-        Option::None,
-    );
 }

@@ -17,6 +17,7 @@
 //! - `the_door_actors.rs`
 //! - `the_door_cases.rs`
 //! - `the_door.rs`
+//! - `the_service_behind_the_command.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,3 +50,6 @@ mod the_door_cases;
 
 /// The tests of the door inside a container's network.
 mod the_door;
+
+/// Starts the real service and checks that it always takes its clients.
+mod the_service_behind_the_command;
