@@ -1178,8 +1178,7 @@ fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
 }
 
 /// What:
-///  The service's own look releases a passed held push record
-///  a killed command left behind,
+///  The service's own look releases a passed held push record a killed command left behind,
 ///  and pushes it with no command of the worktree in between.
 /// Why:
 ///  The look promotes a passed held record whose commit is on its branch
