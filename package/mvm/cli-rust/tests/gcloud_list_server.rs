@@ -1115,7 +1115,6 @@ fn five_clients_at_the_same_moment_cause_one_listing_and_get_one_answer() {
     thread::sleep(Duration::from_millis(1200));
 }
 
-
 /// Five callers with different environments,
 /// working folders and words share one provider reading,
 /// and each gets its own right answer.
@@ -1204,12 +1203,13 @@ fn five_callers_that_differ_in_environment_folder_and_words_share_one_reading() 
                 let mut extra: Vec<(&str, &str)> = env_base.to_vec();
                 extra.push(("INVOCATION_ID", invocation.as_str()));
                 extra.push(("MVM_TEST_SESSION", session.as_str()));
-                let mut command: Command =
-                    program_command(sandbox_ref, api_url, extra.as_slice());
+                let mut command: Command = program_command(sandbox_ref, api_url, extra.as_slice());
                 command.args(words.iter().copied());
                 command.current_dir(folder.as_path());
                 start.wait();
-                return command.output().expect("the server answer must be readable");
+                return command
+                    .output()
+                    .expect("the server answer must be readable");
             }));
         }
         barrier.wait();

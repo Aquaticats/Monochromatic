@@ -17,8 +17,6 @@
 //! - `gcloud_configuration.rs`:
 //!   Reads the project,
 //!   account and auth setting from gcloud's configuration files and environment.
-//! - `gcloud_shared_listings.rs`:
-//!   Shares one listing still under way between clients asking the same thing.
 //! - `gcloud_shared_sign_ins.rs`:
 //!   Keeps each sign-in's token shared across listings.
 //! - `gcloud_destroy_text.rs`:
@@ -80,6 +78,8 @@
 //! - `gcloud_list_requests.rs`:
 //!   Reads the zones,
 //!   instances and machine types of a Google Cloud listing over HTTPS,
+//! - `gcloud_shared_listings.rs`:
+//!   Shares one listing still under way between clients asking the same thing.
 //! - `gcloud_destroy_waiting_and_kept_connections.rs`:
 //!   Waits until two reads an interval apart find a Google Cloud machine and its boot disk gone from t...
 //! - `gcloud_https_writes.rs`:
@@ -162,6 +162,8 @@ pub(crate) mod gcloud_list_reading;
 /// Reads the zones,
 /// instances and machine types of a Google Cloud listing over HTTPS,
 pub(crate) mod gcloud_list_requests;
+/// Shares one listing still under way between clients asking the same thing.
+pub(crate) mod gcloud_shared_listings;
 /// Answers `mvm --backend gcloud remove-template <name>` from Compute Engine's HTTPS writes.
 pub(crate) mod gcloud_remove_template_answer;
 /// Finds,
@@ -173,8 +175,6 @@ pub(crate) mod gcloud_remove_template_refusals;
 /// Removes every matched disk,
 /// waiting until Google's listing omits each one.
 pub(crate) mod gcloud_remove_template_removing;
-/// Shares one listing still under way between clients asking the same thing.
-pub(crate) mod gcloud_shared_listings;
 /// Keeps each sign-in's token shared across listings.
 pub(crate) mod gcloud_shared_sign_ins;
 /// Answers mvm --backend gcloud sizes from the zone list,

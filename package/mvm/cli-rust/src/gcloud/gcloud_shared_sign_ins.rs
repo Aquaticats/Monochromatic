@@ -242,7 +242,7 @@ pub(crate) struct TokenState {
 /// type SignInIdentity = { folder?: string; activeConfiguration: string; account: string };
 /// ```
 #[derive(Clone, Eq, PartialEq, Hash)]
-struct SignInIdentity {
+pub(crate) struct SignInIdentity {
     /// Folder holding gcloud's configuration and token database.
     folder: Option<PathBuf>,
     /// Name of the active gcloud configuration.
@@ -306,7 +306,7 @@ fn token_pool() -> &'static TokenPool {
 /// ```ts
 /// const signInIdentityOf = (who, configuration) => ({ folder: gcloudConfigurationFolder(who), activeConfiguration: activeConfigurationName(...) ?? '', account: configuration?.account ?? '' });
 /// ```
-fn sign_in_identity_of(
+pub(crate) fn sign_in_identity_of(
     who: &WhoAsked,
     configuration: Option<&GcloudCoreConfiguration>,
 ) -> SignInIdentity {

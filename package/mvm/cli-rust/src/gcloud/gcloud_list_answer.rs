@@ -73,40 +73,6 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 /// Import the zone-list text parser and clock.
 use crate::gcloud::gcloud_sizes_folders::parse_zone_list;
 
-/// Import the Google Cloud listing requests.
-use crate::gcloud::gcloud_list_requests::{
-    listing_context,
-    read_instances,
-    read_machine_types,
-    read_zones,
-};
-
-/// Import the kept-type choice shared with the sizes path.
-/// What:
-///     `kept_types_for_wanted` answers the wanted machine types from the young kept file.
-///     Its sibling is the machine-types request over HTTPS.
-/// Why:
-///     The listing reads sizes from the kept file when it covers every pair.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { keptTypesForWanted } from './kept-machine-types.ts';
-/// ```
-use crate::gcloud::gcloud_kept_types_choice::kept_types_for_wanted;
-
-/// Import the zone selector.
-/// What:
-///     `selected_zones` orders and expands the zone entries against known zones.
-///     Its sibling is today's `selectedZones`.
-/// Why:
-///     The listing searches the ordered zones this selects.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { selectedZones } from './zones.ts';
-/// ```
-use crate::gcloud::gcloud_zone_selection::selected_zones;
-
 /// Import the machine shape the shared row printer reads.
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 
@@ -116,14 +82,19 @@ use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_
 /// Import the warning formatter.
 use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
 
-/// Import the read context type.
-use crate::gcloud::gcloud_https_token::GcloudReadContext;
+/// Import the local provider address variable.
+use crate::gcloud::gcloud_https_token::GCLOUD_COMPUTE_API_URL_ENV;
 
-/// Import the shared in-flight listing map.
+/// Import the shared in-flight listing map and the key its callers share.
 use crate::gcloud::gcloud_shared_listings::{
-    listing_key,
+    SharedListingKey,
+    SharedListingRead,
+    SharedReadings,
     shared_listing,
 };
+
+/// Import the sign-in identity builder the listing key holds.
+use crate::gcloud::gcloud_shared_sign_ins::sign_in_identity_of;
 
 /// Import the maps that look sizes up and count duplicate type records.
 use std::collections::HashMap;
@@ -131,8 +102,11 @@ use std::collections::HashMap;
 /// Import the filesystem stat of the gone-run sweep stamp.
 use std::fs;
 
-/// Import the clock types of the stamp's modification time.
-use std::time::UNIX_EPOCH;
+/// Import the monotonic arrival clock and the clock types of the sweep stamp.
+use std::time::{
+    Instant,
+    UNIX_EPOCH,
+};
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `gcloud` in `package/mvm/cli/src/background-sweeps-for-a-command.ts:117`.
@@ -290,6 +264,9 @@ pub(crate) fn answer(
     raw_words: &[String],
     who: &WhoAsked,
 ) -> SizesAnswer {
+    // What: the moment this caller came for its listing, before its checks.
+    // Why:  it joins only a reading that has not begun to ask or began after this moment.
+    let came_at: Instant = Instant::now();
     let prefix: Option<String> = matches.get_one::<String>("prefix").cloned();
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
@@ -321,141 +298,80 @@ pub(crate) fn answer(
         };
         configured
     };
-    // What: the key naming every input of this listing answer.
-    // Why:  only callers with the same key and sign-in share one listing.
-    let key: Vec<u8> = listing_key(who, &configuration, project.as_str());
-    // What: one listing still under way is shared by every caller asking for it;
-    // a finished listing is never kept, because the provider can change at any moment
-    // and this cut keeps no record of changes.
-    // Why:  a later caller must ask the provider again rather than get an old answer.
-    return shared_listing(key, || {
-        let Some(base): Option<GcloudReadContext> = listing_context(who) else {
-            return SizesAnswer::HandOver;
-        };
-        // What: the zone entries the environment names, in order.
-        // Why:  zone-only entries need no zone list request; a region or none reads the zone list.
-        let entries: Vec<String> = parse_zone_list(
-            who.environment_text(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
-                .unwrap_or_default(),
+    // What: the zone entries the environment names, in order.
+    // Why:  the key shares only callers wishing for the same zones.
+    let entries: Vec<String> = parse_zone_list(
+        who.environment_text(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default(),
+    );
+    // What: the local provider address this caller sets, or nothing when unset or blank.
+    // Why:  callers asking another provider server never share one reading.
+    let address_text: String = who
+        .environment_text(GCLOUD_COMPUTE_API_URL_ENV)
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    let provider_addresses: Option<String> = if address_text.is_empty() {
+        Option::None
+    } else {
+        Some(address_text)
+    };
+    // What: the key naming the sign-in, project, wished zones and provider address of this listing.
+    // Why:  callers with the same key share what was read from Google and no others do.
+    let key: SharedListingKey = SharedListingKey {
+        sign_in: sign_in_identity_of(who, Some(&configuration)),
+        project: project.clone(),
+        wished_zones: entries.clone(),
+        provider_addresses,
+    };
+    // What: what was read from Google, shared with every caller asking for the same key.
+    // Why:  each caller chooses its prefix, records, warnings and printed rows itself.
+    let shared = shared_listing(key, came_at, who, project.as_str(), entries.as_slice());
+    let readings: &SharedReadings = match shared.as_ref() {
+        SharedListingRead::HandOver => return SizesAnswer::HandOver,
+        SharedListingRead::Refused(message) => return refusal(message.clone()),
+        SharedListingRead::Ready(readings) => readings,
+    };
+    // What: warnings today's logger would print for zone or record failures.
+    // Why:  they belong on standard error before any listing error line.
+    let mut warnings: Vec<String> = Vec::new();
+    for problem in readings.problems.as_slice() {
+        push_warning(who, &mut warnings, "[mvm] [gcloudList]", problem.as_str());
+    }
+    if let Some(message) = readings.types_retry_message.as_ref() {
+        push_warning(who, &mut warnings, "[mvm]", message.as_str());
+    }
+    if let Some(message) = readings.types_error.as_ref() {
+        push_warning(who, &mut warnings, "[mvm] [gcloudList]", message.as_str());
+    }
+    let rows: Vec<Machine> = rows_of(readings.machines.as_slice(), readings.types.as_slice());
+    let complete: bool = readings.problems.is_empty();
+    let (stdout, rows_stderr) = match show_rows_for(
+        who,
+        rows.as_slice(),
+        prefix.as_deref(),
+        complete,
+        &worktrees,
+    ) {
+        Ok(printed) => printed,
+        Err(message) => return refusal(message),
+    };
+    if !complete {
+        let stderr: String = format!(
+            "{}{}mvm: {}\n",
+            warnings.concat(),
+            rows_stderr,
+            incomplete_summary()
         );
-        let needs_zone_list: bool = entries.is_empty()
-            || entries.iter().any(|entry| {
-                return !crate::gcloud::kept_zones_file::is_zone_name(entry.as_str());
-            });
-        let known_zones = if needs_zone_list {
-            match read_zones(project.as_str(), &base) {
-                Ok(zones) => zones,
-                Err(message) => return refusal(message),
-            }
-        } else {
-            Vec::new()
-        };
-        let zones: Vec<String> = match selected_zones(entries.as_slice(), known_zones.as_slice()) {
-            Ok(zones) => zones,
-            Err(message) => return refusal(message),
-        };
-        let read = match read_instances(who, project.as_str(), zones.as_slice(), &base) {
-            Ok(read) => read,
-            Err(message) => return refusal(message),
-        };
-        // What: warnings today's logger would print for zone or record failures.
-        // Why:  they belong on standard error before any listing error line.
-        let mut warnings: Vec<String> = Vec::new();
-        if !read.problems.is_empty() && read.machines.is_empty() {
-            return refusal(read.problems[0].clone());
-        }
-        for problem in read.problems.as_slice() {
-            push_warning(who, &mut warnings, "[mvm] [gcloudList]", problem.as_str());
-        }
-        // What: the offered machine types used for the size columns.
-        // Why:  no machine asks no type, and an unreadable type list leaves sizes unstated.
-        let mut types: Vec<crate::gcloud::gcloud_list_reading::GcloudMachineType> = Vec::new();
-        if !read.machines.is_empty() {
-            // What: the ordered zones the listed machines stand in, each once.
-            // Why:  the type listing asks only those zones.
-            let mut machine_zones: Vec<String> = Vec::new();
-            // What: the machine type and zone pairs the rows need.
-            // Why:  kept records cover the question only when every pair stands there.
-            let mut wanted: Vec<(String, String)> = Vec::with_capacity(read.machines.len());
-            for machine in read.machines.as_slice() {
-                wanted.push((machine.machine_type.clone(), machine.zone.clone()));
-                if !machine_zones.iter().any(|zone| {
-                    return zone == &machine.zone;
-                }) {
-                    machine_zones.push(machine.zone.clone());
-                }
-            }
-            let kept = kept_types_for_wanted(
-                who,
-                project.as_str(),
-                wanted.as_slice(),
-                machine_zones.as_slice(),
-            );
-            match kept {
-                Some(kept_types) => types = kept_types,
-                None => {
-                    // What: the distinct machine type names, in the order first seen.
-                    // Why:  today's filter asks Google Cloud for only these names.
-                    let mut names: Vec<String> = Vec::new();
-                    for machine in read.machines.as_slice() {
-                        if !names.iter().any(|name| {
-                            return name == &machine.machine_type;
-                        }) {
-                            names.push(machine.machine_type.clone());
-                        }
-                    }
-                    match read_machine_types(
-                        who,
-                        project.as_str(),
-                        machine_zones.as_slice(),
-                        names.as_slice(),
-                        &base,
-                        &mut warnings,
-                    ) {
-                        Ok(offered) => types = offered,
-                        Err(error) => push_warning(
-                            who,
-                            &mut warnings,
-                            "[mvm] [gcloudList]",
-                            format!(
-                                "the sizes of the listed machines could not be read: {}",
-                                error.message
-                            )
-                            .as_str(),
-                        ),
-                    }
-                }
-            }
-        }
-        let rows: Vec<Machine> = rows_of(read.machines.as_slice(), types.as_slice());
-        let complete: bool = read.problems.is_empty();
-        let (stdout, rows_stderr) = match show_rows_for(
-            who,
-            rows.as_slice(),
-            prefix.as_deref(),
-            complete,
-            &worktrees,
-        ) {
-            Ok(printed) => printed,
-            Err(message) => return refusal(message),
-        };
-        if !complete {
-            let stderr: String = format!(
-                "{}{}mvm: {}\n",
-                warnings.concat(),
-                rows_stderr,
-                incomplete_summary()
-            );
-            return SizesAnswer::Answered {
-                stdout,
-                stderr,
-                status: 1,
-            };
-        }
         return SizesAnswer::Answered {
             stdout,
-            stderr: format!("{}{}", warnings.concat(), rows_stderr),
-            status: 0,
+            stderr,
+            status: 1,
         };
-    });
+    }
+    return SizesAnswer::Answered {
+        stdout,
+        stderr: format!("{}{}", warnings.concat(), rows_stderr),
+        status: 0,
+    };
 }

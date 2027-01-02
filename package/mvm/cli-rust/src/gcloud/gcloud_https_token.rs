@@ -100,7 +100,7 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 /// ```ts
 /// const GCLOUD_COMPUTE_API_URL_ENV = 'MVM_GCLOUD_COMPUTE_API_URL';
 /// ```
-const GCLOUD_COMPUTE_API_URL_ENV: &str = "MVM_GCLOUD_COMPUTE_API_URL";
+pub(crate) const GCLOUD_COMPUTE_API_URL_ENV: &str = "MVM_GCLOUD_COMPUTE_API_URL";
 
 /// Root of the Compute Engine v1 REST API.
 ///
