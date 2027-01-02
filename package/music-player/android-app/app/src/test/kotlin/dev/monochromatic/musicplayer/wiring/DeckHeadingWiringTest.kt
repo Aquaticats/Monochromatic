@@ -284,8 +284,13 @@ class DeckHeadingWiringTest {
             val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             /** Bounds of each placed deck root. */
             val decks = compose.onAllNodes(hasTestTag("deck"), useUnmergedTree = true).fetchSemanticsNodes()
-                .map { placed -> placed.boundsInRoot to placed.layoutInfo.isPlaced }
-            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} root=$root decks=$decks seenDensity=$seenDensity seenContainer=$seenContainer ruleDensity=${compose.density.density}: ${error.message}")
+                .map { placed -> placed.boundsInRoot to placed.size to placed.layoutInfo.isPlaced }
+            /** Bounds of the heading pieces for a readable failure. */
+            val pieces = listOf("folder-text", "sep-text", "title-text").map { piece ->
+                val all = compose.onAllNodes(hasTestTag(piece), useUnmergedTree = true).fetchSemanticsNodes()
+                piece to all.map { placed -> placed.boundsInRoot to placed.size }
+            }
+            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} size=${node.fetchSemanticsNode().size} root=$root decks=$decks pieces=$pieces seenDensity=$seenDensity seenContainer=$seenContainer ruleDensity=${compose.density.density}: ${error.message}")
         }
     }
 
