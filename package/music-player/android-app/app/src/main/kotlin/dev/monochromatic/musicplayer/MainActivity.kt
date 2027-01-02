@@ -1398,7 +1398,7 @@ class MainActivity : ComponentActivity() {
         // this.binder?.saveSession();
         // ```
         // What:     `isChangingConfigurations` is true while Android stops the activity only to build it again, as
-        //           after turning or unfolding the phone.
+        //           after the system's text size or dark theme changed. Turning or folding the phone keeps the activity.
         // Why:      The app has not left the front then, so the music folder is not written for it.
         //
         // In TS you'd write (pseudocode):

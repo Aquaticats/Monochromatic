@@ -55,9 +55,12 @@
     <!-- singleTask: a song opened from a file manager goes to the running player (onNewIntent) instead of a
          second copy inside the file manager's task (D171). The filters below offer the player for songs:
          Android's Files app sends VIEW for one song and SEND or SEND_MULTIPLE for a share. Addresses are
-         content: only; a file: address is never opened. -->
+         content: only; a file: address is never opened.
+         configChanges: when the screen is turned, folded or shared with another app, Android would end the activity
+         and build it from nothing. Compose lays the window that is there out for the new size instead. -->
     <activity
       android:name='.MainActivity'
+      android:configChanges='orientation|screenLayout|screenSize|smallestScreenSize'
       android:exported='true'
       android:launchMode='singleTask'>
       <intent-filter>
