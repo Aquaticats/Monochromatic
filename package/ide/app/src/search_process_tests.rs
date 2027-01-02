@@ -6,14 +6,17 @@ use super::{
     command,
     consume,
     execute,
+    search_commands,
     stop,
 };
 /// One retained cancellation flag wakes collection even when a pipe is silent.
 use crate::search_cancel::SearchCancellation;
 /// Tests create only disposable files and owned process pipes.
 use std::{
+    cell::RefCell,
     fs,
     process::Stdio,
+    rc::Rc,
     time::Duration,
 };
 /// Tokio supplies actual asynchronous child process handles and timer deadlines.
@@ -203,4 +206,45 @@ async fn production_command_ignores_external_ripgrep_configuration() {
     .expect("configuration-disabled search")
     .expect("uncancelled result");
     assert_eq!(result.len(), 1);
+}
+
+/// Path names reach the caller while a still-running content search is held open,
+///  so the window does not wait for both streams before showing anything.
+#[tokio::test]
+async fn path_results_are_published_while_content_search_still_runs() {
+    let fixture = crate::test_scratch::scratch().expect("disposable search root");
+    let root = fixture.path();
+    fs::write(root.join("needle-file.txt"), "needle content\n").expect("fixture");
+    let cancellation = SearchCancellation::new();
+    let observed = Rc::new(RefCell::new(None));
+    let seen = Rc::clone(&observed);
+    let timed_out = cancellation.clone();
+    let deadline = async move {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        timed_out.cancel();
+    };
+    let path_command = command(root, "needle", Stream::Paths);
+    let content_command = sleeper();
+    let (outcome, ()) = tokio::join!(
+        search_commands(
+            path_command,
+            content_command,
+            root,
+            "needle",
+            &cancellation,
+            |progress| {
+                if let Ok(hits) = &progress.paths
+                    && let Some(first) = hits.first()
+                {
+                    *seen.borrow_mut() = Some(first.path.clone());
+                }
+            }
+        ),
+        deadline
+    );
+    assert!(outcome.is_none(), "cancelled search published final results");
+    assert!(
+        observed.borrow().is_some(),
+        "path results were not published before content search ended"
+    );
 }

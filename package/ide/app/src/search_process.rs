@@ -272,16 +272,30 @@ pub(crate) async fn search(
     query: &str,
     cancellation: &SearchCancellation,
 ) -> Option<SearchResults> {
+    return search_commands(
+        command(root, query, Stream::Paths),
+        command(root, query, Stream::Contents),
+        root,
+        query,
+        cancellation,
+        |_progress| {},
+    )
+    .await;
+}
+
+/// The prepared two-command seam lets tests hold one stream open while observing the other.
+async fn search_commands(
+    path_command: Command,
+    content_command: Command,
+    root: &Path,
+    query: &str,
+    cancellation: &SearchCancellation,
+    _on_progress: impl FnMut(SearchResults),
+) -> Option<SearchResults> {
     let (path_output, content_output) = tokio::join!(
+        execute(path_command, root, query, Stream::Paths, cancellation),
         execute(
-            command(root, query, Stream::Paths),
-            root,
-            query,
-            Stream::Paths,
-            cancellation
-        ),
-        execute(
-            command(root, query, Stream::Contents),
+            content_command,
             root,
             query,
             Stream::Contents,
