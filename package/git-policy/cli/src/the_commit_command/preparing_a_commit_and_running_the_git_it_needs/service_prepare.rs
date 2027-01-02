@@ -35,6 +35,11 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// How a commit chooses what it takes.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::copied_function_notes::{
+    COPIED_FUNCTION_WARNING_CODE,
+    copied_function_index_paths,
+    copied_function_notes,
+};
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, write_private_tree};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
@@ -286,7 +291,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     // ```ts
     // const [private, pass, changedPasses, changedPaths] = thePolicies(invocation, checks, request, setup, candidatePaths);
     // ```
-    let (private, pass, changed_passes, changed_paths) = the_policies(
+    let (mut private, pass, changed_passes, changed_paths) = the_policies(
         invocation,
         checks,
         request,
@@ -363,12 +368,43 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             );
         }
     }
+    // What: a merge commit names no copy, and a copy note never stops or changes the status of another commit.
+    // Why:  a merge brings functions from a side branch rather than new code, and the note is a warning event on stderr.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copyNotes = conclusion === 'merge' ? [] : copiedFunctionNotes(...);
+    // ```
+    let copy_notes: Vec<String> = if setup.capture.layout.conclusion == Conclusion::Merge {
+        Vec::new()
+    } else {
+        let (main_index, worktree_index): (std::path::PathBuf, std::path::PathBuf) =
+            copied_function_index_paths(
+                setup.capture.layout.common_dir.as_path(),
+                setup.capture.layout.git_dir.as_path(),
+            );
+        copied_function_notes(
+            &mut private.content,
+            &private.candidates,
+            &mut private.facts,
+            repository_root,
+            candidate_paths.as_slice(),
+            main_index.as_path(),
+            worktree_index.as_path(),
+        )
+    };
     part.next("changes");
     let mut events: Vec<PolicyEvent> = events_with_changed_summary(
         pass.events.clone(),
         changed_passes,
         changed_paths.as_slice(),
     );
+    for message in copy_notes {
+        events.push(PolicyEvent::Warning {
+            code: COPIED_FUNCTION_WARNING_CODE,
+            message,
+        });
+    }
     events.extend(word_merge_events);
     let changes: Option<Vec<Change>> =
         if setup.config_native || setup.unborn || setup.detached || state_present {
