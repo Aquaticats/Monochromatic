@@ -565,7 +565,7 @@ const reasonOf = (c) => {
 };
 const needsOf = (c) => {
   const has = (n) => c.la.includes(n);
-  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsCCompiler: has('rust'), needsToolchain: true, needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], rust: has('rust') ? ['x'] : [] } };
+  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsCCompiler: has('rust'), needsJava: has('java'), needsQmlRuntime: has('qml'), needsToolchain: true, needsWindowsTarget: has('windows-target'), needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], java: has('java') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], qml: has('qml') ? ['x'] : [], rust: has('rust') ? ['x'] : [], windowsTarget: has('windows-target') ? ['x'] : [] } };
 };
 const portOf = (c) => ({ kind: c.a, keptTemplateLifetimeOf: (c.p & 1) ? () => c.c : undefined, noKeptTemplateReason: (c.p & 2) ? c.d : undefined });
 const lines = [];
