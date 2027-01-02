@@ -609,8 +609,9 @@ fun trackListPane(
     }
     generatedScreenHost(fromMaterialScheme = true) {
         /**
-         * Shared text measurer of all rows in this list, so a row entering composition allocates none. It is made inside
-         * the host, whose sizes hold the system text scale already: outside, that scale would count twice.
+         * Shared text measurer of all rows in this list, so a row entering composition allocates none.
+         * It is made inside the host, whose sizes hold the system text scale already: outside, that
+         * scale would count twice.
          */
         val sharedTextMetrics = rememberSlintTextMetrics()
         CompositionLocalProvider(

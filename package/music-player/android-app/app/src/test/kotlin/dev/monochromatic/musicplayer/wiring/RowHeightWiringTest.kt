@@ -6,6 +6,15 @@
 // Why:      The cases render the real player host over the app's controller and read the drawn bounds of its rows.
 package dev.monochromatic.musicplayer.wiring
 
+// What:     `import androidx.compose.ui.text.TextStyle` names a Material text role.
+// Why:      The height of a line is worked out from the role's size and line height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextStyle
+
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -152,6 +161,13 @@ class RowHeightWiringTest {
         Track(uri = "content://media/invented/2", displayPath = "Music/$FOLDER/$LONG_HEADING/$SUBFOLDER_TITLE.mp3"),
     )
 
+    /**
+     * Height in dp of one line of [role] in [scaled]: its size on Android's text curve, on which large text grows less
+     * than small text, times the role's own ratio of line to size.
+     */
+    private fun lineAt(role: TextStyle, scaled: Density): Float =
+        with(scaled) { role.fontSize.toDp().value } * (role.lineHeight.value / role.fontSize.value)
+
     /** Shows the real player host at [fontScale] and waits for its first frames to settle. */
     private fun showHost(fontScale: Float) {
         composeTestRule.setContent {
@@ -160,12 +176,14 @@ class RowHeightWiringTest {
             MaterialTheme {
                 /** Material type roles the generated rows and headings take their line heights from. */
                 val typography = MaterialTheme.typography
-                titleLineDp = typography.bodyLarge.lineHeight.value * fontScale
-                smallLineDp = typography.bodySmall.lineHeight.value * fontScale
-                headingLineDp = typography.titleSmall.lineHeight.value * fontScale
-                headingSmallLineDp = typography.bodySmall.lineHeight.value * fontScale
+                /** The window's density at the case's text scale, which follows Android's text curve. */
+                val scaled = Density(density.density, fontScale)
+                titleLineDp = lineAt(typography.bodyLarge, scaled)
+                smallLineDp = lineAt(typography.bodySmall, scaled)
+                headingLineDp = lineAt(typography.titleSmall, scaled)
+                headingSmallLineDp = lineAt(typography.bodySmall, scaled)
                 CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale),
+                    LocalDensity provides scaled,
                 ) {
                     playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
                 }
