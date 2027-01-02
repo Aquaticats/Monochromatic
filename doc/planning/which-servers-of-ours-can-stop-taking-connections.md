@@ -98,7 +98,7 @@ Each section therefore says **active**.
 Package:
 `package/secret-store/cli`,
 binary `secret`.
-It takes its sockets from systemd (`src/being_the_service/from_start_to_end.rs:506-529`):
+It takes its sockets from systemd (`src/being_the_service/from_start_to_end.rs:501-524`):
 a Unix socket for the command,
 a TCP socket for programs,
 a UDP socket for HTTP/3,
@@ -111,63 +111,105 @@ Package state:
 active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
-  the doors are served by tasks of the multi-thread runtime
-  (`src/being_the_service/from_start_to_end.rs:394-398`);
+  the doors are served by one task of the multi-thread runtime
+  (`src/being_the_service/from_start_to_end.rs:382-386`,
+  `:428-440`);
   with its workers stuck nothing accepts,
   so clients wait in the systemd-held sockets and hear nothing,
-  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:160-172`).
-  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:165-166`)
+  and no code of ours sends a greeting (`src/being_the_service/answering_the_command.rs:200-210`).
+  A question whose disk work is held waits in `spawn_blocking` (`src/being_the_service/answering_the_command.rs:202-203`)
   with nothing written until the answer exists.
 - Silent or partial clients:
-  a command connection spawns a task
-  (`src/being_the_service/from_start_to_end.rs:645-662`)
-  that reads its line with no timeout (`src/being_the_service/answering_the_command.rs:160-162`)
-  and keeps `Work` open (`src/being_the_service/answering_the_command.rs:136`).
-  Programs on the TCP door are given a hyper connection task
-  (`src/passing_requests_on/the_go_between.rs:207-228`),
-  which waits for an HTTP request with no timeout set in our code (`src/passing_requests_on/the_go_between.rs:221-224`).
-  An SSH connection waits for a length prefix with no timeout
-  (`src/signing_in_with_ssh/the_agent.rs:149-153`),
-  and HTTP/3 waits for a QUIC handshake with no timeout of ours
+  every door now waits for a request at most `WAITING_LIMIT` (10 s,
+  `src/passing_requests_on/how_busy_it_is.rs:52-64`),
+  the same bound that the container door already uses
+  (`src/starting_programs/limits_of_the_door.rs` re-exports it).
+  A question waits within `WAITING_LIMIT`
+  (`src/being_the_service/answering_the_command.rs:171-198`),
+  then the client reads one `Refused` line and the connection closes;
+  a refusal during a failed start is bounded alike (`:227-246`),
+  and the question task drops `Work` when it returns (`:142-150`).
+  A program that stops in the middle of its first head
+  gets an HTTP `408 Request Timeout` line and a closed connection after `WAITING_LIMIT`
+  (`answer_connection` in `src/passing_requests_on/the_go_between.rs`,
+  `answer_too_slow` in `src/passing_requests_on/first_request_within_a_bound.rs`).
+  A program that says nothing before or between its requests keeps its connection:
+  an answer nobody asked for would be read as the answer to its next request.
+  An SSH message that has begun must be whole within `WAITING_LIMIT`,
+  or its program gets the agent's `SSH_AGENT_FAILURE` message and a closed connection
+  (`answer_all` in `src/signing_in_with_ssh/the_agent.rs`).
+  Between two messages there is no bound:
+  a program keeps its connection to the agent open and may sign much later.
+  HTTP/3 still waits for a QUIC handshake with no timeout of ours
   (`src/passing_requests_on/http3_connections.rs:401`).
-  Each silent connection holds its task and open files forever;
-  the client hears nothing because every door answers only after a complete request.
+  A person who types a passphrase does not wait over any of these connections:
+  SSH keys with a passphrase are refused,
+  not prompted for
+  (`src/signing_in_with_ssh/keys_for_ssh.rs:187-190`).
 - No open file left:
-  an accept error logs a line and sleeps 100 ms before asking again
-  (`src/being_the_service/from_start_to_end.rs:741-744`,
-  `:650-660`,
-  `:679-686`,
-  `:722-727`).
-  Connections stay in the socket's queue while the failed accept repeats,
-  so a client hears nothing.
+  one accepting task takes all three doors
+  (`src/being_the_service/taking_connections_at_each_door.rs:277-357`)
+  and keeps one descriptor in reserve for the whole service
+  (`:166-240`).
+  On `EMFILE` or `ENFILE` it closes the reserve,
+  accepts one client
+  (`:297-313`,
+  `:319-333`,
+  `:339-353`),
+  writes one refusal in that door's words
+  (JSON `Refused`,
+  HTTP `503 Service Unavailable`,
+  SSH `SSH_AGENT_FAILURE`) and opens the reserve again
+  (`src/being_the_service/answering_the_command.rs:277-295`,
+  `src/being_the_service/taking_connections_at_each_door.rs:385-430`).
+  One descriptor is enough because only one accept can use the freed slot at a time;
+  one per door would spend two more descriptors and gain nothing.
+  Other accept errors log a line and sleep 100 ms before asking again
+  (`:442-445`).
 - No further thread:
   the runtime build returns its refusal,
   so the service ends before taking a door
-  (`src/being_the_service/from_start_to_end.rs:394-398`).
+  (`src/being_the_service/from_start_to_end.rs:382-386`).
   A refused blocking thread in `spawn_blocking` is Tokio's panic,
-  with no handler in our code (`src/being_the_service/answering_the_command.rs:166`,
-  `src/signing_in_with_ssh/the_agent.rs:165`).
+  with no handler in our code (`src/being_the_service/answering_the_command.rs:202-203`,
+  `src/signing_in_with_ssh/the_agent.rs:205-207`).
 - Just started:
   systemd starts the service on the first connection,
   and `gather` reads the key,
   secrets and certificates before any door is selected on
-  (`src/being_the_service/from_start_to_end.rs:411-427`).
+  (`src/being_the_service/from_start_to_end.rs:400-415`).
   The first client therefore waits with no byte written;
   the file's own comment says "Whoever asks early waits a moment"
-  (`src/being_the_service/from_start_to_end.rs:403-405`).
+  (`src/being_the_service/from_start_to_end.rs:392-393`).
+  The protocol cannot carry an interim "being made ready" line to an older command:
+  the command reads one answer line (`src/speaking_with_the_service/one_message_at_a_time.rs:176-189`),
+  and both `Question` and `Answer` deny unknown fields
+  (`src/speaking_with_the_service/questions_and_answers.rs:107`,
+  `:190`),
+  so an unknown intermediate line becomes the "if secret was just updated" error
+  (`src/speaking_with_the_service/one_message_at_a_time.rs:136-147`).
+  What would be needed is a version or capability handshake accepted by both older sides,
+  or a separate readiness question,
+  before an interim line is sent;
+  this is left unchanged.
 - Ending while waiting:
   the service ends only when `Work::nothing_for` finds no open connection
-  (`src/being_the_service/from_start_to_end.rs:439-440`,
-  `src/passing_requests_on/how_busy_it_is.rs:122-146`),
-  while the doors are still being accepted on.
-  A client that connects and says nothing is accepted and counted,
-  so it writes nothing to the client and keeps the service from ending
-  (`src/being_the_service/answering_the_command.rs:136-137`).
+  (`src/being_the_service/from_start_to_end.rs:429`,
+  `src/passing_requests_on/how_busy_it_is.rs:127-161`),
+  while the door task is still accepting.
+  A command that connects and says nothing,
+  and every client that stops in the middle of a message,
+  hears one line within `WAITING_LIMIT`
+  and drops its work (`src/being_the_service/answering_the_command.rs:147`,
+  `src/passing_requests_on/the_go_between.rs:237`,
+  `src/signing_in_with_ssh/the_agent.rs:135`).
   When `gather` fails,
   `explain_for_a_moment` answers the command door for 2 s and drops programs and SSH without a byte
-  (`src/being_the_service/from_start_to_end.rs:463-478`).
-- Smallest change:
-  move the accept loops and their connection reads onto the shared library's own check.
+  (`src/being_the_service/from_start_to_end.rs:458-489`).
+- What remains:
+  move the accepting task and its bounded connection reads onto the shared library's own check once it is on main;
+  the just-started state above still needs the protocol handshake it describes,
+  and HTTP/3 still has no wait bound of ours.
 
 ## `secret open-the-door`
 
@@ -189,53 +231,72 @@ active (`package/secret-store/cli/README.md:1-6`).
 
 - All work stuck:
   `answer_one` bounds its service ask by `WAITING_LIMIT` of 10 s
-  (`src/starting_programs/serving_connections_at_the_door.rs:456`,
-  `:499-516`;
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:231-235`,
   `src/starting_programs/limits_of_the_door.rs:74`),
   so a client that sent a request gets `502 Bad Gateway` at that bound.
   The accept loop and each connection run on their own threads
-  (`src/starting_programs/serving_connections_at_the_door.rs:424-429`),
+  (`src/starting_programs/serving_connections_at_the_door.rs:550-558`),
   so a stuck service task does not stop another client being accepted.
-- Silent or partial clients:
-  the door stops polling its listener when `active` reaches its bound
-  (`src/starting_programs/serving_connections_at_the_door.rs:291-292`,
-  `:340-342`),
-  leaving the rest in the kernel queue with nothing written.
+- Silent or partial clients,
+  and a full door:
+  with every place of `most_connections` taken,
+  the next client waits in the listener's queue for a free place,
+  because a package manager opens many connections at once and a refused one fails its install.
+  After `FREE_PLACE_LIMIT` of 15 s without one
+  it is taken and answered `503 Service Unavailable`
+  with the one plain line `REFUSAL_SENTENCE` and then closed
+  (`src/starting_programs/serving_connections_at_the_door.rs:452-456`,
+  `src/starting_programs/a_request_at_the_door.rs:386-401`).
   A connected silent client is dropped with `400 Bad Request` only after the 10 s `read_headers` bound
-  (`src/starting_programs/serving_connections_at_the_door.rs:456-461`),
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:162-175`),
   and holds one place meanwhile.
 - No open file left:
   the bound follows the soft open file limit
   (`src/starting_programs/limits_of_the_door.rs:137-168`),
-  and an accept error logs and sleeps 50 ms before retrying
-  (`src/starting_programs/serving_connections_at_the_door.rs:355-381`;
-  `src/starting_programs/limits_of_the_door.rs:87`).
-  Clients queued meanwhile hear nothing.
+  and the door keeps one file descriptor in reserve
+  (`src/starting_programs/serving_connections_at_the_door.rs:288-296`).
+  On an `EMFILE` or `ENFILE` accept error it gives the reserved descriptor up,
+  takes the client,
+  tells it the refusal line and closes it,
+  and opens the reserved descriptor again
+  (`src/starting_programs/serving_connections_at_the_door.rs:375-416`).
 - No further thread:
-  the door starts a connection thread with `std::thread::spawn`
-  (`src/starting_programs/serving_connections_at_the_door.rs:424`),
-  which panics when the system refuses one;
-  the helper inside does the same for each request
-  (`src/starting_programs/a_process_in_the_containers_network.rs:375`).
-  Nothing catches the panic,
-  and the door dies with its helper.
+  the door starts a connection thread with `std::thread::Builder::spawn`
+  (`src/starting_programs/serving_connections_at_the_door.rs:550-558`),
+  and a refused thread answers that one client with the refusal line
+  (`src/starting_programs/serving_connections_at_the_door.rs:560-581`).
+  The helper inside starts each request thread the same handled way
+  (`src/starting_programs/answering_requests_from_the_helper_inside.rs:129-165`),
+  writes the refusal line back to the other helper when the thread is refused,
+  and the other helper answers the program with the same `503` line
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:284-287`).
 - Just started:
   the door is readable in the container before the outside helper starts serving:
   readiness is written at `src/starting_programs/a_door_into_a_containers_network.rs:692-698`
   and `serve_the_door` is called only at `:709`.
   A client that connects in that window waits in the backlog and hears nothing.
 - Ending while waiting:
-  the accept loop returns when the container pidfd is readable
-  (`src/starting_programs/serving_connections_at_the_door.rs:307-317`),
-  drops the listener when it returns,
-  kills the helper inside and exits
+  the accept loop breaks when the container pidfd is readable
+  (`src/starting_programs/serving_connections_at_the_door.rs:356-358`),
+  closes its listener first (`:593`),
+  tells every connection in flight to end and wakes its blocked read
+  (`:603-621`),
+  and waits for the connections it took at most `WAITING_LIMIT`
+  (`:629-643`).
+  A connection being served then answers the refusal line or its own answer
+  (`src/starting_programs/answering_a_connection_at_the_door.rs:174-188`),
+  after which the helper kills the helper inside and exits
   (`src/starting_programs/a_door_into_a_containers_network.rs:709-722`).
-  It does not wait for a connection thread it began;
-  the client is cut off without a line.
+  A new client finds the listener closed.
 - Smallest change:
-  move the door's accept and thread start onto the shared library's check
-  (with its place cap expressed as a refusal line,
-  not a stopped poll).
+  the door's accept loop,
+  threads and ending now stand as this section says;
+  the next step is moving them onto the shared check
+  (`package/test-harness/a-server-always-takes-connections-rust`,
+  which is not on `main` yet),
+  with the state tests of this round in
+  `src/starting_programs/serving_connections_at_the_door_tests.rs` and
+  `src/starting_programs/answering_requests_from_the_helper_inside_tests.rs`.
 
 ## `secret run` network leader
 
@@ -249,42 +310,54 @@ UDP 443 and UDP 53 and hands them out
 `:366-382`).
 The parent accepts and leads those connections
 (`src/doing_what_is_asked/running_a_program.rs:449-464`;
-`src/starting_programs/leading_connections.rs:190-230`).
+`src/starting_programs/leading_connections.rs:259-340`).
 Users:
 a program started by `secret run` that needs the service or real values
 (`src/doing_what_is_asked/running_a_program.rs:274-311`).
 Package state:
 active (`package/secret-store/cli/README.md:1-6`).
+Mended 2027-01-02T00:28:52-05:00 by Claude;
+its tests in `src/starting_programs/leading_connections_tests.rs` cover the failed accept,
+both silent connections and the place bound.
 
 - All work stuck:
-  a connection is read by `read_the_name` with no timeout
-  (`src/starting_programs/leading_connections.rs:295-301`),
-  and a connection led to the service waits for its `HTTP/1.1 200` answer with no timeout
-  (`src/starting_programs/leading_connections.rs:388-393`).
-  With the runtime stuck,
-  accepted clients wait with no byte from the leader;
+  a connection's site name is read within the door's 10 s waiting limit (`lead_one`).
+  The service reaches the site before it begins to answer,
+  so the beginning of its answer is waited for longer than Linux itself tries to connect
+  (`A_SITE_IS_REACHED_WITHIN`),
+  and each byte after it for the 10 s (`answer_of_the_service`).
+  With the runtime stuck these timers do not run,
+  so accepted clients wait with no byte from the leader;
   the leader is a transparent proxy and writes no greeting.
 - Silent or partial clients:
-  `lead_connections` spawns one task for each accepted connection
-  (`src/starting_programs/leading_connections.rs:222-230`).
-  A connection that stops before its TLS name is known stays in `read_buf` forever
-  (`src/starting_programs/leading_connections.rs:298-301`),
-  and one that stops in the middle of a site's answer stays in `read_u8` forever
-  (`src/starting_programs/leading_connections.rs:391-393`).
+  `lead_connections` takes at most `most_connections_at_once` places
+  (`src/starting_programs/leading_connections.rs:272-298`),
+  and spawns one task for each accepted connection holding one place
+  (`:334-338`).
+  A connection that stops before its TLS name is known ends at the 10 s waiting limit,
+  and one that stops in the middle of a site's answer ends at it.
   Nothing is sent to it,
-  and the unbounded tasks hold descriptors.
+  and its task and descriptors end at that limit.
+  At the place bound the listener is not asked for more,
+  so further clients wait in the socket's queue.
 - No open file left:
-  an accept error is returned with `?`
-  (`src/starting_programs/leading_connections.rs:227`),
-  ending the `select!` in `lead` (`src/starting_programs/leading_connections.rs:206-210`).
-  The serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:454-459`),
-  and no door serves the program again.
+  a listening socket that itself cannot take connections
+  (`EBADF`,
+  `ENOTSOCK`,
+  `EINVAL`,
+  `EOPNOTSUPP`) ends the leading
+  (`src/starting_programs/leading_connections.rs:317-324`),
+  and the serving task logs "the program has no way out any more" (`src/doing_what_is_asked/running_a_program.rs:456-459`).
+  Any other accept error is logged unless it is an interruption,
+  pauses for `ACCEPT_ERROR_PAUSE` and tries again
+  (`src/starting_programs/leading_connections.rs:325-331`).
+  Clients queued during that pause hear nothing.
 - No further thread:
   the runtime is `new_current_thread` (`src/doing_what_is_asked/running_a_program.rs:399-402`),
   so accepting itself needs no new thread.
   Name lookup of a site uses Tokio's blocking pool
-  (`src/starting_programs/leading_connections.rs:356`,
-  `:377`),
+  (`src/starting_programs/leading_connections.rs:513`,
+  `:534`),
   whose refused thread is a Tokio panic with no handler in our code.
 - Just started:
   the sockets exist before the parent serves them:
@@ -607,55 +680,84 @@ Package:
 `package/windows-firewall/command-app`,
 binary `wfwc`.
 For one elevation it creates one private local pipe with a random name and first-instance flag
-(`src/win/elevation_pipe.rs:137`,
+(`src/win/elevation_pipe.rs:164`,
 `:188-190`),
 then starts the raised copy and accepts only that process
-(`src/win/elevation.rs:376-401`;
+(`src/win/elevation.rs:410-435`;
 `src/win/elevation_pipe.rs:202-237`).
 Users:
 the same command's raised copy during an allow,
 remove or setup change
-(`src/win/elevation.rs:14-17`).
+(`src/win/elevation.rs:499-512`;
+`src/win/elevation_setup_session.rs:147-175`).
 Package state:
 active (`package/windows-firewall/command-app/README.md:1-10`).
 
 - All work stuck:
-  the pipe has one instance (`src/win/elevation_pipe.rs:190`),
-  and after connecting the command writes its action and reads the answer with `read_frame`
-  (`src/win/elevation.rs:406`,
-  `:97-109`).
-  The stream is untimed (`package/windows-firewall/service-messages-rust/src/pipe_io.rs:870`),
-  so a raised copy that says nothing leaves the command reading forever
-  and a second client finds the pipe busy.
+  the raised copy runs each action's blocking work on a worker thread
+  (`src/win/elevation_raised_work.rs:173-196`) while its main thread sends `Heartbeat` frames every 2 s
+  (`:88`,
+  `:202-230`;
+  `src/win/elevation_raised.rs:192-251`,
+  `:277-315`).
+  The console reads each frame with the shared service message bound of 10 s
+  (`src/raised_copy_answer_wait.rs:81`,
+  `:243-253`;
+  `src/win/elevation.rs:329-334`;
+  `src/win/elevation_pipe_io.rs:111-179`),
+  skips heartbeats for a change or removal
+  (`src/win/elevation.rs:347-356`) and paints them for setup (`src/win/elevation_setup_session.rs:221-224`).
+  A raised copy that stops answering therefore ends after the bound:
+  its silence becomes `RaisedError::Silent` (`src/raised_copy_answer_wait.rs:243-253`),
+  the command shows a plain line that says it may have changed something
+  and names `wfwc rules` and `wfwc` to look (`:141-145`,
+  `:158-170`;
+  `src/win/elevation_setup_session.rs:201-204`;
+  `src/win/host_setup.rs:346`),
+  and the pipe has one instance so another client only finds it busy during an exchange.
 - Silent or partial clients:
   the only expected client is the raised process,
   whose id is checked (`src/win/elevation_pipe.rs:225-235`).
   A silent or partial client that is not that process is refused and the pipe closes;
-  the raised process itself that says nothing is the untimed read above,
-  with nothing sent to it after the action was written.
+  the raised process sends heartbeats while long rule or removal work runs
+  (`src/win/elevation_raised_work.rs:202-230`) and its silence ends the command at the bound above.
 - No open file left:
-  creating the pipe or its wait event fails before a door exists,
+  creating the pipe fails before a door exists,
+  and a failed wait event closes it before accepting,
   and the command reports the failure
-  (`src/win/elevation.rs:381-400`;
-  `src/win/elevation_pipe.rs:188-190`).
+  (`src/win/elevation.rs:410-435`;
+  `src/win/elevation_pipe.rs:188-190`,
+  `:206-218`).
   No client is left waiting at a door.
 - No further thread:
-  this server starts no thread;
-  it waits on its own thread (`src/win/elevation_pipe.rs:202-237`).
-  A refused thread of the wait itself is not in our code.
+  the console starts no worker thread and waits on its own thread
+  (`src/win/elevation_pipe.rs:202-237`).
+  The raised copy starts one worker thread per setup,
+  change or removal (`src/win/elevation_raised_work.rs:185-196`);
+  a refused start writes the cannot-start result and ends that action
+  (`:197-201`).
 - Just started:
   the pipe exists before the raised process is launched
-  (`src/win/elevation.rs:381-391`),
+  (`src/win/elevation.rs:410-424`),
   and its name is random and given only to that process (`src/win/elevation_pipe.rs:164-176`).
-  The raised copy that connects sends the framed action back only after the command writes it;
-  before that the client has connected and nothing is written to it.
+  The raised copy connects and reads the action the command writes;
+  after an action arrives it sends a heartbeat before its work starts
+  (`src/win/elevation_raised_work.rs:202-204`).
 - Ending while waiting:
-  `finish_session` drops the connected stream before waiting for the raised process to exit
-  (`src/win/elevation.rs:356-364`),
-  so the door is closed before any wait.
+  `finish_session` drops the connected stream and waits at most the same 10 s bound
+  (`src/win/elevation.rs:387-397`;
+  `src/win/elevation_pipe.rs:294-303`),
+  and closes the process handle without killing the copy.
+  A raised copy waiting in `read_frame` sees the closed pipe and returns 0
+  (`src/win/elevation_raised.rs:174-176`),
+  one writing a result or heartbeat fails that write and returns
+  (`src/win/elevation_raised_work.rs:202-230`),
+  and one stuck elsewhere is left running when the command stops waiting.
 - Smallest change:
-  put a timeout on the answer read and answer the client when it expires;
-  there is no second client or thread to hold.
+  done:
+  the answer read has the service message bound,
+  long rule or removal work sends heartbeats,
+  and a silent copy ends the command with what may have changed and where to look.
 
 ## `monochromatic-opened-files` on Linux
 
@@ -1043,64 +1145,74 @@ Package:
 `package/pi-plugin/ask-user-question`,
 the Pi extension's `createAnswerChannel`.
 It opens a loopback TCP listener,
-`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:120-128`.
+`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:137-147`.
 Users:
 the `ask_user_question` tool and the helper program it launches in a terminal
-(`src/request-external-answer.ts:223-238`).
+(`src/request-external-answer.ts:223-271`).
 Package state:
 active (`package/pi-plugin/ask-user-question/README.md:1-12`).
 
 - All work stuck:
   Node runs the accept loop and authentication on one event loop
-  (`src/answer-channel-auth.ts:124-149`);
+  (`src/answer-channel-auth.ts:124-263`);
   with that loop stuck,
   connections wait in the kernel queue and hear nothing.
-  A candidate that connects and says nothing blocks the loop inside `authenticateSocket`
-  up to 5 s (`src/answer-channel-auth.ts:138`,
-  `:164-210`);
-  the helper behind it waits for those seconds.
+  A silent candidate no longer holds up the helper:
+  each candidate authenticates in its own task
+  (`src/answer-channel-auth.ts:177-219`),
+  and the first valid token wins and closes the other candidates
+  (`src/answer-channel.ts:176-182`;
+  `src/answer-channel-auth.ts:207-209`).
 - Silent or partial clients:
   each candidate gets 5 s to send its token
-  (`src/answer-channel-auth.ts:24`,
-  `:178-194`),
-  is then destroyed with no byte sent (`src/answer-channel-auth.ts:147-148`,
-  `:192`,
-  `:202-209`).
-  The loop handles candidates one at a time (`src/answer-channel-auth.ts:124-149`),
-  so many silent clients delay the real helper.
+  (`src/answer-channel-auth.ts:18-21`,
+  `:287-297`),
+  is then destroyed with no byte sent
+  (`src/answer-channel-auth.ts:314-321`;
+  `src/answer-channel.ts:176-182`).
+  At most 16 candidates wait at once
+  (`src/answer-channel-auth.ts:23-28`,
+  `:178-188`);
+  when a new one arrives at that bound,
+  the oldest waiting candidate is destroyed (`:182-186`).
 - No open file left:
-  the file attaches no `error` listener to `server`,
-  only a `connection` listener and a socket error listener
-  (`src/answer-channel.ts:99-116`).
-  A listen or accept error is therefore an unhandled Node event,
-  which ends the Pi process and its tool call.
+  `server` has an `error` listener
+  (`src/answer-channel.ts:121-133`).
+  An accept error while listening logs a warning and leaves the channel open
+  (`:124-126`);
+  a listen error rejects the wait with a plain message and its cause
+  (`:128-131`),
+  which reaches the tool as an ordinary failure
+  (`src/request-external-answer.ts:223`,
+  `src/tool.ts:163-166`).
 - No further thread:
   this server starts no thread;
-  it is the event loop's listener (`src/answer-channel.ts:94-128`).
+  it is the event loop's listener (`src/answer-channel.ts:94-147`).
   A thread refused to Node itself is not handled by any line of ours.
 - Just started:
-  the channel waits for `listening` before it returns its endpoint
-  (`src/answer-channel.ts:120-139`),
-  and the helper is launched after that (`src/request-external-answer.ts:223-238`).
+  the channel waits for the listen callback before it returns its endpoint
+  (`src/answer-channel.ts:120-147`),
+  and the helper is launched after that (`src/request-external-answer.ts:243-271`).
   A client connecting early is authenticated on the loop;
   before `ready` the server sends nothing,
   and it sends `ready\n` only after a valid token
-  (`src/answer-channel.ts:150-158`;
+  (`src/answer-channel.ts:174-177`;
   `src/helper-connection.ts:17`).
 - Ending while waiting:
   once the helper authenticates,
   the listener is closed before the answer is awaited
-  (`src/answer-channel.ts:157-167`,
-  `:193-238`).
+  (`src/answer-channel.ts:178-186`,
+  `:212-257`).
   Disposal destroys its sockets and closes the listener,
   awaiting only the close
-  (`src/answer-channel.ts:169-175`,
-  `:245-258`).
+  (`src/answer-channel.ts:188-193`,
+  `:264-278`).
   A client cannot reach the server during that wait.
 - Smallest change:
-  put the authentication and accept handling under the shared check,
-  with a greeting or an immediate refusal for a candidate that sends nothing,
-  and an `error` listener on `server`.
+  this server's repair is its own package,
+  because the shared library and check cover Unix sockets and plain threads;
+  its tests are `src/answer-channel-lifecycle.unit.test.ts`
+  and `src/answer-channel-listener-errors.unit.test.ts`.
 
 ## `mvm` Hyper-V relay
 
@@ -1254,7 +1366,10 @@ Pi helper and relay are reached only on their own platforms or rare events.
 12. `monochromatic-nested-wayland-session` AT Driver:
     bound the wait for the compositor's answer and handle a refused connection thread with a close line.
 13. `wfwc` command elevation pipe:
-    bound the answer read and answer the client when the bound expires.
+    done:
+    the answer read has the service message bound,
+    long rule or removal work sends heartbeats,
+    and a silent copy ends the command with what may have changed and where to look.
 14. Pi ask-user-question answer channel:
     move its loop to authenticated candidates with a greeting or immediate refusal and add the server `error` handler.
 15. `secret run` network leader:

@@ -79,6 +79,17 @@ use crate::being_the_service::{
 };
 
 /// What:
+/// How long a connection may say nothing before it is refused.
+/// Why:
+/// A connection that says nothing must not hold its task and the service for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The answer is made out of it.
@@ -157,9 +168,35 @@ async fn read_and_answer(
 ) -> io::Result<()> {
     let caller: Caller = caller_on(&connection)?;
     let mut line: Vec<u8> = Vec::new();
-    BufReader::new((&mut connection).take(LONGEST_QUESTION))
-        .read_until(b'\n', &mut line)
-        .await?;
+    // What:
+    // Waits for the question only for the bound every local connection has.
+    // Why:
+    // A client that says nothing or stops in the middle must hear one line and lose its place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT)]);
+    // ```
+    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
+    let reading = reader.read_until(b'\n', &mut line);
+    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    drop(reader);
+    let received: io::Result<usize> = match waiting {
+        Ok(arrived) => arrived,
+        Err(_) => {
+            let why: String = format!(
+                "the question did not arrive within {} seconds",
+                WAITING_LIMIT.as_secs()
+            );
+            connection
+                .write_all(&as_line(&Answer::Refused {
+                    why,
+                })?)
+                .await?;
+            return connection.shutdown().await;
+        }
+    };
+    let _ = received?;
     let answer: Answer = match from_line::<Question>(&line) {
         Ok(question) => {
             let work = move || return answer_to(&held, &around, caller, &question);
@@ -190,9 +227,23 @@ pub async fn refuse(
     let mut line: Vec<u8> = Vec::new();
     // The question is read first,
     // because Linux throws the answer away when something was left unread.
-    let read: io::Result<usize> = BufReader::new((&mut connection).take(LONGEST_QUESTION))
-        .read_until(b'\n', &mut line)
-        .await;
+    // What:
+    // Waits for the question only for the bound every local connection has.
+    // Why:
+    // A client that says nothing must still hear the refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT)]);
+    // ```
+    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
+    let reading = reader.read_until(b'\n', &mut line);
+    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    drop(reader);
+    let read: io::Result<usize> = match waiting {
+        Ok(arrived) => arrived,
+        Err(_) => Ok(0),
+    };
     let sent: io::Result<()> = match (
         read,
         as_line(&Answer::Refused {
@@ -204,6 +255,42 @@ pub async fn refuse(
     };
     if let Err(problem) = sent {
         remark(&format!("a refusal could not be sent: {problem}"));
+    }
+    if let Err(problem) = connection.shutdown().await {
+        remark(&format!(
+            "a refusal could not close the connection: {problem}"
+        ));
+    }
+}
+
+/// What:
+/// Answers with a refusal at once,
+/// without waiting for a question.
+/// Why:
+/// A service with no open file left has one place to answer a waiting client,
+/// and a client that says nothing must not hold it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseNow(connection: Socket, why: string): Promise<void>
+/// ```
+pub async fn refuse_now(
+    mut connection: UnixStream,
+    why: String,
+) {
+    let sent: io::Result<()> = match as_line(&Answer::Refused {
+        why,
+    }) {
+        Ok(answer) => connection.write_all(&answer).await,
+        Err(problem) => Err(problem),
+    };
+    if let Err(problem) = sent {
+        remark(&format!("a refusal could not be sent: {problem}"));
+    }
+    if let Err(problem) = connection.shutdown().await {
+        remark(&format!(
+            "a refusal could not close the connection: {problem}"
+        ));
     }
 }
 

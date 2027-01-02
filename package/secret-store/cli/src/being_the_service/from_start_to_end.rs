@@ -142,17 +142,29 @@ use zeroize::Zeroizing;
 use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
-/// Answering the command.
+/// Answering a command when the service cannot work.
 /// Why:
-/// Each question gets a task of its own.
+/// It explains that for a moment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerQuestion, refuse } from './answering_the_command.ts';
+/// import { refuse } from './answering_the_command.ts';
 /// ```
-use crate::being_the_service::answering_the_command::{
-    answer_question,
-    refuse,
+use crate::being_the_service::answering_the_command::refuse;
+
+/// What:
+/// Taking connections at each door and answering a full service.
+/// Why:
+/// The starting code hands the doors and the reserved descriptor to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DoorsToServe, Reserve, takeEveryDoor } from './taking_connections_at_each_door.ts';
+/// ```
+use crate::being_the_service::taking_connections_at_each_door::{
+    DoorsToServe,
+    Reserve,
+    take_every_door,
 };
 
 /// What:
@@ -222,7 +234,6 @@ use crate::passing_requests_on::{
     how_busy_it_is::Work,
     http3_connections,
     terminals_that_are_open::OpenTerminals,
-    the_go_between::answer_connection,
     the_outside::Outside,
     what_the_service_holds::Held,
 };
@@ -256,17 +267,6 @@ use crate::places_on_this_computer::{
 use crate::reading_the_rules::rules_on_disk::RulesOnDisk;
 
 /// What:
-/// Answering SSH programs.
-/// Why:
-/// They have a place of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { answerSsh } from '../signing_in_with_ssh/the_agent.ts';
-/// ```
-use crate::signing_in_with_ssh::the_agent::answer_ssh;
-
-/// What:
 /// How long the service stays without any work.
 /// An open connection and an open terminal with stand-ins both count as work.
 /// Why:
@@ -290,18 +290,6 @@ const QUIET: Duration = Duration::from_secs(3 * 60 * 60);
 /// const A_MOMENT = 2000;
 /// ```
 const A_MOMENT: Duration = Duration::from_secs(2);
-
-/// What:
-/// How long to wait after a connection could not be taken.
-/// Why:
-/// The usual reason is that too many are open.
-/// Trying again at once would only use up a processor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BREATHER = 100;
-/// ```
-const BREATHER: Duration = Duration::from_millis(100);
 
 /// What:
 /// The names under which systemd hands over the files that only the administrator can read.
@@ -410,6 +398,7 @@ pub fn serve(start: &Start) -> Result<(), Problem> {
 /// ```
 async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
     let doors: Doors = take_doors()?;
+    let reserve: Arc<Reserve> = Arc::new(Reserve::open()?);
     let around: Arc<Around> = Arc::new(Around {
         person: start.person,
         group_of_the_command: start.group_of_the_command,
@@ -438,9 +427,15 @@ async fn serve_until_quiet(start: &Start) -> Result<(), Problem> {
     // ```
     tokio::select! {
         () = held.work.nothing_for(QUIET) => return Ok(()),
-        () = take_questions(&held, &around, &doors.for_the_command) => {},
-        () = take_connections(&held, &doors.for_programs) => {},
-        () = take_ssh_programs(&held, start.person, &doors.for_ssh) => {}
+        () = take_every_door(DoorsToServe {
+            held: &held,
+            around: &around,
+            person: start.person,
+            for_the_command: &doors.for_the_command,
+            for_programs: &doors.for_programs,
+            for_ssh: &doors.for_ssh,
+            reserve: &reserve,
+        }) => {},
         ended = http3 => ended?,
     }
     return Err(Problem::from("the service stopped answering"));
@@ -633,60 +628,6 @@ fn read(path: &Path) -> Result<Zeroizing<String>, Problem> {
 }
 
 /// What:
-/// Answers questions of the command,
-/// one task for each.
-/// Why:
-/// It never ends by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// server.on('connection', connection => answerQuestion(held, around, connection));
-/// ```
-async fn take_questions(
-    held: &Arc<Held>,
-    around: &Arc<Around>,
-    door: &UnixListener,
-) {
-    loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_question(
-                    Arc::clone(held),
-                    Arc::clone(around),
-                    connection,
-                ));
-            }
-            Err(problem) => take_a_breather(&problem).await,
-        }
-    }
-}
-
-/// What:
-/// Answers SSH programs,
-/// one task for each.
-/// Why:
-/// It never ends by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// server.on('connection', connection => answerSsh(held, person, connection));
-/// ```
-async fn take_ssh_programs(
-    held: &Arc<Held>,
-    person: u32,
-    door: &UnixListener,
-) {
-    loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_ssh(Arc::clone(held), person, connection));
-            }
-            Err(problem) => take_a_breather(&problem).await,
-        }
-    }
-}
-
-/// What:
 /// The path of a place where connections are taken.
 /// Why:
 /// systemd opened it,
@@ -702,45 +643,6 @@ fn place_of(door: &UnixListener) -> Result<String, Problem> {
         Some(path) => Ok(path.display().to_string()),
         None => Err(Problem::from("the place for SSH programs has no path")),
     };
-}
-
-/// What:
-/// Answers connections of programs,
-/// one task for each.
-/// Why:
-/// It never ends by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// server.on('connection', connection => answerConnection(held, connection));
-/// ```
-async fn take_connections(
-    held: &Arc<Held>,
-    door: &TcpListener,
-) {
-    loop {
-        match door.accept().await {
-            Ok((connection, _)) => {
-                tokio::spawn(answer_connection(Arc::clone(held), connection));
-            }
-            Err(problem) => take_a_breather(&problem).await,
-        }
-    }
-}
-
-/// What:
-/// Logs that a connection could not be taken,
-/// and waits a moment.
-/// Why:
-/// The connection stays in line and is taken at the next try.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const takeABreather = (problem: Error) => { console.error(problem); return wait(BREATHER); };
-/// ```
-async fn take_a_breather(problem: &std::io::Error) {
-    remark(&format!("a connection has to wait: {problem}"));
-    tokio::time::sleep(BREATHER).await;
 }
 
 /// What:
