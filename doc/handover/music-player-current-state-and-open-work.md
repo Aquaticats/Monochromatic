@@ -120,7 +120,9 @@ on the shared branch or on branches based on it:
   because Compose 1.13.1 can lose a change for a part that reads plain and derived states together
   (`insertIfMissing` in its `GapComposer.kt`).
   `SlintComponent` reads `visible` in a part of its own since `b4b7c0577ed`,
-  and both are back.
+  and both are back:
+  340 tests around Search,
+  the headers and the player are green since 2027-01-02T02:07.
   An agent shows the fault with Compose alone and writes its page
   (`docs/troubleshooting-compose-loses-a-change-for-a-part-that-reads-plain-and-derived-states`).
   Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
