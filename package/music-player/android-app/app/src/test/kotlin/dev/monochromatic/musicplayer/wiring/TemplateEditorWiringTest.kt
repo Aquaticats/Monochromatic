@@ -566,7 +566,7 @@ class TemplateEditorWiringTest {
         openTrackRows()
         fieldNode().assertExists()
         pressSystemBack()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(templateRow("Track rows")).assertExists()
         fieldNode().assertDoesNotExist()
     }
 
@@ -800,7 +800,7 @@ class TemplateEditorWiringTest {
         assertTrue("the Back target mirrors to the end side", back.left.value > width / 2f)
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(templateRow("Track rows")).assertExists()
     }
 
     /** With animator animations off the page opens and operates, keeping its resting row colour on a press. */
