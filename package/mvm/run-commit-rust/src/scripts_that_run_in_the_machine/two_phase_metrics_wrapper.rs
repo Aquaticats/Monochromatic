@@ -61,7 +61,7 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// type TwoPhaseGuestScripts = { readonly setupScript: string; readonly commandScript: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TwoPhaseGuestScripts {
+pub(crate) struct TwoPhaseGuestScripts {
     /// What:
     ///     The wrapped setup phase script.
     /// Why:
@@ -103,7 +103,7 @@ pub struct TwoPhaseGuestScripts {
 /// };
 /// ```
 #[derive(Debug, Clone, Copy)]
-pub struct RunCommitTwoPhaseGuestScriptsOf<'a> {
+pub(crate) struct RunCommitTwoPhaseGuestScriptsOf<'a> {
     /// What:
     ///     Base guest path the setup script derives its per-run checkout mark from.
     /// Why:
@@ -196,7 +196,7 @@ pub struct RunCommitTwoPhaseGuestScriptsOf<'a> {
 /// ```ts
 /// function runCommitTwoPhaseGuestScripts(options): { setupScript, commandScript } { ... }
 /// ```
-pub fn run_commit_two_phase_guest_scripts(
+pub(crate) fn run_commit_two_phase_guest_scripts(
     options: RunCommitTwoPhaseGuestScriptsOf
 ) -> TwoPhaseGuestScripts {
     let run_token: &str = options.run_token;

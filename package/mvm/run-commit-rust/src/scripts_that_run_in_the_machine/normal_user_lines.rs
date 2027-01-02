@@ -216,7 +216,7 @@ pub(crate) fn normal_user_command_line_of(command_line: &str) -> String {
 ///   return `mvm run-commit --as-normal-user cannot run the command as a normal user on the ${provider} backend: ${reason ?? DEFAULT_NORMAL_USER_REFUSAL}`;
 /// }
 /// ```
-pub fn normal_user_refusal_sentence(
+fn normal_user_refusal_sentence(
     provider: &str,
     reason: Option<&str>,
 ) -> String {

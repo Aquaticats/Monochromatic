@@ -87,7 +87,6 @@ pub use fixed_guest_values::{
     GUEST_METRICS_SAMPLE_SECONDS,
     RUN_COMMIT_CHECKOUT_MARK_PATH,
     RUN_COMMIT_CLAIM_TOKEN_ENV,
-    RUN_COMMIT_COMMAND_STATUS_FILE_NAME,
     RUN_COMMIT_COMMAND_STATUS_PATH,
     RUN_COMMIT_FETCH_ATTEMPTS,
     RUN_COMMIT_FETCH_LOCAL_LOW_SPEED_LIMIT_BYTES_PER_SECOND,
@@ -116,7 +115,6 @@ pub use normal_user_lines::{
     NormalUserOffer,
     NormalUserVerdict,
     attempts_that_can_run_as_normal_user,
-    normal_user_refusal_sentence,
 };
 pub use script_inputs::{
     CheckoutScriptOf,
@@ -126,8 +124,3 @@ pub use script_inputs::{
 };
 pub use setup_phase_script::run_commit_setup_script_of;
 pub use shell_words_and_guest_paths::shell_line_from_words;
-pub use two_phase_metrics_wrapper::{
-    RunCommitTwoPhaseGuestScriptsOf,
-    TwoPhaseGuestScripts,
-    run_commit_two_phase_guest_scripts,
-};

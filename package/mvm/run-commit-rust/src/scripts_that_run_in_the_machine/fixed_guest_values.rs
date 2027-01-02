@@ -142,6 +142,8 @@ pub const RUN_COMMIT_NORMAL_HOME: &str = "/home/ubuntu";
 /// Why:
 ///     The environment search path and the normal account's ownership line name it.
 ///     Its value is copied from `dev-tools-recipe-paths.ts` until that folder's piece lands.
+///     `lines_that_install_the_dev_tools/` will hold this same value,
+///     and that piece joins the two copies into one definition;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,6 +156,8 @@ pub(crate) const DEV_TOOLS_ROOT: &str = "/opt/mvm-dev-tools";
 /// Why:
 ///     Both phases export RUSTUP_HOME with this value.
 ///     Its value is copied from `dev-tools-recipe-paths.ts` until that folder's piece lands.
+///     `lines_that_install_the_dev_tools/` will hold this same value,
+///     and that piece joins the two copies into one definition;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,7 +251,7 @@ pub const RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV: &str = "MVM_RUN_COMMIT_FETCH_LOW_
 /// ```ts
 /// const RUN_COMMIT_COMMAND_STATUS_FILE_NAME = 'command-status';
 /// ```
-pub const RUN_COMMIT_COMMAND_STATUS_FILE_NAME: &str = "command-status";
+pub(crate) const RUN_COMMIT_COMMAND_STATUS_FILE_NAME: &str = "command-status";
 
 /// What:
 ///     Guest path of the command status file under root's home.
