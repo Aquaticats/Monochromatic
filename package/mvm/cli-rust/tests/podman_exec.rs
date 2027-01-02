@@ -385,7 +385,9 @@ fn runs_the_command_and_keeps_its_streams_and_status() {
             String::from("mvm-dev"),
             String::from("/bin/sh"),
             String::from("-c"),
-            String::from("uname -a"),
+            String::from(
+                "f=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" 'uname -a'; uname -a",
+            ),
         ]]
     );
 }
@@ -406,6 +408,8 @@ fn quotes_several_words_for_the_container_shell() {
         &[],
     );
     assert_eq!(output.status.code(), Some(0));
+    let caller_line: &str = "'printf' '%s' 'it'\\''s'";
+    let quoted_line: String = format!("'{}'", caller_line.replace('\'', "'\\''"));
     assert_eq!(
         calls_of(rust_sandbox.state.as_path()),
         vec![vec![
@@ -413,7 +417,10 @@ fn quotes_several_words_for_the_container_shell() {
             String::from("mvm-dev"),
             String::from("/bin/sh"),
             String::from("-c"),
-            String::from("'printf' '%s' 'it'\\''s'"),
+            format!(
+                "f=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" {}; {}",
+                quoted_line, caller_line
+            ),
         ]]
     );
 }
