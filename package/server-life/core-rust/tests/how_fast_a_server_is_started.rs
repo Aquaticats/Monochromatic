@@ -596,7 +596,8 @@ fn shape_of(
             fs::write(file_path.as_path(), "one file\n").expect("a crowded file is written");
         }
     }
-    let canonical_root: PathBuf = fs::canonicalize(root_path.as_path()).expect("the fixture path resolves");
+    let canonical_root: PathBuf =
+        fs::canonicalize(root_path.as_path()).expect("the fixture path resolves");
     return Shape {
         log: canonical_root.join("server.log"),
         manager: canonical_root.join(MANAGER_PROGRAM_FILE),
@@ -671,12 +672,7 @@ fn count_one_start(
     command
         .arg("--")
         .arg(std::env::current_exe().expect("this test binary has a path"))
-        .args([
-            "--exact",
-            HELPER_TEST_NAME,
-            "--ignored",
-            "--test-threads=1",
-        ])
+        .args(["--exact", HELPER_TEST_NAME, "--ignored", "--test-threads=1"])
         .env(SCENARIO_VARIABLE, scenario)
         .env(LOG_VARIABLE, shape.log.as_path())
         .env(MANAGER_VARIABLE, shape.manager.as_path());
@@ -840,12 +836,9 @@ fn a_late_server_is_answered_soon_after_and_not_asked_again_and_again() {
         first_look: Cell::new(None),
         looks: Cell::new(0),
     };
-    let ended: HowTheWaitEnded = start_and_wait_until_it_answers(
-        &server,
-        A_WAIT_LONG_ENOUGH_FOR_A_LATE_SERVER,
-        &caller,
-    )
-    .expect("the plain start happens");
+    let ended: HowTheWaitEnded =
+        start_and_wait_until_it_answers(&server, A_WAIT_LONG_ENOUGH_FOR_A_LATE_SERVER, &caller)
+            .expect("the plain start happens");
     let first: Instant = caller
         .first_look
         .get()
