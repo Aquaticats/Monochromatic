@@ -1201,7 +1201,6 @@ fn a_client_that_connects_before_serving_waits_for_the_server() -> std::io::Resu
 fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Result<()> {
     let server = start_test_server("emfile", false)?;
     let (saved, count, before, after) = lower_open_file_limit_to_open_count(&server)?;
-    let _ = (before, after);
     std::fs::write(server.directory.join("go"), b"go")?;
     let turned_away = connect(&server.address, PATIENCE);
     std::fs::write(server.directory.join("free"), b"free")?;
@@ -1250,12 +1249,16 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
     std::fs::write(server.directory.join("go"), b"go")?;
     let first_address = server.address.clone();
     let second_address = server.address.clone();
-    let first = std::thread::spawn(move || return connect(&first_address, PATIENCE));
-    let second = std::thread::spawn(move || return connect(&second_address, PATIENCE));
-    let first = first.join().expect("the first connecting thread ran");
-    let second = second.join().expect("the second connecting thread ran");
+    let first_thread = std::thread::spawn(move || return connect(&first_address, PATIENCE));
+    let second_thread = std::thread::spawn(move || return connect(&second_address, PATIENCE));
+    let first_connected = first_thread
+        .join()
+        .expect("the first connecting thread ran");
+    let second_connected = second_thread
+        .join()
+        .expect("the second connecting thread ran");
     restore_open_file_limit(&server, saved)?;
-    let first = match first {
+    let first = match first_connected {
         Ok(_connection) => {
             let names = open_file_names_of_process(server.child.id())?;
             return Err(std::io::Error::other(format!(
@@ -1264,7 +1267,7 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
         }
         Err(error) => error,
     };
-    let second = match second {
+    let second = match second_connected {
         Ok(_connection) => {
             return Err(std::io::Error::other(
                 "the second client was served with no descriptor left",
