@@ -3498,10 +3498,23 @@ If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
 Both forms let Git report the working tree without taking the optional index lock,
 and the wrapper then skips both the full lock walk and its own record write and index-lock lookup.
-An ordinary `git status` no longer walks the Git directory for abandoned locks either:
+An ordinary `git status` or `git diff` no longer walks the Git directory for abandoned locks either:
 it writes its own record and judges only its worktree's `index.lock` when that lock stands,
 then lets Git take its optional lock or skip refreshing the index when the lock is held.
-Other abandoned locks wait for a command that must take a lock.
+Reading commands that take no lock at all,
+such as `log`,
+`show`,
+`grep` and `blame`,
+skip the pass whole and look for no leftover reference lock.
+Other abandoned locks wait for a command that must take a lock,
+which looks only at each Git directory's top level,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply`,
+where its own lock can stand,
+and never at the wrapper's own folders or hidden drawn copies.
 For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
 use an ordinary status call in the original checkout.
 A background poll with the global option can skip the retry.
@@ -7735,18 +7748,34 @@ and how the service's own reclaimer takes a lock carrying the commit service's m
 The pass runs before every wrapped command that must take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not held behind a lock the wrapper can prove dead.
-It reads the Git directories by their own entries,
-starts no Git and leaves the object store,
-logs,
-rerere cache and holder records alone.
+It reads only where Git writes a lock a person's command can meet:
+each Git directory's own top level (`index.lock`,
+`HEAD.lock`,
+`packed-refs.lock`,
+`config.lock`,
+`shallow.lock`,
+`MERGE_RR.lock`),
+every folder below `refs`,
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
+It starts no Git and never descends the wrapper's own record folders,
+its hidden drawn copies,
+worktree copy records,
+the job queue,
+saved Cargo lock copies,
+`lfs`,
+the logs,
+the object store,
+the rerere cache or another worktree's registration.
 It looks at the locks of the worktree the command runs in and at the shared ones,
 so a lock in another linked worktree is cleared by a command you run there.
 [Where it runs, and what it costs](SPEC.md#where-it-runs-and-what-it-costs) in `SPEC.md`
-gives the worktree registrations the scan leaves unopened,
-and when such a lock is kept even then.
-The pass also skips the Git directory's job queue and saved Cargo lock copies.
-These exclusions do not hide branches such as `logs/example`.
-A lock on that branch is still a Git lock.
+gives the walk and when such a lock is kept even then.
+A branch with a storage folder's name under `refs`,
+such as `logs/example`,
+still gets its lock checked.
 Each pass reads a bounded group of entries from the folder of process records.
 If it finds a Git lock,
 it judges the lock from the beginning of the folder.
