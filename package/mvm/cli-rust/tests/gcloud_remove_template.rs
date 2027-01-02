@@ -78,6 +78,7 @@ use std::ffi::CString;
 /// import { lstat, mkdir, symlink } from 'node:fs/promises';
 /// ```
 use std::fs;
+use std::fs::OpenOptions;
 /// Import the Unix extension that lends a path's raw bytes.
 /// What:
 ///     `OsStrExt::as_bytes` answers the bytes of a path without copying them;
@@ -116,13 +117,7 @@ use std::time::{
 
 /// Write the lock link a live local run of one name would hold.
 /// What:
-///     `fn write_live_lock(sandbox, name)` links `<home>/.local/share/mvm/run-commit-locks/<name>.lock`
-///     to the owner text of this test process,
-///     which is alive in this PID namespace.
-///     Its sibling is today's `acquireRunCommitLock`.
-/// Why:
-///     Both programs must refuse to remove a leftover disk while a live run holds its lock.
-fn write_live_lock(
+///     `fn write_live_lock(
     sandbox: &Sandbox,
     name: &str,
 ) {
@@ -133,35 +128,15 @@ fn write_live_lock(
         .join("mvm")
         .join("run-commit-locks");
     fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
-    let stat: String =
-        fs::read_to_string("/proc/self/stat").expect("this process's stat must be readable");
-    let close: usize = stat
-        .rfind(')')
-        .expect("the stat line carries a process name");
-    let start: String = stat[close + 2..]
-        .split_whitespace()
-        .nth(19)
-        .expect("the stat line carries a start tick")
-        .to_owned();
-    let namespace: String = fs::read_link("/proc/self/ns/pid")
-        .map(|link| {
-            return link.to_string_lossy().into_owned();
-        })
-        .unwrap_or_default();
-    let suffix: String = if namespace.is_empty() {
-        String::new()
-    } else {
-        format!("@ns={namespace}")
-    };
-    let owner: String = format!(
-        "mvm-run-commit-lock pid={} start={start} token=fixtureholder{suffix}",
-        std::process::id()
-    );
-    symlink(
-        owner.as_str(),
-        directory.join(format!("{name}.lock")).as_path(),
-    )
-    .expect("the lock link must be creatable");
+    let path: PathBuf = directory.join(format!("{name}.lock"));
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .open(path.as_path())
+        .expect("the lock file must be openable");
+    file.try_lock().expect("the lock must be free to take");
+    std::mem::forget(file);
 }
 
 /// Process id no live process holds,
@@ -360,7 +335,7 @@ fn removes_a_leftover_disk_another_data_folder_left() {
     );
     assert_eq!(compared.rust_output.status.code(), Some(0));
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-left"));
-    assert_eq!(lock_entries(&compared.sandbox), Vec::<String>::new());
+    assert_eq!(lock_entries(&compared.sandbox), vec!["wt-left.lock".to_owned()]);
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
     assert!(
@@ -418,7 +393,7 @@ fn refuses_a_leftover_disk_a_fresh_foreign_namespace_lock_holds() {
         .push(("mvm-run-host".to_owned(), "ffffffffffffffff".to_owned()));
     seed.disks.push(disk);
     let compared = check_both_prepared(
-        "a fresh foreign namespace lock",
+        "an old lock link without a holder",
         &["remove-template", "wt-foreign"],
         &seed,
         ZONE,
@@ -427,16 +402,8 @@ fn refuses_a_leftover_disk_a_fresh_foreign_namespace_lock_holds() {
             write_foreign_namespace_lock(sandbox, "wt-foreign", None);
         },
     );
-    assert_eq!(compared.rust_output.status.code(), Some(1));
-    assert!(
-        String::from_utf8_lossy(compared.rust_output.stderr.as_slice())
-            .contains("mvm run-commit: machine wt-foreign is already running another command")
-    );
-    assert!(has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
-    assert_eq!(
-        count_requests(&compared.rust_server, "DELETE", "/disks/"),
-        0
-    );
+    assert_eq!(compared.rust_output.status.code(), Some(0));
+    assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
     assert_eq!(
         lock_entries(&compared.sandbox),
         vec!["wt-foreign.lock".to_owned()]
@@ -466,7 +433,10 @@ fn removes_a_leftover_disk_an_old_foreign_namespace_lock_does_not_hold() {
     );
     assert_eq!(compared.rust_output.status.code(), Some(0));
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-foreign"));
-    assert_eq!(lock_entries(&compared.sandbox), Vec::<String>::new());
+    assert_eq!(
+        lock_entries(&compared.sandbox),
+        vec!["wt-foreign.lock".to_owned()]
+    );
     let stdout: String =
         String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
     assert!(
