@@ -9,9 +9,13 @@
 
 import {
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_CACHYOS_QML_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
+  DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES,
   DEV_TOOLS_PACKAGES,
+  DEV_TOOLS_QML_PACKAGES,
   DEV_TOOLS_VIRTUALIZATION_PACKAGES,
+  DEV_TOOLS_WINDOWS_TARGET_PACKAGES,
 } from './dev-tools-recipe-packages.ts';
 
 //region Shapes
@@ -35,6 +39,16 @@ export type DevToolsSystem = 'cachyos' | 'ubuntu';
  ```
  */
 export type DevToolsArchitecture = 'arm64' | 'x64';
+
+/**
+ One large tool a recipe installs only when a `--needs` word asks for it.
+
+ @example
+ ```ts
+ const need: DevToolsRecipeNeed = 'qml';
+ ```
+ */
+export type DevToolsRecipeNeed = 'qml' | 'windows-target';
 
 /**
  Every architecture the recipe can target; `x64` is the default so every image
@@ -82,6 +96,39 @@ export const DEV_TOOLS_SYSTEMS: readonly DevToolsSystem[] = [
  */
 export function devToolsPackagesOf(system: DevToolsSystem,): readonly string[] {
   return system === 'cachyos' ? DEV_TOOLS_CACHYOS_PACKAGES : DEV_TOOLS_PACKAGES;
+}
+
+/**
+ The system packages one recipe installs, including those its `--needs` words
+ ask for.
+
+ @param needs - large tools the caller asked for
+
+ @param system - system whose package list the recipe needs
+
+ @returns the base packages followed by the asked-for tools
+
+ @example
+ ```ts
+ devToolsPackagesForNeedsOf({ needs: ['qml'], system: 'ubuntu' }).includes('qml-qt6');
+ ```
+ */
+export function devToolsPackagesForNeedsOf({
+  needs = [],
+  system,
+}: {
+  readonly needs?: readonly DevToolsRecipeNeed[];
+  readonly system: DevToolsSystem;
+},): readonly string[] {
+  return [
+    ...devToolsPackagesOf(system,),
+    ...(needs.includes('qml',)
+      ? (system === 'cachyos' ? DEV_TOOLS_CACHYOS_QML_PACKAGES : DEV_TOOLS_QML_PACKAGES)
+      : []),
+    ...(needs.includes('windows-target',)
+      ? (system === 'cachyos' ? DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES : DEV_TOOLS_WINDOWS_TARGET_PACKAGES)
+      : []),
+  ];
 }
 
 //endregion Packages
@@ -162,19 +209,27 @@ function cachyosInstallLinesOf(packages: readonly string[],): readonly string[] 
 /**
  Lines that install missing packages on one system.
 
+ @param packages - package names in the system's own spelling
+
  @param system - system whose package manager installs the packages
 
  @returns shell lines
 
  @example
  ```ts
- devToolsPackageInstallLinesOf('cachyos');
+ devToolsPackageInstallLinesOf({ system: 'cachyos' });
  ```
  */
-export function devToolsPackageInstallLinesOf(system: DevToolsSystem,): readonly string[] {
+export function devToolsPackageInstallLinesOf({
+  system,
+  packages = devToolsPackagesOf(system,),
+}: {
+  readonly packages?: readonly string[];
+  readonly system: DevToolsSystem;
+},): readonly string[] {
   return system === 'cachyos'
-    ? cachyosInstallLinesOf(DEV_TOOLS_CACHYOS_PACKAGES,)
-    : ubuntuInstallLinesOf(DEV_TOOLS_PACKAGES,);
+    ? cachyosInstallLinesOf(packages,)
+    : ubuntuInstallLinesOf(packages,);
 }
 
 /**

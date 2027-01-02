@@ -444,6 +444,14 @@ On this workstation the service is installed at `~/.config/systemd/user/file-enf
 linked in `default.target.wants`,
 and active over `~/Monochromatic` with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
+A running watch keeps the version it started with.
+After an update of `file-enforcer` start it again,
+or it goes on writing what the older version demands:
+
+```sh
+systemctl --user --no-ask-password restart file-enforcer-watch.service
+```
+
 To stop the service without removing it:
 
 ```sh

@@ -18,7 +18,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Gives a Rust test process an empty home and folder set before main, and removes it at exit."
+description = "Gives a Rust test process an empty home and folder set before main, finds a program on PATH, and removes the folder at exit."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

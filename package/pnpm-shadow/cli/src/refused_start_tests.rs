@@ -58,6 +58,20 @@ use crate::refused_start::{
     StartRefusal,
     describe_start_refusal,
 };
+/// Imports the fixture that makes both of the check's opens fail,
+/// and the guard that gives the folder its search bit back.
+/// Why:
+/// A folder that denies the search is the only state in which the open by path only is denied as well,
+/// so the arm about a file this account may not open is reached from a real refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
+/// ```
+use crate::shadow_identity::a_file_nothing_may_open::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
 /// Imports the folder a test states for the name its start is made in,
 /// and the call that states it.
 use crate::shadow_identity::start_name_directory::{
@@ -69,20 +83,6 @@ use crate::shadow_identity::start_name_directory::{
 use crate::shadow_identity::{
     VetRefusal,
     vet,
-};
-/// Imports the fixture that makes both of the check's opens fail,
-/// and the guard that gives the folder its search bit back.
-/// Why:
-/// A folder that denies the search is the only state in which the open by path only is denied as well,
-/// so the arm about a file this account may not open is reached from a real refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
-/// ```
-use crate::shadow_identity_tests::{
-    AFileNothingMayOpen,
-    a_file_nothing_may_open,
 };
 /// Imports the start of a tool the check accepted,
 /// which answers the system's own error for a file it could not start.
@@ -430,7 +430,7 @@ fn a_program_that_is_really_gone_still_reads_as_a_program_that_is_gone() {
 #[test]
 fn a_file_this_account_may_not_open_names_the_program_once_and_keeps_both_answers() {
     let folder: tempfile::TempDir = scratch();
-    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(folder.path());
     let fixture: AFileNothingMayOpen = match made {
         Some(present) => present,
         None => {

@@ -31,6 +31,9 @@ one static constructor in the platform's init section
   `TMP` and `TEMP` to one empty folder inside it.
 
 It removes `DBUS_SESSION_BUS_ADDRESS`.
+It records its own process number in `MONOCHROMATIC_EMPTY_HOME_PROCESS`,
+so a rule that runs only in a test binary can tell the test process from a program the test starts,
+which inherits the test's number.
 It keeps `CARGO_HOME` and `RUSTUP_HOME` pointing at the real folders,
 also when they were not set before,
 by deriving `.cargo` and `.rustup` from the real home.
@@ -79,6 +82,19 @@ Without it such a test finds no manager,
 and a suite that leaves such tests out stays green while it checks less:
 compare how many tests ran before and after a package takes this crate in.
 
+A test that needs a real program on `PATH`,
+such as `node`,
+calls `program_on_path(name)` or `node_on_path()`.
+The lookup answers the first regular file with at least one execute bit (any regular file on Windows),
+and panics when `PATH` or the program is missing:
+
+```rust monochromatic-lint-skip-rustdoc
+// package/<name>/<crate>/tests/example.rs
+use monochromatic_empty_home::node_on_path;
+
+let node = node_on_path();
+```
+
 A test that needs something real in the account home names it with:
 
 ```rust monochromatic-lint-skip-rustdoc
@@ -111,6 +127,7 @@ the folder a killed process leaves,
 inheritance by child processes,
 `--list` runs,
 `real_home_path`,
+finding a program on `PATH`,
 the real Git behind the wrapper,
 and `real_search_path`.
 

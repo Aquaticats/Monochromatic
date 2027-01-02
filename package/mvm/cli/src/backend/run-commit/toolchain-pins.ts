@@ -171,6 +171,7 @@ export type ToolchainPins = {
 export type ReadToolchainPins = {
   readonly digest: string;
   readonly androidDigest: string;
+  readonly javaDigest: string;
   readonly pins: ToolchainPins;
 };
 
@@ -417,9 +418,21 @@ export async function readToolchainPins({
     0,
     DIGEST_HEX_LENGTH,
     );
+  /**
+   The digest of only the JDK pins, so a Java-only machine downloads the JDK
+   again only when that release changes.
+   */
+  const javaDigest = createHash('sha256',)
+    .update(JSON.stringify({ java: pins.java, },),)
+    .digest('hex',)
+    .slice(
+    0,
+    DIGEST_HEX_LENGTH,
+    );
   return {
     androidDigest,
     digest,
+    javaDigest,
     pins,
   };
 }
