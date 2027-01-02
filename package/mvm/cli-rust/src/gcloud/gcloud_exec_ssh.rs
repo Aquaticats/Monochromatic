@@ -623,6 +623,9 @@ pub(crate) fn send_over_kept(
     // What: the messages reader of an unlinked message file, which no path can open again.
     // Why:  the child holds the only name-free handle, so this duplicate reads the messages after it ends.
     let mut unlinked_reader: Option<fs::File> = Option::None;
+    // What: whether this call's message file is named, which is true only when input was passed.
+    // Why:  the unlinked message file is read through its handle and the named one by its path.
+    let uses_named_log: bool = stdin_file.is_some();
     // What: the open file the child reads its standard input from.
     // Why:  the caller's input file when one was passed,
     //       or the unlinked message file the probe keeps off the disk.
@@ -653,9 +656,6 @@ pub(crate) fn send_over_kept(
             log_file
         }
     };
-    // What: whether this call's message file is named, which is true only when input was passed.
-    // Why:  the unlinked message file is read through its handle and the named one by its path.
-    let uses_named_log: bool = stdin_file.is_some();
     let log_argument: String = if uses_named_log {
         log.to_string_lossy().into_owned()
     } else {

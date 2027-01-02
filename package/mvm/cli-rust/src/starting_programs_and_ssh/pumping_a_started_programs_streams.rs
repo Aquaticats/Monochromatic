@@ -127,8 +127,7 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
             aborted = true;
             // What: the child's process number taken before its tree is ended.
             // Why:  the tree reader needs the leader's number while it still stands.
-            let child_number: Option<u32> = child.id();
-            kill_the_tree_of_a_started_program(child_number);
+            kill_the_tree_of_a_started_program(Some(child.id()));
             let _ = child.wait();
             break;
         }

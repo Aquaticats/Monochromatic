@@ -39,7 +39,6 @@ pub(crate) use streaming_a_started_program::{
     StderrSink,
     StdoutSink,
     start_streaming_program_for,
-    start_streaming_program_with_stdin_file_for,
     stream_started_program,
 };
 
@@ -167,7 +166,7 @@ where
         args,
         deadline_ms,
         Option::None,
-        false,
+        Option::None,
         read_stderr,
         on_first_output,
     );
@@ -201,6 +200,7 @@ pub(crate) fn run_streaming_with_stdin_file_for<F>(
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
 {
+    let mut asked_to_end = || return who.asked_to_end();
     return run_streaming_child_for(
         who,
         executable,
@@ -209,7 +209,7 @@ where
         args,
         deadline_ms,
         Some(stdin_file),
-        true,
+        Some(&mut asked_to_end),
         read_stderr,
         Option::None,
     );
@@ -235,7 +235,7 @@ fn run_streaming_child_for<F>(
     args: &[String],
     deadline_ms: u64,
     stdin_file: Option<File>,
-    watch_ending: bool,
+    abort: Option<&mut dyn FnMut() -> bool>,
     read_stderr: F,
     on_first_output: Option<&mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String>
@@ -270,16 +270,6 @@ where
             }
             return Err(format!("{error}"));
         }
-    };
-    // What: whether who asked wishes the command to end.
-    // Why:  the pump asks this on every poll and ends the child's tree when it turns true.
-    let mut asked_to_end = || return who.asked_to_end();
-    // What: the caller's ending wish as the pump's abort question, when this call watches it.
-    // Why:  a call without an ending watch runs to its own end.
-    let abort: Option<&mut dyn FnMut() -> bool> = if watch_ending {
-        Some(&mut asked_to_end)
-    } else {
-        Option::None
     };
     // What: the answer shared by every spawning caller.
     // Why:  Beam and Podman read only its status, deadline flag and both tails.
