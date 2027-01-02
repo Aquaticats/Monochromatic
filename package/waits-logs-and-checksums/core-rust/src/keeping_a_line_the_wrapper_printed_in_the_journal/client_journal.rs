@@ -18,12 +18,23 @@
 //! try { socket.send(`PRIORITY=4\nSYSLOG_IDENTIFIER=monochromatic-git-policy-cli\nMESSAGE=${message}\n`) } catch { /* nothing waits for the journal */ }
 //! ```
 
+/// Writes the reason an entry could not be sent to the debug log.
 use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// Encodes the identifier,
+/// priority,
+/// message and fields into one journal datagram.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram_as;
+/// The test-only variable that tells a control which journal socket to use.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+/// The priority an entry carries on the wire.
 use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+/// Where an entry goes:
+/// the journal socket or a stand-in a test names.
 use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
+/// The identifier the wrapper's own entries carry,
+/// separate from the service's.
 use crate::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+/// The unconnected non-blocking Unix socket one entry is sent from.
 use std::os::unix::net::UnixDatagram;
 
 /// Tag used for diagnostics from this module.

@@ -15,16 +15,19 @@
 //! held.record({ offset, from, to }); // a new last line, durable before the append starts
 //! ```
 
+/// The open journal file and the options that open or create it.
 use std::fs::{
     File,
     OpenOptions,
 };
+/// Reading and seeking the journal and writing its records.
 use std::io::{
     Read,
     Seek,
     SeekFrom,
     Write,
 };
+/// Borrowed path of the journal file.
 use std::path::Path;
 
 /// The place in the current log and the bytes of the moved log that one round of a fold adds.
@@ -100,7 +103,9 @@ pub(crate) struct HeldJournal {
 /// ```
 #[cfg(unix)]
 pub(crate) fn hold_journal(path: &Path) -> std::io::Result<Option<HeldJournal>> {
+    /// Borrows the descriptor for the `flock` call.
     use std::os::fd::AsRawFd;
+    /// Compares device and inode and sets the private file mode.
     use std::os::unix::fs::{
         MetadataExt,
         OpenOptionsExt,
@@ -143,6 +148,7 @@ pub(crate) fn hold_journal(_path: &Path) -> std::io::Result<Option<HeldJournal>>
     return Err(std::io::Error::from(std::io::ErrorKind::Unsupported));
 }
 
+/// Reading and writing the journal while its lock is held.
 impl HeldJournal {
     /// The round the journal records,
     /// if it records one.

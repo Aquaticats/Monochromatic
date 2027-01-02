@@ -33,6 +33,7 @@
 //! const identity = ownIdentity(); const state = holderState(holder, readerView); // 'gone' | 'running' | 'unknown'
 //! ```
 
+/// The marker size bound and the parser that reads a lock marker.
 use crate::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
     MARKER_LIMIT,
     Marked,
@@ -55,17 +56,21 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     pid_of_stat,
     split_identity,
 };
+/// The identity error and the readers of this process's or another process's birth identity.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
 };
+/// The shared holder verdict and the two functions that judge it.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::what_a_reader_makes_of_a_holders_identity::{
     HolderState as Verdict,
     holder_is_elsewhere_in as a_holder_is_elsewhere_in,
     holder_state_in as a_holders_state_in,
 };
+/// Reads the marker file up to its bound.
 use std::io::Read;
+/// Borrowed path of the marker file to read.
 use std::path::Path;
 
 /// The marker of the file at `path`,
@@ -138,6 +143,7 @@ pub struct ReaderView<'a> {
     pub procfs_agrees: bool,
 }
 
+/// Reads this process's own numbering of processes once for the whole process.
 impl ReaderView<'static> {
     /// What this process can say now,
     /// read once for the whole process and named here in the shape this module publishes.

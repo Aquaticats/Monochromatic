@@ -64,12 +64,15 @@
 //! ```
 // Whether a byte separates two parts of a path.
 // The answer is the shared one: `is_slash`.
+/// Recognizes the byte that separates path parts.
 use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 // Whether a byte ends a line.
 // The answer is the shared one: `is_line_feed_byte`.
+/// Recognizes the byte that ends a line.
 use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
+/// The text that replaces a secret part of a URL.
 use crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
 /// Where a URL's authority and its rest end,
 /// which the one pass below walks.

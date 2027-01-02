@@ -25,7 +25,9 @@
 //! await Promise.all([dispose(shared), repair(shared)]); // each line: lock, write whole, unlock
 //! ```
 
+/// The write trait both the shared stream and its writer implement.
 use std::io::Write;
+/// The lock that serializes whole-line writes and the guard one write holds.
 use std::sync::{
     Mutex,
     MutexGuard,
@@ -64,6 +66,7 @@ pub struct SharedNoticeStream<'a, 'b> {
     pub quiet: bool,
 }
 
+/// Takes the lock for one line without letting a poisoned lock stop the report.
 impl<'a, 'b> SharedNoticeStream<'a, 'b> {
     /// Take the stream for one write,
     /// whether or not a panic poisoned the lock:
@@ -76,6 +79,7 @@ impl<'a, 'b> SharedNoticeStream<'a, 'b> {
     }
 }
 
+/// Writes each line whole under the lock and drops it when the person asked for silence.
 impl Write for SharedNoticeStream<'_, '_> {
     /// Write one piece of a line that the caller builds,
     /// whole,

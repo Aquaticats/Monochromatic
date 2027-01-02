@@ -26,9 +26,13 @@
 /// and the sync of the directory it lands in,
 /// which the primitives of `private_storage` give every publish of this folder.
 use super::saving_private_files::staging_beside;
+/// Syncs the folder after the rename to make the new name durable.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+/// Flushes the staging file when the publish must be durable.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
+/// Writes the bytes into the staging file.
 use std::io::Write;
+/// Borrowed filesystem path of the record to replace.
 use std::path::Path;
 
 /// The operating system's answer from a publish that kept its staged file,

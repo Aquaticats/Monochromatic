@@ -18,6 +18,7 @@
 //! // lookPaths.ts: the spelling of a path, the part of it the file system knows, and the identity of a journal folder.
 //! ```
 
+/// Borrowed and owned paths a journal word or a journal file names.
 use std::path::{
     Path,
     PathBuf,
@@ -27,6 +28,7 @@ use std::path::{
 /// as a command line word spells it.
 #[cfg(unix)]
 pub fn path_word(path: &Path) -> Vec<u8> {
+    /// Borrows a path's raw bytes as a command line word spells them.
     use std::os::unix::ffi::OsStrExt;
     return path.as_os_str().as_bytes().to_vec();
 }
@@ -94,6 +96,7 @@ pub fn resolved_as_far_as_the_file_system_knows(word: &Path) -> std::io::Result<
 /// or `None` when one cannot be looked at for a reason other than its absence.
 #[cfg(unix)]
 pub fn journal_identities(journals: &[PathBuf]) -> Option<Vec<FileIdentity>> {
+    /// Reads device and inode to identify an earlier journal.
     use std::os::unix::fs::MetadataExt;
     let mut identities: Vec<FileIdentity> = Vec::new();
     for journal in journals {
@@ -106,6 +109,7 @@ pub fn journal_identities(journals: &[PathBuf]) -> Option<Vec<FileIdentity>> {
     return Some(identities);
 }
 
+/// Controls for the path and journal identity answers.
 #[cfg(test)]
 #[path = "earlier_service_look_paths_tests.rs"]
 mod tests;

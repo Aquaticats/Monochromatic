@@ -37,7 +37,10 @@ pub const KEY_VARIABLES: &[&str] = &[
 /// class ReviewKey { toString() { return '<redacted>' } }
 /// ```
 #[derive(Clone, Eq, PartialEq)]
-pub struct ReviewKey(String);
+pub struct ReviewKey(
+    /// The credential text this type hides.
+    String,
+);
 
 /// Methods over a key.
 impl ReviewKey {

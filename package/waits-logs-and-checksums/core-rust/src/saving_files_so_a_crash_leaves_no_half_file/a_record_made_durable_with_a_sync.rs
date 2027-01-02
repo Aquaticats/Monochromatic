@@ -187,10 +187,13 @@ pub fn sync_directory(path: &Path) -> std::io::Result<()> {
     return Ok(());
 }
 
+/// The test-only record of the durability syncs this module made.
 #[cfg(any(test, feature = "test-only-switches"))]
 #[path = "private_storage_syncs_test_support.rs"]
 pub mod syncs_test_support;
+/// Records each directory sync a durability step makes.
 #[cfg(any(test, feature = "test-only-switches"))]
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_directory_sync;
+/// Records each file sync a durability step makes.
 #[cfg(any(test, feature = "test-only-switches"))]
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_file_sync;

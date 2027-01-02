@@ -27,8 +27,12 @@ use crate::lines_printed_for_the_person::standard_error_off_the_calling_thread::
 
 /// A sink a test reads after the code under test wrote its notices to a clone of it.
 #[derive(Clone, Default)]
-pub struct SharedSink(pub(crate) std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+pub struct SharedSink(
+    /// The shared bytes every clone of this sink appends to.
+    pub(crate) std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+);
 
+/// Reads the text written into the shared buffer so far.
 impl SharedSink {
     /// Everything written so far,
     /// as text.
@@ -81,6 +85,7 @@ pub struct ActionSink {
     action: Option<Box<dyn FnOnce() + Send>>,
 }
 
+/// Builds a sink that shares its buffer and runs its action after the chosen line.
 impl ActionSink {
     /// A sink that copies into `shared` and runs `action` once the `after`th line is finished.
     pub fn new(
@@ -144,6 +149,7 @@ impl std::io::Write for ActionSink {
 /// ```
 pub struct AStreamThatRefusesEveryByte;
 
+/// Refuses every write and flush as a closed stream does.
 impl std::io::Write for AStreamThatRefusesEveryByte {
     /// Refuse the bytes,
     /// as a stream nobody reads does.

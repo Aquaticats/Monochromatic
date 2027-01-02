@@ -44,6 +44,7 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// Time spans and moments a removal wait is measured with.
 use std::time::{
     Duration,
     Instant,
@@ -77,9 +78,13 @@ pub enum Removal {
     Unfinished,
     /// The removal was refused,
     /// with the refusal that says why.
-    Failed(std::io::Error),
+    Failed(
+        /// The operating-system refusal that ended the removal.
+        std::io::Error,
+    ),
 }
 
+/// Whether the removal left the entry gone.
 impl Removal {
     /// Whether the entry is gone.
     pub fn finished(&self) -> bool {
@@ -104,8 +109,13 @@ static UNFINISHED_REMOVALS: AtomicUsize = AtomicUsize::new(0);
 ///   The caller stops waiting at the ceiling and its budget slot goes back,
 ///  so without this place the threads of stalled removals would gather with nothing bounding them
 ///  until the process cannot start a thread at all.
-struct ThePlaceOfARunningRemoval(());
+struct ThePlaceOfARunningRemoval(
+    /// Holds no value;
+    /// dropping the place gives the count back.
+    (),
+);
 
+/// Gives the removal's place back when its work ends.
 impl Drop for ThePlaceOfARunningRemoval {
     /// Gives the place back,
     /// whatever the removal came to.

@@ -88,6 +88,7 @@ pub struct ChainRecord {
     chosen: Option<String>,
 }
 
+/// Answers this start's record and the marker and chosen file it holds.
 impl ChainRecord {
     /// What:
     ///  The record for this start:
@@ -162,6 +163,7 @@ impl ChainRecord {
 /// const chain = new Lazy(() => ChainRecord.forThisStart());
 /// ```
 pub fn this_chain() -> Option<&'static ChainRecord> {
+    /// The process's one chain record made at the first question asked.
     static RECORD: std::sync::OnceLock<Option<ChainRecord>> = std::sync::OnceLock::new();
     return RECORD.get_or_init(ChainRecord::for_this_start).as_ref();
 }
@@ -219,6 +221,7 @@ pub fn remember_chosen(target: &OsStr) {
     let _written = write_part(record.descriptor, CHOSEN_OFFSET, CHOSEN_ROOM, target);
 }
 
+/// Closes the descriptor this process holds when the record drops.
 #[cfg(unix)]
 impl Drop for ChainRecord {
     /// Closes the descriptor this process holds,
@@ -501,6 +504,7 @@ fn write_part(
     room: usize,
     text: &OsStr,
 ) -> bool {
+    /// Borrows the text's raw bytes for the record.
     use std::os::unix::ffi::OsStrExt;
     // `mut` allows the ending NUL to be added after the text.
     let mut bytes: Vec<u8> = text.as_bytes().to_vec();

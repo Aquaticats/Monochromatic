@@ -16,7 +16,9 @@
 //! rawAddress(address) // { family: AF_UNIX, path: '\0name' }
 //! ```
 
+/// Reads the abstract-socket name of a Unix address.
 use std::os::linux::net::SocketAddrExt;
+/// A Unix socket address as the target of one datagram.
 use std::os::unix::net::SocketAddr;
 /// Whether `$JOURNAL_STREAM` names the file with this device and inode,
 /// which is how `systemd.exec(5)` says to tell that standard error is still the journal:
@@ -63,6 +65,7 @@ pub fn stderr_identity() -> Option<(u64, u64)> {
 /// rawAddress(address) // { family: AF_UNIX, path: '\0name' }
 /// ```
 pub fn raw_address(address: &SocketAddr) -> Option<(libc::sockaddr_un, libc::socklen_t)> {
+    /// Borrows the path's raw bytes for the C address.
     use std::os::unix::ffi::OsStrExt;
     // SAFETY: `sockaddr_un` is a plain C structure for which all zero bytes is a valid value.
     let mut raw: libc::sockaddr_un = unsafe { std::mem::zeroed() };

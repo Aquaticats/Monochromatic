@@ -17,6 +17,7 @@
 //! try { socket.sendNonBlocking(line) } catch (error) { if (error.code === 'EAGAIN') report(error) }
 //! ```
 
+/// The write trait this stream writer implements.
 use std::io::Write;
 ///  A writer to the journal's stream (standard error as the service manager connected it) that never waits for room.
 /// Why:
@@ -118,6 +119,7 @@ pub fn send_without_waiting(
     };
 }
 
+/// Builds writers over standard error or a stream socket.
 impl StreamWriter {
     /// A writer to standard error.
     pub fn stderr() -> Self {
@@ -134,7 +136,9 @@ impl StreamWriter {
     }
 }
 
+/// Writes bytes without waiting and reports how many it took.
 impl Write for StreamWriter {
+    /// Sends the bytes without waiting for room in the stream.
     fn write(
         &mut self,
         bytes: &[u8],
@@ -143,6 +147,8 @@ impl Write for StreamWriter {
             .map_err(std::io::Error::from_raw_os_error);
     }
 
+    /// Leaves the stream as it is;
+    /// each write already went out.
     fn flush(&mut self) -> std::io::Result<()> {
         return Ok(());
     }

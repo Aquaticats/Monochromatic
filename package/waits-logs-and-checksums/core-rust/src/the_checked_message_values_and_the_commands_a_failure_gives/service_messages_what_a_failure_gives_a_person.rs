@@ -22,6 +22,7 @@
 //! export const pathText = (path: string): string => path;
 //! ```
 
+/// Borrowed path of the repository path a failure names in its text.
 use std::path::Path;
 
 /// What:
