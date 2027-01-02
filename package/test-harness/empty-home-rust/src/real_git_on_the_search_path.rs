@@ -53,10 +53,20 @@ use std::fs;
 /// // type Path = string; // borrowed
 /// // type PathBuf = string; // owned
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
+/// Import the owned path type Unix code builds.
+/// What:
+///     `PathBuf` owns a path;
+///     `Path` only borrows one.
+/// Why:
+///     Unix PATH lookup joins candidate paths it owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a string.
+/// ```
+#[cfg(unix)]
+use std::path::PathBuf;
 
 /// Import the once-only cell that keeps the `PATH` of the start.
 /// What:
