@@ -111,9 +111,7 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
             let _ = child.wait();
             break;
         }
-        if !heard_first_output
-            && (stdout_progress.saw_bytes() || stderr_progress.saw_bytes())
-        {
+        if !heard_first_output && (stdout_progress.saw_bytes() || stderr_progress.saw_bytes()) {
             heard_first_output = true;
             if let Some(place) = on_first_output.as_mut() {
                 // What: the caller's first-output place, called now.

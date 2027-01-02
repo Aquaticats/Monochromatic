@@ -574,15 +574,10 @@ pub(crate) fn gone_resolution(
         Some(words) if trim_javascript(words) == "preempted" => {
             RunCommitMachineGoneReason::SpotTakenBack
         }
-        Some(words) if !trim_javascript(words).is_empty() => {
-            RunCommitMachineGoneReason::Because {
-                words: format!(
-                    "Beam reported {}",
-                    mask_beam_text(trim_javascript(words))
-                ),
-                by_provider: false,
-            }
-        }
+        Some(words) if !trim_javascript(words).is_empty() => RunCommitMachineGoneReason::Because {
+            words: format!("Beam reported {}", mask_beam_text(trim_javascript(words))),
+            by_provider: false,
+        },
         _any_other => RunCommitMachineGoneReason::Unknown,
     };
     return GoneResolution {
@@ -638,9 +633,7 @@ pub(crate) fn deadline_message(
     let combined: String = format!("{stderr_text}{stdout_text}");
     let said: String = mask_beam_text(trim_javascript(combined.as_str()));
     if said.is_empty() {
-        return String::from(
-            "the beam command for vm exec did not finish before its deadline",
-        );
+        return String::from("the beam command for vm exec did not finish before its deadline");
     }
     return format!(
         "the beam command for vm exec did not finish before its deadline; it said: {said}"
