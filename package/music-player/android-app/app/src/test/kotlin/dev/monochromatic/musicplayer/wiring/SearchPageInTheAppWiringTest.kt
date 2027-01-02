@@ -525,19 +525,13 @@ class SearchPageInTheAppWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun resultRowsGrowAtTwoHundredPercentText() {
         controller.searchHost = SearchHost()
-        controller.openLibrary(alpha(count = 4))
+        /** A second folder keeps the library root from stripping Alpha from the shown paths. */
+        val otherFolderTrack = Track(uri = "content://invented/beta/0", displayPath = "Beta/Other invented.mp3")
+        controller.openLibrary(alpha(count = 4) + otherFolderTrack)
         showHost(fontScale = 2f)
         openSearch()
         typeQuery("Track 02")
         val row = awaitResultRow("Track 02")
-        /** TEMPORARY DEBUG: drawn bounds of the row and its texts at 200 percent. */
-        println(
-            "DEBUG one-line row bounds=" + row.fetchSemanticsNode().boundsInRoot +
-                " titles=" + composeTestRule.onAllNodesWithTag("title-text", useUnmergedTree = true)
-                    .fetchSemanticsNodes().map { node -> node.boundsInRoot } +
-                " parents=" + composeTestRule.onAllNodesWithTag("parent-text", useUnmergedTree = true)
-                    .fetchSemanticsNodes().map { node -> node.boundsInRoot },
-        )
         val height = row.getUnclippedBoundsInRoot().height.value
         assertTrue("row height $height grows past the 72 dp floor at 200 percent text", height > 72f)
         assertEquals(
@@ -601,6 +595,7 @@ class SearchPageInTheAppWiringTest {
     fun rightToLeftKeepsTheHighlightInItsPlaceAndTheBarAtTheStartEdge() {
         controller.searchHost = SearchHost()
         controller.openLibrary(alpha(count = 4))
+        controller.playIndex(0)
         showHost(direction = LayoutDirection.Rtl)
         openSearch()
         typeQuery("Tra")
