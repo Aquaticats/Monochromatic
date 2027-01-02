@@ -180,6 +180,9 @@ export component TemplateEditor inherits Rectangle {
     property <length> supporting-text-height: root.mistake-lines.length > 0
         ? mistake-column.preferred-height
         : (root.has-help ? help-block.preferred-height : 0px);
+    // Height of the area under the template field: never under 64 px (four lines), so typing does not move the Fields
+    // list up and down under the user's hands; only longer content grows it.
+    property <length> supporting-height: max(64px, root.supporting-text-height);
     // Height of the drawn field block from the floating label's top to the end of any supporting text, for the fold hop.
     property <length> field-text-height: root.field-top + field-box.height
         + (root.supporting-text-height > 0px ? 4px + root.supporting-text-height : 0px);
@@ -602,7 +605,7 @@ export component TemplateEditor inherits Rectangle {
                     // are empty. Its 64 px least height is always reserved, so typing moves nothing under it; longer
                     // content grows it, because the area takes the taller block's height at the width it is given.
                     support-area := Rectangle {
-                        min-height: 64px;
+                        height: root.supporting-height;
                         clip: true;
 
                         // One sentence per problem. A sentence wraps onto a second line instead of being cut, because each names
@@ -646,9 +649,11 @@ export component TemplateEditor inherits Rectangle {
 
                         // Both blocks start at the area's top edge; only one is visible. The help block takes its
                         // content's height, so its sentence starts at the top of the reserved room and the room's
-                        // height follows the content the same way the mistake block's does.
+                        // height follows the content the same way the mistake block's does. Its width comes from
+                        // the page width minus the body padding, which the page knows before the area is measured,
+                        // so the reserved room is sized for the width the sentence actually wraps at.
                         help-block := VerticalLayout {
-                            width: parent.width;
+                            width: root.width - max(16px, root.start-inset) - 16px;
                             visible: root.has-help && root.mistake-lines.length == 0;
                             padding-left: 16px;
                             spacing: 0px;
