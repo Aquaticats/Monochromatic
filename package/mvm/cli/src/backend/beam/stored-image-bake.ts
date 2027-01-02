@@ -46,7 +46,10 @@ import {
   beamDevToolsTemplateDescriptionOf,
   beamDevToolsTemplateNameOf,
 } from './stored-image-names.ts';
-import { beamDataDir, } from './stored-image-store.ts';
+import {
+  beamDataDir,
+  readBeamTemplatesAt,
+} from './stored-image-store.ts';
 import { createBeamTemplate, } from './run-commit-template.ts';
 
 /**
@@ -111,6 +114,12 @@ export type BeamStoredImageBakeOutcome =
      */
     readonly digest: string;
   }
+    | {
+      /**
+       A fresh stored template already carries this bake's recipe digest.
+       */
+      readonly state: 'already-baked';
+    }
     | {
       /**
        Another bake already held the backend's bake lock.
@@ -382,6 +391,28 @@ export async function bakeBeamDevToolsImage({
     ...((signal === undefined) ? {} : { signal }),
     step: 'reading the recipe',
   },);
+  try {
+    /**
+     Stored templates after the expired sweep, newest first.
+     */
+    const stored = await readBeamTemplatesAt({
+      nowMs,
+      rl,
+    },);
+    /**
+     Newest fresh stored template.
+     */
+    const [newest,] = stored.fresh;
+    if (newest?.digest === recipe.digest) {
+      rl.info(
+        `the newest Beam dev-tools template ${newest.name} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,
+      );
+      return { state: 'already-baked', };
+    }
+  }
+  catch (error: unknown) {
+    rl.debug(`the stored dev-tools templates could not be read before baking: ${caughtValueText(error,)}`,);
+  }
   progress.fullName = beamBakeMachineNameOf({
     digest: recipe.digest,
     nowMs,
