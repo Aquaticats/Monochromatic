@@ -41,19 +41,19 @@ use super::*;
 /// count once.
 pub(super) fn together(mut list: Vec<[usize; 4]>) -> Vec<[usize; 4]> {
     let mut out: Vec<[usize; 4]> = Vec::new();
-    let size = |a: &[usize; 4]| (a[1] - a[0]) * (a[3] - a[2]);
-    list.sort_by_key(|a| std::cmp::Reverse(size(a)));
+    let size = |a: &[usize; 4]| return (a[1] - a[0]) * (a[3] - a[2]);
+    list.sort_by_key(|a| return std::cmp::Reverse(size(a)));
     for a in list {
         // Nearly the same place: one block around both is less work than two.
         match out.iter_mut().find(|b| {
             let both = [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])];
-            size(&both) <= size(b) + size(&a)
+            return size(&both) <= size(b) + size(&a)
         }) {
             Some(b) => *b = [a[0].min(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].max(b[3])],
             None => out.push(a),
         }
     }
-    out
+    return out
 }
 
 /// Pack the strips the camera is about to see.
@@ -69,14 +69,14 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
     {
         let mut out = Vec::new();
         terrain.pack(done * MAP_W / PIECES, MAP_W, s * STRIP, (s + 1) * STRIP, &mut out);
-        up.0.extend(out.into_iter().map(|p| (tex.get(p.tex), p)));
+        up.0.extend(out.into_iter().map(|p| return (tex.get(p.tex), p)));
         ring.slots[s % SLOTS] = Some(s);
         ring.next = None;
     }
-    let need: Vec<usize> = (lo..=hi.min(last)).filter(|s| ring.slots[s % SLOTS] != Some(*s)).collect();
+    let need: Vec<usize> = (lo..=hi.min(last)).filter(|s| return ring.slots[s % SLOTS] != Some(*s)).collect();
     let mut packed: Vec<Vec<Patch>> = Vec::new();
     if !need.is_empty() {
-        let n = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+        let n = std::thread::available_parallelism().map_or(4, |n| return n.get()).min(8);
         if need.len() <= 2 {
             for s in &need {
                 let mut out = Vec::new();
@@ -90,16 +90,16 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
                 let jobs: Vec<_> = need
                     .chunks(need.len().div_ceil(n))
                     .map(|part| {
-                        sc.spawn(move || {
+                        return sc.spawn(move || {
                             let mut out = Vec::new();
                             for s in part {
                                 terrain.pack(0, MAP_W, s * STRIP, (s + 1) * STRIP, &mut out);
                             }
-                            out
+                            return out
                         })
                     })
                     .collect();
-                jobs.into_iter().map(|j| j.join().unwrap()).collect()
+                return jobs.into_iter().map(|j| return j.join().unwrap()).collect()
             });
         }
         for s in need {
@@ -110,9 +110,9 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
         if (view.pos.y - ring.y).abs() > 0.02 {
             ring.ahead = view.pos.y > ring.y;
         }
-        let s = if ring.ahead { Some(hi + 1).filter(|s| *s <= last) } else { lo.checked_sub(1) };
-        if let Some(s) = s.filter(|s| ring.slots[s % SLOTS] != Some(*s)) {
-            let done = ring.next.filter(|n| n.0 == s).map_or(0, |n| n.1);
+        let s = if ring.ahead { Some(hi + 1).filter(|s| return *s <= last) } else { lo.checked_sub(1) };
+        if let Some(s) = s.filter(|s| return ring.slots[s % SLOTS] != Some(*s)) {
+            let done = ring.next.filter(|n| return n.0 == s).map_or(0, |n| return n.1);
             let mut out = Vec::new();
             terrain.pack(done * MAP_W / PIECES, (done + 1) * MAP_W / PIECES, s * STRIP, (s + 1) * STRIP, &mut out);
             packed.push(out);
@@ -162,5 +162,5 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
         }
         packed.push(out);
     }
-    up.0.extend(packed.into_iter().flatten().map(|p| (tex.get(p.tex), p)));
+    up.0.extend(packed.into_iter().flatten().map(|p| return (tex.get(p.tex), p)));
 }

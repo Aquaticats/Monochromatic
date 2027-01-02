@@ -116,8 +116,8 @@ use crate::squadron::*;
 /// function all(): Model[] { /* build every model entry */ }
 /// ```
 pub fn all() -> Vec<Model> {
-    let m = |name, shape, paint, views| Model { name, shape, paint, views };
-    vec![
+    let m = |name, shape, paint, views| return Model { name, shape, paint, views };
+    return vec![
         m("kestrel", kestrel, kestrel_paint, Chase { cols: 9, rows: 7 }),
         m("tempest", tempest, tempest_paint, Chase { cols: 9, rows: 7 }),
         m("cinder", cinder, cinder_paint, Chase { cols: 9, rows: 7 }),

@@ -279,7 +279,7 @@ fn fit(cam: Query<&Camera, With<ScreenCamera>>, hand: Res<Hand>, mut scale: ResM
 /// }
 /// ```
 pub fn words(s: impl Into<String>, size: f32, col: Color) -> impl Bundle {
-    (
+    return (
         Text::new(s),
         TextFont { font: FONT.into(), font_size: FontSize::Px(size), ..default() },
         TextColor(col),
@@ -292,7 +292,7 @@ pub fn words(s: impl Into<String>, size: f32, col: Color) -> impl Bundle {
 pub fn plate(mut n: Node, back: Color) -> impl Bundle {
     n.border = UiRect::all(px(1));
     n.border_radius = BorderRadius::all(px(4));
-    (n, BackgroundColor(back), BorderColor::all(HAIR))
+    return (n, BackgroundColor(back), BorderColor::all(HAIR))
 }
 
 /// What:
@@ -312,12 +312,12 @@ pub fn plate(mut n: Node, back: Color) -> impl Bundle {
 /// }
 /// ```
 pub fn icon(icons: &Icons, p: Pic, size: f32) -> impl Bundle {
-    (Node { width: px(size), height: px(size), flex_shrink: 0.0, ..default() }, ImageNode::new(icons.get(p)))
+    return (Node { width: px(size), height: px(size), flex_shrink: 0.0, ..default() }, ImageNode::new(icons.get(p)))
 }
 
 /// A thin bar inside a pale track.
 pub fn track(w: Val, h: f32) -> impl Bundle {
-    (Node { height: px(h), width: w, border_radius: BorderRadius::all(px(2)), overflow: Overflow::clip(), ..default() }, BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.13)))
+    return (Node { height: px(h), width: w, border_radius: BorderRadius::all(px(2)), overflow: Overflow::clip(), ..default() }, BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.13)))
 }
 
 /// Change a text only when it differs,

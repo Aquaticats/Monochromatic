@@ -20,10 +20,10 @@ const FOES: [FoeKind; 11] = [FoeKind::Crystal { site: 0 }, FoeKind::Prism { site
 fn a_plane_of_yours_costs_more_than_any_factory_and_any_copy_of_it() {
     for k in KINDS {
         let plane = k.craft().price;
-        assert!(SITES.iter().all(|&s| t::site_cost(s) < plane), "{}", k.name());
-        assert!(FOES.iter().all(|&f| t::foe_cost(f) < plane), "{}", k.name());
+        assert!(SITES.iter().all(|&s| return t::site_cost(s) < plane), "{}", k.name());
+        assert!(FOES.iter().all(|&f| return t::foe_cost(f) < plane), "{}", k.name());
         // The copies are weaker, but they are planes: dearer than anything else that moves.
-        assert!(FOES.iter().all(|&f| t::foe_cost(f) <= t::foe_cost(FoeKind::Rival(k))));
+        assert!(FOES.iter().all(|&f| return t::foe_cost(f) <= t::foe_cost(FoeKind::Rival(k))));
     }
 }
 
@@ -55,14 +55,14 @@ fn everything_else_in_the_shop_makes_sense_beside_the_price_of_a_plane() {
         assert!(empty.cost(&Load::most(k, &up)) * 2 < k.craft().price, "{}", k.name());
     }
     // One step of anything costs less than a plane.
-    assert!(GEAR.iter().chain(&[Offer::Arm(Kind::Kestrel, 0)]).all(|&o| price_of(&up, o).unwrap() < t::PLANE_PRICE));
+    assert!(GEAR.iter().chain(&[Offer::Arm(Kind::Kestrel, 0)]).all(|&o| return price_of(&up, o).unwrap() < t::PLANE_PRICE));
 }
 
 #[test]
 fn the_first_part_of_the_valley_pays_for_a_second_plane() {
     let l = Level::stage_one();
-    let pad = l.sites.iter().filter(|s| s.kind == Built::Pad).map(|s| s.pos.y).filter(|&y| y > l.start + 60.0).fold(f32::MAX, f32::min);
-    let ruins: u32 = l.sites.iter().filter(|s| s.pos.y < pad).map(|s| t::site_stats(s.kind).gold).sum();
+    let pad = l.sites.iter().filter(|s| return s.kind == Built::Pad).map(|s| return s.pos.y).filter(|&y| return y > l.start + 60.0).fold(f32::MAX, f32::min);
+    let ruins: u32 = l.sites.iter().filter(|s| return s.pos.y < pad).map(|s| return t::site_stats(s.kind).gold).sum();
     // With its first load, and most of the buildings are enough.
     assert!(ruins as f32 * 0.85 > t::PLANE_PRICE as f32 + 70.0, "{ruins}");
 }
@@ -89,7 +89,7 @@ fn spends(first: Kind, gold: u32) -> Game {
             break;
         }
     }
-    g
+    return g
 }
 
 #[test]

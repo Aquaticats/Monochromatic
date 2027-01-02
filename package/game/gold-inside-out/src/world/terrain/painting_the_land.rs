@@ -156,7 +156,7 @@ impl Terrain {
                 let y = (y0 + j) as f32 * 0.5;
                 for i in 0..HALF {
                     let x = i as f32 * 0.5 - HALF_W;
-                    let at = |a: usize, b: usize| h[b.min(rows - 1) * MAP_W + a.min(MAP_W - 1)] as f32 / H_SCALE;
+                    let at = |a: usize, b: usize| return h[b.min(rows - 1) * MAP_W + a.min(MAP_W - 1)] as f32 / H_SCALE;
                     let (cx, cy) = (i * 2, (y0 + j) * 2);
                     let z = at(cx, cy);
                     let slope = vec2(at(cx + 4, cy) - at(cx.saturating_sub(4), cy), at(cx, cy + 4) - at(cx, cy.saturating_sub(4))).length() * 0.5;
@@ -203,7 +203,7 @@ impl Terrain {
                             glow = glow.max(0.10);
                         }
                     }
-                    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                    let q = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
                     chunk[j * HALF + i] = [q(c[0]), q(c[1]), q(c[2]), q(glow)];
                 }
             }
@@ -223,7 +223,7 @@ impl Terrain {
                     }
                 }
             };
-            let q8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+            let q8 = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
             for t in trees {
                 dab(t.p, t.r + 0.8, &|p, old| {
                     let d = p.distance(t.p) / t.r;
@@ -231,7 +231,7 @@ impl Terrain {
                         return old;
                     }
                     let lift = 0.62 + 0.55 * (1.0 - d).max(0.0);
-                    [q8(t.col[0] * lift), q8(t.col[1] * lift), q8(t.col[2] * lift), q8(t.glow)]
+                    return [q8(t.col[0] * lift), q8(t.col[1] * lift), q8(t.col[2] * lift), q8(t.glow)]
                 });
             }
             // Wheel ruts on the roads.
@@ -247,7 +247,7 @@ impl Terrain {
                     let e = mix3(hex(0x9a7d86), hex(0x5e4a66), rut);
                     let o = [old[0] as f32 / 255.0, old[1] as f32 / 255.0, old[2] as f32 / 255.0];
                     let c = mix3(o, e, k * 0.85);
-                    [q8(c[0]), q8(c[1]), q8(c[2]), (old[3] as f32 * (1.0 - k)) as u8]
+                    return [q8(c[0]), q8(c[1]), q8(c[2]), (old[3] as f32 * (1.0 - k)) as u8]
                 });
             }
             // Trodden earth around the buildings.
@@ -262,7 +262,7 @@ impl Terrain {
                     let e = hex(0x6d5a78);
                     let o = [old[0] as f32 / 255.0, old[1] as f32 / 255.0, old[2] as f32 / 255.0];
                     let c = mix3(o, e, k * 0.8);
-                    [q8(c[0]), q8(c[1]), q8(c[2]), (old[3] as f32 * (1.0 - k)) as u8]
+                    return [q8(c[0]), q8(c[1]), q8(c[2]), (old[3] as f32 * (1.0 - k)) as u8]
                 });
             }
         });
@@ -278,7 +278,7 @@ impl Terrain {
         let at = |x: i32, y: i32| {
             let x = x.clamp(0, UNITS_W as i32 - 1) as usize;
             let y = y.clamp(0, len as i32 - 1) as usize;
-            self.h[y * CELLS * MAP_W + x * CELLS] as f32 / H_SCALE
+            return self.h[y * CELLS * MAP_W + x * CELLS] as f32 / H_SCALE
         };
         let w = x1 - x0;
         let mut out = vec![0u8; w * (y1 - y0)];

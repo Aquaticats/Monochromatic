@@ -135,7 +135,7 @@ use std::time::Instant;
 /// }
 /// ```
 fn main() {
-    let n = |i: usize, or: f32| std::env::args().nth(i).and_then(|v| v.parse().ok()).unwrap_or(or);
+    let n = |i: usize, or: f32| return std::env::args().nth(i).and_then(|v| return v.parse().ok()).unwrap_or(or);
     let (seconds, late, busy) = (n(1, 60.0), n(2, 0.0), n(3, 0.0) as u32);
     for _ in 0..busy {
         std::thread::spawn(|| { let mut x = 1u64; loop { x = std::hint::black_box(x.wrapping_mul(3)); } });
@@ -149,7 +149,7 @@ fn main() {
     app.update();
     app.world_mut().resource_mut::<NextState<Mode>>().set(Mode::Fly);
     let (mut rules, mut map) = (Vec::new(), Vec::new());
-    let has = |w: &str| std::env::args().any(|a| a == w);
+    let has = |w: &str| return std::env::args().any(|a| return a == w);
     let pace = has("pace");
     if has("real") {
         /// What:
@@ -203,6 +203,6 @@ fn main() {
     }
     for (name, v) in [("rules", &mut rules), ("map", &mut map)] {
         let sum: f32 = v.iter().sum();
-        println!("{name}: {} frames, {:.2} ms on average, {:.2} one in a hundred, {:.2} one in a thousand, longest {:.2}, over 5 ms: {}", v.len(), sum / v.len() as f32, below(v, 0.99), below(v, 0.999), v.iter().fold(0.0f32, |a, b| a.max(*b)), v.iter().filter(|x| **x > 5.0).count());
+        println!("{name}: {} frames, {:.2} ms on average, {:.2} one in a hundred, {:.2} one in a thousand, longest {:.2}, over 5 ms: {}", v.len(), sum / v.len() as f32, below(v, 0.99), below(v, 0.999), v.iter().fold(0.0f32, |a, b| return a.max(*b)), v.iter().filter(|x| return **x > 5.0).count());
     }
 }

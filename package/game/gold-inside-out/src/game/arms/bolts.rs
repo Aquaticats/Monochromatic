@@ -51,15 +51,15 @@ pub struct Bolts;
 impl Arm for Bolts {
     /// Called "Twin guns" on the screen and in the shop.
     fn name(&self) -> &'static str {
-        "Twin guns"
+        return "Twin guns"
     }
     /// One line in the shop saying the twin guns' bullets bounce.
     fn note(&self) -> &'static str {
-        "Twin guns, and their bullets bounce"
+        return "Twin guns, and their bullets bounce"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("More guns", "One more on each wing"), ("More bounces", "Bullets glance off land, walls and armour once more"), ("Heavy bullets", "They hit harder and lose less in a bounce")]
+        return [("More guns", "One more on each wing"), ("More bounces", "Bullets glance off land, walls and armour once more"), ("Heavy bullets", "They hit harder and lose less in a bounce")]
     }
     /// What:
     ///     `fn fire` fires one gun from each wing in turn,
@@ -96,46 +96,46 @@ impl Arm for Bolts {
             g.shoot(from, (dir + toe) * t::BOLT_SPEED, sort, t::BOLT_DAMAGE[guns] * t::BOLT_HEAVY[heavy], t::BOLT_RANGE / t::BOLT_SPEED, 0.0);
             g.fx.push(Fx::Muzzle { at: from, vel: g.vel, col: Vec3::new(1.0, 0.72, 0.25) });
         }
-        Spent { cool: t::BOLT_GAP, shots: 1, ..default() }
+        return Spent { cool: t::BOLT_GAP, shots: 1, ..default() }
     }
     /// Harm of one bullet of a new Kestrel.
     fn harm(&self) -> f32 {
-        t::BOLT_DAMAGE[0]
+        return t::BOLT_DAMAGE[0]
     }
     /// The Kestrel's aim cone,
     /// in degrees,
     /// which no upgrade widens.
     fn cone(&self, _: &Upgrades) -> f32 {
-        t::KESTREL.aim.0
+        return t::KESTREL.aim.0
     }
     /// Straight shots that drop not at all,
     /// reaching as far as the bolt range.
     fn sight(&self, _: &Upgrades) -> Option<(f32, f32, f32)> {
-        Some((t::BOLT_SPEED, 0.0, t::BOLT_RANGE))
+        return Some((t::BOLT_SPEED, 0.0, t::BOLT_RANGE))
     }
     /// Nearest and farthest that a target may be in front:
     /// 14 and 160 units.
     fn reach(&self, _: &Upgrades) -> (f32, f32) {
-        (14.0, 160.0)
+        return (14.0, 160.0)
     }
     /// Harm in a second from the wing guns at the current upgrade levels.
     fn power(&self, up: &Upgrades) -> f32 {
         let [guns, _, heavy] = up.of(Kind::Kestrel);
-        t::BOLT_DAMAGE[guns] * t::BOLT_HEAVY[heavy] * t::BOLT_GUNS[guns] as f32 / t::BOLT_GAP
+        return t::BOLT_DAMAGE[guns] * t::BOLT_HEAVY[heavy] * t::BOLT_GUNS[guns] as f32 / t::BOLT_GAP
     }
     /// Where to stand for a target:
     /// the nearest place that has it well inside the cone.
     fn post(&self, l: &Look, x: &Target) -> Vec2 {
-        line_up(l.at, x, self.cone(l.up))
+        return line_up(l.at, x, self.cone(l.up))
     }
     /// The best shot from the wing guns,
     /// counting the bounces the upgrades give.
     fn pick(&self, l: &Look) -> Option<Vec3> {
         let [_, more, heavy] = l.up.of(Kind::Kestrel);
-        best_shot(l, &l.gun(t::BOLT_SPEED, 0.0, t::BOLT_RANGE, self.cone(l.up)), self.power(l.up), Some((t::BOLT_BOUNCES[more], t::BOLT_KEEP[heavy])))
+        return best_shot(l, &l.gun(t::BOLT_SPEED, 0.0, t::BOLT_RANGE, self.cone(l.up)), self.power(l.up), Some((t::BOLT_BOUNCES[more], t::BOLT_KEEP[heavy])))
     }
     /// How much of a spot the bullets' straight path covers.
     fn covers(&self, from: Vec3, at: Vec3, size: f32, cone: f32, _: [usize; 3]) -> f32 {
-        cover(at - from, t::BOLT_RANGE, size, cone)
+        return cover(at - from, t::BOLT_RANGE, size, cone)
     }
 }

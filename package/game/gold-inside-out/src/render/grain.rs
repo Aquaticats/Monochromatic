@@ -93,10 +93,10 @@ fn tile(x: f32, y: f32, cells: i32, seed: u32) -> f32 {
     let (ix, iy) = (fx.floor() as i32, fy.floor() as i32);
     let (tx, ty) = (fx - ix as f32, fy - iy as f32);
     let (u, v) = (tx * tx * (3.0 - 2.0 * tx), ty * ty * (3.0 - 2.0 * ty));
-    let g = |a: i32, b: i32| rand2(a.rem_euclid(cells), b.rem_euclid(cells), seed);
+    let g = |a: i32, b: i32| return rand2(a.rem_euclid(cells), b.rem_euclid(cells), seed);
     let a = g(ix, iy) + (g(ix + 1, iy) - g(ix, iy)) * u;
     let b = g(ix, iy + 1) + (g(ix + 1, iy + 1) - g(ix, iy + 1)) * u;
-    a + (b - a) * v
+    return a + (b - a) * v
 }
 
 /// What:
@@ -123,7 +123,7 @@ fn cloud(x: f32, y: f32) -> f32 {
         a *= 0.55;
         c *= 2;
     }
-    s / t
+    return s / t
 }
 
 /// Red:
@@ -134,9 +134,9 @@ fn cloud(x: f32, y: f32) -> f32 {
 /// which way the noise leans.
 pub fn grain_image() -> Image {
     let n = N as f32;
-    let h: Vec<f32> = (0..N * N).map(|i| cloud((i % N) as f32 / n, (i / N) as f32 / n)).collect();
-    let (lo, hi) = h.iter().fold((9.0f32, -9.0f32), |a, &v| (a.0.min(v), a.1.max(v)));
-    let at = |x: usize, y: usize| (h[(y % N) * N + x % N] - lo) / (hi - lo);
+    let h: Vec<f32> = (0..N * N).map(|i| return cloud((i % N) as f32 / n, (i / N) as f32 / n)).collect();
+    let (lo, hi) = h.iter().fold((9.0f32, -9.0f32), |a, &v| return (a.0.min(v), a.1.max(v)));
+    let at = |x: usize, y: usize| return (h[(y % N) * N + x % N] - lo) / (hi - lo);
     let mut px: Vec<[f32; 4]> = Vec::with_capacity(N * N);
     for y in 0..N {
         for x in 0..N {
@@ -146,7 +146,7 @@ pub fn grain_image() -> Image {
             px.push([at(x, y), f, 0.5 - dx * 3.2, 0.5 - dy * 3.2]);
         }
     }
-    mipped(px, N, N, TextureFormat::Rgba8Unorm)
+    return mipped(px, N, N, TextureFormat::Rgba8Unorm)
 }
 
 /// Build an image with every smaller size worked out by averaging.
@@ -155,7 +155,7 @@ pub fn mipped(mut px: Vec<[f32; 4]>, mut w: usize, mut h: usize, format: Texture
     let mut data = Vec::new();
     let mut mips = 0;
     loop {
-        data.extend(px.iter().flatten().map(|v| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8));
+        data.extend(px.iter().flatten().map(|v| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8));
         mips += 1;
         if w == 1 || h == 1 {
             break;
@@ -165,12 +165,12 @@ pub fn mipped(mut px: Vec<[f32; 4]>, mut w: usize, mut h: usize, format: Texture
         for y in 0..nh {
             for x in 0..nw {
                 let i = y * 2 * w + x * 2;
-                next.push(std::array::from_fn(|c| (px[i][c] + px[i + 1][c] + px[i + w][c] + px[i + w + 1][c]) * 0.25));
+                next.push(std::array::from_fn(|c| return (px[i][c] + px[i + 1][c] + px[i + w][c] + px[i + w + 1][c]) * 0.25));
             }
         }
         (px, w, h) = (next, nw, nh);
     }
-    Image {
+    return Image {
         data: Some(data),
         texture_descriptor: TextureDescriptor {
             label: None,
@@ -205,7 +205,7 @@ pub fn mipped(mut px: Vec<[f32; 4]>, mut w: usize, mut h: usize, format: Texture
 /// }
 /// ```
 pub fn repeat_sampler() -> ImageSampler {
-    ImageSampler::Descriptor(ImageSamplerDescriptor {
+    return ImageSampler::Descriptor(ImageSamplerDescriptor {
         address_mode_u: ImageAddressMode::Repeat,
         address_mode_v: ImageAddressMode::Repeat,
         mag_filter: ImageFilterMode::Linear,

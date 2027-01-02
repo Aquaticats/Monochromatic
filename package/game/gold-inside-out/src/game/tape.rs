@@ -162,7 +162,7 @@ impl Player {
     /// constructor(tape: Tape) { this.tape = tape; this.next = 0; }
     /// ```
     pub fn new(tape: Tape) -> Self {
-        Player { tape, next: 0 }
+        return Player { tape, next: 0 }
     }
 }
 
@@ -352,9 +352,9 @@ const WORDS: [&str; 4] = ["bombs", "hull", "wings", "stores"];
 /// ```
 fn offer_word(o: Offer) -> String {
     match o {
-        Offer::Plane(k) => k.name().to_lowercase(),
-        Offer::Arm(k, i) => format!("{}-{i}", k.name().to_lowercase()),
-        _ => WORDS[GEAR.iter().position(|x| *x == o).unwrap()].into(),
+        Offer::Plane(k) => return k.name().to_lowercase(),
+        Offer::Arm(k, i) => return format!("{}-{i}", k.name().to_lowercase()),
+        _ => return WORDS[GEAR.iter().position(|x| return *x == o).unwrap()].into(),
     }
 }
 /// What:
@@ -380,13 +380,13 @@ fn offer_word(o: Offer) -> String {
 /// }
 /// ```
 fn offer_of(w: &str) -> Option<Offer> {
-    let kind = |w: &str| KINDS.into_iter().find(|k| k.name().to_lowercase() == w);
-    if let Some(i) = WORDS.iter().position(|x| *x == w) {
+    let kind = |w: &str| return KINDS.into_iter().find(|k| return k.name().to_lowercase() == w);
+    if let Some(i) = WORDS.iter().position(|x| return *x == w) {
         return Some(GEAR[i]);
     }
     match w.split_once('-') {
-        Some((k, i)) => Some(Offer::Arm(kind(k)?, i.parse().ok().filter(|i| *i < 3)?)),
-        None => kind(w).map(Offer::Plane),
+        Some((k, i)) => return Some(Offer::Arm(kind(k)?, i.parse().ok().filter(|i| return *i < 3)?)),
+        None => return kind(w).map(Offer::Plane),
     }
 }
 
@@ -414,7 +414,7 @@ impl Tape {
         let mut i = 0;
         while i < self.steps.len() {
             let p = self.steps[i];
-            let n = self.steps[i..].iter().take_while(|q| **q == p).count();
+            let n = self.steps[i..].iter().take_while(|q| return **q == p).count();
             let _ = write!(s, "keys {n} {} {} {} {}{}{}", p.steer, p.climb, p.throttle, p.guns as u8, p.bombs as u8, p.swap as u8);
             let _ = match p.prime {
                 Some(i) => write!(s, " {i}"),
@@ -437,7 +437,7 @@ impl Tape {
             };
             let _ = writeln!(s, "shop {step} {word}");
         }
-        s
+        return s
     }
     /// What:
     ///     `read` parses tape text back into a `Tape`,
@@ -469,7 +469,7 @@ impl Tape {
                 Some(&"keys") if w.len() == 7 || w.len() == 9 => {
                     let aim = if w.len() == 9 { Some(Vec2::new(w[7].parse().ok()?, w[8].parse().ok()?)) } else { None };
                     let prime = if w[6] == "-" { None } else { Some(w[6].parse().ok()?) };
-                    let b = |i: usize| w[5].as_bytes().get(i) == Some(&b'1');
+                    let b = |i: usize| return w[5].as_bytes().get(i) == Some(&b'1');
                     let p = Pilot { steer: w[2].parse().ok()?, climb: w[3].parse().ok()?, throttle: w[4].parse().ok()?, guns: b(0), bombs: b(1), swap: b(2), aim, prime };
                     let n: usize = w[1].parse().ok()?;
                     // Two hours is more than anyone plays in one go.
@@ -479,10 +479,10 @@ impl Tape {
                     t.steps.extend(std::iter::repeat_n(p, n));
                 }
                 Some(&"shop") if w.len() >= 3 => {
-                    let n = |i: usize| w.get(i)?.parse::<u32>().ok();
+                    let n = |i: usize| return w.get(i)?.parse::<u32>().ok();
                     let o = match w[2] {
                         "load" => Order::Load { slot: n(3)? as u8, load: Load { hull: n(4)?, fuel: n(5)?, ammo: n(6)?, bombs: n(7)? } },
-                        "take-off" => Order::TakeOff { first: n(3)? as u8, second: n(4).map(|x| x as u8) },
+                        "take-off" => Order::TakeOff { first: n(3)? as u8, second: n(4).map(|x| return x as u8) },
                         "gild" => Order::Gild { slot: n(3)? as u8 },
                         "fly-other" => Order::FlyOther,
                         x => Order::Buy(offer_of(x)?),
@@ -493,7 +493,7 @@ impl Tape {
                 _ => return None,
             }
         }
-        Some(t)
+        return Some(t)
     }
 }
 
@@ -587,7 +587,7 @@ pub fn digest(world: &mut World) -> u64 {
     m.n(w.gold as u64);
     m.n(w.earned as u64);
     let u = *world.resource::<Upgrades>();
-    for v in u.arms.into_iter().flatten().chain(u.planes.map(|s| s as usize)) {
+    for v in u.arms.into_iter().flatten().chain(u.planes.map(|s| return s as usize)) {
         m.n(v as u64);
     }
     for v in [u.bombs, u.hull, u.wings, u.stores, world.resource::<Checkpoint>().0] {
@@ -623,7 +623,7 @@ pub fn digest(world: &mut World) -> u64 {
     m.n(terrain.scars.burnt as u64);
     let blaze = world.resource::<super::blaze::Blaze>();
     m.n(blaze.count as u64);
-    m.f(blaze.list.iter().map(|b| b.age).sum());
+    m.f(blaze.list.iter().map(|b| return b.age).sum());
 
     for e in in_order(world.query_filtered::<(Entity, &Body), With<Plane>>().iter(world)) {
         let (p, b) = (world.get::<Plane>(e).unwrap().clone(), *world.get::<Body>(e).unwrap());
@@ -680,5 +680,5 @@ pub fn digest(world: &mut World) -> u64 {
         m.v(b.pos);
         m.v(w.vel);
     }
-    m.0
+    return m.0
 }

@@ -70,7 +70,7 @@ impl Cannon {
     /// }
     /// ```
     fn muzzle_of(turn: Quat, at: Vec3) -> Vec3 {
-        at + turn * (Vec3::new(0.0, 0.97, -0.065) * t::PLANE_SIZE)
+        return at + turn * (Vec3::new(0.0, 0.97, -0.065) * t::PLANE_SIZE)
     }
     /// Everything that a shell fired this way would go through,
     /// and what that is worth:
@@ -111,7 +111,7 @@ impl Cannon {
                 _ => break,
             }
         }
-        for f in l.foes.iter().filter(|f| !f.doomed) {
+        for f in l.foes.iter().filter(|f| return !f.doomed) {
             let time = f.at.distance(gun.at) / gun.speed;
             if time * speed > far {
                 continue;
@@ -124,7 +124,7 @@ impl Cannon {
                 met.push((time * speed, f.hull - l.coming(f.at, f.vel, f.size), value(f)));
             }
         }
-        met.sort_by(|a, b| a.0.total_cmp(&b.0));
+        met.sort_by(|a, b| return a.0.total_cmp(&b.0));
         let (mut force, mut sum) = (damage, 0.0);
         for (_, hull, worth) in met {
             if hull > 0.0 {
@@ -133,7 +133,7 @@ impl Cannon {
             }
             force *= keep;
         }
-        sum
+        return sum
     }
 }
 /// The Longbow as one of the game's weapons.
@@ -163,22 +163,22 @@ impl Arm for Cannon {
     /// name(): string { return 'Long gun'; }
     /// ```
     fn name(&self) -> &'static str {
-        "Long gun"
+        return "Long gun"
     }
     /// One line in the shop saying what the weapon does.
     fn note(&self) -> &'static str {
-        "One heavy shell at a time, and it goes through everything in line"
+        return "One heavy shell at a time, and it goes through everything in line"
     }
     /// The names of the three upgrades and what each changes.
     fn steps(&self) -> [(&'static str, &'static str); 3] {
-        [("Harder core", "The shell keeps more of its force behind each thing it pierces"), ("Bigger shell", "More harm, and a harder kick"), ("Faster loading", "Less time between two shells")]
+        return [("Harder core", "The shell keeps more of its force behind each thing it pierces"), ("Bigger shell", "More harm, and a harder kick"), ("Faster loading", "Less time between two shells")]
     }
     /// The order in which the computer buys the upgrades:
     /// faster loading first,
     /// then the bigger shell,
     /// then the harder core.
     fn order(&self) -> [u8; 3] {
-        [2, 1, 0]
+        return [2, 1, 0]
     }
     /// Fires the one big shell.
     /// What:
@@ -207,46 +207,46 @@ impl Arm for Cannon {
         g.shoot(from, way * t::SLUG_SPEED, Sort::Slug { keep: t::SLUG_KEEP[hard], big: big as u8, met: [0; 2] }, t::SLUG_DAMAGE[big], t::SLUG_RANGE / t::SLUG_SPEED, 0.0);
         g.fx.push(Fx::Cannon { at: from, way, vel: g.vel, big: 1.0 + big as f32 * 0.22, foe: g.foe });
         // Seven hundred kilos of gun jump back, and the plane with them.
-        Spent { cool: t::SLUG_GAP[fast], shots: 1, kick: -way * t::SLUG_KICK * (1.0 + 0.12 * big as f32) / g.weight, ..default() }
+        return Spent { cool: t::SLUG_GAP[fast], shots: 1, kick: -way * t::SLUG_KICK * (1.0 + 0.12 * big as f32) / g.weight, ..default() }
     }
     /// Where the shell starts,
     /// for anything that judges what the cannon can hit.
     fn muzzle(&self, turn: Quat, at: Vec3) -> Vec3 {
-        Self::muzzle_of(turn, at)
+        return Self::muzzle_of(turn, at)
     }
     /// Harm of one shot of a new weapon.
     fn harm(&self) -> f32 {
-        t::SLUG_DAMAGE[0]
+        return t::SLUG_DAMAGE[0]
     }
     /// How far from the nose the gun can turn,
     /// in degrees:
     /// only a little,
     /// so the plane has to point at the target.
     fn cone(&self, _: &Upgrades) -> f32 {
-        t::LONGBOW.aim.0
+        return t::LONGBOW.aim.0
     }
     /// Speed,
     /// drop and range of the shell,
     /// to show where it arrives on the land.
     fn sight(&self, _: &Upgrades) -> Option<(f32, f32, f32)> {
-        Some((t::SLUG_SPEED, 0.0, t::SLUG_RANGE))
+        return Some((t::SLUG_SPEED, 0.0, t::SLUG_RANGE))
     }
     /// Nearest and farthest that a target may be in front,
     /// in units.
     fn reach(&self, _: &Upgrades) -> (f32, f32) {
-        (10.0, 205.0)
+        return (10.0, 205.0)
     }
     /// Harm in a second to something in its sights,
     /// for the computer to compare weapons.
     fn power(&self, up: &Upgrades) -> f32 {
         let [_, big, fast] = up.of(Kind::Longbow);
-        t::SLUG_DAMAGE[big] / t::SLUG_GAP[fast]
+        return t::SLUG_DAMAGE[big] / t::SLUG_GAP[fast]
     }
     /// Where the plane should be to have the target in its sights:
     /// in front of it,
     /// near its line.
     fn post(&self, l: &Look, x: &Target) -> Vec2 {
-        line_up(l.at, x, self.cone(l.up))
+        return line_up(l.at, x, self.cone(l.up))
     }
     /// Where to point the gun now to hit something worth it,
     /// if there is anything.
@@ -281,9 +281,9 @@ impl Arm for Cannon {
         }
         let [hard, big, _] = l.up.of(Kind::Longbow);
         let gun = Gun { at: Self::muzzle_of(l.p.turn(), l.at), ..l.gun(t::SLUG_SPEED, 0.0, t::SLUG_RANGE, self.cone(l.up)) };
-        let mut ways: Vec<Vec3> = l.foes.iter().filter(|f| f.at.y > l.at.y + 4.0 && !f.doomed && !matches!(f.kind, FoeKind::Mine)).map(|f| gun.lead(f.at, f.vel).0).filter(|w| gun.reaches(*w)).collect();
-        for i in (0..l.terrain.sites.len()).filter(|&i| (0.0..t::SLUG_RANGE).contains(&(l.terrain.sites[i].pos.y - l.at.y)) && l.site(i)) {
-            ways.extend(gun.at_site(l.terrain, l.sites, i).map(|x| x.0));
+        let mut ways: Vec<Vec3> = l.foes.iter().filter(|f| return f.at.y > l.at.y + 4.0 && !f.doomed && !matches!(f.kind, FoeKind::Mine)).map(|f| return gun.lead(f.at, f.vel).0).filter(|w| return gun.reaches(*w)).collect();
+        for i in (0..l.terrain.sites.len()).filter(|&i| return (0.0..t::SLUG_RANGE).contains(&(l.terrain.sites[i].pos.y - l.at.y)) && l.site(i)) {
+            ways.extend(gun.at_site(l.terrain, l.sites, i).map(|x| return x.0));
         }
         // What: `best` is a pair of the best worth so far and its way,
         //       the way being `None` until something is worth the lower bound.
@@ -308,12 +308,12 @@ impl Arm for Cannon {
         // ```ts
         // return best[1];
         // ```
-        best.1
+        return best.1
     }
     /// How much a spot lies in the cannon's reach,
     /// from 0 to 1,
     /// for the enemy to keep away from it.
     fn covers(&self, from: Vec3, at: Vec3, size: f32, cone: f32, _: [usize; 3]) -> f32 {
-        cover(at - from, t::SLUG_RANGE, size, cone)
+        return cover(at - from, t::SLUG_RANGE, size, cone)
     }
 }

@@ -97,11 +97,11 @@ pub(super) fn crawler(q: Vec3) -> (f32, u8) {
         let d = vec2((m.y.abs() - 0.60).max(0.0), m.z + 0.04).length() - 0.215;
         d.max((m.x - 0.55).abs() - 0.095).max(a - 0.030) * 0.8
     };
-    let hub = [-0.5f32, -0.17, 0.17, 0.5].iter().fold(9.0f32, |a, &y| a.min(ball(m, vec3(0.655, y, -0.05), 0.085)));
+    let hub = [-0.5f32, -0.17, 0.17, 0.5].iter().fold(9.0f32, |a, &y| return a.min(ball(m, vec3(0.655, y, -0.05), 0.085)));
     let ringd = cyl_z(q, vec3(0.0, -0.02, 0.24), 0.27, 0.035, 0.02);
     let lamp = ball(m, vec3(0.28, 0.66, 0.10), 0.060);
     let pipe = cone(m, vec3(0.20, -0.62, 0.12), vec3(0.24, -0.78, 0.30), 0.052, 0.062);
-    best(&[(hull, 1), (deck, 1), (ram, 2), (track, 3), (tooth, 4), (hub, 5), (ringd, 2), (lamp, 6), (pipe, 2)])
+    return best(&[(hull, 1), (deck, 1), (ram, 2), (track, 3), (tooth, 4), (hub, 5), (ringd, 2), (lamp, 6), (pipe, 2)])
 }
 /// What:
 ///     `crawler_paint` colours Crawler's purple hull with a glowing orange trim,
@@ -119,18 +119,18 @@ pub(super) fn crawler_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             if n.z > 0.7 && (line(q.x.abs() - 0.24, 0.018) || line(q.y + 0.47, 0.018)) {
-                g(0xff7a4a, 0.55)
+                return g(0xff7a4a, 0.55)
             } else if line((q.y * 3.0).rem_euclid(1.0) - 0.5, 0.03) {
-                p(0x3a2a55)
+                return p(0x3a2a55)
             } else {
-                p(0x5d4688)
+                return p(0x5d4688)
             }
         }
-        2 => p(0xcf9038),
-        3 => p(0x2b2340),
-        4 => p(0x8a7aa8),
-        5 => g(0xff6a4a, 0.45),
-        _ => g(0xffc27a, 1.0),
+        2 => return p(0xcf9038),
+        3 => return p(0x2b2340),
+        4 => return p(0x8a7aa8),
+        5 => return g(0xff6a4a, 0.45),
+        _ => return g(0xffc27a, 1.0),
     }
 }
 /// What:
@@ -154,12 +154,12 @@ pub(super) fn cannon(q: Vec3) -> (f32, u8) {
     let orb = ball(q, vec3(0.0, 0.0, 0.02), 0.33);
     let cap = ball(q, vec3(0.0, 0.0, 0.02), 0.37).max(0.10 - q.z);
     let barrel = cone(q, vec3(0.0, 0.18, 0.05), vec3(0.0, 0.84, 0.10), 0.125, 0.085);
-    let hoops = [0.42f32, 0.60].iter().fold(9.0f32, |a, &y| a.min(ring_y(q, vec3(0.0, y, 0.075), 0.115, 0.028)));
+    let hoops = [0.42f32, 0.60].iter().fold(9.0f32, |a, &y| return a.min(ring_y(q, vec3(0.0, y, 0.075), 0.115, 0.028)));
     let lip = ring_y(q, vec3(0.0, 0.86, 0.10), 0.090, 0.040);
     let shot = ball(q, vec3(0.0, 0.88, 0.10), 0.080);
     let m = vec3(q.x.abs(), q.y, q.z);
     let ear = cone(m, vec3(0.26, -0.10, 0.18), vec3(0.42, -0.42, 0.46), 0.075, 0.018);
-    best(&[(base, 2), (orb, 3), (cap, 1), (barrel, 1), (hoops, 2), (lip, 2), (shot, 4), (ear, 2)])
+    return best(&[(base, 2), (orb, 3), (cap, 1), (barrel, 1), (hoops, 2), (lip, 2), (shot, 4), (ear, 2)])
 }
 /// What:
 ///     `cannon_paint` colours Cannon's purple body with a glowing orange split,
@@ -175,11 +175,11 @@ pub(super) fn cannon(q: Vec3) -> (f32, u8) {
 pub(super) fn cannon_paint(m: u8, q: Vec3, _n: Vec3) -> Paint {
     match m {
         1 => {
-            if q.x.abs() < 0.03 && q.y < 0.2 { g(0xff7a4a, 0.6) } else { p(0x6b51a0) }
+            if q.x.abs() < 0.03 && q.y < 0.2 { return g(0xff7a4a, 0.6) } else { return p(0x6b51a0) }
         }
-        2 => p(0xd79a3a),
-        3 => g(0xff5a6a, 0.35),
-        _ => g(0xffb070, 1.0),
+        2 => return p(0xd79a3a),
+        3 => return g(0xff5a6a, 0.35),
+        _ => return g(0xffb070, 1.0),
     }
 }
 
@@ -198,7 +198,7 @@ pub(super) fn cannon_paint(m: u8, q: Vec3, _n: Vec3) -> Paint {
 /// ```
 pub(super) fn gunboat(q: Vec3) -> (f32, u8) {
     let (d, m) = gunboat_full(q * BOAT);
-    (d / BOAT, m)
+    return (d / BOAT, m)
 }
 /// The hull is drawn a little longer than the unit ball,
 /// then shrunk to fit.
@@ -253,10 +253,10 @@ fn gunboat_full(q: Vec3) -> (f32, u8) {
     let shields = [-0.56f32, -0.28, 0.0, 0.28, 0.56].iter().fold(9.0f32, |a, &y| {
         let kk = y / 0.92;
         let w = 0.27 * (1.0f32 - kk * kk).powf(0.55);
-        a.min(ell(m, vec3(w + 0.015, y, 0.045), vec3(0.030, 0.080, 0.080)))
+        return a.min(ell(m, vec3(w + 0.015, y, 0.045), vec3(0.030, 0.080, 0.080)))
     });
     let seat = cyl_z(q, vec3(0.0, 0.34, 0.06), 0.15, 0.05, 0.02);
-    best(&[(deck, 1), (prow, 2), (stern, 2), (cabin, 3), (roof, 4), (mast, 2), (lamp, 5), (trim, 2), (shields, 6), (seat, 2)])
+    return best(&[(deck, 1), (prow, 2), (stern, 2), (cabin, 3), (roof, 4), (mast, 2), (lamp, 5), (trim, 2), (shields, 6), (seat, 2)])
 }
 /// What:
 ///     `gunboat_paint` colours Gunboat's purple hull with a glowing pink waterline,
@@ -276,23 +276,23 @@ pub(super) fn gunboat_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             if q.z < -0.035 {
-                p(0x33204a)
+                return p(0x33204a)
             } else if n.z > 0.6 {
-                if (q.x * 16.0).rem_euclid(1.0) < 0.12 { p(0x5a3a38) } else { p(0x94664e) }
+                if (q.x * 16.0).rem_euclid(1.0) < 0.12 { return p(0x5a3a38) } else { return p(0x94664e) }
             } else if line(q.z, 0.014) {
-                g(0xff6aa0, 0.5)
+                return g(0xff6aa0, 0.5)
             } else {
-                p(0x4e3068)
+                return p(0x4e3068)
             }
         }
-        2 => p(0xd99c3c),
+        2 => return p(0xd99c3c),
         3 => {
-            if n.z < 0.5 && line((q.y * 7.0).rem_euclid(1.0) - 0.5, 0.18) && line(q.z - 0.12, 0.05) { g(0xffc070, 0.9) } else { p(0x6a4a7c) }
+            if n.z < 0.5 && line((q.y * 7.0).rem_euclid(1.0) - 0.5, 0.18) && line(q.z - 0.12, 0.05) { return g(0xffc070, 0.9) } else { return p(0x6a4a7c) }
         }
-        4 => p(0xb8354a),
-        5 => g(0xff86c0, 1.0),
+        4 => return p(0xb8354a),
+        5 => return g(0xff86c0, 1.0),
         _ => {
-            if n.x.abs() > 0.93 { p(0xe9b14a) } else { p(0xb8354a) }
+            if n.x.abs() > 0.93 { return p(0xe9b14a) } else { return p(0xb8354a) }
         }
     }
 }
@@ -325,7 +325,7 @@ pub(super) fn mine(q: Vec3) -> (f32, u8) {
         let d = vec2((vec2(c.x, c.y).length() - 0.80).abs() - 0.040, c.z.abs() - 0.016);
         d.max(glam::Vec2::ZERO).length() + d.max_element().min(0.0) - 0.008
     };
-    best(&[(core.max(-slot), 1), (ball(q, Vec3::ZERO, 0.41), 2), (spike, 3), (tip, 2), (knob, 2), (r, 3)])
+    return best(&[(core.max(-slot), 1), (ball(q, Vec3::ZERO, 0.41), 2), (spike, 3), (tip, 2), (knob, 2), (r, 3)])
 }
 /// What:
 ///     `mine_paint` colours Mine's dark purple core,
@@ -339,10 +339,10 @@ pub(super) fn mine(q: Vec3) -> (f32, u8) {
 /// ```
 pub(super) fn mine_paint(m: u8, q: Vec3, _n: Vec3) -> Paint {
     match m {
-        1 => p(0x3b2c5c),
-        2 => g(0xff4f8e, 1.0),
+        1 => return p(0x3b2c5c),
+        2 => return g(0xff4f8e, 1.0),
         _ => {
-            if vec2(q.x, q.y).length() > 0.62 && (q.y.atan2(q.x) * 6.0).sin() > 0.55 { g(0xff8ab8, 0.6) } else { p(0xcf9038) }
+            if vec2(q.x, q.y).length() > 0.62 && (q.y.atan2(q.x) * 6.0).sin() > 0.55 { return g(0xff8ab8, 0.6) } else { return p(0xcf9038) }
         }
     }
 }
@@ -374,9 +374,9 @@ pub(super) fn crystal(q: Vec3) -> (f32, u8) {
     let halo = ring_z(q, vec3(0.0, 0.0, 0.10), 0.62, 0.034);
     let bits = (0..4).fold(9.0f32, |acc, i| {
         let a = i as f32 * std::f32::consts::FRAC_PI_2 + 0.78;
-        acc.min(octa(q, vec3(a.cos() * 0.62, a.sin() * 0.62, 0.10), vec3(0.085, 0.085, 0.19)))
+        return acc.min(octa(q, vec3(a.cos() * 0.62, a.sin() * 0.62, 0.10), vec3(0.085, 0.085, 0.19)))
     });
-    best(&[(c, 1), (core, 2), (halo, 3), (bits, 2)])
+    return best(&[(c, 1), (core, 2), (halo, 3), (bits, 2)])
 }
 /// What:
 ///     `crystal_paint` colours Crystal's pink shard with a pale glowing face,
@@ -393,10 +393,10 @@ pub(super) fn crystal_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
         1 => {
             let f = (n.x * 0.6 + n.y * 0.3 + n.z * 0.5).clamp(0.0, 1.0);
             let inner = (1.0 - vec2(q.x, q.y).length() * 2.2).clamp(0.0, 1.0);
-            Paint { alb: hex(0xc02a86).lerp(hex(0xffb8ea), f * 0.75), glow: 0.35 + 0.35 * inner }
+            return Paint { alb: hex(0xc02a86).lerp(hex(0xffb8ea), f * 0.75), glow: 0.35 + 0.35 * inner }
         }
-        2 => g(0xffd0f2, 1.0),
-        _ => p(0xe0a340),
+        2 => return g(0xffd0f2, 1.0),
+        _ => return p(0xe0a340),
     }
 }
 
@@ -417,7 +417,7 @@ pub(super) fn rock(q: Vec3) -> (f32, u8) {
     for (nx, off) in [(vec3(0.6, 0.5, 0.62), 0.48), (vec3(-0.7, 0.3, 0.65), 0.50), (vec3(0.2, -0.8, 0.56), 0.42), (vec3(-0.4, -0.5, -0.77), 0.40), (vec3(0.75, -0.2, -0.63), 0.46)] {
         d = d.max(q.dot(nx.normalize()) - off);
     }
-    (d + (noise3(q * 5.0) - 0.5) * 0.06, 1)
+    return (d + (noise3(q * 5.0) - 0.5) * 0.06, 1)
 }
 /// What:
 ///     `rock_paint` colours a broken stone in mottled purple-grey and paints glowing orange bands on its side faces.
@@ -430,9 +430,9 @@ pub(super) fn rock(q: Vec3) -> (f32, u8) {
 /// ```
 pub(super) fn rock_paint(_: u8, q: Vec3, n: Vec3) -> Paint {
     if (q.z * 2.1 + 0.4).rem_euclid(1.0) < 0.10 && n.z.abs() < 0.7 {
-        g(0xffa050, 0.6)
+        return g(0xffa050, 0.6)
     } else {
-        Paint { alb: hex(0x6f5a96).lerp(hex(0x9a86bc), noise3(q * 7.0)), glow: 0.0 }
+        return Paint { alb: hex(0x6f5a96).lerp(hex(0x9a86bc), noise3(q * 7.0)), glow: 0.0 }
     }
 }
 /// What:
@@ -451,7 +451,7 @@ pub(super) fn coin(q: Vec3) -> (f32, u8) {
     let disc = cyl_y(q, Vec3::ZERO, 0.78, 0.115, 0.04);
     let rim = ring_y(q, Vec3::ZERO, 0.74, 0.115);
     let hole = bx(vec3(q.x * 0.707 + q.z * 0.707, q.y, q.z * 0.707 - q.x * 0.707), Vec3::ZERO, vec3(0.19, 0.5, 0.19), 0.02);
-    best(&[(disc.min(rim).max(-hole), 1)])
+    return best(&[(disc.min(rim).max(-hole), 1)])
 }
 /// What:
 ///     `coin_paint` colours the gold coin with a warm glow and brighter marks around its face.
@@ -465,7 +465,7 @@ pub(super) fn coin(q: Vec3) -> (f32, u8) {
 pub(super) fn coin_paint(_: u8, q: Vec3, n: Vec3) -> Paint {
     let r = vec2(q.x, q.z).length();
     let a = q.z.atan2(q.x);
-    if n.y.abs() > 0.8 && (0.36..0.56).contains(&r) && (a * 8.0).sin() > 0.35 { g(0xfff0a0, 0.5) } else { g(0xf5b93a, 0.28) }
+    if n.y.abs() > 0.8 && (0.36..0.56).contains(&r) && (a * 8.0).sin() > 0.35 { return g(0xfff0a0, 0.5) } else { return g(0xf5b93a, 0.28) }
 }
 
 // --- 13. Prism: an eye in a ring, on top of an obelisk -------------------------------------------------
@@ -495,7 +495,7 @@ pub(super) fn prism(q: Vec3) -> (f32, u8) {
     let spoke = cone(m, vec3(0.38, 0.0, 0.0), vec3(0.68, 0.0, 0.0), 0.060, 0.035).min(cone(vec3(q.x, q.y, q.z.abs()), vec3(0.0, 0.0, 0.38), vec3(0.0, 0.0, 0.68), 0.060, 0.035));
     let horn = cone(vec3(m.x, q.y, q.z.abs()), vec3(0.50, -0.02, 0.50), vec3(0.66, 0.16, 0.66), 0.075, 0.012);
     let gem = octa(vec3(m.x, q.y, q.z.abs()), vec3(0.0, 0.0, 0.80), vec3(0.075, 0.075, 0.16)).min(octa(m, vec3(0.80, 0.0, 0.0), vec3(0.16, 0.075, 0.075)));
-    best(&[(ball_, 1), (lens, 2), (lid, 3), (hoop, 4), (hoop2, 5), (spoke, 4), (horn, 4), (gem, 5)])
+    return best(&[(ball_, 1), (lens, 2), (lid, 3), (hoop, 4), (hoop2, 5), (spoke, 4), (horn, 4), (gem, 5)])
 }
 /// What:
 ///     `prism_paint` colours Prism's dark body with gold stripes,
@@ -512,17 +512,17 @@ pub(super) fn prism_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
     match m {
         1 => {
             let a = q.z.atan2(q.x);
-            if (a * 9.0).sin().abs() < 0.18 && q.y > 0.0 { g(0xffd98a, 0.35) } else { p(0x2c1f4a) }
+            if (a * 9.0).sin().abs() < 0.18 && q.y > 0.0 { return g(0xffd98a, 0.35) } else { return p(0x2c1f4a) }
         }
         2 => {
             let r = vec2(q.x, q.z).length();
-            if r < 0.075 { p(0x241433) } else if r < 0.17 { g(0xfff3c4, 1.0) } else { g(0xffb63e, 0.85) }
+            if r < 0.075 { return p(0x241433) } else if r < 0.17 { return g(0xfff3c4, 1.0) } else { return g(0xffb63e, 0.85) }
         }
-        3 => p(0x7a5bb0),
+        3 => return p(0x7a5bb0),
         4 => {
             let a = q.z.atan2(q.x);
-            if vec2(q.x, q.z).length() > 0.6 && ((a / std::f32::consts::TAU * 24.0).rem_euclid(1.0) - 0.5).abs() < 0.10 { p(0x6a4720) } else if n.y < -0.5 { p(0xa87830) } else { p(0xe0a340) }
+            if vec2(q.x, q.z).length() > 0.6 && ((a / std::f32::consts::TAU * 24.0).rem_euclid(1.0) - 0.5).abs() < 0.10 { return p(0x6a4720) } else if n.y < -0.5 { return p(0xa87830) } else { return p(0xe0a340) }
         }
-        _ => g(0xffd27a, 0.95),
+        _ => return g(0xffd27a, 0.95),
     }
 }

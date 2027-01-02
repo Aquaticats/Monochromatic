@@ -98,17 +98,17 @@ impl FoeKind {
     /// ```
     pub fn stats(&self) -> &'static FoeStats {
         match self {
-            FoeKind::Crystal { .. } => &t::CRYSTAL,
-            FoeKind::Tank => &t::TANK,
-            FoeKind::Boat => &t::BOAT,
-            FoeKind::Wraith => &t::WRAITH,
-            FoeKind::Scarab => &t::SCARAB,
-            FoeKind::Mine => &t::MINE,
-            FoeKind::Prism { .. } => &t::PRISM,
-            FoeKind::Golem => &t::GOLEM,
-            FoeKind::Manta => &t::MANTA,
-            FoeKind::Seeker => &t::SEEKER,
-            FoeKind::Rival(k) => t::rival(*k),
+            FoeKind::Crystal { .. } => return &t::CRYSTAL,
+            FoeKind::Tank => return &t::TANK,
+            FoeKind::Boat => return &t::BOAT,
+            FoeKind::Wraith => return &t::WRAITH,
+            FoeKind::Scarab => return &t::SCARAB,
+            FoeKind::Mine => return &t::MINE,
+            FoeKind::Prism { .. } => return &t::PRISM,
+            FoeKind::Golem => return &t::GOLEM,
+            FoeKind::Manta => return &t::MANTA,
+            FoeKind::Seeker => return &t::SEEKER,
+            FoeKind::Rival(k) => return t::rival(*k),
         }
     }
     /// What:
@@ -122,38 +122,38 @@ impl FoeKind {
     /// ```
     pub fn name(&self) -> &'static str {
         match self {
-            FoeKind::Crystal { .. } => "crystal",
-            FoeKind::Tank => "tank",
-            FoeKind::Boat => "gunboat",
-            FoeKind::Wraith => "wraith",
-            FoeKind::Scarab => "scarab",
-            FoeKind::Mine => "mine",
-            FoeKind::Prism { .. } => "prism",
-            FoeKind::Golem => "golem",
-            FoeKind::Manta => "manta",
-            FoeKind::Seeker => "seeker",
+            FoeKind::Crystal { .. } => return "crystal",
+            FoeKind::Tank => return "tank",
+            FoeKind::Boat => return "gunboat",
+            FoeKind::Wraith => return "wraith",
+            FoeKind::Scarab => return "scarab",
+            FoeKind::Mine => return "mine",
+            FoeKind::Prism { .. } => return "prism",
+            FoeKind::Golem => return "golem",
+            FoeKind::Manta => return "manta",
+            FoeKind::Seeker => return "seeker",
             FoeKind::Rival(k) => match k {
-                Kind::Cinder => "rival Cinder",
-                Kind::Longbow => "rival Longbow",
-                Kind::Scythe => "rival Scythe",
-                Kind::Broadside => "rival Broadside",
-                Kind::Falcon => "rival Falcon",
-                _ => "rival Tempest",
+                Kind::Cinder => return "rival Cinder",
+                Kind::Longbow => return "rival Longbow",
+                Kind::Scythe => return "rival Scythe",
+                Kind::Broadside => return "rival Broadside",
+                Kind::Falcon => return "rival Falcon",
+                _ => return "rival Tempest",
             },
         }
     }
     /// Stands or drives on the ground or the water.
     pub fn grounded(&self) -> bool {
-        matches!(self, FoeKind::Tank | FoeKind::Boat | FoeKind::Golem)
+        return matches!(self, FoeKind::Tank | FoeKind::Boat | FoeKind::Golem)
     }
     /// Has a gun of its own and stays in its place.
     pub fn fires(&self) -> bool {
-        !matches!(self, FoeKind::Mine | FoeKind::Seeker)
+        return !matches!(self, FoeKind::Mine | FoeKind::Seeker)
     }
     /// Comes for you,
     /// and does not stay where it was built.
     pub fn moves(&self) -> bool {
-        !matches!(self, FoeKind::Crystal { .. } | FoeKind::Prism { .. } | FoeKind::Seeker)
+        return !matches!(self, FoeKind::Crystal { .. } | FoeKind::Prism { .. } | FoeKind::Seeker)
     }
     /// What:
     ///     `flies` says whether this kind moves through the air rather than over the ground.
@@ -165,7 +165,7 @@ impl FoeKind {
     /// function flies(self: FoeKind): boolean;
     /// ```
     pub fn flies(&self) -> bool {
-        matches!(self, FoeKind::Wraith | FoeKind::Scarab | FoeKind::Manta | FoeKind::Rival(_))
+        return matches!(self, FoeKind::Wraith | FoeKind::Scarab | FoeKind::Manta | FoeKind::Rival(_))
     }
 }
 
@@ -268,7 +268,7 @@ impl Foe {
     /// ```
     pub fn new(kind: FoeKind) -> Self {
         let st = kind.stats();
-        Foe { kind, hull: st.hull, flash: 0.0, cool: 0.0, burst: 0, volleys: 0, age: 0.0, vel: Vec3::ZERO, yaw: 0.0, lean: Vec2::ZERO, aim: -Vec3::Y, mark: 0, goal: Vec2::ZERO, side: 1.0, charge: 0.0, maker: None, number: 0, burns: default(), swing: default(), rest: 0.0, stale: 0.0 }
+        return Foe { kind, hull: st.hull, flash: 0.0, cool: 0.0, burst: 0, volleys: 0, age: 0.0, vel: Vec3::ZERO, yaw: 0.0, lean: Vec2::ZERO, aim: -Vec3::Y, mark: 0, goal: Vec2::ZERO, side: 1.0, charge: 0.0, maker: None, number: 0, burns: default(), swing: default(), rest: 0.0, stale: 0.0 }
     }
     /// What:
     ///     `stats` returns the tuning record of this machine's kind.
@@ -281,22 +281,22 @@ impl Foe {
     /// function stats(self: Foe): FoeStats;
     /// ```
     pub fn stats(&self) -> &'static FoeStats {
-        self.kind.stats()
+        return self.kind.stats()
     }
     /// What it pays when it breaks:
     /// mass-produced machines pay nothing.
     pub fn gold(&self) -> u32 {
-        if self.number == 0 { t::foe_gold(self.kind) } else { 0 }
+        if self.number == 0 { return t::foe_gold(self.kind) } else { return 0 }
     }
     /// Which way its body points.
     pub fn nose(&self) -> Vec3 {
         let flat = Vec3::new(-self.yaw.sine(), self.yaw.cosine(), 0.0);
         // A rival lifts its nose to point it at you.
-        if matches!(self.kind, FoeKind::Rival(_)) { flat * self.lean.x.cosine() + Vec3::Z * self.lean.x.sine() } else { flat }
+        if matches!(self.kind, FoeKind::Rival(_)) { return flat * self.lean.x.cosine() + Vec3::Z * self.lean.x.sine() } else { return flat }
     }
     /// How a plane lies in the air.
     pub fn turn(&self) -> Quat {
-        Quat::from_rotation_z(self.yaw) * Quat::from_rotation_x(self.lean.x) * Quat::from_rotation_y(self.lean.y)
+        return Quat::from_rotation_z(self.yaw) * Quat::from_rotation_x(self.lean.x) * Quat::from_rotation_y(self.lean.y)
     }
     /// Where a rival's weapon reaches while it is loaded or firing:
     /// whose weapon it is,
@@ -309,12 +309,12 @@ impl Foe {
     pub fn front(&self) -> Option<(Kind, f32, f32, f32)> {
         let st = self.stats();
         let FoeKind::Rival(k) = self.kind else { return None };
-        (self.burst > 0 || self.cool < 0.8).then_some((k, self.yaw, st.cone, st.range))
+        return (self.burst > 0 || self.cool < 0.8).then_some((k, self.yaw, st.cone, st.range))
     }
     /// How far loading has come,
     /// 0 to 1.
     pub fn loaded(&self) -> f32 {
         let gap = self.stats().gap;
-        if gap <= 0.0 { 0.0 } else { 1.0 - (self.cool / gap).clamp(0.0, 1.0) }
+        if gap <= 0.0 { return 0.0 } else { return 1.0 - (self.cool / gap).clamp(0.0, 1.0) }
     }
 }

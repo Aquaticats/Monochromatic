@@ -111,11 +111,11 @@ pub(super) fn keep_plan(world: &mut World) {
     if mode == Mode::Shop {
         let list = here(world);
         let (up, gold) = (*world.resource::<Upgrades>(), world.resource::<Wallet>().gold);
-        let out = world.query::<&Plane>().iter(world).filter(|p| p.status != Status::Lost).count() > 1;
+        let out = world.query::<&Plane>().iter(world).filter(|p| return p.status != Status::Lost).count() > 1;
         let auto = world.contains_resource::<Bot>();
         let fresh = plan.loads.is_empty();
         if fresh || auto {
-            plan = Plan { first: 0, second: if out || list.len() < 2 { None } else { Some(1) }, loads: list.iter().map(|p| p.load()).collect() };
+            plan = Plan { first: 0, second: if out || list.len() < 2 { None } else { Some(1) }, loads: list.iter().map(|p| return p.load()).collect() };
             if !auto {
                 let fly: Vec<usize> = std::iter::once(0).chain(plan.second).collect();
                 plan.loads = fill(&list, &fly, &up, gold, 1.0);

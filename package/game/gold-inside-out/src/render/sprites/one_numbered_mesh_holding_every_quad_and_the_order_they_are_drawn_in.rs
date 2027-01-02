@@ -142,7 +142,7 @@ pub fn quad_mesh() -> Mesh {
         let b = i * 4;
         idx.extend_from_slice(&[b, b + 1, b + 2, b, b + 2, b + 3]);
     }
-    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos).with_inserted_indices(Indices::U32(idx))
+    return Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::RENDER_WORLD).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos).with_inserted_indices(Indices::U32(idx))
 }
 
 /// What:
@@ -158,9 +158,9 @@ pub fn spawn(commands: &mut Commands, mesh: Handle<Mesh>, mat: Handle<SpriteMate
 pub fn send(mut sprites: ResMut<Sprites>, view: Res<View>, stage: Res<Stage>, mut buffers: ResMut<Assets<ShaderBuffer>>, mut order: Local<Vec<(f32, u32)>>) {
     let _span = crate::frames::span(crate::frames::Part::Picture);
     order.clear();
-    let depth = |p: Vec3| (p - view.pos).dot(view.fwd);
+    let depth = |p: Vec3| return (p - view.pos).dot(view.fwd);
     // Machines and planes: solid things that a shot may pass behind.
-    let solid: Vec<(Vec3, f32, f32)> = sprites.list.iter().filter(|q| q.par.x == 0.0 && q.pos.w > 4.0).map(|q| (q.pos.truncate(), q.pos.w, depth(q.pos.truncate()))).collect();
+    let solid: Vec<(Vec3, f32, f32)> = sprites.list.iter().filter(|q| return q.par.x == 0.0 && q.pos.w > 4.0).map(|q| return (q.pos.truncate(), q.pos.w, depth(q.pos.truncate()))).collect();
     for (i, q) in sprites.list.iter().enumerate() {
         let long = matches!(q.par.x as u32, 3 | 5 | 7);
         let mid = q.pos.truncate() + if long { q.rot.truncate() * 0.5 } else { Vec3::ZERO };
@@ -173,7 +173,7 @@ pub fn send(mut sprites: ResMut<Sprites>, view: Res<View>, stage: Res<Stage>, mu
             // Enemy fire is drawn over smoke and explosions, but behind any plane or machine that is
             // in front of it.
             let to = (mid - view.pos) / z;
-            let front = solid.iter().filter(|(p, r, d)| *d < z - r * 0.4 && ((p - view.pos) / *d - to).length() < (r + q.pos.w) / *d).map(|s| s.2).fold(0.0, f32::max);
+            let front = solid.iter().filter(|(p, r, d)| return *d < z - r * 0.4 && ((p - view.pos) / *d - to).length() < (r + q.pos.w) / *d).map(|s| return s.2).fold(0.0, f32::max);
             order.push((if front > 0.0 { front + 0.01 } else { z * 0.001 - 100.0 }, i as u32));
             continue;
         }
@@ -185,9 +185,9 @@ pub fn send(mut sprites: ResMut<Sprites>, view: Res<View>, stage: Res<Stage>, mu
         };
         order.push((z + nudge, i as u32));
     }
-    order.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+    order.sort_unstable_by(|a, b| return b.0.total_cmp(&a.0));
     let skip = order.len().saturating_sub(MAX_SPRITES);
-    let mut out: Vec<Quad> = order[skip..].iter().map(|&(_, i)| sprites.list[i as usize]).collect();
+    let mut out: Vec<Quad> = order[skip..].iter().map(|&(_, i)| return sprites.list[i as usize]).collect();
     if out.is_empty() {
         out.push(Quad::default());
     }
