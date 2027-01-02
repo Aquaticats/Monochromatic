@@ -56,10 +56,8 @@ import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
-import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
-import dev.monochromatic.musicplayer.TRACK_LIST_PLACEHOLDER_TAG
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
@@ -133,6 +131,9 @@ private const val ROUND_BUTTON_NAME: String = "Playback controls"
 
 /** Id of the shared first-run message words, which both frames draw through the same shared pane. */
 private const val FIRST_RUN_WORDS_TAG: String = "words-box"
+
+/** Id in `folders.slint` of the rule beside the letter rail, which the generated window carries as a test tag. */
+private const val RAIL_BOUNDARY_TAG: String = "rail-boundary"
 
 /** Renders the real player host over a controller and passes it from state to state. */
 /** Pixels read inward from the window's left edge, wide enough to cross both bands of a focus ring. */
@@ -282,10 +283,9 @@ class PlayerWithoutTracksWiringTest {
             .fetchSemanticsNode()
         var area: SemanticsNode? = words.parent
         while (area != null) {
-            val tag = area.config.getOrElse(SemanticsProperties.TestTag) { "" }
             val placedGroup: Boolean = area.config.contains(SemanticsProperties.IsTraversalGroup) &&
                 area.config.contains(SemanticsProperties.TraversalIndex)
-            if (tag == TRACK_LIST_PLACEHOLDER_TAG || placedGroup) {
+            if (placedGroup) {
                 return dpBounds(area)
             }
             area = area.parent

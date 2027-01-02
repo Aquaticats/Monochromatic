@@ -14,10 +14,8 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
@@ -34,13 +32,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -57,7 +55,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -66,13 +63,13 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -309,13 +306,17 @@ class RobotoFlexTextWiringTest {
     /** Application context whose stored templates the host reads. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Returns the interaction of the one drawn text node that carries [text]. */
-    private fun textNode(text: String, substring: Boolean = false): SemanticsNodeInteraction =
-        composeTestRule.onAllNodes(hasText(text, substring = substring), useUnmergedTree = true).onFirst()
+    /** Matches the folder name [name] drawn inside the folder picker, not its title in the header. */
+    private fun folderNameMatcher(name: String): SemanticsMatcher =
+        hasText(name) and hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
 
-    /** Returns the layout of the one drawn text node that carries [text]. */
-    private fun layoutOfText(text: String, substring: Boolean = false): TextLayoutResult =
-        layoutOfNode(textNode(text, substring).fetchSemanticsNode())
+    /** Returns the interaction of the folder name [name] drawn in the folder picker. */
+    private fun folderNameNode(name: String): SemanticsNodeInteraction =
+        composeTestRule.onNode(folderNameMatcher(name), useUnmergedTree = true)
+
+    /** Returns the layout of the folder name [name] drawn in the folder picker. */
+    private fun layoutOfFolderName(name: String): TextLayoutResult =
+        layoutOfNode(folderNameNode(name).fetchSemanticsNode())
 
     /** Every Material text role and list name style the app draws with takes zero letter spacing. */
     @Test(timeout = CASE_LIMIT_MS)
@@ -397,29 +398,38 @@ class RobotoFlexTextWiringTest {
     /** Making a folder current turns its name bold without moving its letters or its line breaks. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aChosenFolderTurnsBoldWithoutChangingItsWidthOrLineBreak() {
-        val current = mutableStateOf<String?>(null)
+        /** Controller over a test engine, whose library holds both invented folders. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/aster/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/other/1", displayPath = "$OTHER_FOLDER/${titleOf(1)}.mp3"),
+            ),
+        )
+        /** Page of the invented other folder, which stands current before the picker opens. */
+        val otherPage: Int = controller.uiState.pageLabels.indexOf(OTHER_FOLDER)
+        assertTrue("the library has the other folder", otherPage >= 0)
+        controller.selectPage(otherPage)
         composeTestRule.setContent {
             playerTheme {
-                Box(modifier = Modifier.size(411.dp, 640.dp)) {
-                    folderPickerPane(
-                        sections = railFor(listOf(FOLDER_NAME, OTHER_FOLDER)),
-                        currentFolder = current.value,
-                        onSelectFolder = { },
-                    )
-                }
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
-        val before = layoutOfText(FOLDER_NAME)
-        val beforeEnds: List<Int> = lineEnds(before)
-        val beforeInk: Int = inkPixels(textNode(FOLDER_NAME))
-        composeTestRule.runOnIdle { current.value = FOLDER_NAME }
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(OTHER_FOLDER)).performClick()
         composeTestRule.waitForIdle()
-        val after = layoutOfText(FOLDER_NAME)
+        val before = layoutOfFolderName(FOLDER_NAME)
+        val beforeEnds: List<Int> = lineEnds(before)
+        val beforeInk: Int = inkPixels(folderNameNode(FOLDER_NAME))
+        folderNameNode(FOLDER_NAME).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(FOLDER_NAME)).performClick()
+        composeTestRule.waitForIdle()
+        val after = layoutOfFolderName(FOLDER_NAME)
         assertEquals("chosen folder name width", before.size.width, after.size.width)
         assertEquals("chosen folder name height", before.size.height, after.size.height)
         assertEquals("chosen folder name line breaks", beforeEnds, lineEnds(after))
-        val afterInk: Int = inkPixels(textNode(FOLDER_NAME))
+        val afterInk: Int = inkPixels(folderNameNode(FOLDER_NAME))
         assertTrue("chosen folder name draws heavier: before=$beforeInk after=$afterInk", afterInk > beforeInk)
     }
 
@@ -575,19 +585,25 @@ class RobotoFlexTextWiringTest {
 
     /** Making a rail cell current turns its label bold by grade without moving its letters in any script. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
     fun aChosenRailCellTurnsBoldWithoutChangingItsWidth() {
         val names = listOf("Øystein", "нан", "Γάμμα")
         val labels = listOf("Ø", "Н", "Γ")
-        val current = mutableStateOf<String?>(null)
+        /** Controller over a test engine, whose library holds one folder for each invented name. */
+        val controller = PlayerController(ReportingAudioEngine())
+        val folders = listOf(FOLDER_NAME) + names
+        controller.openLibrary(
+            folders.mapIndexed { at, folder ->
+                Track(uri = "content://invented/rail/$at", displayPath = "$folder/${titleOf(at)}.mp3")
+            },
+        )
+        /** Page of the invented other folder, which stands current before any rail cell is chosen. */
+        val otherPage: Int = controller.uiState.pageLabels.indexOf(FOLDER_NAME)
+        assertTrue("the library has the other folder", otherPage >= 0)
+        controller.selectPage(otherPage)
         composeTestRule.setContent {
             playerTheme {
-                Box(modifier = Modifier.size(411.dp, 891.dp)) {
-                    folderPickerPane(
-                        sections = railFor(names),
-                        currentFolder = current.value,
-                        onSelectFolder = { },
-                    )
-                }
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
@@ -595,7 +611,7 @@ class RobotoFlexTextWiringTest {
             val plain = railLabelLayout(label)
             val plainLefts = characterLefts(plain)
             assertEquals("$label plain rail label keeps weight 400", FontWeight.Normal, plain.layoutInput.style.fontWeight)
-            composeTestRule.runOnIdle { current.value = name }
+            folderNameNode(name).performClick()
             composeTestRule.waitForIdle()
             val chosen = railLabelLayout(label)
             assertEquals("$label chosen rail label width", plain.size.width, chosen.size.width)
@@ -605,8 +621,6 @@ class RobotoFlexTextWiringTest {
                 "$label chosen rail label takes the graded family",
                 plain.layoutInput.style.fontFamily != chosen.layoutInput.style.fontFamily,
             )
-            composeTestRule.runOnIdle { current.value = null }
-            composeTestRule.waitForIdle()
         }
     }
 
