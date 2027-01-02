@@ -695,6 +695,26 @@ internal fun verticalAlignmentOf(alignment: VerticalAlignment): Alignment.Vertic
     VerticalAlignment.Bottom -> Alignment.Bottom
 }
 
+// What: `fun slintTextAlign(alignment)` maps Slint's horizontal text alignment to Compose's line alignment.
+// Why: drawn text and a cached max-lines layout must place lines with the same alignment.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintTextAlign(alignment: HorizontalAlignment): TextAlign { ... }
+// ```
+internal fun slintTextAlign(alignment: HorizontalAlignment): TextAlign = when (alignment) {
+    // Aligned to the left edge.
+    HorizontalAlignment.Left -> TextAlign.Left
+    // Aligned to the reading direction's start edge.
+    HorizontalAlignment.Start -> TextAlign.Start
+    // Aligned to the reading direction's end edge.
+    HorizontalAlignment.End -> TextAlign.End
+    // Centered in the cell.
+    HorizontalAlignment.Center -> TextAlign.Center
+    // Aligned to the right edge.
+    HorizontalAlignment.Right -> TextAlign.Right
+}
+
 // What: `@Composable fun Text(state, modifier, extraSemantics)` draws a text element with its font, colour, alignment and wrap.
 // Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing, and extra semantics adds a role such as a heading.
 //
@@ -717,13 +737,7 @@ fun Text(
         return
     }
     // Text alignment from Slint's horizontal alignment.
-    val alignment = when (state.horizontalAlignment.value) {
-        HorizontalAlignment.Left -> TextAlign.Left
-        HorizontalAlignment.Start -> TextAlign.Start
-        HorizontalAlignment.End -> TextAlign.End
-        HorizontalAlignment.Center -> TextAlign.Center
-        HorizontalAlignment.Right -> TextAlign.Right
-    }
+    val alignment = slintTextAlign(state.horizontalAlignment.value)
     // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
     val semantics = Modifier.slintTextSemantics(state, extraSemantics)
     // Use the authored colour, or Material 3's on-surface colour when none is set.
