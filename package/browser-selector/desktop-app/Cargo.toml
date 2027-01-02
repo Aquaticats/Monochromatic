@@ -38,6 +38,7 @@ clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
 libc = { workspace = true }
 monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
+monochromatic-server-life = { version = "=0.1.0-alpha.1", path = "../../server-life/core-rust" }
 # The watcher of the folders the browser list is read from (package/debounced-folder-watch/core-rust): a burst of
 # changes is one report, after half a second without another and at most five seconds.
 monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }

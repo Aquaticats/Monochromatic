@@ -33,7 +33,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 /// ```ts
 /// import { type BackgroundServer, argument, textArgument } from 'monochromatic-starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
     BackgroundServer,
     argument,
     text_argument,

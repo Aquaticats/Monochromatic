@@ -5,5 +5,4 @@ a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent	a newer Op
 an_unknown_host_key_is_refused_at_a_terminal_and_never_asked	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
 a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase	a newer OpenSSH whose sshd accepts PerSourcePenalties (the machine's sshd refused the configuration)
 every_shell_reads_every_kind_of_word_to_the_same_bytes	pwsh
-signals_reach_git_in_the_same_process	a real Git whose executable path is /usr/bin/git (a symlink resolves to /usr/local/bin/git)
 every_documented_hook_event_is_listed	Git's manual pages, which a minimized image leaves out
