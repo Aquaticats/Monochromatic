@@ -3,9 +3,10 @@
 **Unapproved and non-final**,
 written by Claude on 2027-01-02,
 restructured by Claude on 2027-01-02,
-and extended by Claude on 2027-01-02 with the one setup script and its trial.
+and extended by Claude on 2027-01-02 with the one setup script and its trial,
+and again with the exact command for the real Mac and its trial on a virtual Mac standing as the real Mac does today.
 Who decided and checked what:
-Claude wrote the scripts and ran the trials on one fresh virtual Mac each;
+Claude wrote the scripts and ran the trials in virtual Macs each time;
 no setting of the real Mac was changed,
 no user was created there and no `sudo` was used there.
 The decision is
@@ -100,7 +101,9 @@ A failed check or install takes back the user,
 group,
 folders,
 marker,
-tools and staging it made.
+tools and staging it made;
+a user that stood from an earlier run stays standing,
+and the check's error names the missing part.
 
 The installed command `/var/db/macos-job-users/remove-the-job-user` runs
 `/var/db/macos-job-users/.tools/node` with
@@ -1147,15 +1150,303 @@ A longer detached process left for the runner's own cleanup to end was not measu
   not on the real Mac's existing `.tools`;
   the real Mac's `/Volumes/MacData` with its existing files was not touched.
 
+### Trial of the exact command for the real Mac, 2027-01-02T06:58:30Z
+
+**Unapproved and non-final**,
+run by Claude on 2027-01-02.
+The trial used one fresh virtual Mac,
+macOS 27.3.1 build 26C91 on arm64,
+4 vCPUs and 4 GiB,
+made with this create:
+`mvm --backend utm --host m1 create --image macos --vcpus 4 --memory 4 --delete-after 90m macuser-last-0103`,
+at 2027-01-02T06:58:30Z,
+and named here only as the trial machine.
+No setting of the real Mac was changed,
+no user was created there and no `sudo` was used there.
+The files were commit `4481f8d3f286b0b5f3faa26d55993a3b1f2c37bd`,
+and the guest's Node was v26.15.1 for darwin-arm64,
+whose `bin/node` had SHA-256 `7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470`.
+
+#### 1. The virtual Mac standing as the real Mac does today
+
+Inside the guest as root,
+`/Volumes/MacData` was an 8 GiB APFS sparse image attached with `-owners off`
+(`File System Personality: APFS`,
+`Owners: Disabled`),
+mode 777,
+with `/Volumes/MacData/other-folder/secret.txt` holding `secret-on-big-disk`.
+The state of the real Mac was made by hand:
+`/var/db/macos-job-users` mode 711 owned by `0:0`,
+`.tools` mode 755 owned by `0:0` holding Node v26.15.1 and the ten older scripts,
+and `remove-the-job-user` mode 755 owned by `0:0`.
+The look was:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+drwx--x--x 0:0 /var/db/macos-job-users
+drwxr-xr-x 0:0 /var/db/macos-job-users/.tools
+-rwxr-xr-x 0:0 /var/db/macos-job-users/remove-the-job-user
+tools:
+create-macos-job-user.ts
+delete-macos-job-user-account.ts
+end-macos-job-user-processes.ts
+macos-job-user-directory-record.ts
+macos-job-user-marker.ts
+macos-job-user-sandbox-profile.ts
+make-macos-job-user-account.ts
+make-macos-job-user-folders.ts
+node
+remove-macos-job-user.ts
+run-a-macos-job-user-command.ts
+7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470  /var/db/macos-job-users/.tools/node
+user-read=56
+group-read=56
+marker=no
+job-users=no
+```
+
+The trial's tar was moved into the guest with `mvm --backend utm --host m1 push`,
+because the real Mac must receive nothing but the guest;
+the `ssh` and `tar` line of the command section below was not run against the real Mac.
+As the normal account inside the guest,
+the tar was extracted in `/Volumes/MacData/agent/make-the-job-user`
+and `shasum -a 256 -c SHA256SUMS` printed each line `OK`:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+node: OK
+set-up-macos-job-user.ts: OK
+create-macos-job-user.ts: OK
+delete-macos-job-user-account.ts: OK
+install-staged-macos-job-user-tools.ts: OK
+macos-job-user-directory-record.ts: OK
+macos-job-user-marker.ts: OK
+macos-job-user-tools.ts: OK
+make-macos-job-user-account.ts: OK
+make-macos-job-user-folders.ts: OK
+macos-job-user-sandbox-profile.ts: OK
+posix-quote.ts: OK
+remove-the-job-user.ts: OK
+remove-macos-job-user.ts: OK
+end-macos-job-user-processes.ts: OK
+run-a-macos-job-user-command.ts: OK
+stage-macos-job-user-tools.ts: OK
+verify-macos-job-user.ts: OK
+7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470  node
+```
+
+#### 2. The exact command
+
+The command line,
+run character by character as root at 2027-01-02T07:04:13Z,
+was:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+sudo /Volumes/MacData/agent/make-the-job-user/node /Volumes/MacData/agent/make-the-job-user/set-up-macos-job-user.ts ghjob
+```
+
+Its output was:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+step: create group ghjob with GID 600
+step: create user ghjob with home /Volumes/MacData/job-users/ghjob/home and work folder /Volumes/MacData/job-users/ghjob/work
+step: ensure ghjob is not in staff
+step: create home, work, key and profile folders under /Volumes/MacData/job-users/ghjob and /var/db/macos-job-users/ghjob
+step: generate SSH key /var/db/macos-job-users/ghjob/ssh/id_ed25519
+step: install SSH public key in /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys
+step: write sandbox profile /var/db/macos-job-users/ghjob/job-user.sb
+step: allow SSH sign-in through com.apple.access_ssh for ghjob
+step: write creation marker /var/db/macos-job-users/ghjob.json
+ok: user ghjob
+ok: group ghjob
+ok: folders /Volumes/MacData/job-users/ghjob and /var/db/macos-job-users/ghjob
+ok: profile /var/db/macos-job-users/ghjob/job-user.sb
+ok: key /var/db/macos-job-users/ghjob/ssh/id_ed25519
+ok: marker /var/db/macos-job-users/ghjob.json
+setup-exit=0
+```
+
+#### 3. The look at each part
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+dscl /Local/Default -read /Users/ghjob
+dscl /Local/Default -read /Groups/ghjob
+dscl /Local/Default -read /Groups/com.apple.access_ssh
+```
+
+It printed `UniqueID: 502`,
+`PrimaryGroupID: 600`,
+`RecordName: ghjob`,
+`NFSHomeDirectory: /Volumes/MacData/job-users/ghjob/home`,
+`GroupMembership: ghjob` in `com.apple.access_ssh`,
+and `user-read=0`,
+`group-read=0`,
+`sshgroup-read=0`.
+The stat look printed:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+drwx--x--x 0:0 /var/db/macos-job-users
+drwx--x--x 0:0 /var/db/macos-job-users/ghjob
+drwx------ 501:20 /var/db/macos-job-users/ghjob/ssh
+-rw------- 501:20 /var/db/macos-job-users/ghjob/ssh/id_ed25519
+-rw-r--r-- 501:20 /var/db/macos-job-users/ghjob/ssh/id_ed25519.pub
+-rw-r--r-- 0:0 /var/db/macos-job-users/ghjob/job-user.sb
+-rw------- 0:0 /var/db/macos-job-users/ghjob.json
+drwxr-xr-x 99:99 /Volumes/MacData/job-users
+drwxr-xr-x 99:99 /Volumes/MacData/job-users/ghjob
+drwx------ 99:99 /Volumes/MacData/job-users/ghjob/home
+drwx------ 99:99 /Volumes/MacData/job-users/ghjob/work
+drwx------ 99:99 /Volumes/MacData/job-users/ghjob/home/.ssh
+-rw------- 99:99 /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys
+drwx------ 0:0 /var/db/macos-job-users/.tools
+-rwx------ 0:0 /var/db/macos-job-users/remove-the-job-user
+tools:
+end-macos-job-user-processes.ts
+macos-job-user-directory-record.ts
+macos-job-user-marker.ts
+macos-job-user-tools.ts
+make-macos-job-user-folders.ts
+node
+remove-macos-job-user.ts
+remove-the-job-user.ts
+run-a-macos-job-user-command.ts
+command:
+#!/bin/sh
+exec '/var/db/macos-job-users/.tools/node' '/var/db/macos-job-users/.tools/remove-the-job-user.ts' 'ghjob' '/var/db/macos-job-users'
+marker:
+{"base":"/Volumes/MacData/job-users/ghjob","gid":600,"name":"ghjob","root":"/Volumes/MacData/job-users","uid":502}
+```
+
+The `99:99` owners are the big disk with ownership ignored.
+
+#### 4. A sign-in with the key and a small job under the profile
+
+The job user signed in over SSH with its private key:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+ssh -i /var/db/macos-job-users/ghjob/ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR ghjob@localhost 'id -u; id -G'
+```
+
+It printed:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+502
+600 12 61 399 100 701
+```
+
+A small job file `/Volumes/MacData/job-users/ghjob/work/job-in-profile.sh` held:
+
+```sh
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+#!/bin/sh
+id -u
+id -G
+mkdir -p job-one
+cd job-one
+printf 'job-ok\n' > job.txt
+cat job.txt
+mkdir -p payload
+printf 'payload\n' > payload/file.txt
+hdiutil create -volname Trial -srcfolder payload -ov -format UDZO trial.dmg
+ls -l trial.dmg
+cat /Volumes/MacData/other-folder/secret.txt
+echo other-read-exit=$?
+```
+
+The job user ran it under the sandbox profile:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+ssh -i /var/db/macos-job-users/ghjob/ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR ghjob@localhost 'cd /Volumes/MacData/job-users/ghjob/work && /usr/bin/sandbox-exec -f /var/db/macos-job-users/ghjob/job-user.sb /bin/sh /Volumes/MacData/job-users/ghjob/work/job-in-profile.sh'
+```
+
+It printed:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+502
+600 12 61 399 100 701
+job-ok
+created: /Volumes/MacData/job-users/ghjob/work/job-one/trial.dmg
+-rw-r--r--@ 1 ghjob  ghjob  16861 Jan  1 23:05 trial.dmg
+other-read-exit=1
+hdiutil: WARNING: 'hdiutil create -volname -format ...' is deprecated. Please use 'diskutil image create from/blank --volumeName --format ...' instead.
+cat: /Volumes/MacData/other-folder/secret.txt: Operation not permitted
+```
+
+Beside it the guest's own account read the same file (`secret-on-big-disk`),
+so the refusal came from the profile.
+
+#### 5. The remove command and the look afterwards
+
+The installed command ran as root at 2027-01-02T07:05:27Z:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+sudo /var/db/macos-job-users/remove-the-job-user
+```
+
+Its output was:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+step: remove ghjob from com.apple.access_ssh
+step: delete user ghjob
+step: group ghjob is already absent
+step: remove folder /Volumes/MacData/job-users/ghjob
+step: remove folder /var/db/macos-job-users/ghjob
+step: remove creation marker /var/db/macos-job-users/ghjob.json
+nothing is left
+remove-exit=0
+```
+
+The look afterwards printed:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+marker-dir=absent
+job-users=absent
+user-read=56
+group-read=56
+uid-502-processes=0
+secret-on-big-disk
+```
+
+#### 6. Destroying the guest
+
+On this computer at 2027-01-02T07:06:11Z:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+mvm --backend utm --host m1 destroy macuser-last-0103
+mvm --backend utm --host m1 list
+mvm --backend utm --host m1 list --prefix macuser-last-
+```
+
+The first command exited 0 and the two listings printed:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+no VMs found
+no VM begins this round's prefix
+```
+
 ## The command line for the real Mac
 
 **Unapproved and non-final**,
 written by Claude on 2027-01-02.
-The code tried in the trial is commit
-`762ec84069d23d947249d261da48d8b631ee1069`.
+The code tried in the trial above is commit `4481f8d3f286b0b5f3faa26d55993a3b1f2c37bd`.
 
-Copy the seventeen files from
-`package/mvm/cli/src/backend/hosts/` of that commit into `/var/db/macos-job-users/.tools`:
+The files lie on the big disk at `/Volumes/MacData/agent/make-the-job-user`,
+where the normal account puts them with one `ssh` and `tar`;
+no administrator rights are used for that.
+The seventeen files are the ones of that commit in `package/mvm/cli/src/backend/hosts/`:
 `set-up-macos-job-user.ts`,
 `create-macos-job-user.ts`,
 `delete-macos-job-user-account.ts`,
@@ -1173,23 +1464,61 @@ Copy the seventeen files from
 `run-a-macos-job-user-command.ts`,
 `stage-macos-job-user-tools.ts`,
 `verify-macos-job-user.ts`.
-Make them root-owned with mode `644` inside the root-owned `.tools` folder.
-The Node standing at `/var/db/macos-job-users/.tools/node` must be Node v26.15.1 for
-darwin-arm64,
-whose `bin/node` has SHA-256
-`7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470`
-(the official `node-v26.15.1-darwin-arm64.tar.gz` has SHA-256
-`61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515`),
-root-owned and mode `755`.
-Then run once as root:
+The eighteenth file is Node v26.15.1 for darwin-arm64,
+from the official `node-v26.15.1-darwin-arm64.tar.gz`
+(SHA-256 `61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515`),
+whose `bin/node` has SHA-256 `7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470`.
+On this computer,
+in a checkout of that commit,
+put them in one folder and send them with one `ssh` and `tar` as the normal account:
+
+```sh
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+mkdir -p "$HOME/temp/make-the-job-user"
+for file in set-up-macos-job-user.ts create-macos-job-user.ts delete-macos-job-user-account.ts install-staged-macos-job-user-tools.ts macos-job-user-directory-record.ts macos-job-user-marker.ts macos-job-user-tools.ts make-macos-job-user-account.ts make-macos-job-user-folders.ts macos-job-user-sandbox-profile.ts posix-quote.ts remove-the-job-user.ts remove-macos-job-user.ts end-macos-job-user-processes.ts run-a-macos-job-user-command.ts stage-macos-job-user-tools.ts verify-macos-job-user.ts; do cp "package/mvm/cli/src/backend/hosts/$file" "$HOME/temp/make-the-job-user/$file"; done
+curl --fail --location --output "$HOME/temp/node-v26.15.1-darwin-arm64.tar.gz" https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz
+tar -xzf "$HOME/temp/node-v26.15.1-darwin-arm64.tar.gz" -C "$HOME/temp/make-the-job-user" --strip-components=2 node-v26.15.1-darwin-arm64/bin/node
+(cd "$HOME/temp/make-the-job-user" && shasum -a 256 node set-up-macos-job-user.ts create-macos-job-user.ts delete-macos-job-user-account.ts install-staged-macos-job-user-tools.ts macos-job-user-directory-record.ts macos-job-user-marker.ts macos-job-user-tools.ts make-macos-job-user-account.ts make-macos-job-user-folders.ts macos-job-user-sandbox-profile.ts posix-quote.ts remove-the-job-user.ts remove-macos-job-user.ts end-macos-job-user-processes.ts run-a-macos-job-user-command.ts stage-macos-job-user-tools.ts verify-macos-job-user.ts > SHA256SUMS)
+tar -C "$HOME/temp/make-the-job-user" -czf - node SHA256SUMS set-up-macos-job-user.ts create-macos-job-user.ts delete-macos-job-user-account.ts install-staged-macos-job-user-tools.ts macos-job-user-directory-record.ts macos-job-user-marker.ts macos-job-user-tools.ts make-macos-job-user-account.ts make-macos-job-user-folders.ts macos-job-user-sandbox-profile.ts posix-quote.ts remove-the-job-user.ts remove-macos-job-user.ts end-macos-job-user-processes.ts run-a-macos-job-user-command.ts stage-macos-job-user-tools.ts verify-macos-job-user.ts | ssh m1 'mkdir -p /Volumes/MacData/agent/make-the-job-user && tar -xzf - -C /Volumes/MacData/agent/make-the-job-user && chmod 755 /Volumes/MacData/agent/make-the-job-user/node'
+```
+
+`SHA256SUMS` holds each file's checksum:
 
 ```text
-sudo /var/db/macos-job-users/.tools/node /var/db/macos-job-users/.tools/set-up-macos-job-user.ts jobuser
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+7bc30ef77e903a8c55b5a37593066215598f18069d0f054d4b90db5011749470  node
+3050160ea859acd6cf3744b3f60583efcd045b31d95ebdb7498eaf67f8ed779b  set-up-macos-job-user.ts
+d070d6aba7b1349290d7e6a4c54bb0c00c1f56e327be707028111e63c2056579  create-macos-job-user.ts
+6edb456dfce170c613fab1bc56be45be0d9441c26b35f82c9e553b1284011509  delete-macos-job-user-account.ts
+da7333cc9355c919d21037ef4966442bb901088bb8ce129aa940afd7d0ebe0d7  install-staged-macos-job-user-tools.ts
+5fd53e16db1e4155bca39f6099fb21fc8cc1c69c9c762f5881e852f0e808bb78  macos-job-user-directory-record.ts
+d7b46deb5d15b7bff4e6f20970eef4b8f21c399def9fe0361345be33d2eac75a  macos-job-user-marker.ts
+f95a68980e6f6d14930a26924867a6e7894e42882ebce1815e0f2804e71f071a  macos-job-user-tools.ts
+71afbed6e4a20093b6b6e94e979acac78566bf8949cd1fffcebe2c633579a521  make-macos-job-user-account.ts
+1570aef3acd8e9ec7d03e3df202494643931f8a141987aca60e908c694e2222f  make-macos-job-user-folders.ts
+145068559a69a5e38be3af01adea3f18c83e9754def902260c7733e7dfbb0918  macos-job-user-sandbox-profile.ts
+121eeef5cf2287d30ae6e90204f2f0961458ab201db164b70d89815d214d0814  posix-quote.ts
+8d0209c0d864b4e0abc44f86da270a4a895049fd9c6022008ab0bf2ecb0cb40a  remove-the-job-user.ts
+5bf5317b46449b53ad4bc4b257a7f7aeb1737cd942d3f7c035e50141341d69b4  remove-macos-job-user.ts
+5b3f05b07e4af15f9fcb85918d50c448c01802b2f875a176c1eff10d38383028  end-macos-job-user-processes.ts
+94925deccfb1260ccb684e65af3d2fbb894eafab56c44292d47edc090cea523b  run-a-macos-job-user-command.ts
+b9ba1c96d30c86c74f9ec8a2f9fcea23a845ead15a8e0d047e51ee6b27ac621b  stage-macos-job-user-tools.ts
+5742dd6662ec87d24daaecf33edf8166a585d58b3ce2204ae0b17de8e597aac1  verify-macos-job-user.ts
+```
+
+On the Mac as the normal account,
+`shasum -a 256 -c SHA256SUMS` in `/Volumes/MacData/agent/make-the-job-user` prints `OK` for each of them.
+The whole use of administrator rights is one command:
+
+```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
+sudo /Volumes/MacData/agent/make-the-job-user/node /Volumes/MacData/agent/make-the-job-user/set-up-macos-job-user.ts ghjob
 ```
 
 After it succeeds,
 the remove command is:
 
 ```text
+# file: doc/planning/the-macos-user-for-jobs-and-how-it-is-made.md
 sudo /var/db/macos-job-users/remove-the-job-user
 ```
