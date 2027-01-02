@@ -134,9 +134,7 @@ fn number_bytes(length: usize) -> io::Result<[u8; NUMBER_SIZE]> {
 /// ```ts
 /// function encodeMessage(fields: readonly Uint8Array[]): Uint8Array;
 /// ```
-pub(crate) fn encode_message(
-    fields: &[&[u8]],
-) -> io::Result<Vec<u8>> {
+pub(crate) fn encode_message(fields: &[&[u8]]) -> io::Result<Vec<u8>> {
     // What: `if ... { return Err(...); }` refuses a count over the bound before building anything.
     // Why:  A writer must not send what the reader would refuse.
     //
