@@ -138,8 +138,6 @@ export component TransportDeck inherits Rectangle {
 
     // Width of D1's reference label `Shuffle Camellia`: the cap the one-row decision uses, whatever the folder is called.
     property <length> cap-label-w: root.round-up-px(m-shuffle-cap.preferred-width);
-    // Width of the complete Shuffle prefix, the least the Shuffle label keeps whole in a stacked cell (D1, D135).
-    property <length> prefix-label-w: root.round-up-px(m-shuffle-prefix.preferred-width);
     // Label widths per segment, in mode order, each rounded up to a whole pixel so segment and content positions stay on pixels.
     property <length> text-w-0: root.round-up-px(m-repeat.preferred-width);
     // Label width of the in-order segment.
@@ -155,9 +153,6 @@ export component TransportDeck inherits Rectangle {
     property <length> nat-w-1: 2 * root.content-pad + root.text-w-1;
     // Natural width of the shuffle-folder segment at the reference name.
     property <length> nat-w-2: 2 * root.content-pad + root.text-w-2;
-    // Natural width of the shuffle-folder segment at its complete prefix, the least a stacked cell must hold because
-    // the folder name may be cut there (D1, D135).
-    property <length> min-nat-w-2: 2 * root.content-pad + root.prefix-label-w;
     // Natural width of the shuffle-all segment.
     property <length> nat-w-3: 2 * root.content-pad + root.text-w-3;
 
@@ -185,12 +180,10 @@ export component TransportDeck inherits Rectangle {
     // Width of one cell in the two-by-two block: half the row plus half a hairline, so two cells and their shared
     // hairline span the row exactly. An odd row gives the same whole pixel width as two-cell.
     property <length> stacked-cell: (root.avail + 1px) / 2;
-    // Widest any one segment must be to keep its fixed label or complete Shuffle prefix and reserved check slot in a
-    // cell: the bound that keeps the two-row decision on the window and text size, never the folder name (D1, D18,
-    // D135).
-    property <length> widest-seg: max(max(root.nat-w-0, root.nat-w-1), max(root.min-nat-w-2, root.nat-w-3)) + root.check-slot;
-    // True when two rows fit: the Android floor of 95dp and every fixed label or the complete Shuffle prefix, with its
-    // check slot, fits a cell; a wider folder name is cut inside its cell (D1, D135).
+    // Widest any one segment can be, with its reserved check slot: the fixed bound that keeps the two-row decision
+    // independent of the selection.
+    property <length> widest-seg: max(max(root.nat-w-0, root.nat-w-1), max(root.nat-w-2, root.nat-w-3)) + root.check-slot;
+    // True when two rows fit: the Android floor of 95dp and every label with its check slot fits a cell.
     property <bool> two-fits: root.avail >= 2 * root.target - 1px && root.widest-seg <= root.two-cell;
     // Number of rows the mode control uses: one, two or four.
     property <int> rows: root.one-fits ? 1 : (root.two-fits ? 2 : 4);
