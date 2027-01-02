@@ -156,18 +156,13 @@ class DeckHeadingWiringTest {
             val base = LocalDensity.current
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
-            playerTheme {
-                CompositionLocalProvider(
-                    LocalThemePalette provides HEADING_PALETTE,
-                    LocalDensity provides base,
-                ) {
-                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
-                        playerHost(
-                            controller = controller,
-                            feedback = FeedbackHostState(),
-                            onChooseFolder = { },
-                        )
-                    }
+            androidx.compose.material3.MaterialTheme {
+                Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
                 }
             }
         }
@@ -191,18 +186,13 @@ class DeckHeadingWiringTest {
             val base = LocalDensity.current
             seenDensity = base.density
             seenContainer = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.toString()
-            playerTheme {
-                CompositionLocalProvider(
-                    LocalThemePalette provides HEADING_PALETTE,
-                    LocalDensity provides base,
-                ) {
-                    Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
-                        playerHost(
-                            controller = controller,
-                            feedback = FeedbackHostState(),
-                            onChooseFolder = { },
-                        )
-                    }
+            androidx.compose.material3.MaterialTheme {
+                Box(modifier = Modifier.requiredSize(width = PHONE_WIDTH_DP.dp, height = PHONE_HEIGHT_DP.dp)) {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
                 }
             }
         }
