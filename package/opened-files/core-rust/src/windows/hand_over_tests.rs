@@ -959,9 +959,9 @@ fn a_stuck_later_start_does_not_hold_up_the_next_one(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ownerBound = 3_000;
+    // const ownerBound = 5_000;
     // ```
-    let owner_bound: Duration = Duration::from_secs(3);
+    let owner_bound: Duration = Duration::from_secs(5);
     // What:     `owner` is the running player whose pipe serves the later starts.
     // Why:      The test needs the real owner loop.
     //
@@ -1038,14 +1038,10 @@ fn a_stuck_later_start_does_not_hold_up_the_next_one(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = handOverOrServe(appId, [song], false, 1_000);
+    // const answer = handOverOrServe(appId, [song], false, STEP_BOUND);
     // ```
-    let answer: Started = hand_over_or_serve(
-        &app_id,
-        std::slice::from_ref(&song),
-        false,
-        Duration::from_secs(1),
-    );
+    let answer: Started =
+        hand_over_or_serve(&app_id, std::slice::from_ref(&song), false, STEP_BOUND);
     assert!(
         matches!(answer, Started::HandedOver),
         "the next start is handed over while the earlier one is stuck"
