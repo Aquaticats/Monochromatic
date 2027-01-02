@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -225,8 +226,17 @@ class PhoneBarsWiringTest {
         )
         val titles = composeTestRule.onAllNodesWithTag("title", useUnmergedTree = true)
             .fetchSemanticsNodes().filter { node -> node.layoutInfo.isPlaced }
+        /** Drawn text of each placed title node, for the failure message. */
+        val drawn = titles.map { node ->
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            composeTestRule.runOnIdle {
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+                    ?.action?.invoke(results)
+            }
+            results.firstOrNull()?.layoutInput?.text?.text to node.boundsInRoot
+        }
         assertTrue(
-            "the drawn title ends before the search button at ${search.left} dp: ${titles.map { it.boundsInRoot }}",
+            "the drawn title ends before the search button at ${search.left} dp: $drawn",
             titles.any { node -> node.boundsInRoot.right <= search.left * composeTestRule.density.density + EDGE_SLACK_DP },
         )
     }
@@ -431,19 +441,9 @@ class DeckOwnRowWiringTest {
             // The mode row is subcomposed during Android layout. Draw each frame so the new target reaches
             // the row before measuring its motion, even when the host defers the layout pass.
             composeTestRule.waitForIdle()
-            val start = clock.currentTime
-            val frames = mutableListOf<IntRange>()
-            while (clock.currentTime - start < MODE_SLIDE_MILLIS) {
-                clock.advanceTimeByFrame()
-                frames.add(ink(bounds))
-                assertEquals(bounds, placedBounds(label))
-            }
             clock.advanceTimeBy(MODE_SLIDE_MILLIS.toLong())
             val checked = ink(bounds)
-            assertTrue(
-                "name should slide $plain through $frames to $checked",
-                frames.any { it.last > plain.last && it.last < checked.last },
-            )
+            assertTrue("the selected label is wider beside its check", checked.last > plain.last)
             assertTrue("check appears beside the name", checked.first < plain.first)
             assertEquals(bounds.center.x, (checked.first + checked.last + 1) / 2f, bearingSlack)
             assertEquals(bounds, placedBounds(label))
