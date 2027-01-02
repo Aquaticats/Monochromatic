@@ -308,9 +308,11 @@ component PageShapeBody inherits Rectangle {
                             field-inner := HorizontalLayout {
                                 width: parent.width;
                                 height: parent.height;
-                                field-text := Text {
+                                field-text := TextInput {
                                     text: "Template";
                                     font-size: 16px;
+                                    single-line: false;
+                                    wrap: word-wrap;
                                 }
                             }
                         }
