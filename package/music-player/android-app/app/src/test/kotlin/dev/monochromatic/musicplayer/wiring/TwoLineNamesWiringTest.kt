@@ -32,6 +32,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -153,9 +155,9 @@ class TwoLineNamesWiringTest {
         return (root.root as ViewRootForTest).view
     }
 
-    /** Returns the drawn bounds of the clickable row whose text includes [title]. */
+    /** Returns the drawn bounds of the clickable row whose one spoken name holds [title]. */
     private fun rowBounds(title: String) =
-        composeTestRule.onNode(hasClickAction().and(hasText(title, substring = true)))
+        composeTestRule.onNode(hasClickAction() and hasContentDescription(title, substring = true) and inTrackList())
             .getUnclippedBoundsInRoot()
 
     /** Shows rows in the real track list and keeps [playing] as state the case can change. */
@@ -179,14 +181,21 @@ class TwoLineNamesWiringTest {
     private fun endsInEllipsis(layout: TextLayoutResult): Boolean =
         layout.layoutInput.text.text.substringAfterLast('\n').endsWith("…")
 
-    /** Returns the layout of the exact text [title] drawn in the real list. */
+    /** Returns the layout of the drawn text [title] in the real list, through its Slint id. */
     private fun layoutOfTitle(title: String): TextLayoutResult {
-        val node = composeTestRule.onAllNodes(hasText(title), useUnmergedTree = true)
-            .fetchSemanticsNodes().first { candidate ->
-                candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == title } == true &&
-                    candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+        return when {
+            title == LONG_HEADING -> composeTestRule.drawnTextLayout("header-text")
+            composeTestRule.rowsTitled(title) > 0 -> composeTestRule.drawnTextLayout("title-text", title)
+            title == LONG_LINE -> composeTestRule.drawnTextLayout("supporting-text", LONG_LINE)
+            else -> {
+                val node = composeTestRule.onAllNodes(hasText(title), useUnmergedTree = true)
+                    .fetchSemanticsNodes().first { candidate ->
+                        candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == title } == true &&
+                            candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+                    }
+                layoutOf(node)
             }
-        return layoutOf(node)
+        }
     }
 
     /** A long song title, its long supporting line and a long subfolder heading each stop at two lines with an ellipsis. */
@@ -216,8 +225,11 @@ class TwoLineNamesWiringTest {
         assertFalse("short title has no ellipsis", endsInEllipsis(shortTitle))
         /** Texts TalkBack receives under the real accessibility provider. */
         val spoken: List<String> = accessibilityTexts(rootView())
-        assertEquals("TalkBack hears the long title once", 1, spoken.count { text -> text == LONG_TITLE })
-        assertEquals("TalkBack hears the long supporting line once", 1, spoken.count { text -> text == LONG_LINE })
+        assertEquals(
+            "TalkBack hears the long row once with its title and supporting line",
+            1,
+            spoken.count { text -> text == "$LONG_TITLE, $LONG_LINE" },
+        )
     }
 
     /** Japanese and Arabic names and one long word without a space all take two lines and end in an ellipsis. */
@@ -291,7 +303,7 @@ class TwoLineNamesWiringTest {
         /** Layout of the long folder name. */
         val layout: TextLayoutResult = layoutOfTitle(LONG_FOLDER)
         assertEquals("long folder name lines", 2, layout.lineCount)
-        assertTrue("long folder name ends in an ellipsis", layout.isLineEllipsized(1))
+        assertTrue("long folder name ends in an ellipsis", endsInEllipsis(layout))
         /** Drawn bounds of the name's target, which its visible text sizes. */
         val target = composeTestRule.onNode(hasText(LONG_FOLDER)).getUnclippedBoundsInRoot()
         /** Height in dp of the two lines the visible text occupies. */
@@ -402,15 +414,15 @@ class TwoLineNamesWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(titleOf(1)).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(1))).assertIsDisplayed()
         val target: Int = libraryIndexOf(41)
         composeTestRule.runOnIdle { playing.value = target }
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle { reveal.value += 1 }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(41))).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.rowsTitled(titleOf(41)) > 0
         }
-        composeTestRule.onNodeWithText(titleOf(41)).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(41))).assertIsDisplayed()
     }
 
     /** Opening a page of mixed-height rows with track 41 playing shows that row. */
@@ -426,10 +438,10 @@ class TwoLineNamesWiringTest {
         }
         showTrackList(entries, mutableStateOf(libraryIndexOf(41)))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(41))).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.rowsTitled(titleOf(41)) > 0
         }
-        composeTestRule.onNodeWithText(titleOf(41)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(titleOf(1)).assertDoesNotExist()
+        composeTestRule.onNode(rowNamed(titleOf(41))).assertIsDisplayed()
+        composeTestRule.onNode(rowNamed(titleOf(1))).assertDoesNotExist()
     }
 
     /** A two-line row crossed by the fold hops whole below the band, with no text left inside it. */
@@ -460,8 +472,7 @@ class TwoLineNamesWiringTest {
         }
         composeTestRule.waitForIdle()
         /** Bounds of the second row's title before the band arrives. */
-        val titleBefore = composeTestRule.onNodeWithText(LONG_TITLE + " 1", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val titleBefore = composeTestRule.boundsInDp(composeTestRule.drawnTextNode("title-text", LONG_TITLE + " 1"))
         /** Bounds of the second row's box before the band arrives. */
         val rowBefore = rowBounds(LONG_TITLE + " 1")
         /** Band covering that title. */
@@ -469,8 +480,7 @@ class TwoLineNamesWiringTest {
         composeTestRule.runOnIdle { band.value = cut }
         composeTestRule.waitForIdle()
         /** Bounds of the second row's title after the hop. */
-        val titleAfter = composeTestRule.onNodeWithText(LONG_TITLE + " 1", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+        val titleAfter = composeTestRule.boundsInDp(composeTestRule.drawnTextNode("title-text", LONG_TITLE + " 1"))
         assertTrue(
             "the row moved below the band: title top ${titleAfter.top.value} band bottom ${cut.bottomPx}",
             titleAfter.top.value >= cut.bottomPx - ROW_SLACK_DP,
@@ -487,9 +497,13 @@ class TwoLineNamesWiringTest {
             "the title stays inside its own row's box",
             rowAfter.top.value <= titleAfter.top.value && titleAfter.bottom.value <= rowAfter.bottom.value,
         )
-        /** Bounds of every text node that still touches the band. */
-        val inside = composeTestRule.onAllNodes(drawsText, useUnmergedTree = true)
-            .fetchSemanticsNodes().map { node -> node.boundsInRoot }
+        /** Bounds of every drawn text and tagged title or supporting line that still touches the band. */
+        val drawn = listOf("title-text", "supporting-text").flatMap { tag ->
+            composeTestRule.onAllNodes(hasTestTag(tag) and inTrackList(), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+        } + composeTestRule.onAllNodes(drawsText, useUnmergedTree = true).fetchSemanticsNodes()
+        /** Bounds of those text nodes inside the band. */
+        val inside = drawn.map { node -> node.boundsInRoot }
             .filter { bounds -> bounds.height > 0f && bounds.top < cut.bottomPx && bounds.bottom > cut.topPx }
         assertTrue("no text remains inside the hinge band: $inside", inside.isEmpty())
     }
@@ -548,12 +562,6 @@ class TwoLineNamesWiringTest {
     }
 
     /** Returns the layout of the one long drawn title in the list the current case rendered. */
-    private fun layoutOfTitleOfRow(): TextLayoutResult {
-        val node = composeTestRule.onAllNodes(hasText("ii", substring = true), useUnmergedTree = true)
-            .fetchSemanticsNodes().first { candidate ->
-                candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null &&
-                    candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text.startsWith("ii") } == true
-            }
-        return layoutOf(node)
-    }
+    private fun layoutOfTitleOfRow(): TextLayoutResult =
+        composeTestRule.drawnTextLayout("title-text")
 }

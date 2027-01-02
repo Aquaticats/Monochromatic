@@ -69,15 +69,6 @@ import androidx.compose.material3.LocalTextStyle
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What: `import androidx.compose.material3.LocalTextStyle` is the base text style the app provides.
-// Why: generated text keeps the app's font family and replaces only its own size, weight and text flags.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalTextStyle } from '@compose/material3';
-// ```
-import androidx.compose.material3.LocalTextStyle
-
 // What: `import androidx.compose.material3.Text as MaterialText` draws text, renamed to avoid the generated Text call.
 // Why: generated Kotlin calls its own `Text(state)` composable and this draws the characters.
 //
@@ -389,7 +380,6 @@ fun Modifier.slintTestTag(state: ItemState): Modifier {
     // Attach the id as Compose's test tag.
     return this.testTag(id)
 }
-
 
 // What: `slintCornerShape(state)` builds the physical rounded shape from a rectangle's four corner radii.
 // Why: Slint rounds each corner on its own, so a focused group row keeps its square joint and round outer end.
@@ -840,8 +830,11 @@ fun SlintPlace(
 ) {
     // A written width or height is finite, including zero; NaN means the source gave that axis no length.
     // A percent binding owns its axis, so its fixed-length Prop stays out of the size.
-    val fixedWidth = !width.isNaN() && widthPercent.isNaN()
-    val fixedHeight = !height.isNaN() && heightPercent.isNaN()
+    // What: a non-finite width or height is treated as an axis the source left without a length.
+    // Why: a length read from an assigned width or height before its first measure is not a number, and Compose
+    // rounds the size.
+    val fixedWidth = width.isFinite() && widthPercent.isNaN()
+    val fixedHeight = height.isFinite() && heightPercent.isNaN()
     val sized = when {
         fixedWidth && fixedHeight -> Modifier.requiredSize(width.dp, height.dp)
         fixedWidth -> Modifier.requiredWidth(width.dp)
@@ -868,9 +861,14 @@ fun SlintPlace(
     // Offset the cell at its physical top-left even when it is larger than its parent.
     // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
     // a scrolling child would otherwise be measured with an endless height, which Compose refuses.
+    // What: `placedX` and `placedY` are the written coordinates, or zero when a coordinate is not a number.
+    // Why: a place computed from an assigned width or height before the first measure is not a number, and Compose
+    // rounds the offset for the placement.
+    val placedX = if (x.isFinite()) x else 0f
+    val placedY = if (y.isFinite()) y else 0f
     Box(
         modifier = Modifier
-            .absoluteOffset(x.dp, y.dp)
+            .absoluteOffset(placedX.dp, placedY.dp)
             .wrapContentWidth(AbsoluteAlignment.Left, unbounded = fixedWidth)
             .wrapContentHeight(Alignment.Top, unbounded = fixedHeight)
             .then(matchParentSized)

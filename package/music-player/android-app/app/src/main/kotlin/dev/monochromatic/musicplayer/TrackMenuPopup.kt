@@ -106,16 +106,39 @@ import dev.monochromatic.musicplayer.generated.TrackMenu
 import dev.monochromatic.musicplayer.generated.TrackMenuState
 import dev.monochromatic.musicplayer.generated.support.SlintKey
 
-// What:     `private val MENU_EDGE_MARGIN: Dp = 8.dp` is the room the card keeps above and below itself in the window.
-// Why:      The shared menu bounds its height by the window less this margin twice (D214's edge-margin), so the
-//           placement keeps the same margin around the card.
+// What:     `private val MENU_EDGE_MARGIN: Dp = 0.dp` is the room the card keeps above and below itself in the window.
+// Why:      The old hand-written Android popup filled a low window to its edges; the shared menu's desktop
+//           default leaves 8 dp, which the Android host does not ask for.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const MENU_EDGE_MARGIN = 8;
+// const MENU_EDGE_MARGIN = 0;
 // ```
 /** Room the menu card keeps above and below itself in the window, in density-independent units. */
-private val MENU_EDGE_MARGIN: Dp = 8.dp
+private val MENU_EDGE_MARGIN: Dp = 0.dp
+
+// What:     `private const val MENU_LABEL_WEIGHT: Int = 500` is Material label-large's weight, which the old
+//           hand-written rows drew.
+// Why:      The shared menu leaves the row labels at the desktop's regular weight (400), so the Android host
+//           asks for the medium weight it drew before.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MENU_LABEL_WEIGHT = 500;
+// ```
+/** Weight of the row labels and the inline value, as Material label-large draws them. */
+private const val MENU_LABEL_WEIGHT: Int = 500
+
+// What:     `private val MENU_RING_INSET: Dp = 3.dp` is the room the old rows kept inside the card for their ring.
+// Why:      The old hand-written rows reserved the 3 dp focus-ring outset on their sides and below the last row;
+//           the shared menu draws the ring outside the card instead and leaves this room at zero on the desktop.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MENU_RING_INSET = 3;
+// ```
+/** Space the rows keep inside the card's sides and the card keeps below its last row, in density-independent units. */
+private val MENU_RING_INSET: Dp = 3.dp
 
 // What:     `private fun shortcutTextOf(action, keyboardAttached)` is the chord a menu row shows and says.
 // Why:      D106 shows each row's chord only with a keyboard attached; the chords are the desktop table's
@@ -352,6 +375,11 @@ fun trackMenuPopup(
         if (state.items.value != items) state.items.value = items
         if (state.startInset.value != startInset.value) state.startInset.value = startInset.value
         if (state.windowHeight.value != windowHeightDp) state.windowHeight.value = windowHeightDp
+        // Android keeps its old hand-written card: no window margin, the rows' 3 dp ring room inside the card,
+        // and Material label-large's medium row weight.
+        if (state.edgeMargin.value != MENU_EDGE_MARGIN.value) state.edgeMargin.value = MENU_EDGE_MARGIN.value
+        if (state.labelWeight.value != MENU_LABEL_WEIGHT) state.labelWeight.value = MENU_LABEL_WEIGHT
+        if (state.ringInset.value != MENU_RING_INSET.value) state.ringInset.value = MENU_RING_INSET.value
         /** Top edge of the hinge band in logical pixels for this frame. */
         val bandTop: Float = (bandHere?.topPx ?: 0).toFloat() / density.density
         /** Bottom edge of the hinge band in logical pixels for this frame. */

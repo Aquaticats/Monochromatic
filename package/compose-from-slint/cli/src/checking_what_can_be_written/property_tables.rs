@@ -319,9 +319,9 @@ pub(super) const LAYOUT_CONSTRAINT_PROPERTIES: &str = "min-width max-width min-h
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text';
+/// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text line-height-factor';
 /// ```
-const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-order accessible-role accessible-label accessible-description accessible-value text font-family font-size font-weight font-italic font-variations letter-spacing color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
+const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-order accessible-role accessible-label accessible-description accessible-value text font-family font-size font-weight font-italic font-variations letter-spacing line-height-factor color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
 
 /// What:
 /// `UNSUPPORTED_TEXT_INPUT_PROPERTIES` lists the builtin `TextInput` properties the Compose support leaves out.
@@ -331,10 +331,10 @@ const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity layout-ord
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics line-height-factor';
+/// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics';
 /// ```
 pub(crate) const UNSUPPORTED_TEXT_INPUT_PROPERTIES: &str =
-    "page-height text-cursor-width input-method-hints font-metrics line-height-factor";
+    "page-height text-cursor-width input-method-hints font-metrics";
 
 /// What:
 /// `builtin_properties(class_name)` returns the property list of one builtin class,

@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -85,13 +87,25 @@ class OpeningTrackWiringTest {
         .size
 
     /** Where the list and the deck show [text]; the message about a failed track names it too and is left out. */
-    private fun boundsOf(text: String): List<Rect> = composeTestRule
-        .onAllNodes(
-            hasText(text, substring = true) and !hasTestTag(feedbackPartTag(TRACK_LOAD_ERROR_ID)),
-            useUnmergedTree = true,
-        )
-        .fetchSemanticsNodes()
-        .map { node -> node.boundsInRoot }
+    private fun boundsOf(text: String): List<Rect> {
+        /** Bounds of drawn row titles whose row's one spoken name holds [text]. */
+        val rows = composeTestRule
+            .onAllNodes(
+                hasTestTag("title-text") and hasAnyAncestor(hasContentDescription(text, substring = true)),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .map { node -> node.boundsInRoot }
+        /** Bounds of drawn texts outside the feedback message that hold [text]. */
+        val texts = composeTestRule
+            .onAllNodes(
+                hasText(text, substring = true) and !hasTestTag(feedbackPartTag(TRACK_LOAD_ERROR_ID)),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .map { node -> node.boundsInRoot }
+        return rows + texts
+    }
 
     @Test(timeout = CASE_LIMIT_MS)
     fun theTappedRowSaysItIsBeingOpenedAndNothingMoves() {

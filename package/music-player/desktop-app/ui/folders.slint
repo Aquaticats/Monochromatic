@@ -165,12 +165,15 @@ export component FolderNameTarget inherits Rectangle {
         alignment: center;
         name-label := Text {
             font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+            line-height-factor: Theme.body-large-line-factor;
             // Two lines at most, then an ellipsis on the second (D207).
             horizontal-stretch: 1;
             max-lines: 2;
             wrap: word-wrap;
             overflow: elide;
             text: root.name;
+            // The drawn label carries the item's semantics, so its node keeps the 48 px target height.
+            min-height: 48px;
             // A folder name is a list item that opens it; the shown folder says "Current folder" in its
             // description and no name is a toggle button. The drawn text carries the item's semantics so
             // TalkBack reads the name once and the visible layout stays reachable.
@@ -193,6 +196,7 @@ export component FolderNameTarget inherits Rectangle {
     // the two lines of the drawn name leave any of the name out for the tooltip.
     name-measure := Text {
         font-variations: Theme.variations(self.font-size, root.selected ? 150 : 0);
+        line-height-factor: Theme.body-large-line-factor;
         visible: false;
         // The hidden copy starts where the drawn name's text starts.
         x: 4px;
@@ -250,6 +254,7 @@ export component FolderNameHeading inherits VerticalLayout {
     alignment: start;
     heading-label := HeadingText {
         font-variations: Theme.variations(self.font-size, 0);
+        line-height-factor: Theme.title-large-line-factor;
         text: root.label;
         font-size: Sp.of(TextSize.group-heading / 1px);
         color: Theme.primary;
@@ -353,6 +358,12 @@ export component FolderPickerPane inherits Rectangle {
     in property <[FolderRailCell]> cells;
     // True when the app draws the names list in its own lazy list (Android); false draws this file's Flickable rows.
     in property <bool> host-list: false;
+    // True when the rail stands at the pane's end edge instead of its start edge (Android in right-to-left reading);
+    // false keeps the desktop rail at the start edge.
+    in property <bool> rail-at-end: false;
+    // Extra inset at the names' start beside the rail, taken from the names column (Android in light mode gives the
+    // rail boundary its 1 px there); zero keeps the desktop names beside the rail.
+    in property <length> names-start-extra: 0px;
     // Key of the rail cell that holds the keyboard ring; empty when the rail has no ring.
     in property <string> rail-ring-cell: "";
     // True while the letter rail holds keyboard focus (Android); false leaves the desktop rail without a stop.
@@ -397,6 +408,10 @@ export component FolderPickerPane inherits Rectangle {
 
     // Rail geometry: the 48 px target, its 8 px inset around the 32 px disc, and the 12 px start of the names.
     property <length> rail-width: 48px;
+    // Left edge of the rail and of the names column, and the width the names column takes beside the rail.
+    property <length> rail-x: root.rail-at-end ? root.width - root.rail-width : 0px;
+    property <length> names-x: root.rail-at-end ? 0px : root.rail-width + root.names-start-extra;
+    property <length> names-width: max(0px, root.width - root.rail-width - root.names-start-extra);
     property <length> rail-cell-inset: 8px;
     property <length> rail-disc-size: root.rail-width - 2 * root.rail-cell-inset;
     property <length> name-start: 12px;
@@ -436,7 +451,7 @@ export component FolderPickerPane inherits Rectangle {
 
     // Width of the lines of names: the names column, 12 px in from the left and at least 16 px from the right, or the
     // fold clearance when it is larger (E2).
-    property <length> line-width: max(0px, max(0px, root.width - root.rail-width) - root.name-start - max(root.names-end-margin, root.end-clearance));
+    property <length> line-width: max(0px, root.names-width - root.name-start - max(root.names-end-margin, root.end-clearance));
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
     // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Roboto Flex).
@@ -669,8 +684,8 @@ export component FolderPickerPane inherits Rectangle {
     // Rail column: one 48 px target per cell with a 32 px circle behind the current cell. Its pointer drag runs in the cell
     // targets so a press held on the rail is known at once; the wheel still scrolls this flickable.
     rail := Flickable {
-        // The rail keeps its 48 px column at the left edge of the pane.
-        x: 0px;
+        // The rail keeps its 48 px column at the pane's start edge, or its end edge in right-to-left reading (Android).
+        x: root.rail-x;
         // The rail is one 48 px target wide.
         width: root.rail-width;
         // The rail fills the pane's height.
@@ -755,7 +770,7 @@ export component FolderPickerPane inherits Rectangle {
                         alignment: stretch;
                         cross-axis-alignment: center;
                         Text {
-                            font-variations: Theme.variations(self.font-size, 0);
+                            font-variations: Theme.variations(self.font-size, cell.key == root.shown-cell ? 150 : 0);
                             // The letter takes the cell's width so its glyph is centered exactly as before, and its own line
                             // height so a lying fold moves the cell clear of the drawn letter.
                             horizontal-stretch: 1;
@@ -812,8 +827,8 @@ export component FolderPickerPane inherits Rectangle {
 
     // D34: in light mode a 1 px boundary line separates the rail from the names; dark mode relies on the black canvas.
     rail-boundary := Rectangle {
-        // The boundary stands at the rail's right edge.
-        x: root.rail-width;
+        // The boundary stands at the rail's edge toward the names.
+        x: root.rail-at-end ? root.width - root.rail-width - 1px : root.rail-width;
         // The boundary is one pixel wide.
         width: 1px;
         // The boundary spans the pane's height.
@@ -830,9 +845,9 @@ export component FolderPickerPane inherits Rectangle {
     // Flickable rows on the desktop.
     folder-names := FolderNames {
         visible: root.host-list;
-        x: root.rail-width;
+        x: root.names-x;
         y: 0px;
-        width: max(0px, root.width - root.rail-width);
+        width: root.names-width;
         height: root.height;
         active: root.active;
         current-folder: root.current-folder;
@@ -864,11 +879,11 @@ export component FolderPickerPane inherits Rectangle {
     list-stop := PlayerStop {
         visible: !root.host-list;
         // The list starts beside the rail.
-        x: root.rail-width;
+        x: root.names-x;
         // The list starts at the pane's top edge.
         y: 0px;
         // The list takes the pane's width beside the rail.
-        width: max(0px, root.width - root.rail-width);
+        width: root.names-width;
         // The list takes the pane's height.
         height: root.height;
         label: "folder-list";
@@ -889,7 +904,7 @@ export component FolderPickerPane inherits Rectangle {
             // The names viewport starts at the list stop's left edge, beside the rail.
             x: 0px;
             // The names viewport takes the width beside the rail.
-            width: max(0px, root.width - root.rail-width);
+            width: parent.width;
             // The names viewport takes the list stop's height.
             height: root.height;
             content-width: self.width;
@@ -970,6 +985,7 @@ export component FolderPickerPane inherits Rectangle {
                     alignment: start;
                     heading-label := HeadingText {
                         font-variations: Theme.variations(self.font-size, 0);
+                        line-height-factor: Theme.title-large-line-factor;
                         text: entry.heading;
                         font-size: Sp.of(TextSize.group-heading / 1px);
                         color: Theme.primary;
@@ -984,6 +1000,7 @@ export component FolderPickerPane inherits Rectangle {
                     alignment: center;
                     name-label := Text {
                         font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
+                        line-height-factor: Theme.body-large-line-factor;
                         // Two lines at most, then an ellipsis on the second (D207).
                         horizontal-stretch: 1;
                         max-lines: 2;
@@ -1003,6 +1020,7 @@ export component FolderPickerPane inherits Rectangle {
                 // the two lines of the drawn name leave any of the name out for the tooltip.
                 name-measure := Text {
                     font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
+                    line-height-factor: Theme.body-large-line-factor;
                     visible: false;
                     // The hidden copy starts where the drawn name's text starts.
                     x: root.name-text-inset;

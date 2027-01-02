@@ -267,6 +267,30 @@ internal val NO_CREASE: CreaseState = CreaseState(
     tabletopBand = null,
 )
 
+/** Visible height and glyph-only circle side in dp of the old Material Open button (D208's 16 dp sides stay). */
+private const val HEADER_OPEN_DISC_DP: Float = 48f
+
+/** Glyph-only icon side in dp of the old Material icon-only Open button. */
+private const val HEADER_OPEN_GLYPH_DP: Float = 24f
+
+/** Vertical label padding in dp above and below the old Material button's word. */
+private const val HEADER_OPEN_LABEL_PADDING_DP: Float = 8f
+
+/** Height in dp of Android's old Material top bar, below the system bars. */
+private const val HEADER_TOP_BAR_HEIGHT_DP: Float = 56f
+
+/** Extra vertical room in dp around the controls of Android's old top bar. */
+private const val HEADER_TOP_BAR_ROOM_DP: Float = 0f
+
+/** Line height in dp of the old Material cover title at 100 percent text. */
+private const val HEADER_TITLE_LINE_DP: Float = 24f
+
+/** Line height in dp of the old Material pane titles at 100 percent text. */
+private const val HEADER_PANE_TITLE_LINE_DP: Float = 28f
+
+/** Gap in dp the old unfolded right header kept between its title and the action targets. */
+private const val HEADER_TITLE_ACTION_GAP_DP: Float = 8f
+
 /** Returns the top unobscured inset of the window in logical pixels, including the camera cutout. */
 @Composable
 private fun topSafeInsetDp(): Float {
@@ -334,6 +358,13 @@ internal fun coverTopRow(
             this.topInset.value = topInsetDp
             this.bandTop.value = band.first
             this.bandBottom.value = band.second
+            // Android's old Material geometry: the 48 dp visible Open button and 24 dp glyph-only icon.
+            this.openPillDisc.value = HEADER_OPEN_DISC_DP
+            this.openGlyphOnlySize.value = HEADER_OPEN_GLYPH_DP
+            this.openPillLabelPadding.value = HEADER_OPEN_LABEL_PADDING_DP
+            this.rowMinHeight.value = HEADER_TOP_BAR_HEIGHT_DP
+            this.verticalPadding.value = HEADER_TOP_BAR_ROOM_DP
+            this.titleLine.value = HEADER_TITLE_LINE_DP
             togglePicker.f = { _ -> onToggleFolderPicker() }
             open.f = { onOpen() }
         }
@@ -419,6 +450,13 @@ internal fun unfoldedFoldersHeader(
             this.topInset.value = topInsetDp
             this.bandTop.value = band.first
             this.bandBottom.value = band.second
+            // Android's old Material geometry: the 48 dp visible Open button and 24 dp glyph-only icon.
+            this.openPillDisc.value = HEADER_OPEN_DISC_DP
+            this.openGlyphOnlySize.value = HEADER_OPEN_GLYPH_DP
+            this.openPillLabelPadding.value = HEADER_OPEN_LABEL_PADDING_DP
+            this.rowMinHeight.value = HEADER_TOP_BAR_HEIGHT_DP
+            this.verticalPadding.value = HEADER_TOP_BAR_ROOM_DP
+            this.titleLine.value = HEADER_PANE_TITLE_LINE_DP
             open.f = { onOpen() }
         }
     }
@@ -483,6 +521,11 @@ internal fun unfoldedTrackHeader(
             this.topInset.value = topInsetDp
             this.bandTop.value = band.first
             this.bandBottom.value = band.second
+            // Android's old Material geometry: the 56 dp top bar and the 8 dp gap before the actions.
+            this.rowMinHeight.value = HEADER_TOP_BAR_HEIGHT_DP
+            this.verticalPadding.value = HEADER_TOP_BAR_ROOM_DP
+            this.titleLine.value = HEADER_PANE_TITLE_LINE_DP
+            this.titleActionGap.value = HEADER_TITLE_ACTION_GAP_DP
         }
     }
     /** The generated Search and Settings row's state, kept across redraws. */

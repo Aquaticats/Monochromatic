@@ -160,6 +160,10 @@ export component MemoryPage inherits Rectangle {
     in property <bool> embedded: false;
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the header and below the body kept clear for the system bars and, where a number is typed, the
+    // on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // Name assistive technology reads for the Back target; Android says Back to Settings, the desktop Back.
     in property <string> back-spoken-name: "Back";
     // True so Tab onto the number starts typing at once; false leaves it at rest until a key opens it.
@@ -190,6 +194,8 @@ export component MemoryPage inherits Rectangle {
     in property <int> leave-tick: 0;
     // Changes when Reset to Automatic is pressed, so the open field drops its old draft.
     property <int> cancel-tick: 0;
+    // Changes when the host's Back while typing puts the open field's old number back, as Android's system Back does.
+    in property <int> cancel-tick-from-host: 0;
 
     // Applies any open number field's draft before the page leaves, as leaving the field does.
     public function commit-number-editing() {
@@ -203,6 +209,10 @@ export component MemoryPage inherits Rectangle {
     changed leave-tick => {
         root.commit-number-editing();
         root.back();
+    }
+    // A host cancel ends typing and drops the draft, as Escape does.
+    changed cancel-tick-from-host => {
+        root.cancel-number-editing();
     }
 
     // Fires with a step of -1 or 1 when a minus or plus button is pressed.
@@ -234,7 +244,7 @@ export component MemoryPage inherits Rectangle {
     header := SettingsPageHeader {
         // The header fills the page's width along its top edge.
         x: 0px;
-        y: 0px;
+        y: root.top-inset;
         width: root.width;
         title: root.label;
         embedded: root.embedded;
@@ -252,9 +262,9 @@ export component MemoryPage inherits Rectangle {
     body-flick := Flickable {
         // The body fills the page below the header.
         x: 0px;
-        y: header.height;
+        y: header.height + root.top-inset;
         width: root.width;
-        height: max(0px, root.height - header.height);
+        height: max(0px, root.height - header.height - root.top-inset - root.bottom-inset);
         content-width: root.width;
         content-height: body.preferred-height;
 

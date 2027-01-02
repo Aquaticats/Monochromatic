@@ -15,9 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import dev.monochromatic.musicplayer.KeptInView
 import dev.monochromatic.musicplayer.LocalKeptInView
 import dev.monochromatic.musicplayer.core.TrackListEntry
@@ -38,7 +36,7 @@ class KeptRowWiringTest {
 
     /** Top of the row titled [title] on screen. */
     private fun topOf(title: String): Float =
-        composeTestRule.onNodeWithText(title).fetchSemanticsNode().positionInRoot.y
+        composeTestRule.onNode(rowNamed(title)).fetchSemanticsNode().positionInRoot.y
 
     @Test(timeout = 60_000L)
     fun theLookedAtRowStaysAtItsHeightWhenRowsArriveBeforeIt() {
@@ -65,7 +63,7 @@ class KeptRowWiringTest {
             kept.value = KeptInView(row = looked, turn = 1)
         }
         composeTestRule.waitForIdle()
-        assertEquals(1, composeTestRule.onAllNodes(hasText(titleOf(looked))).fetchSemanticsNodes().size)
+        assertEquals(1, composeTestRule.rowsTitled(titleOf(looked)))
         assertEquals(before, topOf(titleOf(looked)))
     }
 

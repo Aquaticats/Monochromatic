@@ -370,22 +370,28 @@ internal fun computeFlickableScrollbarGeometry(
     viewport: Float,
     minThumb: Float,
 ): FlickableScrollbarGeometry {
+    // What: `finiteOffset`, `finiteContent` and `finiteViewport` turn an unmeasured length into zero.
+    // Why: a content size or viewport bound to an assigned width or height before the first measure is not a number,
+    // and the division, comparisons and rounding below fail on it.
+    val finiteOffset = if (offset.isFinite()) offset else 0f
+    val finiteContent = if (content.isFinite()) content else 0f
+    val finiteViewport = if (viewport.isFinite()) viewport else 0f
     // How far the content can move, never negative.
-    val range = max(0f, content - viewport)
+    val range = max(0f, finiteContent - finiteViewport)
     // A bar is scrollable only when the range is visible.
-    val scrollable = range > 0.5f && viewport > 0f
+    val scrollable = range > 0.5f && finiteViewport > 0f
     // The proportional thumb length, at least the minimum and at most the track.
-    val measured = if (content > 0f) {
-        min(viewport, max(minThumb, (viewport * viewport / content).roundToInt() * 1f))
+    val measured = if (finiteContent > 0f) {
+        min(finiteViewport, max(minThumb, (finiteViewport * finiteViewport / finiteContent).roundToInt() * 1f))
     } else {
         0f
     }
     // Hidden when not scrollable.
     val thumbLength = if (scrollable) measured else 0f
     // Room the thumb can travel.
-    val travel = max(0f, viewport - thumbLength)
+    val travel = max(0f, finiteViewport - thumbLength)
     // Fraction of the range currently scrolled.
-    val fraction = if (range > 0f) (-offset / range).coerceIn(0f, 1f) else 0f
+    val fraction = if (range > 0f) (-finiteOffset / range).coerceIn(0f, 1f) else 0f
     // Start of the thumb on its axis.
     val thumbStart = (travel * fraction).roundToInt() * 1f
     return FlickableScrollbarGeometry(range, scrollable, thumbLength, travel, fraction, thumbStart)

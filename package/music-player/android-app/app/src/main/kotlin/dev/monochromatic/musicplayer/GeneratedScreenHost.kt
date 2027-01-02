@@ -92,6 +92,17 @@ import androidx.compose.ui.text.TextStyle
 // ```
 import androidx.compose.ui.graphics.Color
 
+// What:     `import androidx.compose.ui.input.InputMode` names keyboard input and `LocalInputModeManager` reads which
+//           input mode the window last saw.
+// Why:      the shared focus rings draw only while the last input was the keyboard, and Android reports that mode here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InputMode, useInputMode } from '@compose/ui';
+// ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+
 // What:     `import androidx.compose.ui.platform.LocalDensity` reads pixels per dp and the system text scale.
 // Why:      text sizes, lengths and the optical size axes follow the device's own text curve.
 //
@@ -101,13 +112,7 @@ import androidx.compose.ui.graphics.Color
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
-// What:     `import androidx.compose.ui.platform.LocalLayoutDirection` reads the reading direction.
-// Why:      the host reports right-to-left to generated expressions that ask for it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { LocalLayoutDirection } from '@compose/ui/platform';
-// ```
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
@@ -184,6 +189,15 @@ import dev.monochromatic.musicplayer.core.CreaseState
 // ```
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 
+// What:     `import dev.monochromatic.musicplayer.generated.Focus` is the generated `.slint` Focus global.
+// Why:      the host tells the shared focus rings whether the last input was a keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Focus } from './generated/Focus';
+// ```
+import dev.monochromatic.musicplayer.generated.Focus
+
 // What:     `import dev.monochromatic.musicplayer.generated.Fold` is the generated `.slint` Fold global.
 // Why:      a generated screen reads the fold rectangle through this object.
 //
@@ -192,6 +206,15 @@ import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 // import { Fold } from './generated/Fold';
 // ```
 import dev.monochromatic.musicplayer.generated.Fold
+
+// What:     `import dev.monochromatic.musicplayer.generated.LastInput` is the generated `.slint` LastInput global.
+// Why:      a generated scrollbar reads which kind of input the lists last saw from this object.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LastInput } from './generated/LastInput';
+// ```
+import dev.monochromatic.musicplayer.generated.LastInput
 
 // What:     `import dev.monochromatic.musicplayer.generated.S_RoleSet` is the generated `.slint` RoleSet struct.
 // Why:      the generated Theme global's dark and light roles use this type.
@@ -618,8 +641,10 @@ private fun writeGeneratedFold(
     if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
-// What: `private val LocalStandingHostDensity` holds the density outside the generated screen that stands around a place.
-// Why: the whole window holds lists the app draws itself, and those draw generated rows again. A host inside a host would
+// What: `private val LocalStandingHostDensity` holds the density outside the generated screen that stands around a
+//       place.
+// Why: the whole window holds lists the app draws itself, and those draw generated rows again. A host inside a host
+//      would
 //      write the generated globals a second time, from a density whose text scale is already taken out.
 //
 // In TS you'd write (pseudocode):
@@ -629,14 +654,16 @@ private fun writeGeneratedFold(
 /** Density with the system's text scale outside the generated screen around a place, or null outside every one. */
 private val LocalStandingHostDensity: ProvidableCompositionLocal<Density?> = compositionLocalOf { null }
 
-// What: `@Composable internal fun appDrawnInsideGenerated(content)` draws a part of the app's own inside a generated screen.
+// What: `@Composable internal fun appDrawnInsideGenerated(content)` draws a part of the app's own inside a generated
+//       screen.
 // Why: a generated screen draws at text scale one because its lengths are scaled already; the app's own code measures
 //      with the system's text scale.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function AppDrawnInsideGenerated({ children }) {
-//   return <LocalDensity.Provider value={useContext(StandingHostDensity) ?? useContext(LocalDensity)}>{children}</LocalDensity.Provider>;
+// return <LocalDensity.Provider value={useContext(StandingHostDensity) ??
+// useContext(LocalDensity)}>{children}</LocalDensity.Provider>;
 // }
 // ```
 /** Draws [content], a part the app draws itself inside a generated screen, at the system's own text scale. */
@@ -650,10 +677,12 @@ internal fun appDrawnInsideGenerated(
     }
 }
 
-// What: `@Composable internal fun applyGeneratedThemeBeforeContent(...)` sets the generated theme's colors before a screen
+// What: `@Composable internal fun applyGeneratedThemeBeforeContent(...)` sets the generated theme's colors before a
+//       screen
 //       is built.
-// Why: an animated fill starts from the color it finds, so it must find the right scheme. The values are written only when
-//      one of them changed, and without the caller becoming a reader of them: a generated property also counts its writes,
+// Why: an animated fill starts from the color it finds, so it must find the right scheme. The values are written only
+//      when
+// one of them changed, and without the caller becoming a reader of them: a generated property also counts its writes,
 //      and a caller that read the count would compose without end.
 //
 // In TS you'd write (pseudocode):
@@ -685,6 +714,7 @@ internal fun applyGeneratedThemeBeforeContent(
             if (Theme.lightRoles.value != lightRoles) Theme.lightRoles.value = lightRoles
             if (Theme.invertTheme.value != inversionEnabled) Theme.invertTheme.value = inversionEnabled
         }
+        darkRoles
     }
 }
 
@@ -735,6 +765,8 @@ internal fun generatedScreenHost(
     val typography = remember(density) { playerTypography(density) }
     /** Reading direction of this window. */
     val direction: LayoutDirection = LocalLayoutDirection.current
+    /** Kind of input the lists last saw, touch unless a keyboard or mouse drove them. */
+    val inputMode: InputMode = LocalInputModeManager.current.inputMode
     /** Size of this window in dp, which Slint calls logical pixels. */
     val windowInfo = LocalWindowInfo.current
     /** The shared crate's derived roles for both schemes. */
@@ -751,6 +783,8 @@ internal fun generatedScreenHost(
     val inversion = LocalThemeInversion.current
     /** Whether the system appearance is dark. */
     val systemDark: Boolean = isSystemInDarkTheme()
+    /** Whether the last input in this window was the keyboard, which shows the shared focus rings. */
+    val keyboardInput: Boolean = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     /** Whether big movements move, as BigMotion.kt reads the three system scales. */
     val bigMotion: Boolean = rememberBigMotion().value
     /** Whether the animator animations are off, which is Slint's reduced-motion answer. */
@@ -782,10 +816,11 @@ internal fun generatedScreenHost(
         inversionEnabled = inversion.enabled,
         materialRoles = materialSchemeRoles,
     )
-    // The theme's line-height factors are the same at every density, so they are written once for each screen, before its
-    // content and without observing the reads, as SlintTextScaleArea does for its table.
+    // The theme's line-height factors are the same at every density, so they are written once for each screen, before
+    // its content and without observing the reads, as SlintTextScaleArea does for its table.
     remember {
         Snapshot.withoutReadObservation { applyGeneratedLineHeightFactors(typography) }
+        typography
     }
     // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one. Written before
     // content, and only when the value changes, so the first layout already has it and a standing screen comes to rest.
@@ -797,6 +832,7 @@ internal fun generatedScreenHost(
                 }
             }
         }
+        bigMotion
     }
     // The generated Fold global from the window's own fold report. Written before content and only when its inputs
     // change, so the first layout already has it and a standing screen comes to rest.
@@ -809,6 +845,23 @@ internal fun generatedScreenHost(
                 windowHeight = windowHeight,
             )
         }
+        fold
+    }
+    // The generated LastInput global from the window's last input kind, so a scrollbar fades under a finger.
+    /** Whether the last input was a finger on the touch screen. */
+    val touchInput: Boolean = inputMode == InputMode.Touch
+    remember(touchInput) {
+        Snapshot.withoutReadObservation {
+            if (LastInput.touch.value != touchInput) LastInput.touch.value = touchInput
+        }
+        touchInput
+    }
+    // The shared focus rings follow the window's input mode: keyboard focus shows them, a pointer hides them.
+    remember(keyboardInput) {
+        Snapshot.withoutReadObservation {
+            if (Focus.ringVisible.value != keyboardInput) Focus.ringVisible.value = keyboardInput
+        }
+        keyboardInput
     }
     /** The host answers read by generated screens and their support. */
     val answers: HostAnswers = GeneratedHostAnswers(

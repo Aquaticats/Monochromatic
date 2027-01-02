@@ -178,24 +178,42 @@ class SlintFlickableState {
     // What: `contentOffsetX` reads Slint's content-x from the live scroll state.
     // Why: expressions and bindings read the negative offset.
     fun contentOffsetX(): Float {
-        val state = scrollX ?: return element?.storedContentX ?: 0f
+        val state = scrollX ?: run {
+            val stored = element?.storedContentX ?: 0f
+            return if (stored.isFinite()) stored else 0f
+        }
         return -state.value.toFloat() / density
     }
 
     // What: `contentOffsetY` reads Slint's content-y from the live scroll state.
     // Why: expressions and bindings read the negative offset.
     fun contentOffsetY(): Float {
-        val state = scrollY ?: return element?.storedContentY ?: 0f
+        val state = scrollY ?: run {
+            val stored = element?.storedContentY ?: 0f
+            return if (stored.isFinite()) stored else 0f
+        }
         return -state.value.toFloat() / density
     }
 
     // What: `contentRangeX` is the total content width in logical pixels.
     // Why: offset clamping and bar geometry use the content width.
-    fun contentRangeX(): Float = max(element?.contentWidth?.value ?: 0f, measuredContentWidth)
+    fun contentRangeX(): Float {
+        // What: a content width bound to an assigned width before its measure is not a number and counts as none yet.
+        // Why: a range outside the arithmetic would be not a number, and the clamp and bar geometry compare and round it.
+        val declared = element?.contentWidth?.value ?: 0f
+        val finiteDeclared = if (declared.isFinite()) declared else 0f
+        return max(finiteDeclared, measuredContentWidth)
+    }
 
     // What: `contentRangeY` is the total content height in logical pixels.
     // Why: offset clamping and bar geometry use the content height.
-    fun contentRangeY(): Float = max(element?.contentHeight?.value ?: 0f, measuredContentHeight)
+    fun contentRangeY(): Float {
+        // What: a content height bound to an assigned height before its measure is not a number and counts as none yet.
+        // Why: a range outside the arithmetic would be not a number, and the clamp and bar geometry compare and round it.
+        val declared = element?.contentHeight?.value ?: 0f
+        val finiteDeclared = if (declared.isFinite()) declared else 0f
+        return max(finiteDeclared, measuredContentHeight)
+    }
 
     // What: `minimumContentX` is the smallest allowed content-x.
     // Why: Slint clamps content-x between 0 and viewport width minus content width.
@@ -211,6 +229,10 @@ class SlintFlickableState {
         value: Float,
         behavior: SlintScrollBehavior = SlintScrollBehavior.Instant,
     ) {
+        // What: a written offset that is not a number is ignored.
+        // Why: before the first measure an expression may read an assigned width that is not a number yet, and clamping
+        // and rounding that offset would stop the drawing.
+        if (!value.isFinite()) return
         val target = value.coerceIn(minimumContentX(), 0f)
         val state = scrollX
         val currentScope = scope
@@ -238,6 +260,10 @@ class SlintFlickableState {
         value: Float,
         behavior: SlintScrollBehavior = SlintScrollBehavior.Instant,
     ) {
+        // What: a written offset that is not a number is ignored.
+        // Why: before the first measure an expression may read an assigned height that is not a number yet, and clamping
+        // and rounding that offset would stop the drawing.
+        if (!value.isFinite()) return
         val target = value.coerceIn(minimumContentY(), 0f)
         val state = scrollY
         val currentScope = scope
@@ -267,6 +293,9 @@ class SlintFlickableState {
     // function snapContentY(value: number): void { const target = clamp(value); programmaticContentY = target; scrollY.dispatchRawDelta(delta); }
     // ```
     fun snapContentY(value: Float) {
+        // What: a frame offset that is not a number is ignored.
+        // Why: an animation target read from an unmeasured assigned height is not a number until the first measure.
+        if (!value.isFinite()) return
         val target = value.coerceIn(minimumContentY(), 0f)
         val state = scrollY
         if (state == null) {
@@ -290,6 +319,9 @@ class SlintFlickableState {
     // function snapContentX(value: number): void { const target = clamp(value); programmaticContentX = target; scrollX.dispatchRawDelta(delta); }
     // ```
     fun snapContentX(value: Float) {
+        // What: a frame offset that is not a number is ignored.
+        // Why: an animation target read from an unmeasured assigned width is not a number until the first measure.
+        if (!value.isFinite()) return
         val target = value.coerceIn(minimumContentX(), 0f)
         val state = scrollX
         if (state == null) {
@@ -445,17 +477,33 @@ open class FlickableElementState : ItemState() {
     val mouseDragPanEnabled = FlickableProperty(true)
     // The total content width, bound or measured.
     val contentWidth = FlickableLiveProperty<Float>(
-        read = { runtimeState?.let { runtime -> max(width.value, runtime.measuredContentWidth) } ?: width.value },
+        read = {
+            // What: a width bound to an assigned width before its measure counts as no declared content width.
+            // Why: the content range compares and rounds it, and an unmeasured assigned width is not a number.
+            val declared = width.value
+            val finiteDeclared = if (declared.isFinite()) declared else 0f
+            runtimeState?.let { runtime -> max(finiteDeclared, runtime.measuredContentWidth) } ?: finiteDeclared
+        },
         write = { value -> runtimeState?.measuredContentWidth = value },
     )
     // The total content height, bound or measured.
     val contentHeight = FlickableLiveProperty<Float>(
-        read = { runtimeState?.let { runtime -> max(height.value, runtime.measuredContentHeight) } ?: height.value },
+        read = {
+            // What: a height bound to an assigned height before its measure counts as no declared content height.
+            // Why: the content range compares and rounds it, and an unmeasured assigned height is not a number.
+            val declared = height.value
+            val finiteDeclared = if (declared.isFinite()) declared else 0f
+            runtimeState?.let { runtime -> max(finiteDeclared, runtime.measuredContentHeight) } ?: finiteDeclared
+        },
         write = { value -> runtimeState?.measuredContentHeight = value },
     )
     // The horizontal content offset, 0 at the start and negative when scrolled right.
     val contentX = FlickableLiveProperty<Float>(
-        read = { runtimeState?.contentOffsetX() ?: storedContentX },
+        read = {
+            // What: a stored offset that is not a number reads as the top.
+            // Why: an init expression can read an unmeasured assigned width before the runtime attaches.
+            runtimeState?.contentOffsetX() ?: (if (storedContentX.isFinite()) storedContentX else 0f)
+        },
         write = { value ->
             storedContentX = value
             runtimeState?.scrollToContentX(value, SlintScrollBehavior.Instant)
@@ -467,7 +515,11 @@ open class FlickableElementState : ItemState() {
     )
     // The vertical content offset, 0 at the top and negative when scrolled down.
     val contentY = FlickableLiveProperty<Float>(
-        read = { runtimeState?.contentOffsetY() ?: storedContentY },
+        read = {
+            // What: a stored offset that is not a number reads as the top.
+            // Why: an init expression can read an unmeasured assigned height before the runtime attaches.
+            runtimeState?.contentOffsetY() ?: (if (storedContentY.isFinite()) storedContentY else 0f)
+        },
         write = { value ->
             storedContentY = value
             runtimeState?.scrollToContentY(value, SlintScrollBehavior.Instant)
@@ -529,12 +581,22 @@ open class ScrollViewElementState : FlickableElementState() {
     val horizontalScrollbarPolicy = FlickableProperty(ScrollBarPolicy.AsNeeded)
     // The visible width of the viewport.
     val visibleWidth = FlickableLiveProperty<Float>(
-        read = { runtimeState?.viewportWidthPx ?: width.value },
+        read = {
+            // What: a width bound to an assigned width before its measure counts as zero visible width.
+            // Why: bar geometry and clamps compare and round it, and an unmeasured assigned width is not a number.
+            val fallback = width.value
+            runtimeState?.viewportWidthPx ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
     // The visible height of the viewport.
     val visibleHeight = FlickableLiveProperty<Float>(
-        read = { runtimeState?.viewportHeightPx ?: height.value },
+        read = {
+            // What: a height bound to an assigned height before its measure counts as zero visible height.
+            // Why: bar geometry and clamps compare and round it, and an unmeasured assigned height is not a number.
+            val fallback = height.value
+            runtimeState?.viewportHeightPx ?: (if (fallback.isFinite()) fallback else 0f)
+        },
         write = { },
     )
     // Invoked when a user scroll changes the content offset.

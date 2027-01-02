@@ -24,32 +24,18 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -81,7 +67,6 @@ import dev.monochromatic.musicplayer.core.searchRowSemantics
 import dev.monochromatic.musicplayer.core.searchRowSpokenLabel
 import dev.monochromatic.musicplayer.core.searchStatusLine
 import dev.monochromatic.musicplayer.core.searchTextPieces
-import dev.monochromatic.musicplayer.core.searchVisibleRowIndices
 import dev.monochromatic.musicplayer.core.searchWithEllipsis
 import dev.monochromatic.musicplayer.generated.Focus
 import dev.monochromatic.musicplayer.generated.S_SearchRow
@@ -89,7 +74,6 @@ import dev.monochromatic.musicplayer.generated.S_SearchSegment
 import dev.monochromatic.musicplayer.generated.SearchPage
 import dev.monochromatic.musicplayer.generated.SearchPageState
 import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Standard inset from the screen or pane edge to header and row content. */
 internal val SEARCH_EDGE_INSET: Dp = 16.dp
@@ -139,7 +123,7 @@ private data class SearchWrapKey(
 )
 
 /** Remembers which query the ring was last reset for, without making the route recompose. */
-private class SearchRingOwner {
+internal class SearchRingOwner {
     /** Query whose result ring this route last set. */
     var query: String? = null
 }
@@ -315,6 +299,94 @@ private fun buildSearchRows(
 /** Answers the factor by which the system's text size lengthens a text of [size] on a screen of [density]. */
 private fun textGrowth(density: Density, size: TextUnit): Float = with(density) { size.toDp().value } / size.value
 
+/** Everything the Search page draws for one answer, width and text size. */
+internal data class SearchPageContent(
+    /** Results of the answer, empty when the page shows a sentence instead. */
+    val results: List<SearchResult>,
+    /** Rows the generated page draws, one for each result. */
+    val rows: List<S_SearchRow>,
+    /** Height of each row in logical pixels. */
+    val rowHeights: List<Float>,
+    /** Headline shown when there are no rows, or empty. */
+    val statusTitle: String,
+    /** Line under that headline, or empty. */
+    val statusDetail: String,
+)
+
+// What:     `@Composable fun searchPageContent(...)` turns the answer of Search into rows and words.
+// Why:      The page in its own frame and the page inside the generated window draw the same content, so both take it
+//           from here; `remember` keeps the wrapped lines until the answer, the width or the text size changes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useSearchPageContent(props): SearchPageContent { return useMemo(() => build(props), [props.state, props.textWidthPx]); }
+// ```
+/** Returns what the page draws for [state] when a result line has [textWidthPx] physical pixels of room. */
+@Composable
+internal fun searchPageContent(
+    state: SearchState,
+    complete: Boolean,
+    currentTrackIndex: Int?,
+    isPlaying: Boolean?,
+    autoPlayOnSelect: Boolean,
+    textWidthPx: Int,
+): SearchPageContent {
+    /** Device density and system text scale. */
+    val density: Density = LocalDensity.current
+    /** Measurer for wrapping result names before the page draws them. */
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    /** Title text style whose width the line wrapping measures. */
+    val titleStyle: TextStyle = MaterialTheme.typography.bodyLarge
+    /** Folder text style whose width the line wrapping measures. */
+    val folderStyle: TextStyle = MaterialTheme.typography.bodyMedium
+    /** Height of one title line, grown by the text curve the page's own sizes take (D205, D207). */
+    val titleLineHeight: Float = SEARCH_TITLE_LINE_HEIGHT_DP * textGrowth(density, titleStyle.fontSize)
+    /** Height of one folder line, grown by the text curve the page's own sizes take (D205, D207). */
+    val folderLineHeight: Float = SEARCH_FOLDER_LINE_HEIGHT_DP * textGrowth(density, folderStyle.fontSize)
+    /** Result items of the current state, empty when the page shows a status. */
+    val results: List<SearchResult> = (state as? SearchState.Results)?.items.orEmpty()
+    /** Wrap cache for this page width and text size. */
+    val wrapCache: MutableMap<SearchWrapKey, WrappedSearchLine> = remember(textWidthPx, density.fontScale) {
+        mutableMapOf()
+    }
+    /** Rows and their heights for this state and width. */
+    val built: Pair<List<S_SearchRow>, List<Float>> = remember(
+        state,
+        currentTrackIndex,
+        isPlaying,
+        autoPlayOnSelect,
+        textWidthPx,
+        titleLineHeight,
+        folderLineHeight,
+        titleStyle,
+        folderStyle,
+        measurer,
+    ) {
+        buildSearchRows(
+            results = results,
+            currentTrackIndex = currentTrackIndex,
+            isPlaying = isPlaying,
+            autoPlayOnSelect = autoPlayOnSelect,
+            titleStyle = titleStyle,
+            folderStyle = folderStyle,
+            widthPx = textWidthPx,
+            measurer = measurer,
+            cache = wrapCache,
+            titleLineHeight = titleLineHeight,
+            folderLineHeight = folderLineHeight,
+        )
+    }
+    /** Headline and support line of the status block, or null for a result list. */
+    val statusLine = searchStatusLine(state = state, complete = complete)
+    return SearchPageContent(
+        results = results,
+        rows = built.first,
+        rowHeights = built.second,
+        statusTitle = statusLine?.title.orEmpty(),
+        statusDetail = statusLine?.detail.orEmpty(),
+    )
+}
+
 /**
  * Draws the generated Search page for Android, in the same frame as the hand-written page.
  *
@@ -354,42 +426,20 @@ internal fun searchRoute(
 ) {
     /** Device density and system text scale. */
     val density: Density = LocalDensity.current
-    /** Software keyboard controller, or null when the platform offers none. */
-    val keyboard = LocalSoftwareKeyboardController.current
     /** Input mode manager, whose keyboard mode shows the keyboard focus ring. */
     val inputModes = LocalInputModeManager.current
     /** Whether activating another track's result also starts it. */
     val autoPlayOnSelect: Boolean = LocalAutoPlayOnSelect.current
-    /** Port the host's Search shortcut presses. */
-    val shortcutPort: SearchFocusPort = HostKeyLocalSearchFocus.current
-    /** Callback the host reads the query field's focus from. */
-    val reportFieldFocus: (Boolean) -> Unit = HostKeyLocalSearchField.current
-    /** Latest visible-row reporter, so a recomposition does not restart the scroll observer. */
-    val latestReportRows = rememberUpdatedState(onVisibleResultRows)
     /** Latest result opener, so a recomposition does not keep an old callback. */
     val latestOpenResult = rememberUpdatedState(onOpenResult)
     /** Canvas behind the page. */
     val canvas: Color = canvasColor(dark = isPlayerInDarkTheme())
     /** Half the crease in logical pixels, which the inner layout keeps clear of its text (E2). */
     val halfCreaseDp: Float = searchCreaseHalfDp(densityPerDp = density.density, creaseWidthPx = creaseWidthPx)
-    /** Height of one title line, grown by the text curve the page's own sizes take (D205, D207). */
-    val titleLineHeight: Float =
-        SEARCH_TITLE_LINE_HEIGHT_DP * textGrowth(density, MaterialTheme.typography.bodyLarge.fontSize)
-    /** Height of one folder line, grown by the text curve the page's own sizes take (D205, D207). */
-    val folderLineHeight: Float =
-        SEARCH_FOLDER_LINE_HEIGHT_DP * textGrowth(density, MaterialTheme.typography.bodyMedium.fontSize)
-    /** Measurer for wrapping result names before the page draws them. */
-    val measurer: TextMeasurer = rememberTextMeasurer()
     /** Whether the keyboard focus ring is visible, following the last input mode. */
     val keyboardMode: Boolean = inputModes.inputMode == InputMode.Keyboard
-    /** Saved query text beside the saved caret, for restoring the caret after a recreation. */
-    var savedQuery by rememberSaveable { mutableStateOf(query) }
-    /** Saved caret byte offset after a recreation. */
-    var savedCursor by rememberSaveable { mutableStateOf(0) }
-    /** Saved selection anchor byte offset after a recreation. */
-    var savedAnchor by rememberSaveable { mutableStateOf(0) }
-    /** Whether any saved caret exists yet. */
-    var hasSavedSelection by rememberSaveable { mutableStateOf(false) }
+    /** Where the person typed, kept through a recreation. */
+    val caret: SearchCaret = rememberSearchCaret(query)
     /** Remembers the query the highlight ring was last reset for. */
     val ringOwner = remember { SearchRingOwner() }
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(canvas)) {
@@ -403,55 +453,23 @@ internal fun searchRoute(
         val textWidthPx: Int = (
             (pageWidth - contentStartX - SEARCH_EDGE_INSET.value - SEARCH_ROW_ICON_SLOT_DP) * density.density
             ).toInt().coerceAtLeast(1)
+        /** What the page draws for this state and width. */
+        val content: SearchPageContent = searchPageContent(
+            state = state,
+            complete = complete,
+            currentTrackIndex = currentTrackIndex,
+            isPlaying = isPlaying,
+            autoPlayOnSelect = autoPlayOnSelect,
+            textWidthPx = textWidthPx,
+        )
         /** Result items of the current state, empty when the page shows a status. */
-        val resultItems: List<SearchResult> = (state as? SearchState.Results)?.items.orEmpty()
-        /** Wrap cache for this page width and text size. */
-        val wrapCache: MutableMap<SearchWrapKey, WrappedSearchLine> = remember(textWidthPx, density.fontScale) {
-            mutableMapOf()
-        }
-        /** Title text style whose width the line wrapping measures. */
-        val titleStyle: TextStyle = MaterialTheme.typography.bodyLarge
-        /** Folder text style whose width the line wrapping measures. */
-        val folderStyle: TextStyle = MaterialTheme.typography.bodyMedium
-        /** Rows and their heights for this state and width. */
-        val built: Pair<List<S_SearchRow>, List<Float>> = remember(
-            state,
-            currentTrackIndex,
-            isPlaying,
-            autoPlayOnSelect,
-            textWidthPx,
-            titleLineHeight,
-            folderLineHeight,
-            titleStyle,
-            folderStyle,
-            measurer,
-        ) {
-            buildSearchRows(
-                results = resultItems,
-                currentTrackIndex = currentTrackIndex,
-                isPlaying = isPlaying,
-                autoPlayOnSelect = autoPlayOnSelect,
-                titleStyle = titleStyle,
-                folderStyle = folderStyle,
-                widthPx = textWidthPx,
-                measurer = measurer,
-                cache = wrapCache,
-                titleLineHeight = titleLineHeight,
-                folderLineHeight = folderLineHeight,
-            )
-        }
+        val resultItems: List<SearchResult> = content.results
         /** Rows the generated page draws. */
-        val rows: List<S_SearchRow> = built.first
-        /** Height of each row in logical pixels. */
-        val rowHeights: List<Float> = built.second
-        /** Headline and support line of the status block, or null for a result list. */
-        val statusLine = searchStatusLine(state = state, complete = complete)
+        val rows: List<S_SearchRow> = content.rows
         /** Status headline shown when there are no rows. */
-        val statusTitle: String = statusLine?.title.orEmpty()
+        val statusTitle: String = content.statusTitle
         /** Status support line, or empty for none. */
-        val statusDetail: String = statusLine?.detail.orEmpty()
-        /** Byte count of the kept query, where a new field starts its caret. */
-        val queryBytes: Int = query.encodeToByteArray().size
+        val statusDetail: String = content.statusDetail
         /** The generated page's state, kept across recompositions so typing, focus and the list keep their place. */
         val page: SearchPageState = remember {
             SearchPageState().apply {
@@ -464,16 +482,10 @@ internal fun searchRoute(
                     resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) }
                 }
                 this.query.value = query
-                field.text.set(query)
-                if (hasSavedSelection && savedQuery == query) {
-                    field.setSelectionOffsets(anchor = savedAnchor, focus = savedCursor)
-                } else {
-                    field.setSelectionOffsets(anchor = queryBytes, focus = queryBytes)
-                }
+                caret.place(page = this, query = query)
                 compact.value = isCover
                 this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
-                fieldSpeaksForItself.value = true
                 this.statusTitle.value = statusTitle
                 this.statusDetail.value = statusDetail
                 this.rows.value = rows
@@ -491,7 +503,6 @@ internal fun searchRoute(
             if (page.compact.value != isCover) page.compact.value = isCover
             if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
             if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
-            if (!page.fieldSpeaksForItself.value) page.fieldSpeaksForItself.value = true
             if (page.query.value != query) page.query.value = query
             if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
             if (page.statusDetail.value != statusDetail) page.statusDetail.value = statusDetail
@@ -516,97 +527,24 @@ internal fun searchRoute(
                 resultItems.getOrNull(position)?.let { result -> latestOpenResult.value(result) }
             }
         }
-        // Report the field's focus so the host knows whether the query field keeps the keyboard (D63).
-        DisposableEffect(page, reportFieldFocus) {
-            onDispose { reportFieldFocus(false) }
-        }
-        LaunchedEffect(page) {
-            snapshotFlow { page.field.hasFocus.value }.collect { focused -> reportFieldFocus(focused) }
-        }
-        // Save the query's caret so an activity recreation keeps the place the person typed at.
-        LaunchedEffect(page) {
-            snapshotFlow {
-                Triple(
-                    page.field.text.value,
-                    page.field.cursorPositionByteOffset.value,
-                    page.field.anchorPositionByteOffset.value,
+        searchPageBehaviour(
+            page = page,
+            content = content,
+            compact = isCover,
+            caret = caret,
+            onVisibleResultRows = onVisibleResultRows,
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                searchKeyMovesTheRing(
+                    event = event,
+                    content = content,
+                    ring = page.ring.value,
+                    onRing = { ring -> page.ring.value = ring },
+                    onOpenResult = { result -> latestOpenResult.value(result) },
                 )
-            }.collect { (text, cursor, anchor) ->
-                savedQuery = text
-                savedCursor = cursor
-                savedAnchor = anchor
-                hasSavedSelection = true
-            }
-        }
-        // The Search shortcut puts the caret at the end and focuses the field in its own event (D126).
-        DisposableEffect(page, shortcutPort, keyboard) {
-            /** What the Search shortcut does while this page is open. */
-            val onShortcut: () -> Unit = {
-                /** Byte count of the committed query, the caret position at its end. */
-                val end: Int = page.field.text.value.encodeToByteArray().size
-                page.field.setSelectionOffsets(anchor = end, focus = end)
-                page.field.focus()
-                keyboard?.show()
-            }
-            shortcutPort.onShortcut = onShortcut
-            onDispose {
-                if (shortcutPort.onShortcut === onShortcut) {
-                    shortcutPort.onShortcut = null
-                }
-            }
-        }
-        // Focus the field whenever the page opens or changes panel, as the hand-written page did (D63, D75).
-        LaunchedEffect(page, isCover) {
-            page.field.focus()
-            keyboard?.show()
-        }
-        // Report the rows the lazy list shows, so the native gain actor prefetches the tracks on screen.
-        LaunchedEffect(page, rows, rowHeights) {
-            snapshotFlow {
-                searchVisibleRowIndices(
-                    scrollY = page.scrollY.value,
-                    viewportHeight = page.results.visibleHeight.value,
-                    rowHeights = rowHeights,
-                )
-            }.distinctUntilChanged().collect { visible -> latestReportRows.value(visible) }
-        }
-        Box(modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-            // Arrow keys move the active-descendant highlight while the field keeps typing;
-            // Enter opens it (D106, D217).
-            if (event.type != KeyEventType.KeyDown) {
-                return@onPreviewKeyEvent false
-            }
-            if (rows.isEmpty() || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
-                return@onPreviewKeyEvent false
-            }
-            when (event.key) {
-                Key.DirectionDown -> {
-                    /** Highlighted row before the key, or -1 when none was. */
-                    val here: Int = page.ring.value
-                    page.ring.value = if (here < 0) 0 else (here + 1).coerceAtMost(rows.lastIndex)
-                    Focus.ringVisible.value = true
-                    true
-                }
-                Key.DirectionUp -> {
-                    /** Highlighted row before the key, or -1 when none was. */
-                    val here: Int = page.ring.value
-                    page.ring.value = if (here < 0) 0 else (here - 1).coerceAtLeast(0)
-                    Focus.ringVisible.value = true
-                    true
-                }
-                Key.Enter, Key.NumPadEnter -> {
-                    /** Result the highlight names now, or null when none. */
-                    val ringed: SearchResult? = resultItems.getOrNull(page.ring.value)
-                    if (ringed != null) {
-                        latestOpenResult.value(ringed)
-                        true
-                    } else {
-                        false
-                    }
-                }
-                else -> false
-            }
-        }) {
+            },
+        ) {
         if (isCover) {
             Column(modifier = Modifier.fillMaxSize().background(canvas)) {
                 Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))

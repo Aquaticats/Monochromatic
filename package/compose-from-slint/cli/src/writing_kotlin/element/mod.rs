@@ -102,9 +102,11 @@ pub(crate) use self::scope_types::{
 /// ```
 pub(crate) use self::kinds::{
     callback_signature,
+    hidden_text_input_of,
     is_popup_window,
     is_tooltip,
     item_state_class,
+    text_input_wrapper_for,
 };
 
 /// What:

@@ -174,7 +174,7 @@ The supported subset of this piece:
   wrap,
   overflow and `max-lines`,
   letter spacing,
-  `line-height-factor` on `Text`,
+  `line-height-factor` on `Text` and `TextInput`,
   picture source and fit,
   touch `enabled`,
   `pressed`,
@@ -573,7 +573,8 @@ a radio button reports `selected` and a switch or checkbox `toggleableState`,
 and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,
 `-increment` and `-decrement` become custom actions,
-and `-expand` becomes the expand or collapse action.
+and `-expand` becomes the expand or collapse action,
+or the long-press action labeled `Open menu` when the element authors no open or expandable state.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
 A component named by `--heading` writes each element with `heading()`,
@@ -879,7 +880,6 @@ What the text field support leaves out stays refused with its file and line:
 `text-cursor-width`,
 `input-method-hints`,
 `font-metrics`,
-`line-height-factor`,
 the `cursor-position-changed` callback,
 and the `undo` and `redo` functions.
 A custom password mask character is not a property of Slint's `TextInput`;

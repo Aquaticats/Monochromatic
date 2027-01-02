@@ -30,6 +30,28 @@ use i_slint_compiler::element_type::{
 };
 
 /// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports Slint's resolved binding expressions.
+/// Why:
+/// the role a wrapper or hidden input spells is an enumeration value in its `accessible-role` binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
+use i_slint_compiler::expression_tree::Expression;
+
+/// What:
+/// `use i_slint_compiler::object_tree::find_parent_element;` finds the component element around one element.
+/// Why:
+/// the WebKit-like nearest-accessible rule needs the element tree's parent walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findParentElement } from 'i-slint-compiler/object_tree';
+/// ```
+use i_slint_compiler::object_tree::find_parent_element;
+
+/// What:
 /// `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and resolved types.
 /// Why:
 /// callback lookup returns a Function and checks whether a member type is a Callback.
@@ -228,6 +250,195 @@ pub(crate) fn callback_signature(
     let lookup = borrowed.lookup_property(name, PropertyLookupMode::ComponentLocal);
     if let Type::Callback(signature) = lookup.property_type {
         return Some((*signature).clone());
+    }
+    return None;
+}
+
+/// What:
+/// `effective_accessible_role(element)` reads the role Slint gives an element for its accessibility node.
+/// Why:
+/// a written `accessible-role` wins,
+/// while Text,
+/// TextInput and Image keep their builtin default roles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function effectiveAccessibleRole(element: ElementRc): string | undefined {
+///   return explicitRole(element) ?? builtinDefault(element);
+/// }
+/// ```
+fn effective_accessible_role(element: &ElementRc) -> Option<String> {
+    // A role written on the element is the most derived one.
+    let borrowed = element.borrow();
+    if let Some(binding) = borrowed.binding("accessible-role")
+        && let Expression::EnumerationValue(value) = binding.value_expression()
+    {
+        return value
+            .enumeration
+            .values
+            .get(value.value)
+            .map(|name| return name.to_string());
+    }
+    // The builtin roles Slint gives an element with no written role.
+    match &borrowed.base_type {
+        ElementType::Builtin(builtin) => match builtin.name.as_str() {
+            // Text speaks its characters as a label.
+            "Text" | "SimpleText" | "ComplexText" => return Some("text".to_string()),
+            // A TextInput speaks its value as a text input.
+            "TextInput" => return Some("text-input".to_string()),
+            // An Image is an image role.
+            "Image" | "ImageItem" => return Some("image".to_string()),
+            // Every other builtin has no default role.
+            _ => return None,
+        },
+        // Components, globals and interfaces add no default role here.
+        _ => return None,
+    }
+}
+
+/// What:
+/// `is_builtin_text_input(element)` says whether an element is Slint's TextInput builtin.
+/// Why:
+/// only the builtin TextInput holds text editing state the accessibility node needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isBuiltinTextInput(element: ElementRc): boolean
+/// ```
+fn is_builtin_text_input(element: &ElementRc) -> bool {
+    // Read the base kind and compare the builtin's name.
+    let borrowed = element.borrow();
+    return matches!(&borrowed.base_type, ElementType::Builtin(builtin) if builtin.name == "TextInput");
+}
+
+/// What:
+/// `is_text_input_wrapper_role(role)` says whether a role describes the text of the TextInput below it.
+/// Why:
+/// Slint's AccessKit tree exposes the input's text on `text-input` and `spinbox` wrappers only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTextInputWrapperRole(role: string): boolean { return role === 'text-input' || role === 'spinbox'; }
+/// ```
+fn is_text_input_wrapper_role(role: &str) -> bool {
+    // Match the two roles Slint lets wrap a text input.
+    return matches!(role, "text-input" | "spinbox");
+}
+
+/// What:
+/// `first_text_input_in(element)` finds the first TextInput below an element in declaration order.
+/// Why:
+/// Slint's AccessKit tree exposes only the first input below a wrapper,
+/// never one in a popup tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstTextInputIn(element: ElementRc): ElementRc | undefined
+/// ```
+fn first_text_input_in(element: &ElementRc) -> Option<ElementRc> {
+    // Walk the element's children in declaration order.
+    let children = element.borrow().children.clone();
+    for child in children {
+        // A popup starts its own item tree, so its TextInput belongs to no wrapper outside it.
+        if is_popup_window(&child) {
+            continue;
+        }
+        // The first builtin TextInput is the one a wrapper exposes.
+        if is_builtin_text_input(&child) {
+            return Some(child);
+        }
+        // Look below a container child until a TextInput is found.
+        if let Some(found) = first_text_input_in(&child) {
+            return Some(found);
+        }
+    }
+    return None;
+}
+
+/// What:
+/// `nearest_text_input_wrapper(input)` walks up to the nearest accessible element around an input.
+/// Why:
+/// Slint exposes an input's text only from the accessible item nearest to it when that role wraps an input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nearestTextInputWrapper(input: ElementRc): ElementRc | undefined
+/// ```
+fn nearest_text_input_wrapper(input: &ElementRc) -> Option<ElementRc> {
+    // Walk from the input toward the component root one parent at a time.
+    let mut child = input.clone();
+    while let Some(parent) = find_parent_element(&child) {
+        // A popup boundary hides the elements outside its tree.
+        if is_popup_window(&parent) {
+            return None;
+        }
+        // The nearest element with a role decides which item exposes the input.
+        if let Some(role) = effective_accessible_role(&parent) {
+            // A `none` role is not accessible, so the walk goes on above it.
+            if role == "none" {
+                child = parent;
+                continue;
+            }
+            // A text-input or spinbox role owns the input's speech.
+            if is_text_input_wrapper_role(&role) {
+                return Some(parent);
+            }
+            // Another role such as a button is the nearest accessible item and owns no text input.
+            return None;
+        }
+        // An element with no role is not accessible; keep walking up.
+        child = parent;
+    }
+    return None;
+}
+
+/// What:
+/// `text_input_wrapper_for(input)` names the wrapper element whose speech a hidden TextInput takes.
+/// Why:
+/// a TextInput with `accessible-role: none` below a text-input wrapper is exposed once as that wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function textInputWrapperFor(input: ElementRc): ElementRc | undefined
+/// ```
+pub(crate) fn text_input_wrapper_for(input: &ElementRc) -> Option<ElementRc> {
+    // Only a builtin TextInput with an explicit none role hides itself for a wrapper.
+    if !is_builtin_text_input(input) {
+        return None;
+    }
+    if effective_accessible_role(input).as_deref() != Some("none") {
+        return None;
+    }
+    // The nearest accessible ancestor must be the wrapper that owns its text.
+    let wrapper = nearest_text_input_wrapper(input)?;
+    // The wrapper exposes only the first TextInput below it.
+    let first = first_text_input_in(&wrapper)?;
+    if !std::rc::Rc::ptr_eq(&first, input) {
+        return None;
+    }
+    return Some(wrapper);
+}
+
+/// What:
+/// `hidden_text_input_of(wrapper)` names the hidden TextInput whose speech a wrapper takes.
+/// Why:
+/// a wrapper with a text-input or spinbox role and a hidden TextInput below it speaks as one field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hiddenTextInputOf(wrapper: ElementRc): ElementRc | undefined
+/// ```
+pub(crate) fn hidden_text_input_of(wrapper: &ElementRc) -> Option<ElementRc> {
+    // Only a text-input or spinbox wrapper owns an input's speech.
+    let role = effective_accessible_role(wrapper)?;
+    if !is_text_input_wrapper_role(&role) {
+        return None;
+    }
+    // The first TextInput below it must name this wrapper as its owner.
+    let input = first_text_input_in(wrapper)?;
+    let found = text_input_wrapper_for(&input)?;
+    if std::rc::Rc::ptr_eq(&found, wrapper) {
+        return Some(input);
     }
     return None;
 }
