@@ -185,6 +185,21 @@ export {
   type RemoveJobUserOptions,
 } from './remove-macos-job-user.ts';
 export {
+  setUpMacosJobUser,
+  verifyMacosJobUser,
+  type SetUpJobUserOptions,
+} from './set-up-macos-job-user.ts';
+export {
+  removeTheJobUser,
+  type RemoveTheJobUserOptions,
+} from './remove-the-job-user.ts';
+export {
+  JOB_USER_REMOVAL_SCRIPT_NAMES,
+  jobUserInstalledNode,
+  jobUserRemoveCommandPath,
+  jobUserToolsFolder,
+} from './macos-job-user-tools.ts';
+export {
   hostBackend,
   refuseHostBackendOperation,
   type HostBackendOperations,

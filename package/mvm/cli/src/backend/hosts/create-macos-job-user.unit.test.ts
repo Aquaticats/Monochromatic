@@ -29,9 +29,15 @@ import {
   createMacosJobUser,
   endMacosJobAndRemoveFolder,
   endMacosJobUserProcesses,
+  JOB_USER_REMOVAL_SCRIPT_NAMES,
+  jobUserInstalledNode,
+  jobUserRemoveCommandPath,
   jobUserSandboxProfile,
+  jobUserToolsFolder,
   macosJobUserRunnerCommand,
   removeMacosJobUser,
+  removeTheJobUser,
+  setUpMacosJobUser,
   type CommandRunner,
 } from '../../../dist/final/node/index.mjs';
 
@@ -1990,6 +1996,481 @@ await describe({
           expect(answer.stderr,).toContain(`usage: ${script} <name>`,);
           expect(answer.status,).toBe(1,);
         }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'set-up installs Node, the removal scripts and the remove command and checks the user',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const root = join(
+          dir,
+          'users',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        const lines: string[] = [];
+        await setUpMacosJobUser({
+          log: (line,) => {
+            lines.push(line,);
+          },
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root,
+          run: mac.runner,
+          scriptDir: new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+        },);
+        expect(mac.users.has('jobuser',),).toBe(true,);
+        expect(mac.groups.has('jobuser',),).toBe(true,);
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        const nodePath = jobUserInstalledNode(markerDir,);
+        expect(await readFile(nodePath, 'utf8',),).toBe('fake-node\n',);
+        expect((await stat(toolsFolder,)).mode & 0o777,).toBe(0o700,);
+        expect((await stat(nodePath,)).mode & 0o777,).toBe(0o700,);
+        for (const script of JOB_USER_REMOVAL_SCRIPT_NAMES) {
+          const path = join(
+            toolsFolder,
+            script,
+          );
+          expect(await pathStands(path,),).toBe(true,);
+          expect((await stat(path,)).mode & 0o777,).toBe(0o600,);
+        }
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        expect(await pathStands(commandPath,),).toBe(true,);
+        expect((await stat(commandPath,)).mode & 0o777,).toBe(0o700,);
+        const command = await readFile(commandPath, 'utf8',);
+        expect(command,).toContain(nodePath,);
+        expect(command,).toContain(join(
+          toolsFolder,
+          'remove-the-job-user.ts',
+        ),);
+        expect(command,).toContain('jobuser',);
+        expect(command,).toContain(markerDir,);
+        expect(mac.calls.some((call,) => (call.command === 'chown')
+          && call.args.includes(ROOT_IDS,),),).toBe(true,);
+        expect(lines,).toContain('ok: user jobuser',);
+        expect(lines,).toContain('ok: group jobuser',);
+        expect(lines.some((line,) => line.startsWith('ok: folders ',),),).toBe(true,);
+        expect(lines.some((line,) => line.startsWith('ok: profile ',),),).toBe(true,);
+        expect(lines.some((line,) => line.startsWith('ok: key ',),),).toBe(true,);
+        expect(lines.some((line,) => line.startsWith('ok: marker ',),),).toBe(true,);
+        expect(lines.every((line,) => !line.startsWith('missing: ',),),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'set-up takes over the tools and remove command of an earlier attempt',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        await mkdir(
+          toolsFolder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            toolsFolder,
+            'old-script.ts',
+          ),
+          'old script',
+        );
+        await writeFile(
+          join(
+            toolsFolder,
+            'node',
+          ),
+          'old node',
+        );
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        await writeFile(commandPath, 'old command\n',);
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'new-node\n',);
+        const mac = fakeMac();
+        await setUpMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+          scriptDir: new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+        },);
+        expect(await pathStands(join(
+          toolsFolder,
+          'old-script.ts',
+        ),),).toBe(false,);
+        expect(await readFile(
+          join(
+            toolsFolder,
+            'node',
+          ),
+          'utf8',
+        ),).toBe('new-node\n',);
+        expect(await readFile(commandPath, 'utf8',),).toContain(jobUserInstalledNode(markerDir,),);
+        expect(mac.users.has('jobuser',),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the set-up script runs through a link and installs the scripts beside the link',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const link = join(
+          folder.path,
+          'linked',
+        );
+        await symlink(
+          new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+          link,
+        );
+        const answer = spawnSync(
+          process.execPath,
+          [join(
+            link,
+            'set-up-macos-job-user.ts',
+          ),],
+          { encoding: 'utf8', },
+        );
+        expect(answer.stderr,).toContain('usage: set-up-macos-job-user.ts <name>',);
+        expect(answer.status,).toBe(1,);
+        const markerDir = join(
+          folder.path,
+          'markers',
+        );
+        const nodeSource = join(
+          folder.path,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        await setUpMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root: join(
+            folder.path,
+            'users',
+          ),
+          run: mac.runner,
+          scriptDir: link,
+        },);
+        expect(await pathStands(join(
+          jobUserToolsFolder(markerDir,),
+          'remove-the-job-user.ts',
+        ),),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a create that fails in the middle takes back the tools, command and folder it made',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac({ failCommand: 'ssh-keygen', },);
+        const caught = await failureOf(async function setUpFailingCreate() {
+          await setUpMacosJobUser({
+            log: () => {},
+            markerDir,
+            name: 'jobuser',
+            nodePath: nodeSource,
+            root: join(
+              dir,
+              'users',
+            ),
+            run: mac.runner,
+            scriptDir: new URL(
+              '.',
+              import.meta.url,
+            ).pathname,
+          },);
+        },);
+        expect(caught.message,).toContain('ssh-keygen',);
+        expect(mac.users.has('jobuser',),).toBe(false,);
+        expect(mac.groups.has('jobuser',),).toBe(false,);
+        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
+        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        expect(await pathStands(markerDir,),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a failed create restores the tools and command of an earlier attempt',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        await mkdir(
+          toolsFolder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            toolsFolder,
+            'old-script.ts',
+          ),
+          'old script',
+        );
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        await writeFile(commandPath, 'old command\n',);
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'new-node\n',);
+        const mac = fakeMac({ failCommand: 'ssh-keygen', },);
+        const caught = await failureOf(async function setUpFailingOverOld() {
+          await setUpMacosJobUser({
+            log: () => {},
+            markerDir,
+            name: 'jobuser',
+            nodePath: nodeSource,
+            root: join(
+              dir,
+              'users',
+            ),
+            run: mac.runner,
+            scriptDir: new URL(
+              '.',
+              import.meta.url,
+            ).pathname,
+          },);
+        },);
+        expect(caught.message,).toContain('ssh-keygen',);
+        expect(await readFile(
+          join(
+            toolsFolder,
+            'old-script.ts',
+          ),
+          'utf8',
+        ),).toBe('old script',);
+        expect(await readFile(commandPath, 'utf8',),).toBe('old command\n',);
+        expect(await pathStands(join(
+          toolsFolder,
+          'node',
+        ),),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a check that finds something missing says so and takes back what the run made',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        let userAnswered = false;
+        const run: CommandRunner = async (request,) => {
+          if ((request.command === 'dscl') && (request.args[1] === '-read')
+            && (request.args[2] === '/Users/jobuser')) {
+            if (userAnswered) {
+              return {
+                code: 1,
+                stderr: 'not found',
+                stdout: '',
+              };
+            }
+            const answer = await mac.runner(request,);
+            if (answer.code === 0)
+              userAnswered = true;
+            return answer;
+          }
+          return await mac.runner(request,);
+        };
+        const lines: string[] = [];
+        const caught = await failureOf(async function setUpMissingUser() {
+          await setUpMacosJobUser({
+            log: (line,) => {
+              lines.push(line,);
+            },
+            markerDir,
+            name: 'jobuser',
+            nodePath: nodeSource,
+            root: join(
+              dir,
+              'users',
+            ),
+            run,
+            scriptDir: new URL(
+              '.',
+              import.meta.url,
+            ).pathname,
+          },);
+        },);
+        expect(caught.message,).toContain('missing',);
+        expect(caught.message,).toContain('user jobuser',);
+        expect(lines,).toContain('missing: user jobuser',);
+        expect(lines.some((line,) => line.startsWith('ok: marker ',),),).toBe(true,);
+        expect(mac.users.has('jobuser',),).toBe(false,);
+        expect(mac.groups.has('jobuser',),).toBe(false,);
+        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
+        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        expect(await pathStands(markerDir,),).toBe(false,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the remove command deletes the user, folders, tools and itself and says nothing is left',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const root = join(
+          dir,
+          'users',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        await setUpMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root,
+          run: mac.runner,
+          scriptDir: new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+        },);
+        const lines: string[] = [];
+        await removeTheJobUser({
+          log: (line,) => {
+            lines.push(line,);
+          },
+          markerDir,
+          name: 'jobuser',
+          run: mac.runner,
+        },);
+        expect(mac.users.has('jobuser',),).toBe(false,);
+        expect(mac.groups.has('jobuser',),).toBe(false,);
+        expect(await pathStands(join(
+          root,
+          'jobuser',
+        ),),).toBe(false,);
+        expect(await pathStands(join(
+          markerDir,
+          'jobuser',
+        ),),).toBe(false,);
+        expect(await pathStands(join(
+          markerDir,
+          'jobuser.json',
+        ),),).toBe(false,);
+        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
+        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        expect(await pathStands(markerDir,),).toBe(false,);
+        expect(lines,).toContain('nothing is left',);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the remove command names what is left when something remains',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const markerDir = join(
+          dir,
+          'markers',
+        );
+        const nodeSource = join(
+          dir,
+          'node-source',
+        );
+        await writeFile(nodeSource, 'fake-node\n',);
+        const mac = fakeMac();
+        await setUpMacosJobUser({
+          log: () => {},
+          markerDir,
+          name: 'jobuser',
+          nodePath: nodeSource,
+          root: join(
+            dir,
+            'users',
+          ),
+          run: mac.runner,
+          scriptDir: new URL(
+            '.',
+            import.meta.url,
+          ).pathname,
+        },);
+        const leftover = join(
+          markerDir,
+          'leftover.txt',
+        );
+        await writeFile(leftover, 'left',);
+        const lines: string[] = [];
+        const caught = await failureOf(async function removeWithLeftover() {
+          await removeTheJobUser({
+            log: (line,) => {
+              lines.push(line,);
+            },
+            markerDir,
+            name: 'jobuser',
+            run: mac.runner,
+          },);
+        },);
+        expect(caught.message,).toContain('left',);
+        expect(caught.message,).toContain(markerDir,);
+        expect(lines.some((line,) => line.startsWith('left: ',) && line.includes(markerDir,),),).toBe(true,);
+        expect(await pathStands(leftover,),).toBe(true,);
       },
       timeout: 30_000,
     },),
