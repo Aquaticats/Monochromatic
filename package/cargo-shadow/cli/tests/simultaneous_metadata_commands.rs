@@ -197,12 +197,13 @@ fn make_world(crate_names: &[&str]) -> World {
         .expect("manifest");
         fs::write(crate_root.join("Cargo.lock"), STALE).expect("lockfile");
     }
+    let log: PathBuf = guard.path().join("fake-cargo.log");
     return World {
         _guard: guard,
         shadow_directory,
         fake_directory,
         repository,
-        log: guard.path().join("fake-cargo.log"),
+        log,
         gates,
     };
 }
