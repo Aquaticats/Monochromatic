@@ -188,7 +188,6 @@ fn a_stop_speaks_plainly_and_names_the_obstacle() {
             "slot",
             "binding",
             "nonce",
-            "claim",
             "evidence:",
             "state:",
             "GUID",
@@ -200,6 +199,11 @@ fn a_stop_speaks_plainly_and_names_the_obstacle() {
                 answer.lines
             );
         }
+        assert!(
+            !answer.lines.contains("holds the claim"),
+            "the stop's line carries no record word for its lock: {}",
+            answer.lines
+        );
         assert!(
             answer.lines.contains("Ways forward:") || answer.lines.contains("again"),
             "the stop keeps its ways on: {}",
@@ -227,6 +231,30 @@ fn a_stop_speaks_plainly_and_names_the_obstacle() {
         locked.lines.contains("4242") && locked.lines.contains("/repo/.git/one.claim"),
         "the stop names the program and the file in the way: {}",
         locked.lines
+    );
+}
+
+/// What:
+///  A rare stop prints the sentence its source wrote,
+///  with no word replaced on the way to the terminal.
+/// Why:
+///  A word replacer turned rare sentences into wrong ones and hid what the source printed.
+#[test]
+fn a_rare_stop_prints_the_sentence_its_source_wrote() {
+    let stop: RemovalStop = RemovalStop::DoesNotAnswer {
+        object: String::from("tank/wt/fix-flaky-test"),
+        reason: String::from("the storage system answered nothing"),
+    };
+    let said: String = stop.message();
+    let answer: TheRemovalAnswer = the_answer_of_a_stop(stop);
+    assert_eq!(
+        answer.lines, said,
+        "the terminal prints the sentence its source wrote"
+    );
+    assert_eq!(answer.report, said, "the log keeps the same sentence");
+    assert!(
+        said.contains("the pool does not answer"),
+        "the source sentence keeps its own words: {said}"
     );
 }
 

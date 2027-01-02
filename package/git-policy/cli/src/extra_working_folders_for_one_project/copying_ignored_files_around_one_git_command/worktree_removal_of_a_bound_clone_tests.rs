@@ -1656,20 +1656,14 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
     );
     // The proof a person does not need at the terminal is kept in the removal's log.
     println!("{stderr}");
-    for word in [
-        "slot",
-        "binding",
-        "nonce",
-        "clone",
-        "claim",
-        "evidence:",
-        "state:",
-    ] {
-        assert!(
-            !stderr.contains(word),
-            "the refusal a person reads carries no record word {word:?}: {stderr}"
-        );
-    }
+    assert!(
+        stderr.contains("Nothing was removed and Git did not run"),
+        "the refusal says nothing was removed: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
+        "the refusal prints the sentence its source wrote: {stderr}"
+    );
     let logged: String = std::fs::read_to_string(
         fixture
             .common_dir
@@ -2659,7 +2653,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
     assert!(
         refusal
             .stderr
-            .contains("nothing reads whether its worktree holds modified or untracked files"),
+            .contains("nothing could read whether it holds changes you have not committed"),
         "the refusal says why nothing was removed: {}",
         refusal.stderr
     );

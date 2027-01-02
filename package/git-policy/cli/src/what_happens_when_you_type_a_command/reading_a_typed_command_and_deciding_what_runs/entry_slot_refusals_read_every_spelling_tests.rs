@@ -584,7 +584,7 @@ fn a_bound_slots_removal_whose_folder_is_gone_reaches_the_step_that_answers_for_
             "no force refuses the clone unmounted from its slot, for {words:?}: {stderr}"
         );
         assert!(
-            stderr.contains("nothing reads whether its worktree holds modified or untracked files"),
+            stderr.contains("nothing could read whether it holds changes you have not committed"),
             "the refusal names what it could not read, for {words:?}: {stderr}"
         );
         assert!(
@@ -2645,7 +2645,7 @@ fn a_removals_refusal_is_reached_below_the_top(
         "the refusal names the slot the reading proved for {rule:?}: {stderr}"
     );
     assert!(
-        stderr.contains("nothing reads whether its worktree holds modified or untracked files"),
+        stderr.contains("nothing could read whether it holds changes you have not committed"),
         "the refusal names what it could not read for {rule:?}: {stderr}"
     );
     assert!(
