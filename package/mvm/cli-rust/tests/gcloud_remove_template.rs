@@ -158,6 +158,7 @@ fn write_live_lock(
         .read(true)
         .write(true)
         .create(true)
+        .truncate(false)
         .open(path.as_path())
         .expect("the lock file must be openable");
     file.try_lock().expect("the lock must be free to take");
