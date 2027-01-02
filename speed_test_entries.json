@@ -608,6 +608,9 @@
   "package/github-actions-step/test-fixture": {
     "covered-by": { "package": "package/monorepo-task/core-exec", "reason": "its cost is the caller's: the speed tests of package/monorepo-task/core-exec stand beside the step tests that run through it." }
   },
+  "package/work-while-nobody-looks/core-rust": {
+    "test-still-to-be-written": "its cost is writing frames and scanning them from a reader's position, and its speed test is still to be written."
+  },
   "package/who-asked-for-a-command/core-rust": {
     "covered-by": {
       "package": "package/mvm/cli-rust",
