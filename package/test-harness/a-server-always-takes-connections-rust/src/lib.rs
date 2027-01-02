@@ -228,6 +228,34 @@ impl ServerConnection for std::os::unix::net::UnixStream {
 }
 
 /// What:
+///  The bound methods for a loopback TCP connection.
+///  Its siblings are the local Unix socket above and the passed-socket connections a later caller supplies.
+/// Why:
+///  A server that listens on a loopback port is checked through the same bounded waits as one on a Unix socket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TcpStream implements ServerConnection { ... }
+/// ```
+impl ServerConnection for std::net::TcpStream {
+    /// Bounds how long a read from this socket waits.
+    fn set_read_timeout(
+        &mut self,
+        timeout: Duration,
+    ) -> io::Result<()> {
+        return std::net::TcpStream::set_read_timeout(self, Some(timeout));
+    }
+
+    /// Bounds how long a write to this socket waits.
+    fn set_write_timeout(
+        &mut self,
+        timeout: Duration,
+    ) -> io::Result<()> {
+        return std::net::TcpStream::set_write_timeout(self, Some(timeout));
+    }
+}
+
+/// What:
 ///  Everything a server's test hands the check.
 ///  Its sibling is a single generic callback set,
 ///  which would blur what each callback does.
@@ -460,37 +488,76 @@ impl std::error::Error for ServerTookNobody {}
 pub fn a_server_always_takes_connections(
     server: ServerUnderCheck<'_>
 ) -> Result<(), ServerTookNobody> {
+    /// What:
+    ///  Ignores one state's outcome for a caller that asked for no report.
+    /// Why:
+    ///  The observer-taking function needs a callback even when the check's result alone is read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function observeNothing(state: string, outcome: Result<number, string>): void {}
+    /// ```
+    fn observe_nothing(
+        _state: &'static str,
+        _outcome: &Result<Duration, String>,
+    ) {
+    }
+    let mut observer: fn(&'static str, &Result<Duration, String>) = observe_nothing;
+    return a_server_always_takes_connections_with_observer(server, &mut observer);
+}
+
+/// What:
+///  The one call a server's test makes when it also reports what a new client met in each state and how long it took.
+///  Its sibling is `a_server_always_takes_connections`,
+///  which runs the same check and reports nothing.
+/// Why:
+///  A server's test that must state what a new client hears and after how long reads the outcome of every state here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aServerAlwaysTakesConnectionsWithObserver(server: ServerUnderCheck, observe: (state: string, outcome: Result<number, string>) => void): void
+/// ```
+pub fn a_server_always_takes_connections_with_observer(
+    server: ServerUnderCheck<'_>,
+    observe: &mut dyn FnMut(&'static str, &Result<Duration, String>),
+) -> Result<(), ServerTookNobody> {
     let bound: Duration = server.bound.unwrap_or(DEFAULT_BOUND);
     let mut failures: Vec<StateFailure> = Vec::new();
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::ALL_WORK_IS_STUCK,
         the_six_states::check_all_work_is_stuck(&server, bound),
+        observe,
     );
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::CLIENTS_THAT_SAY_NOTHING,
         the_six_states::check_clients_that_say_nothing(&server, bound),
+        observe,
     );
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::NO_OPEN_FILE_IS_LEFT,
         the_six_states::check_no_open_file_is_left(&server, bound),
+        observe,
     );
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::NO_FURTHER_THREAD,
         the_six_states::check_no_further_thread(&server, bound),
+        observe,
     );
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::JUST_STARTED,
         the_six_states::check_just_started(&server, bound),
+        observe,
     );
-    record_failure(
+    record_state(
         &mut failures,
         the_six_states::ENDING_AND_WAITING,
         the_six_states::check_ending_and_waiting(&server, bound),
+        observe,
     );
     if failures.is_empty() {
         return Ok(());
@@ -501,23 +568,26 @@ pub fn a_server_always_takes_connections(
 }
 
 /// What:
-///  Adds one state's error to the failure list when it failed.
+///  Reports one state's outcome to the caller's observer and adds its error to the failure list when it failed.
 ///  Its sibling is discarding a successful check,
 ///  which this function also does.
 /// Why:
-///  The six calls stay one line each while every failed state is kept.
+///  The six calls stay one line each while every failed state is kept and every state's result is reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function recordFailure(failures, state, reason) {
-///   if (reason !== undefined) failures.push({ state, reason });
+/// function recordState(failures, state, outcome, observe) {
+///   observe(state, outcome);
+///   if (outcome.isErr()) failures.push({ state, reason: outcome.error });
 /// }
 /// ```
-fn record_failure(
+fn record_state(
     failures: &mut Vec<StateFailure>,
     state: &'static str,
-    outcome: Result<(), String>,
+    outcome: Result<Duration, String>,
+    observe: &mut dyn FnMut(&'static str, &Result<Duration, String>),
 ) {
+    observe(state, &outcome);
     if let Err(reason) = outcome {
         failures.push(StateFailure {
             state,
