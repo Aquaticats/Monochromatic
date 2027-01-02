@@ -44,7 +44,12 @@ use std::ffi::OsStr;
 use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::path::PathBuf;
-use std::time::Duration;
+/// A span and a reading of the clock,
+/// for the update measurement's wall time and deadline.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The source files a baseline repository holds beside the one whose second landing is counted,
 /// so the tree holds ten thousand source files.
@@ -718,4 +723,105 @@ fn a_four_code_line_function_is_below_the_floor() {
         "the floor is five lines, and the body has {FOUR_CODE_LINES}"
     );
     remove(root.as_path());
+}
+
+/// The processor time this process and its waited-for children have used.
+/// Why:
+///  The measured update runs on a thread of this one test process,
+///  so a before-and-after reading of `RUSAGE_SELF` is the update's processor time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const used = getrusage(RUSAGE_SELF); // utime + stime
+/// ```
+fn process_processor_time() -> Duration {
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    let result: libc::c_int = unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut usage) };
+    assert_eq!(
+        result,
+        0,
+        "getrusage failed: {}",
+        std::io::Error::last_os_error()
+    );
+    let seconds: u64 = usage.ru_utime.tv_sec as u64 + usage.ru_stime.tv_sec as u64;
+    let microseconds: i64 = usage.ru_utime.tv_usec as i64 + usage.ru_stime.tv_usec as i64;
+    let nanos: u32 = u32::try_from(microseconds * 1_000).expect("microseconds fit in u32");
+    return Duration::new(seconds, nanos);
+}
+
+/// What one update of the functions index costs the service on this repository's own tree.
+/// Why:
+///  The owner's decision asks that the index's cost is measured before it lands,
+///  and only a rented machine's detached checkout holds the whole tree with a `main` this test may name.
+///  This is a measurement and not a control,
+///  so the ordinary suite does not run it.
+///  Run it on a rented machine with:
+/// `native.rented.test -- <machine> --run-ignored only --no-capture the_copied_functions_index_update_cost_measurement`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const update = updateTheFunctionsIndexOfMain(context, repoRoot, gitDir);
+/// ```
+#[test]
+#[ignore = "a measurement of the functions index update cost, not a control"]
+fn the_copied_functions_index_update_cost_measurement() {
+    let manifest: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let repo: PathBuf = manifest
+        .ancestors()
+        .nth(3)
+        .expect("the repository root")
+        .to_path_buf();
+    let head_ref: String = git_text(repo.as_path(), &["rev-parse", "--abbrev-ref", "HEAD"])
+        .trim()
+        .to_owned();
+    if head_ref != "HEAD" {
+        println!(
+            "SKIPPED functions index update measurement: {} is not a detached rented checkout",
+            repo.display()
+        );
+        return;
+    }
+    git(repo.as_path(), &["update-ref", "refs/heads/main", "HEAD"]);
+    let context: GitContext = git_context();
+    let git_dir: PathBuf = repo.join(".git");
+    let index_path: PathBuf = functions_index_path(git_dir.as_path());
+    if index_path.exists() {
+        std::fs::remove_file(index_path.as_path()).expect("the old index is removed");
+    }
+    let cpu_before: Duration = process_processor_time();
+    let started: Instant = Instant::now();
+    let update: FunctionsIndexUpdate =
+        update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
+            .expect("the fresh update runs");
+    let wall: Duration = started.elapsed();
+    let cpu: Duration = process_processor_time().saturating_sub(cpu_before);
+    let index_bytes: u64 = std::fs::metadata(index_path.as_path())
+        .map(|metadata| return metadata.len())
+        .unwrap_or(0);
+    println!(
+        "INDEX_UPDATE fresh rebuilt={} changed_files={} files_read={} source_bytes_read={} wall_ms={} cpu_ms={} index_bytes={}",
+        update.rebuilt,
+        update.changed_files,
+        update.files_read,
+        update.source_bytes_read,
+        wall.as_millis(),
+        cpu.as_millis(),
+        index_bytes
+    );
+    let cpu_before_second: Duration = process_processor_time();
+    let started_second: Instant = Instant::now();
+    let second: FunctionsIndexUpdate =
+        update_the_functions_index_of_main(&context, repo.as_path(), git_dir.as_path())
+            .expect("the unchanged update runs");
+    let wall_second: Duration = started_second.elapsed();
+    let cpu_second: Duration = process_processor_time().saturating_sub(cpu_before_second);
+    println!(
+        "INDEX_UPDATE unchanged rebuilt={} changed_files={} files_read={} source_bytes_read={} wall_ms={} cpu_ms={}",
+        second.rebuilt,
+        second.changed_files,
+        second.files_read,
+        second.source_bytes_read,
+        wall_second.as_millis(),
+        cpu_second.as_millis()
+    );
 }

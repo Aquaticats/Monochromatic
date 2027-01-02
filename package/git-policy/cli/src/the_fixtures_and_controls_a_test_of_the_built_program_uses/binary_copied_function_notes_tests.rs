@@ -61,12 +61,29 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```
 use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
 use std::ffi::OsStr;
+/// The borrowed and owned path types and the standard streams a measured commit closes.
+/// Why:
+///  A measured commit writes no output and its deadline ends a stuck one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
-use std::time::Duration;
+use std::process::{
+    Command,
+    Stdio,
+};
+/// A span and a reading of the clock,
+/// for the measurement's deadline and its figures.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The phrase every copy sentence carries.
 const COPY_PHRASE: &str = "is the same, word for word, as";
@@ -721,19 +738,15 @@ fn an_unreadable_index_says_nothing_and_is_written_to_the_log() {
     remove_settled(&fixture);
 }
 
-/// Run one wrapped commit under `strace` and return its trace text,
+/// Run one wrapped command under `strace` and return its trace text,
 /// counts and streams.
-fn traced_commit(
+fn traced_commit_arguments(
     fixture: &Fixture,
     repo: &Path,
-    path: &str,
+    arguments: &[&str],
     trace: &Path,
 ) -> (String, super::budget_trace::Counts, std::process::Output) {
-    let inner: Command = wrapped_commit(
-        fixture,
-        repo,
-        &["commit", "--quiet", "--message=traced", "--", path],
-    );
+    let inner: Command = wrapped_commit(fixture, repo, arguments);
     let mut outer: Command = Command::new(strace_program().expect("strace is installed"));
     outer
         .arg("--follow-forks")
@@ -745,6 +758,7 @@ fn traced_commit(
         .arg(format!("--trace={TRACED_CALLS},openat,openat2"))
         .arg(inner.get_program())
         .args(inner.get_args());
+    outer.stdin(Stdio::null());
     outer.env_clear();
     for (name, setting) in inner.get_envs() {
         if let Some(text) = setting {
@@ -763,6 +777,22 @@ fn traced_commit(
         REAL_GIT,
     );
     return (text, counts, run);
+}
+
+/// Run one wrapped commit of one path under `strace` and return its trace text,
+/// counts and streams.
+fn traced_commit(
+    fixture: &Fixture,
+    repo: &Path,
+    path: &str,
+    trace: &Path,
+) -> (String, super::budget_trace::Counts, std::process::Output) {
+    return traced_commit_arguments(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--message=traced", "--", path],
+        trace,
+    );
 }
 
 /// A commit of one file opens each index file once and starts no more Git processes
@@ -1029,5 +1059,391 @@ fn the_service_index_of_main_lets_a_worktree_commit_name_both_places() {
         "another release's index is written to the log: {other_said}"
     );
     settle_service_work(linked.as_path());
+    remove_settled(&fixture);
+}
+
+/// The commit sizes the committed index costs are measured at.
+/// Why:
+///  One file is the common commit,
+///  ten a small batch,
+///  and two hundred a large correction pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENT_COMMIT_SIZES = [1, 10, 200];
+/// ```
+const MEASUREMENT_COMMIT_SIZES: [usize; 3] = [1, 10, 200];
+
+/// The turn order every measured series runs in:
+/// without an index,
+/// with one,
+/// without one,
+/// with one.
+/// Why:
+///  The two arms take turns so both share the host's load and its disk state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENT_ARM_TURNS = [false, true, false, true];
+/// ```
+const MEASUREMENT_ARM_TURNS: [bool; 4] = [false, true, false, true];
+
+/// How many baseline source files main holds for the measurement's index.
+/// Why:
+///  Each copied function the measured commits bring must stand in main's index,
+///  and two hundred baseline files give an index of the shape a package has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENT_BASELINE_FILES = 200;
+/// ```
+const MEASUREMENT_BASELINE_FILES: usize = 200;
+
+/// The bound of one measured commit.
+/// Why:
+///  A measured command the host stalls must end rather than hold the measurement for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENT_COMMIT_BOUND = 120_000; // milliseconds
+/// ```
+const MEASUREMENT_COMMIT_BOUND: Duration = Duration::from_secs(120);
+
+/// The baseline source text of function `number` in main's tree.
+/// Why:
+///  Every measured commit copies one or more of these bodies so its index lookup hits a place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const baselineFunction = (number) => rustFunction(`base_${number}`, number + 1);
+/// ```
+fn baseline_function(number: usize) -> String {
+    return rust_function(
+        format!("base_{number}").as_str(),
+        u32::try_from(number + 1).expect("the baseline number fits"),
+    );
+}
+
+/// The processor time one wrapped commit and the children it waited for used,
+/// read from `wait4`.
+/// Why:
+///  `wait4` reports user and system time in microseconds,
+///  which keeps a single commit's processor time apart from the host's clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const used = wait4Of(spawn(wrappedCommit(...))); // { user + system seconds }
+/// ```
+fn processor_time_of_commit(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> Duration {
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut child = command.spawn().expect("the measured commit starts");
+    let pid: i32 = i32::try_from(child.id()).expect("the process number fits");
+    let started: Instant = Instant::now();
+    let mut status: libc::c_int = 0;
+    let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+    loop {
+        let waited: i32 = unsafe { libc::wait4(pid, &mut status, libc::WNOHANG, &mut usage) };
+        if waited == pid {
+            break;
+        }
+        assert!(
+            waited >= 0,
+            "wait4 failed: {}",
+            std::io::Error::last_os_error()
+        );
+        if started.elapsed() >= MEASUREMENT_COMMIT_BOUND {
+            // SAFETY: the group id is the process number this command's own spawn returned.
+            unsafe { libc::kill(-pid, libc::SIGKILL) };
+            let reaped: i32 = unsafe { libc::wait4(pid, &mut status, 0, &mut usage) };
+            assert_eq!(reaped, pid, "the stalled commit is reaped");
+            panic!("the measured commit outlasted {MEASUREMENT_COMMIT_BOUND:?}");
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    // `wait4` reaped the child already; `child.wait` tells the standard library so.
+    let _ = child.wait();
+    assert!(
+        libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0,
+        "the measured commit ended with status {status}"
+    );
+    let seconds: u64 = usage.ru_utime.tv_sec as u64 + usage.ru_stime.tv_sec as u64;
+    let microseconds: i64 = usage.ru_utime.tv_usec as i64 + usage.ru_stime.tv_usec as i64;
+    let nanos: u32 = u32::try_from(microseconds * 1_000).expect("microseconds fit in u32");
+    return Duration::new(seconds, nanos);
+}
+
+/// The number of files a traced commit opened successfully,
+/// and how many of those opens named the functions index.
+/// Why:
+///  The strace lines carry failed opens too,
+///  and only a call that returned a descriptor opened a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const opened = line.includes(' openat(') && / = \d/.test(line);
+/// ```
+fn open_counts_of_trace(trace_text: &str) -> (usize, usize) {
+    let mut opened: usize = 0;
+    let mut index_opens: usize = 0;
+    for line in trace_text.lines() {
+        if !line.contains(" openat(") && !line.contains(" openat2(") {
+            continue;
+        }
+        let Some((_call, result)) = line.rsplit_once(") = ") else {
+            continue;
+        };
+        if !result
+            .chars()
+            .next()
+            .is_some_and(|character| return character.is_ascii_digit())
+        {
+            continue;
+        }
+        opened += 1;
+        if line.contains("functions-index") {
+            index_opens += 1;
+        }
+    }
+    return (opened, index_opens);
+}
+
+/// Write one batch of `size` files that copy the first `size` baseline functions,
+/// stage them,
+/// and put the index in the state the next arm asks for.
+/// Why:
+///  Each arm commits fresh paths so no function stands in that file's parent version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stageBatch(...args): string[] { ... }
+/// ```
+fn stage_measurement_batch(
+    fixture: &Fixture,
+    linked: &Path,
+    size: usize,
+    batch: usize,
+    main_index: &Path,
+    index_bytes: &[u8],
+    with_index: bool,
+) -> Vec<String> {
+    if with_index {
+        std::fs::create_dir_all(main_index.parent().expect("index folder")).expect("index folder");
+        std::fs::write(main_index, index_bytes).expect("the saved index is written");
+    } else if main_index.exists() {
+        std::fs::remove_file(main_index).expect("the index is removed");
+    }
+    let mut paths: Vec<String> = Vec::new();
+    for number in 0..size {
+        let relative: String = format!("package/a/src/batch_{batch}_{number}.rs");
+        write_file(
+            linked,
+            relative.as_str(),
+            baseline_function(number).as_str(),
+        );
+        paths.push(relative);
+    }
+    let mut add_arguments: Vec<String> = vec![String::from("add"), String::from("--")];
+    add_arguments.extend(paths.iter().cloned());
+    git(fixture, linked, add_arguments.as_slice());
+    return paths;
+}
+
+/// The arguments of the commit that brings `paths`.
+/// Why:
+///  Both measured helpers commit the same staged paths through the built program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commitArguments = (paths) => ['commit', '--quiet', '--message=measurement', '--', ...paths];
+/// ```
+fn measurement_commit_arguments(paths: &[String]) -> Vec<String> {
+    let mut arguments: Vec<String> = vec![
+        String::from("commit"),
+        String::from("--quiet"),
+        String::from("--message=measurement"),
+        String::from("--"),
+    ];
+    arguments.extend(paths.iter().cloned());
+    return arguments;
+}
+
+/// What a commit of one,
+/// ten and two hundred files costs over the same commit without an index,
+/// in processor time and in files opened,
+/// and what one update of the index costs the service on this repository's own tree.
+/// Why:
+///  The owner's decision asks for these figures before the check lands:
+///  a commit must stay within the commit bound of the larger of five seconds and twice real Git's time,
+///  and the index's cost must be known rather than guessed.
+///  This is a measurement and not a control,
+///  so the ordinary suite does not run it.
+///  Run it on a rented machine with:
+/// `native.rented.test.binary -- <machine> --run-ignored only --no-capture the_copied_functions_index_cost_measurement`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// measureCommitCosts([1, 10, 200], [false, true, false, true]);
+/// ```
+#[test]
+#[ignore = "a measurement of the copied-functions index cost, not a control"]
+fn the_copied_functions_index_cost_measurement() {
+    if !strace_available_or_acknowledged("copied-function-cost") {
+        return;
+    }
+    let fixture: Fixture = fixture("copied-function-cost");
+    let repo: PathBuf = repository_with_base(&fixture, "repo", &[]);
+    let mut baseline_paths: Vec<String> = Vec::new();
+    for number in 0..MEASUREMENT_BASELINE_FILES {
+        let relative: String = format!("package/b/src/base_{number}.rs");
+        write_file(
+            repo.as_path(),
+            relative.as_str(),
+            baseline_function(number).as_str(),
+        );
+        baseline_paths.push(relative);
+    }
+    let mut baseline_add: Vec<String> = vec![String::from("add"), String::from("--")];
+    baseline_add.extend(baseline_paths.iter().cloned());
+    git(&fixture, repo.as_path(), baseline_add.as_slice());
+    commit_directly(&fixture, repo.as_path(), "the baseline sources");
+    write_file(
+        repo.as_path(),
+        "package/b/src/trigger.rs",
+        rust_function("trigger", 9_001).as_str(),
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/b/src/trigger.rs"],
+    );
+    let trigger: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=trigger the index",
+            "--",
+            "package/b/src/trigger.rs",
+        ],
+    );
+    let trigger_said: String = stderr_of(&trigger);
+    assert_eq!(trigger.code, Some(0), "{trigger_said}");
+    settle_service_work(repo.as_path());
+    let main_index: PathBuf = index_path(repo.as_path());
+    let index_bytes: Vec<u8> =
+        std::fs::read(main_index.as_path()).expect("the service wrote the index of main");
+    let linked: PathBuf = fixture.root.join("topic");
+    let linked_text: &str = linked.to_str().expect("UTF-8 linked path");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "topic",
+            linked_text,
+            "main",
+        ],
+    );
+    let mut lines: Vec<String> = Vec::new();
+    let mut batch: usize = 0;
+    for size in MEASUREMENT_COMMIT_SIZES {
+        let mut cpu_without: Vec<u128> = Vec::new();
+        let mut cpu_with: Vec<u128> = Vec::new();
+        for with_index in MEASUREMENT_ARM_TURNS {
+            let paths: Vec<String> = stage_measurement_batch(
+                &fixture,
+                linked.as_path(),
+                size,
+                batch,
+                main_index.as_path(),
+                index_bytes.as_slice(),
+                with_index,
+            );
+            batch += 1;
+            let arguments: Vec<String> = measurement_commit_arguments(paths.as_slice());
+            let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
+            let used: Duration =
+                processor_time_of_commit(&fixture, linked.as_path(), borrowed.as_slice());
+            settle_service_work(linked.as_path());
+            if with_index {
+                cpu_with.push(used.as_micros());
+            } else {
+                cpu_without.push(used.as_micros());
+            }
+        }
+        let without_one: u128 = cpu_without[0];
+        let with_one: u128 = cpu_with[0];
+        let without_two: u128 = cpu_without[1];
+        let with_two: u128 = cpu_with[1];
+        lines.push(format!(
+            "CPU {size} files: without {without_one} us, with {with_one} us, without {without_two} us, with {with_two} us; with adds {} us and {} us",
+            with_one.saturating_sub(without_one),
+            with_two.saturating_sub(without_two)
+        ));
+        let mut opens_without: Vec<usize> = Vec::new();
+        let mut opens_with: Vec<usize> = Vec::new();
+        let mut index_opens_with: Vec<usize> = Vec::new();
+        for with_index in MEASUREMENT_ARM_TURNS {
+            let paths: Vec<String> = stage_measurement_batch(
+                &fixture,
+                linked.as_path(),
+                size,
+                batch,
+                main_index.as_path(),
+                index_bytes.as_slice(),
+                with_index,
+            );
+            batch += 1;
+            let arguments: Vec<String> = measurement_commit_arguments(paths.as_slice());
+            let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
+            let trace: PathBuf = fixture.root.join(format!("trace-{size}-{batch}.txt"));
+            let (text, _counts, run) = traced_commit_arguments(
+                &fixture,
+                linked.as_path(),
+                borrowed.as_slice(),
+                trace.as_path(),
+            );
+            assert_eq!(
+                run.status.code(),
+                Some(0),
+                "{}",
+                String::from_utf8_lossy(run.stderr.as_slice())
+            );
+            settle_service_work(linked.as_path());
+            let (opened, index_opens): (usize, usize) = open_counts_of_trace(text.as_str());
+            if with_index {
+                opens_with.push(opened);
+                index_opens_with.push(index_opens);
+            } else {
+                opens_without.push(opened);
+            }
+        }
+        lines.push(format!(
+            "OPENS {size} files: without {} and {}, with {} and {} (index opened {} and {} times); with adds {} and {}",
+            opens_without[0],
+            opens_without[1],
+            opens_with[0],
+            opens_with[1],
+            index_opens_with[0],
+            index_opens_with[1],
+            opens_with[0].saturating_sub(opens_without[0]),
+            opens_with[1].saturating_sub(opens_without[1])
+        ));
+    }
+    for line in &lines {
+        println!("{line}");
+    }
     remove_settled(&fixture);
 }
