@@ -23,7 +23,7 @@ import androidx.compose.foundation.border
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
+// import { Box, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 // What: `BoxWithConstraints` gives its content the incoming constraints before the content composes.
@@ -34,18 +34,13 @@ import androidx.compose.foundation.layout.Box
 // import { BoxWithConstraints } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 
 // What: `import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape` builds a rounded shape with physical corners.
 // Why: Slint's per-corner radii are physical, so they must not mirror in a right-to-left layout.
@@ -196,6 +191,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 // import { onGloballyPositioned } from '@compose/ui/layout';
 // ```
 import androidx.compose.ui.layout.onGloballyPositioned
+
+// What: `import androidx.compose.ui.layout.layout` measures and places one element with code of our own.
+// Why: a placed element reads its place and size while it is measured.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { layout } from '@compose/ui';
+// ```
+import androidx.compose.ui.layout.layout
 // What: `import androidx.compose.ui.layout.positionInRoot` reads the node's offset inside the activity window.
 // Why: Slint's `absolute-position` is measured from the window's top left corner.
 //
@@ -287,6 +291,8 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // ```ts
 // import { TextUnit, dp, sp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -352,6 +358,15 @@ import androidx.compose.foundation.layout.BoxScope
 // ```
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+
+// What: `import kotlin.math.roundToInt` rounds to the nearest whole number.
+// Why: a share of the parent's room has to be whole device pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// Math.round(value);
+// ```
+import kotlin.math.roundToInt
 
 // What: `@Composable fun Modifier.slintAssignedSize(state)` records the size Compose assigned to an element.
 // Why: a child binding that reads a parent's width or height needs the size the layout solved for that parent.
@@ -854,23 +869,98 @@ fun Empty(
     }
 }
 
-// What: `@Composable fun SlintPlace(x, y, width, height, widthPercent, heightPercent, content)` places one element.
-// Why: Slint's x, y, width and height are physical logical pixels relative to the parent, even in right to left, and 100% fills that parent.
+// What: `class SlintPlaceBounds` takes the written place and size of one element, in logical pixels and percent.
+// Why: the layout that places the element reads all of them in one go, and a block that fills this object needs no list of
+// arguments. `NaN` stands for "the source gave this axis no length".
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function SlintPlace(x, y, width, height, widthPercent = NaN, heightPercent = NaN, content) {
-//   Box(Modifier.absoluteOffset(x.dp, y.dp).then(percentAndSize(width, height, widthPercent, heightPercent))) { content() }
+// class SlintPlaceBounds { x = 0; y = 0; width = NaN; height = NaN; widthPercent = NaN; heightPercent = NaN; }
+// ```
+class SlintPlaceBounds {
+    // Distance from the parent's left edge.
+    var x: Float = 0f
+
+    // Distance from the parent's top edge.
+    var y: Float = 0f
+
+    // Written width.
+    var width: Float = Float.NaN
+
+    // Written height.
+    var height: Float = Float.NaN
+
+    // Written width as a share of the parent's.
+    var widthPercent: Float = Float.NaN
+
+    // Written height as a share of the parent's.
+    var heightPercent: Float = Float.NaN
+}
+
+// What: `private class SlintAxisOffer(least, most)` is the range of one axis, in device pixels, that an element may take.
+// Why: both axes follow the same rules, so one function answers for each.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintAxisOffer = { least: number; most: number };
+// ```
+private class SlintAxisOffer(
+    // Smallest length allowed.
+    val least: Int,
+    // Largest length allowed, or `Constraints.Infinity`.
+    val most: Int,
+)
+
+// What: `private fun Density.slintAxisOffer(length, percent, fills, room)` says how long an element may be on one axis.
+// Why: a written length holds even when it is larger than the parent, a percentage and a filled axis take their part of the
+// parent's room, and an axis without a length of its own stays inside the parent: a scrolling child would otherwise be
+// measured with an endless length, which Compose refuses. A length read before the first measure is not a number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintAxisOffer(length: number, percent: number, fills: boolean, room: number): SlintAxisOffer { ... }
+// ```
+private fun Density.slintAxisOffer(
+    // Written length in logical pixels.
+    length: Float,
+    // Written share of the parent in percent.
+    percent: Float,
+    // Whether the axis follows the parent's box.
+    fills: Boolean,
+    // The parent's room in device pixels, or `Constraints.Infinity`.
+    room: Int,
+): SlintAxisOffer {
+    if (length.isFinite() && percent.isNaN()) {
+        val written = length.dp.roundToPx().coerceAtLeast(0)
+        return SlintAxisOffer(least = written, most = written)
+    }
+    if (room == Constraints.Infinity) return SlintAxisOffer(least = 0, most = room)
+    if (!percent.isNaN()) {
+        val share = (room * (percent / FULL_PERCENT)).roundToInt().coerceIn(0, room)
+        return SlintAxisOffer(least = share, most = share)
+    }
+    return SlintAxisOffer(least = if (fills) room else 0, most = room)
+}
+
+// The percentage that stands for the whole parent.
+private const val FULL_PERCENT: Float = 100f
+
+// What: `@Composable fun SlintPlace(bounds, fillWidth, fillHeight, matchParent, content)` places one element. `bounds` is a
+// block with a `SlintPlaceBounds` as its `this`, and the layout runs it while it measures.
+// Why: Slint's x, y, width and height are logical pixels from the parent's left and top edge, even in right-to-left reading.
+// Read while composing, each of them walked the whole chain of properties it is bound to, and a changed size composed the
+// element again. On a tablet that was most of the second it took to open Settings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function SlintPlace(bounds: (this: SlintPlaceBounds) => void, { fillWidth, fillHeight, matchParent }, content) {
+//   Box(Modifier.layout((child, room) => { const b = readAll(bounds); return place(child.measure(offer(b, room)), b.x, b.y); })) { content() }
 // }
 // ```
 @Composable
 fun SlintPlace(
-    x: Float,
-    y: Float,
-    width: Float,
-    height: Float,
-    widthPercent: Float = Float.NaN,
-    heightPercent: Float = Float.NaN,
+    // Writes the place and size of the element into its `this`.
+    bounds: SlintPlaceBounds.() -> Unit,
     // True when the written width follows the parent's box, so this child fills the parent's final width.
     fillWidth: Boolean = false,
     // True when the written height follows the parent's box, so this child fills the parent's final height.
@@ -879,51 +969,37 @@ fun SlintPlace(
     matchParent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // A written width or height is finite, including zero; NaN means the source gave that axis no length.
-    // A percent binding owns its axis, so its fixed-length Prop stays out of the size.
-    // What: a non-finite width or height is treated as an axis the source left without a length.
-    // Why: a length read from an assigned width or height before its first measure is not a number, and Compose
-    // rounds the size.
-    val fixedWidth = width.isFinite() && widthPercent.isNaN()
-    val fixedHeight = height.isFinite() && heightPercent.isNaN()
-    val sized = when {
-        fixedWidth && fixedHeight -> Modifier.requiredSize(width.dp, height.dp)
-        fixedWidth -> Modifier.requiredWidth(width.dp)
-        fixedHeight -> Modifier.requiredHeight(height.dp)
-        else -> Modifier
-    }
-    // Percent and fill sizing read the parent's bounded width and height directly, without unbounded wrapping.
-    val percentSized = Modifier
-        .then(if (!widthPercent.isNaN()) Modifier.fillMaxWidth(widthPercent / 100f) else Modifier)
-        .then(if (!heightPercent.isNaN()) Modifier.fillMaxHeight(heightPercent / 100f) else Modifier)
-        .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-        .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier)
-        .then(sized)
     // What: `parentScope` is the root BoxScope an overlay child can call matchParentSize on.
     // Why: a full-parent child without content takes the parent Box's final height after content children size it.
-    val parentScope = LocalSlintBoxScope.current
+    val parentScope = if (matchParent) LocalSlintBoxScope.current else null
     // What: `matchParentSized` keeps an overlay at the parent Box's final size, or empty outside a component root.
     // Why: Compose's Box measures matchParentSize children after the content children give the box its height.
-    val matchParentSized: Modifier = if (matchParent && parentScope != null) {
+    val matchParentSized: Modifier = if (parentScope != null) {
         with(parentScope) { Modifier.matchParentSize() }
     } else {
         Modifier
     }
-    // Offset the cell at its physical top-left even when it is larger than its parent.
-    // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
-    // a scrolling child would otherwise be measured with an endless height, which Compose refuses.
-    // What: `placedX` and `placedY` are the written coordinates, or zero when a coordinate is not a number.
-    // Why: a place computed from an assigned width or height before the first measure is not a number, and Compose
-    // rounds the offset for the placement.
-    val placedX = if (x.isFinite()) x else 0f
-    val placedY = if (y.isFinite()) y else 0f
     Box(
-        modifier = Modifier
-            .absoluteOffset(placedX.dp, placedY.dp)
-            .wrapContentWidth(AbsoluteAlignment.Left, unbounded = fixedWidth)
-            .wrapContentHeight(Alignment.Top, unbounded = fixedHeight)
-            .then(matchParentSized)
-            .then(percentSized),
+        modifier = matchParentSized.layout { measurable, constraints ->
+            val read = SlintPlaceBounds()
+            SlintLayoutReads.whileReading { read.bounds() }
+            val across = slintAxisOffer(read.width, read.widthPercent, fillWidth, constraints.maxWidth)
+            val down = slintAxisOffer(read.height, read.heightPercent, fillHeight, constraints.maxHeight)
+            val placeable = measurable.measure(
+                Constraints(minWidth = across.least, maxWidth = across.most, minHeight = down.least, maxHeight = down.most),
+            )
+            // The parent sees no more than the room it gave, also when the element is larger.
+            layout(
+                width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+            ) {
+                // A place worked out from a size nobody has assigned yet is not a number.
+                placeable.place(
+                    x = if (read.x.isFinite()) read.x.dp.roundToPx() else 0,
+                    y = if (read.y.isFinite()) read.y.dp.roundToPx() else 0,
+                )
+            }
+        },
     ) {
         content()
     }

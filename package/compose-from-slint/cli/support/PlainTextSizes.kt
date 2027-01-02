@@ -61,8 +61,8 @@ private class MeasuredPlainText(
     val info: LayoutInfo,
 )
 
-// What: `internal class PlainTextSizes` keeps the last width and the last two heights.
-// Why: a text is asked for its height once without a width and once with its real one, in turns.
+// What: `internal class PlainTextSizes` keeps the last width and the last few heights.
+// Why: a text is asked for its height with several widths in turns while its row is worked out.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -72,11 +72,11 @@ internal class PlainTextSizes {
     // Width as it was measured last.
     private var width: MeasuredPlainText? = null
 
-    // Height as it was measured last.
-    private var height: MeasuredPlainText? = null
+    // The heights measured last, for different widths offered.
+    private val heights: Array<MeasuredPlainText?> = arrayOfNulls(HEIGHTS_KEPT)
 
-    // The height measured before that.
-    private var heightBefore: MeasuredPlainText? = null
+    // Position of the height that is given up next.
+    private var oldest: Int = 0
 
     // Answers the width for `asked`, and lays the text out only when something it depends on is different.
     fun width(
@@ -94,11 +94,18 @@ internal class PlainTextSizes {
         asked: PlainTextKey,
         layOut: () -> LayoutInfo,
     ): LayoutInfo {
-        height?.let { kept -> if (kept.asked == asked) return kept.info }
-        heightBefore?.let { kept -> if (kept.asked == asked) return kept.info }
+        for (kept in heights) {
+            if (kept != null && kept.asked == asked) return kept.info
+        }
         val info = layOut()
-        heightBefore = height
-        height = MeasuredPlainText(asked, info)
+        heights[oldest] = MeasuredPlainText(asked, info)
+        oldest = (oldest + 1) % HEIGHTS_KEPT
         return info
+    }
+
+    private companion object {
+        // A text in a row that wraps is asked without a width, with the whole room, with its share of it, and with the
+        // width the row gives it in the end.
+        const val HEIGHTS_KEPT: Int = 4
     }
 }

@@ -46,7 +46,7 @@ use super::super::element::ComponentCtx;
 use super::super::names;
 
 /// What:
-/// `use super::wrappers_and_models::{ModelLoop, has_place_bindings, model_loop, slint_place_size_arguments};`
+/// `use super::wrappers_and_models::{ModelLoop, has_place_bindings, model_loop, slint_place_around, slint_place_size_arguments};`
 /// imports model and place helpers.
 /// Why:
 /// a list row is placed only when it wrote a place and its count or list model decides the row body.
@@ -59,6 +59,7 @@ use super::wrappers_and_models::{
     ModelLoop,
     has_place_bindings,
     model_loop,
+    slint_place_around,
     slint_place_size_arguments,
 };
 
@@ -137,9 +138,7 @@ impl Writer {
         let row_view = format!("{view_name}({state_var}, {row_path})");
         let placed_row = if has_place_bindings(delegate) {
             let (width, height, fill_arguments) = slint_place_size_arguments(&state_var, delegate);
-            format!(
-                "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}{fill_arguments}) {{\n{row_view}\n}}"
-            )
+            slint_place_around(&state_var, &width, &height, &fill_arguments, &row_view)
         } else {
             row_view
         };

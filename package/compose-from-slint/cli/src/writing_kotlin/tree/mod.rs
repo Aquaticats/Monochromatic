@@ -87,7 +87,7 @@ mod layout_children;
 mod views;
 
 /// What:
-/// `use self::wrappers_and_models::{has_place_bindings, is_implicit_size_element, slint_place_size_arguments};`
+/// `use self::wrappers_and_models::{has_place_bindings, is_implicit_size_element, slint_place_around, slint_place_size_arguments};`
 /// imports the place helpers.
 /// Why:
 /// child rendering decides placement,
@@ -100,6 +100,7 @@ mod views;
 use self::wrappers_and_models::{
     has_place_bindings,
     is_implicit_size_element,
+    slint_place_around,
     slint_place_size_arguments,
 };
 
@@ -215,7 +216,7 @@ fn center_implicit_child(
     let child_width = format!("{state_path}.infoH().preferred");
     let child_height = format!("{state_path}.infoV({child_width}).preferred");
     return format!(
-        "SlintPlace(\n    (({parent_width} - {child_width}) / 2f),\n    (({parent_height} - {child_height}) / 2f),\n    {child_width},\n    {child_height}\n) {{\n{rendered}\n}}"
+        "SlintPlace({{\n    this.width = {child_width}\n    this.height = {child_height}\n    this.x = (({parent_width} - this.width) / 2f)\n    this.y = (({parent_height} - this.height) / 2f)\n}}) {{\n{rendered}\n}}"
     );
 }
 
@@ -371,9 +372,7 @@ impl Writer {
                         "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {width} }}, {{ {height} }}) {{\n{call}\n}}"
                     );
                 }
-                return format!(
-                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
-                );
+                return slint_place_around(&state_var, &width, &height, &fill_arguments, &call);
             }
             if let Some(owner_field) = parent_field {
                 return center_implicit_child(&owner, &state_var, owner_field, call);

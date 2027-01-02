@@ -111,7 +111,7 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     assert!(
-        text.contains("SlintPlace(state.frame.x.value, state.frame.y.value, Float.NaN, state.frame.height.value, widthPercent = state.frame.widthPercent.value"),
+        text.contains("SlintPlace({ this.x = state.frame.x.value; this.y = state.frame.y.value; this.width = Float.NaN; this.height = state.frame.height.value; this.widthPercent = state.frame.widthPercent.value"),
         "text: {text}"
     );
     // The layout cells under the popup's child carry minimum sizes, stretch and percent sizes as layout_cell writes.

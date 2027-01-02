@@ -226,7 +226,7 @@ impl Writer {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// wrapInPlace(statePath: string, call: string): string {
-    ///   return `SlintPlace(${statePath}.x.value, ${statePath}.y.value, ${statePath}.width.value, ${statePath}.height.value) { ${call} }`;
+    ///   return slintPlaceAround(statePath, width, height, fillArguments, call);
     /// }
     /// ```
     pub(crate) fn wrap_in_place(
@@ -249,9 +249,7 @@ impl Writer {
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {width} }}, {{ {height} }}) {{\n{call}\n}}"
             );
         }
-        return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value{fill_arguments}) {{\n{call}\n}}"
-        );
+        return slint_place_around(&state_path, &width, &height, &fill_arguments, call);
     }
 }
 
@@ -328,6 +326,33 @@ pub(crate) fn has_place_bindings(element: &ElementRc) -> bool {
         }
     }
     return false;
+}
+
+/// What:
+/// `slint_place_around(state_path, width, height, fill_arguments, call)` writes `call` inside a `SlintPlace`
+/// whose block hands over the place and size of the state at `state_path`.
+/// Why:
+/// the layout runs that block while it measures,
+/// so composing the element reads none of them;
+/// every placed element is written here,
+/// so all of them are read the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function slintPlaceAround(statePath: string, width: string, height: string, fillArguments: string, call: string): string {
+///   return `SlintPlace({ this.x = ${statePath}.x.value; ... }${fillArguments}) { ${call} }`;
+/// }
+/// ```
+pub(crate) fn slint_place_around(
+    state_path: &str,
+    width: &str,
+    height: &str,
+    fill_arguments: &str,
+    call: &str,
+) -> String {
+    return format!(
+        "SlintPlace({{ this.x = {state_path}.x.value; this.y = {state_path}.y.value; this.width = {width}; this.height = {height}; this.widthPercent = {state_path}.widthPercent.value; this.heightPercent = {state_path}.heightPercent.value }}{fill_arguments}) {{\n{call}\n}}"
+    );
 }
 
 /// What:

@@ -178,7 +178,7 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
         "text: {text}"
     );
     assert!(
-        text.contains("SlintPlace(state.inner.x.value, state.inner.y.value, state.inner.width.value, state.inner.height.value, widthPercent = state.inner.widthPercent.value, heightPercent = state.inner.heightPercent.value)"),
+        text.contains("SlintPlace({ this.x = state.inner.x.value; this.y = state.inner.y.value; this.width = state.inner.width.value; this.height = state.inner.height.value; this.widthPercent = state.inner.widthPercent.value; this.heightPercent = state.inner.heightPercent.value })"),
         "text: {text}"
     );
     assert!(
@@ -286,7 +286,9 @@ fn a_component_inheriting_a_layout_is_placed_once() {
     assert!(text.contains("layoutRow.x.init(4f)"), "text: {text}");
     assert!(text.contains("layoutRow.y.init(20f)"), "text: {text}");
     assert!(
-        text.contains("SlintPlace(state.layoutRow.x.value, state.layoutRow.y.value"),
+        text.contains(
+            "SlintPlace({ this.x = state.layoutRow.x.value; this.y = state.layoutRow.y.value"
+        ),
         "text: {text}"
     );
     assert!(text.contains("LayoutRow(state.layoutRow)"), "text: {text}");

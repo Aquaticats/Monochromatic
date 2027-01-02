@@ -618,8 +618,11 @@ impl Writer {
                 };
                 // A component without children hands none over, so nothing has to wait for its size.
                 if body.trim().is_empty() {
-                    writeln!(out, "    SlintComponent(state = state, modifier = modifier)")
-                        .expect("writing into a String cannot fail");
+                    writeln!(
+                        out,
+                        "    SlintComponent(state = state, modifier = modifier)"
+                    )
+                    .expect("writing into a String cannot fail");
                 } else {
                     writeln!(
                         out,

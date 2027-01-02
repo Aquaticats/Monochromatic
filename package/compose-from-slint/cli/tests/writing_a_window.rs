@@ -263,7 +263,7 @@ fn one_rectangle_is_written_with_written_names() {
     assert!(text.contains("rectangle.x.init(10f)"));
     assert!(text.contains("rectangle.width.init(40f)"));
     // The tree places the rectangle at its written bounds.
-    assert!(text.contains("SlintPlace(state.rectangle.x.value"));
+    assert!(text.contains("SlintPlace({ this.x = state.rectangle.x.value"));
     // The generated file carries the GPL notice and the output exception of D213.
     assert!(text.contains("GNU General Public License"));
     assert!(text.contains("As an additional permission under section 7"));
