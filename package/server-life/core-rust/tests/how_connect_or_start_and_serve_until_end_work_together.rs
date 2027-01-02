@@ -119,7 +119,11 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
         command_of,
     },
     disposable_test_folders::fixture,
-    the_bounds_a_controls_wait_gives_up_under::wait_until,
+    the_bounds_a_controls_wait_gives_up_under::{
+        WaitingFor,
+        wait_until,
+        wait_until_for,
+    },
 };
 /// The standard library's files,
 /// I/O,
@@ -224,6 +228,11 @@ const MOST_CONNECTIONS: usize = 8;
 /// Why:
 ///     Two places let one handler hold work while the other answers a ping.
 const LONG_WORK_MOST_CONNECTIONS: usize = 2;
+/// How long a full server has to answer a client or close its door.
+/// Why:
+///     Stuck work must not keep a same-build client,
+/// another build or an end request waiting.
+const WITHIN_A_SECOND: Duration = Duration::from_secs(1);
 /// How long a server process lives without a stop before it ends itself.
 /// Why:
 ///     A failed control must not leave a detached server running for good.
@@ -1056,9 +1065,19 @@ fn a_server_with_every_place_taken_hears_a_client_asking_it_to_end() -> io::Resu
     let address: Address = address_of_this_login(name.as_str())?;
     let (release, hold_ended, ended, _held) =
         start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
-    ask_the_server_to_end(&address, &build, LONG_ENOUGH_FOR_AN_ANSWER)?;
-    let closed = wait_until(&|| return connect(&address, DOOR_CHECK_BOUND).is_err());
+    let began: Instant = Instant::now();
+    ask_the_server_to_end(&address, &build, WITHIN_A_SECOND)?;
+    let door_is_closed = || return connect(&address, DOOR_CHECK_BOUND).is_err();
+    let closed = wait_until_for(WaitingFor {
+        window: WITHIN_A_SECOND,
+        done: &door_is_closed,
+    });
     assert!(closed, "the server's door closes after the end request");
+    assert!(
+        began.elapsed() < WITHIN_A_SECOND,
+        "the server heard and obeyed the end after {:?}",
+        began.elapsed()
+    );
     assert!(!hold_ended.exists(), "the held work still runs");
     assert!(!ended.exists(), "the server still waits for its work");
     std::fs::write(release.as_path(), b"release")?;
@@ -1084,9 +1103,16 @@ fn a_client_of_another_build_is_answered_give_way_when_every_place_is_taken() ->
     let address: Address = address_of_this_login(name.as_str())?;
     let (release, hold_ended, ended, _held) =
         start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
-    let mut other = connect(&address, LONG_ENOUGH_FOR_AN_ANSWER)?;
+    let began: Instant = Instant::now();
+    let mut other = connect(&address, WITHIN_A_SECOND)?;
+    other.set_read_limit(WITHIN_A_SECOND)?;
     send_build(&mut other, &build_of(NEW_BUILD_IDENTITY))?;
     assert_eq!(receive_answer(&mut other)?, Some(BuildAnswer::GiveWay));
+    assert!(
+        began.elapsed() < WITHIN_A_SECOND,
+        "the other build heard give-way after {:?}",
+        began.elapsed()
+    );
     std::fs::write(release.as_path(), b"release")?;
     wait_for(hold_ended.as_path());
     wait_for(ended.as_path());
@@ -1107,9 +1133,16 @@ fn an_ordinary_client_is_answered_full_when_every_place_is_taken() -> io::Result
     let address: Address = address_of_this_login(name.as_str())?;
     let (release, hold_ended, ended, _held) =
         start_a_server_with_every_place_held(&root, name.as_str(), &build)?;
-    let mut ordinary = connect(&address, LONG_ENOUGH_FOR_AN_ANSWER)?;
+    let began: Instant = Instant::now();
+    let mut ordinary = connect(&address, WITHIN_A_SECOND)?;
+    ordinary.set_read_limit(WITHIN_A_SECOND)?;
     send_build(&mut ordinary, &build)?;
     assert_eq!(receive_answer(&mut ordinary)?, Some(BuildAnswer::Full));
+    assert!(
+        began.elapsed() < WITHIN_A_SECOND,
+        "the same build heard full after {:?}",
+        began.elapsed()
+    );
     std::fs::write(release.as_path(), b"release")?;
     wait_for(hold_ended.as_path());
     drop(ordinary);
