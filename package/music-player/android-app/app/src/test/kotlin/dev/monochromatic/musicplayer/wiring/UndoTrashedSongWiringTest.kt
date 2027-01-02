@@ -54,9 +54,10 @@ import android.provider.DocumentsContract
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { SemanticsProperties } from "compose/ui/semantics";
+// import { SemanticsProperties, getOrNull } from "compose/ui/semantics";
 // ```
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 
 // What:     `import androidx.compose.ui.test.SemanticsMatcher` builds the seek bar's expected state matcher.
 // Why:      The spoken position is checked through the accessibility state description.
@@ -79,7 +80,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription

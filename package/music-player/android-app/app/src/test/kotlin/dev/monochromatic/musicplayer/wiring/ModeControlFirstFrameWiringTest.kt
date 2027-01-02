@@ -17,10 +17,8 @@ import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.performClick
-import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +46,9 @@ private val MODE_COUNT: Int = PlaybackMode.entries.size
 /** Matches the play-order buttons, which are the player's only radio buttons. */
 private val PLAY_ORDER_BUTTON: SemanticsMatcher =
     SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
+/** Matches the round button by the description it gives a listener, never the deck's transport buttons. */
+private val ROUND_BUTTON: SemanticsMatcher = hasContentDescription("Opens the playback controls")
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -91,8 +92,9 @@ class ModeControlFirstFrameWiringTest {
                 )
             }
         }
-        // A short window has no deck under the list (D162): its mode control is in the card the button opens.
-        val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
+        // A short window has no deck under the list (D162): its mode control is in the card the button opens. The
+        // round button is the one that opens the playback controls; the deck's own transport buttons share its tag.
+        val button = composeTestRule.onAllNodes(ROUND_BUTTON).fetchSemanticsNodes()
         if (button.any { node -> node.layoutInfo.isPlaced }) {
             assertFirstFrameOfTheCardIsFinal()
             return
@@ -123,7 +125,7 @@ class ModeControlFirstFrameWiringTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        composeTestRule.onNode(ROUND_BUTTON).performClick()
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeByFrame()
         val first: List<Pair<String, Rect>> = relative()

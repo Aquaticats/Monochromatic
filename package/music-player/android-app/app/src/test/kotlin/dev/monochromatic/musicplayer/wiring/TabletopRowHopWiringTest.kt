@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasScrollAction
@@ -45,6 +46,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.DpRect
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
 import dev.monochromatic.musicplayer.PlayerContentActions
 import dev.monochromatic.musicplayer.TransportDeckActions
@@ -484,7 +486,7 @@ class TabletopRowHopWiringTest {
         composeTestRule.waitForIdle()
         /** The band covering the deck's title as the case measures it, which the screen widens to the floor. */
         val glyphs = composeTestRule.onNode(
-            hasTestTag("title-text"),
+            hasTestTag("title-text") and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
             useUnmergedTree = true,
         ).getUnclippedBoundsInRoot()
         val measured = TabletopBand(
@@ -537,13 +539,14 @@ class TabletopRowHopWiringTest {
         /** The band the screen draws against: the measured one widened to the floor (E2, D110). */
         val cut: TabletopBand = dodged(measured)
         /** Pixels the band holds that carry a text color before it is handed over, which must be more than none. */
-        val textBefore: Int = textIn(pixels = rootPixels(), band = cut, colors = textColors)
+        val pickerTextColors: Set<Int> = textColors + generatedTextColors
+        val textBefore: Int = textIn(pixels = rootPixels(), band = cut, colors = pickerTextColors)
         assertTrue("control: the band holds $textBefore text pixels before it arrives", textBefore > 0)
         handOver(band = band, next = measured)
         assertEquals(
             "no glyph inside the band through the picker",
             0,
-            textIn(pixels = rootPixels(), band = cut, colors = textColors),
+            textIn(pixels = rootPixels(), band = cut, colors = pickerTextColors),
         )
     }
 

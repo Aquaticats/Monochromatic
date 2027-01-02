@@ -2,10 +2,16 @@
 // row reads zero, never the time of the track that is gone.
 package dev.monochromatic.musicplayer.wiring
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -45,10 +51,38 @@ class TimeGoesWithTheTrackWiringTest {
 
     private val controller = PlayerController(engine)
 
-    private fun shown(text: String): Int = composeTestRule
-        .onAllNodesWithText(text, useUnmergedTree = true)
+    /** What the seek bar tells a screen reader now: the elapsed time, and the total while a length is known. */
+    private fun sliderSpeech(): String? = composeTestRule
+        .onAllNodesWithContentDescription("Track position", useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .count { node -> node.layoutInfo.isPlaced }
+        .firstOrNull { node -> node.layoutInfo.isPlaced }
+        ?.config?.getOrNull(SemanticsProperties.StateDescription)
+
+    /** Bounds of the placed clock cell [tag] shows. */
+    private fun clockBounds(tag: String): Rect = composeTestRule
+        .onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .first { node -> node.layoutInfo.isPlaced }
+        .boundsInRoot
+
+    /** Drawn pixels of the placed clock cell [tag] shows, row by row. */
+    private fun clockPixels(tag: String): IntArray {
+        val bounds: Rect = clockBounds(tag)
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val left: Int = bounds.left.toInt().coerceIn(0, pixels.width - 1)
+        val top: Int = bounds.top.toInt().coerceIn(0, pixels.height - 1)
+        val right: Int = bounds.right.toInt().coerceIn(left + 1, pixels.width)
+        val bottom: Int = bounds.bottom.toInt().coerceIn(top + 1, pixels.height)
+        return IntArray((right - left) * (bottom - top)) { at ->
+            pixels[left + at % (right - left), top + at / (right - left)].toArgb()
+        }
+    }
+
+    /** Ink pixels of the placed clock cell [tag] shows: every pixel past the cell's own corner colour. */
+    private fun clockInk(tag: String): Int {
+        val drawn: IntArray = clockPixels(tag)
+        return drawn.count { it != drawn.first() }
+    }
 
     private fun playSwitchedOff(): Boolean = composeTestRule
         .onAllNodesWithContentDescription("Play")
@@ -76,8 +110,11 @@ class TimeGoesWithTheTrackWiringTest {
             engine.durationSecValue = LENGTH_SEC
             engine.pause()
         }
-        composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown(LENGTH_LABEL) == 1 }
-        assertEquals("the elapsed time before", 1, shown(ELAPSED_LABEL))
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) { sliderSpeech() == "$ELAPSED_LABEL of $LENGTH_LABEL" }
+        assertEquals("the elapsed clock is drawn before", true, clockInk("elapsed-text") > 0)
+        assertEquals("the total clock is drawn before", true, clockInk("total-text") > 0)
+        /** Elapsed clock pixels while the track stands at one second; the same pixels after would be its time lingering. */
+        val elapsedBefore: IntArray = clockPixels("elapsed-text")
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.runOnUiThread {
             controller.openLibrary(emptyList())
@@ -92,7 +129,10 @@ class TimeGoesWithTheTrackWiringTest {
             // A frame shows the track gone once its Play button is switched off; the time may not stand beside that.
             if (playSwitchedOff()) {
                 framesWithoutTrack += 1
-                if (shown(LENGTH_LABEL) + shown(ELAPSED_LABEL) > 0) {
+                val speech: String? = sliderSpeech()
+                val totalLingers: Boolean = clockInk("total-text") > 0
+                val elapsedLingers: Boolean = clockPixels("elapsed-text").contentEquals(elapsedBefore)
+                if (speech?.contains(LENGTH_LABEL) == true || totalLingers || elapsedLingers) {
                     stale += frame
                 }
             }
