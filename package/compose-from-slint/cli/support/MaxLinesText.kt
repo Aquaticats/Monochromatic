@@ -241,8 +241,8 @@ fun MaxLinesText(
     val fallbackMeasurer = rememberTextMeasurer()
     // The text's shared measurer, so its layout cache holds the text measured once by the layout info.
     val measurer = state.metrics?.measurer ?: fallbackMeasurer
-    // The result drawing and semantics read after the measure pass fills it. It is a Compose state: words that change
-    // without changing their size measure the canvas no second time, and only this state then asks for a new drawing.
+    // The result drawing and semantics read after the measure pass fills it. It is a Compose state, so another layout asks
+    // for a new drawing by itself, also when the new words take up exactly the old room.
     val drawing = remember { mutableStateOf<MaxLinesDrawn?>(null) }
     // Measure the ellipsis once per style and density so its advance is known.
     val ellipsisLayout = remember(measurer, style, density) {
