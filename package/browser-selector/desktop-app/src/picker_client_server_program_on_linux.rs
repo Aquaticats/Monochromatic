@@ -55,7 +55,7 @@ use connection_between_a_client_and_its_server::connection as connection;
 /// ```ts
 /// import type { BackgroundServer } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
 /// The service manager of this login,
 /// when there is one to ask.
 /// What:
@@ -68,7 +68,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import { managerOfThisSession } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session;
 /// How the wait for a started server ended.
 /// What:
 ///     `HowTheWaitEnded` is one of three cases:
@@ -82,7 +82,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// type HowTheWaitEnded = 'answered' | 'server-ended' | 'time-ran-out';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::HowTheWaitEnded;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::HowTheWaitEnded;
 /// What the start asks the client about its server.
 /// What:
 ///     `ServerTheCallerKnows` is a trait (a list of functions a type promises to have,
@@ -94,7 +94,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import type { ServerTheCallerKnows } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ServerTheCallerKnows;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ServerTheCallerKnows;
 /// Start a server and wait until it answers.
 /// What:
 ///     The library's one call:
@@ -108,7 +108,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import { startAndWaitUntilItAnswers } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::start_and_wait_until_it_answers;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::start_and_wait_until_it_answers;
 /// Replace this process with another program.
 /// What:
 ///     `exec_retrying` of the library puts another program in this process's place,
@@ -415,6 +415,30 @@ fn manager_of_this_login() -> Option<PathBuf> {
 }
 
 /// What:
+///     The words for a failure to find the picker server program.
+/// Why:
+///     The message names the failure without a closure.
+fn error_without_the_picker_server_program(error: io::Error) -> String {
+    return format!("the picker server's program could not be found: {error}");
+}
+
+/// What:
+///     The words for a failure to make the picker server's log folder.
+/// Why:
+///     The message names the failure without a closure.
+fn error_without_the_picker_server_log(error: io::Error) -> String {
+    return format!("the folder of the picker server's log could not be made: {error}");
+}
+
+/// What:
+///     The words for a failure to start the picker server.
+/// Why:
+///     The message names the failure without a closure.
+fn error_starting_the_picker_server(error: io::Error) -> String {
+    return format!("the picker server could not be started: {error}");
+}
+
+/// What:
 ///     A connection to this login's server,
 ///     starting one in the background when none answers.
 ///     `Result<connection::Connection, String>` is "a connection,
@@ -452,12 +476,8 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
     // ```ts
     // const program = serverProgram(); const log = logFile();
     // ```
-    let program = server_program().map_err(|error| {
-        return format!("the picker server's program could not be found: {error}");
-    })?;
-    let log = log_file().map_err(|error| {
-        return format!("the folder of the picker server's log could not be made: {error}");
-    })?;
+    let program = server_program().map_err(error_without_the_picker_server_program)?;
+    let log = log_file().map_err(error_without_the_picker_server_log)?;
     // What:     A record of the start: `Vec::new()` is no argument, `log.clone()` copies the path, which is used in
     //           words below too.
     // Why:      The server takes its defaults: it ends after three hours without a window.
@@ -485,7 +505,7 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
     // const ended = startAndWaitUntilItAnswers(server, SERVER_WAIT, started);
     // ```
     let ended = start_and_wait_until_it_answers(&server, SERVER_WAIT, &started)
-        .map_err(|error| return format!("the picker server could not be started: {error}"))?;
+        .map_err(error_starting_the_picker_server)?;
     // What:     `.take()` empties the slot and hands over what was in it; `match` on the pair looks at both.
     // Why:      A kept connection is the success; without one the words say how the wait ended.
     //

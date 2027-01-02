@@ -488,6 +488,9 @@
   "package/search-fetch/dsh-plugin": {
     "nothing-takes-time": "it is a configuration-only DeepSeek Harness bundle that runs no code of its own."
   },
+  "package/server-life/core-rust": {
+    "test-still-to-be-written": "it is being written on the branch test/server-life-how-much-the-start-of-a-server-costs: what one start of a server starts, opens and waits for."
+  },
   "package/shell-argument/core": {
     "covered-by": {
       "package": "package/kwin/key-helper",

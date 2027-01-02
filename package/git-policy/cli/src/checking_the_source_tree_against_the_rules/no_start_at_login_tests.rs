@@ -237,7 +237,7 @@ const MAY_HOLD: &[MayHold] = &[
         why: "`doctor` reads the link from the ZFS target to its event daemon and writes no link",
     },
     MayHold {
-        file: "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
+        file: "../../../server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
         text: "\"systemd-run\"",
         line: "const PROGRAM: &str = \"systemd-run\";",
         why: "the enhancement's one start of the manager's own scope, which runs the command the wrapper starts beside the caller; owner, 2026-12-03",
@@ -605,6 +605,10 @@ fn native_root() -> PathBuf {
 /// from this package's `src`.
 const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-programs/core-rust/src";
 
+/// The sources of the server life library the start of that server lives in,
+/// from this package's `src`.
+const THE_SERVER_LIFE_SOURCES: &str = "../../../server-life/core-rust/src";
+
 /// What:
 ///  Every Rust file the guard over unit writes and manager starts reads:
 ///  this package's own,
@@ -621,8 +625,10 @@ const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-progra
 /// ```
 fn rust_files_of_the_wrapper_and_its_program_library(root: &Path) -> Vec<String> {
     let mut files: Vec<String> = files_below(root, &["rs"]);
-    for below in files_below(root.join(THE_PROGRAM_LIBRARY_SOURCES).as_path(), &["rs"]) {
-        files.push(format!("{THE_PROGRAM_LIBRARY_SOURCES}/{below}"));
+    for sources in [THE_PROGRAM_LIBRARY_SOURCES, THE_SERVER_LIFE_SOURCES] {
+        for below in files_below(root.join(sources).as_path(), &["rs"]) {
+            files.push(format!("{sources}/{below}"));
+        }
     }
     return files;
 }
@@ -1009,7 +1015,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
+            "../../../server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
             "const PROGRAM: &str = \"systemd-run\";",
             "\"systemd-run\"",
             taken.as_slice(),
