@@ -136,7 +136,7 @@ on the shared branch or on branches based on it:
     (`fix/music-player-the-wide-headers-stand-between-the-status-bar-and-the-lists`),
     page titles of wide Settings in the status bar or cut off
     (`fix/music-player-the-page-titles-of-wide-settings-stand-beside-settings`);
-  - **scrolling the songs is slower in the window**:
+  - scrolling the songs is slower in the window:
     on the tablet the median frame takes 19 ms against 8 to 14,
     and 4.6 to 6.0 percent of the frames are late against 0.4 to 2.3
     (`perf/music-player-android-app-scrolling-the-songs-draws-only-the-songs-again`).
