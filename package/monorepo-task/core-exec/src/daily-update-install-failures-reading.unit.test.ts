@@ -1,16 +1,9 @@
 /**
- Controls for reading a `chromapm install` failure line and putting the failed lock rows back by themselves.
-
- The JSON line is built here the way `failed_rows_json_line` in
- `package/chromapm/cli/src/toolchain/sync_report_text.rs` builds it: one JSON object with the field `chromapmInstall`,
- holding a `failed` list whose entries have an `id` and a `reason`.
+ Controls for reading the JSON file `chromapm install --write-failed-tools` writes and for asking `chromapm` once
+ whether its `install` knows the two options.
 
  @module
  */
-
-import {
-  createHash,
-} from 'node:crypto';
 
 import {
   describe,
@@ -19,279 +12,138 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  LOCK_ROWS_NOT_PUT_BACK,
+  INSTALL_HELP_COMMAND,
+  installHoldsFailedTools,
   NO_INSTALL_FAILURES,
-  putFailedRowsBackInLock,
   readInstallFailures,
 } from '../dist/final/node/testing.mjs';
-
-//region Fixtures
-
-/**
- The lock schema version the fixtures write.
- */
-const SCHEMA_VERSION = 1;
-
-/**
- The plan name the fixtures record.
- */
-const GENERATED_FROM = 'chromapm.plan.jsonc';
+import { fixture, } from './daily-update-checks-fixture.ts';
+import type {
+  CommandOutcome,
+  DailyUpdateEffects,
+  UpdateCommand,
+} from '../dist/final/node/testing.mjs';
 
 /**
- The plan indent the fixtures use.
- */
-const JSON_INDENT = 2;
-
-/**
- One tool id that failed on the night.
+ One failed tool id.
  */
 const FAILED_ID = 'github:openinterpreter/openinterpreter';
 
 /**
- One tool id that installed on the night.
- */
-const INSTALLED_ID = 'alpha';
-
-/**
- A reason holding a line break, which the JSON line escapes.
+ Its reason, holding a line break.
  */
 const FAILED_REASON = 'bin install (i) failed: the archive holds a link\nsecond line';
 
 /**
- A lock text holding the given row versions and a digest built the way chromapm builds it.
-
- @param versionOf - version of each tool id
-
- @returns the lock text
+ The help text a `chromapm` that knows both options prints.
  */
-function lockText(versionOf: Readonly<Record<string, string>>,): string {
+const HELP_WITH_OPTIONS = 'Options:\n  --failed-tools-keep-their-rows-of <OLD_LOCK>\n  --write-failed-tools <FILE>\n';
+
+/**
+ Builds effects whose `runCommand` is the test's own.
+
+ @param runCommand - the scripted command runner
+
+ @returns the effects
+ */
+function effectsWith(runCommand: (command: UpdateCommand,) => Promise<CommandOutcome>,): DailyUpdateEffects {
   /**
-   The rows the lock holds.
+   The package fixture's effects.
    */
-  const tools = Object.fromEntries(Object.entries(versionOf,)
-    .toSorted(function byId([left,], [right,],) {
-      return left.localeCompare(right,);
-    },)
-    .map(function rowOf([id, version,],) {
-      return [
-        id,
-        {
-          request: `github:example/${id}@latest`,
-          version,
-          route: 'archive',
-          bins: [id,],
-          env: {},
-          options: {},
-          artifacts: {},
-        },
-      ] as const;
-    },),);
-  /**
-   The lock body the digest covers.
-   */
-  const body = {
-    schemaVersion: SCHEMA_VERSION,
-    generatedFrom: GENERATED_FROM,
-    tools,
+  const { effects, } = fixture({ tracked: {}, },);
+  return {
+    ...effects,
+    runCommand,
   };
-  /**
-   The digest chromapm records last.
-   */
-  const digest = `sha256:${createHash('sha256',)
-    .update(JSON.stringify(body,),)
-    .digest('hex',)}`;
-  return `${JSON.stringify({
-    ...body,
-    digest,
-  }, undefined, JSON_INDENT,)}\n`;
 }
 
 /**
- The JSON line `chromapm install` prints after its prose report for failed rows.
+ The outcome of a command that succeeded with the given standard output.
 
- @param id - failed tool id
+ @param output - its standard output
 
- @param reason - its failure reason
-
- @returns the line without a newline
+ @returns the outcome
  */
-function installLine({
-  id,
-  reason,
-}: {
-  readonly id: string;
-  readonly reason: string;
-},): string {
-  return JSON.stringify({ chromapmInstall: { failed: [{ id, reason, },], }, },);
+function succeeded(output: string,): CommandOutcome {
+  return {
+    exitCode: 0,
+    timedOut: false,
+    outputTail: output,
+    outputScan: output,
+    outputScanStandardOutput: output,
+  };
 }
 
-//endregion Fixtures
-
 await describe({
-  name: 'reading the install failure answer and putting failed rows back',
+  name: 'reading the failed-tools JSON file and asking chromapm about the options',
   children: [
-    //region Reading the answer
     it({
-      name: 'reads the failed tools out of the last JSON line and escapes a newline in a reason',
+      name: 'reads the failed tools out of the JSON file and escapes a newline in a reason',
       fn: async () => {
-        /**
-         Output with prose lines before the JSON answer.
-         */
-        const output = [
-          'chromapm install: 1 installed, 0 unchanged, 1 failed, 0 stayed behind',
-          `chromapm install: ${FAILED_ID} failed: ${FAILED_REASON}`,
-          installLine({
-            id: FAILED_ID,
-            reason: FAILED_REASON,
-          },),
-          'chromapm install: folders list /home/user/.chromapm/environment.list unchanged',
-          '',
-        ].join('\n',);
-        expect(readInstallFailures(output,),).toEqual([
-          {
-            id: FAILED_ID,
-            reason: FAILED_REASON,
-            heldBy: 'install',
-          },
-        ],);
+        expect(readInstallFailures(JSON.stringify({ failed: [{ id: FAILED_ID, reason: FAILED_REASON, },], },),),)
+          .toEqual([{ id: FAILED_ID, reason: FAILED_REASON, heldBy: 'install', },],);
       },
     },),
     it({
-      name: 'answers no failures for empty output, prose without a JSON line, and every malformed answer',
+      name: 'answers no failures for empty text and every malformed document',
       fn: async () => {
         expect(readInstallFailures('',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('chromapm install: it failed\n',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('{not json}\n',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('{"other":1}\n',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('{"chromapmInstall":{}}\n',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('{"chromapmInstall":{"failed":[{"id":"a"}]}}\n',),).toBe(NO_INSTALL_FAILURES,);
-        expect(readInstallFailures('{"chromapmInstall":{"failed":[3]}}\n',),).toBe(NO_INSTALL_FAILURES,);
-      },
-    },),
-    //endregion Reading the answer
-    //region Putting rows back
-    it({
-      name: 'puts an old row back for a failed tool and keeps every installed tool new',
-      fn: async () => {
-        /**
-         The old lock.
-         */
-        const before = lockText({
-          [FAILED_ID]: '0.0.71',
-          [INSTALLED_ID]: '1.0.0',
-        },);
-        /**
-         The update's new lock.
-         */
-        const current = lockText({
-          [FAILED_ID]: '0.0.75',
-          [INSTALLED_ID]: '2.0.0',
-        },);
-        /**
-         The lock expected after only the failed row goes back.
-         */
-        const expected = lockText({
-          [FAILED_ID]: '0.0.71',
-          [INSTALLED_ID]: '2.0.0',
-        },);
-        expect(putFailedRowsBackInLock({
-          currentText: current,
-          beforeText: before,
-          failed: [{
-            id: FAILED_ID,
-            reason: FAILED_REASON,
-            heldBy: 'install',
-          },],
-        },),).toBe(expected,);
+        expect(readInstallFailures('{not json}',),).toBe(NO_INSTALL_FAILURES,);
+        expect(readInstallFailures('{"other":1}',),).toBe(NO_INSTALL_FAILURES,);
+        expect(readInstallFailures('{"failed":{}}',),).toBe(NO_INSTALL_FAILURES,);
+        expect(readInstallFailures('{"failed":[{"id":"a"}]}',),).toBe(NO_INSTALL_FAILURES,);
+        expect(readInstallFailures('{"failed":[3]}',),).toBe(NO_INSTALL_FAILURES,);
       },
     },),
     it({
-      name: 'leaves out the row of a newly added tool that failed and refuses an answer about no row or every row',
+      name: 'asks chromapm install --help once for both install steps and tells the journal when it lacks the options',
       fn: async () => {
         /**
-         The old lock with no row for the new tool.
+         The commands the stand-in received.
          */
-        const before = lockText({ [INSTALLED_ID]: '1.0.0', },);
+        const ran: UpdateCommand[] = [];
         /**
-         The update's new lock with the new failed tool.
+         The journal lines.
          */
-        const current = lockText({
-          [FAILED_ID]: '0.0.75',
-          [INSTALLED_ID]: '2.0.0',
+        const logged: string[] = [];
+        /**
+         Effects answering help without the two options.
+         */
+        const effects = effectsWith(async function noOptions(command,) {
+          ran.push(command,);
+          return succeeded('Usage: chromapm install [OPTIONS]',);
         },);
-        expect(putFailedRowsBackInLock({
-          currentText: current,
-          beforeText: before,
-          failed: [{
-            id: FAILED_ID,
-            reason: FAILED_REASON,
-            heldBy: 'install',
-          },],
-        },),).toBe(lockText({ [INSTALLED_ID]: '2.0.0', },),);
-        expect(putFailedRowsBackInLock({
-          currentText: current,
-          beforeText: before,
-          failed: [],
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
-        expect(putFailedRowsBackInLock({
-          currentText: current,
-          beforeText: before,
-          failed: [{
-            id: 'no-row',
-            reason: FAILED_REASON,
-            heldBy: 'install',
-          },],
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
-        expect(putFailedRowsBackInLock({
-          currentText: current,
-          beforeText: before,
-          failed: [
-            {
-              id: FAILED_ID,
-              reason: FAILED_REASON,
-              heldBy: 'install',
-            },
-            {
-              id: INSTALLED_ID,
-              reason: FAILED_REASON,
-              heldBy: 'install',
-            },
-          ],
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
+        const effectsWithJournal: DailyUpdateEffects = {
+          ...effects,
+          log: function log(line,) {
+            logged.push(line,);
+          },
+        };
+        expect(await installHoldsFailedTools(effectsWithJournal,),).toBe(false,);
+        expect(await installHoldsFailedTools(effectsWithJournal,),).toBe(false,);
+        expect(ran,).toEqual([INSTALL_HELP_COMMAND,],);
+        expect(logged.join('\n',),).toContain('does not name both --failed-tools-keep-their-rows-of and --write-failed-tools',);
+        expect(logged.join('\n',),).toContain('still fails its whole toolchain group as before',);
       },
     },),
     it({
-      name: 'refuses lock text that is not JSON or lacks its schema fields',
+      name: 'answers that chromapm knows both options when its help names them',
       fn: async () => {
         /**
-         The old lock.
+         The commands the stand-in received.
          */
-        const before = lockText({ [INSTALLED_ID]: '1.0.0', },);
+        const ran: UpdateCommand[] = [];
         /**
-         A failed row list naming the tool.
+         Effects answering help with both options.
          */
-        const failed = [{
-          id: INSTALLED_ID,
-          reason: FAILED_REASON,
-          heldBy: 'install',
-        },] as const;
-        expect(putFailedRowsBackInLock({
-          currentText: 'not json',
-          beforeText: before,
-          failed,
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
-        expect(putFailedRowsBackInLock({
-          currentText: before,
-          beforeText: 'not json',
-          failed,
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
-        expect(putFailedRowsBackInLock({
-          currentText: '{"tools":{}}',
-          beforeText: before,
-          failed,
-        },),).toBe(LOCK_ROWS_NOT_PUT_BACK,);
+        const effects = effectsWith(async function knowsOptions(command,) {
+          ran.push(command,);
+          return succeeded(HELP_WITH_OPTIONS,);
+        },);
+        expect(await installHoldsFailedTools(effects,),).toBe(true,);
+        expect(await installHoldsFailedTools(effects,),).toBe(true,);
+        expect(ran,).toEqual([INSTALL_HELP_COMMAND,],);
       },
     },),
-    //endregion Putting rows back
   ],
 },);

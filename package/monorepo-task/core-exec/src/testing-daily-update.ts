@@ -197,9 +197,9 @@ export {
   THE_UPDATE_HELD_TOOLS_EXIT_CODE,
 } from './daily-update-update-report.ts';
 export {
-  LOCK_ROWS_NOT_PUT_BACK,
+  INSTALL_HELP_COMMAND,
+  installHoldsFailedTools,
   NO_INSTALL_FAILURES,
-  putFailedRowsBackInLock,
   readInstallFailures,
 } from './daily-update-install-failures.ts';
 export {

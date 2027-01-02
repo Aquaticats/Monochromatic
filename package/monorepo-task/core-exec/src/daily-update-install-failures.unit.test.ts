@@ -275,6 +275,79 @@ function scriptedNight({
   /**
    The effects of the update.
    */
+  const HELP_WITH_OPTIONS = 'Options:\n  --failed-tools-keep-their-rows-of <OLD_LOCK>\n  --write-failed-tools <FILE>\n';
+  /**
+   Stands in for chromapm's two options: writes the JSON report and puts the failed row back in the lock.
+
+   @param command - the install command carrying the two option paths
+
+   @param script - the failure the stand-in was scripted to hit
+
+   @returns what chromapm answers with the options
+   */
+  function chromapmWithFailedTools(command: UpdateCommand, script: Scripted,): CommandOutcome {
+    /**
+     Position of the old lock option.
+     */
+    const oldLockAt = command.argv.indexOf('--failed-tools-keep-their-rows-of',) + 1;
+    /**
+     Position of the failed-tools file option.
+     */
+    const failedAt = command.argv.indexOf('--write-failed-tools',) + 1;
+    /**
+     The old lock file path.
+     */
+    const oldLockPath = command.argv[oldLockAt] ?? '';
+    /**
+     The JSON file path.
+     */
+    const failedPath = command.argv[failedAt] ?? '';
+    /**
+     The lock the install worked on.
+     */
+    const currentPath = command.argv.includes('//:chromapm.install.global',)
+      ? FIXTURE_GLOBAL_LOCK
+      : `${FIXTURE_REPOSITORY}/${LOCK_PATH}`;
+    /**
+     The old lock's tool rows.
+     */
+    const beforeTools = (JSON.parse(packageFixture.world.files.get(oldLockPath,) ?? '{}',) as {
+      readonly tools?: Readonly<Record<string, unknown>>;
+    }).tools ?? {};
+    /**
+     The current lock, parsed.
+     */
+    const current = JSON.parse(packageFixture.world.files.get(currentPath,) ?? '{}',) as {
+      schemaVersion: number;
+      generatedFrom: string;
+      tools: Record<string, unknown>;
+      digest: string;
+    };
+    if (Object.hasOwn(beforeTools, FAILED_TOOL,))
+      current.tools[FAILED_TOOL] = beforeTools[FAILED_TOOL];
+    else
+      delete current.tools[FAILED_TOOL];
+    /**
+     The lock body the digest covers.
+     */
+    const body = {
+      schemaVersion: current.schemaVersion,
+      generatedFrom: current.generatedFrom,
+      tools: current.tools,
+    };
+    current.digest = `sha256:${createHash('sha256',)
+      .update(JSON.stringify(body,),)
+      .digest('hex',)}`;
+    packageFixture.world.files.set(`${currentPath}`, `${JSON.stringify(current, undefined, 2,)}${'\n'}`,);
+    packageFixture.world.files.set(failedPath, JSON.stringify({ failed: [{ id: FAILED_TOOL, reason: FAILED_REASON, },], },),);
+    return {
+      exitCode: 0,
+      timedOut: false,
+      outputScan: script.output,
+      outputScanStandardOutput: script.standardOutput,
+      outputTail: script.output,
+    };
+  }
   const effects: DailyUpdateEffects = {
     ...packageFixture.effects,
     runCommand: async function runScripted(command: UpdateCommand,): Promise<CommandOutcome> {
@@ -282,11 +355,22 @@ function scriptedNight({
        What the fixture answers for this command.
        */
       const answered = await packageFixture.effects.runCommand(command,);
+      if (command.label === 'chromapm install --help') {
+        return {
+          ...answered,
+          outputScan: HELP_WITH_OPTIONS,
+          outputScanStandardOutput: HELP_WITH_OPTIONS,
+          outputTail: HELP_WITH_OPTIONS,
+        };
+      }
       /**
        What this night answers for it instead.
        */
       const script = answers[command.label];
-      return (script === undefined) ? answered : {
+      if (script === undefined) return answered;
+      if ((script.exitCode !== 0) && command.argv.includes('--failed-tools-keep-their-rows-of',))
+        return chromapmWithFailedTools(command, script,);
+      return {
         ...answered,
         exitCode: script.exitCode,
         outputScan: script.output,
@@ -331,7 +415,6 @@ function installFailedOutput({
   return [
     `chromapm install: ${String(TOOLS.length - 1,)} installed, 0 unchanged, 1 failed, 0 stayed behind`,
     `chromapm install: ${id} failed: ${reason}`,
-    JSON.stringify({ chromapmInstall: { failed: [{ id, reason, },], }, },),
     'chromapm install: folders list /home/user/.chromapm/environment.list unchanged',
     '',
   ].join('\n',);

@@ -690,20 +690,21 @@ A status `1` still lands nothing from the group and tells the owner as before,
 and a status the update does not know is a failure.
 
 When `chromapm install` installs some tools and fails on another,
-the lock keeps the new row of every tool that installed and goes back to the old row of each tool whose install failed,
-alone:
-the step reads the failed rows from the JSON line the install report ends with
-(`package/chromapm/cli/README.md`,
-"Adding a tool with install"),
-replaces only those rows in the lock the update wrote and recomputes its digest.
+the step calls it with
+`--failed-tools-keep-their-rows-of <old lock file>` and `--write-failed-tools <json file>`
+(`package/chromapm/cli/README.md`),
+passing the text the group kept of the lock before the update written to a file of the run.
+The lock is neither rewritten nor its checksum computed here:
+`chromapm` keeps the new row of every tool that installed and puts back the old row of each failed tool alone,
+and the step reads only the JSON file it wrote.
 The toolchain group lands that lock,
 names the held tools and why,
 opens one issue per held tool with the same marker and wording as a held lookup,
 and the next night resolves and tries them again.
-A report naming no row of the lock,
-or naming every row of the lock as failed,
-still fails the step whole as before.
 The same holds for the repository toolchain group and the machine-global one.
+The step asks `chromapm install --help` once whether it knows both options;
+an older `chromapm` gets the plain install and the journal says so,
+and a failed install then fails the whole toolchain group as before.
 The controls are `src/daily-update-install-failures.unit.test.ts` and `src/daily-update-toolchain-hold.unit.test.ts`,
 which feeds the group captured output adapted to the current names
 (`src/daily-update-toolchain-hold-fixture.ts`),

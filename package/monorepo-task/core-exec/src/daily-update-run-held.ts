@@ -14,10 +14,11 @@ import {
   type FileText,
 } from './daily-update-file-absence.ts';
 import {
-  LOCK_ROWS_NOT_PUT_BACK,
+  FAILED_TOOLS_KEEP_THEIR_ROWS_OPTION,
+  installHoldsFailedTools,
   NO_INSTALL_FAILURES,
-  putFailedRowsBackInLock,
   readInstallFailures,
+  WRITE_FAILED_TOOLS_OPTION,
 } from './daily-update-install-failures.ts';
 import type {
   UpdateGroup,
@@ -219,92 +220,97 @@ export async function runHoldingFailedTools({
   readonly told: string[];
   readonly snapshot: ReadonlyMap<string, FileText>;
 },): Promise<CommandRun> {
+  // An older chromapm knows neither option: go on as before, and let a plan-ahead refusal stay the hold's echo.
+  if (!await installHoldsFailedTools(effects,))
+    return await runSettlingTheHold({
+      effects,
+      group,
+      command,
+      held,
+      told,
+    },);
+  /**
+   The lock path as the plan names it.
+   */
+  const lockReference = command.putsFailedToolsBackIn;
+  if (lockReference === undefined)
+    throw new Error(`${command.label} names no lock for its failed tool rows`,);
+  /**
+   Absolute path of the lock whose failed rows go back.
+   */
+  const lockPath = lockReference.startsWith('/',)
+    ? lockReference
+    : absoluteOf({
+      repository: effects.repository,
+      repositoryPath: lockReference,
+    },);
+  /**
+   The old lock's text, or the empty text when the snapshot holds no such file, which chromapm reads as no lock.
+   */
+  const beforeText = snapshot.get(lockPath,);
+  /**
+   File of this run holding the old lock text passed to chromapm.
+   */
+  const oldLockFile = absoluteOf({
+    repository: effects.repository,
+    repositoryPath: '.cache/chromapm-daily-update-old-lock.json',
+  },);
+  /**
+   File of this run where chromapm always writes the failed tools.
+   */
+  const failedFile = absoluteOf({
+    repository: effects.repository,
+    repositoryPath: '.cache/chromapm-daily-update-failed-tools.json',
+  },);
+  await effects.writeText({
+    absolutePath: oldLockFile,
+    text: (beforeText === undefined) || (beforeText === FILE_NOT_THERE) ? '' : beforeText,
+  },);
+  await effects.removeFile(failedFile,);
+  /**
+   The install command with the two options in front of chromapm.
+   */
+  const withFailedTools: UpdateStep['commands'][number] = {
+    ...command,
+    argv: [
+      ...command.argv,
+      '--',
+      FAILED_TOOLS_KEEP_THEIR_ROWS_OPTION,
+      oldLockFile,
+      WRITE_FAILED_TOOLS_OPTION,
+      failedFile,
+    ],
+  };
   effects.log(`running: ${command.label}`,);
   /**
    What the command answered.
    */
-  const outcome = await effects.runCommand(command,);
-  if (outcome.exitCode === 0)
-    return { problem: '', };
-  /**
-   The failure returned when the report names no row this run can hold back alone.
-   */
-  const failedStep: CommandRun = {
-    problem: commandFailureText({
-      command,
-      outcome,
-    },),
-    failure: {
-      command,
-      outcome,
-    },
-  };
-  /**
-   The tools the command reported as failed, when its last standard-output line is the JSON answer.
-   */
-  const reported = readInstallFailures(outcome.outputScanStandardOutput,);
-  /**
-   The tools the whole output reported as failed, when its standard output alone held no answer.
-   */
-  const failed = (reported === NO_INSTALL_FAILURES)
-    ? readInstallFailures(outcome.outputScan,)
-    : reported;
-  if ((failed !== NO_INSTALL_FAILURES)
-    && (failed.length > 0)
-    && (command.putsFailedToolsBackIn !== undefined)) {
+  const outcome = await effects.runCommand(withFailedTools,);
+  if (outcome.exitCode === 0) {
     /**
-     The lock path as the plan names it.
+     What the JSON report file holds, or that nothing is at the path.
      */
-    const lockReference = command.putsFailedToolsBackIn;
+    const reportText = await effects.readText(failedFile,);
     /**
-     Absolute path of the lock whose failed rows go back.
+     The failed tools chromapm reported and held back, when the file holds a readable list.
      */
-    const lockPath = lockReference.startsWith('/',)
-      ? lockReference
-      : absoluteOf({
-        repository: effects.repository,
-        repositoryPath: lockReference,
+    const failed = reportText === FILE_NOT_THERE
+      ? NO_INSTALL_FAILURES
+      : readInstallFailures(reportText,);
+    if ((failed !== NO_INSTALL_FAILURES) && (failed.length > 0)) {
+      held.push({
+        commandLabel: command.label,
+        tools: failed,
+        unread: [],
       },);
-    /**
-     The old lock's text, or undefined when the snapshot holds no such file.
-     */
-    const beforeText = snapshot.get(lockPath,);
-    /**
-     The lock's text now.
-     */
-    const currentText = await effects.readText(lockPath,);
-    if ((beforeText !== undefined)
-      && (beforeText !== FILE_NOT_THERE)
-      && (currentText !== FILE_NOT_THERE)) {
-      /**
-       The lock text with only the failed rows put back and its digest updated, or undefined when it cannot be done.
-       */
-      const restored = putFailedRowsBackInLock({
-        currentText,
-        beforeText,
-        failed,
-      },);
-      if (restored !== LOCK_ROWS_NOT_PUT_BACK) {
-        if (restored !== currentText) {
-          await effects.writeText({
-            absolutePath: lockPath,
-            text: restored,
-          },);
-        }
-        held.push({
-          commandLabel: command.label,
-          tools: failed,
-          unread: [],
-        },);
-        effects.log(heldToolsSentence({
-          groupName: group.name,
-          commandLabel: command.label,
-          tools: failed,
-          unread: [],
-        },),);
-        return { problem: '', };
-      }
+      effects.log(heldToolsSentence({
+        groupName: group.name,
+        commandLabel: command.label,
+        tools: failed,
+        unread: [],
+      },),);
     }
+    return { problem: '', };
   }
   if ((command.refusesAPlanAheadOfTheLock === true) && (held.length > 0)) {
     /**
@@ -325,7 +331,16 @@ export async function runHoldingFailedTools({
       return { problem: '', };
     }
   }
-  return failedStep;
+  return {
+    problem: commandFailureText({
+      command,
+      outcome,
+    },),
+    failure: {
+      command,
+      outcome,
+    },
+  };
 }
 
 //endregion The install that holds failed rows
