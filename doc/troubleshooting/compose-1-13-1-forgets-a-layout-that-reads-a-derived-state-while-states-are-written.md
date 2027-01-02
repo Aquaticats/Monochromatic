@@ -120,12 +120,22 @@ a private class in `SnapshotStateObserver.kt`.
     a newer number.
 
     ```kotlin
-    // compose/runtime/runtime/src/commonMain/kotlin/androidx/compose/runtime/snapshots/SnapshotStateObserver.kt:691-713
+    // compose/runtime/runtime/src/commonMain/kotlin/androidx/compose/runtime/snapshots/SnapshotStateObserver.kt:691-716
         fun rereadIndirectState(indirectState: IndirectState<*>) {
             val scopeToValues = scopeToValues
             val token = currentSnapshot().snapshotId.hashCode()
             if (indirectState is ComputedState<*>) {
-                ...
+                val dependencyToIndirectStates = dependencyToIndirectStates
+                dependencyToIndirectStates.removeScope(indirectState)
+                Snapshot.observeInternal({ dependency ->
+                    recordReadInComputedState(dependency, indirectState)
+                }) {
+                    recordedIndirectStateValues[indirectState] = indirectState.value
+                }
+                valueToScopes.forEachScopeOf(indirectState) { scope ->
+                    val recordedValues = scopeToValues.getOrPut(scope) { MutableObjectIntMap() }
+                    recordedValues.put(indirectState, token, -1)
+                }
             } else {
                 valueToScopes.forEachScopeOf(indirectState) { scope ->
                     recordRead(
@@ -136,6 +146,7 @@ a private class in `SnapshotStateObserver.kt`.
                     )
                 }
             }
+        }
     ```
 
     [`rereadIndirectState`][observer-reread]
@@ -246,43 +257,73 @@ when this fails, Compose has mended it, and readSizesThenMeasure can go
 ### Read the sizes once more when the snapshot changed
 
 `readSizesThenMeasure` in
-`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:50-63`
+`package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:111-125`
 records `Snapshot.current.snapshotId` before reading the sizes,
-runs `measure(read())`,
-and reads the sizes once more when the snapshot number changed during the measurement.
+runs `measure`,
+reads the sizes once more when the snapshot number changed during the measurement,
+and asks for a new measurement when that second answer differs from the first.
 
 ```kotlin
-// package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:50-63
+// package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:111-125
 internal inline fun <R> readSizesThenMeasure(
-    read: () -> SlintSolvedCells,
+    noinline read: () -> SlintSolvedCells,
     measure: (SlintSolvedCells) -> R,
 ): R {
     val before = Snapshot.current.snapshotId
-    val result = measure(read())
-    if (Snapshot.current.snapshotId != before) {
-        read()
+    val solved = SlintLayoutReads.whileReading(read)
+    val result = measure(solved)
+    if (Snapshot.current.snapshotId != before && SlintLayoutReads.whileReading(read) != solved) {
+        measureAgain()
     }
     return result
 }
 ```
 
-`SlintBoxLayout.kt:488` and `SlintFlexboxLayout.kt:186` read their sizes through it.
-`SlintLayoutHearsOfLaterSizesTest.kt:75-124`
-checks that a row and a wrapping flexbox give their words their later width.
-The brief's review measured that test green with this helper and red without it
+`measureAgain` in the same file at lines 75-88 makes a fresh state,
+reads it for the measuring layout,
+and changes it,
+so Compose measures the layout again because a state it read changed.
+
+```kotlin
+// package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintSizesReadWhileMeasuring.kt:75-88
+internal fun measureAgain() {
+    val asked = mutableStateOf(false)
+    if (!asked.value) {
+        asked.value = true
+    }
+}
+```
+
+`SlintBoxLayout.kt:528` and `SlintFlexboxLayout.kt:186` read their sizes through `readSizesThenMeasure`.
+`SlintLayoutHearsOfLaterSizesTest.kt:147-172` has a case for each order:
+a row and a wrapping flexbox give their words their later width when the state changes later,
+and a row and a wrapping flexbox give the width a child finds out while they measure.
+The brief's review measured the later-width cases green with the helper and red without it
 (`40 dp` where `90 dp` was expected);
-this task did not re-run the red arm.
+this task did not re-run the red arm or the newer order cases.
 
 Tradeoffs:
 the read side runs twice after any snapshot change during measurement,
 including changes unrelated to the layout,
 so it must stay pure;
-the second answer is discarded because a real size change already requests another measurement;
+the second reading also notes the newest value of each derived state
+(`recordRead` stores `record.currentValue` in `recordedIndirectStateValues`),
+so a size that changed while the children were measured,
+and whose change Compose has not reported yet,
+then counts as known and the layout would keep the old one;
+the helper therefore compares the second answer with the first,
+which needs `SlintSolvedCells` to be a data class,
+and calls `measureAgain`,
+allocating one small state only when a changed size needs another pass;
 and the helper protects only layouts that use it,
 not other measurement or drawing scopes observed by `SnapshotStateObserver`.
 
 ## What does not work
 
+- Reading the sizes once more and discarding the second answer does not work.
+  The second read notes the newest value of a derived state whose change Compose has not reported yet,
+  so the layout keeps the old size.
+  The helper compares the two answers and calls `measureAgain()` instead.
 - Upgrading to `androidx.compose.runtime:runtime-android:1.14.0-alpha03`,
   the newest version on Google Maven on 2027-01-02,
   keeps the same token mismatch in source.
@@ -318,13 +359,29 @@ not other measurement or drawing scopes observed by `SnapshotStateObserver`.
       private fun rereadIndirectState(indirectState: IndirectState<*>) {
           val scopeToValues = scopeToValues
           val token = currentSnapshot().snapshotId.hashCode()
-          ...
-              recordRead(
-                  value = indirectState,
-                  currentToken = token,
-                  currentScope = scope,
-                  recordedValues = scopeToValues.getOrPut(scope) { MutableObjectIntMap() },
-              )
+          if (indirectState is ComputedState<*>) {
+              val dependencyToIndirectStates = dependencyToIndirectStates
+              dependencyToIndirectStates.removeScope(indirectState)
+              Snapshot.observeInternal({ dependency ->
+                  recordReadInComputedState(dependency, indirectState)
+              }) {
+                  recordedIndirectStateValues[indirectState] = indirectState.value
+              }
+              valueToScopes.forEachScopeOf(indirectState) { scope ->
+                  val recordedValues = scopeToValues.getOrPut(scope) { MutableObjectIntMap() }
+                  recordedValues.put(indirectState, token, -1)
+              }
+          } else {
+              valueToScopes.forEachScopeOf(indirectState) { scope ->
+                  recordRead(
+                      value = indirectState,
+                      currentToken = token,
+                      currentScope = scope,
+                      recordedValues = scopeToValues.getOrPut(scope) { MutableObjectIntMap() },
+                  )
+              }
+          }
+      }
   ```
 
   [`rereadIndirectState`][main-reread],
@@ -430,7 +487,7 @@ and its issue template config keeps blank issues off
     [`CONTRIBUTING.md:123-125`][androidx-contributing] asks for a related issue,
     and its pull request conventions ask for `Test:` and `Fixes:` stanzas
     ([`CONTRIBUTING.md:174-189`][androidx-contributing-pr],
-    [`PULL_REQUEST_TEMPLATE.md:1-13`][androidx-pr-template]).
+    [`.github/PULL_REQUEST_TEMPLATE.md:1-13`][androidx-pr-template]).
     No AI-filing ban was found in the files read.
     No trust or blocklist system was searched for across the whole repository,
     so the poster should check the live repository before filing.
@@ -522,6 +579,8 @@ need a human check before posting.
   because the form redirects to Google sign-in.
 - Trust and blocklist systems across the whole `androidx/androidx` repository were not searched.
 - The red arm of `SlintLayoutHearsOfLaterSizesTest` without `readSizesThenMeasure` was not re-run here.
+- The newer order cases in `SlintLayoutHearsOfLaterSizesTest` on the joined branch were read from source
+  and were not run in this task.
 - The music player's reflection measurement is quoted from the 2026-12-31 review
   and was not re-run in this task.
 
@@ -540,4 +599,4 @@ need a human check before posting.
 [androidx-readme]: https://github.com/androidx/androidx/blob/d7a195c70c7d0cc41b9fb7859318d9448e0f7058/README.md#L22-L37
 [androidx-contributing]: https://github.com/androidx/androidx/blob/d7a195c70c7d0cc41b9fb7859318d9448e0f7058/CONTRIBUTING.md#L123-L125
 [androidx-contributing-pr]: https://github.com/androidx/androidx/blob/d7a195c70c7d0cc41b9fb7859318d9448e0f7058/CONTRIBUTING.md#L174-L189
-[androidx-pr-template]: https://github.com/androidx/androidx/blob/d7a195c70c7d0cc41b9fb7859318d9448e0f7058/PULL_REQUEST_TEMPLATE.md#L1-L13
+[androidx-pr-template]: https://github.com/androidx/androidx/blob/d7a195c70c7d0cc41b9fb7859318d9448e0f7058/.github/PULL_REQUEST_TEMPLATE.md#L1-L13

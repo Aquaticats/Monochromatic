@@ -118,7 +118,7 @@ class ComposeLayoutReadsDerivedStateWhileMeasuringTest {
                 // A child whose measuring writes `written` when asked.
                 Layout(content = {}, modifier = Modifier.fillMaxSize()) { _, constraints ->
                     if (writeDuringMeasure) {
-                        written.value += 1
+                        written.value = 1
                     }
                     layout(constraints.maxWidth, constraints.maxHeight) {}
                 }
