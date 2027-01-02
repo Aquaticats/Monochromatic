@@ -1,21 +1,5 @@
 // Shows a component with a Rectangle root that hides and then shows again, so the test can check that its button
 // comes back to the screen and to the screen reader and answers a press again.
-export component ReshownComponent inherits Window {
-    in-out property <bool> show-actions: true;
-    in-out property <int> presses: 0;
-    width: 200px;
-    height: 100px;
-    background: white;
-
-    actions := ActionRow {
-        x: 0px;
-        y: 0px;
-        width: 200px;
-        height: 48px;
-        visible: root.show-actions;
-        search => { root.presses += 1; }
-    }
-}
 
 // Search and settings buttons of a header, standing in a plain Rectangle so the window has a component node of
 // its own around the row.
@@ -39,5 +23,22 @@ component ActionRow inherits Rectangle {
             accessible-label: "Search music";
             clicked => { root.search(); }
         }
+    }
+}
+
+export component ReshownComponent inherits Window {
+    in-out property <bool> show-actions: true;
+    in-out property <int> presses: 0;
+    width: 200px;
+    height: 100px;
+    background: white;
+
+    actions := ActionRow {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 48px;
+        visible: root.show-actions;
+        search => { root.presses += 1; }
     }
 }
