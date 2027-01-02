@@ -238,14 +238,12 @@ pub(super) async fn read_first_head(connection: &mut TcpStream) -> io::Result<Ve
             break;
         }
         head.extend_from_slice(&piece[..read]);
-        let mut complete = false;
-        for index in 0..head.len().saturating_sub(3) {
-            if &head[index..index + 4] == b"\r\n\r\n" {
-                complete = true;
-                break;
-            }
-        }
-        if complete {
+        // The empty line can begin in the last three bytes of what stood here before.
+        let new_part: usize = head.len().saturating_sub(read + 3);
+        if head[new_part..]
+            .windows(4)
+            .any(|four| return four == b"\r\n\r\n")
+        {
             break;
         }
     }

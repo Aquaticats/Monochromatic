@@ -158,23 +158,34 @@ async fn answer_all(
     loop {
         let mut length: [u8; LENGTH] = [0; LENGTH];
         // What:
-        // Waits for the length of the next message only for the bound every local connection has.
+        // Waits for the first byte of the next message without a bound.
         // Why:
-        // A program that says nothing or stops in the middle of the length must hear one message and lose its place.
+        // A program keeps its connection to the agent open and may sign much later,
+        // after a slow server or a person has answered.
+        // An answer nobody asked for would stand in front of the real one,
+        // and its sign-in would fail.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const read = await Promise.race([readExact(connection, 4), timeout(WAITING_LIMIT)]);
+        // if (await readSome(connection, length, 1) === 0) return;
         // ```
-        let reading = tokio::time::timeout(WAITING_LIMIT, connection.read_exact(&mut length)).await;
-        let length_read: io::Result<usize> = match reading {
-            Ok(outcome) => outcome,
+        if connection.read(&mut length[..1]).await? == 0 {
+            return Ok(());
+        }
+        // What:
+        // Waits for the rest of the length only for the bound every local connection has.
+        // Why:
+        // A message that has begun is whole at once,
+        // and a program that stops in the middle must lose its place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await Promise.race([readExact(connection, 3), timeout(WAITING_LIMIT)]);
+        // ```
+        match tokio::time::timeout(WAITING_LIMIT, connection.read_exact(&mut length[1..])).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(problem)) => return Err(problem),
             Err(_) => return refuse_for_silence(&mut connection).await,
-        };
-        match length_read {
-            Ok(_) => {}
-            Err(end) if end.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
-            Err(problem) => return Err(problem),
         }
         let announced: u32 = u32::from_be_bytes(length);
         if announced > LONGEST_MESSAGE {

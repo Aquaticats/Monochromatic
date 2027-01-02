@@ -129,16 +129,17 @@ active (`package/secret-store/cli/README.md:1-6`).
   then the client reads one `Refused` line and the connection closes;
   a refusal during a failed start is bounded alike (`:227-246`),
   and the question task drops `Work` when it returns (`:142-150`).
-  Programs wait within `WAITING_LIMIT` for their first head
-  (`src/passing_requests_on/the_go_between.rs:244-264`),
-  get an HTTP `408 Request Timeout` line and a closed connection
-  (`src/passing_requests_on/first_request_within_a_bound.rs:265-283`),
-  and later keeps-alive waits are bounded by the header read timeout
-  (`src/passing_requests_on/the_go_between.rs:271-276`).
-  An SSH connection bounds both its length prefix and its message reads
-  (`src/signing_in_with_ssh/the_agent.rs:160-204`),
-  then gets the agent's `SSH_AGENT_FAILURE` message and a closed connection
-  (`:213-227`).
+  A program that stops in the middle of its first head
+  gets an HTTP `408 Request Timeout` line and a closed connection after `WAITING_LIMIT`
+  (`answer_connection` in `src/passing_requests_on/the_go_between.rs`,
+  `answer_too_slow` in `src/passing_requests_on/first_request_within_a_bound.rs`).
+  A program that says nothing before or between its requests keeps its connection:
+  an answer nobody asked for would be read as the answer to its next request.
+  An SSH message that has begun must be whole within `WAITING_LIMIT`,
+  or its program gets the agent's `SSH_AGENT_FAILURE` message and a closed connection
+  (`answer_all` in `src/signing_in_with_ssh/the_agent.rs`).
+  Between two messages there is no bound:
+  a program keeps its connection to the agent open and may sign much later.
   HTTP/3 still waits for a QUIC handshake with no timeout of ours
   (`src/passing_requests_on/http3_connections.rs:401`).
   A person who types a passphrase does not wait over any of these connections:
@@ -196,7 +197,9 @@ active (`package/secret-store/cli/README.md:1-6`).
   (`src/being_the_service/from_start_to_end.rs:429`,
   `src/passing_requests_on/how_busy_it_is.rs:127-161`),
   while the door task is still accepting.
-  A client that connects and says nothing now hears one line within `WAITING_LIMIT`
+  A command that connects and says nothing,
+  and every client that stops in the middle of a message,
+  hears one line within `WAITING_LIMIT`
   and drops its work (`src/being_the_service/answering_the_command.rs:147`,
   `src/passing_requests_on/the_go_between.rs:237`,
   `src/signing_in_with_ssh/the_agent.rs:135`).

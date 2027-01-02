@@ -283,6 +283,29 @@ const SILENT_CLIENTS: usize = 32;
 const ANSWER_WITHIN: Duration = Duration::from_secs(5);
 
 /// What:
+/// The request of an SSH program for the list of keys:
+/// a length of one byte and the request's number.
+/// Why:
+/// It is the shortest whole request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIST_THE_KEYS = Uint8Array.of(0, 0, 0, 1, 11);
+/// ```
+const LIST_THE_KEYS: [u8; 5] = [0, 0, 0, 1, 11];
+
+/// What:
+/// How long the test listens to see that nothing comes.
+/// Why:
+/// The line nobody asked for would already stand in the connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTHING_COMES = 200;
+/// ```
+const NOTHING_COMES: Duration = Duration::from_millis(200);
+
+/// What:
 /// The first words of a program on the programs door.
 /// Why:
 /// A program asks the service to lead it to a site.
@@ -776,12 +799,15 @@ fn expect_programs_full(connection: &mut TcpStream) {
 }
 
 /// What:
-/// A client that says nothing or stops in the middle hears one line on every door after the bound.
+/// A client that stops in the middle hears one line on every door after the bound,
+/// and a program or an SSH program that only says nothing keeps its connection and can ask later.
 /// Why:
-/// This is the state where a silent client used to hold its task and the service for ever.
+/// A client that stopped used to hold its task and the service for ever.
+/// A program may keep a connection open and use it much later,
+/// so an answer nobody asked for would be taken for the answer to its next request.
 /// A new client is answered while they are all still silent.
 #[test]
-fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
+fn a_client_that_stops_in_the_middle_hears_a_line_and_a_silent_program_can_ask_later() {
     let service = RunningService::start(None);
     // What: Copies the line out of the wrapper that clears it from memory.
     // Why: The test sends these bytes itself.
@@ -822,13 +848,7 @@ fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
     partial_command
         .set_read_timeout(Some(left()))
         .expect("can be set");
-    silent_programs
-        .set_read_timeout(Some(left()))
-        .expect("can be set");
     partial_programs
-        .set_read_timeout(Some(left()))
-        .expect("can be set");
-    silent_ssh
         .set_read_timeout(Some(left()))
         .expect("can be set");
     partial_ssh
@@ -836,10 +856,49 @@ fn silent_and_partial_clients_hear_a_line_after_the_bound_on_every_door() {
         .expect("can be set");
     expect_command_refusal(&mut silent_command);
     expect_command_refusal(&mut partial_command);
-    expect_programs_timeout(&mut silent_programs);
     expect_programs_timeout(&mut partial_programs);
-    expect_ssh_refusal(&mut silent_ssh);
     expect_ssh_refusal(&mut partial_ssh);
+    // The bound is over now: the others have heard their line.
+    silent_programs
+        .set_read_timeout(Some(NOTHING_COMES))
+        .expect("can be set");
+    silent_ssh
+        .set_read_timeout(Some(NOTHING_COMES))
+        .expect("can be set");
+    let mut one: [u8; 1] = [0; 1];
+    assert!(
+        silent_programs.read(&mut one).is_err(),
+        "a silent program got something nobody asked for, or lost its connection"
+    );
+    assert!(
+        silent_ssh.read(&mut one).is_err(),
+        "a silent SSH program got something nobody asked for, or lost its connection"
+    );
+    silent_programs
+        .set_read_timeout(Some(ANSWER_WITHIN))
+        .expect("can be set");
+    silent_ssh
+        .set_read_timeout(Some(ANSWER_WITHIN))
+        .expect("can be set");
+    silent_programs
+        .write_all(PROGRAMS_REQUEST)
+        .expect("a program can ask after a long silence");
+    let mut first_line: Vec<u8> = Vec::new();
+    BufReader::new(&mut silent_programs)
+        .read_until(b'\n', &mut first_line)
+        .expect("a program is answered after a long silence");
+    let first_line: String = String::from_utf8_lossy(&first_line).into_owned();
+    assert!(
+        first_line.starts_with("HTTP/1.1 ") && !first_line.contains("408"),
+        "the program got another answer: {first_line:?}"
+    );
+    silent_ssh
+        .write_all(&LIST_THE_KEYS)
+        .expect("an SSH program can ask after a long silence");
+    let mut length: [u8; 4] = [0; 4];
+    silent_ssh
+        .read_exact(&mut length)
+        .expect("an SSH program is answered after a long silence");
     let _ = service.stderr_text();
 }
 
