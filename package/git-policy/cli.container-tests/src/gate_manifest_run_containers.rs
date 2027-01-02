@@ -67,7 +67,7 @@ use crate::gate_manifest::{
 /// ```ts
 /// import { basename } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::basename_posix;
+use git_policy_rented_try::guest_script_host_paths::basename_posix;
 /// What:
 ///  `join_posix(parts)` joins path parts with Node's POSIX rules.
 /// Why:
@@ -78,7 +78,7 @@ use crate::guest_script_host_paths::basename_posix;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use crate::guest_script_host_paths::join_posix;
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// What:
 ///  The label key every container of one gate run carries.

@@ -6,7 +6,7 @@ use super::{
     ask_machine_twice,
     mvm_no_machine_words,
 };
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 use std::fs;
 use std::path::PathBuf;
 

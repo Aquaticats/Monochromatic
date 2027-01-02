@@ -53,8 +53,6 @@ use crate::remote_verdict_script_constants::{
     RENTED_GATE_TIMELINE,
     RENTED_MACHINE_ROOT,
 };
-/// Import the shell quote helper.
-use crate::rented_commit_shell_quote::shell_quote;
 /// Import the summary readers.
 use crate::rented_options_summary::{
     btrfs_not_run_verdict_lines_of,
@@ -62,6 +60,8 @@ use crate::rented_options_summary::{
     pid_namespace_control_lines_of,
     stage_lines_of,
 };
+/// Import the shell quote helper.
+use git_policy_rented_try::rented_commit_shell_quote::shell_quote;
 /// Import the borrowed filesystem path type for the log checks.
 use std::path::Path;
 /// Import the command runner used to run a generated shell script.
