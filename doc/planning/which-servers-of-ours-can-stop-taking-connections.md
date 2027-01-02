@@ -400,14 +400,14 @@ active (`package/file-enforcer/core-rust/README.md:1-6`).
   which reads the worktree identity only once a second (`src/server.rs:202-225`),
   so the accepting thread is free in the shared listener's blocking accept
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:536-547`).
-  One run holds `run_lock` (`src/server_connection.rs:327`).
+  One run holds `run_lock` (`src/server_connection.rs:414`).
   Every accepted connection is greeted before its handler reads anything
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`),
   so a silent client and a client whose work is stuck are both told `served` at once;
-  the silent client's handler then waits in `BufReader::lines` with no timeout
-  (`src/server_connection.rs:272`).
+  the silent client's handler then waits in `read_request_line` with no timeout
+  (`src/server_connection.rs:279-329`).
   Open:
-  a `run` request waits on `run_lock` (`src/server_connection.rs:327`) with no beat after its
+  a `run` request waits on `run_lock` (`src/server_connection.rs:414`) with no beat after its
   handshake reply,
   and a silent or partial client holds one handler thread with no timeout;
   the server passes no handler limit (`usize::MAX`,
@@ -416,7 +416,7 @@ active (`package/file-enforcer/core-rust/README.md:1-6`).
 - Silent or partial clients:
   each accepted connection gets its own handler thread and the `served` greeting
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`),
-  then reads its handshake line with no timeout (`src/server_connection.rs:272`).
+  then reads its handshake line with no timeout (`src/server_connection.rs:279-329`).
   A silent client holds its handler thread until it speaks or leaves;
   when the system refuses a handler thread the listener writes `full` and keeps taking connections
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:649-653`).
@@ -453,7 +453,7 @@ active (`package/file-enforcer/core-rust/README.md:1-6`).
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`).
   A client that connects before the listener begins waits in the kernel queue
   and is greeted when accepting starts;
-  the first handshake reply comes only after a client line (`src/server_connection.rs:272-306`).
+  the first handshake reply comes only after a client line (`src/server_connection.rs:279-394`).
   Open:
   the socket file is created before its 0600 mode is set
   (`src/server.rs:246-263`).
@@ -466,7 +466,10 @@ active (`package/file-enforcer/core-rust/README.md:1-6`).
   and only then joins every handler already taken
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:656-674`),
   so a run already begun finishes under `run_lock` although its client has gone
-  (`src/server_connection.rs:327-371`).
+  (`src/server_connection.rs:414-447`).
+  A handler whose client is silent sees the shutdown flag at its 100 ms read check and leaves
+  (`src/server_connection.rs:288-296`),
+  so only a run already begun holds the join.
   A new client after the path is removed finds no socket;
   one accepted before the stop is told `ending`
   (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:599-602`).

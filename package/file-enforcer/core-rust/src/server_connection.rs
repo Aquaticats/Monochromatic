@@ -345,10 +345,7 @@ pub fn handle_connection(
     let Ok(reader_stream) = stream.try_clone() else {
         return;
     };
-    if reader_stream
-        .set_read_limit(Some(READ_CHECK_INTERVAL))
-        .is_err()
-    {
+    if reader_stream.set_read_limit(READ_CHECK_INTERVAL).is_err() {
         return;
     };
     let mut reader = BufReader::new(reader_stream);
