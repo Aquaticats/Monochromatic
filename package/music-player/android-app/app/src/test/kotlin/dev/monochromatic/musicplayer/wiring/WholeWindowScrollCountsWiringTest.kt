@@ -77,6 +77,7 @@ import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import dev.monochromatic.musicplayer.CompositionTestHook
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.MEASURE_TAG
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
@@ -96,6 +97,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
 
 /** Number of invented songs in the open folder, large enough that the list scrolls by rows and pages. */
 private const val SCROLL_LIBRARY_SONGS: Int = 1_000
@@ -114,6 +116,9 @@ private const val FINGER_MOVES: Int = 8
 
 /** Steps without movement in which the host's start may still end; each waits until the composition is idle. */
 private const val STILL_STEPS_AT_MOST: Int = 20
+
+/** Longest wait for the page's first measures and read ahead to finish, in milliseconds. */
+private const val READ_SETTLE_MS: Long = 10_000L
 
 /** Every whole-window part whose composition the counter records. */
 private val WHOLE_WINDOW_PARTS: List<String> = listOf(
@@ -233,6 +238,16 @@ class WholeWindowScrollCountsWiringTest {
                     )
                 }
             }
+        }
+        composeTestRule.waitForIdle()
+        // The page's measure pass and the first read ahead finish before any measured step, so their answers cannot
+        // compose the host during a step.
+        composeTestRule.waitUntil(READ_SETTLE_MS) {
+            /** What the measure reads have logged so far. */
+            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+            lines.any { line -> line.startsWith("page measures are complete") } &&
+                lines.any { line -> line == "scroll read ahead done" } &&
+                controller.uiState.measures.size == SCROLL_LIBRARY_SONGS
         }
         composeTestRule.waitForIdle()
         /** Bounds of the first shown row, whose height is one scroll row. */

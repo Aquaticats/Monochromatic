@@ -44,6 +44,7 @@ import androidx.core.net.toUri
 import dev.monochromatic.musicplayer.core.MEASURE_PAGE_FIT_CODE
 import dev.monochromatic.musicplayer.core.MEASURE_REPLY_LENGTH
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
+import dev.monochromatic.musicplayer.core.PageTracks
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.measurePeakFromPageReply
 import dev.monochromatic.musicplayer.core.readAheadUnitFor
@@ -155,6 +156,41 @@ object TrackMeasures {
         return readRunMeasures(context, run.songs, run.screenStart, screenCount)
     }
 
+    // What:     `readPositions(context, tracks, positions)` reads only the page rows at [positions].
+    // Why:      a scroll reads the rows that came into view and never the rows already read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // async function readPositions(context: Context, tracks: Track[], positions: number[]) {
+    //   if (positions.length === 0) return new Map();
+    //   const run = PageRun.ofPositions(tracks, positions);
+    //   return await readRunMeasures(context, run.songs, run.screenStart, -1);
+    // }
+    // ```
+    /**
+     * Reads the measures of page rows at [positions], keyed by URI. An empty [positions] reads nothing and answers an
+     * empty map.
+     */
+    suspend fun readPositions(
+        context: Context,
+        tracks: List<Track>,
+        positions: List<Int>,
+    ): Map<String, TrackMeasure> {
+        if (positions.isEmpty()) {
+            return emptyMap()
+        }
+        /** The songs of the requested rows, in the order given. */
+        val run: PageRun = PageRun.ofPositions(tracks, positions)
+        return readRunMeasures(context, run.songs, run.screenStart, -1)
+    }
+
+    // What:     `tracks.packedRows()?.runRead()` notes one run of measures when the tracks stand on a packed list.
+    // Why:      the scroll count test reads how many runs one step of one row starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tracks.packedRows()?.runRead();
+    // ```
     /** [readMeasures] for songs already cut to what one read asks about. */
     private suspend fun readRunMeasures(
         context: Context,
@@ -162,6 +198,18 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
+        // What:     `tracks.packedRows()` is the packed list behind a run; a page over it answers by its addresses.
+        // Why:      the whole-page run is a `PageTracks`, which is not a `PackedBacked` view of the rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const counted = tracks.packedRows() ?? ((tracks as PageTracks)?.uris as PackedUris)?.packed;
+        // counted?.runRead();
+        // ```
+        /** The packed list behind this run, when the run stands on one. */
+        val counted: PackedTracks? =
+            tracks.packedRows() ?: ((tracks as? PageTracks)?.uris as? PackedUris)?.packed
+        counted?.runRead()
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         // A folder that holds its own levels answers for its rows without the private cache.
         readFolderMeasures(context, tracks, screenStart, screenCount)
@@ -218,37 +266,59 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure>? {
+        if (tracks.isEmpty()) {
+            return null
+        }
+        // What:     `tracks.packedRows()` is the packed rows behind a run; null for a list of plain records.
+        // Why:      with the rows in hand, a row's level is read by place, without building or decoding its address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const packed = tracks.packedRows();
+        // ```
+        /** Packed rows behind the run, when it has them. */
+        val packed: PackedTracks? = tracks.packedRows()
+        /** Address of the first row, which names the folder without asking the list twice. */
+        val firstUri: String = if (packed != null) packed.uriAt(0) else tracks[0].uri
         /** Folder the rows belong to. */
-        val folder: String = chosenFolderOf(context, tracks) ?: return null
+        val folder: String = MusicFolderMeasuring.folderOf(context, firstUri) ?: return null
+        // The address of each row is built once, for the measure key, and never decoded for its level.
+        /** Address of each row in the order asked. */
+        val uris: Array<String> = Array(tracks.size) { at ->
+            if (at == 0) firstUri else if (packed != null) packed.uriAt(at) else tracks[at].uri
+        }
         MusicFolderProcessOwner.followRememberedFolder(context)
         /** What the process knows about folders. */
         val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
         /** Whether the folder's file was read, or given up on. */
         val read: Boolean = known.wasRead(folder)
         if (!read) {
-            known.readAgain(folder, tracks.map { track -> track.uri })
+            known.readAgain(folder, uris.toList())
+        }
+        /** What the folder's file, or this process, holds about each row, by its place when the rows are packed. */
+        val helds: Array<KnownTrack?> = Array(tracks.size) { at ->
+            if (packed != null) known.trackAt(packed, at) else known.trackOf(uris[at])
         }
         /** Whether some row has a value the folder's file does not give. */
-        val lacking: Boolean = tracks.any { track ->
-            /** What the file holds about the row. */
-            val held: KnownTrack? = known.trackOf(track.uri)
-            held?.seconds == null || held.peak == null
-        }
+        val lacking: Boolean = helds.any { held -> held?.seconds == null || held.peak == null }
         /** What the private cache holds about the rows. */
         val kept: Map<String, MeasurePeakReading> = if (read && lacking) {
             peekPage(context, tracks, screenStart, screenCount).peaks
         } else {
             emptyMap()
         }
-        /** The rows' measures. */
-        val measures: Map<String, TrackMeasure> = tracks.associate { track ->
+        /** The rows' measures, keyed by the address of each row. */
+        val measures: MutableMap<String, TrackMeasure> = LinkedHashMap(tracks.size)
+        for (at in tracks.indices) {
+            /** Address of the row, used only as the key of its measure and for the private cache. */
+            val uri: String = uris[at]
             /** What the folder's file, or this process, holds about the row. */
-            val held: KnownTrack? = known.trackOf(track.uri)
+            val held: KnownTrack? = helds[at]
             /** What the private cache holds about the row. */
-            val privately: MeasurePeakReading? = kept[track.uri]
+            val privately: MeasurePeakReading? = kept[uri]
             /** The peak the folder's file holds, read once: it is computed at every read. */
             val heldPeak: Float? = held?.peak
-            track.uri to TrackMeasure(
+            measures[uri] = TrackMeasure(
                 durationSec = held?.seconds ?: privately?.seconds,
                 peakDbtp = if (heldPeak == null) {
                     privately?.dbtp

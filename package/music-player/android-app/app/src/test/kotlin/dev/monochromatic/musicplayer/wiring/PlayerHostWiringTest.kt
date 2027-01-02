@@ -49,9 +49,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
-/** What a read of measures logs before its first question, with its number of tracks. */
-private val READ_BEGUN: Regex = Regex("^track measures read count=(\\d+)")
-
 // What:     `class PlayerHostWiringTest` groups the cases of the real player host.
 // Why:      The host passes `state.currentIndex` to the list through `LocalPlayingIndex`, builds the rows of the shown
 //           page in a `remember` block with its own keys, and hands the list a line source; a mistake at any of those
@@ -240,20 +237,6 @@ class PlayerHostWiringTest {
         assertEquals(0, countNodesWithText("Other 00"))
     }
 
-    /** Questions of all reads begun so far with their reads ahead, or -1 while the page's or the screen's has not begun. */
-    private fun questionsOfTheReadsBegun(): Int {
-        /** What the reads have logged. */
-        val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
-        /** Number of tracks of each read, logged before its first question. */
-        val begun: List<Int> = lines.mapNotNull { line -> READ_BEGUN.find(line)?.groupValues?.get(1)?.toInt() }
-        if (begun.size < 2) {
-            return -1
-        }
-        /** Reads ahead: one after each read for the screen, unless a newer screen replaced it. */
-        val ahead: Int = begun.size - 1 - lines.count { line -> line == "scroll read ahead replaced before it started" }
-        return begun.sum() + ahead * begun.first()
-    }
-
     // What:     `@Test fun theMeasureRefreshStartsAtTheFirstVisibleTrack()` checks the list reports its top row to the host.
     // Why:      The host provides a cell through `LocalFirstVisibleTrack`, the list writes the library index of its first
     //           visible track into it, and each batch of the measure refresh starts there; with no cell or a wrong
@@ -274,11 +257,15 @@ class PlayerHostWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
-        // Three ask about the same tracks side by side: the page's read, the one for the rows on screen and the read
-        // ahead that follows it. Once all their questions were asked, none of theirs can follow the clearing below.
+        // The page's read and the read ahead that follows the screen rows finish before the clearing below, so none
+        // of their questions can follow it.
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            provider.queried.size == questionsOfTheReadsBegun()
+            /** What the measure reads have logged so far. */
+            val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+            lines.any { line -> line.startsWith("page measures are complete") } &&
+                lines.any { line -> line == "scroll read ahead done" }
         }
+        composeTestRule.waitForIdle()
         provider.queried.clear()
         change { SweepProgress.report(done = 1, total = 60) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { provider.queried.isNotEmpty() }

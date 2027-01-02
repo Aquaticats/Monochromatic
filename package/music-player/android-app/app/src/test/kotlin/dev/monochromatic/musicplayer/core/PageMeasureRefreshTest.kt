@@ -51,12 +51,10 @@ class PageMeasureRefreshTest {
 
     /** One read of a page as the callback saw it. */
     private data class PageRead(
-        /** URIs of the page tracks in page order. */
+        /** URIs of the page tracks asked for, in the order asked. */
         val uris: List<String>,
-        /** Position in the page of the first visible track. */
-        val start: Int,
-        /** Visible track row count passed to the read. */
-        val visibleCount: Int,
+        /** Page positions asked for, in the order asked. */
+        val positions: List<Int>,
     )
 
     /** Reads and publishes one pass the way the host does, recording what each pass of it saw. */
@@ -86,17 +84,18 @@ class PageMeasureRefreshTest {
                 known = { recorder.known.get() },
                 firstVisibleUri = { recorder.startUri },
                 visibleCount = { visibleCount },
-                read = { tracks, start, count ->
+                read = { tracks, positions ->
                     /** The page read this pass made. */
                     val call: PageRead = PageRead(
-                        uris = tracks.map { track -> track.uri },
-                        start = start,
-                        visibleCount = count,
+                        uris = positions.map { at -> tracks[at].uri },
+                        positions = positions,
                     )
                     recorder.reads += call
                     check(recorder.reads.size <= readLimit) { "The pass read $readLimit pages without ending." }
                     afterRead(call)
-                    tracks.associate { track -> track.uri to if (peak) measured else TrackMeasure(durationSec = 1.0) }
+                    positions.associate { at ->
+                        tracks[at].uri to if (peak) measured else TrackMeasure(durationSec = 1.0)
+                    }
                 },
                 publish = { updates -> recorder.known.updateAndGet { current -> current + updates } },
                 log = { line -> recorder.lines += line },
@@ -147,13 +146,21 @@ class PageMeasureRefreshTest {
     //   expect(reads({visible: "c"})).toEqual([{uris: ["a","b","c","d","e"], start: 2, visibleCount: 3}]);
     // });
     // ```
-    /** With "c" on screen, one page read carries all five tracks with start two and the visible count. */
+    /** With "c" on screen, one page read asks for all five tracks starting at two. */
     @Test
     fun thePageIsReadOnceStartingAtTheFirstVisibleTrack() {
         /** Recorder of the pass. */
         val recorder: Recorder = Recorder(startUri = "c")
         runOnePass(recorder, visibleCount = 3)
-        assertEquals(listOf(PageRead(page.map { track -> track.uri }, start = 2, visibleCount = 3)), recorder.reads.toList())
+        assertEquals(
+            listOf(
+                PageRead(
+                    uris = page.drop(2).map { track -> track.uri } + page.take(2).map { track -> track.uri },
+                    positions = listOf(2, 3, 4, 0, 1),
+                ),
+            ),
+            recorder.reads.toList(),
+        )
     }
 
     // What:     `@Test fun noVisibleTrackStartsAtTheTopOfThePage()` checks the start without a reported track.
@@ -169,11 +176,11 @@ class PageMeasureRefreshTest {
         /** Recorder with no visible track. */
         val nothing: Recorder = Recorder(startUri = null)
         runOnePass(nothing)
-        assertEquals(0, nothing.reads.first().start)
+        assertEquals(0, nothing.reads.first().positions.first())
         /** Recorder whose visible track is not on the page. */
         val unknown: Recorder = Recorder(startUri = "z")
         runOnePass(unknown)
-        assertEquals(0, unknown.reads.first().start)
+        assertEquals(0, unknown.reads.first().positions.first())
     }
 
     // What:     `@Test fun everyBatchIsPublishedAndTheEndOfThePassIsLogged()` checks the outputs of a pass.
@@ -214,7 +221,7 @@ class PageMeasureRefreshTest {
             known = { page.associate { track -> track.uri to measured } },
             firstVisibleUri = { null },
             visibleCount = { 3 },
-            read = { _, _, _ ->
+            read = { _, _ ->
                 reads.incrementAndGet()
                 emptyMap()
             },
@@ -254,7 +261,7 @@ class PageMeasureRefreshTest {
                 known = { emptyMap() },
                 firstVisibleUri = { null },
                 visibleCount = { 3 },
-                read = { tracks, _, _ ->
+                read = { tracks, positions ->
                     check(started.incrementAndGet() <= readLimit) { "The refresh read $readLimit pages, endlessly." }
                     try {
                         release.await()
@@ -262,7 +269,7 @@ class PageMeasureRefreshTest {
                         cancelled.incrementAndGet()
                         throw cancellation
                     }
-                    tracks.associate { track -> track.uri to measured }
+                    positions.associate { at -> tracks[at].uri to measured }
                 },
                 publish = { published.incrementAndGet() },
                 log = {},
@@ -303,7 +310,7 @@ class PageMeasureRefreshTest {
                 known = { page.associate { track -> track.uri to measured } },
                 firstVisibleUri = { null },
                 visibleCount = { 3 },
-                read = { _, _, _ -> emptyMap() },
+                read = { _, _ -> emptyMap() },
                 publish = {},
                 log = { line -> lines += line },
             )
@@ -354,9 +361,9 @@ class PageMeasureRefreshTest {
                 known = { recorder.known.get() },
                 firstVisibleUri = { firstVisible },
                 visibleCount = { 2 },
-                read = { asked, start, count ->
-                    recorder.reads += PageRead(uris = asked.map { track -> track.uri }, start = start, visibleCount = count)
-                    if (recorder.reads.size == 1) emptyMap() else asked.associate { track -> track.uri to measured }
+                read = { asked, positions ->
+                    recorder.reads += PageRead(uris = positions.map { at -> asked[at].uri }, positions = positions)
+                    if (recorder.reads.size == 1) emptyMap() else positions.associate { at -> asked[at].uri to measured }
                 },
                 publish = { updates -> recorder.known.updateAndGet { current -> current + updates } },
                 log = { line -> recorder.lines += line },
@@ -448,7 +455,7 @@ class PageMeasureRefreshTest {
                 tracks = page,
                 known = { known.get() },
                 firstVisibleUri = { "a" },
-                read = { _, _, _ ->
+                read = { _, _ ->
                     when (reads.incrementAndGet()) {
                         1 -> emptyMap()
                         2 -> {
@@ -472,6 +479,33 @@ class PageMeasureRefreshTest {
         reports.steps.close()
         withTimeout(waitLimitMs) { refresh.join() }
         assertEquals(setOf("b", "d"), known.get().keys)
+    }
+
+    /** Confirms that a page pass asks only for the row that still lacks a measure, not for the rows already read. */
+    @Test
+    fun aPassReadsOnlyTheRowThatStillLacksAMeasure() = runBlocking {
+        /** Page positions the pass asked to read. */
+        val asked: MutableList<Int> = CopyOnWriteArrayList()
+        /** Measures published so far. */
+        val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
+            java.util.concurrent.atomic.AtomicReference(
+                page.indices.filter { at -> at != 1 }.associate { at -> page[at].uri to measured },
+            )
+        pageMeasurePasses(
+            steps = flowOf(0),
+            tracks = page,
+            known = { known.get() },
+            firstVisibleUri = { "a" },
+            visibleCount = { 2 },
+            read = { tracks, positions ->
+                asked.addAll(positions)
+                positions.associate { at -> tracks[at].uri to measured }
+            },
+            publish = { updates -> known.updateAndGet { current -> current + updates } },
+            log = {},
+        )
+        assertEquals(listOf(1), asked)
+        assertEquals(setOf("a", "b", "c", "d", "e"), known.get().keys)
     }
 
 }
