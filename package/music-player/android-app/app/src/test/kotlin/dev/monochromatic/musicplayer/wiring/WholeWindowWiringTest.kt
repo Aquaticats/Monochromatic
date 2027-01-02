@@ -286,7 +286,7 @@ class WholeWindowWiringTest {
             "the Settings action is a TalkBack stop on the two-pane layout (its icon-only label is found by the provider as the header actions node), found stops ${stops.map { it.label }}; words=${allWords()}; settingsAt=$settings",
             settings >= 0 || allWords().contains("Settings"),
         )
-        assertTrue("the folder area comes before the panel, found $folder before $nextTrack", folder < nextTrack)
+        assertTrue("the folder area comes before the panel, found $folder before $nextTrack, stops ${stops.mapIndexed { index, stop -> "$index:${stop.label}@${stop.bounds.left.toInt()},${stop.bounds.top.toInt()}" }}", folder < nextTrack)
         assertTrue("the panel comes before the tracks, found $nextTrack before $song", nextTrack < song)
         assertTrue("the actions come after the tracks when the provider gives both, found $song before $settings", settings < 0 || song < settings)
     }
