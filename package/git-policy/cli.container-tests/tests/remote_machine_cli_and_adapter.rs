@@ -117,18 +117,28 @@ fn cli_refuses_unknown_action_with_the_rented_machine_sentence() {
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(stderr.contains(
-        "RentedMachineError: 'nonsense' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+        "RentedMachineError: 'nonsense' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
     ));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "");
 }
 
 #[test]
 fn cli_refuses_unknown_backend_before_reaching_a_provider() {
-    let output = run_cli(&["destroy", "--backend", "nonsense", "zh-r1"]);
+    let output = run_cli(&["check", "--backend", "nonsense", "zh-r1"]);
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(stderr.contains(
         "Error: unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
+    ));
+}
+
+#[test]
+fn cli_refuses_destroy_as_an_action() {
+    let output = run_cli(&["destroy", "zh-r1"]);
+    assert_eq!(output.status.code(), Some(1));
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(stderr.contains(
+        "RentedMachineError: 'destroy' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
     ));
 }
 

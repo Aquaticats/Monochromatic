@@ -10,19 +10,29 @@
 //! ```
 
 /// What:
-///     Import the normal account's name.
+///     Import the normal account's name and home.
 /// Why:
 ///     Every line below names the one account the command runs as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RUN_COMMIT_NORMAL_ACCOUNT } from './normal-user.ts';
+/// import { RUN_COMMIT_NORMAL_ACCOUNT, RUN_COMMIT_NORMAL_HOME } from './normal-user.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
-    DEV_TOOLS_ROOT,
     RUN_COMMIT_NORMAL_ACCOUNT,
     RUN_COMMIT_NORMAL_HOME,
 };
+
+/// What:
+///     Import the root of the development tools installed in the guest.
+/// Why:
+///     The ownership line names this folder for the normal account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEV_TOOLS_ROOT } from './dev-tools-recipe-paths.ts';
+/// ```
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_ROOT;
 
 /// What:
 ///     Import the POSIX quoting rule.
@@ -33,7 +43,7 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// ```ts
 /// function quoted(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     The reason a port that does not say its command runs as root gives as its own.

@@ -24,6 +24,31 @@ The new program knows Git and our build tools."
 And:
 "`mvm run-commit` would keep working until everybody has moved."
 
+On the same evening,
+at about 21:57,
+in the question tool:
+
+- its name:
+  "run-commit (Recommended)".
+  Not chosen:
+  `rented-run`,
+  `pushed-run`,
+  `commit-runner`.
+- who owns the recipe for the ready-made images with our build tools:
+  "The repository hands it in (Recommended)".
+  `mvm` gets a recipe with a name and bakes an image from it,
+  for any repository;
+  this account's default names ours,
+  so `mvm create` still gives the same ready machine.
+  Not chosen:
+  the new program bakes,
+  because `mvm create` would give a plain machine;
+  the recipe stays in `mvm`,
+  because `mvm` would go on reading this repository.
+
+The steps:
+[run-commit as a program of its own](../planning/run-commit-as-a-program-of-its-own.md).
+
 ## What each one knows
 
 - `mvm` knows machines and providers.

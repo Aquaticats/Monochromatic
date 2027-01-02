@@ -27,8 +27,6 @@
 //! - `record_and_choice_shapes.rs`:
 //!   the record fields the choice reads,
 //!   the offered size and the chosen size with its reason and line.
-//! - `numbers_as_javascript_writes_them.rs`:
-//!   JavaScript number spelling and fixed decimals for the line.
 //! - `records_that_count.rs`:
 //!   whether a record is a successful measured priced run,
 //!   and whether it lost a process to the memory killer.
@@ -45,6 +43,8 @@
 //!   the choice from records and offered sizes,
 //!   and whether that choice applies to one call.
 //!
+//! The JavaScript number writers come from the crate's `numbers_as_javascript_writes_them` folder.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // size-choice-from-run-records.ts, recorded-size-choice.ts, run-commit-recorded-size.ts (the calculating parts)
@@ -55,9 +55,6 @@ pub mod medians_and_observations;
 
 /// The memory floor a chosen size must ask for.
 pub mod memory_the_chosen_size_needs;
-
-/// Writing numbers as JavaScript writes them.
-pub mod numbers_as_javascript_writes_them;
 
 /// The processor counts a provider offers and neighbours already tried.
 pub mod offered_processor_counts;

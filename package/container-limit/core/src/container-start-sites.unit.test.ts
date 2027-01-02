@@ -428,6 +428,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli-rust/tests/podman_exec.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
     'package/mvm/cli-rust/src/files_and_records_of_this_computer/reading_provider_records.rs',
+    // Lists every provider a machine record may name; `podman` is one of them.
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/provider_record.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.

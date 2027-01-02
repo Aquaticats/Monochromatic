@@ -11,6 +11,21 @@
 //! chooseSizeFromRunRecords({ currency, providerSizes, records });
 //! ```
 
+/// Import the JavaScript number writers.
+/// What:
+///     `javascript_number_text` spells `String(value)`,
+///     and `javascript_to_fixed` spells `value.toFixed(decimals)`.
+/// Why:
+///     The line must match today's TypeScript program exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascriptNumberText, javascriptToFixed } from './numbers-as-javascript-writes-them.ts';
+/// ```
+use crate::numbers_as_javascript_writes_them::{
+    javascript_number_text,
+    javascript_to_fixed,
+};
 /// Import the medians,
 /// the constants and the observation shape.
 /// What:
@@ -51,21 +66,6 @@ use crate::the_size_a_run_asks_for::memory_the_chosen_size_needs::{
     median_memory_gib,
     memory_floor_of,
     stated_peak_bytes,
-};
-/// Import the JavaScript number writers.
-/// What:
-///     `javascript_number_text` spells `String(value)`,
-///     and `javascript_to_fixed` spells `value.toFixed(decimals)`.
-/// Why:
-///     The line must match today's TypeScript program exactly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { javascriptNumberText, javascriptToFixed } from './numbers-as-javascript-writes-them.ts';
-/// ```
-use crate::the_size_a_run_asks_for::numbers_as_javascript_writes_them::{
-    javascript_number_text,
-    javascript_to_fixed,
 };
 /// Import the neighbour rule helpers.
 /// What:
