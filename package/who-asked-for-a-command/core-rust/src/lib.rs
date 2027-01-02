@@ -917,6 +917,7 @@ impl WhoAsked {
             home: self.home.clone(),
             output: Arc::clone(&self.output),
             error: Arc::clone(&self.error),
+            input: self.input.clone(),
             ending: self.ending.clone(),
         };
     }

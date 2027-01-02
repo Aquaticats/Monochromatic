@@ -461,6 +461,9 @@ fn a_changed_environment_leaves_the_original_asker_alone() {
         output_columns: Option::None,
         ending: AskedToEnd::new(),
     });
+    // What: the caller's standard input attached to the original asker.
+    // Why:  the copy must carry the same input as the original caller.
+    let with_input: WhoAsked = original.with_standard_input(Box::new(&b"hello"[..]));
     // What: a copy whose PATH names another folder.
     // Why:  the copy carries the new value while the original stays untouched.
     //
@@ -468,8 +471,14 @@ fn a_changed_environment_leaves_the_original_asker_alone() {
     // ```ts
     // const changed = original.withEnvironmentText('PATH', '/other');
     // ```
-    let changed: WhoAsked = original.with_environment_text("PATH", "/other");
+    let changed: WhoAsked = with_input.with_environment_text("PATH", "/other");
     assert_eq!(changed.environment_text("PATH"), Some("/other"));
-    assert_eq!(original.environment_text("PATH"), Some("/bin"));
+    assert_eq!(with_input.environment_text("PATH"), Some("/bin"));
     assert_eq!(changed.environment_text("MISSING"), None);
+    assert_eq!(
+        changed
+            .read_standard_input()
+            .expect("the copied asker must read its input"),
+        b"hello".as_slice()
+    );
 }
