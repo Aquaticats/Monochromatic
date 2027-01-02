@@ -139,17 +139,15 @@ struct SilentConnection {
     task: JoinHandle<()>,
 }
 
-/// What:
-///  `thread_local!` gives every thread its own value of a static,
-///  so the connections thread has its own list of silent connections.
-/// Why:
-///  The accept loop is the only reader and writer of that list,
-///  so it needs no lock shared with the connection tasks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const silentConnections: SilentConnection[] = [];
-/// ```
+// What: `thread_local!` gives every thread its own value of a static,
+//       so the connections thread has its own list of silent connections.
+// Why:  The accept loop is the only reader and writer of that list,
+//       so it needs no lock shared with the connection tasks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const silentConnections: SilentConnection[] = [];
+// ```
 thread_local! {
     /// What:
     ///  The connections that have not read their request line yet,
