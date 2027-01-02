@@ -28,12 +28,45 @@ use std::os::fd::{
     AsRawFd as _,
     FromRawFd as _,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Command,
     Stdio,
 };
+
+/// What:
+///  The journal of the service a fixture starts for `git_dir`,
+///  named as production names it:
+///  `<fixture>/state/monochromatic-git-policy-cli/service/<instance>`.
+/// Why:
+///  Production gives each service its own journal,
+///  so one service never reads or removes another's note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// serviceJournal(fixture, gitDir) // journalOf(fixture.root + '/state/monochromatic-git-policy-cli', instanceOf(gitDir))
+/// ```
+pub(crate) fn journal_of_a_worktree(
+    fixture: &Fixture,
+    git_dir: &Path,
+) -> PathBuf {
+    let instance: String =
+        git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            git_dir,
+        );
+    let wrapper_state: PathBuf = fixture.root.join("state").join(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT
+            .current,
+    );
+    return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
+        wrapper_state.as_path(),
+        instance.as_str(),
+    );
+}
 
 /// What:
 ///  The command that starts the resident service of this build:
@@ -197,7 +230,77 @@ pub static RUNTIME_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::
 /// so a control that panics
 ///  or is killed leaves no service behind.
 pub fn start_fixture_service(fixture: &Fixture) -> FixtureService {
-    return start_fixture_service_in(short_runtime_directory(fixture));
+    let mut service = fixture.service.lock().expect("the fixture's service lock");
+    if let Some(held) = service.as_ref() {
+        return held.clone();
+    }
+    let started: FixtureService = start_fixture_service_in(short_runtime_directory(fixture));
+    *service = Some(started.clone());
+    return started;
+}
+
+/// What:
+///  The runtime directory of the fixture's services,
+///  without starting a service for a worktree the launch leaves to the command.
+/// Why:
+///  A control names this directory on the commands it builds,
+///  and the directory is the one service in the fixture already listens in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runtime = serviceRuntimeOf(fixture);
+/// ```
+pub fn service_runtime_of(fixture: &Fixture) -> PathBuf {
+    return start_fixture_service(fixture).runtime.clone();
+}
+
+/// What:
+///  Stops the fixture's service
+///  and leaves the fixture starting none for the commands that follow.
+/// Why:
+///  A control whose record must keep waiting needs the fixture not to start a service of its own
+///  behind the runtime directory the command is given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stopTheService(fixture); // ServiceLaunch.the_command_starts_it = true
+/// ```
+pub fn stop_the_service(fixture: &Fixture) {
+    fixture
+        .service
+        .lock()
+        .expect("the fixture's service lock")
+        .as_ref()
+        .expect("the fixture's service")
+        .stop_all();
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        the_command_starts_it: true,
+        ..ServiceLaunch::default()
+    };
+}
+
+/// What:
+///  Starts the fixture's service again,
+///  as the user manager does when a service has gone.
+/// Why:
+///  A control that shows the restarted service runs it through the fixture's own service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startTheService(fixture, gitDir);
+/// ```
+pub fn start_the_service(
+    fixture: &Fixture,
+    git_dir: &Path,
+) {
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
+    fixture
+        .service
+        .lock()
+        .expect("the fixture's service lock")
+        .as_ref()
+        .expect("the fixture's service")
+        .serve(fixture, git_dir);
 }
 
 /// What:
@@ -312,11 +415,7 @@ pub fn restart_ended_services(fixture: &Fixture) {
 /// so a wrapped commit takes the route a person's commit takes:
 /// the commit path has no other writer.
 pub fn service_runtime(fixture: &Fixture) -> Option<PathBuf> {
-    let mut service = fixture.service.lock().expect("the fixture's service lock");
-    if service.is_none() {
-        *service = Some(start_fixture_service(fixture));
-    }
-    let started = service.as_ref()?;
+    let started: FixtureService = start_fixture_service(fixture);
     started.serve_worktrees(fixture);
     return Some(started.runtime.clone());
 }

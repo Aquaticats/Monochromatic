@@ -281,6 +281,7 @@ fn start_service(
         );
         std::thread::sleep(Duration::from_millis(10));
     }
+    *fixture.service.lock().expect("the fixture's service lock") = Some(service.clone());
     return (service, runtime);
 }
 
@@ -666,6 +667,13 @@ fn a_commit_meeting_a_dead_lock_lands_and_the_journal_names_the_set_aside_lock()
         service_log(fixture.root.as_path())
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -734,6 +742,13 @@ fn a_commit_meeting_a_dead_cut_lock_lands_and_keeps_the_cut_bytes_aside() {
         &|| return service_log(fixture.root.as_path()),
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -805,6 +820,13 @@ fn a_service_that_cannot_see_every_process_keeps_a_cut_lock_and_tells_the_person
         &|| return service_log(fixture.root.as_path()),
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -858,6 +880,13 @@ fn a_service_outside_the_first_namespaces_still_removes_an_empty_lock() {
         "the commit landed: {said}"
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -1099,6 +1128,13 @@ fn a_held_commit_whose_client_is_gone_lands_by_itself() {
         },
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -1206,6 +1242,13 @@ fn a_living_git_of_this_checkout_holds_the_commit_and_then_it_lands_by_itself() 
         },
     );
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -1291,6 +1334,13 @@ fn a_living_git_of_a_linked_worktree_keeps_nothing_and_the_main_lock_goes() {
     );
     stand_in.end();
     drop(service);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }
 
@@ -1408,5 +1458,12 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
     );
     drop(service_one);
     drop(service_two);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
     remove_settled(&fixture);
 }

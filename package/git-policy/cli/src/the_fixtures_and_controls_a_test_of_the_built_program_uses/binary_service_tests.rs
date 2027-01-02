@@ -1311,7 +1311,10 @@ fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
         .to_vec(),
         ..ServiceLaunch::default()
     };
-    let other_journal: PathBuf = other.root.join("journal");
+    let other_journal: PathBuf = crate::support_fixture_service_start::journal_of_a_worktree(
+        &other,
+        _other_repo.join(".git").as_path(),
+    );
     std::thread::scope(|scope| {
         let starting = scope.spawn(|| {
             return crate::support_fixture_service_start::service_runtime(&other);

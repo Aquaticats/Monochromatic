@@ -34,13 +34,14 @@ use std::path::{
 /// Why:
 ///     Every folder moved onto `WhoAsked` is listed here,
 /// so a new process lookup or old shared call in one of them fails this control.
-const FOLDERS: [&str; 11] = [
+const FOLDERS: [&str; 12] = [
     "src/podman",
     "src/aws",
     "src/libvirt",
     "src/utm",
     "src/hyper_v",
     "src/gcloud",
+    "src/beam",
     "src/windows_sandbox",
     "src/answering_host_commands",
     "src/bringing_back_what_a_command_left",
@@ -93,8 +94,9 @@ const FORBIDDEN: [&str; 24] = [
 /// Why:
 ///     Only `main` builds this process's value,
 /// so no file of these folders may name `of_this_process`.
-const NO_PROCESS_VALUE_FOLDERS: [&str; 10] = [
+const NO_PROCESS_VALUE_FOLDERS: [&str; 11] = [
     "src/podman",
+    "src/beam",
     "src/aws",
     "src/libvirt",
     "src/utm",

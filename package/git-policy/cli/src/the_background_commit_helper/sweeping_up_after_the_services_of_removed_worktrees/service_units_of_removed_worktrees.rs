@@ -86,6 +86,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance::remove_journal_of_a_stopped_instance;
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance_journal_entries::KeptJournal;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_has_in_flight_push;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its service is ended
@@ -233,6 +234,25 @@ pub fn stop_units_of_a_gone_worktree(
         return Ok(false);
     }
     if !has_units(folders, instance) {
+        return Ok(false);
+    }
+    // What: A push still in flight in the worktree's service keeps that service alive after the worktree is gone.
+    // Why:  Ending the service cuts the Git LFS upload and the Git push that follows it, so the commit never reaches the remote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const common = commonDirOf(gitDir); if (snapshotHasInFlightPush(common, instance)) return false;
+    // ```
+    let common_dir: PathBuf = match git_dir.parent() {
+        Some(worktrees) if worktrees.file_name() == Some(std::ffi::OsStr::new("worktrees")) => {
+            worktrees
+                .parent()
+                .unwrap_or(git_dir.as_path())
+                .to_path_buf()
+        }
+        _ => git_dir.clone(),
+    };
+    if snapshot_has_in_flight_push(common_dir.as_path(), instance) {
         return Ok(false);
     }
     stop_units(folders, instance)?;

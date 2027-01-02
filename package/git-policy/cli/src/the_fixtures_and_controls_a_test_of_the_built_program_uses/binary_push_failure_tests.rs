@@ -30,9 +30,17 @@ use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
+    ServiceEnd,
+    wait_for_the_service_to_end,
 };
-use crate::support_fixture_service_start::start_fixture_service;
-use crate::support_observation::Observed;
+use crate::support_fixture_service_start::{
+    journal_of_a_worktree,
+    start_fixture_service,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -58,7 +66,13 @@ use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit
     ClientConfig,
 };
 use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    SOCKET_DIRECTORY,
+    socket_for,
+    socket_path,
+};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
@@ -1504,6 +1518,337 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
                 && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
         },
     );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  A held service push survives the next command and the sweep without being called lost,
+///  then arrives,
+///  its service ends by itself,
+///  and no file of the removed worktree's service or its snapshot stays behind.
+/// Why:
+///  A snapshot's claimed push is a push in flight only while the process the claim names runs:
+///  the next command must not settle it as lost,
+///  and the sweep must not end the service that runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeWorktree(); nextCommand(); sweep(); releaseUpload(); expect(remoteTip).toBe(commit); await serviceEnd(); expect(filesLeft()).toEqual([]);
+/// ```
+/// What:
+///  Runs `service stop-units-of-removed-worktrees` in the fixture
+///  with the state folder the fixture's own service journal is in.
+/// Why:
+///  the fixture starts its service with `--journal` under `<fixture>/state`,
+///  while the hermetic environment sets HOME to `<fixture>/home` and no XDG_STATE_HOME,
+///  so a sweep without it looks in `<fixture>/home/.local/state`
+///  and never sees the journal under `<fixture>/state`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheFixtureSweep(setup) // wrapped git with XDG_STATE_HOME=<fixture>/state
+/// ```
+fn run_the_fixture_sweep(setup: &Setup) -> Observed {
+    let mut command: std::process::Command = wrapped(&setup.fixture);
+    command
+        .current_dir(&setup.repo)
+        .env("XDG_STATE_HOME", setup.fixture.root.join("state"))
+        .args([
+            "monochromatic-git-policy-cli",
+            "service",
+            "stop-units-of-removed-worktrees",
+        ]);
+    return observe(&mut command, b"");
+}
+
+/// What a journal folder and every entry in it look like right now to the sweep:
+/// each entry's age,
+/// the folder's age,
+/// and for each finished record its text,
+/// the reading it carries and whether a client of it may still read it.
+/// Why:
+///  a sweep that keeps a journal names no record in its output,
+/// so a red control prints this beside what the sweep itself said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describeJournal(journal) // 'folder … | 7.done age=… kept=… stamp=… text=…'
+/// ```
+fn describe_journal(journal: &Path) -> String {
+    use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
+    use git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::{
+        a_client_may_still_read,
+        a_client_may_still_read_finished_batch,
+        modified_time_of,
+        stamp_of,
+    };
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
+    let now: ClaimTime = ClaimTime::read();
+    let age_of = |path: &Path| -> String {
+        return match modified_time_of(path) {
+            Ok(time) => format!("{:?}", time.elapsed()),
+            Err(error) => format!("unreadable: {error}"),
+        };
+    };
+    let mut parts: Vec<String> = vec![format!(
+        "folder age={} kept={}",
+        age_of(journal),
+        a_client_may_still_read(None, modified_time_of(journal), &now)
+    )];
+    if let Ok(entries) = std::fs::read_dir(journal) {
+        for entry in entries.flatten() {
+            let path: PathBuf = entry.path();
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let kind: &str = match entry.file_type() {
+                Ok(kind) if kind.is_dir() => "dir",
+                Ok(_) => "file",
+                Err(_) => "unknown",
+            };
+            if path
+                .extension()
+                .and_then(|extension| return extension.to_str())
+                == Some(DONE_EXTENSION)
+            {
+                let text: String = std::fs::read_to_string(path.as_path())
+                    .unwrap_or_else(|error| format!("<unreadable: {error}>"));
+                parts.push(format!(
+                    "{name} ({kind}) age={} kept={} stamp={:?} text={text:?}",
+                    age_of(path.as_path()),
+                    a_client_may_still_read_finished_batch(path.as_path(), &now),
+                    stamp_of(text.as_str())
+                ));
+            } else {
+                let inner: Vec<String> = std::fs::read_dir(path.as_path())
+                    .map(|listed| {
+                        return listed
+                            .flatten()
+                            .map(|found| {
+                                return found.file_name().to_string_lossy().into_owned();
+                            })
+                            .collect();
+                    })
+                    .unwrap_or_default();
+                parts.push(format!(
+                    "{name} ({kind}) age={} inner={inner:?}",
+                    age_of(path.as_path())
+                ));
+            }
+        }
+    }
+    return parts.join(" | ");
+}
+
+#[test]
+fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_behind() {
+    let setup = setup("remove-during-lfs-next-sweep");
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
+    let instance: String = instance_of(own.as_path());
+    let journal: PathBuf = journal_of_a_worktree(&setup.fixture, own.as_path());
+    let commit = commit_through_service_in(&setup, &linked, "second\n");
+    wait_until("the LFS upload started", &|| return started.exists());
+    let removed = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &["worktree", "remove", linked.to_str().expect("UTF-8")],
+    );
+    let removed_said: String = stderr_text(&removed);
+    assert_eq!(removed.code, Some(0), "{removed_said}");
+    assert!(!linked.exists() && !own.exists());
+    let snapshot: PathBuf = setup
+        .repo
+        .join(".git")
+        .join(SNAPSHOT_DIRECTORY)
+        .join(instance.as_str());
+    let next = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let next_said: String = stderr_text(&next);
+    assert_eq!(next.code, Some(0), "{next_said}");
+    assert!(
+        !next_said.contains("may exist only") && !next_said.contains("had not finished"),
+        "the next command must not call the live push lost: {next_said}"
+    );
+    assert!(
+        snapshot.exists(),
+        "the snapshot stays while the claim's process lives"
+    );
+    let swept = run_the_fixture_sweep(&setup);
+    let swept_said: String = stderr_text(&swept);
+    assert_eq!(swept.code, Some(0), "{swept_said}");
+    let socket: PathBuf = socket_path(&setup.service.runtime, instance.as_str());
+    assert!(
+        socket.exists(),
+        "the sweep left the service still serving its live push: {swept_said}"
+    );
+    assert!(
+        note_path(&setup.service.runtime, instance.as_str()).exists(),
+        "the sweep left the live service's note: {swept_said}"
+    );
+    std::fs::remove_file(&gate).expect("release the LFS helper");
+    wait_until(
+        "Git delivered the same object after the LFS helper exited",
+        &|| {
+            let seen = run_direct(
+                &setup.fixture,
+                &setup.remote,
+                &["rev-parse", "--verify", "refs/heads/feature"],
+            );
+            return seen.code == Some(0)
+                && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
+        },
+    );
+    let ended = wait_for_the_service_to_end(&setup.fixture, own.as_path(), Duration::from_secs(90));
+    assert!(
+        matches!(ended, ServiceEnd::Ended(_)),
+        "the service of the removed worktree ended by itself once the push arrived"
+    );
+    assert!(
+        !snapshot.exists(),
+        "the snapshot goes once the push arrived"
+    );
+    assert!(
+        journal.exists(),
+        "the journal stays until its last record is older than A_FINISHED_RECORD_IS_READ: {}",
+        journal.display()
+    );
+    // The command after the push is read before the journal is aged:
+    //  a wrapped command may write into the state folders it walks,
+    //  and a write after the aging would make the journal young again
+    //  whatever its records say.
+    let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let after_said: String = stderr_text(&after);
+    assert_eq!(after.code, Some(0), "{after_said}");
+    assert!(
+        !after_said.contains("may exist only") && !after_said.contains("had not finished"),
+        "the arrived push is not called lost by the command after it: {after_said}"
+    );
+    // Every entry of the journal and the folder itself are aged past the longest a client may read a finished record:
+    //  the modification times, and the stamp a finished record carries,
+    //  because the sweep judges a finished record by its stamp first
+    //  (`service_journal_record_age.rs`, `a_client_may_still_read_finished_batch`).
+    //  The binary target cannot reach the library controls' `age_a_journal` (`#[cfg(test)]` there),
+    //  and that helper ages only times, which is enough for the planted records of those controls
+    //  and not for the stamped records a real service writes,
+    //  so both ages are set here, on the fixture's own files,
+    //  as `binary_service_finished_record_retention_tests.rs` ages the records it plants.
+    let aged_to: std::time::SystemTime = std::time::SystemTime::now()
+        - git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+        - Duration::from_secs(1);
+    // A boot that is not this boot's, as the retention controls plant.
+    let an_earlier_boot: &str = "0000000000000000000000000000000b";
+    let written_long_ago: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read()
+            .in_boot(an_earlier_boot)
+            .rewound(
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+                    + Duration::from_secs(60),
+            );
+    for entry in std::fs::read_dir(journal.as_path())
+        .expect("the journal reads")
+        .flatten()
+    {
+        let path: PathBuf = entry.path();
+        let is_finished: bool = path
+            .extension()
+            .and_then(|extension| return extension.to_str())
+            == Some(git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION);
+        if is_finished {
+            let text: String =
+                std::fs::read_to_string(path.as_path()).expect("a finished record reads");
+            let stamp_key: String = format!(
+                "{}=",
+                git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::STAMP_KEY
+            );
+            if git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_of(text.as_str()).is_some() {
+                let kept_lines: Vec<&str> = text
+                    .lines()
+                    .filter(|line| return !line.starts_with(stamp_key.as_str()))
+                    .collect();
+                std::fs::write(
+                    path.as_path(),
+                    format!(
+                        "{}\n{}",
+                        kept_lines.join("\n"),
+                        git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_line(&written_long_ago)
+                    ),
+                )
+                .expect("the finished record's stamp is aged");
+            }
+        }
+        std::fs::File::open(path.as_path())
+            .expect("a journal entry to age")
+            .set_modified(aged_to)
+            .expect("the journal entry's time is aged");
+    }
+    std::fs::File::open(journal.as_path())
+        .expect("the journal folder to age")
+        .set_modified(aged_to)
+        .expect("the journal folder's time is aged");
+    // The record an earlier release left of the unit texts for this instance,
+    //  at the folder and under the ending that release wrote it:
+    //  the paths are spelled out here because only this release's sweep removes them.
+    let unit_record: PathBuf = setup
+        .service
+        .runtime
+        .join("systemd/user")
+        .join(SOCKET_DIRECTORY)
+        .join(format!("{instance}.units-the-manager-read"));
+    std::fs::create_dir_all(unit_record.parent().expect("unit notes folder"))
+        .expect("unit notes folder");
+    std::fs::write(unit_record.as_path(), b"the unit text record").expect("unit text record");
+    let process_note: PathBuf = socket
+        .parent()
+        .unwrap_or(setup.service.runtime.as_path())
+        .join(format!("{instance}.pid"));
+    let before_cleared: String = describe_journal(journal.as_path());
+    let pre_cleared: String = format!(
+        "socket={} note={} pid-note={} unit-record={}",
+        socket.exists(),
+        note_path(&setup.service.runtime, instance.as_str()).exists(),
+        process_note.exists(),
+        unit_record.exists()
+    );
+    let cleared = run_the_fixture_sweep(&setup);
+    let cleared_said: String = stderr_text(&cleared);
+    assert_eq!(cleared.code, Some(0), "{cleared_said}");
+    let cleared_stdout: String = String::from_utf8_lossy(cleared.stdout.as_slice()).into_owned();
+    let after_cleared: String = describe_journal(journal.as_path());
+    let journal_entries: Vec<String> = std::fs::read_dir(journal.as_path())
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .collect();
+        })
+        .unwrap_or_default();
+    let kept_work: String =
+        git_policy_cli::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance::work_a_person_may_want(
+            journal.ancestors().nth(3),
+            instance.as_str(),
+        )
+        .map_or_else(
+            || return String::from("nothing a person may want"),
+            |kept| return format!("{} ({})", kept.entry, kept.reason),
+        );
+    let journal_says: String = format!(
+        "holds {:?}; kept as work: {kept_work}; before sweeping: {before_cleared} [{pre_cleared}]; sweep stdout={cleared_stdout:?} stderr={cleared_said:?}; after sweeping: {after_cleared}",
+        journal_entries
+    );
+    for (what, path) in [
+        ("socket", socket),
+        (
+            "worktree note",
+            note_path(&setup.service.runtime, instance.as_str()),
+        ),
+        ("process note", process_note),
+        ("journal", journal),
+        ("unit record", unit_record),
+    ] {
+        assert!(
+            !path.exists(),
+            "the {what} of the removed worktree is gone: {} ({journal_says})",
+            path.display()
+        );
+    }
+    assert!(!snapshot.exists(), "the snapshot is gone");
     remove_settled(&setup.fixture);
 }
 

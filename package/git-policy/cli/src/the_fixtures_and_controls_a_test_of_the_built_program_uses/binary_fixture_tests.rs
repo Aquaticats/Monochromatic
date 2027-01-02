@@ -317,6 +317,32 @@ fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
     }
 }
 
+/// What:
+///  A fixture hands out one commit service for a worktree,
+///  and the first wrapped command meets that one service rather than starting another.
+/// Why:
+///  A second service in a runtime folder of its own watches the same records,
+///  and whichever service is first takes them.
+#[test]
+fn a_fixture_hands_out_one_service_for_one_worktree() {
+    let created: Fixture = fixture("one-service-one-worktree");
+    let git_dir: PathBuf = created.root.join("repo/.git");
+    std::fs::create_dir_all(&git_dir).expect("a Git directory to serve");
+    let service: FixtureService = start_fixture_service(&created);
+    service.serve(&created, git_dir.as_path());
+    let asked: PathBuf =
+        service_runtime(&created).expect("the fixture offers its runtime directory");
+    assert_eq!(
+        asked, service.runtime,
+        "a wrapped command met a second service of one worktree"
+    );
+    assert_eq!(
+        service.process_ids().len(),
+        1,
+        "one worktree runs one commit service"
+    );
+}
+
 /// A fixture's service keeps running after the thread that started it has ended:
 /// a control that commits in two worktrees from
 ///  two threads starts the services from whichever thread gets there first,

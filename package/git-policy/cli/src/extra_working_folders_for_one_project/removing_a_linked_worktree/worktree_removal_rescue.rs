@@ -52,6 +52,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     CLAIMED,
     PENDING,
     RECOVERING,
+    generation_of_claim_name,
     id_of_entry,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
@@ -63,6 +64,11 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     files_of,
     name_of,
     promote_snapshot,
+    snapshot_claimed_push_runs,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+    CLAIMANTS,
+    claimant_tag_of_generation,
 };
 use std::path::{
     Path,
@@ -75,7 +81,7 @@ pub const SNAPSHOT_DIRECTORY: &str = "monochromatic-git-policy-cli/removal-snaps
 /// File in a snapshot that names the Git directory it was taken from;
 /// written last,
 /// so a snapshot that has it is whole.
-const GIT_DIR_FILE: &str = "gitdir";
+pub(super) const GIT_DIR_FILE: &str = "gitdir";
 
 /// How many rounds of looks a push record gets:
 /// `pending`,
@@ -151,7 +157,35 @@ fn push_record_names(work_directory: &Path) -> Vec<String> {
 }
 
 /// What:
-///  The state a push record is in now and its bytes,
+///  Whether the snapshot of one removed worktree holds a push record a service already claimed.
+/// Why:
+///   Such a record is a push still in flight in that worktree's service,
+/// so the removal may not end the service until the push finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inFlight = snapshotHasInFlightPush(commonDir, instance);
+/// ```
+pub(crate) fn snapshot_has_in_flight_push(
+    common_dir: &Path,
+    instance: &str,
+) -> bool {
+    let work: PathBuf = common_dir
+        .join(SNAPSHOT_DIRECTORY)
+        .join(instance)
+        .join(WORK);
+    for path in files_of(work.as_path()) {
+        if snapshot_claimed_push_runs(work.as_path(), name_of(path.as_path()).as_str()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The state a push record is in now,
+///  the name of the file that holds it,
+///  and its bytes,
 /// or nothing when it is in neither state.
 /// Why:
 ///   The service moves a record from `pending` to `claimed` at any moment,
@@ -160,16 +194,18 @@ fn push_record_names(work_directory: &Path) -> Vec<String> {
 /// so the claim is found by its id each time,
 /// and a record in neither has finished,
 /// so there is nothing to keep.
+/// A claim's own name carries its generation and clock reading,
+/// so the snapshot keeps that name and can later ask whether the process named there still runs.
 /// Only a failure to read a record that is there is an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await locatePushRecord(workDirectory, name) // ['claimed', bytes] | undefined
+/// await locatePushRecord(workDirectory, name) // ['claimed', 'push-...~gen~stamp', bytes] | undefined
 /// ```
 fn locate_push_record(
     work_directory: &Path,
     name: &str,
-) -> std::io::Result<Option<(&'static str, Vec<u8>)>> {
+) -> std::io::Result<Option<(&'static str, String, Vec<u8>)>> {
     for _ in 0..LOOK_ROUNDS {
         for state in [PENDING, CLAIMED] {
             let path: PathBuf = if state == PENDING {
@@ -182,7 +218,7 @@ fn locate_push_record(
             };
             // A plain file, so a name that holds a named pipe is a record that cannot be read rather than a wait with no end.
             match read_plain_file(path.as_path(), SMALL_FILE_LIMIT) {
-                Ok(bytes) => return Ok(Some((state, bytes))),
+                Ok(bytes) => return Ok(Some((state, name_of(path.as_path()), bytes))),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error),
             }
@@ -302,22 +338,57 @@ pub(crate) fn snapshot_one(
             }
             for name in &pushes {
                 match locate_push_record(work_directory.as_path(), name.as_str()) {
-                    Ok(Some((state, bytes))) => {
+                    Ok(Some((state, file_name, bytes))) => {
                         let copied: std::io::Result<()> =
                             match create_private_directory_all(snapshot.join(WORK).as_path()) {
                                 Ok(()) => save_once(
                                     snapshot
                                         .join(WORK)
-                                        .join(format!("{state}-{name}"))
+                                        .join(format!("{state}-{file_name}"))
                                         .as_path(),
                                     bytes.as_slice(),
                                 ),
                                 Err(error) => Err(error),
                             };
-                        if let Err(error) = copied {
-                            failures.push(format!(
+                        match copied {
+                            Ok(()) => {
+                                if state == CLAIMED {
+                                    // What: The process record this claim names, copied beside it.
+                                    // Why:  the next command and the sweep decide whether the push still runs
+                                    //       by the process the copied claim names, not by the file alone.
+                                    //
+                                    // In TS you'd write (pseudocode):
+                                    // ```ts
+                                    // const tag = claimantTagOfGeneration(generationOfClaimName(fileName));
+                                    // copyDir(join(workDir, 'claimants', tag), join(snapshotWork, 'claimants', tag));
+                                    // ```
+                                    let holder: Option<&str> =
+                                        generation_of_claim_name(file_name.as_str())
+                                            .and_then(claimant_tag_of_generation);
+                                    if let Some(tag) = holder {
+                                        let source: PathBuf =
+                                            work_directory.join(CLAIMANTS).join(tag);
+                                        let target: PathBuf =
+                                            snapshot.join(WORK).join(CLAIMANTS).join(tag);
+                                        for record in files_of(source.as_path()) {
+                                            if let Err(error) = copy_into(
+                                                target.as_path(),
+                                                name_of(record.as_path()).as_str(),
+                                                record.as_path(),
+                                            ) {
+                                                failures.push(format!(
+                                                    "the record {} of the claim's process {} could not be copied ({error})",
+                                                    name_of(record.as_path()),
+                                                    file_name
+                                                ));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Err(error) => failures.push(format!(
                                 "the push record {name} could not be copied ({error})"
-                            ));
+                            )),
                         }
                     }
                     Ok(None) => {}

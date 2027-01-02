@@ -54,6 +54,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_has_in_flight_push;
 use std::path::{
     Path,
     PathBuf,
@@ -157,6 +158,24 @@ pub fn stop_units_after_removal(
         return Ok(false);
     }
     if !has_units(folders, about.instance.as_str()) {
+        return Ok(false);
+    }
+    // What: A push still in flight in the worktree's service keeps that service alive after the worktree is gone.
+    // Why:  Ending the service cuts the Git LFS upload and the Git push that follows it, so the commit never reaches the remote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (snapshotHasInFlightPush(commonDir, instance)) return false;
+    // ```
+    if snapshot_has_in_flight_push(about.common_dir.as_path(), about.instance.as_str()) {
+        debug(
+            TAG,
+            format!(
+                "{} is gone, but a push of it is still running, so its service stays until that push ends",
+                about.git_dir.display()
+            )
+            .as_str(),
+        );
         return Ok(false);
     }
     stop_units(folders, about.instance.as_str())?;

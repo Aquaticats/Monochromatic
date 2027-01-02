@@ -146,6 +146,39 @@ pub(crate) fn parse_claim_name(name: &str) -> Option<(&str, ClaimTime)> {
     return Some((token, ClaimTime::decode(stamp)?));
 }
 
+/// What:
+///  The generation in a claim's file name,
+///  or nothing for a name of an earlier release.
+/// Why:
+///  A snapshot names its copied claim with a state prefix in front,
+///  and asks which process that claim names without reading the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// generationOfClaimName(name) // name.split('~')[1]
+/// ```
+pub(crate) fn generation_of_claim_name(name: &str) -> Option<&str> {
+    // What: `split_once` cuts at the separator and `?` gives up on a name with none.
+    // Why:  a name without the separator is one an earlier release wrote and names no process tag.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = name.split('~')[1]; if (rest === undefined) return undefined;
+    // ```
+    let (_, rest) = name.split_once(NAME_SEPARATOR)?;
+    // What: `split_once` cuts the generation from the clock reading after it.
+    // Why:  the claim's generation is the part before the clock reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rest.split('~')[0];
+    // ```
+    return Some(match rest.split_once(NAME_SEPARATOR) {
+        Some((generation, _stamp)) => generation,
+        None => rest,
+    });
+}
+
 /// A fresh generation:
 /// the tag of this process and 32 random hexadecimal digits.
 /// The tag is how a later service tells whether the holder of a claim still runs

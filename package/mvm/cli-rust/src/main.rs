@@ -149,7 +149,7 @@ fn main() {
     // ```ts
     // const who = WhoAsked.ofThisProcess();
     // ```
-    let who: WhoAsked = monochromatic_mvm::who_asked_for_this_process();
+    let who: WhoAsked = WhoAsked::of_this_process();
     // What:     ask this program to answer or hand over the command line.
     // Why:      help and refusals must answer without starting Node or reading the checkout's script.
     //

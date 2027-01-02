@@ -353,6 +353,18 @@
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
     }
   },
+  "package/mvm/dev-tools-recipe": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm's built program bakes each recipe it generates, and the speed tests of package/mvm/cli-rust run through mvm."
+    }
+  },
+  "package/mvm/machine-traces": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm seals images with it, and the speed tests of package/mvm/cli-rust run through mvm."
+    }
+  },
   "package/named-error/core": {
     "covered-by": {
       "package": "package/css/cli",
@@ -491,9 +503,6 @@
   "package/search-fetch/dsh-plugin": {
     "nothing-takes-time": "it is a configuration-only DeepSeek Harness bundle that runs no code of its own."
   },
-  "package/server-life/core-rust": {
-    "test-still-to-be-written": "it is being written on the branch test/server-life-how-much-the-start-of-a-server-costs: what one start of a server starts, opens and waits for."
-  },
   "package/shell-argument/core": {
     "covered-by": {
       "package": "package/kwin/key-helper",
@@ -517,6 +526,9 @@
       "package": "package/test-harness/core",
       "reason": "its cost is the caller's: the speed test of package/test-harness/core runs through it."
     }
+  },
+  "package/test-harness/a-server-always-takes-connections-rust": {
+    "test-still-to-be-written": "its cost is the time it waits out a bound, and its speed test is still to be written."
   },
   "package/test-harness/empty-home-rust": {
     "test-still-to-be-written": "its cost is the start of a test process, which the crates that take it in own; its speed test is still to be written."

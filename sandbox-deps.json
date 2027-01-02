@@ -4403,9 +4403,17 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/mvm-dev-tools-recipe": {
+        "kind": "workspace",
+        "path": "package/mvm/dev-tools-recipe"
+      },
       "@monochromatic-dev/mvm-guest-name": {
         "kind": "workspace",
         "path": "package/mvm/guest-name"
+      },
+      "@monochromatic-dev/mvm-machine-traces": {
+        "kind": "workspace",
+        "path": "package/mvm/machine-traces"
       },
       "@monochromatic-dev/named-error-core": {
         "kind": "workspace",
@@ -4468,11 +4476,59 @@
         "version": "8.23.4"
       }
     },
+    "package/mvm/dev-tools-recipe": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/fs-path-core": {
+        "kind": "workspace",
+        "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/mvm-machine-traces": {
+        "kind": "workspace",
+        "path": "package/mvm/machine-traces"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/mvm/guest-name": {
       "@monochromatic-dev/agent-harness-shared-text-scan": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/text-scan"
       },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/mvm/machine-traces": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
