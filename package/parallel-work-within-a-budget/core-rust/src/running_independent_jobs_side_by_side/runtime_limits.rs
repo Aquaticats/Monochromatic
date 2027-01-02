@@ -24,11 +24,13 @@ use std::path::{
 };
 
 /// Where the kernel lists the size of this process's mappings and its thread count.
+#[cfg(unix)]
 const SELF_STATUS: &str = "/proc/self/status";
 
 /// Where the kernel lists,
 /// as the fourth field,
 /// how many threads and processes exist on the whole system.
+#[cfg(unix)]
 const SYSTEM_LOAD: &str = "/proc/loadavg";
 
 /// What:
@@ -144,6 +146,7 @@ pub fn group_threads_left(
 }
 
 /// The root of the unified control-group hierarchy.
+#[cfg(unix)]
 const CONTROL_GROUP_ROOT: &str = "/sys/fs/cgroup";
 
 /// The address space this process has mapped,
@@ -187,22 +190,51 @@ impl RuntimeLimits {
     /// ```ts
     /// const limits = RuntimeLimits.read();
     /// ```
-    #[cfg(unix)]
     pub fn read() -> RuntimeLimits {
-        let address_space: rustix::process::Rlimit =
-            rustix::process::getrlimit(rustix::process::Resource::As);
-        let mapped: u64 = mapped_bytes_of_this_process();
-        let address_space_left: Option<u64> = left_under(address_space.current, mapped);
-        // Counting the user's threads is a scan of every process, so one read of the system total stands in for it.
-        let processes: rustix::process::Rlimit =
-            rustix::process::getrlimit(rustix::process::Resource::Nproc);
-        let system_threads: u64 = system_threads_in_use();
-        let by_process_limit: Option<u64> = left_under(processes.current, system_threads);
-        let by_group: Option<u64> = threads_left_in_this_control_group();
-        return RuntimeLimits {
-            address_space_left,
-            threads_left: least_of(by_process_limit, by_group),
+        // What: `no_bound` is what a system answers when it gives no limit this process can read.
+        // Why:  every source that cannot be read gives no bound, so a system without these reads gets no bound too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const noBound = { addressSpaceLeft: undefined, threadsLeft: undefined };
+        // ```
+        let no_bound: RuntimeLimits = RuntimeLimits {
+            address_space_left: None,
+            threads_left: None,
         };
+        // What: `limits` starts with no bound and Unix replaces it with the limits it reads.
+        // Why:  `take` below reads the answer out on every system.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let limits: RuntimeLimits | undefined = noBound;
+        // ```
+        let mut limits: Option<RuntimeLimits> = Some(no_bound);
+        #[cfg(unix)]
+        {
+            let address_space: rustix::process::Rlimit =
+                rustix::process::getrlimit(rustix::process::Resource::As);
+            let mapped: u64 = mapped_bytes_of_this_process();
+            let address_space_left: Option<u64> = left_under(address_space.current, mapped);
+            // Counting the user's threads is a scan of every process, so one read of the system total stands in for it.
+            let processes: rustix::process::Rlimit =
+                rustix::process::getrlimit(rustix::process::Resource::Nproc);
+            let system_threads: u64 = system_threads_in_use();
+            let by_process_limit: Option<u64> = left_under(processes.current, system_threads);
+            let by_group: Option<u64> = threads_left_in_this_control_group();
+            limits = Some(RuntimeLimits {
+                address_space_left,
+                threads_left: least_of(by_process_limit, by_group),
+            });
+        }
+        // What: `limits.take()` moves the answer out of the Option, and `unwrap_or(no_bound)` answers it.
+        // Why:  every system has an answer and none has to name a `cfg` for the ones without these reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return limits ?? noBound;
+        // ```
+        return limits.take().unwrap_or(no_bound);
     }
 }
 
