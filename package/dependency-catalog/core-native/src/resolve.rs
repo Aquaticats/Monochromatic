@@ -111,6 +111,12 @@ fn upsert(
     pairs.push((name.to_string(), entry));
 }
 
+/// Whether a dependency table holds dev-dependencies,
+/// the only table Cargo drops when it packs a crate.
+fn is_dev_dependency(table: &[String]) -> bool {
+    return table.last().map(String::as_str) == Some("dev-dependencies");
+}
+
 /// Resolves a path site,
 /// pushing an edit or an issue.
 fn resolve_path_site(
@@ -134,12 +140,20 @@ fn resolve_path_site(
     }
     let target: Option<&&CrateInfo> = internal.get(&target_dir);
     match target {
-        Some(found) if !found.package_version.is_empty() => edits.push(PendingEdit::PathVersion {
-            table: site.table.clone(),
-            name: site.name.clone(),
-            version: found.package_version.clone(),
-            location: site.location(),
-        }),
+        Some(found) if !found.package_version.is_empty() => {
+            // A dev-dependency on a crate that never publishes keeps no version: Cargo strips a dev-dependency without
+            // a version when it packs a crate, and the crate it points at goes to no registry, so the requirement is
+            // never looked up. A version already written there stays as written.
+            if found.never_published && is_dev_dependency(&site.table) {
+                return;
+            }
+            edits.push(PendingEdit::PathVersion {
+                table: site.table.clone(),
+                name: site.name.clone(),
+                version: found.package_version.clone(),
+                location: site.location(),
+            });
+        }
         // What:     A guard arm: no manifest was handed in for the target, and its folder lies inside this crate's own.
         // Why:      A crate that carries somebody else's crate in its folder wrote that path and version itself. It is no
         //           crate of ours, and Cargo already fails when nothing is there.

@@ -50,6 +50,10 @@ const state = process.env
   .MVM_FAKE_SSH_DIR
   ?? '';
 
+// A Windows path names no folder here: a file written under one lands in the working folder. So that is the folder the
+// test owns and removes, never the package the test was started in.
+if (state !== '') process.chdir(state,);
+
 /**
  Milliseconds a silent host never answers.
  */

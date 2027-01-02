@@ -544,6 +544,7 @@ fn kept_type(
 ) -> serde_json::Value {
     let mut record = serde_json::Map::new();
     record.insert("name".to_owned(), Value::String(name.to_owned()));
+    record.insert("accelerators".to_owned(), Value::Array(Vec::new()));
     record.insert("zone".to_owned(), Value::String(zone.to_owned()));
     record.insert("region".to_owned(), Value::String(region.to_owned()));
     record.insert("vcpus".to_owned(), Value::from(vcpus));
@@ -675,7 +676,7 @@ fn write_kept_types(
     let file = Value::Object(file_map);
     let dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
     fs::create_dir_all(dir.as_path()).expect("the kept types folder must be creatable");
-    let path: PathBuf = dir.join(format!("{}.shape-1.json", project_digest()));
+    let path: PathBuf = dir.join(format!("{}.shape-2.json", project_digest()));
     fs::write(path.as_path(), file.to_string()).expect("the kept types file must be writable");
 }
 
@@ -842,7 +843,7 @@ fn both_programs_answer_gcloud_sizes_scenarios_byte_for_byte() {
                 .join(".cache")
                 .join("mvm")
                 .join("gcloud-machine-types")
-                .join(format!("{}.shape-1.json", project_digest()));
+                .join(format!("{}.shape-2.json", project_digest()));
             if path.exists() {
                 fs::remove_file(path.as_path()).expect("the kept types file must be removable");
             }

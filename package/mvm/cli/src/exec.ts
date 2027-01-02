@@ -20,7 +20,20 @@ export type { ExecResult, } from './guest-exec.ts';
 
  @internal
  */
-export { shellLineFromWords, } from './exec-shell.ts';
+export {
+  shellLineFromWords,
+  START_WHERE_THE_RUN_WORKED_PATH,
+} from './exec-shell.ts';
+/**
+ The guest file a `run-commit` setup writes and the typed `exec` line that
+ starts it, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  startFileLinesOf,
+  startFileScriptOf,
+} from './backend/run-commit/start-file.ts';
 /**
  Logger root for mvm after removing the package log shim.
 
@@ -77,10 +90,12 @@ export async function exec(
   {
     name,
     standardInput = 'end',
+    startWhereRunWorked,
     words,
   }: {
     readonly name: string;
     readonly standardInput?: 'end' | 'forward';
+    readonly startWhereRunWorked?: boolean;
     readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
@@ -109,6 +124,7 @@ export async function exec(
    */
   const command = shellLineFromWords({
     osFamily: meta.osFamily,
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);

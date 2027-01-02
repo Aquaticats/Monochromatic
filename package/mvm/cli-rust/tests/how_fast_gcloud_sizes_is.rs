@@ -105,6 +105,7 @@ fn write_fresh_files(home: &Path) {
     fs::create_dir_all(types_dir.as_path()).expect("the kept types folder must be creatable");
     let mut machine_type = serde_json::Map::new();
     machine_type.insert("name".to_owned(), Value::String("n4-highcpu-4".to_owned()));
+    machine_type.insert("accelerators".to_owned(), Value::Array(Vec::new()));
     machine_type.insert("zone".to_owned(), Value::String(ZONE.to_owned()));
     machine_type.insert("region".to_owned(), Value::String(REGION.to_owned()));
     machine_type.insert("vcpus".to_owned(), Value::from(4));
@@ -121,7 +122,7 @@ fn write_fresh_files(home: &Path) {
     kept_map.insert("zones".to_owned(), Value::Object(zones));
     let kept = Value::Object(kept_map);
     fs::write(
-        types_dir.join(format!("{digest}.shape-1.json")).as_path(),
+        types_dir.join(format!("{digest}.shape-2.json")).as_path(),
         kept.to_string(),
     )
     .expect("the kept types file must be writable");

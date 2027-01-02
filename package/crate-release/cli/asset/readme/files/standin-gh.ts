@@ -23,12 +23,7 @@ const args: readonly string[] = process.argv
 const request = args.join(' ',);
 
 /**
- Run identifier of the release run a dry run starts.
- */
-const DRY_RUN_RUN_ID = '50000000001';
-
-/**
- Run identifier of the release run a real dispatch starts.
+ Run identifier of the release run a dispatch starts.
  */
 const RELEASE_RUN_ID = '50000000002';
 
@@ -238,7 +233,7 @@ const isBranchCreation = (args[0] === 'api')
 if (isWorkflowRun) {
   answer({
     label: 'the workflow_dispatch request of crate-release.yml',
-    body: runAddress(args.includes('--raw-field=dry-run=true',) ? DRY_RUN_RUN_ID : RELEASE_RUN_ID),
+    body: runAddress(RELEASE_RUN_ID,),
   },);
 }
 else if (isComparison) {
