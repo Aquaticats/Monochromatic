@@ -38,10 +38,13 @@ internal fun wholeWindowHeaders(
     actions: PlayerContentActions,
     // True while the library has a folder to pick, which switches the trigger off when it has none.
     hasFolders: Boolean,
+    // True while the narrow bar names a folder, which draws the trigger at all.
+    showTrigger: Boolean,
 ) {
     CompositionTestHook.record("wholeWindowHeaders")
     handToWindow("headers") {
         window.state.togglePicker.f = { _ -> actions.onToggleFolderPicker() }
         window.state.folderTriggerEnabled.setIfChanged(hasFolders)
+        window.state.foldedHeader.showTrigger.setIfChanged(showTrigger)
     }
 }
