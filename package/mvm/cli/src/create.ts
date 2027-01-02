@@ -40,7 +40,7 @@ import {
   refuseReactosWithoutScreen,
   type ScreenMode,
 } from './screen-mode.ts';
-import { templateForCreate, } from './template.ts';
+import { templateForCreate, } from './template-for-create.ts';
 import { waitForGuestAgent, } from './virsh-wait.ts';
 import {
   defineVm,
