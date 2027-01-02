@@ -12,15 +12,15 @@ package dev.monochromatic.musicplayer
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import dev.monochromatic.musicplayer.core.LICENSES_TITLE
-import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
-import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
-import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
-import { useEffect } from 'react';
+// import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import dev.monochromatic.musicplayer.core.LICENSES_TITLE
+import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
+import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
 
 /** Number `app_window.slint` gives the player. */
 private const val WINDOW_ROUTE_PLAYER: Int = 0
