@@ -181,7 +181,7 @@ use gold_inside_out::game::{bot::*, planes::*, *};
 ///   // loop app.update() until won/lost/limit, print the summary.
 /// }
 /// ```
-fn main() {
+fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |w: &str| return args.iter().any(|a| return a == w);
     let quiet = has("quiet");
@@ -228,8 +228,8 @@ fn main() {
     let mut high = [0u32; 6];
     // `see=file` writes down where everything is, four times a second.
     let see = args.iter().find_map(|a| return a.strip_prefix("see=")).map(String::from);
-    let mut film = see.is_some().then(String::new);
-    loop {
+    let mut film_data = see.is_some().then(String::new);
+    let result: std::io::Result<()> = loop {
         let t1 = std::time::Instant::now();
         app.update();
         let took = t1.elapsed().as_secs_f32();
@@ -296,7 +296,7 @@ fn main() {
                 Fx::Low { kind, lead, what } => println!("{:6.1}s y {:4.0}  {kind:?} {} {what:?}", g.seconds, y, if lead { "(yours)" } else { "(by itself)" }),
                 Fx::Say(s) => println!("{:6.1}s y {:4.0}  \"{s}\"", g.seconds, y),
                 Fx::Crash { at, vel } if has("who") => {
-                    let mut near: Vec<(f32, String)> = w.query::<(&foes::Foe, &Body)>().iter(w).map(|(f, b)| return (b.pos.distance(at), format!("{} number {} hull {:.0} at {:.0?} v {:.0?} mark {} burst {} cool {:.1}", f.kind.name(), f.number, f.hull, b.pos - at, f.vel, f.mark, f.burst, f.cool))).collect();
+                    let mut near: Vec<(f32, String)> = w.query::<(&foes::Foe, &Body)>().iter(w).map(|(foe, b)| return (b.pos.distance(at), format!("{} number {} hull {:.0} at {:.0?} v {:.0?} mark {} burst {} cool {:.1}", foe.kind.name(), foe.number, foe.hull, b.pos - at, foe.vel, foe.mark, foe.burst, foe.cool))).collect();
                     near.sort_by(|a, b| return a.0.total_cmp(&b.0));
                     println!("LOST {:.1}s {:?} at {at:.0?} v {vel:.0?}; {}", g.seconds, g.last, near.iter().take(2).map(|n| return n.1.clone()).collect::<Vec<_>>().join(" / "));
                 }
@@ -312,7 +312,7 @@ fn main() {
             // When the enemy's copies of your planes strike, and how far from yours.
             let mine: Vec<Vec3> = w.query::<(&Plane, &Body)>().iter(w).filter(|(p, _)| return p.flying()).map(|(_, b)| return b.pos).collect();
             for (f, b) in w.query::<(&foes::Foe, &Body)>().iter(w).filter(|(f, _)| return f.burst > 0 && matches!(f.kind, foes::FoeKind::Rival(_))) {
-                let d = mine.iter().map(|p| return b.pos - *p).min_by(|a, b| return a.length().total_cmp(&b.length())).unwrap_or_default();
+                let d = mine.iter().map(|p| return b.pos - *p).min_by(|a, other| return a.length().total_cmp(&other.length())).unwrap_or_default();
                 println!("{:6.1}s  {} number {} strikes, {d:.0?} from yours, hull {:.0}", g.seconds, f.kind.name(), f.number, f.hull);
             }
         }
@@ -337,7 +337,7 @@ fn main() {
                 println!("{:7.2} {} at {at:.0?} | {}", w.resource::<Goals>().seconds, if guns { "FIRE" } else { "-" }, list.iter().take(5).map(|x| return x.1.clone()).collect::<Vec<_>>().join("; "));
             }
         }
-        if let Some(film) = &mut film
+        if let Some(film) = &mut film_data
             && mode == Mode::Fly
             && w.resource::<Clock>().0 % 15 == 0
         {
@@ -357,23 +357,23 @@ fn main() {
             /// film += `T ${seconds.toFixed(2)} ${scrollY.toFixed(1)} ...\n`;
             /// ```
             use std::fmt::Write;
-            let _ = write!(film, "T {:.2} {:.1} {} {} {}\n", g.seconds, w.resource::<Scroll>().y, g.wrecked, w.resource::<Wallet>().gold, w.get_resource::<Bot>().map_or(String::new(), |b| return b.says()));
+            let _ = writeln!(film, "T {:.2} {:.1} {} {} {}", g.seconds, w.resource::<Scroll>().y, g.wrecked, w.resource::<Wallet>().gold, w.get_resource::<Bot>().map_or(String::new(), |b| return b.says()));
             let guns = (w.resource::<Pilot>().guns, w.resource::<wing::Wingman>().stick.guns);
             let after = w.resource::<wing::Wingman>().mind.site.map_or(99, |i| return i as u32);
             for (p, b) in w.query::<(&Plane, &Body)>().iter(w) {
-                let _ = write!(film, "P {} {:.1} {:.1} {:.1} {:.1} {:.1} {:.0} {:.0} {} {} {} {}\n", if p.lead { "L" } else { "w" }, b.pos.x, b.pos.y, b.pos.z, p.air.vel.x, p.air.vel.y, p.hull, p.fuel, p.ammo, p.bombs, if p.lead { guns.0 } else { guns.1 } as u8, if p.lead { 0 } else { after });
+                let _ = writeln!(film, "P {} {:.1} {:.1} {:.1} {:.1} {:.1} {:.0} {:.0} {} {} {} {}", if p.lead { "L" } else { "w" }, b.pos.x, b.pos.y, b.pos.z, p.air.vel.x, p.air.vel.y, p.hull, p.fuel, p.ammo, p.bombs, if p.lead { guns.0 } else { guns.1 } as u8, if p.lead { 0 } else { after });
             }
             let y0 = w.resource::<Scroll>().y;
             for (f, b) in w.query::<(&foes::Foe, &Body)>().iter(w).filter(|(_, b)| return (-90.0..220.0).contains(&(b.pos.y - y0))) {
-                let _ = write!(film, "F {} {} {:.1} {:.1} {:.1} {:.1} {:.1} {:.0} {:.2} {}\n", f.kind.name().replace(' ', "_"), b.id, b.pos.x, b.pos.y, b.pos.z, f.vel.x, f.vel.y, f.hull, f.yaw, (f.cool <= 0.0) as u8);
+                let _ = writeln!(film, "F {} {} {:.1} {:.1} {:.1} {:.1} {:.1} {:.0} {:.2} {}", f.kind.name().replace(' ', "_"), b.id, b.pos.x, b.pos.y, b.pos.z, f.vel.x, f.vel.y, f.hull, f.yaw, (f.cool <= 0.0) as u8);
             }
             for (s, b) in w.query::<(&weapons::Shot, &Body)>().iter(w) {
-                let _ = write!(film, "S {} {:.1} {:.1} {:.1}\n", s.foe as u8, b.pos.x, b.pos.y, b.pos.z);
+                let _ = writeln!(film, "S {} {:.1} {:.1} {:.1}", s.foe as u8, b.pos.x, b.pos.y, b.pos.z);
             }
             for (i, s) in w.resource::<sites::Sites>().list.iter().enumerate() {
                 let q = w.resource::<gold_inside_out::world::terrain::Terrain>().sites[i];
                 if (-90.0..220.0).contains(&(q.pos.y - y0)) && s.built > 0.0 {
-                    let _ = write!(film, "B {i} {:?} {:.0} {:.0} {:.0} {:.0} {} {}\n", q.kind, q.pos.x, q.pos.y, q.r, s.hull, s.fall.is_some() as u8, s.mine as u8 + s.used as u8);
+                    let _ = writeln!(film, "B {i} {:?} {:.0} {:.0} {:.0} {:.0} {} {}", q.kind, q.pos.x, q.pos.y, q.r, s.hull, s.fall.is_some() as u8, s.mine as u8 + s.used as u8);
                 }
             }
         }
@@ -401,9 +401,9 @@ fn main() {
             println!("{} craters, {} trees burnt. Longest step {:.1} ms.", s.craters.len(), s.burnt, worst * 1000.0);
             let y = *w.resource::<Tally>();
             println!("Enemy shots {}, stopped by land {:.0}%, hit a plane {:.0}%. {} flyers lasted {:.1} s each.", y.foe_shots, y.foe_blocked as f32 / y.foe_shots.max(1) as f32 * 100.0, y.foe_hits as f32 / y.foe_shots.max(1) as f32 * 100.0, y.flyers, y.flyer_seconds / y.flyers.max(1) as f32);
-            println!("Harm by {}.", sources.iter().map(|s| format!("{} {} times {:.0}", s.0, s.1, s.2)).collect::<Vec<_>>().join(", "));
-            for (name, s) in [("Flown", y.lead), ("By itself", y.wing)] {
-                println!("{name}: {:.0} s in the air, {} shots, {} hits, {} bombs, {} bomb hits, {} machines, {} buildings, {:.0} damage taken.", s.air, s.shots, s.hits, s.bombs, s.bomb_hits, s.machines, s.buildings, s.hurt);
+            println!("Harm by {}.", sources.iter().map(|source| format!("{} {} times {:.0}", source.0, source.1, source.2)).collect::<Vec<_>>().join(", "));
+            for (name, tally) in [("Flown", y.lead), ("By itself", y.wing)] {
+                println!("{name}: {:.0} s in the air, {} shots, {} hits, {} bombs, {} bomb hits, {} machines, {} buildings, {:.0} damage taken.", tally.air, tally.shots, tally.hits, tally.bombs, tally.bomb_hits, tally.machines, tally.buildings, tally.hurt);
             }
             if has("copies") {
                 let all = high.iter().sum::<u32>().max(1) as f32;
@@ -412,20 +412,21 @@ fn main() {
             for c in &copies {
                 println!("{}", c.line());
             }
-            if let (Some(f), Some(text)) = (&see, &film) {
-                std::fs::write(f, text).unwrap();
+            if let (Some(f), Some(text)) = (&see, &film_data) {
+                std::fs::write(f, text)?;
             }
             let state = tape::digest(w);
             println!("{} steps, state {state:016x}.", w.resource::<Clock>().0);
             if let Some(f) = &out {
-                std::fs::write(f, w.resource::<tape::Recorder>().0.write()).unwrap();
+                std::fs::write(f, w.resource::<tape::Recorder>().0.write())?;
             }
-            return;
+            break Ok(());
         }
         if !quiet && g.seconds as u32 / 30 != last {
             last = g.seconds as u32 / 30;
             let y = w.resource::<Scroll>().y;
             println!("{:6.1}s y {y:4.0}", g.seconds);
         }
-    }
+    };
+    return result
 }

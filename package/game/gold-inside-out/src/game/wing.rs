@@ -410,7 +410,7 @@ fn think(
     let at = b.pos;
     let list = seen(foes.iter(), scroll.y);
     let danger = bodies(&list);
-    let ahead = Ahead::see(at, &terrain, shots.iter(), foes.iter().map(|(_, f, b)| return (f, b)));
+    let ahead = Ahead::see(at, &terrain, shots.iter(), foes.iter().map(|(_, f, body)| return (f, body)));
     let taken = closed_to(b.id, &sites, &terrain, planes.iter());
 
     // Out of fuel: glide for a pad, and roll to a stop there.
@@ -423,14 +423,14 @@ fn think(
     let thrifty = (p.ammo as f32) < most.ammo as f32 * t::LOW;
     let Coming { flying, falling, chased } = on_the_way(&terrain, shots.iter(), false);
     let spare = spare_fuel(p, fuel_to_pad(&terrain, &taken, at.y, leak(p, &up)));
-    let mut look = Look { p, at, up: &up, terrain: &terrain, sites: &sites, foes: &list, flying, falling, chased, thrifty, spare, prime: None, grip: None, mate: lead.filter(|(l, _)| return l.flying()).map(|(_, b)| return b.pos) };
+    let mut look = Look { p, at, up: &up, terrain: &terrain, sites: &sites, foes: &list, flying, falling, chased, thrifty, spare, prime: None, grip: None, mate: lead.filter(|(l, _)| return l.flying()).map(|(_, lead_body)| return lead_body.pos) };
     let arm = p.kind.arm();
     let style = &styles.0[p.kind.number()];
 
     // Hardly enough fuel for the nearest pad, leaks counted: no more fighting. It lines up with that
     // pad, so that you can take over and land it, or it can roll to a stop there without an engine.
     let short = p.fuel < fuel_to_pad(&terrain, &taken, at.y, leak(p, &up)) * 1.15;
-    let haven = terrain.sites.iter().enumerate().filter(|(i, s)| return s.kind == Built::Pad && !taken.contains(i) && s.pos.y > at.y - 8.0).min_by(|a, b| return a.1.pos.y.total_cmp(&b.1.pos.y)).map(|x| return x.1.pos.x).filter(|_| return short);
+    let haven = terrain.sites.iter().enumerate().filter(|(i, s)| return s.kind == Built::Pad && !taken.contains(i) && s.pos.y > at.y - 8.0).min_by(|first, second| return first.1.pos.y.total_cmp(&second.1.pos.y)).map(|x| return x.1.pos.x).filter(|_| return short);
 
     // Beside you when there is nothing to do, and never far away.
     let (home, pace) = lead.map_or((at, 0.0), |(l, lb)| {
@@ -458,7 +458,7 @@ fn think(
         let yours = pilot.prime.map(usize::from).filter(|&i| return goal(i) && own(i));
         let near = || {
             let far = |i: usize| return (terrain.sites[i].pos.y - home.y).abs() * if wing.mind.site == Some(i) { 0.7 } else { 1.0 };
-            return (0..terrain.sites.len()).filter(|&i| return goal(i) && own(i)).min_by(|&a, &b| return far(a).total_cmp(&far(b)))
+            return (0..terrain.sites.len()).filter(|&i| return goal(i) && own(i)).min_by(|&first, &second| return far(first).total_cmp(&far(second)))
         };
         let site = yours.or_else(near).filter(|_| return with_you || lead.is_none());
         wing.mind.turn_to(site, &sites);
@@ -492,9 +492,9 @@ fn think(
         let mut c = glare(&list, q) - if style.keep > 0.0 && haven.is_none() { style.keep * keeps(&look, &wing.mind, q) } else { 0.0 };
         if let Some((l, v)) = lead_at {
             // Room for you.
-            let l = l + v * 0.5;
-            if (q.y - l.y).abs() < 22.0 {
-                let (dx, dz) = ((q.x - l.x).abs() / 18.0, (q.z - l.z).abs() / 9.0);
+            let lead_soon = l + v * 0.5;
+            if (q.y - lead_soon.y).abs() < 22.0 {
+                let (dx, dz) = ((q.x - lead_soon.x).abs() / 18.0, (q.z - lead_soon.z).abs() / 9.0);
                 c += (1.0 - dx.max(dz)).max(0.0) * 5.0;
             }
         }

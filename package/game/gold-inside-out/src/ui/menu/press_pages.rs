@@ -163,7 +163,7 @@ pub(super) fn press(
     }
     // The mouse picks what it moves onto.
     let spot = window.iter().next().and_then(|w| return w.physical_cursor_position()).map(|p| return p - cam.iter().next().and_then(|c| return c.viewport.as_ref()).map_or(Vec2::ZERO, |v| return v.physical_position.as_vec2()));
-    let over = spot.and_then(|p| return rows.iter().find(|(_, n, at)| return n.contains_point(**at, p)).map(|(r, ..)| return r.0)).filter(|r| return *r < n);
+    let over = spot.and_then(|p| return rows.iter().find(|(_, row_node, at)| return row_node.contains_point(**at, p)).map(|(r, ..)| return r.0)).filter(|r| return *r < n);
     if spot != desk.mouse {
         desk.mouse = spot;
         if let Some(r) = over {
@@ -175,10 +175,10 @@ pub(super) fn press(
         let from = cam.iter().next().and_then(|c| return c.viewport.as_ref()).map_or(Vec2::ZERO, |v| return v.physical_position.as_vec2());
         let dense = window.iter().next().map_or(1.0, |w| return w.scale_factor());
         let place = |p: Vec2| return p * dense - from;
-        let slide = list.iter().next().map(|(_, n, at)| return (*n, *at));
+        let slide = list.iter().next().map(|(_, scroll_node, at)| return (*scroll_node, *at));
         // Rows that are dragged out of the list are not there.
-        let row_at = |p: Vec2| return rows.iter().filter(|(r, n, at)| return r.0 < n_rows(&sheet) && n.contains_point(**at, p)).map(|(r, ..)| return r.0).find(|&r| return pinned(&sheet.rows[r]) || slide.is_none_or(|(n, at)| return n.contains_point(at, p)));
-        let bar_at = |p: Vec2| return bars.iter().find(|(b, n, at)| return n.contains_point(**at, p) && row_at(p) == Some(b.0)).map(|(b, n, at)| return (b.0, share(n, at, p)));
+        let row_at = |p: Vec2| return rows.iter().filter(|(r, visible_row_node, at)| return r.0 < n_rows(&sheet) && visible_row_node.contains_point(**at, p)).map(|(r, ..)| return r.0).find(|&r| return pinned(&sheet.rows[r]) || slide.is_none_or(|(slide_node, at)| return slide_node.contains_point(at, p)));
+        let bar_at = |p: Vec2| return bars.iter().find(|(b, bar_node_under_pointer, at)| return bar_node_under_pointer.contains_point(**at, p) && row_at(p) == Some(b.0)).map(|(b, bar_panel_under_pointer, at)| return (b.0, share(bar_panel_under_pointer, at, p)));
         if let Some(f) = touches.iter().next() {
             let (start, now) = (place(f.start_position()), place(f.position()));
             let far = f.position() - f.start_position();
@@ -200,8 +200,8 @@ pub(super) fn press(
             }
             match (desk.finger, desk.set) {
                 (Finger::Slides, _) => {
-                    for (mut s, n, _) in &mut list {
-                        let most = ((n.content_size().y - n.size().y) * n.inverse_scale_factor()).max(0.0);
+                    for (mut s, slide_node, _) in &mut list {
+                        let most = ((slide_node.content_size().y - slide_node.size().y) * slide_node.inverse_scale_factor()).max(0.0);
                         let to = (s.0.y - f.delta().y / scale.0).clamp(0.0, most);
                         if to != s.0.y {
                             s.0.y = to;
@@ -210,8 +210,8 @@ pub(super) fn press(
                     }
                 }
                 (Finger::Holds, Some((row, _))) => {
-                    if let Some((_, n, at)) = bars.iter().find(|b| return b.0.0 == row) {
-                        desk.set = Some((row, share(n, at, now)));
+                    if let Some((_, held_bar_node, at)) = bars.iter().find(|b| return b.0.0 == row) {
+                        desk.set = Some((row, share(held_bar_node, at, now)));
                         desk.todo.push((sheet.rows[row].act, 0));
                     }
                 }
@@ -239,13 +239,13 @@ pub(super) fn press(
     }
     let pick = desk.pick.min(n - 1);
     // Drag a bar with the mouse.
-    let bar = spot.and_then(|p| return bars.iter().find(|(_, n, at)| return n.contains_point(**at, p)).map(|(r, n, at)| return (r.0, share(n, at, p))));
+    let bar = spot.and_then(|p| return bars.iter().find(|(_, mouse_bar_node, at)| return mouse_bar_node.contains_point(**at, p)).map(|(r, mouse_bar_panel, at)| return (r.0, share(mouse_bar_panel, at, p))));
     if !mouse.pressed(MouseButton::Left) {
         desk.set = None;
     } else if let Some((row, _)) = desk.set {
         // It goes on following, also beside the bar.
-        if let (Some(p), Some((_, n, at))) = (spot, bars.iter().find(|b| return b.0.0 == row)) {
-            desk.set = Some((row, share(n, at, p)));
+        if let (Some(p), Some((_, held_bar_panel, at))) = (spot, bars.iter().find(|b| return b.0.0 == row)) {
+            desk.set = Some((row, share(held_bar_panel, at, p)));
             desk.todo.push((sheet.rows[row].act, 0));
         }
         return;

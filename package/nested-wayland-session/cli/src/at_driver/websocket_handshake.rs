@@ -7,14 +7,17 @@
 
 /// The constant-time secret path comparison.
 use super::random_secret_and_identifiers::constant_time_equal;
-/// The handshake callback trait and request,
-/// response,
-/// and refusal types.
+/// Standard output needed to write a raw refusal on the connection stream.
+use std::io::Write;
+/// Logging for refusal writes that fail.
+use tracing::warn;
+/// The handshake request,
+/// refusal,
+/// and response writer types.
 use tungstenite::handshake::server::{
-    Callback,
     ErrorResponse,
     Request,
-    Response,
+    write_response,
 };
 /// The generic HTTP response type used to build an `ErrorResponse`.
 use tungstenite::http::Response as HttpResponse;
@@ -44,58 +47,37 @@ use tungstenite::protocol::WebSocketConfig;
 /// ```
 pub(super) const MAXIMUM_MESSAGE_BYTES: usize = 1_048_576;
 
-/// The handshake callback that enforces the secret path and origin policy.
+/// Checks the request against the endpoint's origin and secret-path policy.
 ///
 /// What:
-///      `struct AtDriverHandshake { expected_path: String }`.
-///  Holds the path `/<secret>/session` this endpoint accepts.
+///      `fn guard_request(request, expected_path) -> Result<(), ErrorResponse>`.
+///  Refuses any present `Origin` with `403` and any other path with `404`.
 /// Why:
-///      `tungstenite` calls the callback after parsing the request and before writing `101`,
-///  so a refusal becomes a plain HTTP error response.
+///      The accepted decision requires a secret in the URL and refuses browser origins,
+///  and every opening path calls this before answering,
+///  including a refusal while the door is under pressure or ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AtDriverHandshake = { expectedPath: string };
+/// const guardRequest = (request, expectedPath) => {
+///   if (request.headers.has("origin")) throw refusal(403, "browser origins are refused");
+///   if (request.uri.path !== expectedPath) throw refusal(404, "not found");
+/// };
 /// ```
-pub(super) struct AtDriverHandshake {
-    /// The exact path the endpoint accepts.
-    expected_path: String,
-}
-
-/// The handshake policy checked before the WebSocket upgrade.
-impl Callback for AtDriverHandshake {
-    /// Refuses any present `Origin` with `403` and any other path with `404`.
-    ///
-    /// What:
-    ///      `fn on_request(self, request, response) -> Result<Response, ErrorResponse>`.
-    /// Why:
-    ///      The accepted decision requires a secret in the URL and refuses browser origins,
-    ///  and the callback runs before the `101` response is written.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const onRequest = (self, request, response) => {
-    ///   if (request.headers.has("origin")) throw refusal(403, "browser origins are refused");
-    ///   if (request.uri.path !== self.expectedPath) throw refusal(404, "not found");
-    ///   return response;
-    /// };
-    /// ```
-    fn on_request(
-        self,
-        request: &Request,
-        response: Response,
-    ) -> std::result::Result<Response, ErrorResponse> {
-        if request.headers().contains_key("Origin") {
-            return Err(http_refusal(
-                StatusCode::FORBIDDEN,
-                "browser origins are refused",
-            ));
-        }
-        if !constant_time_equal(request.uri().path(), &self.expected_path) {
-            return Err(http_refusal(StatusCode::NOT_FOUND, "not found"));
-        }
-        return Ok(response);
+pub(super) fn guard_request(
+    request: &Request,
+    expected_path: &str,
+) -> std::result::Result<(), ErrorResponse> {
+    if request.headers().contains_key("Origin") {
+        return Err(http_refusal(
+            StatusCode::FORBIDDEN,
+            "browser origins are refused",
+        ));
     }
+    if !constant_time_equal(request.uri().path(), expected_path) {
+        return Err(http_refusal(StatusCode::NOT_FOUND, "not found"));
+    }
+    return Ok(());
 }
 
 /// Builds one plain-text HTTP refusal response whose body names the reason.
@@ -112,7 +94,7 @@ impl Callback for AtDriverHandshake {
 ///   status, headers: { "content-type": "text/plain; charset=utf-8", "content-length": body.length, connection: "close" },
 /// });
 /// ```
-fn http_refusal(
+pub(super) fn http_refusal(
     status: StatusCode,
     body: &str,
 ) -> ErrorResponse {
@@ -126,6 +108,39 @@ fn http_refusal(
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(body.len()));
     headers.insert(header::CONNECTION, HeaderValue::from_static("close"));
     return response;
+}
+
+/// Writes one HTTP refusal response directly on a stream.
+///
+/// What:
+///      `pub(super) fn write_http_refusal(stream, status, body)`.
+///  Writes the status line,
+///  headers and body of `http_refusal` without going through the WebSocket handshake.
+/// Why:
+///      A request that stopped halfway or failed handshake parsing still must hear an HTTP answer
+///  before the connection closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeHttpRefusal = (stream, status, body) => stream.write(renderHttpResponse(status, body));
+/// ```
+pub(super) fn write_http_refusal(
+    stream: &mut impl Write,
+    status: StatusCode,
+    body: &str,
+) {
+    let response = http_refusal(status, body);
+    if let Err(error) = write_response(&mut *stream, &response) {
+        warn!("writing an AT Driver HTTP refusal head failed: {error}");
+        return;
+    }
+    if let Err(error) = stream.write_all(body.as_bytes()) {
+        warn!("writing an AT Driver HTTP refusal body failed: {error}");
+        return;
+    }
+    if let Err(error) = stream.flush() {
+        warn!("flushing an AT Driver HTTP refusal failed: {error}");
+    }
 }
 
 /// Builds the bounded WebSocket configuration for the AT Driver endpoint.
@@ -148,22 +163,4 @@ pub(super) fn websocket_config() -> WebSocketConfig {
     return WebSocketConfig::default()
         .max_frame_size(Some(MAXIMUM_MESSAGE_BYTES))
         .max_message_size(Some(MAXIMUM_MESSAGE_BYTES));
-}
-
-/// Builds the per-connection handshake callback for one session secret.
-///
-/// What:
-///      `pub(super) fn handshake_callback(secret: &str) -> AtDriverHandshake`.
-/// Why:
-///      The expected path is built once per connection,
-///  and the callback owns it through the handshake call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const handshakeCallback = (secret: string) => ({ expectedPath: `/${secret}/session` });
-/// ```
-pub(super) fn handshake_callback(secret: &str) -> AtDriverHandshake {
-    return AtDriverHandshake {
-        expected_path: format!("/{secret}/session"),
-    };
 }

@@ -30,7 +30,7 @@ fn a_plane_of_yours_costs_more_than_any_factory_and_any_copy_of_it() {
 #[test]
 fn a_wreck_pays_the_same_small_share_of_what_it_cost_everywhere() {
     let scrap = |cost: u32, pay: u32| assert_eq!(pay * t::SCRAP, cost, "in whole gold, one part in {}", t::SCRAP);
-    assert!(t::SCRAP >= 2, "never the whole price, nor most of it");
+    const { assert!(t::SCRAP >= 2, "never the whole price, nor most of it") };
     for s in SITES {
         match s {
             // Towers are raised for nothing as long as their yard stands, and a pad pays when it is taken.

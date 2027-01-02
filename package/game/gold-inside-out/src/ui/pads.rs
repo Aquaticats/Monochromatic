@@ -258,46 +258,46 @@ fn build(mut commands: Commands, hand: Res<Hand>, old: Query<Entity, With<Pads>>
     let abs = Node { position_type: PositionType::Absolute, ..default() };
     let disc = |at: Vec2, r: f32| return Node { left: px(at.x - r), top: px(at.y - r), width: px(2.0 * r), height: px(2.0 * r), border: UiRect::all(px(2)), border_radius: BorderRadius::MAX, align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_direction: FlexDirection::Column, ..abs.clone() };
     let name = |x: f32, y: f32, w: f32| return Node { left: px(x - w * 0.5), top: px(y), width: px(w), justify_content: JustifyContent::Center, ..abs.clone() };
-    commands.spawn((Pads(size), Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|p| {
-        p.spawn((Part::Flying, Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|p| {
-            p.spawn((disc(lay.stick, lay.stick_r), BackgroundColor(BACK), BorderColor::all(EDGE)));
-            p.spawn((Part::Knob, disc(lay.stick, KNOB), BackgroundColor(TEAL.with_alpha(0.45)), BorderColor::all(CREAM)));
-            p.spawn(name(lay.stick.x, lay.stick.y - lay.stick_r + 6.0, 80.0)).with_children(|p| {
-                p.spawn(words("Climb", 14.0, CREAM));
+    commands.spawn((Pads(size), Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|controls| {
+        controls.spawn((Part::Flying, Node { width: percent(100), height: percent(100), ..abs.clone() })).with_children(|flying| {
+            flying.spawn((disc(lay.stick, lay.stick_r), BackgroundColor(BACK), BorderColor::all(EDGE)));
+            flying.spawn((Part::Knob, disc(lay.stick, KNOB), BackgroundColor(TEAL.with_alpha(0.45)), BorderColor::all(CREAM)));
+            flying.spawn(name(lay.stick.x, lay.stick.y - lay.stick_r + 6.0, 80.0)).with_children(|climb| {
+                climb.spawn(words("Climb", 14.0, CREAM));
             });
-            p.spawn(name(lay.stick.x, lay.stick.y + lay.stick_r - 24.0, 80.0)).with_children(|p| {
-                p.spawn(words("Dive", 14.0, CREAM));
+            flying.spawn(name(lay.stick.x, lay.stick.y + lay.stick_r - 24.0, 80.0)).with_children(|dive| {
+                dive.spawn(words("Dive", 14.0, CREAM));
             });
 
             let l = lay.lever;
-            p.spawn((
+            flying.spawn((
                 Node { left: px(l.min.x), top: px(l.min.y - GRIP), width: px(l.width()), height: px(l.height() + 2.0 * GRIP), border: UiRect::all(px(2)), border_radius: BorderRadius::all(px(l.width() * 0.5)), ..abs.clone() },
                 BackgroundColor(BACK),
                 BorderColor::all(GOLD.with_alpha(0.75)),
             ));
-            p.spawn((Part::Pull, Node { left: px(l.min.x + 12.0), width: px(l.width() - 24.0), border_radius: BorderRadius::all(px(6)), ..abs.clone() }, BackgroundColor(GOLD.with_alpha(0.30))));
+            flying.spawn((Part::Pull, Node { left: px(l.min.x + 12.0), width: px(l.width() - 24.0), border_radius: BorderRadius::all(px(6)), ..abs.clone() }, BackgroundColor(GOLD.with_alpha(0.30))));
             let stop = l.max.y - STOP * l.height();
-            p.spawn((Node { left: px(l.min.x - 8.0), top: px(stop - 1.0), width: px(l.width() + 16.0), height: px(2), ..abs.clone() }, BackgroundColor(CREAM)));
-            p.spawn((Part::Grip, disc(Vec2::new(l.center().x, stop), GRIP), BackgroundColor(GOLD.with_alpha(0.60)), BorderColor::all(CREAM)));
-            p.spawn(name(l.center().x, l.min.y - GRIP - 24.0, 90.0)).with_children(|p| {
-                p.spawn(words("Speed", 14.0, CREAM));
+            flying.spawn((Node { left: px(l.min.x - 8.0), top: px(stop - 1.0), width: px(l.width() + 16.0), height: px(2), ..abs.clone() }, BackgroundColor(CREAM)));
+            flying.spawn((Part::Grip, disc(Vec2::new(l.center().x, stop), GRIP), BackgroundColor(GOLD.with_alpha(0.60)), BorderColor::all(CREAM)));
+            flying.spawn(name(l.center().x, l.min.y - GRIP - 24.0, 90.0)).with_children(|speed| {
+                speed.spawn(words("Speed", 14.0, CREAM));
             });
-            p.spawn((Node { right: px(size.x - l.min.x + 12.0), top: px(stop - 10.0), ..abs.clone() }, words("Stop", 13.0, CREAM)));
+            flying.spawn((Node { right: px(size.x - l.min.x + 12.0), top: px(stop - 10.0), ..abs.clone() }, words("Stop", 13.0, CREAM)));
 
-            p.spawn((Part::Bombs, disc(lay.bombs, lay.bombs_r), BackgroundColor(BACK), BorderColor::all(ROSE))).with_children(|p| {
-                p.spawn(words("Bombs", 17.0, CREAM));
-                p.spawn((Part::Left, words("", 17.0, GOLD)));
+            flying.spawn((Part::Bombs, disc(lay.bombs, lay.bombs_r), BackgroundColor(BACK), BorderColor::all(ROSE))).with_children(|bombs| {
+                bombs.spawn(words("Bombs", 17.0, CREAM));
+                bombs.spawn((Part::Left, words("", 17.0, GOLD)));
             });
         });
         for (i, b) in lay.top.iter().enumerate() {
-            p.spawn((
+            controls.spawn((
                 Part::Top(i),
                 Node { left: px(b.min.x), top: px(b.min.y), width: px(b.width()), height: px(b.height()), border: UiRect::all(px(1.5)), border_radius: BorderRadius::all(px(10)), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..abs.clone() },
                 BackgroundColor(INK),
                 BorderColor::all(EDGE),
             ))
-            .with_children(|p| {
-                p.spawn(words(["Swap plane", "Computer", "Pause"][i], 15.0, CREAM));
+            .with_children(|top_buttons| {
+                top_buttons.spawn(words(["Swap plane", "Computer", "Pause"][i], 15.0, CREAM));
             });
         }
     });

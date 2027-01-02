@@ -213,16 +213,16 @@ impl Ahead {
                     // Until its time is up, or it meets the land.
                     let (life, blast) = if let Sort::Shell { fuse, blast } = s.sort { (fuse, blast) } else { (s.life, 0.0) };
                     let drag = if matches!(s.sort, Sort::Flame { .. }) { t::FLAME_DRAG } else { 0.0 };
-                    let (mut p, mut v) = (b.pos, s.vel);
-                    let mut list = [p; LOOK + 1];
+                    let (mut place, mut velocity) = (b.pos, s.vel);
+                    let mut list = [place; LOOK + 1];
                     let mut last = moments(life);
-                    for k in 1..=LOOK {
-                        let was = v;
-                        v.z -= s.drop * TICK;
-                        v *= 1.0 - drag * TICK;
-                        p += (was + v) * 0.5 * TICK;
-                        list[k] = p;
-                        if k <= last && p.z < terrain.surface(p.truncate()) {
+                    for (k, slot) in list.iter_mut().enumerate().skip(1) {
+                        let was = velocity;
+                        velocity.z -= s.drop * TICK;
+                        velocity *= 1.0 - drag * TICK;
+                        place += (was + velocity) * 0.5 * TICK;
+                        *slot = place;
+                        if k <= last && place.z < terrain.surface(place.truncate()) {
                             last = k;
                         }
                     }
@@ -377,45 +377,44 @@ impl What {
                 }
             }
             What::Follows { at, way, speed, top, turn, last } => {
-                let (mut p, mut way, mut speed) = (*at, *way, *speed);
-                let mut a = from_plane(p - path[0].0, path[0].1, SPARE);
-                for k in 1..=*last {
-                    let (to, own) = path[k];
-                    let time = (to.distance(p) / speed.max(30.0)).min(1.6);
-                    way = turn_to(way, (to + own * time - p).normalize_or(way), turn * TICK).0;
-                    speed += (top - speed).clamp(-60.0, t::MISSILE_PUSH) * TICK;
-                    p += way * speed * TICK;
-                    let b = from_plane(p - path[k].0, path[k].1, SPARE);
+                let (mut place, mut heading, mut pace) = (*at, *way, *speed);
+                let mut a = from_plane(place - path[0].0, path[0].1, SPARE);
+                for (k, &(to, own)) in path.iter().enumerate().take(*last + 1).skip(1) {
+                    let time = (to.distance(place) / pace.max(30.0)).min(1.6);
+                    heading = turn_to(heading, (to + own * time - place).normalize_or(heading), turn * TICK).0;
+                    pace += (top - pace).clamp(-60.0, t::MISSILE_PUSH) * TICK;
+                    place += heading * pace * TICK;
+                    let b = from_plane(place - to, own, SPARE);
                     let near = least(a, b);
                     if near < 1.35 {
                         most = most.max(close(near) * sure(k));
                     }
                     a = b;
-                    if p.z < terrain.surface(p.truncate()) {
+                    if place.z < terrain.surface(place.truncate()) {
                         break;
                     }
                 }
             }
             What::Burns { eye, aim, left } => {
                 // It leads you, as fast as its eye can turn, up to the moment it burns.
-                let (mut aim, mut left) = (*aim, *left);
+                let (mut looking, mut seconds_left) = (*aim, *left);
                 let mut k = 0;
-                while left > 0.0 && k < LOOK {
-                    let dt = left.min(TICK);
+                while seconds_left > 0.0 && k < LOOK {
+                    let dt = seconds_left.min(TICK);
                     k += 1;
                     let (p, v) = path[k];
-                    left -= dt;
-                    let spot = p + v * left;
-                    let spot = spot.with_x(spot.x.clamp(-t::EDGE, t::EDGE)).with_z(spot.z.min(t::CEILING));
-                    aim = turn_to(aim, (spot - *eye).normalize_or(-Vec3::Y), (t::PRISM.turn * dt).to_radians()).0;
+                    seconds_left -= dt;
+                    let lead = p + v * seconds_left;
+                    let spot = lead.with_x(lead.x.clamp(-t::EDGE, t::EDGE)).with_z(lead.z.min(t::CEILING));
+                    looking = turn_to(looking, (spot - *eye).normalize_or(-Vec3::Y), (t::PRISM.turn * dt).to_radians()).0;
                 }
-                if left <= 0.0 {
+                if seconds_left <= 0.0 {
                     let (p, v) = path[k];
                     let d = p - *eye;
-                    let along = d.dot(aim);
+                    let along = d.dot(looking);
                     if (0.0..t::PRISM.range * 1.15).contains(&along) {
-                        let near = from_plane(*eye + aim * along - p, v, t::BEAM_WIDE * 0.5 + SPARE).length();
-                        if near < 1.6 && super::think::clear(terrain, *eye + aim * 5.0, p, 0.0) {
+                        let near = from_plane(*eye + looking * along - p, v, t::BEAM_WIDE * 0.5 + SPARE).length();
+                        if near < 1.6 && super::think::clear(terrain, *eye + looking * 5.0, p, 0.0) {
                             // What it does at the last moment nobody can take back: more room for that.
                             most = if near < 1.0 { 1.0 } else { (1.6 - near) / 0.6 * 0.6 };
                         }
@@ -423,8 +422,8 @@ impl What {
                 }
             }
             What::Floats { at, vel, near } => {
-                for k in 1..=LOOK {
-                    let far = (*at + *vel * (k as f32 * TICK)).distance(path[k].0);
+                for (k, &(place, _)) in path.iter().enumerate().skip(1) {
+                    let far = (*at + *vel * (k as f32 * TICK)).distance(place);
                     if far < near + 3.0 {
                         most = most.max(if far < *near { 1.0 } else { (near + 3.0 - far) / 3.0 * 0.5 } * sure(k));
                     }

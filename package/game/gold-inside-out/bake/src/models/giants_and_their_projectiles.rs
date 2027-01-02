@@ -116,7 +116,7 @@ pub(super) fn golem(q: Vec3) -> (f32, u8) {
         d.max(glam::Vec2::ZERO).length() + d.max_element().min(0.0) - 0.02
     };
     let hollow = vec2((r - 0.135).max(0.0), (0.36 - along).max(0.0)).length() - 0.0;
-    let pot = pot.max(-(hollow - 0.0).min(0.2)).max(if along > 0.36 { 0.135 - r } else { -1.0 });
+    let pot_hollow = pot.max(-(hollow - 0.0).min(0.2)).max(if along > 0.36 { 0.135 - r } else { -1.0 });
     let lip = {
         let c = foot + axis * 0.47;
         let l = q - c;
@@ -127,7 +127,7 @@ pub(super) fn golem(q: Vec3) -> (f32, u8) {
         let l = q - (foot + axis * 0.37);
         ell(vec3(l.x, 0.0, 0.0) + vec3(0.0, l.dot(vec3(0.0, 0.93, -0.36)), l.dot(axis)), Vec3::ZERO, vec3(0.145, 0.145, 0.060))
     };
-    return best(&[(leg, 1), (knee, 3), (hip, 2), (chest, 1), (shoulder, 2), (arm, 1), (fist, 2), (band, 3), (head, 2), (brow, 3), (eye, 5), (core, 5), (ring_, 3), (pot, 4), (lip, 3), (melt, 5)])
+    return best(&[(leg, 1), (knee, 3), (hip, 2), (chest, 1), (shoulder, 2), (arm, 1), (fist, 2), (band, 3), (head, 2), (brow, 3), (eye, 5), (core, 5), (ring_, 3), (pot_hollow, 4), (lip, 3), (melt, 5)])
 }
 /// What:
 ///     `golem_paint` colours Golem's purple-grey stone with glowing fiery cracks,

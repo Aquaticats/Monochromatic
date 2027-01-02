@@ -93,7 +93,7 @@ fn the_sticks_fly_the_plane() {
 #[test]
 fn the_triggers_set_the_speed() {
     let mut t = Table::new();
-    let speed = |t: &Table| return t.app.world().resource::<Scroll>().speed;
+    let speed = |table: &Table| return table.app.world().resource::<Scroll>().speed;
     t.run(0.5);
     let easy = speed(&t);
     t.button(GamepadButton::RightTrigger2, 1.0);
@@ -172,12 +172,12 @@ fn losing_the_gamepad_pauses_the_game() {
     t.run(0.1);
     assert_eq!(t.mode(), Mode::Paused);
     // Not when you fly with the keys and a gamepad lies beside them.
-    let mut t = Table::new();
-    t.app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::KeyW);
-    t.run(0.1);
-    t.send(RawGamepadEvent::Connection(GamepadConnectionEvent::new(t.pad, GamepadConnection::Disconnected)));
-    t.run(0.1);
-    assert_eq!(t.mode(), Mode::Fly);
+    let mut keyboard = Table::new();
+    keyboard.app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(KeyCode::KeyW);
+    keyboard.run(0.1);
+    keyboard.send(RawGamepadEvent::Connection(GamepadConnectionEvent::new(keyboard.pad, GamepadConnection::Disconnected)));
+    keyboard.run(0.1);
+    assert_eq!(keyboard.mode(), Mode::Fly);
 }
 
 /// B closes the pause page and drops bombs.
@@ -235,7 +235,7 @@ impl Phone {
     }
     fn finger(&mut self, id: u64, phase: TouchPhase, at: Vec2) {
         let w = self.0.app.world_mut();
-        let window = w.query_filtered::<Entity, With<Window>>().single(w).unwrap();
+        let window = w.query_filtered::<Entity, With<Window>>().single(w).expect("the phone test opens one window");
         w.write_message(TouchInput { phase, position: (at * self.2.y + Vec2::new(self.2.x, 0.0)) / DENSE, window, force: None, id });
     }
     fn frame(&mut self) {
@@ -297,7 +297,7 @@ fn the_lever_sets_a_speed_and_the_plane_keeps_it() {
     // High up, with nobody around.
     p.enemy(Vec3::new(0.0, 900.0, 0.0));
     let w = p.0.app.world_mut();
-    let mut body = w.query_filtered::<&mut Body, With<Plane>>().single_mut(w).unwrap();
+    let mut body = w.query_filtered::<&mut Body, With<Plane>>().single_mut(w).expect("the phone test has one plane");
     let at = body.pos.with_z(gold_inside_out::tuning::CEILING - 4.0);
     body.jump(at);
     for (y, least, most) in [(l.min.y + 0.35 * l.height(), 36.0, 46.0), (l.max.y - 0.24 * l.height(), -0.5, 0.5), (l.max.y - 0.05 * l.height(), -26.0, -20.0), (l.min.y + 0.6 * l.height(), 12.0, 21.0)] {
@@ -325,11 +325,11 @@ fn a_finger_on_an_enemy_fires_at_it_for_as_long_as_it_is_down() {
     let here = p.0.lead().1;
     let there = p.0.app.world().get::<Body>(foe).map(|b| return b.pos);
     assert!(pilot.guns);
-    if let Some(there) = there {
-        let want = gold_inside_out::game::sights::angles_of((there - here).normalize());
+    if let Some(enemy_at) = there {
+        let want = gold_inside_out::game::sights::angles_of((enemy_at - here).normalize());
         assert!(pilot.aim.unwrap().distance(want) < 2.0, "{:?} and not {want}", pilot.aim);
         // It moves, the finger does not.
-        p.0.app.world_mut().get_mut::<Body>(foe).unwrap().jump(there + Vec3::new(-6.0, 0.0, 0.0));
+        p.0.app.world_mut().get_mut::<Body>(foe).unwrap().jump(enemy_at + Vec3::new(-6.0, 0.0, 0.0));
         p.frame();
         assert!(p.0.pilot().aim.unwrap().x < pilot.aim.unwrap().x - 1.0);
     }

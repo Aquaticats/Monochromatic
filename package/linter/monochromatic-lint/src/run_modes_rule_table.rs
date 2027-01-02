@@ -133,6 +133,13 @@ pub const RULES: &[RuleInfo] = &[
         suppressible: false,
     },
     RuleInfo {
+        id: "rust/only-the-library-takes-connections",
+        fixable: false,
+        fix_class: None,
+        options: &["allow"],
+        suppressible: false,
+    },
+    RuleInfo {
         id: "markdown/heading-increment",
         fixable: false,
         fix_class: None,

@@ -26,11 +26,11 @@ fn flying_into_a_tower_ends_the_plane_and_flying_over_it_does_not() {
     g.run(1.6);
     assert_eq!(g.plane(e).status, Status::Lost);
 
-    let mut g = Game::new();
-    let e = g.put(top.x, top.y - 50.0, top.z + 6.0, 40.0);
-    g.run(2.5);
-    assert_eq!(g.plane(e).status, Status::Flying);
-    assert_eq!(g.plane(e).hull, t::KESTREL.hull);
+    let mut high = Game::new();
+    let high_plane = high.put(top.x, top.y - 50.0, top.z + 6.0, 40.0);
+    high.run(2.5);
+    assert_eq!(high.plane(high_plane).status, Status::Flying);
+    assert_eq!(high.plane(high_plane).hull, t::KESTREL.hull);
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn a_spare_takes_off_from_the_last_pad_and_the_valley_stays_as_it_is() {
     // What is bought waits on the ground, first bought first.
     assert!(buy(g.w(), Offer::Plane(Kind::Tempest)));
     assert!(buy(g.w(), Offer::Plane(Kind::Broadside)));
-    let kinds = |g: &mut Game| return g.w().resource::<Hangar>().0.iter().map(|p| return p.kind).collect::<Vec<_>>();
+    let kinds = |game: &mut Game| return game.w().resource::<Hangar>().0.iter().map(|p| return p.kind).collect::<Vec<_>>();
     assert_eq!(kinds(&mut g), [Kind::Tempest, Kind::Broadside]);
     assert_eq!(g.count::<Plane>(), 2, "never more than two in the air");
     // One building is down already, and the ground near it is burnt.
@@ -328,7 +328,7 @@ fn a_spare_takes_off_from_the_last_pad_and_the_valley_stays_as_it_is() {
     assert_eq!(g.count::<Plane>(), 2);
     assert!(g.plane(e).flying());
     let w = g.w();
-    assert!(w.query::<&Plane>().iter(w).all(|p| return p.flying() && p.fuel > 38.0 && p.ammo == 50));
+    assert!(w.query::<&Plane>().iter(w).all(|plane| return plane.flying() && plane.fuel > 38.0 && plane.ammo == 50));
 }
 
 #[test]
@@ -426,7 +426,7 @@ fn planes_keep_their_own_shots_and_you_choose_who_flies() {
     assert_eq!(g.mode(), Mode::Fly);
     let p = g.plane(e);
     assert_eq!((p.kind, p.ammo, p.bombs), (Kind::Tempest, 200, 8));
-    let left: Vec<(Kind, Load)> = g.w().resource::<Hangar>().0.iter().map(|p| return (p.kind, p.load())).collect();
+    let left: Vec<(Kind, Load)> = g.w().resource::<Hangar>().0.iter().map(|kept| return (kept.kind, kept.load())).collect();
     assert_eq!(left, [(Kind::Kestrel, Load { hull: 60, fuel: 20, ammo: 100, bombs: 4 }), (Kind::Cinder, Load { hull: t::CINDER.hull as u32, fuel: 0, ammo: 0, bombs: 0 })]);
     // On the next pad both come along; the one without fuel cannot.
     let pad = g.pads()[2];
@@ -555,11 +555,11 @@ fn no_gold_and_an_empty_tank_lose() {
     // Less than the smallest sale of fuel is as good as nothing.
     let step = (t::FUEL_STEP as f32 * t::FUEL_PRICE).ceil() as u32;
     assert_eq!(spare(step - 1).mode(), Mode::Lost);
-    let mut g = spare(step);
-    assert_eq!(g.mode(), Mode::Shop);
+    let mut with_step = spare(step);
+    assert_eq!(with_step.mode(), Mode::Shop);
     // The shop does not take the gold you need for fuel.
-    g.w().resource_mut::<Wallet>().gold = t::PRICE_ARM[0] + 1;
-    assert!(!buy(g.w(), GUNS));
+    with_step.w().resource_mut::<Wallet>().gold = t::PRICE_ARM[0] + 1;
+    assert!(!buy(with_step.w(), GUNS));
 }
 
 #[test]
@@ -569,28 +569,28 @@ fn a_dry_landing_does_not_lose_when_something_can_go_on() {
     land_dry(&mut g, 0);
     assert_eq!((g.mode(), g.gold()), (Mode::Shop, t::pad_gold()));
     // Another plane is in the air: fly that one.
-    let mut g = Game::new();
-    let second = g.second(Kind::Tempest);
-    land_dry(&mut g, 0);
-    assert_eq!(g.mode(), Mode::Shop);
-    g.w().write_message(Order::FlyOther);
-    g.run(0.1);
-    assert_eq!((g.mode(), g.lead()), (Mode::Fly, second));
+    let mut two_planes = Game::new();
+    let second = two_planes.second(Kind::Tempest);
+    land_dry(&mut two_planes, 0);
+    assert_eq!(two_planes.mode(), Mode::Shop);
+    two_planes.w().write_message(Order::FlyOther);
+    two_planes.run(0.1);
+    assert_eq!((two_planes.mode(), two_planes.lead()), (Mode::Fly, second));
     // A spare has fuel.
-    let mut g = Game::new();
-    g.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Cinder, &Upgrades::default()));
-    land_dry(&mut g, 0);
-    assert_eq!(g.mode(), Mode::Shop);
-    g.w().write_message(Order::TakeOff { first: 1, second: None });
-    g.run(0.1);
-    let lead = g.lead();
-    assert_eq!((g.mode(), g.plane(lead).kind), (Mode::Fly, Kind::Cinder));
+    let mut spare_plane = Game::new();
+    spare_plane.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Cinder, &Upgrades::default()));
+    land_dry(&mut spare_plane, 0);
+    assert_eq!(spare_plane.mode(), Mode::Shop);
+    spare_plane.w().write_message(Order::TakeOff { first: 1, second: None });
+    spare_plane.run(0.1);
+    let lead = spare_plane.lead();
+    assert_eq!((spare_plane.mode(), spare_plane.plane(lead).kind), (Mode::Fly, Kind::Cinder));
     // And the landing that wins still wins.
-    let mut g = Game::new();
-    let need = g.w().resource::<Goals>().needed;
-    g.w().resource_mut::<Goals>().wrecked = need;
-    land_dry(&mut g, 0);
-    assert_eq!(g.mode(), Mode::Won);
+    let mut winner = Game::new();
+    let need = winner.w().resource::<Goals>().needed;
+    winner.w().resource_mut::<Goals>().wrecked = need;
+    land_dry(&mut winner, 0);
+    assert_eq!(winner.mode(), Mode::Won);
 }
 
 #[test]
@@ -795,27 +795,27 @@ fn everything_fired_keeps_the_movement_of_who_fired_it() {
     g.with(e, |p| p.air = air(own));
     *g.w().resource_mut::<Pilot>() = Pilot { guns: true, bombs: true, steer: 1.0, ..default() };
     g.run(1.0 / 60.0);
-    let own = g.plane(e).air.vel;
+    let plane_vel = g.plane(e).air.vel;
     let w = g.w();
     let shots: Vec<Shot> = w.query::<&Shot>().iter(w).copied().collect();
     assert_eq!(shots.len(), 2);
     for s in shots {
-        let rest = s.vel - own;
+        let rest = s.vel - plane_vel;
         match s.sort {
             Sort::Bolt { .. } => assert!((rest.length() - t::BOLT_SPEED).abs() < 1.5 && rest.x.abs() < 3.0, "{rest}"),
             _ => assert!(rest.x.abs() < 0.1 && rest.y.abs() < 0.1 && rest.z < 0.0 && rest.z > -8.0, "{rest}"),
         }
     }
     // An enemy flyer's shots as well.
-    let mut g = Game::new();
-    g.put(0.0, 230.0, 34.0, 40.0);
-    let f = g.foe(FoeKind::Wraith, vec3(4.0, 300.0, 36.0));
+    let mut foe_shot = Game::new();
+    foe_shot.put(0.0, 230.0, 34.0, 40.0);
+    let f = foe_shot.foe(FoeKind::Wraith, vec3(4.0, 300.0, 36.0));
     for _ in 0..300 {
-        let vel = g.w().get::<Foe>(f).map(|f| return f.vel);
-        g.0.update();
-        let w = g.w();
-        if let Some(s) = w.query::<&Shot>().iter(w).next().copied() {
-            let now = w.get::<Foe>(f).unwrap().vel;
+        let vel = foe_shot.w().get::<Foe>(f).map(|foe| return foe.vel);
+        foe_shot.0.update();
+        let world = foe_shot.w();
+        if let Some(s) = world.query::<&Shot>().iter(world).next().copied() {
+            let now = world.get::<Foe>(f).unwrap().vel;
             assert!(((s.vel - now).length() - t::WRAITH.shot_speed).abs() < 1.0 || ((s.vel - vel.unwrap()).length() - t::WRAITH.shot_speed).abs() < 1.0);
             return;
         }
@@ -855,7 +855,7 @@ fn what_is_shot_down_keeps_going_while_it_falls() {
     g.w().write_message(Hit::Foe { who: f, amount: 1000.0, at, lead: true });
     g.run(0.1);
     let w = g.w();
-    let (e, wreck) = w.query::<(Entity, &Wreck)>().iter(w).map(|(e, w)| return (e, *w)).next().expect("a wreck");
+    let (e, wreck) = w.query::<(Entity, &Wreck)>().iter(w).map(|(e, found)| return (e, *found)).next().expect("a wreck");
     assert!((wreck.vel.truncate() - vel.truncate()).length() < 6.0, "{} {vel}", wreck.vel);
     // It may still have been climbing.
     g.run(1.2);
@@ -868,8 +868,8 @@ fn what_is_shot_down_keeps_going_while_it_falls() {
     let who = g.lead();
     g.with(who, |p| p.air = air(vec3(20.0, 50.0, 0.0)));
     g.lose(who);
-    let w = g.w();
-    let v = w.query::<&Wreck>().iter(w).next().expect("your wreck").vel;
+    let world = g.w();
+    let v = world.query::<&Wreck>().iter(world).next().expect("your wreck").vel;
     assert!(v.y > 40.0 && v.x > 10.0, "{v}");
 }
 
@@ -904,36 +904,36 @@ fn the_other_plane_takes_over_and_a_parked_one_waits() {
     assert!(g.w().get_entity(first).is_err() || g.plane(first).status == Status::Lost);
 
     // On a pad: the shop opens there, and the flight goes on.
-    let mut g = Game::new();
-    let first = g.lead();
-    let second = g.second(Kind::Tempest);
-    let pad = g.pads()[1];
-    g.land_on(pad);
-    g.w().write_message(Order::FlyOther);
-    g.run(0.1);
-    g.put(0.0, 1500.0, 70.0, 0.0);
-    g.lose(second);
-    g.run(planes::GONE_TIME + 0.4);
-    assert_eq!(g.lead(), first);
-    assert_eq!(g.plane(first).status, Status::Parked(pad));
-    assert_eq!(g.mode(), Mode::Shop);
-    let y = g.w().resource::<Terrain>().sites[pad].pos.y;
-    assert!((g.w().resource::<Scroll>().y - y).abs() < 2.0);
-    g.go();
-    assert_eq!(g.mode(), Mode::Fly);
+    let mut on_pad = Game::new();
+    let parked = on_pad.lead();
+    let flier = on_pad.second(Kind::Tempest);
+    let pad = on_pad.pads()[1];
+    on_pad.land_on(pad);
+    on_pad.w().write_message(Order::FlyOther);
+    on_pad.run(0.1);
+    on_pad.put(0.0, 1500.0, 70.0, 0.0);
+    on_pad.lose(flier);
+    on_pad.run(planes::GONE_TIME + 0.4);
+    assert_eq!(on_pad.lead(), parked);
+    assert_eq!(on_pad.plane(parked).status, Status::Parked(pad));
+    assert_eq!(on_pad.mode(), Mode::Shop);
+    let y = on_pad.w().resource::<Terrain>().sites[pad].pos.y;
+    assert!((on_pad.w().resource::<Scroll>().y - y).abs() < 2.0);
+    on_pad.go();
+    assert_eq!(on_pad.mode(), Mode::Fly);
 
     // With everything wrecked and the last plane in the air gone, the parked one has won.
-    let mut g = Game::new();
-    let second = g.second(Kind::Tempest);
-    let pad = g.pads()[1];
-    let need = g.w().resource::<Goals>().needed;
-    g.w().resource_mut::<Goals>().wrecked = need;
-    g.land_on(pad);
-    g.w().write_message(Order::FlyOther);
-    g.run(0.1);
-    g.lose(second);
-    g.run(planes::GONE_TIME + 0.4);
-    assert_eq!(g.mode(), Mode::Won);
+    let mut wrecked = Game::new();
+    let other = wrecked.second(Kind::Tempest);
+    let last_pad = wrecked.pads()[1];
+    let need = wrecked.w().resource::<Goals>().needed;
+    wrecked.w().resource_mut::<Goals>().wrecked = need;
+    wrecked.land_on(last_pad);
+    wrecked.w().write_message(Order::FlyOther);
+    wrecked.run(0.1);
+    wrecked.lose(other);
+    wrecked.run(planes::GONE_TIME + 0.4);
+    assert_eq!(wrecked.mode(), Mode::Won);
 }
 
 #[test]
@@ -971,13 +971,13 @@ fn a_mine_goes_off_near_a_plane_and_a_bolt_clears_it() {
     g.run(0.2);
     let h = g.plane(e).hull;
     assert!(h < t::KESTREL.hull && h > 0.0, "hull {h}");
-    let mut g = Game::new();
-    let e = g.put(0.0, 230.0, 40.0, 0.0);
-    g.foe(FoeKind::Mine, vec3(2.0, 300.0, 44.0));
-    g.w().resource_mut::<Pilot>().guns = true;
-    g.run(2.0);
-    assert_eq!(g.plane(e).hull, t::KESTREL.hull);
-    assert_eq!(g.count::<Foe>(), 0);
+    let mut shot_down = Game::new();
+    let shot_plane = shot_down.put(0.0, 230.0, 40.0, 0.0);
+    shot_down.foe(FoeKind::Mine, vec3(2.0, 300.0, 44.0));
+    shot_down.w().resource_mut::<Pilot>().guns = true;
+    shot_down.run(2.0);
+    assert_eq!(shot_down.plane(shot_plane).hull, t::KESTREL.hull);
+    assert_eq!(shot_down.count::<Foe>(), 0);
 }
 
 #[test]
@@ -999,8 +999,8 @@ fn the_level_makes_sense() {
         }
     }
     for m in &l.mines {
-        let m = gold_inside_out::game::foes::mine_spot(&land, *m);
-        assert!(m.z > land.surface(m.truncate()) + 5.0 && m.z < t::CEILING, "mine at {m}, land {}", land.surface(m.truncate()));
+        let spot = gold_inside_out::game::foes::mine_spot(&land, *m);
+        assert!(spot.z > land.surface(spot.truncate()) + 5.0 && spot.z < t::CEILING, "mine at {spot}, land {}", land.surface(spot.truncate()));
     }
     for (i, s) in land.sites.iter().enumerate() {
         assert!(s.pos.x.abs() < t::EDGE + 2.0, "out of reach: {:?} at {}", s.kind, s.pos);
@@ -1050,8 +1050,8 @@ fn a_bomb_leaves_a_crater_that_stays_and_a_new_game_mends_it() {
             .expect("a flat spot")
     };
     let before = g.w().resource::<Terrain>().solid(at);
-    let dark = |g: &mut Game| {
-        let land = g.w().resource::<Terrain>();
+    let dark = |game: &mut Game| {
+        let land = game.w().resource::<Terrain>();
         let c = land.col[(at.y * 2.0) as usize * 1024 + ((at.x + 256.0) * 2.0) as usize];
         return c[0] as u32 + c[1] as u32 + c[2] as u32
     };
@@ -1097,10 +1097,10 @@ fn trees_burn_and_stay_burnt() {
     let tall = land.solid(tree.p) - tree.z;
     g.w().write_message(Scar::Burn { at: tree.p.extend(tree.z), r: 3.4, heat: 0.9 });
     g.run(0.1);
-    let land = g.w().resource::<Terrain>();
-    let left = land.solid(tree.p + vec2(tree.r * 0.6, 0.0)) - tree.z;
+    let burnt_land = g.w().resource::<Terrain>();
+    let left = burnt_land.solid(tree.p + vec2(tree.r * 0.6, 0.0)) - tree.z;
     assert!(left < tall * 0.45, "{left} of {tall} is left beside the trunk");
-    assert_eq!(land.scars.burnt as usize, land.trees().iter().filter(|t| return t.state != gold_inside_out::world::scars::TreeState::Whole).count());
+    assert_eq!(burnt_land.scars.burnt as usize, burnt_land.trees().iter().filter(|t| return t.state != gold_inside_out::world::scars::TreeState::Whole).count());
 }
 
 #[test]
@@ -1108,7 +1108,7 @@ fn factories_build_from_the_start_wherever_you_are_until_they_are_wrecked() {
     let mut g = Game::with_factories();
     let e = g.put(0.0, 200.0, 60.0, 0.0);
     g.with(e, |p| p.safe = 1e6);
-    let made = |g: &mut Game| return g.w().resource::<Works>().list.iter().map(|w| return w.made).sum::<u32>();
+    let made = |game: &mut Game| return game.w().resource::<Works>().list.iter().map(|w| return w.made).sum::<u32>();
     g.run(t::BUILD_TANK * t::FIRST_BUILT + 1.0);
     // Even the tank works at the far end of the valley has built its first one.
     let l = g.w().resource::<Works>().clone();
@@ -1225,8 +1225,8 @@ fn breaking_pays_unless_a_factory_made_it() {
 #[test]
 fn what_a_factory_makes_wears_a_number_and_nothing_else_does() {
     let mut g = Game::whole();
-    let count = |g: &mut Game| {
-        let w = g.w();
+    let count = |game: &mut Game| {
+        let w = game.w();
         return w.query::<&Foe>().iter(w).map(|f| return f.number).collect::<Vec<u32>>()
     };
     let first = count(&mut g);
