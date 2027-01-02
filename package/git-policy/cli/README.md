@@ -10908,10 +10908,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
   A shell loop that a failing push-progress test never ended ran for 87 minutes on 2026-11-03 before this.
 - A push that changes this package runs its library tests through `//package/git-policy/cli:test`,
-  which sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` and `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1`
-  because a hosted runner has neither fixture root,
-  with `strace`,
-  `git-lfs` and unprivileged user namespaces given by the Rust tests check.
+  which sets `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1` because a hosted runner has no ZFS fixture root.
+  It hands `CLI_GIT_BTRFS_TEST_ROOT` to its tests in place of `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`
+  when the Rust tests job mounted a Btrfs image and wrote that variable to the runner's environment
+  (`package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-btrfs-image.ts`),
+  and sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1` when no such folder is named.
+  `strace`,
+  `git-lfs`,
+  `btrfs-progs` and unprivileged user namespaces are given by the Rust tests check.
   The binary tests (`native.test.binary.host`),
   the btrfs run (`native.test.host.btrfs`),
   the gate (`native.test.container`) and the mutation tasks stay off the push:

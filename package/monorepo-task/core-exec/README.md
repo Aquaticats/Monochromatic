@@ -4188,6 +4188,17 @@ The reason beside each need gives its measurement.
 The measured-time line is printed only when one crate ran at a time,
 so a time measured beside others never enters the list.
 
+A leg whose crates include `package/git-policy/cli` mounts a Btrfs image before its crates' tests run
+(`src/ci-push-checks-rust-tests-btrfs-image.ts`):
+a 16 GiB sparse file under `RUNNER_TEMP`,
+formatted and mounted with the options a rented machine's preparation uses,
+which the `apt:btrfs-progs` need of that crate provides.
+The step writes `CLI_GIT_BTRFS_TEST_ROOT` to `GITHUB_ENV`,
+and the crate's `test` target hands that folder to the tests in place of `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
+so the controls that need Btrfs make their fixtures there while every other control keeps the ordinary test root.
+A leg without that crate mounts nothing,
+and a step that cannot make the image ends the job red with the reason.
+
 #### Which crates it can test
 
 No list names the crates.
