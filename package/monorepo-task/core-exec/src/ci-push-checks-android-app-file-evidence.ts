@@ -116,7 +116,7 @@ function fieldOf({
 }
 
 /**
- The SDK's `aapt2`, in the build tools `chromapm.lock.json` names for this repository.
+ The SDK's `aapt2`, in the newest build tools `chromapm.lock.json` names for this repository.
 
  @param lock - the parsed lock
 
@@ -156,11 +156,25 @@ export function aapt2PathOf({
     name: 'androidPackages',
   },);
   /**
-   The build tools among them.
+   The build tools among them, oldest first.
    */
-  const buildTools = (Array.isArray(packages,) ? packages : []).find(function isBuildTools(name: unknown,): name is string {
-    return ((typeof name) === 'string') && name.startsWith(BUILD_TOOLS_LEAD,);
-  },);
+  const buildTools = (Array.isArray(packages,) ? packages : [])
+    .filter(function isBuildTools(
+      name: unknown,
+    ): name is string {
+      return ((typeof name) === 'string') && name.startsWith(BUILD_TOOLS_LEAD,);
+    },)
+    .toSorted(function byNumbers(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(
+        right,
+        'en',
+        { numeric: true, },
+      );
+    },)
+    .at(-1,);
   if (buildTools === undefined) {
     throw new Error(`chromapm.lock.json names no ${BUILD_TOOLS_LEAD}<version> package on its android-sdk row, so there is no aapt2 to read an APK with`,);
   }

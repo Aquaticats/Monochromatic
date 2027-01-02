@@ -35,6 +35,10 @@ export type RunCommitNeeds = {
    */
   readonly needsAndroidSdk: boolean;
   /**
+   Whether the highest Android NDK must be installed.
+   */
+  readonly needsAndroidNdk: boolean;
+  /**
    Whether only the JDK must be installed.
    */
   readonly needsJava: boolean;
@@ -91,6 +95,7 @@ export function runCommitNeedsOfReasons({
    */
   const {
     android: androidReasons,
+    androidNdk: androidNdkReasons,
     desktop: desktopReasons,
     java: javaReasons,
     npm: npmReasons,
@@ -101,12 +106,14 @@ export function runCommitNeedsOfReasons({
   } = reasons;
   return {
     lockRoot,
-    needsAndroidSdk: androidReasons.size > 0,
+    needsAndroidNdk: androidNdkReasons.size > 0,
+    needsAndroidSdk: (androidReasons.size > 0) || (androidNdkReasons.size > 0),
     needsCCompiler: rustReasons.size > 0,
     needsDesktop: desktopReasons.size > 0,
     needsJava: javaReasons.size > 0,
     needsQmlRuntime: qmlReasons.size > 0,
     needsToolchain: (androidReasons.size > 0)
+      || (androidNdkReasons.size > 0)
       || (desktopReasons.size > 0)
       || (javaReasons.size > 0)
       || (npmReasons.size > 0)
@@ -118,6 +125,7 @@ export function runCommitNeedsOfReasons({
     needsWorkspace: npmReasons.size > 0,
     reasons: {
       android: [...androidReasons,],
+      androidNdk: [...androidNdkReasons,],
       desktop: [...desktopReasons,],
       java: [...javaReasons,],
       npm: [...npmReasons,],
@@ -142,6 +150,7 @@ export function runCommitNeedsOfReasons({
  */
 export function needsWithoutToolchainOf(): RunCommitNeeds {
   return {
+    needsAndroidNdk: false,
     needsAndroidSdk: false,
     needsCCompiler: false,
     needsDesktop: false,
@@ -152,6 +161,7 @@ export function needsWithoutToolchainOf(): RunCommitNeeds {
     needsWorkspace: false,
     reasons: {
       android: [],
+      androidNdk: [],
       desktop: [],
       java: [],
       npm: [],

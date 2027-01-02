@@ -27,10 +27,14 @@ within the caller's bound:
 
 - `connect_or_start` connects bounded through the connection library,
 sends the shared `Build` as the first message,
-waits out a full server and another build's giving way,
+waits out a full server (answered `full`) and another build's giving way (answered `give-way`),
 takes one starter claim on a kernel lock beside the server's log,
 tries the manager then the plain start,
 and names the log when a start ended or never answered within the bound;
+- `ask_the_server_to_end` connects bounded,
+sends the same three-field first message with `ask-to-end` beside the build,
+and answers success only when the server answers `same` and begins its end;
+a server that answers `give-way` or `full` is an error;
 - a server of another build closes its listener,
 answers `give-way` and finishes its running work while the client waits for and starts the new one.
 
@@ -69,6 +73,7 @@ machine,
 profile,
 secret or unit name:
 a caller hands in every word of its own.
+`ask_the_server_to_end` is re-exported at the crate root beside `connect_or_start`.
 
 `src/serving_the_listener_until_the_server_ends/`:
 
@@ -84,11 +89,22 @@ which greets each connection `served`,
 refuses it `full` or `ending` itself,
 reserves a descriptor for a full file table,
 and runs each connection on a thread of its own,
-at most `most_connections` at once.
+at most twice `most_connections` at once:
+at most `most_connections` taken places and as many again waiting for a first message.
 On those threads `serve_until_end` reads each client's first message,
-the shared `Build` of a protocol number and identity bytes,
+the shared `Build` of a protocol number and identity bytes with `build` or `ask-to-end` first,
 within `handshake_limit`,
-and answers one message with `same` or `give-way`.
+and then counts the place.
+A client of the same build asking for work is answered `same` and handed to the caller's handler,
+or is answered `full` when every place is taken.
+A client of another build is answered `give-way` and makes the server end by giving way.
+A client asking the server to end with the same build is answered `same`,
+and the server begins its end with `AskedToStop` even when every place is taken.
+A client asking to end without the right build is answered `give-way` and the server gives way,
+as it does for every client of another build.
+A server that is already ending answers `give-way` to any client that reaches it,
+and a second request to end before the door closes is such a client;
+once the door is closed a client finds a refused connection.
 The caller's handler then runs on that connection's own thread,
 counted as taken while it runs,
 so a client whose work lasts holds up no other client.
@@ -104,8 +120,9 @@ A client that meets the end is either taken before the end was decided,
 answered `give-way`,
 or sees its connection end without an answer,
 which is no server answering.
-A silent or half-spoken client holds its own bounded thread,
-which an end wakes so it holds up neither another client nor the end.
+A silent or half-spoken client holds its own bounded thread until `handshake_limit` drops it,
+which an end also wakes so it holds up neither another client nor the end,
+and a client arriving when every reading thread is busy is answered `full` at once.
 No lock is held while the caller's work runs,
 and a `RunningServer` handle asks a running server to give way or stop.
 A connection handed to the handler keeps `handshake_limit` as its read limit,
@@ -239,7 +256,8 @@ while open windows stay until they close.
 takes nobody new and waits for the caller's work in flight.
 - The picker server starts a thread for each connection with no bound,
 and runs windows and their state on one event loop.
-`serve_until_end` bounds connection threads by `most_connections`,
+`serve_until_end` bounds connection threads by twice `most_connections`,
+the taken places plus the first-message readers,
 has no event loop and runs each handler on its connection's own thread.
 
 ## What it does not do

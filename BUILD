@@ -6775,6 +6775,15 @@ files(
 )
 
 files(
+    name="external_inputs_package_test-harness_a-server-always-takes-connections-rust",
+    sources=[
+        "package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs",
+        "package/claude-code-plugin/hooks-answered-by-one-service/src/worker-pool-types.ts",
+        "package/claude-code-plugin/source/src/runtime/handler-runtime.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_test-harness_core-matrix",
     sources=[".github/actions/repo-tools-setup/action.yml"],
 )
