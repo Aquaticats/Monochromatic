@@ -111,6 +111,8 @@ export {
   beamList,
 } from './destroy-and-list.ts';
 export {
+  beamListTimeoutMs,
+  beamRmTimeoutMs,
   destroyNotConfirmedMessage,
   discardBeamMachine,
   listBeamMachines,
@@ -305,3 +307,16 @@ export {
 } from './stored-image-names.ts';
 export { isBeamTemplateRefusal, } from './stored-image-refusal.ts';
 export { beamRemoveStoredImage, } from './remove-image.ts';
+/**
+ Beam run-commit kept-template sweep helpers, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  BEAM_RUN_COMMIT_TEMPLATE_DESCRIPTION_PREFIX,
+  INTERNAL_BEAM_RUN_COMMIT_TEMPLATE_SWEEP_FLAG,
+  isExpiredRunCommitTemplateRecord,
+  runBeamRunCommitTemplateSweepWorker,
+  startBeamRunCommitTemplateSweep,
+} from './run-commit-template-sweep.ts';

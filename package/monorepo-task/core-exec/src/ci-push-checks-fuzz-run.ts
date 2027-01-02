@@ -16,10 +16,8 @@ import {
   type ContainerTaskOutcome,
 } from './ci-push-checks-container-tests-summary.ts';
 import { FUZZ_TASK_NEEDS, } from './ci-push-checks-fuzz.data.ts';
-import {
-  failingLinesOf,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import { failingLinesOf, } from './ci-push-checks-package-tests-judge.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 import { withoutColorCodes, } from './ci-push-checks-rust-tests-task.ts';
 import type { ContainerTestNeed, } from './ci-push-checks-container-tests.data.ts';
 
