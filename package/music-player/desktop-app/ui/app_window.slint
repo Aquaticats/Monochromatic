@@ -15,7 +15,7 @@ import { DeckAsAButton } from "deck_as_a_button.slint";
 import { DeckStatus } from "round_button_face.slint";
 import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
-import { Focus } from "focus.slint";
+import { Focus, FocusRing } from "focus.slint";
 import { TrackLayout, TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
@@ -327,6 +327,12 @@ export component AppWindow inherits Window {
     // Material roles give.
     in property <length> first-run-words-top: max(0px, 12px + TextSize.line-height(TextSize.track-title) / 2 - (Theme.title-large * 1.21) / 2);
 
+    // True to draw the folder trigger in the folded top row; Android keeps its room empty while no folder is named,
+    // and the desktop leaves it true.
+    in property <bool> folded-trigger-shown: true;
+    // True where Tab also stops on the playback area with a ring inside the window edge, as Android's host root does;
+    // the desktop leaves its key scope out of the Tab order.
+    in property <bool> playback-area-stop: false;
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
     // True while the open folder or its drive is away; the line under the track title says so (D150).
@@ -763,7 +769,7 @@ export component AppWindow inherits Window {
         // The key scope takes the window's full height so every key event passes through it.
         height: root.height;
         focus-on-click: false;
-        focus-on-tab-navigation: false;
+        focus-on-tab-navigation: root.playback-area-stop;
         // The surface holds no control, so it is zone 0; this also clears a zone left by a page that was destroyed while
         // one of its fields had focus.
         focus-gained => {
@@ -804,6 +810,7 @@ export component AppWindow inherits Window {
             accessible-item-index: 0;
             top-inset: root.safe-top;
             folder-title: root.folded-title;
+            show-trigger: root.folded-trigger-shown;
             picker-open: root.picker-open;
             show-search: root.library-available;
             trigger-enabled: root.folder-trigger-enabled;
@@ -816,6 +823,7 @@ export component AppWindow inherits Window {
             accessible-role: groupbox;
             accessible-item-index: 1;
             vertical-stretch: 1;
+            width: root.width;
             state: root.first-run-state;
             title: root.first-run-title;
             body: root.first-run-body;
@@ -1597,6 +1605,16 @@ export component AppWindow inherits Window {
         facts: root.file-facts;
         cell-width: root.file-fact-cell-width;
         dismiss => { root.details-open = false; }
+    }
+
+    // The playback area's own stop shows its ring inside the window edge, as Android's host root does.
+    if root.playback-area-stop : FocusRing {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        inside: true;
+        active: key-scope.has-focus && Focus.ring-visible;
     }
 
     }

@@ -245,6 +245,7 @@ internal fun wholeWindowFolders(
         window.state.foldedTitle.setIfChanged(
             if (model.sections.isNotEmpty()) model.folderTitle else model.libraryName.takeIf { model.folderOpen }.orEmpty(),
         )
+        window.state.foldedTriggerShown.setIfChanged(model.sections.isNotEmpty() || model.folderOpen)
         window.state.libraryName.setIfChanged(model.libraryName)
         window.state.foldersHostDrawn.setIfChanged(true)
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
