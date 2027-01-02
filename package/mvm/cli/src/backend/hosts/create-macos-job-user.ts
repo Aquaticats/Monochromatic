@@ -191,6 +191,10 @@ export async function createMacosJobUser({
     name,
   },);
   /**
+   Whether the job user's folder stands.
+   */
+  const folderStands = await pathStands(folders.base,);
+  /**
    Answer of reading the existing user record.
    */
   const userRead = await run({
@@ -206,10 +210,6 @@ export async function createMacosJobUser({
      Creation marker that already stands for this name.
      */
     const {marker} = existing;
-    /**
-     Whether the job user's folder stands.
-     */
-    const folderStands = await pathStands(folders.base,);
     if ((marker.name !== name) || (userRead.code !== 0)
       || (!folderStands)) {
       throw new Error(`refusing ${name}: its creation marker does not match a complete user`,);
@@ -235,6 +235,9 @@ export async function createMacosJobUser({
   },);
   if ((userRead.code === 0) || (groupRead.code === 0)) {
     throw new Error(`refusing ${name}: a user or group of that name exists but has no creation marker; if an earlier create was interrupted, delete them with sysadminctl -deleteUser ${name} and, when the group still stands, dseditgroup -o delete ${name}, then run again`,);
+  }
+  if (folderStands) {
+    throw new Error(`refusing ${name}: folder ${folders.base} already stands without a creation marker; move it aside or delete it, then run again`,);
   }
   /**
    Group and user identifiers of the account this call made.

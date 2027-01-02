@@ -585,6 +585,56 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'create refuses a leftover folder without a marker before making anything and keeps its contents',
+      fn: async () => {
+        await using folder = await newJobUserTestFolder();
+        const dir = folder.path;
+        const mac = fakeMac();
+        const userFolder = join(
+          dir,
+          'users',
+          'jobuser',
+        );
+        await mkdir(
+          userFolder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            userFolder,
+            'kept.txt',
+          ),
+          'kept',
+        );
+        const caught = await failureOf(async function createOverFolder() {
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(
+              dir,
+              'markers',
+            ),
+            name: 'jobuser',
+            root: join(
+              dir,
+              'users',
+            ),
+            run: mac.runner,
+          },);
+        },);
+        expect(caught.message,).toContain(userFolder,);
+        expect(mac.calls.some((call,) => (call.command === 'sysadminctl')
+          || ((call.command === 'dseditgroup') && (call.args[1] === 'create')),),).toBe(false,);
+        expect(await readFile(
+          join(
+            userFolder,
+            'kept.txt',
+          ),
+          'utf8',
+        ),).toBe('kept',);
+      },
+      timeout: 30_000,
+    },),
+    it({
       name: 'a second create changes nothing and says each step is already there',
       fn: async () => {
         await using folder = await newJobUserTestFolder();
