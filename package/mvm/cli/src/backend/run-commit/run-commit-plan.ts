@@ -325,14 +325,15 @@ export async function prepareRunCommitPlan({
       androidDigest,
       pins,
     } = await readToolchainPins({ root: needs.lockRoot, },);
+    /**
+     What the command asked for in the repository's pinned tools.
+     */
+    const { pinnedTools, } = needs.reasons;
     return await runCommitPreparationScriptOf({
       androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
       needsAndroidSdk: needs.needsAndroidSdk,
-      needsPinnedTools: needs
-        .reasons
-        .pinnedTools
-        .length > 0,
+      needsPinnedTools: pinnedTools.length > 0,
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,
