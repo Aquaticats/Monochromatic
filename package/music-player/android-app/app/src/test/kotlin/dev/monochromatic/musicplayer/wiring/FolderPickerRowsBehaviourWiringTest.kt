@@ -329,6 +329,17 @@ class FolderPickerRowsBehaviourWiringTest {
         composeTestRule.waitUntil(SHOW_WAIT_MS) {
             composeTestRule.firstOnScreen(hasOneTagOf(FOLDER_PICKER_TAGS)) != null
         }
+        try {
+            composeTestRule.waitUntil(SHOW_WAIT_MS) {
+                wholeRowsLaidOut() && placedNodes(hasText("folder", substring = true) and inPicker()).isNotEmpty()
+            }
+        } catch (timeout: Throwable) {
+            /** Names the restored picker shows. */
+            val restoredNames = placedNodes(hasText("folder", substring = true) and inPicker()).map { node ->
+                node.config[SemanticsProperties.Text].first().text
+            }
+            throw AssertionError("after restore top=$top laidOut=${wholeRowsLaidOut()} names=$restoredNames", timeout)
+        }
         awaitName(top)
         assertSeen(top)
     }
