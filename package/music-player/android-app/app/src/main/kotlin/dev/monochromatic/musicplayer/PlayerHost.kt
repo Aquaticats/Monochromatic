@@ -1102,7 +1102,7 @@ fun playerHost(
     //           so opening the song menu composed both parts again even though neither showed a different value.
     /** Editor view with the preview drawn from the library's example tracks and their measured durations and peaks. */
     val editor: TemplateEditorState = remember(templates, SameList(state.exampleTracks), state.measures) {
-        /** Measures of the example tracks, keyed by load-order index, which the Settings preview and field rows read. */
+        /** Measures of the example tracks by load-order index, read by the Settings preview and field rows. */
         val previewMeasures: Map<Int, TrackMeasure> = measuresByIndex(
             pageIndices = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).map { example -> example.entry.index },
             uriAt = controller::uriAt,
