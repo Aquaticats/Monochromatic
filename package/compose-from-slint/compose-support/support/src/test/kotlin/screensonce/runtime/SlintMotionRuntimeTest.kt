@@ -565,4 +565,129 @@ class SlintMotionRuntimeTest {
         if (after <= before) throw AssertionError("the animated rectangle did not move: $before -> $after")
         if (compositions != 0) throw AssertionError("a running animation recomposed $compositions times")
     }
+
+    // What: `idleAnimatedValueInCompositionDoesNotFollowAnotherAnimationsFrames` counts a composable that reads
+    //       an animated value that stays at its target while a separate animation runs.
+    // Why: reading an idle animated value during composition must not subscribe that component to the frame clock,
+    //      or opening a menu would recompose the player panel for every frame its fade draws.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('idle animated value does not recompose with another animation', () => { ... });
+    // ```
+    @Test
+    fun idleAnimatedValueInCompositionDoesNotFollowAnotherAnimationsFrames() {
+        // What: `idleTarget` and `movingTarget` are the two track inputs, the first never changing.
+        // Why: the idle track must keep its value while the moving track drives frames.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const idleTarget = mutableStateOf(0f);
+        // const movingTarget = mutableStateOf(0f);
+        // ```
+        val idleTarget = mutableStateOf(0f)
+        val movingTarget = mutableStateOf(0f)
+        // What: `idleTrack` and `movingTrack` are two tracks of the same runtime.
+        // Why: the idle track is read during composition while the moving track animates in placement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const idleTrack = newTrack(() => idleTarget.value, () => spec);
+        // const movingTrack = newTrack(() => movingTarget.value, () => spec);
+        // ```
+        val idleTrack = newTrack(
+            compute = { idleTarget.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
+        )
+        val movingTrack = newTrack(
+            compute = { movingTarget.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
+        )
+        // What: `idleTrack.initialize` and `movingTrack.initialize` install their first targets.
+        // Why: neither track should start moving merely because it was created.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // idleTrack.initialize(() => idleTarget.value);
+        // movingTrack.initialize(() => movingTarget.value);
+        // ```
+        idleTrack.initialize { idleTarget.value }
+        movingTrack.initialize { movingTarget.value }
+        // What: `idleCompositions` counts the composable that reads the idle track's value.
+        // Why: it must stay at zero while the other track moves.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let idleCompositions = 0;
+        // ```
+        var idleCompositions = 0
+        // What: `rule.mainClock.autoAdvance = false` hands frame timing to the test.
+        // Why: the test can start the moving animation and count compositions deterministically.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rule.mainClock.autoAdvance = false;
+        // ```
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            SlintMotionHost {
+                // What: `idleTrack.read()` is read during composition, as a static animated property is.
+                // Why: before the fix, that read subscribed this composition to every frame of the moving track.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const idleValue = idleTrack.read();
+                // ```
+                val idleValue = idleTrack.read()
+                // What: `idleCompositions += 1` counts this composition body.
+                // Why: a frame of the other animation must not run it again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // idleCompositions += 1;
+                // ```
+                idleCompositions += 1
+                Box(
+                    Modifier
+                        .requiredSize(200.dp, 100.dp)
+                        .offset {
+                            // What: `movingTrack.read()` moves this box in placement without recomposing.
+                            // Why: it starts the moving animation that produces frames for the idle reader to ignore.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // const x = movingTrack.read();
+                            // return { x: Math.round(x), y: 0 };
+                            // ```
+                            val x = movingTrack.read()
+                            IntOffset(x.roundToInt(), 0)
+                        }
+                        .testTag("idle-value-$idleValue"),
+                )
+            }
+        }
+        rule.waitForIdle()
+        // Start the moving track after the idle reader has composed.
+        // What: `movingTarget.value = 100f` and `dependencyChanged` start the moving animation.
+        // Why: the moving track's frames are what would wake an idle reader that keeps the clock state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // movingTarget.value = 100f;
+        // movingTrack.dependencyChanged(SlintMotionRuntime.nowNanos);
+        // ```
+        rule.runOnIdle {
+            movingTarget.value = 100f
+            movingTrack.dependencyChanged(SlintMotionRuntime.nowNanos)
+        }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(16)
+        rule.waitForIdle()
+        idleCompositions = 0
+        rule.mainClock.advanceTimeBy(400)
+        rule.waitForIdle()
+        if (idleCompositions != 0) {
+            throw AssertionError("an idle animated value recomposed $idleCompositions times with another animation")
+        }
+    }
 }
