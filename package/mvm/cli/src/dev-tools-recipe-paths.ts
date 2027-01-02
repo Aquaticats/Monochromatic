@@ -129,6 +129,11 @@ export const DEV_TOOLS_FILE_ENFORCER_DIR: string = `${DEV_TOOLS_ROOT}/file-enfor
 export const DEV_TOOLS_SLINT_VIEWER_DIR: string = `${DEV_TOOLS_ROOT}/slint-viewer`;
 
 /**
+ Folder holding the dylint-link release installed through cargo-binstall.
+ */
+export const DEV_TOOLS_DYLINT_LINK_DIR: string = `${DEV_TOOLS_ROOT}/dylint-link`;
+
+/**
  Folder holding the ripgrep archive contents, with the `rg` program.
  */
 export const DEV_TOOLS_RIPGREP_DIR: string = `${DEV_TOOLS_ROOT}/ripgrep`;
@@ -163,6 +168,17 @@ export const DEV_TOOLS_RUSTUP_CARGO_HOME: string = `${DEV_TOOLS_ROOT}/rustup-car
  Folder holding the `cargo-nextest` binary.
  */
 export const DEV_TOOLS_NEXTEST_DIR: string = `${DEV_TOOLS_ROOT}/cargo-nextest`;
+
+/**
+ Folder holding the released Git policy CLI program.
+ */
+export const DEV_TOOLS_GIT_POLICY_CLI_DIR: string = `${DEV_TOOLS_ROOT}/git-policy-cli`;
+
+/**
+ Folder holding the `git` link to the released Git policy CLI, apart from the
+ base search path so the checkout and mvm's own steps keep plain Git.
+ */
+export const DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR: string = `${DEV_TOOLS_ROOT}/git-policy-cli-bin`;
 
 /**
  Folder holding the locked `cargo-shadow` release archive's program.

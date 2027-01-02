@@ -255,6 +255,14 @@ export type RunCommitPort = {
     readonly words: readonly string[];
   },) => Promise<number>;
   /**
+   Pushes one file into the machine, as `mvm push` does for this provider.
+   */
+  readonly pushFile?: (input: {
+    readonly name: string;
+    readonly hostPath: string;
+    readonly guestPath: string;
+  },) => Promise<string>;
+  /**
    Pulls one file out of the machine.
    */
   readonly pullFile: (input: {

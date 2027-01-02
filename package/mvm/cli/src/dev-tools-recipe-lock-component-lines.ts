@@ -10,7 +10,9 @@ import {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
+  DEV_TOOLS_DYLINT_LINK_DIR,
   DEV_TOOLS_FILE_ENFORCER_DIR,
+  DEV_TOOLS_GIT_POLICY_CLI_DIR,
   DEV_TOOLS_LINTER_DIR,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
@@ -52,6 +54,16 @@ export function lockComponentLinesOf({
   readonly componentValues: Record<string, string>;
   readonly pins: DevToolsRecipePins;
 },): readonly string[] {
+  /**
+   Release word of slint-viewer.
+   */
+  const slintViewerRelease = pins.slintViewer
+    .release;
+  /**
+   Release word of dylint-link.
+   */
+  const dylintLinkRelease = pins.dylintLink
+    .release;
   return [
     ...componentLinesOf({
       body: [
@@ -118,6 +130,22 @@ export function lockComponentLinesOf({
         ...archiveInstallLinesOf({
           archivePath: DEV_TOOLS_DOWNLOAD_PATH,
           compressFlag: '--gzip',
+          destination: DEV_TOOLS_GIT_POLICY_CLI_DIR,
+          release: pins.gitPolicyCli,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_GIT_POLICY_CLI_DIR}/monochromatic-git-policy-cli`,
+      ],
+      entries: { 'git-policy-cli': pins.gitPolicyCli
+        .release, },
+      remove: [DEV_TOOLS_GIT_POLICY_CLI_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
           destination: DEV_TOOLS_AGE_DIR,
           release: pins.age,
           stripComponents: 1,
@@ -150,9 +178,9 @@ export function lockComponentLinesOf({
     },),
     ...componentLinesOf({
       body: [
-        `echo ${quotedWord(`mvm dev tools: installing slint-viewer ${pins.slintViewer
-          .release}`,)}`,
-        `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
+        `echo ${quotedWord(`mvm dev tools: installing slint-viewer ${slintViewerRelease}`,)}`,
+        `echo ${quotedWord(`mvm dev tools: installing dylint-link ${dylintLinkRelease}`,)}`,
+        `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_DYLINT_LINK_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
         `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.cargoBinstall
           .url}`,
         String.raw`printf '%s  %s\n' ${pins.cargoBinstall
@@ -162,14 +190,22 @@ export function lockComponentLinesOf({
         `chmod 0755 ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall`,
         `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${quotedWord(pins.slintViewer
           .release,)} --root ${DEV_TOOLS_SLINT_VIEWER_DIR} slint-viewer`,
+        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${quotedWord(pins.dylintLink
+          .release,)} --root ${DEV_TOOLS_DYLINT_LINK_DIR} dylint-link`,
         `rm --recursive --force ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
-        `chmod 0755 ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer`,
+        `chmod 0755 ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer ${DEV_TOOLS_DYLINT_LINK_DIR}/bin/dylint-link`,
         `${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer --version >/dev/null`,
+        `test -x ${DEV_TOOLS_DYLINT_LINK_DIR}/bin/dylint-link`,
       ],
-      entries: { 'slint-viewer': pins.slintViewer
-        .release, },
+      entries: {
+        'slint-viewer': pins.slintViewer
+          .release,
+        'dylint-link': pins.dylintLink
+          .release,
+      },
       remove: [
         DEV_TOOLS_SLINT_VIEWER_DIR,
+        DEV_TOOLS_DYLINT_LINK_DIR,
         DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
       ],
       values: componentValues,

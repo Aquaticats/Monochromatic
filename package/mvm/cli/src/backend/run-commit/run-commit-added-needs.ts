@@ -109,6 +109,18 @@ export async function applyAddedNeeds({
       reasons
         .pinnedTools
         .add(`--needs ${value}`,);
+    else if (value === 'java')
+      reasons
+        .java
+        .add(`--needs ${value}`,);
+    else if (value === 'windows-target')
+      reasons
+        .windowsTarget
+        .add(`--needs ${value}`,);
+    else if (value === 'qml')
+      reasons
+        .qml
+        .add(`--needs ${value}`,);
     else if ((!value.startsWith('package/',)) && (!isKnownNeedName(value,)))
       throw unknownNeedError(value,);
   }

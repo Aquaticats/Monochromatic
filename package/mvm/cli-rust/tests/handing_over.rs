@@ -18,6 +18,9 @@
 // ```
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -407,64 +410,6 @@ fn fake_checkout(prefix: &str) -> FakeCheckout {
         root,
         mvm,
     };
-}
-
-/// Find Node on this test process's PATH.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function nodeOnPath(): string { ... }
-/// ```
-fn node_on_path() -> PathBuf {
-    // What:     read this test process's PATH value.
-    // Why:      Cargo and nextest were started with the repository's Node on PATH.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const path = process.env.PATH ?? '';
-    // ```
-    let path: std::ffi::OsString =
-        std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    // What:     split PATH into borrowed folder paths.
-    // Why:      each folder may hold a `node` executable.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folders = path.split(delimiter);
-    // ```
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What:     the candidate path of `node` in this folder.
-        // Why:      the first executable candidate is the Node this test would run.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const candidate = join(folder, 'node');
-        // ```
-        let candidate: PathBuf = folder.join("node");
-        // What:     check that the candidate is an executable regular file.
-        // Why:      a directory or non-executable file named node is not a program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (isFile(candidate) && (statSync(candidate).mode & 0o111) !== 0) return candidate;
-        // ```
-        if let Ok(metadata) = fs::metadata(candidate.as_path()) {
-            // `metadata.is_file()` tells a regular file from a folder.
-            if metadata.is_file() && ((metadata.permissions().mode() & 0o111) != 0) {
-                // What:     this candidate is the first usable Node on PATH.
-                // Why:      the test hands it to the child's one-entry PATH.
-                return candidate;
-            }
-        }
-    }
-    // What:     `panic!` stops the test when no Node was found.
-    // Why:      every test that hands over needs some Node on PATH.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // throw new Error('no executable node on PATH');
-    // ```
-    panic!("no executable node on PATH");
 }
 
 /// Create a one-entry folder holding a symlink named `node` to the given Node.

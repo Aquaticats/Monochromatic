@@ -141,7 +141,10 @@ on the shared branch or on branches based on it:
   What is left has an agent each:
   - a component that was hidden once does not come back in the tests
     (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`;
-    on the tablet the buttons of Search and Settings did come back);
+    on the tablet,
+    at `93defe443c7`,
+    the whole song list and both buttons are gone for good after a search in the wide window,
+    which makes this the worst fault of the window);
   - a player without songs in the window,
     where one test never ends
     (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:

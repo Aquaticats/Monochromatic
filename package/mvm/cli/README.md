@@ -201,7 +201,11 @@ Before a `run-commit` machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -210,7 +214,10 @@ the line says so first.
 Add a missing need by name with `--needs rust`,
 `--needs npm`,
 `--needs android`,
-`--needs pinned-tools`
+`--needs java`,
+`--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`
 or `--needs <package folder>`,
 once for each need:
 a second word without its own `--needs` is refused.
@@ -226,6 +233,22 @@ while `/etc`,
 and what the image's own services use stay root's;
 mvm's own checkout,
 tool and cache steps still run as root.
+
+`run-commit --push <path>` copies one local file to the machine after the checkout stands and before the command starts,
+at Beam and at Google Cloud;
+`--push <local path>=<target>` writes it at the target,
+where `=` or `\` in a name is written `\=` or `\\`,
+and a bare path goes to that path below the top of the checkout;
+both may stand several times,
+a relative guest target starts at the checkout root,
+and a target outside the checkout must lie below `/tmp`,
+`/var/tmp` or `/home/ubuntu`.
+A missing local file,
+a folder,
+an unwritable outside target and the same target twice are refused before anything is rented,
+and other providers refuse `--push` in one sentence.
+The file is removed after the command and its `--pull` files are read and before the template is kept;
+a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
 
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
