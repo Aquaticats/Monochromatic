@@ -114,8 +114,13 @@ private suspend fun readPageOnce(
 ) {
     /** Position in [tracks] of the first track on screen, or a negative value before the list reports one. */
     val start: Int = withContext(Dispatchers.Default) {
+        /** Page position the host reported, or null to look the visible URI up. */
         val position: Int? = firstVisiblePosition?.invoke()
-        if (position != null) position.coerceAtLeast(0) else startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
+        if (position != null) {
+            position.coerceAtLeast(0)
+        } else {
+            startPositionFor(tracks, firstVisibleUri()).coerceAtLeast(0)
+        }
     }
     /** Page rows the read will ask about, visible rows first, skipping those already read with a peak. */
     val needed: List<Int> = withContext(Dispatchers.Default) {

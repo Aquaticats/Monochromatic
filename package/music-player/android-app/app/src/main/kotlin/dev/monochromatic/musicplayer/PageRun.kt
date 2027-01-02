@@ -70,7 +70,9 @@ internal class PageRun(val songs: List<Track>, val screenStart: Int) {
         // ```ts
         // static ofPositions(page: Track[], positions: number[]): PageRun {
         //   const list = (page as PageTracks)?.packed;
-        //   const songs = list ? positions.map((p) => list.row(page.libraryIndexAt(p))) : positions.map((p) => page[p]);
+        //   const songs = list
+        //     ? positions.map((p) => list.row(page.libraryIndexAt(p)))
+        //     : positions.map((p) => page[p]);
         //   return new PageRun(songs, -1);
         // }
         // ```

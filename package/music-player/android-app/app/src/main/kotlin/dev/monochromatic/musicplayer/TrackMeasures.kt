@@ -198,7 +198,7 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
-        // What:     `tracks.packedRows()` is the packed list behind a run; a page over it answers through its addresses.
+        // What:     `tracks.packedRows()` is the packed list behind a run; a page over it answers by its addresses.
         // Why:      the whole-page run is a `PageTracks`, which is not a `PackedBacked` view of the rows.
         //
         // In TS you'd write (pseudocode):
@@ -270,7 +270,7 @@ object TrackMeasures {
             return null
         }
         // What:     `tracks.packedRows()` is the packed rows behind a run; null for a list of plain records.
-        // Why:      with the rows in hand, a row's level is read by its place, without building or decoding its address.
+        // Why:      with the rows in hand, a row's level is read by place, without building or decoding its address.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -295,7 +295,7 @@ object TrackMeasures {
         if (!read) {
             known.readAgain(folder, uris.toList())
         }
-        /** What the folder's file, or this process, holds about each row, read by its place when the rows are packed. */
+        /** What the folder's file, or this process, holds about each row, by its place when the rows are packed. */
         val helds: Array<KnownTrack?> = Array(tracks.size) { at ->
             if (packed != null) known.trackAt(packed, at) else known.trackOf(uris[at])
         }
