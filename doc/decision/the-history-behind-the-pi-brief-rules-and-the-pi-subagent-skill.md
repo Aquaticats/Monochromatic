@@ -415,6 +415,11 @@ Three test files of the package were red on `main`,
 and another session found and repaired it.
 Since then a branch runs every test of each package it changes before it lands.
 
+The same morning another landing followed that rule to the letter and still broke `main`:
+the tests of `package/linter/monochromatic-lint` were green,
+and eight findings of its `lint.clippy` task stood on `main` from 03:25 until another session named them an hour later.
+Since then the rule names the lint tasks of a package beside its tests.
+
 No program watches for such runs,
 because the nine were an exception and cheap by the owner's price rules:
 of 913 runs that ended from 2026-12-31 to 2027-01-01,

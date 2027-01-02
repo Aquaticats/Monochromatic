@@ -10,6 +10,7 @@
 
 import { writeFile, } from 'node:fs/promises';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -19,7 +20,6 @@ import {
 import { isWholePng, } from '../hosts/whole-png.ts';
 import { readMacosHelperProcess, } from './mac-starter-process.ts';
 import { recordedProcessAlive, } from './mac-recorded-process.ts';
-import { posixQuote, } from './utmctl.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -166,28 +166,28 @@ async function requestMacosPng({
    either PICTURE with base64 or the failure's kind and words, then removes the
    request files from the Mac.
    */
-  const script = `rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${posixQuote(png,)}
-: > ${posixQuote(request,)}
+  const script = `rm -f -- ${shellQuote(request,)} ${shellQuote(done,)} ${shellQuote(failed,)} ${shellQuote(png,)}
+: > ${shellQuote(request,)}
 i=0
-while [ ! -f ${posixQuote(done,)} ] && [ ! -f ${posixQuote(failed,)} ] && [ "$i" -lt ${String(ticks,)} ]; do sleep 0.1; i=$((i + 1)); done
-if [ -f ${posixQuote(done,)} ] && [ -s ${posixQuote(png,)} ]; then
+while [ ! -f ${shellQuote(done,)} ] && [ ! -f ${shellQuote(failed,)} ] && [ "$i" -lt ${String(ticks,)} ]; do sleep 0.1; i=$((i + 1)); done
+if [ -f ${shellQuote(done,)} ] && [ -s ${shellQuote(png,)} ]; then
   printf 'PICTURE\\n'
-  base64 < ${posixQuote(png,)} | tr -d '\\n\\r'
-elif [ -f ${posixQuote(failed,)} ]; then
-  first="$(head -n 1 ${posixQuote(failed,)} 2>/dev/null)"
+  base64 < ${shellQuote(png,)} | tr -d '\\n\\r'
+elif [ -f ${shellQuote(failed,)} ]; then
+  first="$(head -n 1 ${shellQuote(failed,)} 2>/dev/null)"
   if [ "$first" = "NOSESSION" ]; then
     printf 'NOSESSION\\n'
-    tail -n +2 ${posixQuote(failed,)} 2>/dev/null | head -c ${String(REPLY_EXCERPT_CHARS,)}
+    tail -n +2 ${shellQuote(failed,)} 2>/dev/null | head -c ${String(REPLY_EXCERPT_CHARS,)}
   else
     printf 'FAILED\\n'
-    head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(failed,)} 2>/dev/null
+    head -c ${String(REPLY_EXCERPT_CHARS,)} ${shellQuote(failed,)} 2>/dev/null
   fi
-elif [ -f ${posixQuote(done,)} ]; then
+elif [ -f ${shellQuote(done,)} ]; then
   printf 'NOFILE\\n'
 else
   printf 'NOANSWER\\n'
 fi
-rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${posixQuote(png,)}`;
+rm -f -- ${shellQuote(request,)} ${shellQuote(done,)} ${shellQuote(failed,)} ${shellQuote(png,)}`;
   /**
    What the Mac answered.
    */
@@ -197,7 +197,7 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   /**

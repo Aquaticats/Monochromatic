@@ -10,10 +10,10 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
 import {
   doneStepLineOf,
-  psQuoted,
   startStepLineOf,
   TOOL_FOLDER,
   toolFolderOf,
@@ -40,7 +40,7 @@ export { WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER, } from './windows-dev-tools-recip
 function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   return [
     startStepLineOf('vc-redist',),
-    `Write-Output ${psQuoted(`mvm dev tools: installing vc-redist ${pins.vcRedist
+    `Write-Output ${powerShellQuote(`mvm dev tools: installing vc-redist ${pins.vcRedist
       .release}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName: 'vc_redist.x64.exe',
@@ -154,12 +154,12 @@ function gitLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   },);
   return [
     startStepLineOf('git',),
-    `Write-Output ${psQuoted(`mvm dev tools: installing git ${gitRelease}`,)}`,
+    `Write-Output ${powerShellQuote(`mvm dev tools: installing git ${gitRelease}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName,
       release: pins.git,
     },),
-    `$gitDir = ${psQuoted(gitDir,)}`,
+    `$gitDir = ${powerShellQuote(gitDir,)}`,
     'if (Test-Path -LiteralPath $gitDir) { Remove-Item -LiteralPath $gitDir -Recurse -Force }',
     'New-Item -ItemType Directory -Force -Path $gitDir | Out-Null',
     String.raw`Invoke-MvmNative -Name 'git' -FilePath $archive -Arguments @(('-o' + $gitDir), '-y')`,
@@ -196,7 +196,7 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   const toolchain = `${rustRelease}-x86_64-pc-windows-gnu`;
   return [
     startStepLineOf('rust',),
-    `Write-Output ${psQuoted(`mvm dev tools: installing rust ${rustRelease}`,)}`,
+    `Write-Output ${powerShellQuote(`mvm dev tools: installing rust ${rustRelease}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName: 'rustup-init.exe',
       release: pins.rustup,
@@ -206,16 +206,16 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     'New-Item -ItemType Directory -Force -Path $rustupHome, $cargoHome | Out-Null',
     '$env:RUSTUP_HOME = $rustupHome',
     '$env:CARGO_HOME = $cargoHome',
-    `Invoke-MvmNative -Name 'rust' -FilePath $archive -Arguments @('-y', '--no-modify-path', '--profile', 'minimal', '--default-host', 'x86_64-pc-windows-gnu', '--default-toolchain', ${psQuoted(rustRelease,)})`,
+    `Invoke-MvmNative -Name 'rust' -FilePath $archive -Arguments @('-y', '--no-modify-path', '--profile', 'minimal', '--default-host', 'x86_64-pc-windows-gnu', '--default-toolchain', ${powerShellQuote(rustRelease,)})`,
     String.raw`$rustup = Join-Path $cargoHome 'bin\rustup.exe'`,
     `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('component', 'add', ${pins.rust
       .components
       .map(function componentWord(component,) {
-        return psQuoted(component,);
+        return powerShellQuote(component,);
       },)
-      .join(', ',)}, '--toolchain', ${psQuoted(toolchain,)})`,
-    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('target', 'add', 'x86_64-pc-windows-gnu', '--toolchain', ${psQuoted(toolchain,)})`,
-    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('default', ${psQuoted(toolchain,)})`,
+      .join(', ',)}, '--toolchain', ${powerShellQuote(toolchain,)})`,
+    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('target', 'add', 'x86_64-pc-windows-gnu', '--toolchain', ${powerShellQuote(toolchain,)})`,
+    `Invoke-MvmNative -Name 'rust' -FilePath $rustup -Arguments @('default', ${powerShellQuote(toolchain,)})`,
     String.raw`Use-ToolPath (Join-Path $cargoHome 'bin')`,
     String.raw`[Environment]::SetEnvironmentVariable('RUSTUP_HOME', $rustupHome, 'Machine')`,
     String.raw`Invoke-MvmNative -Name 'rust' -FilePath 'rustc.exe' -Arguments @('--version')`,
@@ -240,7 +240,7 @@ function markerEntryLineOf({
   readonly key: string;
   readonly value: string;
 },): string {
-  return `  ${psQuoted(`${key}=${value}`,)}`;
+  return `  ${powerShellQuote(`${key}=${value}`,)}`;
 }
 
 /**

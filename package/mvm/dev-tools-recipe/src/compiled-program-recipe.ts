@@ -37,7 +37,6 @@ export type CompiledProgramRecipeEntry = {
  */
 export type CompiledProgramRecipeEntries = {
   readonly git?: CompiledProgramRecipeEntry;
-  readonly openssh?: CompiledProgramRecipeEntry;
 };
 
 //endregion Shapes

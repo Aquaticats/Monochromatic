@@ -10,6 +10,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { computerMark, } from '../computer-mark.ts';
 import {
   holdWaitMs,
@@ -22,7 +23,6 @@ import {
 import { endUtmMachine, } from './utm-end.ts';
 import { deleteBaseRows, } from './utm-base-rows.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Constants
 
@@ -130,7 +130,7 @@ async function pathStands({
 },): Promise<boolean> {
   return (await runMacScript({
     alias,
-    script: `if [ -e ${posixQuote(path,)} ]; then printf YES; else printf NO; fi`,
+    script: `if [ -e ${shellQuote(path,)} ]; then printf YES; else printf NO; fi`,
   },)).trim()
     === 'YES';
 }
@@ -476,7 +476,7 @@ async function settleBaseOnce({
   await deleteBaseRows({ alias, },);
   await runMacScript({
     alias,
-    script: `rm -rf -- ${posixQuote(folder,)}`,
+    script: `rm -rf -- ${shellQuote(folder,)}`,
   },);
   return { kind: 'build', };
 }
