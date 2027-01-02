@@ -177,6 +177,15 @@ export component TemplateEditor inherits Rectangle {
         );
     }
 
+    // Sends a caret that moved without typing. While the host puts another template into the page, the field still holds
+    // the text of the one before; a caret that moves then belongs to neither, and a report of it would write the old text
+    // over the other template. Typing reports itself through `edited`.
+    function report-moved-selection() {
+        if (field-input.text == root.text) {
+            root.report-selection();
+        }
+    }
+
     // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
     property <length> field-top: max(8px, Theme.body-small-line / 2);
     // Height of the text drawn under the template field: the mistake lines when present, else the help, else nothing.
@@ -582,10 +591,10 @@ export component TemplateEditor inherits Rectangle {
                                     root.report-selection();
                                 }
                                 changed cursor-position-byte-offset => {
-                                    root.report-selection();
+                                    root.report-moved-selection();
                                 }
                                 changed anchor-position-byte-offset => {
-                                    root.report-selection();
+                                    root.report-moved-selection();
                                 }
                                 changed has-focus => {
                                     root.focus-changed(self.has-focus);

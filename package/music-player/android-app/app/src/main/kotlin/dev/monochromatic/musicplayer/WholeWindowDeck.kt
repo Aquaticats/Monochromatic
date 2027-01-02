@@ -15,9 +15,16 @@ package dev.monochromatic.musicplayer
 // import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import dev.monochromatic.musicplayer.generated.DeckState
 import dev.monochromatic.musicplayer.queue.PlaybackMode
+
+/** Name the shared file gives the position slider's stop, which the screen reader's place is compared with. */
+private const val SEEK_STOP_NAME: String = "seek-stop"
 
 // What:     `fun wholeWindowDeck(window, deck, actions)` hands the playing song over and takes the panel's presses.
 // Why:      The host plays; the window shows it.
@@ -36,7 +43,20 @@ internal fun wholeWindowDeck(
     // What the host does for the panel's buttons.
     actions: TransportDeckActions,
 ) {
+    /** What the position slider's spoken time belongs to; another song makes the reader's place be looked up again. */
+    val trackKey: String = listOf(deck.title, deck.folderLabel, deck.subtitle, deck.durationSec).joinToString("\n")
+    /** Whether the screen reader rests on the position slider. */
+    val readerOnSlider: Boolean = rememberScreenReaderFocusName(changesWith = trackKey) == SEEK_STOP_NAME
+    /** Whether the device reads from right to left. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
+    wholeWindowDeckClosesOnBack(window)
     SideEffect {
+        window.state.rightToLeft.setIfChanged(rightToLeft)
+        window.state.deckSideInset.setIfChanged(DECK_HORIZONTAL_PADDING.value)
+        window.state.deckStackedGap.setIfChanged(DECK_STACKED_GAP_DP)
+        window.state.deckTalkbackSteps.setIfChanged(true)
+        window.state.deckReaderOnSlider.setIfChanged(readerOnSlider)
+        DeckState.disabled.setIfChanged(!deck.enabled)
         window.state.deckTitle.setIfChanged(deck.title)
         window.state.deckFolder.setIfChanged(deck.folderLabel)
         window.state.deckSubtitle.setIfChanged(deck.subtitle)
@@ -53,5 +73,32 @@ internal fun wholeWindowDeck(
         window.state.selectMode.f = { index -> PlaybackMode.entries.getOrNull(index)?.let(actions.onSelectMode) }
         window.state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
         window.state.revealFolder.f = { actions.onRevealFolder?.invoke() }
+    }
+}
+
+// What:     `PredictiveBackHandler` receives Android's Back gesture while it is being made: `progress` is a stream of
+//           events that ends when the person lets go, and is cancelled when they take it back.
+// Why:      The card the round button opened shows where it is going, and Back closes it before it leaves a page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useDeckClosesOnBack(window): void { useBackGesture({ enabled: open, onProgress: pull, onDone: close, onCancel: reset }); }
+// ```
+/** Closes the open card of [window] for Back, and lets it follow the gesture. */
+@Composable
+private fun wholeWindowDeckClosesOnBack(window: WholeWindow) {
+    /** Whether the card stands over the list, opened from the round button. */
+    val opened: Boolean = window.state.deckShort.value && window.state.deckOpen.value
+    PredictiveBackHandler(enabled = opened) { progress ->
+        try {
+            progress.collect { event ->
+                if (!window.state.reducedMotion.value) {
+                    window.state.deckBackGesture.value = event.progress * BACK_PREVIEW
+                }
+            }
+            window.state.deckOpen.value = false
+        } finally {
+            window.state.deckBackGesture.value = 0f
+        }
     }
 }

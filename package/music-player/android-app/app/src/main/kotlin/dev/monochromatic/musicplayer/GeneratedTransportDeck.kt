@@ -38,7 +38,7 @@ import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindo
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 /** Gap between the transport and mode groups that Android's stacked outlines keep. */
-private const val DECK_STACKED_GAP_DP: Float = 16f
+internal const val DECK_STACKED_GAP_DP: Float = 16f
 
 /** The deck mode number of Repeat in the shared deck's four-number order. */
 private const val MODE_REPEAT_NUMBER: Int = 0

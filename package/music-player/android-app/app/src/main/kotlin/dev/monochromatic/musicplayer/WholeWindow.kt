@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -107,6 +110,20 @@ internal fun wholeWindowDrawing(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { event -> window.previewKey?.invoke(event) == true }
+                // The window hears of each press and turn of a wheel before what it hits, and takes none of them.
+                .pointerInput(window) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            /** Next pointer event, seen before the content takes it. */
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Press || event.type == PointerEventType.Scroll) {
+                                /** Where it happened in the window. */
+                                val at = event.changes.first().position
+                                window.state.deckPointer(at.x.toDp().value, at.y.toDp().value)
+                            }
+                        }
+                    }
+                }
                 .then(if (openPageTitle == null) Modifier else Modifier.semantics { paneTitle = openPageTitle }),
         )
     }

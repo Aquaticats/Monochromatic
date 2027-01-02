@@ -221,6 +221,17 @@ export component AppWindow inherits Window {
     in-out property <bool> deck-open;
     // The system asks for less motion.
     in property <bool> reduced-motion;
+    // True in a right-to-left reading order, which Android tells; the desktop's texts are English.
+    in property <bool> right-to-left: false;
+    // How far the playback controls keep from the edges of their pane, and the gap between their groups when they stand
+    // under each other: the desktop's own lengths here, Android's on Android.
+    in property <length> deck-side-inset: 31px;
+    in property <length> deck-stacked-gap: 8px;
+    // True where a screen reader moves the position by steps of its own, as TalkBack does, and while it rests there.
+    in property <bool> deck-talkback-steps: false;
+    in property <bool> deck-reader-on-slider: false;
+    // How far Android's Back gesture has pulled the open card towards its button, from 0 to 1.
+    in property <float> deck-back-gesture: 0;
     // True while the deck stands in its own place: not short, and no card still travelling there.
     out property <bool> deck-in-place: !root.deck-short && deck-button.arrived;
     // The room at the foot of a list the button floats over.
@@ -774,6 +785,10 @@ export component AppWindow inherits Window {
             // content height and the layout places it at the foot.
             height: root.deck-short ? 0px : self.full-height;
             visible: root.deck-in-place;
+            side-inset: root.deck-side-inset;
+            stacked-gap: root.deck-stacked-gap;
+            talkback-steps: root.deck-talkback-steps;
+            reader-on-slider: root.deck-reader-on-slider;
             title: root.deck-title;
             folder: root.deck-folder;
             subtitle: root.deck-subtitle;
@@ -930,6 +945,10 @@ export component AppWindow inherits Window {
                 end-clearance: root.pane-clearance;
                 bottom-inset: root.deck-bottom-inset;
                 start-clearance: root.safe-left;
+                side-inset: root.deck-side-inset;
+                stacked-gap: root.deck-stacked-gap;
+                talkback-steps: root.deck-talkback-steps;
+                reader-on-slider: root.deck-reader-on-slider;
                 title: root.deck-title;
                 folder: root.deck-folder;
                 subtitle: root.deck-subtitle;
@@ -1019,6 +1038,9 @@ export component AppWindow inherits Window {
         open: root.deck-short ? root.deck-open : true;
         bottom-inset: root.route == 1 ? root.keyboard-bottom : root.safe-bottom;
         keyboard-inset: root.route == 1 ? root.keyboard-height : 0px;
+        end-inset: root.unfolded ? 0px : root.right-to-left ? root.safe-left : root.safe-right;
+        right-to-left: root.right-to-left;
+        back-gesture: root.deck-back-gesture;
         reduced-motion: root.reduced-motion;
         deck-width: root.unfolded ? root.pane-split-x : root.width;
         kept-above: root.top-row-height;
@@ -1048,6 +1070,10 @@ export component AppWindow inherits Window {
             changed keyboard-mode-bottom => {
                 deck-button.show-segment(self.keyboard-mode-bottom, self.mode-control-height);
             }
+            side-inset: root.deck-side-inset;
+            stacked-gap: root.deck-stacked-gap;
+            talkback-steps: root.deck-talkback-steps;
+            reader-on-slider: root.deck-reader-on-slider;
             title: root.deck-title;
             folder: root.deck-folder;
             subtitle: root.deck-subtitle;
@@ -1287,6 +1313,7 @@ export component AppWindow inherits Window {
         // the width switch, so the template field keeps the keyboard, its text, its caret and its selection; the zone check
         // keeps it mounted for the frame in which narrowing turns the wide pane into the narrow page.
         if root.route == 3 || (root.route == 2 && (root.unfolded || Focus.zone == 7)) : TemplateEditor {
+            right-to-left: root.right-to-left;
             // The editor fills the pane beside the wide list, or the window when it is the narrow page.
             horizontal-stretch: 1;
             min-width: 0px;

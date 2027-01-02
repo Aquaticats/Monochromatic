@@ -170,7 +170,7 @@ import kotlinx.coroutines.launch
 internal const val DECK_BUTTON_TAG: String = "button-stop"
 
 /** Share of the way back to the button that a half-made Back gesture shows at its furthest. */
-private const val BACK_PREVIEW: Float = 0.3f
+internal const val BACK_PREVIEW: Float = 0.3f
 
 /** Tag of the log lines about the button. */
 private const val DECK_BUTTON_LOG_TAG: String = "DeckButton"
