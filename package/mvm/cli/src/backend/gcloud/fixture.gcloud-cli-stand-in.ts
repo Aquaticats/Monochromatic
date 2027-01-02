@@ -78,6 +78,13 @@ const callsPath = join(
 const DEFAULT_PROJECT = 'stand-in-project';
 
 /**
+ First line the bake's clearing script prints, copied from
+ `stored-image-clearing-marker.ts`'s `CLEARING_STARTED_MARKER`: the guest's
+ standard output this stand-in answers, not a capture of a real guest.
+ */
+const CLEARING_STARTED_MARKER = 'mvm dev tools: clearing the bake machine';
+
+/**
  Base URL the schema's self links stand under.
  */
 const API_BASE = 'https://www.googleapis.com/compute/v1/projects';
@@ -259,6 +266,7 @@ type StandInWorld = {
   readonly serialReadsBeforeHalted?: number;
   readonly guestNeverHalts?: boolean;
   readonly haltSshExitCode?: number;
+  readonly clearingConnectionFails?: string;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandHeldContains?: string;
@@ -3372,6 +3380,13 @@ async function computeSsh({
     process.exitCode = 1;
     return;
   }
+  if ((world.clearingConnectionFails !== undefined)
+    && command.includes('systemctl halt',)) {
+    process.stderr
+      .write(`${world.clearingConnectionFails}\nERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [${String(SSH_FAILED,)}].\n`,);
+    process.exitCode = SSH_FAILED;
+    return;
+  }
   if (world.sshHeld === true)
     await heldUntilReleased(stateDirectory,);
   if (await changeWorld(function takeTransientFailure(current,) {
@@ -3526,6 +3541,9 @@ async function computeSsh({
     }
   }
   if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
+    if (command.includes(CLEARING_STARTED_MARKER,))
+      process.stdout
+        .write(`${CLEARING_STARTED_MARKER}\n`,);
     await haltGuest({
       argv,
     },);

@@ -38,6 +38,7 @@ import {
 import {
   BAKE_HELPER_MAX_RUN_SECONDS,
   bakeGcloudDevToolsImage,
+  clearBakeMachine,
   DELETE_TIMEOUT_MS,
   devToolsRecipeOf,
   GCLOUD_CREATE_TIMEOUT_MS,
@@ -48,6 +49,7 @@ import {
   MACHINE_CLEARING_SCRIPT,
   READY_PROBE_TIMEOUT_MS,
   gcloudBootImageOf,
+  type GcloudTarget,
   GCLOUD_BAKE_UNIT,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_PLAIN_IMAGE_NAME,
@@ -2184,6 +2186,62 @@ await describe({
           expect(outcome.state,).toBe('baked',);
         },
       },);
+    },),
+    it({
+      name: 'stops at once when the clearing connection never reached the guest',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose clearing connection fails before the script runs.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            clearingConnectionFails: 'Connection timed out during banner exchange',
+            images: [],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        using _env = await withBakeEnvironment({ sandbox, state, },);
+        /**
+         Machine the clearing command was meant to reach.
+         */
+        const target: GcloudTarget = {
+          machine: {
+            acceleratorTypes: [],
+            attachedDiskNames: [],
+            fullName: 'mvm-bake-clearing',
+            labels: {},
+            machineType: 'e2-medium',
+            region: 'northamerica-northeast1',
+            status: 'RUNNING',
+            zone: 'northamerica-northeast1-a',
+          },
+          project: {
+            id: 'blue-example-project',
+            projectArgs: [],
+            shortForm: 'bl...',
+          },
+          route: 'external-ip',
+          zones: ['northamerica-northeast1-a',],
+        };
+        /**
+         What clearing the machine threw.
+         */
+        let caught: unknown;
+        try {
+          await clearBakeMachine({
+            rl: QUIET_LOG,
+            target,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(String(caught,),).toContain('before the clearing script reached the guest',);
+      },
     },),
     ...([
       {
