@@ -40,6 +40,7 @@ import {
   isFileCommand,
 } from './fixture.fake-guest-files.ts';
 import { SESSION_DAEMON_UNIT_MARKER, } from './fixture.fake-systemd-run.ts';
+import { withTheGuestsOwnStartFile, } from './fixture.a-guest-does-not-see-the-start-file-of-this-computer.ts';
 import { pauseStandIn, } from './fixture.stand-in-pause.ts';
 import { changeJsonStateFile, } from './fixture.json-state-file.ts';
 
@@ -705,6 +706,12 @@ async function guestExec({
     ? request.arg
       .filter(function isText(value: unknown,): value is string {
         return (typeof value) === 'string';
+      },)
+      .map(function asTheGuestSeesIt(command,) {
+        return withTheGuestsOwnStartFile({
+          command,
+          folder: String(directory,),
+        },);
       },)
     : [];
   /**

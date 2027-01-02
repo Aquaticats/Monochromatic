@@ -234,7 +234,7 @@ fn zfs_removal_force_guest_a_modified_file_arm() {
     );
     assert!(
         said.contains(&format!(
-            "the worktree at the slot `{SLOT}` holds modified or untracked files"
+            "the worktree `{SLOT}` holds modified or untracked files"
         )),
         "the refusal is Git's own reading: {said}"
     );
@@ -302,7 +302,7 @@ fn zfs_removal_force_guest_an_untracked_file_arm() {
     );
     assert!(
         said.contains(&format!(
-            "the worktree at the slot `{SLOT}` holds an untracked file that no ignore rule covers"
+            "the worktree `{SLOT}` holds an untracked file that no ignore rule covers"
         )),
         "the refusal says what the worktree holds: {said}"
     );
@@ -503,7 +503,7 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
     );
     assert!(
         said.contains(&format!(
-            "the worktree at the slot `{SLOT}` holds a staged change the worktree's commit does not"
+            "the worktree `{SLOT}` holds a staged change the worktree's commit does not"
         )),
         "the refusal says what the worktree holds: {said}"
     );

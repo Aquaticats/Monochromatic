@@ -165,8 +165,13 @@ export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCom
  @param guestPath - path the caller named, relative to the checkout unless absolute
 
  @returns the absolute guest path
+
+ @example
+ ```ts
+ resolvedGuestPathOf({ guestPath: 'logs/out.txt', repositoryDir: '/root/work', style: 'posix' }); // '/root/work/logs/out.txt'
+ ```
  */
-function resolvedGuestPathOf({
+export function resolvedGuestPathOf({
   guestPath,
   repositoryDir,
   style,

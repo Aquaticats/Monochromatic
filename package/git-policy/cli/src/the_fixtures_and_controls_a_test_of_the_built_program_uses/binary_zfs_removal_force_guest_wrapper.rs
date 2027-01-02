@@ -164,6 +164,7 @@ impl Arm {
         let mut command: Command =
             self.a_command_of_the_persons(self.checkout.as_path(), link.as_path());
         command.args(arguments);
+        command.env("MONOCHROMATIC_VERBOSE", "true");
         // What: `output_of_within_bound` runs the wrapper under `COMMAND_CEILING`.
         // Why:  a wrapper that never answers fails this arm by name instead of holding the suite.
         return output_of_within_bound(&mut command, COMMAND_CEILING).unwrap_or_else(|error| {

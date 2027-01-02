@@ -71,7 +71,7 @@ use std::thread;
 /// ```ts
 /// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program;
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::run_program_for;
 
 /// Import the plan type.
 /// What:
@@ -219,7 +219,8 @@ fn plan_for_alias(
     // Why:  the configured leading words stay before `-G` and the alias.
     let args: Vec<String> = vec![String::from("-G"), alias.to_owned()];
     let arg_texts: Vec<&str> = args.iter().map(|word| return word.as_str()).collect();
-    let answer = run_program(
+    let answer = run_program_for(
+        &host.who,
         host.settings.executable.as_str(),
         host.settings.leading.as_slice(),
         arg_texts.as_slice(),
