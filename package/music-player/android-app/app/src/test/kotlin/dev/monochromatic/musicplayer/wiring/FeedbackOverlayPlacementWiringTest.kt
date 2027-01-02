@@ -75,6 +75,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 // ```ts
 // import { hasTestTag } from "compose/ui/test";
 // ```
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasTestTag
 
 // What:     `import androidx.compose.ui.test.junit4.v2.createComposeRule` gives each case an empty activity to render in.
@@ -530,6 +533,38 @@ class FeedbackOverlayPlacementWiringTest {
         ).performClick()
         composeTestRule.waitForIdle()
         assertBoundsEqual("folder browser after the message left", pickerBefore, folderPickerBounds())
+    }
+
+    // What:     `performTouchInput { click(place) }` presses and lifts a finger at a place inside the node, in its pixels.
+    // Why:      The message lies over the song list. A tap on its words must not start the song it hides (D227), and the
+    //           same tap without the message must start one, or the case would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tapAt(words); expect(chosen).toBeNull(); dismiss(); tapAt(words); expect(chosen).not.toBeNull();
+    // ```
+    /** A tap on the words of a message stays on the message, and the song under it is not chosen. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTapOnTheWordsOfAMessageStaysOnTheMessage() {
+        controller.openLibrary(alpha(count = 40))
+        showHost()
+        showTrashUndo()
+        /** Bounds of the message in the window's pixels. */
+        val message = composeTestRule.onNode(hasTestTag(FEEDBACK_MESSAGE_TAG), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** A place on the message's words, left of its buttons. */
+        val words = Offset(message.left + message.width / 4f, message.center.y)
+        composeTestRule.onRoot().performTouchInput { click(words) }
+        composeTestRule.waitForIdle()
+        assertEquals("no song was chosen", null, controller.uiState.currentIndex)
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.UNDO),
+            useUnmergedTree = true,
+        ).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().performTouchInput { click(words) }
+        composeTestRule.waitForIdle()
+        assertTrue("a song lies under the message", controller.uiState.currentIndex != null)
     }
 
     /** Crease width the Fold reports for its inner display, in physical pixels. */
