@@ -340,7 +340,7 @@ impl Terrain {
             seed: s,
             roads: level.roads.clone(),
             trees: Vec::new(),
-            state: level.sites.iter().map(|s| if s.kind == Kind::Turret { return Built::Planned } else { return Built::Stands }).collect(),
+            state: level.sites.iter().map(|site| if site.kind == Kind::Turret { return Built::Planned } else { return Built::Stands }).collect(),
             scars: Scars::index(&trees, len as f32),
         };
         t.paint(level, &low, &trees);
@@ -369,24 +369,24 @@ impl Terrain {
         let mut tops = std::mem::take(&mut self.tops);
         tops.raw.resize(TOPS * rows, 0.0);
         tops.top.resize(TOPS * rows, 0.0);
-        let c = |x: usize| return (x as f32 / CELLS as f32 - HALF_W + TOP_HALF) / TOP_X;
-        let r = |y: usize| return y as f32 / CELLS as f32 / TOP_Y;
-        let (c0, c1) = ((c(x0) - 1.0).max(0.0) as usize, ((c(x1) + 2.0).max(0.0) as usize).min(TOPS));
-        let (r0, r1) = ((r(y0) - 1.0).max(0.0) as usize, (r(y1) as usize + 2).min(rows));
-        for r in r0..r1 {
-            for c in c0..c1 {
-                let p = vec2(c as f32 * TOP_X - TOP_HALF, r as f32 * TOP_Y);
-                tops.raw[r * TOPS + c] = self.surface(p).max(self.surface(p + vec2(TOP_X * 0.5, TOP_Y * 0.5)));
+        let col_from_x = |x: usize| return (x as f32 / CELLS as f32 - HALF_W + TOP_HALF) / TOP_X;
+        let row_from_y = |y: usize| return y as f32 / CELLS as f32 / TOP_Y;
+        let (c0, c1) = ((col_from_x(x0) - 1.0).max(0.0) as usize, ((col_from_x(x1) + 2.0).max(0.0) as usize).min(TOPS));
+        let (r0, r1) = ((row_from_y(y0) - 1.0).max(0.0) as usize, (row_from_y(y1) as usize + 2).min(rows));
+        for row in r0..r1 {
+            for col in c0..c1 {
+                let p = vec2(col as f32 * TOP_X - TOP_HALF, row as f32 * TOP_Y);
+                tops.raw[row * TOPS + col] = self.surface(p).max(self.surface(p + vec2(TOP_X * 0.5, TOP_Y * 0.5)));
             }
         }
         // A plane is wide: what is under any part of its wings counts.
-        for r in r0.saturating_sub(2)..(r1 + 2).min(rows) {
-            for c in c0.saturating_sub(3)..(c1 + 3).min(TOPS) {
+        for wide_row in r0.saturating_sub(2)..(r1 + 2).min(rows) {
+            for wide_col in c0.saturating_sub(3)..(c1 + 3).min(TOPS) {
                 let mut h = 0.0f32;
-                for rr in r.saturating_sub(2)..(r + 3).min(rows) {
-                    h = tops.raw[rr * TOPS..][c.saturating_sub(3)..(c + 4).min(TOPS)].iter().fold(h, |a, b| return a.max(*b));
+                for near_row in wide_row.saturating_sub(2)..(wide_row + 3).min(rows) {
+                    h = tops.raw[near_row * TOPS..][wide_col.saturating_sub(3)..(wide_col + 4).min(TOPS)].iter().fold(h, |a, b| return a.max(*b));
                 }
-                tops.top[r * TOPS + c] = h;
+                tops.top[wide_row * TOPS + wide_col] = h;
             }
         }
         self.tops = tops;

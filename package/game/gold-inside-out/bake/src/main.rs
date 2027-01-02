@@ -132,13 +132,14 @@ const SURF_DIV: usize = 2;
 ///   writeFileSync(path, PNG.sync.write({ width: w, height: h, data }));
 /// }
 /// ```
-fn save(path: &str, w: usize, h: usize, data: &[u8]) {
-    let f = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+fn save(path: &str, w: usize, h: usize, data: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+    let f = std::io::BufWriter::new(std::fs::File::create(path)?);
     let mut e = png::Encoder::new(f, w as u32, h as u32);
     e.set_color(png::ColorType::Rgba);
     e.set_depth(png::BitDepth::Eight);
     e.set_compression(png::Compression::High);
-    e.write_header().unwrap().write_image_data(data).unwrap();
+    e.write_header()?.write_image_data(data)?;
+    return Ok(())
 }
 
 /// What:
@@ -155,11 +156,11 @@ fn save(path: &str, w: usize, h: usize, data: &[u8]) {
 ///   return PNG.sync.read(readFileSync(path)).data;
 /// }
 /// ```
-fn load(path: &str, side: usize) -> Vec<u8> {
-    let mut r = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap())).read_info().unwrap();
+fn load(path: &str, side: usize) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let mut r = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path)?)).read_info()?;
     let mut px = vec![0; side * side * 4];
-    r.next_frame(&mut px).unwrap();
-    return px
+    r.next_frame(&mut px)?;
+    return Ok(px)
 }
 
 /// What:
@@ -183,10 +184,10 @@ fn load(path: &str, side: usize) -> Vec<u8> {
 ///   writeFileSync('src/render/pictures.rs', table);
 /// }
 /// ```
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let arg = std::env::args().nth(1);
     let out_dir = "assets/pictures";
-    std::fs::create_dir_all(out_dir).unwrap();
+    std::fs::create_dir_all(out_dir)?;
     let models = all();
     let q8 = |v: f32| return (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
 
@@ -203,7 +204,7 @@ fn main() {
             for _ in 0..4 {
                 s.spawn(|| {
                     loop {
-                        let Some(k) = jobs.lock().unwrap().pop() else { break };
+                        let Some(k) = jobs.lock().expect("the places to draw are only held to take one").pop() else { break };
                         let (row, c) = (k / 4, k % 4);
                         let m = picks[row];
                         let (i, j) = match m.views {
@@ -214,23 +215,23 @@ fn main() {
                         let (f, u, v) = frame_basis(m.views, i, j);
                         let px = draw(m, i, j, size, 2);
                         let sun = vec3(-0.62, -0.25, 0.62).normalize();
-                        let mut img = img.lock().unwrap();
+                        let mut picture = img.lock().expect("the look picture is only held to add one model's side");
                         for (n, p) in px.iter().enumerate() {
                             let nn = u * p.n.x + v * p.n.y + f * (1.0 - p.n.length_squared()).max(0.0).sqrt();
                             let lin = p.col.powf(2.2);
-                            let l = lin * (vec3(2.35, 1.48, 0.95) * nn.dot(sun).max(0.0) + vec3(0.32, 0.27, 0.62)) + lin * p.glow * 3.0;
-                            let l = (l / (l + 0.6) * 1.35).powf(1.0 / 2.2);
+                            let lit = lin * (vec3(2.35, 1.48, 0.95) * nn.dot(sun).max(0.0) + vec3(0.32, 0.27, 0.62)) + lin * p.glow * 3.0;
+                            let tone = (lit / (lit + 0.6) * 1.35).powf(1.0 / 2.2);
                             let bg = vec3(0.16, 0.22, 0.30);
-                            let o = bg.lerp(l, p.a);
+                            let o = bg.lerp(tone, p.a);
                             let at = ((row * size + n / size) * w + c * size + n % size) * 4;
-                            img[at..at + 4].copy_from_slice(&[q8(o.x), q8(o.y), q8(o.z), 255]);
+                            picture[at..at + 4].copy_from_slice(&[q8(o.x), q8(o.y), q8(o.z), 255]);
                         }
                     }
                 });
             }
         });
-        save("assets/pictures/look.png", w, h, &img.into_inner().unwrap());
-        return;
+        save("assets/pictures/look.png", w, h, &img.into_inner().expect("no thread panics while drawing the look picture"))?;
+        return Ok(());
     }
 
     let mut table = String::from("// Written by bake. Do not edit.\n//\n// name, first layer, first slot, picture size, view kind (0 chase, 1 above, 2 half), columns, rows\n");
@@ -269,44 +270,49 @@ fn main() {
     if !only.is_empty() {
         slots.retain(|s| return only.iter().any(|n| return n == models[s.0].name));
     }
-    let old = |name: String, side: usize| if only.is_empty() { return vec![0u8; side * side * 4] } else { return load(&name, side) };
-    let sheets = Mutex::new((0..layer0).map(|l| return (old(format!("{out_dir}/colour_{l}.png"), SHEET), old(format!("{out_dir}/surface_{l}.png"), surf))).collect::<Vec<_>>());
+    let old = |name: String, side: usize| if only.is_empty() { return Ok(vec![0u8; side * side * 4]) } else { return load(&name, side) };
+    let sheets = Mutex::new((0..layer0).map(|l| return Ok((old(format!("{out_dir}/colour_{l}.png"), SHEET)?, old(format!("{out_dir}/surface_{l}.png"), surf)?))).collect::<Result<Vec<_>, Box<dyn std::error::Error>>>()?);
     let jobs = Mutex::new(slots.into_iter());
     let threads = std::thread::available_parallelism().map_or(4, |n| return n.get());
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| {
                 loop {
-                    let Some((mi, i, j, size, g)) = jobs.lock().unwrap().next() else { break };
+                    let Some((mi, i, j, size, g)) = jobs.lock().expect("the pictures to draw are only held to take one").next() else { break };
                     let m = &models[mi];
                     let px = draw(m, i, j, size, 3);
                     let (l0, at) = (g / 1_000_000, g % 1_000_000);
                     let row = SHEET / size;
                     let (l, slot) = (l0 + at / (row * row), at % (row * row));
                     let (x0, y0) = (slot % row * size, slot / row * size);
-                    let mut sheets = sheets.lock().unwrap();
-                    let (col, sf) = &mut sheets[l];
+                    let mut locked = sheets.lock().expect("the sheets are only held to draw one picture into");
+                    let (col, sf) = &mut locked[l];
                     for (n, p) in px.iter().enumerate() {
-                        let at = ((y0 + n / size) * SHEET + x0 + n % size) * 4;
-                        col[at..at + 4].copy_from_slice(&[q8(p.col.x), q8(p.col.y), q8(p.col.z), q8(p.a)]);
+                        let at_px = ((y0 + n / size) * SHEET + x0 + n % size) * 4;
+                        col[at_px..at_px + 4].copy_from_slice(&[q8(p.col.x), q8(p.col.y), q8(p.col.z), q8(p.a)]);
                     }
                     let ss = size / SURF_DIV;
-                    for (y, row) in bake::surface(&px, size).chunks_exact(ss * 4).enumerate() {
-                        let at = ((y0 / SURF_DIV + y) * surf + x0 / SURF_DIV) * 4;
-                        sf[at..at + ss * 4].copy_from_slice(row);
+                    for (y, chunk) in bake::surface(&px, size).chunks_exact(ss * 4).enumerate() {
+                        let at_px = ((y0 / SURF_DIV + y) * surf + x0 / SURF_DIV) * 4;
+                        sf[at_px..at_px + ss * 4].copy_from_slice(chunk);
                     }
                 }
             });
         }
     });
-    let sheets = sheets.into_inner().unwrap();
-    std::thread::scope(|s| {
-        for (l, (c, n)) in sheets.iter().enumerate() {
-            s.spawn(move || {
-                save(&format!("{out_dir}/colour_{l}.png"), SHEET, SHEET, c);
-                save(&format!("{out_dir}/surface_{l}.png"), surf, surf, n);
-            });
-        }
+    let finished_sheets = sheets.into_inner().expect("no thread panics while drawing pictures into the sheets");
+    let unwritten = std::thread::scope(|s| {
+        let saves: Vec<_> = finished_sheets.iter().enumerate().map(|(l, (c, n))| {
+            return s.spawn(move || {
+                save(&format!("{out_dir}/colour_{l}.png"), SHEET, SHEET, c).map_err(|e| format!("colour_{l}.png: {e}"))?;
+                return save(&format!("{out_dir}/surface_{l}.png"), surf, surf, n).map_err(|e| format!("surface_{l}.png: {e}"))
+            })
+        }).collect();
+        return saves.into_iter().filter_map(|h| return h.join().expect("no thread panics while saving sheets").err()).next()
     });
-    std::fs::write("src/render/pictures.rs", table).unwrap();
+    if let Some(e) = unwritten {
+        return Err(e.into())
+    }
+    std::fs::write("src/render/pictures.rs", table)?;
+    return Ok(())
 }

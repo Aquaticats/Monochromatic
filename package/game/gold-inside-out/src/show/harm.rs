@@ -217,8 +217,8 @@ pub fn machine(out: &mut Sprites, bits: &mut Bits, lamps: &mut Lamps, dt: f32, f
             _ => [Vec3::new(0.10, -0.52, 0.20), Vec3::new(-0.30, 0.30, 0.20)],
         };
         for (k, p) in places.into_iter().enumerate().take(if harm < 0.86 { 1 } else { 2 }) {
-            let k = k as f32;
-            out.tongue(at + turn * (p * st.size), big * (1.0 - 0.25 * k) * (0.90 + 0.10 * (now * 13.0 + k * 3.0 + f.age).sin()), (st.size + k * 5.1).rem_euclid(17.0), 0.95);
+            let which = k as f32;
+            out.tongue(at + turn * (p * st.size), big * (1.0 - 0.25 * which) * (0.90 + 0.10 * (now * 13.0 + which * 3.0 + f.age).sin()), (st.size + which * 5.1).rem_euclid(17.0), 0.95);
         }
         lamps.add(at + turn * (places[0] * st.size) + Vec3::Z * big * 1.5, EMBER * 0.5, st.size * 2.2, 1.2);
     }

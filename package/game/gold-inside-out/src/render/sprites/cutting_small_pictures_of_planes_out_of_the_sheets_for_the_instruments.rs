@@ -193,12 +193,12 @@ fn cut(colour: &[u8], surface: &[u8], p: Pic, i: u32, j: u32) -> Image {
     let per = pictures::SHEET / size;
     let slot = (first + j * cols + i) % (per * per);
     let (x0, y0) = ((slot % per * size) as usize, (slot / per * size) as usize);
-    let (size, div) = (size as usize, pictures::SURFACE_DIV as usize);
+    let (side, div) = (size as usize, pictures::SURFACE_DIV as usize);
     let (cw, sw) = (pictures::SHEET as usize, pictures::SHEET as usize / div);
-    let half = size / 2;
+    let half = side / 2;
     let sun = Vec3::new(-0.45, 0.62, 0.64).normalize();
     let to_light = |v: u8| return (v as f32 / 255.0).powf(2.2);
-    let mut px = Vec::with_capacity(half * half * 4);
+    let mut pixels = Vec::with_capacity(half * half * 4);
     for y in 0..half {
         for x in 0..half {
             let (mut col, mut a) = (Vec3::ZERO, 0.0);
@@ -209,18 +209,18 @@ fn cut(colour: &[u8], surface: &[u8], p: Pic, i: u32, j: u32) -> Image {
                 a += w;
             }
             let s = ((y0 + y * 2) / div * sw + (x0 + x * 2) / div) * 4;
-            let n = Vec2::new(surface[s] as f32, surface[s + 1] as f32) / 127.5 - 1.0;
-            let n = n.extend((1.0 - n.length_squared()).max(0.0).sqrt());
+            let face = Vec2::new(surface[s] as f32, surface[s + 1] as f32) / 127.5 - 1.0;
+            let n = face.extend((1.0 - face.length_squared()).max(0.0).sqrt());
             let glow = surface[s + 3] as f32 / 255.0;
-            let c = col / f32::max(a, 0.001);
-            let c = c * (0.42 + 1.35 * n.dot(sun).max(0.0)) + c * glow * 1.6;
+            let base = col / f32::max(a, 0.001);
+            let c = base * (0.42 + 1.35 * n.dot(sun).max(0.0)) + base * glow * 1.6;
             for v in [c.x, c.y, c.z] {
-                px.push(((v / (1.0 + v * 0.18)).clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0) as u8);
+                pixels.push(((v / (1.0 + v * 0.18)).clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0) as u8);
             }
-            px.push((a * 0.25 * 255.0) as u8);
+            pixels.push((a * 0.25 * 255.0) as u8);
         }
     }
-    let px = with_mips(px, half, true, 4, 0, Packing::None);
+    let px = with_mips(pixels, half, true, 4, 0, Packing::None);
     let mut img = Image::new_uninit(Extent3d { width: half as u32, height: half as u32, depth_or_array_layers: 1 }, TextureDimension::D2, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::RENDER_WORLD);
     img.texture_descriptor.mip_level_count = 4;
     img.data = Some(px);
@@ -249,31 +249,31 @@ pub fn load_sheets(small: bool, packing: Packing) -> (Image, Image, Vec<(Pic, bo
         return (with_mips(c, w, true, MIPS, skip, packing), with_mips(n, w / pictures::SURFACE_DIV as usize, false, MIPS - 1, skip, Packing::None), icons)
     };
     // Each sheet goes straight to its place. A few at a time: an open sheet takes a lot of memory.
-    let bytes = |w: usize, mips: usize, pixel: usize| return (skip..mips).map(|m| return (w >> m) * (w >> m) * 4 / pixel).sum::<usize>();
+    let bytes = |width: usize, mips: usize, pixel: usize| return (skip..mips).map(|m| return (width >> m) * (width >> m) * 4 / pixel).sum::<usize>();
     let (cb, nb) = (bytes(w, MIPS, if packing == Packing::None { 1 } else { 4 }), bytes(w / pictures::SURFACE_DIV as usize, MIPS - 1, 1));
     let (mut c, mut n) = (vec![0u8; cb * SHEETS.len()], vec![0u8; nb * SHEETS.len()]);
     let jobs = std::sync::Mutex::new(c.chunks_exact_mut(cb).zip(n.chunks_exact_mut(nb)).enumerate());
-    let cut = std::sync::Mutex::new(Vec::new());
+    let cut_parts = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {
-        let threads = std::thread::available_parallelism().map_or(4, |n| return n.get()).clamp(1, if cfg!(target_os = "android") { 4 } else { 8 });
+        let threads = std::thread::available_parallelism().map_or(4, |cores| return cores.get()).clamp(1, if cfg!(target_os = "android") { 4 } else { 8 });
         for _ in 0..threads {
             s.spawn(|| {
                 loop {
-                    let Some((layer, (to_c, to_n))) = jobs.lock().unwrap().next() else { break };
+                    let Some((layer, (to_c, to_n))) = jobs.lock().expect("the icon sheet job list lock is only held while taking a sheet").next() else { break };
                     let (a, b, icons) = one(layer);
                     to_c.copy_from_slice(&a);
                     to_n.copy_from_slice(&b);
-                    cut.lock().unwrap().push((layer, icons));
+                    cut_parts.lock().expect("the cut icons lock is only held while adding a sheet's icons").push((layer, icons));
                 }
             });
         }
     });
-    let mut cut = cut.into_inner().unwrap();
-    cut.sort_by_key(|c| return c.0);
+    let mut cut = cut_parts.into_inner().expect("no worker panicked while holding the cut icons list");
+    cut.sort_by_key(|part| return part.0);
     let count = SHEETS.len() as u32;
     return (
         array_image(c, count, pictures::SHEET >> skip, MIPS - skip, packing.format()),
         array_image(n, count, pictures::SHEET / pictures::SURFACE_DIV >> skip, MIPS - 1 - skip, TextureFormat::Rgba8Unorm),
-        cut.into_iter().flat_map(|c| return c.1).collect(),
+        cut.into_iter().flat_map(|part| return part.1).collect(),
     )
 }
