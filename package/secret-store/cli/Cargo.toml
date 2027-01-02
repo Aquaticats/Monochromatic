@@ -66,6 +66,8 @@ monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole
 
 # Puts a tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+# Keeps one open file in reserve so a full file table still answers a client and wins the reserve back.
+monochromatic-open-file-kept-in-reserve = { path = "../../open-file-kept-in-reserve/core-rust", version = "=0.1.0-alpha.1" }
 rustix = { workspace = true, features = ["fs", "mount", "net", "param", "process", "pty", "rand", "termios", "thread"] }
 
 # Writes the code that fills in the types of the rules.

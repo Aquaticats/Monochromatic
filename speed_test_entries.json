@@ -590,6 +590,12 @@
       "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
     }
   },
+  "package/open-file-kept-in-reserve/core-rust": {
+    "covered-by": {
+      "package": "package/secret-store/cli",
+      "reason": "its cost is the caller's: it opens one file at the start of a server and does nothing until no open file is left; the speed test of package/secret-store/cli runs its service through it."
+    }
+  },
   "package/git-policy-test-fixtures/core-rust": {
     "covered-by": {
       "package": "package/git-policy/cli",

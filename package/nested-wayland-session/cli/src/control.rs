@@ -28,7 +28,11 @@
 /// ```
 use std::{
     path::Path,
-    sync::mpsc::SyncSender,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+        mpsc::SyncSender,
+    },
     time::Duration,
 };
 
@@ -87,7 +91,7 @@ use crate::{
 /// ```ts
 /// const ACCEPT_RETRY_PAUSE = 10; // ms
 /// ```
-const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
+pub(crate) const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// How many control conversations run at once.
 ///
@@ -257,23 +261,27 @@ fn on_control_event(
 
 /// Bind the control socket,
 ///  register the channel source,
-///  and spawn the control thread.
+///  and spawn the control thread with the shared session-ending flag.
 ///
 /// What:
-///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path) -> Result<()>`.
-///  Borrows the loop handle (to insert the channel source) and the socket path.
+///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path, ending: Arc<AtomicBool>) -> Result<()>`.
+///  Borrows the loop handle (to insert the channel source),
+///  the socket path,
+///  and the flag shared with the Wayland display socket's accepting thread.
 ///  The loop-handle lifetime is elided,
 ///  matching `child.rs`.
 /// Why:
-///       One call from `run` wires the whole control API when a socket is requested.
+///       Both doors tell a new client the session is ending when a quit request has been taken;
+///  one entry point keeps the two doors on one flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function start(loopHandle, socketPath): void { ... }
+/// function start(loopHandle, socketPath, ending): void { ... }
 /// ```
 pub fn start(
     loop_handle: &LoopHandle<Compositor>,
     socket_path: &Path,
+    ending: Arc<AtomicBool>,
 ) -> Result<()> {
     // What:     `let listener = bind_listener(socket_path)?;`. Create the listening socket.
     // Why:      The control thread accepts connections on it.
@@ -292,12 +300,12 @@ pub fn start(
     failed_error(inserted, "registering the control channel source failed")?;
 
     // What:     `std::thread::Builder::new().name("nws-control".to_string()).spawn(move ||
-    //           control_thread(listener, sender)).context(...)?;`. Spawn the named control
-    //           thread, moving the listener and sender into it.
+    //           control_thread(listener, sender, ending)).context(...)?;`. Spawn the named control
+    //           thread, moving the listener, sender and ending flag into it.
     // Why:      Keep blocking socket I/O off the event-loop thread.
     std::thread::Builder::new()
         .name("nws-control".to_string())
-        .spawn(move || control_thread(listener, sender))
+        .spawn(move || control_thread(listener, sender, ending))
         .context("spawning the control thread")?;
 
     // What:     `Ok(())`. Success.

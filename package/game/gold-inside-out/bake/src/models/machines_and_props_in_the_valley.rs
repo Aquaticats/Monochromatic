@@ -272,14 +272,14 @@ fn gunboat_full(q: Vec3) -> (f32, u8) {
 /// function gunboatPaint(m: number, q: Vec3, n: Vec3): Paint { /* return a colour and glow */ }
 /// ```
 pub(super) fn gunboat_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
-    let q = q * BOAT;
+    let scaled = q * BOAT;
     match m {
         1 => {
-            if q.z < -0.035 {
+            if scaled.z < -0.035 {
                 return p(0x33204a)
             } else if n.z > 0.6 {
-                if (q.x * 16.0).rem_euclid(1.0) < 0.12 { return p(0x5a3a38) } else { return p(0x94664e) }
-            } else if line(q.z, 0.014) {
+                if (scaled.x * 16.0).rem_euclid(1.0) < 0.12 { return p(0x5a3a38) } else { return p(0x94664e) }
+            } else if line(scaled.z, 0.014) {
                 return g(0xff6aa0, 0.5)
             } else {
                 return p(0x4e3068)
@@ -287,7 +287,7 @@ pub(super) fn gunboat_paint(m: u8, q: Vec3, n: Vec3) -> Paint {
         }
         2 => return p(0xd99c3c),
         3 => {
-            if n.z < 0.5 && line((q.y * 7.0).rem_euclid(1.0) - 0.5, 0.18) && line(q.z - 0.12, 0.05) { return g(0xffc070, 0.9) } else { return p(0x6a4a7c) }
+            if n.z < 0.5 && line((scaled.y * 7.0).rem_euclid(1.0) - 0.5, 0.18) && line(scaled.z - 0.12, 0.05) { return g(0xffc070, 0.9) } else { return p(0x6a4a7c) }
         }
         4 => return p(0xb8354a),
         5 => return g(0xff86c0, 1.0),

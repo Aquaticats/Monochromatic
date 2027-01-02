@@ -59,12 +59,12 @@ type Halve = fn([[u8; 4]; 4]) -> [u8; 4];
 pub(super) fn smaller(tex: Tex, x: usize, y: usize, mut w: usize, mut h: usize, mut data: Vec<u8>, halve: Halve, out: &mut Vec<Patch>) {
     for mip in 0..MAP_MIPS {
         let next = if mip + 1 < MAP_MIPS {
-            let at = |x: usize, y: usize| -> [u8; 4] { return data[(y * w + x) * 4..][..4].try_into().unwrap() };
+            let at = |sample_col: usize, sample_row: usize| -> [u8; 4] { return data[(sample_row * w + sample_col) * 4..][..4].try_into().expect("four bytes are one colour sample") };
             let mut next = Vec::with_capacity(data.len() / 4);
-            for j in 0..h / 2 {
-                for i in 0..w / 2 {
-                    let (i, j) = (i * 2, j * 2);
-                    next.extend_from_slice(&halve([at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)]));
+            for half_row in 0..h / 2 {
+                for half_col in 0..w / 2 {
+                    let (col, row) = (half_col * 2, half_row * 2);
+                    next.extend_from_slice(&halve([at(col, row), at(col + 1, row), at(col, row + 1), at(col + 1, row + 1)]));
                 }
             }
             next

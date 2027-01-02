@@ -71,8 +71,8 @@ pub(super) fn shine(f: &mut Foe, gun: Vec3, field: &Field, planes: &Query<(Entit
     let left = if f.charge > 0.0 { t::BEAM_CHARGE - f.charge } else { t::BEAM_CHARGE + f.cool.min(0.6) };
     // Where a mark will be, and whether the eye can get there in time.
     let look = |m: &Mark| {
-        let spot = m.at + m.vel * left;
-        let spot = spot.with_x(spot.x.clamp(-t::EDGE, t::EDGE)).with_z(spot.z.min(t::CEILING));
+        let lead = m.at + m.vel * left;
+        let spot = lead.with_x(lead.x.clamp(-t::EDGE, t::EDGE)).with_z(lead.z.min(t::CEILING));
         let way = (spot - gun).normalize_or(-Vec3::Y);
         let angle = f.aim.angle_between(way).to_degrees();
         let fit = angle < st.turn * left + 1.5 && gun.distance(spot) < st.range && clear(field.terrain, gun, spot, 4.0) && spot.y < gun.y + 6.0;
@@ -117,13 +117,13 @@ pub(super) fn shine(f: &mut Foe, gun: Vec3, field: &Field, planes: &Query<(Entit
     let mut wall = false;
     while gun.distance(to) < st.range * 1.15 {
         to += f.aim * 1.2;
-        for m in &field.marks {
-            if !hit.contains(&m.who)
-                && let Ok((_, p, b)) = planes.get(m.who)
+        for mark in &field.marks {
+            if !hit.contains(&mark.who)
+                && let Ok((_, p, b)) = planes.get(mark.who)
                 && (hull_near(p, b.pos, to) || b.pos.distance(to) < t::BEAM_WIDE)
             {
-                hit.push(m.who);
-                hits.write(Hit::Plane { who: m.who, amount: st.shot_damage, cause: Cause::Shots });
+                hit.push(mark.who);
+                hits.write(Hit::Plane { who: mark.who, amount: st.shot_damage, cause: Cause::Shots });
             }
         }
         if to.z < field.terrain.surface(to.truncate()) {

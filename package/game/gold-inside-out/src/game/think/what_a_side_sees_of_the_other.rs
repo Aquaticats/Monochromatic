@@ -109,11 +109,11 @@ pub fn bodies(foes: &[Seen]) -> Vec<Danger> {
         };
         // Past a mine there is always room, as long as it is not too close: nobody waits for them to go away.
         v.push(Danger { at: f.at, vel: f.vel, room, harm, body: true, shy: if f.kind == FoeKind::Mine { t::MINE_SHY } else { 0.5 } });
-        if let FoeKind::Rival(k) = f.kind {
-            if let Some((_, long)) = k.arm().arc(&super::Upgrades::default()) {
-                // A blade: stay out of its reach, or above or below it.
-                v.push(Danger { at: f.at, vel: f.vel, room: Vec3::new(long + 4.0, long + 4.0, 11.0), harm: f.kind.stats().shot_damage, body: true, shy: 0.5 });
-            }
+        if let FoeKind::Rival(k) = f.kind
+            && let Some((_, long)) = k.arm().arc(&super::Upgrades::default())
+        {
+            // A blade: stay out of its reach, or above or below it.
+            v.push(Danger { at: f.at, vel: f.vel, room: Vec3::new(long + 4.0, long + 4.0, 11.0), harm: f.kind.stats().shot_damage, body: true, shy: 0.5 });
         }
     }
     return v

@@ -86,7 +86,11 @@ use hyper_util::rt::TokioIo;
 /// import { connect } from 'node:net';
 /// ```
 use tokio::{
-    io::copy_bidirectional,
+    io::{
+        AsyncReadExt,
+        AsyncWriteExt,
+        copy_bidirectional,
+    },
     net::TcpStream,
 };
 
@@ -128,9 +132,29 @@ use crate::passing_requests_on::bodies_on_the_way::{
 /// ```ts
 /// import { Begun, WAITING_LIMIT } from './how_busy_it_is.ts';
 /// ```
-use crate::passing_requests_on::how_busy_it_is::{
-    Begun,
-    WAITING_LIMIT,
+/// What:
+/// The list of silent connections,
+/// how long a connection may say nothing,
+/// and the words of a service with no open file left.
+/// Why:
+/// A silent program is ended to win the reserve back and told why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EVICTED_FOR_NO_OPEN_FILE_LEFT, NO_OPEN_FILE_LEFT, WAITING_LIMIT } from './how_busy_it_is.ts';
+/// import { FirstByte, waitForAFirstByteOnAProgram } from './connections_waiting_for_their_first_byte.ts';
+/// ```
+use crate::passing_requests_on::{
+    connections_waiting_for_their_first_byte::{
+        FirstByte,
+        wait_for_a_first_byte_on_a_program,
+    },
+    how_busy_it_is::{
+        Begun,
+        EVICTED_FOR_NO_OPEN_FILE_LEFT,
+        REFUSED_REQUEST_LIMIT,
+        WAITING_LIMIT,
+    },
 };
 
 /// What:
@@ -189,6 +213,7 @@ const ONLY_IN_THE_RULES: &str = "only-in-the-rules";
 /// import { Replayed, answerTooSlow, readFirstHead } from './first_request_within_a_bound.ts';
 /// ```
 use crate::passing_requests_on::first_request_within_a_bound::{
+    LONGEST_FIRST_HEAD,
     Replayed,
     answer_too_slow,
     read_first_head,
@@ -238,7 +263,7 @@ pub async fn answer_connection(
     }
     // What:
     // Waits for the first byte without a bound,
-    // and then for the whole first request head only for the bound every local connection has.
+    // and lets the service end this silent connection to win an open file back.
     // Why:
     // A browser opens connections before it needs them,
     // and an answer nobody asked for would be read as the answer to its first request.
@@ -250,15 +275,29 @@ pub async fn answer_connection(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (await peek(connection) === 0) return;
-    // const head = await Promise.race([readFirstHead(connection), timeout(WAITING_LIMIT)]);
+    // const waiting = held.work.waitingForAFirstByte();
+    // const first = await waitForAFirstByteOnAProgram(waiting, connection);
     // ```
-    match connection.peek(&mut [0; 1]).await {
-        Ok(0) => return,
-        Ok(_) => {}
-        Err(problem) => {
+    let mut registration = held.work.waiting_for_a_first_byte();
+    let first: FirstByte = wait_for_a_first_byte_on_a_program(&mut registration, &connection).await;
+    drop(registration);
+    match first {
+        FirstByte::Evicted(ack) => {
+            refuse_full_programs(&mut connection, EVICTED_FOR_NO_OPEN_FILE_LEFT).await;
+            drop(connection);
+            if let Some(done) = ack {
+                let _ = done.send(());
+            }
+            return;
+        }
+        FirstByte::Arrived => {}
+        FirstByte::Closed => return,
+        FirstByte::Problem(problem) => {
             remark(&format!("a program is already gone: {problem}"));
             return;
+        }
+        FirstByte::TimedOut => {
+            unreachable!("the programs door has no bound for a silent program")
         }
     }
     let head: Vec<u8> =
@@ -285,6 +324,70 @@ pub async fn answer_connection(
         .await;
     if let Err(problem) = result {
         remark(&format!("a program broke off: {}", with_causes(&problem)));
+    }
+}
+
+/// What:
+/// Reads a program's request for a short bounded while,
+/// and writes the service's refusal in the words of HTTP.
+/// Why:
+/// The request is taken before the refusal so the refusal is not lost to a reset,
+/// and a program that says nothing must hold the one free file for only a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseFullPrograms(connection: Socket, why: string): Promise<void>
+/// ```
+pub async fn refuse_full_programs(
+    connection: &mut TcpStream,
+    why: &str,
+) {
+    let begun: std::time::Instant = std::time::Instant::now();
+    let mut taken: Vec<u8> = Vec::new();
+    let mut piece: [u8; 1024] = [0; 1024];
+    while !taken.ends_with(b"\r\n\r\n") && taken.len() <= LONGEST_FIRST_HEAD {
+        let left: std::time::Duration = REFUSED_REQUEST_LIMIT.saturating_sub(begun.elapsed());
+        if left.is_zero() {
+            break;
+        }
+        let read = tokio::time::timeout(left, connection.read(&mut piece)).await;
+        match read {
+            Ok(Ok(0)) | Ok(Err(_)) | Err(_) => break,
+            Ok(Ok(count)) => taken.extend_from_slice(&piece[..count]),
+        }
+    }
+    write_a_program_refusal(connection, why).await;
+}
+
+/// What:
+/// Writes the service's refusal to a program in the words of HTTP.
+/// Why:
+/// A connection the service cannot serve is told so and closed,
+/// never left without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function writeAProgramRefusal(connection: Socket, why: string): Promise<void>
+/// ```
+pub async fn write_a_program_refusal(
+    connection: &mut TcpStream,
+    why: &str,
+) {
+    let body: String = format!("secret: {why}\n");
+    let answer: String = format!(
+        "HTTP/1.1 {}\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+        hyper::StatusCode::SERVICE_UNAVAILABLE,
+        body.len()
+    );
+    if let Err(problem) = connection.write_all(answer.as_bytes()).await {
+        remark(&format!(
+            "a full-service answer could not be sent: {problem}"
+        ));
+    }
+    if let Err(problem) = connection.shutdown().await {
+        remark(&format!(
+            "a full-service answer could not close the connection: {problem}"
+        ));
     }
 }
 
