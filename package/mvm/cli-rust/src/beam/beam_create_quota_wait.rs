@@ -13,7 +13,7 @@
 /// What:
 ///     `BeamCommand` holds the configured command,
 ///     `run_with` runs one call with a deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the cleanup module that deletes failed machines.
 /// Why:
 ///     The wait reads the listing to name the processors held now.
@@ -24,7 +24,7 @@
 /// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     run_with,
 };
 
@@ -176,7 +176,7 @@ fn report_quota_wait(
     // What: processors held now, or why the listing could not be read.
     // Why:  the line names who holds processors now.
     let holders = read_quota_holders(name, &|| {
-        return run_with(command, &["vm", "list"], LIST_TIMEOUT_MS);
+        return run_with(command, &["vm", "list"], list_timeout_ms());
     });
     // What: the line this report prints, full the first time and short later.
     // Why:  today's first line carries the full facts and later ones only changes.

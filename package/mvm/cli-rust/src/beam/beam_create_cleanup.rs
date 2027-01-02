@@ -13,7 +13,7 @@
 /// What:
 ///     `BeamCommand` holds the configured command,
 ///     `run_with` runs one call with a deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete call that uses its own deadline.
 /// Why:
 ///     Cleanup reads the listing and deletes a machine with today's words and limits.
@@ -22,7 +22,7 @@
 /// ```ts
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
-use crate::beam::beam_destroy_answer::RM_TIMEOUT_MS;
+use crate::beam::beam_destroy_answer::rm_timeout_ms;
 /// Import names this module uses below.
 /// What:
 ///     The line below brings the named items of one module into this file.
@@ -35,7 +35,7 @@ use crate::beam::beam_destroy_answer::RM_TIMEOUT_MS;
 /// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     run_with,
 };
 
@@ -164,7 +164,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 fn read_listing_machines(command: &BeamCommand) -> Result<Vec<Machine>, String> {
     // What: Beam's listing answer, or the missing-program sentence.
     // Why:  both failures become today's caught error text.
-    let answer: ProgramAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
+    let answer: ProgramAnswer = run_with(command, &["vm", "list"], list_timeout_ms())?;
     return listing_machines(&answer);
 }
 
@@ -215,7 +215,7 @@ fn discard_beam_machine(
     );
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported as an unconfirmed removal.
-    let answer: ProgramAnswer = match run_with(command, &["vm", "rm", full_name], RM_TIMEOUT_MS) {
+    let answer: ProgramAnswer = match run_with(command, &["vm", "rm", full_name], rm_timeout_ms()) {
         Ok(found) => found,
         Err(sentence) => return (false, sentence),
     };
