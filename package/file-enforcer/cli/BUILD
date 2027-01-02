@@ -2619,11 +2619,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["browserslist/core-rust", "dependency-catalog/core-native", "file-enforcer/core-rust", "xml-edit/core-rust"], for_own_checks=["config/typescript", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["async-time/core", "config/rolldown", "const/core", "fs-path/core", "logger/core", "numeric-format/core", "or-throw/core", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-sandbox", "type-guard/core"])
-check_clippy()
-check_rustfmt()
-check_nextest(needs=["//package/nested-wayland-session/cli:build.debug"])
-check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

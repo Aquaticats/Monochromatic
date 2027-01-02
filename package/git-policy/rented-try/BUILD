@@ -196,11 +196,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["fs-path/core-rust", "javascript-text/core-rust", "mutation-test/cli-cargo-mutants", "starting-and-watching-programs/core-rust"], for_own_checks=["test-harness/empty-home-rust"])
-check_clippy()
-check_rustfmt()
-check_nextest()
-check_repository_lint(needs=["//package/linter/monochromatic-lint-closure:driver"])

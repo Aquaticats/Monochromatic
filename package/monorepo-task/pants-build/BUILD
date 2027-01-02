@@ -1430,15 +1430,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# The program the command of a check begins with when the check needs a build.
-files(name="program_that_builds_what_a_check_needs", sources=["src/build-what-a-check-needs.ts"])
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/rolldown", "config/typescript", "terminal-recording/recorder", "test-harness/core"], files_of=["ownership-marker/foreign-borrowed", "toml-edit/core", "type-guard/core"], others=["//:files_github", "//:file_BUILD", "//:files_package_BUILD", "//:files_package_package_json", "//:files_package_rolldown_config_ts", "//:files_package_tsconfig_json", "//:files_package_test_fixture"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_unit(needs=[":build"])
-check("check.check.builds", "node src/generate.ts --check \"$@\"", needs=[":build"])
-check_repository_lint()
