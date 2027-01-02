@@ -383,9 +383,9 @@ pub(super) fn serve_the_door(
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // reserve = undefined;
+                // reserve.close(); reserve = undefined;
                 // ```
-                reserve = None;
+                drop(reserve.take());
                 match listener.accept() {
                     Ok((mut refused_client, _)) => {
                         let _ = refused_client.set_nodelay(true);
