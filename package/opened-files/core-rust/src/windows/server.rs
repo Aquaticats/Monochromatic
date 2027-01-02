@@ -178,13 +178,10 @@ use windows::Win32::System::IO::{
     GetOverlappedResult,
     OVERLAPPED,
 };
-/// Imports the pipe calls and mode flags.
+/// Imports the pipe calls.
 /// What:
 ///     `ConnectNamedPipe` accepts a client;
-///     `DisconnectNamedPipe` releases a connected instance;
-///     `PIPE_TYPE_BYTE`,
-/// `PIPE_READMODE_BYTE`,
-/// `PIPE_WAIT` and `PIPE_REJECT_REMOTE_CLIENTS` describe the byte-mode local pipe.
+///     `DisconnectNamedPipe` releases a connected instance.
 /// Why:
 ///     The listener waits for each later start and workers release their client.
 ///
@@ -195,10 +192,6 @@ use windows::Win32::System::IO::{
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe,
     DisconnectNamedPipe,
-    PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS,
-    PIPE_TYPE_BYTE,
-    PIPE_WAIT,
 };
 /// Imports the Win32 event,
 /// wait and stop calls.

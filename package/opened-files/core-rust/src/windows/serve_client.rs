@@ -151,8 +151,8 @@ use windows::Win32::Foundation::HANDLE;
 /// What:
 ///     `DisconnectNamedPipe` frees a connected pipe for the next client.
 /// Why:
-///     One pipe serves every later start,
-///     one after the other.
+///     One worker serves one connected later start,
+///     and its instance closes after.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -337,8 +337,8 @@ pub(crate) fn serve_connected(
     // waitForClientClose(pipe, event, deadline, stopEvent);
     // ```
     wait_for_client_close(pipe, event, deadline, stop_event);
-    // What:     Disconnects the instance so the next client can connect.
-    // Why:      The pipe has one instance and is reused for every later start.
+    // What:     Disconnects this worker's connected instance.
+    // Why:      This worker owns this connected instance and closes it after.
     //
     // In TS you'd write (pseudocode):
     // ```ts

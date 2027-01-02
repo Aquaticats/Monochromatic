@@ -570,7 +570,7 @@ fn create_pipe_instance(
 /// ```ts
 /// function handOffConnectedPipe(connected: OwnedHandle, address: PipeAddress, event: OwnedEvent, gather: Arc<Mutex<Gather>>, delivery: Arc<DeliveryState>, bound: Duration, stopEvent: Arc<OwnedEvent>): OwnedHandle | undefined
 /// ```
-fn hand_off_connected_pipe(
+pub(super) fn hand_off_connected_pipe(
     connected: OwnedHandle,
     address: &PipeAddress,
     event: &OwnedEvent,

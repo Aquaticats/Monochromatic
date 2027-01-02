@@ -712,10 +712,15 @@ Package:
 the Windows side of the same library.
 It creates one local named pipe per application,
 session and person
-(`src/windows.rs:756-808`;
-`src/windows/server.rs:349-520`),
-and serves it on one thread of the player
-(`src/windows.rs:612-624`).
+(`src/windows.rs:712-726`;
+`src/windows/pipe_instances.rs:327-372`,
+`:464-474`),
+and serves it on one listener thread of the player that hands each connected client to a worker thread of its own
+(`src/windows.rs:634-647`;
+`src/windows/server.rs:257-266`;
+`src/windows/pipe_instances.rs:573-758`).
+Mended 2027-01-02 by Claude;
+the lines and behavior below are that change's.
 Users:
 the same `music-player` start path as on Linux
 (`package/music-player/desktop-app/src/songs_from_a_later_start.rs:570`).
@@ -723,54 +728,75 @@ Package state:
 active (`package/opened-files/core-rust/README.md:1-10`).
 
 - All work stuck:
-  there is one pipe instance and one serving thread (`src/windows/server.rs:444`;
-  `src/windows.rs:612-624`).
-  While it serves one client it does not return to `ConnectNamedPipe`,
-  so another later start gets a busy pipe and retries until its own 10 s deadline
-  (`package/opened-files/core-rust/src/windows/client_connect.rs:453-462`,
-  `:618-629`).
-  The serving thread answers with `ACCEPTED_BYTE` after the request is read
-  (`src/windows/serve_client.rs:185-253`),
+  the listener waits for a connection on one waiting instance
+  (`src/windows/server.rs:370-397`,
+  `:543-550`),
+  and creates the next waiting instance before it hands the connected one to a worker
+  (`src/windows/pipe_instances.rs:597-630`,
+  `:665-712`;
+  `src/windows/server.rs:437-456`,
+  `:553-572`).
+  Each worker answers with `ACCEPTED_BYTE` after the request is read
+  (`src/windows/serve_client.rs:180-272`),
   and writes nothing before it.
+  A worker serving a silent client no longer holds another later start up.
+  If the listener itself is stuck in the delivery callback
+  (`src/windows/server.rs:345-350`),
+  a new client waits in its connection and starts alone at its own bound
+  (`src/windows/client.rs:424-554`).
 - Silent or partial clients:
-  a later start is served under a deadline computed before reading
-  (`src/windows/serve_client.rs:177-185`);
-  a malformed request gets the zero refusal byte (`:293-300`),
-  and a timeout or closed client is logged and disconnected (`:302-329`).
-  A second client during that time is refused a connection by Windows as busy;
-  it hears nothing from this server until its own deadline.
+  a worker is handed one client and reads its request under a deadline computed before reading
+  (`src/windows/serve_client.rs:195-203`;
+  `src/windows/pipe_instances.rs:672-712`);
+  a malformed request gets the zero refusal byte
+  (`src/windows/serve_client.rs:295-320`),
+  and a timeout or closed client is logged and disconnected
+  (`src/windows/serve_client.rs:321-348`).
+  Another later start is served by its own worker from the waiting instance
+  (`src/windows/pipe_instances.rs:597-630`),
+  and when the system refuses a worker thread its client gets the zero busy byte at once
+  (`src/windows/pipe_instances.rs:723-757`;
+  `src/windows/wire.rs:130-139`).
 - No open file left:
-  creating the listening pipe at start fails before any door exists,
+  creating the first listening pipe fails before any door exists,
   and the start runs alone
-  (`src/windows.rs:756-792`,
-  `:846-857`;
-  `src/windows/server.rs:439-520`).
-  The one instance is kept;
-  the serving thread creates no replacement instance.
+  (`src/windows.rs:779-832`,
+  `:870-881`;
+  `src/windows/pipe_instances.rs:327-372`).
+  A refused next waiting instance is tried again after a 20 ms pause until the stop event signals
+  (`src/windows/pipe_instances.rs:597-630`,
+  `:283-291`),
+  so a later start is taken again when creation succeeds.
 - No further thread:
-  the pipe thread is started with `thread::Builder::spawn`,
+  the listener thread is started with `thread::Builder::spawn`,
   whose refusal makes `holder_from_pipe` return an error and the start run alone
-  (`src/windows.rs:612-643`,
-  `:773-792`).
-  No door is left open.
+  (`src/windows.rs:634-667`,
+  `:796-816`).
+  A refused worker thread returns its connected pipe to the listener and answers that client busy,
+  while the next waiting instance stays
+  (`src/windows/pipe_instances.rs:723-757`).
 - Just started:
-  the pipe is created at `src/windows.rs:756`,
-  and the serving thread is started at `src/windows.rs:612-624`,
-  then waits in the loop's `ConnectNamedPipe` (`src/windows/server.rs:791-801`).
-  A client that connects in the meantime is taken when the loop runs;
-  it sends its request first and receives the accepted byte only after the request is read.
+  the first pipe is created at `src/windows.rs:779`,
+  and the listener thread is started at `src/windows.rs:634-647`,
+  then waits in `ConnectNamedPipe` (`src/windows/server.rs:543-550`).
+  A client that connects in the meantime sends its request first,
+  and receives the accepted byte only after the request is read
+  (`src/windows/serve_client.rs:203-272`).
 - Ending while waiting:
-  `release_name` sets the stop event and joins the serving thread
-  (`src/windows.rs:396-458`).
-  The stop event cancels the pending connect and closes the instance
-  (`src/windows/server.rs:575-588`,
-  `:729-733`),
-  and `serve_connected` stops its client-close wait on the same event
-  (`src/windows/serve_client.rs:320-329`).
+  `release_name` sets the shared stop event and joins the listener thread
+  (`src/windows.rs:344-469`,
+  `:597-607`).
+  The stop event cancels the pending connect and closes the waiting instance
+  (`src/windows/server.rs:299-311`,
+  `:472-510`),
+  and a worker stops its read and client-close wait on the same event
+  (`src/windows/serve_client.rs:203`,
+  `:339-362`).
   A connected client is left with no answer and the name is gone when the join returns.
 - Smallest change:
-  add the Windows side of the shared check and move this one-instance loop onto it,
-  counting the single place as its bound and refusing a busy client with a line.
+  the Windows side of the shared check is still absent
+  (`package/connection-between-a-client-and-its-server/core-rust/README.md:15-16`);
+  move this listener and its worker hand-off onto that check once it holds these states.
 
 ## `monochromatic-nested-wayland-session` Wayland display socket
 
@@ -1221,8 +1247,9 @@ Pi helper and relay are reached only on their own platforms or rare events.
     make its active bound and accept errors answer with a line,
     handle a refused thread and serve before the readiness byte lets the container start.
 8.  `monochromatic-opened-files` Windows pipe:
-    add the Windows side of the shared check and count its single place as the bound,
-    refusing a busy client with a line and bounding the answer read.
+    move its listener and worker hand-off onto the Windows side of the shared check once that check holds these states;
+    its waiting instance,
+    worker per start and busy answer are already in place.
 9.  `monochromatic-opened-files` Linux bus name:
     wrap its zbus connection in the shared check's bus form,
     including the helper-thread start and the bound.
