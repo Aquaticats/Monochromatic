@@ -5,8 +5,8 @@
 //!
 //! What:
 //!     A small logging layer for the Android app.
-//!     It writes starting,
-//!     graphics card information and graphics errors into `trouble.txt` in the app's private folder,
+//!     It writes the note that the last start did not finish,
+//!     the graphics card's name and driver and the graphics errors into `trouble.txt` in the app's private folder,
 //!     keeps the panic message of a crash,
 //!     and deletes the file again when a start runs cleanly.
 //! Why:
