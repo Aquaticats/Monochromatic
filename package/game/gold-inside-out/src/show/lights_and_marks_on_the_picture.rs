@@ -133,13 +133,13 @@ impl Lamps {
 pub(super) fn lit(night: f32, when: f32) -> f32 {
     let x = (night - 0.12 - when * 0.70) / 0.06;
     if x <= 0.0 {
-        0.0
+        return 0.0
     } else if x >= 1.0 {
-        1.0
+        return 1.0
     } else if (x * 5.0 + when * 7.0).fract() < x {
-        0.35 + 0.65 * x
+        return 0.35 + 0.65 * x
     } else {
-        0.0
+        return 0.0
     }
 }
 
@@ -172,7 +172,7 @@ pub(super) fn ablaze(out: &mut Sprites, bits: &mut Bits, lamps: &mut Lamps, live
 pub(super) fn gun_turn(aim: Vec3) -> Quat {
     let yaw = (-aim.x).atan2(aim.y);
     let rise = aim.z.clamp(-1.0, 1.0).asin();
-    Quat::from_rotation_z(yaw) * Quat::from_rotation_x(rise)
+    return Quat::from_rotation_z(yaw) * Quat::from_rotation_x(rise)
 }
 
 /// The shade of a shot,

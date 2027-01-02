@@ -11,20 +11,17 @@
 //! ```
 
 /// What:
-///     `std::sync::atomic::{ AtomicBool, Ordering }` reads the client-left cancellation flag.
+///     `std::sync::{ atomic::Ordering, mpsc::Sender }` share the memory ordering
+///     and channel senders with observation workers.
 /// Why:
-///     A client that leaves before the change begins leaves nothing changed.
+///     Observation workers hand changes back and stop when their client left before applying.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared cancellation flag.
+/// // Shared cancellation ordering and channel sender.
 /// ```
 use std::sync::{
-    Arc,
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
+    atomic::Ordering,
     mpsc::Sender,
 };
 /// What:
@@ -163,6 +160,9 @@ pub fn handle_pipe_job(
     runtime: &mut Runtime,
     job: PipeJob,
 ) {
+    if !crate::pipe_instance_order::take_request(job.taking.as_ref()) {
+        return;
+    }
     if job.channel == ChannelKind::Change
         && matches!(
             job.request,
@@ -226,16 +226,15 @@ fn spawn_change_observation(
     let mut worker_core = runtime.core.clone();
     let sender: Sender<RuntimeEvent> = runtime.sender.clone();
     let reply_sender: Sender<JobReply> = job.reply.clone();
-    let cancelled: Arc<AtomicBool> = job.cancelled.clone();
-    let client_handle: Arc<std::sync::atomic::AtomicUsize> = job.client_handle.clone();
+    let cancelled = job.cancelled.clone();
+    let client_handle = job.client_handle.clone();
     let request: Request = job.request;
     let _worker = thread::spawn(move || {
-        let progress_sender = reply_sender.clone();
         let result = observe_target_with_progress(
             &mut worker_core,
             &seen,
             |found| {
-                let _ = progress_sender.send(JobReply::Progress {
+                let _ = reply_sender.send(JobReply::Progress {
                     reply: Reply::StillSearching {
                         found,
                     },
@@ -285,6 +284,8 @@ pub fn apply_ready_change(
     runtime: &mut Runtime,
     change: PendingChange,
 ) {
+    // What: Stop before applying when the client left or its flag already says so.
+    // Why: A person who pressed Ctrl+C before the change was applied expects nothing to change.
     if change.cancelled.load(Ordering::SeqCst)
         || !crate::win::pipe_io::raw_handle_connected(change.client_handle.load(Ordering::SeqCst))
     {
