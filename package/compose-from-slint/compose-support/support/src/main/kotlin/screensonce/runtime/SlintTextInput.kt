@@ -874,7 +874,9 @@ class SlintTextInputState(
         letterSpacing = letterSpacing,
         singleLine = singleLine,
         wrap = wrap,
-        fontFamily = resolvedFontFamily,
+        // The metrics resolve the written family themselves, so a measurement before the field's composable
+        // ran still uses the drawn font; an installed family answers when the metrics carry no host.
+        fontFamily = metrics.fontFamilyResolver(fontFamily, fontVariations) ?: resolvedFontFamily,
     )
 
     // What: `fun infoV(metrics, assignedWidth)` answers the field's vertical layout budget at a width.
@@ -897,7 +899,8 @@ class SlintTextInputState(
         lineHeightFactor = lineHeightFactor,
         singleLine = singleLine,
         wrap = wrap,
-        fontFamily = resolvedFontFamily,
+        // The metrics resolve the written family themselves, as in `infoH` above.
+        fontFamily = metrics.fontFamilyResolver(fontFamily, fontVariations) ?: resolvedFontFamily,
     )
 
     // What: `internal fun attach(...)` stores the composition's requester, focus manager and clipboard manager.

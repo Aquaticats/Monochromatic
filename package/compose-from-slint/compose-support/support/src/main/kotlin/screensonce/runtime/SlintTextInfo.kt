@@ -163,6 +163,10 @@ class SlintTextMetrics(
     internal val density: Density,
     // The text style whose font family every measured text inherits.
     internal val baseStyle: TextStyle,
+    // Resolves a written family name and variations to the host's family, or null to keep the base style's family.
+    // Why: a layout measures a text before its composable installs a resolved family, and that measurement must
+    // still use the font the text draws with instead of falling back to the base style's family.
+    internal val fontFamilyResolver: (String, List<String>) -> FontFamily? = { _, _ -> null },
 ) {
     // What: `fun textStyle(fontSize, fontWeight, letterSpacing, fontItalic)` builds the style for one text.
     // Why: size is in sp so the system text scale changes it, letter spacing is zero unless written,
@@ -342,6 +346,45 @@ val LocalSlintTextMetrics = compositionLocalOf<SlintTextMetrics?> { null }
 // ```
 @Composable
 fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
+    // The host that answers family names and axes, or null when no app supplied one.
+    val host: SlintFontHost? = LocalSlintFontHost.current
+    // The default family and variations a text without its own request inherits.
+    val defaultFamily: String = LocalSlintDefaultFontFamily.current
+    // The default variation settings of the window.
+    val defaultVariations: List<String> = LocalSlintDefaultFontVariations.current
+    // The cache that keeps one family per name and axes.
+    val familyCache: SlintFontFamilyCache? = LocalSlintFontFamilyCache.current
+    // The local density and font scale.
+    val density = LocalDensity.current
+    // What: `resolveFamily` answers the family of a text's written name and variations, or null for the base style.
+    // Why: pure layout measurement runs before a text's composable installs a resolved family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolveFamily = (name: string, variations: string[]) => {
+    //   const effectiveName = name === '' ? defaultFamily : name;
+    //   const effectiveVariations = variations.length === 0 ? defaultVariations : variations;
+    //   return resolveSlintFontFamily(effectiveName, effectiveVariations, density, host, familyCache);
+    // };
+    // ```
+    val resolveFamily: (String, List<String>) -> FontFamily? = remember(
+        host,
+        familyCache,
+        defaultFamily,
+        defaultVariations,
+        density,
+    ) {
+        val resolve: (String, List<String>) -> FontFamily? = { name, variations ->
+            resolveSlintFontFamily(
+                familyName = if (name.isEmpty()) defaultFamily else name,
+                variations = if (variations.isEmpty()) defaultVariations else variations,
+                density = density,
+                host = host,
+                cache = familyCache,
+            )
+        }
+        resolve
+    }
     // A screen's shared metrics object serves every component below it that asks for no font override.
     if (fontFamily == null) {
         val shared = LocalSlintTextMetrics.current
@@ -351,8 +394,6 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     }
     // The cached Compose text measurer.
     val measurer = rememberTextMeasurer()
-    // The local density and font scale.
-    val density = LocalDensity.current
     // The local text style carrying the app's font and line settings.
     val inheritedStyle = LocalTextStyle.current
     // What: `style` is the inherited style with the requested font family, when one is given.
@@ -365,7 +406,9 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     val style = remember(inheritedStyle, fontFamily) {
         if (fontFamily == null) inheritedStyle else inheritedStyle.copy(fontFamily = fontFamily)
     }
-    return remember(measurer, density, style) { SlintTextMetrics(measurer, density, style) }
+    return remember(measurer, density, style, resolveFamily) {
+        SlintTextMetrics(measurer, density, style, resolveFamily)
+    }
 }
 
 // What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, overflow)` returns a text's horizontal budget.

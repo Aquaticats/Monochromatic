@@ -327,7 +327,8 @@ open class TextInputState : ItemState() {
             min = text.value.length * fontSize.value * 0.6f,
             preferred = text.value.length * fontSize.value * 0.6f,
         )
-        // The real measurement uses the same font properties the view draws with.
+        // The real measurement uses the same font properties the view draws with. The metrics resolve the
+        // written family themselves, so a measurement before the field's composable ran still uses it.
         return textInputInfoH(
             metrics = installed,
             text = text.value,
@@ -336,7 +337,8 @@ open class TextInputState : ItemState() {
             letterSpacing = letterSpacing.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
-            fontFamily = field.resolvedFontFamily,
+            fontFamily = installed.fontFamilyResolver(field.fontFamily, field.fontVariations)
+                ?: field.resolvedFontFamily,
         )
     }
 
@@ -353,7 +355,7 @@ open class TextInputState : ItemState() {
             min = fontSize.value,
             preferred = fontSize.value,
         )
-        // The real measurement uses the same font properties the view draws with.
+        // The real measurement uses the same font properties the view draws with, as in `baseInfoH` above.
         return textInputInfoV(
             metrics = installed,
             text = text.value,
@@ -364,7 +366,8 @@ open class TextInputState : ItemState() {
             lineHeightFactor = lineHeightFactor.value,
             singleLine = singleLine.value,
             wrap = wrap.value,
-            fontFamily = field.resolvedFontFamily,
+            fontFamily = installed.fontFamilyResolver(field.fontFamily, field.fontVariations)
+                ?: field.resolvedFontFamily,
         )
     }
 

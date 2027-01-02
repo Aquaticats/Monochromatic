@@ -217,8 +217,23 @@ open class StyledTextState : ItemState() {
     val defaultFontFamily = Prop("")
     // The written default OpenType variation settings, empty to use the enclosing window default.
     val defaultFontVariations = Prop<List<String>>(emptyList())
-    // The host-resolved family with its variation axes, installed by the styled text composable.
-    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
+    // The family the styled text composable installed, kept as the fallback when no host answers a request.
+    private var installedFontFamily: FontFamily? by mutableStateOf(null)
+    // What: `var resolvedFontFamily` reads the host's family for this text's written defaults.
+    // Why: a parent layout measures this text before its composable runs, and that measurement must use the
+    // drawn font instead of the metrics base style's family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get resolvedFontFamily(): FontFamily | null {
+    //   return this.metrics?.resolve(this.defaultFontFamily, this.defaultFontVariations) ?? this.installedFontFamily;
+    // }
+    // ```
+    var resolvedFontFamily: FontFamily?
+        get() = metrics?.fontFamilyResolver(defaultFontFamily.value, defaultFontVariations.value) ?: installedFontFamily
+        set(value) {
+            installedFontFamily = value
+        }
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.
