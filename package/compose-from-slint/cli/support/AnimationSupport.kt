@@ -150,7 +150,7 @@ internal object SlintPropTracking {
 // ```
 internal class SlintAnimatedProp<T>(
     // Computes the binding's target value.
-    compute: () -> T,
+    private val compute: () -> T,
     // Evaluates the `animate` settings when the target changes.
     spec: () -> SlintAnimationSpec,
 ) : SlintDependencyListener {
@@ -163,6 +163,16 @@ internal class SlintAnimatedProp<T>(
     // The pure animation track that computes values at frame times.
     private val engine: SlintAnimatedValue<T>
 
+    // What:     `private var initialized` says whether the first target has been read.
+    // Why:      the component's caller installs its input properties before the first drawing, and Slint takes the
+    //           initial target from them without playing an animation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let initialized = false;
+    // ```
+    private var initialized: Boolean = false
+
     init {
         // The engine asks back into this listener when it learns which props its computation read.
         engine = SlintAnimatedValue(
@@ -172,6 +182,22 @@ internal class SlintAnimatedProp<T>(
                 SlintPropTracking.register(this, dependencies)
             },
         )
+    }
+
+    // What:     `private fun initializeBeforeFirstRead()` installs the binding's first target on first use.
+    // Why:      evaluating while the state is still being built would take default inputs and animate to the real ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function initializeBeforeFirstRead(): void {
+    //   if (initialized) return;
+    //   initialized = true;
+    //   engine.initialize(compute);
+    // }
+    // ```
+    private fun initializeBeforeFirstRead() {
+        if (initialized) return
+        initialized = true
         engine.initialize(compute)
     }
 
@@ -180,9 +206,10 @@ internal class SlintAnimatedProp<T>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // read(): T { return this.engine.read(); }
+    // read(): T { this.initializeBeforeFirstRead(); return this.engine.read(); }
     // ```
     fun read(): T {
+        initializeBeforeFirstRead()
         return engine.read()
     }
 
@@ -191,9 +218,10 @@ internal class SlintAnimatedProp<T>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // setConstantValue(newValue: T): void { this.engine.setConstantValue(newValue); }
+    // setConstantValue(newValue: T): void { this.initializeBeforeFirstRead(); this.engine.setConstantValue(newValue); }
     // ```
     fun setConstantValue(newValue: T) {
+        initializeBeforeFirstRead()
         engine.setConstantValue(newValue)
     }
 
@@ -202,9 +230,10 @@ internal class SlintAnimatedProp<T>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // slintDependencyChanged(nowNanos: number): void { this.engine.dependencyChanged(nowNanos); }
+    // slintDependencyChanged(nowNanos: number): void { this.initializeBeforeFirstRead(); this.engine.dependencyChanged(nowNanos); }
     // ```
     override fun slintDependencyChanged(nowNanos: Long) {
+        initializeBeforeFirstRead()
         engine.dependencyChanged(nowNanos)
     }
 }
