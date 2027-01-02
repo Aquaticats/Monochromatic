@@ -167,7 +167,9 @@ pub fn run_commit_guest_script(options: RunCommitGuestScriptOf) -> String {
         "export {RUN_METRICS_MARK_ENV}={}",
         posix_quoted_word(unique_mark_path.as_str())
     ));
-    lines.push(format!("sh -c {}", posix_quoted_word(options.script)));
+    lines.push(String::from("("));
+    lines.push(String::from(options.script));
+    lines.push(String::from(")"));
     lines.push(String::from("mvm_metrics_status=$?"));
     lines.extend(metrics_shell_epilogue("$mvm_metrics_status"));
     lines.push(String::from("exit \"$mvm_metrics_status\""));
