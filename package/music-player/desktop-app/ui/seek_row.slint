@@ -368,8 +368,11 @@ export component SeekRow inherits HorizontalLayout {
                 : (Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "");
             accessible-value-minimum: 0;
             // The maximum follows the spoken duration, so a new song's range end lands with its spoken time and
-            // TalkBack is told once instead of once for the range and once for the time.
-            accessible-value-maximum: root.range-duration;
+            // TalkBack is told once instead of once for the range and once for the time. While no length is known
+            // the range is empty (0 to 0), which TalkBack reads as an indeterminate progress, a loading that does
+            // not happen, so on that path alone the maximum is one second and the slider rests at its start in a
+            // determinate range; the desktop keeps the empty range, which says that no length is known yet.
+            accessible-value-maximum: root.talkback-steps && root.range-duration <= 0 ? 1 : root.range-duration;
             accessible-action-set-value(value) => {
                 if (root.talkback-steps && value.is-float()) {
                     let asked = value.to-float();

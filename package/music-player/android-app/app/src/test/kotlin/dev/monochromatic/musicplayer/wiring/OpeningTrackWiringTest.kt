@@ -213,6 +213,25 @@ class OpeningTrackWiringTest {
         assertEquals(0, waitingRows())
     }
 
+    // At rest the seek slider's length is not known, and a listener meets a determinate slider resting at its
+    // start saying the elapsed time, never an indeterminate progress that would pass for a loading circle.
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSeekSliderAtRestIsDeterminateAndSaysOnlyTheTime() {
+        show(second = "$BLOCKED_ROW.mp3")
+        val seek = composeTestRule
+            .onAllNodesWithTag("seek-stop", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+        val range = seek.config[SemanticsProperties.ProgressBarRangeInfo]
+        assertFalse(
+            "the seek slider at rest reads as an indeterminate progress: $range",
+            range == ProgressBarRangeInfo.Indeterminate,
+        )
+        assertEquals("the seek slider rests at its start", 0f, range.current, 0f)
+        assertEquals(0f..1f, range.range)
+        assertEquals("0:00", seek.config[SemanticsProperties.StateDescription])
+    }
+
     @Test(timeout = CASE_LIMIT_MS)
     fun aRestoredTrackThatOpensAtOnceShowsNoCircle() {
         showUnopenedRow()
