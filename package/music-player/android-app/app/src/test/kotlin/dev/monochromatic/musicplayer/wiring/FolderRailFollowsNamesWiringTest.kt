@@ -157,9 +157,9 @@ class FolderRailFollowsNamesWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil(SHOW_WAIT_MS) {
-            composeTestRule.onAllNodes(hasText("A folder") and inPicker(), useUnmergedTree = true)
-                .fetchSemanticsNodes().any { node -> node.layoutInfo.isPlaced }
+            composeTestRule.firstOnScreen(hasOneTagOf(FOLDER_PICKER_TAGS)) != null
         }
+        composeTestRule.waitForIdle()
     }
 
     /** Returns whether [rect] overlaps the vertical span of [viewport]. */

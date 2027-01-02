@@ -326,6 +326,9 @@ class FolderPickerRowsBehaviourWiringTest {
         width.value = WIDE_WIDTH_DP
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(SHOW_WAIT_MS) {
+            composeTestRule.firstOnScreen(hasOneTagOf(FOLDER_PICKER_TAGS)) != null
+        }
         awaitName(top)
         assertSeen(top)
     }
