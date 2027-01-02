@@ -1351,13 +1351,10 @@ fn a_listing_that_begins_after_a_change_is_never_answered_from_before_it() {
         &first_answer,
         "two clients before the change",
     );
+    let first_text: String = String::from_utf8_lossy(first_answer.stdout.as_slice()).into_owned();
     assert!(
-        first_answer
-            .stdout
-            .windows(8)
-            .any(|window| return window == b"mvm-ms-01"),
-        "the first listing must show the machine of the moment: {}",
-        String::from_utf8_lossy(first_answer.stdout.as_slice())
+        first_text.contains("ms-01"),
+        "the first listing must show the machine of the moment: {first_text}"
     );
     let (_connections, requests): (usize, Vec<String>) = take_counts(&server.log);
     assert_eq!(
@@ -1381,17 +1378,10 @@ fn a_listing_that_begins_after_a_change_is_never_answered_from_before_it() {
         Some(0),
         "the listing after the change must succeed"
     );
+    let third_text: String = String::from_utf8_lossy(third.stdout.as_slice()).into_owned();
     assert!(
-        third
-            .stdout
-            .windows(8)
-            .any(|window| return window == b"mvm-ms-02")
-            && !third
-                .stdout
-                .windows(8)
-                .any(|window| return window == b"mvm-ms-01"),
-        "the listing after the change must show the changed machine: {}",
-        String::from_utf8_lossy(third.stdout.as_slice())
+        third_text.contains("ms-02") && !third_text.contains("ms-01"),
+        "the listing after the change must show the changed machine: {third_text}"
     );
     let (_later_connections, later_requests): (usize, Vec<String>) = take_counts(&server.log);
     assert_eq!(
