@@ -9,6 +9,7 @@ import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Fold } from "fold.slint";
 import { TextSize } from "text_size.slint";
+import { Sp } from "sp.slint";
 import { TransportDeck } from "deck.slint";
 import { DeckAsAButton } from "deck_as_a_button.slint";
 import { DeckStatus } from "round_button_face.slint";
@@ -321,8 +322,9 @@ export component AppWindow inherits Window {
     in property <length> settings-volume-drag-slop: 0px;
     // True when the reading direction is right to left, so the Volume arrow keys follow the mirrored bar (D213).
     in property <bool> settings-right-to-left: false;
-    // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots (D213).
-    in property <bool> settings-enlarged-text: false;
+    // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots; the desktop
+    // derives it from the text scale, as the Settings page does (D213).
+    in property <bool> settings-enlarged-text: Sp.to[0] > Sp.from[0];
     // True so Tab moves the keyboard position from row to row on Android (D213).
     in property <bool> settings-tab-moves-rows: false;
     // True so the chosen row in the wide form reports selected to assistive technology on Android (D213).
