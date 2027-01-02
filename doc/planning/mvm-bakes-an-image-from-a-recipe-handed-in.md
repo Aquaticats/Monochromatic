@@ -13,7 +13,7 @@ so `mvm create` gives you the same ready machine as today.
 Against:
 mvm needs one more command (bake from a recipe) and one setting (which image is the default)."
 That quote is acceptance of the shape only;
-no owner acceptance of the details below is quoted.
+no owner acceptance of this plan's details is quoted.
 Every claim about today's behaviour cites the line it rests on;
 every proposed behaviour is a plan;
 every claim about another program cites its own page.
@@ -140,7 +140,7 @@ every claim about another program cites its own page.
   and removing what a failed or interrupted bake made.
 - Holding the caller's name and its image,
   the account's default image setting,
-  and printing the lines below.
+  and printing the output lines named here.
 - The machine-traces removal is mvm's,
   though today its text starts in `dev-tools-recipe.ts:201`;
   it belongs to mvm because every image needs it,
@@ -173,7 +173,7 @@ A recipe handed to `mvm bake` is one file or a folder.
   A small manifest:
 
 ```json
-// package/mvm/dev-tools-recipe/recipe.json
+// package/mvm/dev-tools-recipe/dist/monochromatic-dev-tools/recipe.json
 {
   "ubuntu": { "base": "ubuntu", "script": "linux.sh" },
   "cachyos": { "base": "cachyos", "script": "linux.sh" },
@@ -206,11 +206,12 @@ and one PowerShell script for Windows.
 The Linux script chooses `apt-get` or `pacman` from the system it finds:
 
 ```sh
-# package/mvm/dev-tools-recipe/linux.sh (abridged)
+# package/mvm/dev-tools-recipe/dist/monochromatic-dev-tools/linux.sh (abridged)
 #!/bin/sh
 set -eu
 node_version='<written from chromapm.lock.json>'
 rust_version='<written from chromapm.lock.json>'
+packages='<package names from this repository>'
 echo 'mvm dev tools: step start node'
 if command -v apt-get >/dev/null 2>&1; then
   apt-get --option Acquire::Retries=2 --yes --no-install-recommends install $packages
@@ -223,7 +224,7 @@ echo 'mvm dev tools: step done node'
 ```
 
 ```powershell
-# package/mvm/dev-tools-recipe/windows.ps1 (abridged)
+# package/mvm/dev-tools-recipe/dist/monochromatic-dev-tools/windows.ps1 (abridged)
 $ErrorActionPreference = 'Stop'
 $nodeVersion = '<written from chromapm.lock.json>'
 Write-Output 'mvm dev tools: step start node'
@@ -283,7 +284,7 @@ Nothing in mvm knows where that folder came from.
 ### The command, word for word
 
 ```text
-mvm bake <NAME> --recipe <PATH> [--system <SYSTEM>] [--backend <BACKEND>]
+mvm [--backend <BACKEND>] bake <NAME> --recipe <PATH> [--system <SYSTEM>]
 ```
 
 - `NAME` is the account's name for this recipe and its image,
@@ -375,8 +376,7 @@ mvm: monochromatic-dev-tools for ubuntu on gcloud is already baking since 2027-0
 ```
 
 It prints the running bake's remaining lines and ends with its status.
-- A second bake of one name with another digest,
-  or on the same backend at the same time,
+- A bake of another name or digest on the same backend while the first runs
   waits in the server's queue for the first to finish and says one line:
 
 ```text
@@ -539,7 +539,7 @@ dev-tools path keeps answering `mvm create` and `mvm update`.
 The repository generator produces the new folder and the daily update runs `mvm bake`.
 Creates with no `--image` keep the old path until the owner writes `defaultImage` in the account's config file;
 then the new image answers,
-and the built-in recipe code is deleted later.
+and the built-in recipe code is deleted in the last piece.
 Pros:
 every caller keeps its ready machine through every step;
 flipping back is deleting one line from `config.jsonc`;
@@ -582,7 +582,7 @@ but it makes all four callers depend on one pre-bake window that a 24-hour expir
   each guest runs `mvm create` with no image
   (`package/zfs/request-to-openzfs-kernel-device/e2e/create-the-machine-step.ts:345` to `:356`),
   and the guest preparation reads `/opt/mvm-dev-tools/manifest`
-  (`package/zfs/request-to-openzfs-kernel-device/e2e/dev-tools-marker-for-the-guest.ts:12`).
+  (`package/zfs/request-to-openzfs-kernel-device/e2e/dev-tools-marker-for-the-guest.ts:12` to `:19`).
   The new recipe must keep that manifest and those tools;
   its cloud image is the gcloud default,
   and the local libvirt create uses the local default.
