@@ -153,7 +153,12 @@ class PageMeasureRefreshTest {
         val recorder: Recorder = Recorder(startUri = "c")
         runOnePass(recorder, visibleCount = 3)
         assertEquals(
-            listOf(PageRead(uris = page.drop(2).map { track -> track.uri } + page.take(2).map { track -> track.uri }, positions = listOf(2, 3, 4, 0, 1))),
+            listOf(
+                PageRead(
+                    uris = page.drop(2).map { track -> track.uri } + page.take(2).map { track -> track.uri },
+                    positions = listOf(2, 3, 4, 0, 1),
+                ),
+            ),
             recorder.reads.toList(),
         )
     }
@@ -474,6 +479,33 @@ class PageMeasureRefreshTest {
         reports.steps.close()
         withTimeout(waitLimitMs) { refresh.join() }
         assertEquals(setOf("b", "d"), known.get().keys)
+    }
+
+    /** Confirms that a page pass asks only for the row that still lacks a measure, not for the rows already read. */
+    @Test
+    fun aPassReadsOnlyTheRowThatStillLacksAMeasure() = runBlocking {
+        /** Page positions the pass asked to read. */
+        val asked: MutableList<Int> = CopyOnWriteArrayList()
+        /** Measures published so far. */
+        val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
+            java.util.concurrent.atomic.AtomicReference(
+                page.indices.filter { at -> at != 1 }.associate { at -> page[at].uri to measured },
+            )
+        pageMeasurePasses(
+            steps = flowOf(0),
+            tracks = page,
+            known = { known.get() },
+            firstVisibleUri = { "a" },
+            visibleCount = { 2 },
+            read = { tracks, positions ->
+                asked.addAll(positions)
+                positions.associate { at -> tracks[at].uri to measured }
+            },
+            publish = { updates -> known.updateAndGet { current -> current + updates } },
+            log = {},
+        )
+        assertEquals(listOf(1), asked)
+        assertEquals(setOf("a", "b", "c", "d", "e"), known.get().keys)
     }
 
 }
