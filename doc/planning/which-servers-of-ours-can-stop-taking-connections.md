@@ -597,9 +597,9 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
 - Smallest change:
   none remains in this server;
   the pure refusal and retry decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs`,
-  and `src/win/pipe_tests.rs:423`,
-  `:442`,
-  `:461` and `:489` name the Windows controls for the repository's Windows job.
+  and `src/win/pipe_tests.rs:442`,
+  `:464`,
+  `:486` and `:518` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 

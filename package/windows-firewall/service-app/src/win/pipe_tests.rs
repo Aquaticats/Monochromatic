@@ -45,6 +45,17 @@ use crate::win::pipe_user_key::client_connection_key;
 /// ```
 use std::fs::OpenOptions;
 /// What:
+///     `OpenOptionsExt` adds the Windows-only `security_qos_flags` method to the standard `OpenOptions` builder.
+/// Why:
+///     The silent clients must open at the identification level so the service keys them as the honest user
+///     whose places the cap tests fill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: no extension needed, Node's `createConnection` has no impersonation levels.
+/// ```
+use std::os::windows::fs::OpenOptionsExt;
+/// What:
 ///     `Instant` is a monotonic clock used to measure elapsed time,
 ///     imported as `PipeInstant`;
 ///     its sibling `SystemTime` is a wall clock.
@@ -301,7 +312,7 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
         }
     }
     let started: PipeInstant = PipeInstant::now();
-    let reply = honest_call_on_pipe(pipe_name);
+    let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
     let elapsed = started.elapsed();
     for handle in held {
         // SAFETY: each held handle was opened by this test and is closed once.
@@ -316,8 +327,11 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
     );
 }
 
-/// Opens one ordinary identified client on one pipe and sends one read-state request.
-fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
+/// Opens one ordinary identified client on one pipe and sends one request.
+fn honest_call_on_pipe(
+    name: &str,
+    request: Request,
+) -> Result<wfwc_service_messages::Reply, String> {
     /// What:
     ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned `std::fs::File`,
     ///     which closes the handle when dropped.
@@ -366,7 +380,7 @@ fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, Strin
     let mut file = unsafe { std::fs::File::from_raw_handle(handle.0) };
     let message = ClientMessage {
         version: PROTOCOL_VERSION,
-        request: Request::ReadState,
+        request,
     };
     let body: Vec<u8> =
         encode_client_message(&message).map_err(|error| return error.to_string())?;
@@ -400,7 +414,7 @@ fn open_connection_holding(
     return opened.ok();
 }
 
-/// Opens silent clients on one test pipe until they fill the places a user may hold.
+/// Opens silent clients at the identification level until they fill the places the honest user may hold.
 fn hold_silent_clients(
     name: &str,
     count: usize,
@@ -408,7 +422,12 @@ fn hold_silent_clients(
     let deadline = PipeInstant::now() + std::time::Duration::from_secs(5);
     let mut held: Vec<std::fs::File> = Vec::new();
     while held.len() < count && PipeInstant::now() < deadline {
-        match OpenOptions::new().read(true).write(true).open(name) {
+        match OpenOptions::new()
+            .read(true)
+            .write(true)
+            .security_qos_flags(windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0)
+            .open(name)
+        {
             Ok(file) => held.push(file),
             Err(_) => std::thread::sleep(std::time::Duration::from_millis(10)),
         }
@@ -422,10 +441,13 @@ fn hold_silent_clients(
 #[test]
 fn a_client_at_the_read_pipe_cap_hears_the_service_is_busy() {
     let pipe_name: &'static str = r"\\.\pipe\wfwc-review-read-cap-refusal-test";
-    let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    // What: the runtime receiver is dropped, so a wrongly served request closes its connection at once.
+    // Why: a test that proves refusal must fail fast rather than wait for a runtime that never answers.
+    drop(receiver);
     start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
     let held = hold_silent_clients(pipe_name, MAX_ACTIVE_CLIENTS_PER_USER);
-    let reply = honest_call_on_pipe(pipe_name);
+    let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
     assert!(
         matches!(
             &reply,
@@ -441,10 +463,13 @@ fn a_client_at_the_read_pipe_cap_hears_the_service_is_busy() {
 #[test]
 fn a_client_at_the_change_pipe_cap_hears_the_service_is_busy() {
     let pipe_name: &'static str = r"\\.\pipe\wfwc-review-change-cap-refusal-test";
-    let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    // What: the runtime receiver is dropped, so a wrongly served request closes its connection at once.
+    // Why: a test that proves refusal must fail fast rather than wait for a runtime that never answers.
+    drop(receiver);
     start_pipe_server(pipe_name, true, sender).expect("change pipe server starts");
     let held = hold_silent_clients(pipe_name, MAX_ACTIVE_CLIENTS_PER_USER);
-    let reply = honest_call_on_pipe(pipe_name);
+    let reply = honest_call_on_pipe(pipe_name, Request::SwitchRecordingOn);
     assert!(
         matches!(
             &reply,
@@ -460,17 +485,21 @@ fn a_client_at_the_change_pipe_cap_hears_the_service_is_busy() {
 #[test]
 fn a_refused_client_that_does_not_read_does_not_hold_the_listener() {
     let pipe_name: &'static str = r"\\.\pipe\wfwc-review-refusal-listener-test";
-    let (sender, _receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    // What: the runtime receiver is dropped, so a wrongly served request closes its connection at once.
+    // Why: a test that proves refusal must fail fast rather than wait for a runtime that never answers.
+    drop(receiver);
     start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
     let held = hold_silent_clients(pipe_name, MAX_ACTIVE_CLIENTS_PER_USER);
     let _non_reader = OpenOptions::new()
         .read(true)
         .write(true)
+        .security_qos_flags(windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0)
         .open(pipe_name)
         .expect("refused client opens");
     std::thread::sleep(std::time::Duration::from_millis(100));
     let started: PipeInstant = PipeInstant::now();
-    let reply = honest_call_on_pipe(pipe_name);
+    let reply = honest_call_on_pipe(pipe_name, Request::ReadState);
     let elapsed = started.elapsed();
     assert!(
         matches!(
