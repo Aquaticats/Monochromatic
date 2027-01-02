@@ -125,9 +125,9 @@ use crate::beam::beam_create_cleanup::discard_failed_create;
 /// Import the signal watcher and the signal ending.
 /// What:
 ///     `watch_ending_signals` installs the handlers,
-///     `interrupted_signal` reads the arrived signal,
+///     `signal_that_came` reads the arrived signal,
 ///     `signal_name` names it,
-///     and `end_with_signal` ends this process with it.
+///     and `end_this_process_with_the_signal_that_came` ends this process with it.
 ///     Their sibling is today's `watchingBeamCreateSignals` and `process.kill`.
 /// Why:
 ///     A stopped create removes what Beam may have made and then ends with that signal.
@@ -136,10 +136,10 @@ use crate::beam::beam_create_cleanup::discard_failed_create;
 /// ```ts
 /// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
 /// ```
-use crate::beam::beam_create_signals::{
-    end_with_signal,
-    interrupted_signal,
+use crate::ending_a_started_program::the_signal_that_came::{
+    end_this_process_with_the_signal_that_came,
     signal_name,
+    signal_that_came,
     watch_ending_signals,
 };
 
@@ -244,7 +244,7 @@ pub(crate) fn answer(
     // What: the machine made, its tier and each tier refusal.
     // Why:  the final lines and no-tier refusal read them.
     let (made, made_tier, state_level_refusals) = attempts;
-    if let Some(signal) = interrupted_signal() {
+    if let Some(signal) = signal_that_came() {
         // What: the signal's name as today's sentences spell it.
         // Why:  the interruption line and ending line name it.
         let sig_name: &str = signal_name(signal);
@@ -271,7 +271,7 @@ pub(crate) fn answer(
         let mut error_out = std::io::stderr().lock();
         let _ = error_out.write_all(line.as_bytes());
         let _ = error_out.flush();
-        end_with_signal(signal);
+        end_this_process_with_the_signal_that_came();
     }
     // What: the machine Beam made, or the refusal naming every tier's words.
     // Why:  a create no tier took failed.

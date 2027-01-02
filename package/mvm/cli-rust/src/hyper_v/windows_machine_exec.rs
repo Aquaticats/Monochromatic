@@ -126,7 +126,7 @@ pub(crate) fn run_windows_command(
     forward_stdin: bool,
     scp_command: &(String, Vec<String>),
 ) -> Result<i32, String> {
-    if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+    if crate::ending_a_started_program::the_signal_that_came::asked_to_end() {
         return Ok(SIGINT_EXIT_STATUS);
     }
     let marker: WindowsMarker = windows_machine_marker_of(host, alias, folder)?;

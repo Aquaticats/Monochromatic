@@ -27,12 +27,18 @@
 pub struct NeedReasons {
     /// Reasons the command asked for the Android SDK.
     pub android: Vec<String>,
+    /// Reasons the command asked for only the JDK.
+    pub java: Vec<String>,
     /// Reasons the command asked for the workspace's JavaScript dependencies.
     pub npm: Vec<String>,
     /// Reasons the command asked for the pinned tools.
     pub pinned_tools: Vec<String>,
+    /// Reasons the command asked for the Qt QML runtime.
+    pub qml: Vec<String>,
     /// Reasons the command asked for the Rust toolchain and C compiler.
     pub rust: Vec<String>,
+    /// Reasons the command asked for the Windows Rust target and linker.
+    pub windows_target: Vec<String>,
 }
 
 /// What:
@@ -160,14 +166,23 @@ pub fn keep_machine_ask_of(
     if !call.needs.android.is_empty() {
         need_names.push(String::from("android"));
     }
+    if !call.needs.java.is_empty() {
+        need_names.push(String::from("java"));
+    }
     if !call.needs.npm.is_empty() {
         need_names.push(String::from("npm"));
     }
     if !call.needs.pinned_tools.is_empty() {
         need_names.push(String::from("pinned-tools"));
     }
+    if !call.needs.qml.is_empty() {
+        need_names.push(String::from("qml"));
+    }
     if !call.needs.rust.is_empty() {
         need_names.push(String::from("rust"));
+    }
+    if !call.needs.windows_target.is_empty() {
+        need_names.push(String::from("windows-target"));
     }
     return KeepMachineAsk {
         command_user: if call.as_normal_user == Some(true) {

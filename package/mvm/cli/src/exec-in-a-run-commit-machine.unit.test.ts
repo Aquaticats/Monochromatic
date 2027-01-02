@@ -46,6 +46,9 @@ import {
   startFileScriptOf,
 } from '../dist/final/node/index.mjs';
 import {
+  withTheGuestsOwnStartFile,
+} from './fixture.a-guest-does-not-see-the-start-file-of-this-computer.ts';
+import {
   installGuestSyncStandIn,
 } from './fixture.guest-sync-stand-in.ts';
 import {
@@ -215,6 +218,15 @@ await describe({
   name: '',
   concurrency: 1,
   children: [
+    it({
+      name: 'a stand-in guest looks for the start file in its own folder and not on the computer it runs on',
+      fn: async () => {
+        expect(withTheGuestsOwnStartFile({
+          command: START_WHERE_THE_RUN_WORKED_PATH,
+          folder: '/guest',
+        },),).toBe('/guest/mvm-start-where-the-run-works',);
+      },
+    },),
     it({
       name: 'builds the short prefix around a one-word line, with no comma of its own',
       fn: async () => {
