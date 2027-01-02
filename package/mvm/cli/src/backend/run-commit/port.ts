@@ -37,11 +37,6 @@ export type RunCommitCreateRequest = {
    */
   readonly name: string;
   /**
-   Account the caller's command runs as: `root`, or `ubuntu` with
-   `--as-normal-user`.
-   */
-  readonly commandUser?: string;
-  /**
    Worktree template name the machine may boot from.
    */
   readonly templateName: string;

@@ -121,11 +121,13 @@ export async function execMacNote({
   alias,
   note,
   standardInput,
+  startWhereRunWorked,
   words,
 }: {
   readonly alias: string;
   readonly note: HostNote;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -151,6 +153,7 @@ export async function execMacNote({
     alias,
     keyPath: reach.keyPath,
     ...(standardInput === undefined ? {} : { standardInput, }),
+    ...(startWhereRunWorked === undefined ? {} : { startWhereRunWorked, }),
     words,
   },);
 }

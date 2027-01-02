@@ -18,6 +18,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import type { ExecResult, } from '../../exec.ts';
 import type { ExitedCommand, } from '../../spawn.ts';
 import {
@@ -280,19 +281,26 @@ async function refuseAFailedConnection({
 export async function awsExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
    Line the guest's shell reads.
    */
-  const command = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
+  /**
+   Line the guest reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked.
+   */
+  const command = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   await requireSessionPlugin();
   /**
    Machine reached.

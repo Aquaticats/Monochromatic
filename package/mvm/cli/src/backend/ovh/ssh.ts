@@ -36,6 +36,7 @@ import {
 import { spawn, } from '../../spawn.ts';
 import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import {
   OPENSSH_REMEDY,
   scpCommand,
@@ -132,21 +133,28 @@ const PROBE_COMMAND = 'true';
 export async function sshExec({
   ip,
   standardInput = 'end',
+  startWhereRunWorked,
   user,
   words,
 }: {
   readonly ip: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly user: string;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
    Line the remote login shell reads, built from the caller's words.
    */
-  const command = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: SSH_OS_FAMILY,
     words,
   },);
+  /**
+   Line the guest reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked.
+   */
+  const command = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   /**
    Command and its leading arguments, from the environment or `ssh`.
    */

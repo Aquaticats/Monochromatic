@@ -10,6 +10,7 @@
 
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import {
   NO_CONTAINER_ROUTE_RECORD,
   readContainerRouteRecord,
@@ -91,10 +92,12 @@ export async function gcloudRunRegionOf(name: string,): Promise<string> {
 export async function gcloudRunExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   if (standardInput === 'forward') {
@@ -109,10 +112,15 @@ export async function gcloudRunExec({
   /**
    Shell line this execution runs.
    */
-  const line = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
+  /**
+   Line the job's shell reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked.
+   */
+  const line = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   if (line.includes(',',)) {
     throw new Error(
       'a Cloud Run job execution passes its command as one comma-separated flag value, so a shell line holding a comma cannot be passed through gcloud; run the work with a comma-free line or put it in a script inside the image',

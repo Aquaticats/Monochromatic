@@ -55,8 +55,6 @@ export type RecordOwnerIdentity = {
 
  @param worktree - words naming the worktree, when a run made the machine
 
- @param commandUser - account a `run-commit` command ran as, when one did
-
  @param zone - Compute Engine zone, when known
 
  @returns the record, without absent optional fields
@@ -79,12 +77,10 @@ export function providerRecordOf({
   providerName,
   rental,
   state,
-  commandUser,
   worktree,
   zone,
 }: {
   readonly attempt: string;
-  readonly commandUser?: string;
   readonly createdAt: string;
   readonly host?: string;
   readonly identity: RecordOwnerIdentity;
@@ -101,7 +97,6 @@ export function providerRecordOf({
 },): ProviderRecord {
   return {
     attempt,
-    ...(commandUser === undefined ? {} : { commandUser, }),
     ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
     createdAt,
     ...(host === undefined ? {} : { host, }),

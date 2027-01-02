@@ -15,6 +15,7 @@ import { join, } from 'node:path';
 import { DATA_DIR, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import {
   maskBeamText,
   runBeam,
@@ -113,10 +114,12 @@ export async function beamContainerIdOf(name: string,): Promise<string> {
 export async function beamContainerExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -126,10 +129,15 @@ export async function beamContainerExec({
   /**
    Line the container's shell reads.
    */
-  const line = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
+  /**
+   Line the sandbox's shell reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked.
+   */
+  const line = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   /**
    What `beam container exec` answered.
    */

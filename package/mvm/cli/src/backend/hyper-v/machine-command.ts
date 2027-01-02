@@ -7,6 +7,7 @@ import type {
   HostNote,
   HostNoteReady,
 } from '../hosts/host-note-json.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import { HYPER_V_GUEST_USER, } from './guest-user.ts';
 import {
   guestCommandLine,
@@ -150,6 +151,7 @@ export async function hyperVExec({
   onStdout,
   signal,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly host?: string;
@@ -158,6 +160,7 @@ export async function hyperVExec({
   readonly onStdout?: (chunk: Buffer,) => void;
   readonly signal?: AbortSignal;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -186,6 +189,11 @@ export async function hyperVExec({
     throw new Error('the hyper-v backend cannot hand a guest command this process\'s standard input: the guest is reached over SSH with no terminal, so write what it reads with mvm push or a shell redirection',);
   }
   /**
+   Line the Linux guest's shell reads: the caller's line, or one starting where
+   a `run-commit` machine's command worked.
+   */
+  const callerLine = guestCommandLine({ words, },);
+  /**
    What the guest command answered.
    */
   const answer = await runInMachine({
@@ -194,7 +202,7 @@ export async function hyperVExec({
     note,
     ...(onStderr === undefined ? {} : { onStderr, }),
     ...(onStdout === undefined ? {} : { onStdout, }),
-    remoteCommand: guestCommandLine({ words, },),
+    remoteCommand: (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine,
     ...(signal === undefined ? {} : { signal, }),
   },);
   return {

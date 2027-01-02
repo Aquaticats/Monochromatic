@@ -17,6 +17,7 @@ import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { DATA_DIR, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { lineOnRunCommitMachine, } from '../../run-commit-machine-file.ts';
 import {
   podmanCommand,
   podmanContainerName,
@@ -98,20 +99,27 @@ function execResultOf(answer: {
 export async function podmanExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   validatePodmanName(name,);
   /**
    Line the container's shell reads.
    */
-  const line = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: 'linux',
     words,
   },);
+  /**
+   Line the container reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked.
+   */
+  const line = (startWhereRunWorked === true) ? lineOnRunCommitMachine(callerLine,) : callerLine;
   /**
    What `podman exec` answered.
    */

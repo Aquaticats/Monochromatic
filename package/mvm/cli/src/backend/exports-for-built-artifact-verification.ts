@@ -29,19 +29,3 @@ export {
   readyProviderRecordOf,
 } from './provider-record-construction.ts';
 export { recordText, } from './provider-record-types.ts';
-/**
- Run-commit command records and their wrapped guest line, exposed for
- built-artifact verification.
-
- @internal
- */
-export {
-  commandInRunCommitMachineOf,
-  NO_RUN_COMMIT_COMMAND_CONTEXT,
-  NO_RUN_COMMIT_COMMAND_USER,
-  runCommitCommandContextOfName,
-  runCommitCommandUserForPortOf,
-  runCommitCommandUserOf,
-  RUN_COMMIT_ROOT_ACCOUNT,
-  wordsInRunCommitMachineOf,
-} from './run-commit/exec-context.ts';

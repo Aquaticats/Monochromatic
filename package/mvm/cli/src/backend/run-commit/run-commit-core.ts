@@ -28,10 +28,6 @@ import {
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
-import {
-  NO_RUN_COMMIT_COMMAND_USER,
-  runCommitCommandUserForPortOf,
-} from './exec-context.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
@@ -222,44 +218,16 @@ export async function runCommitWithPorts({
       /**
        Port of one attempt, which may already write its own run-owned record.
        */
-      const {
-        create,
-        port,
-      } = attempt;
-      /**
-       Account this port's record names, when its guest runs the shared POSIX
-       scripts.
-       */
-      const portUser = runCommitCommandUserForPortOf({
-        asNormalUser: args.asNormalUser === true,
-        port,
-      },);
-      /**
-       Account the record names, when one is set or the port gives one.
-       */
-      const commandUser = create.commandUser
-        ?? ((portUser === NO_RUN_COMMIT_COMMAND_USER) ? NO_RUN_COMMIT_COMMAND_USER : portUser);
-      /**
-       Attempt carrying the account its record names.
-       */
-      const marked = (commandUser === NO_RUN_COMMIT_COMMAND_USER)
-        ? attempt
-        : {
-          ...attempt,
-          create: {
-            ...create,
-            commandUser,
-          },
-        };
+      const { port, } = attempt;
       if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
         || (!isRecordProviderName(attempt.provider,))) {
         if (effectiveArgs.keepNoDisk === true) {
           return {
-            ...marked,
+            ...attempt,
             port: keepingNoNewDisk(port,),
           };
         }
-        return marked;
+        return attempt;
       }
       /**
        Port with the run-owned record wrapper the core adds.
@@ -270,7 +238,7 @@ export async function runCommitWithPorts({
         ...((records === undefined) ? {} : { records, }),
       },);
       return {
-        ...marked,
+        ...attempt,
         port: (effectiveArgs.keepNoDisk === true) ? keepingNoNewDisk(recordedPort,) : recordedPort,
       };
     },);

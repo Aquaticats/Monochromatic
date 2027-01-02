@@ -18,7 +18,6 @@ import type {
 import type { MvmArgs, } from './index-parsers.ts';
 import { forwardBackendResult, } from './forward-backend-result.ts';
 import { keepCleaningUpThroughSignals, } from './backend/run-commit/keep-cleaning-up-through-signals.ts';
-import { wordsInRunCommitMachineOf, } from './backend/run-commit/exec-context.ts';
 
 //region Types
 
@@ -116,14 +115,6 @@ export async function runExecCommand({
     },)
     : NOTHING_HELD;
   /**
-   Words the provider turns into the guest's line, wrapped for a machine
-   `run-commit` made.
-   */
-  const words = await wordsInRunCommitMachineOf({
-    name: args.name,
-    words: args.words,
-  },);
-  /**
    Execution result with stdout, stderr, and exit code.
    */
   const result = await backend.exec({
@@ -136,7 +127,8 @@ export async function runExecCommand({
       }
       : {}),
     standardInput: args.standardInput ? 'forward' : 'end',
-    words,
+    startWhereRunWorked: true,
+    words: args.words,
   },);
   if (result.streamed === true) {
     if (result.exitCode !== 0)

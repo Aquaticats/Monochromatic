@@ -63,6 +63,7 @@ export async function exec(args: Parameters<Backend['exec']>[0],): Promise<ExecR
       alias,
       note,
       ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
+      ...(args.startWhereRunWorked === undefined ? {} : { startWhereRunWorked: args.startWhereRunWorked, }),
       words: args.words,
     },);
   }
@@ -85,6 +86,7 @@ export async function exec(args: Parameters<Backend['exec']>[0],): Promise<ExecR
       GUEST_KEY_FILE,
     ),
     ...(args.standardInput === undefined ? {} : { standardInput: args.standardInput, }),
+    ...(args.startWhereRunWorked === undefined ? {} : { startWhereRunWorked: args.startWhereRunWorked, }),
     words: args.words,
   },);
 }

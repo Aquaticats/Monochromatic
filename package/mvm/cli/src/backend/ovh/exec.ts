@@ -104,14 +104,17 @@ async function resolveTarget({
 export async function ovhExec({
   name,
   standardInput,
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   return sshExec({
     ...(standardInput === undefined ? {} : { standardInput, }),
+    ...(startWhereRunWorked === undefined ? {} : { startWhereRunWorked, }),
     words,
     ...await resolveTarget({ name, },),
   },);

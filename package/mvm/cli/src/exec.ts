@@ -7,6 +7,7 @@ import {
   VMS_DIR,
 } from './config.ts';
 import { shellLineFromWords, } from './exec-shell.ts';
+import { lineOnRunCommitMachine, } from './run-commit-machine-file.ts';
 import {
   type ExecResult,
   runGuestCommand,
@@ -77,10 +78,12 @@ export async function exec(
   {
     name,
     standardInput = 'end',
+    startWhereRunWorked,
     words,
   }: {
     readonly name: string;
     readonly standardInput?: 'end' | 'forward';
+    readonly startWhereRunWorked?: boolean;
     readonly words: readonly string[];
   },
 ): Promise<ExecResult> {
@@ -107,10 +110,17 @@ export async function exec(
   /**
    Line the guest's shell reads, built from the caller's words for this guest's shell.
    */
-  const command = shellLineFromWords({
+  const callerLine = shellLineFromWords({
     osFamily: meta.osFamily,
     words,
   },);
+  /**
+   Line the guest reads: the caller's line, or one starting where a
+   `run-commit` machine's command worked, for a Linux guest only.
+   */
+  const command = ((startWhereRunWorked === true) && (meta.osFamily === 'linux'))
+    ? lineOnRunCommitMachine(callerLine,)
+    : callerLine;
   rl.debug(`executing command in VM ${name} (${meta.osFamily}, ${meta.shell})`,);
   return await runGuestCommand({
     command,
