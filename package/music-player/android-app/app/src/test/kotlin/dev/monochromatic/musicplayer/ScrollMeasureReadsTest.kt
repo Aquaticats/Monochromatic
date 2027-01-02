@@ -176,9 +176,9 @@ class ScrollMeasureReadsTest {
                         windows = windows.receiveAsFlow(),
                         tracks = page,
                         known = { published },
-                        read = { tracks, start, count ->
-                            runs += "read start=$start count=$count"
-                            TrackMeasures.readMeasures(context, tracks, start, count)
+                        read = { tracks, positions ->
+                            runs += "read positions=$positions"
+                            TrackMeasures.readPositions(context, tracks, positions)
                         },
                         readAhead = { _, _, _ ->
                             aheadCalls.incrementAndGet()

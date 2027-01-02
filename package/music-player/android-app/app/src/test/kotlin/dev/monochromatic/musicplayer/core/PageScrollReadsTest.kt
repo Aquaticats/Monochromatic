@@ -42,8 +42,8 @@ class PageScrollReadsTest {
     /** First visible position used by the cases, two screens down the page. */
     private val screenStart: Int = 2 * visibleCount
 
-    /** Next visible position two screens on from [screenStart]. */
-    private val nextStart: Int = screenStart + 2 * visibleCount
+    /** Next visible position one screen on from [screenStart]. */
+    private val nextStart: Int = screenStart + visibleCount
 
     /** Rows on the test page, four screens tall. */
     private val pageTrackCount: Int = 4 * visibleCount
@@ -74,10 +74,12 @@ class PageScrollReadsTest {
     private data class ReadCall(
         /** Whether the read asked for the screen rows or the rows around them. */
         val kind: String,
-        /** First visible position passed to the read. */
-        val start: Int,
-        /** Visible track row count passed to the read. */
-        val count: Int,
+        /** Page positions read for the screen rows, or empty for a read ahead. */
+        val positions: List<Int> = emptyList(),
+        /** First visible position passed to a read ahead, or -1 for a screen read. */
+        val start: Int = -1,
+        /** Visible track row count passed to a read ahead, or -1 for a screen read. */
+        val count: Int = -1,
     )
 
     // What:     `@Test fun theScreenRowsAreReadBeforeAnyReadAhead()` checks the call order of one window.
@@ -98,8 +100,8 @@ class PageScrollReadsTest {
                 windows = flowOf(screenStart to visibleCount),
                 tracks = page,
                 known = { emptyMap() },
-                read = { _, start, count ->
-                    calls += ReadCall(kind = "screen", start = start, count = count)
+                read = { _, positions ->
+                    calls += ReadCall(kind = "screen", positions = positions)
                     page.associate { track -> track.uri to measured }
                 },
                 readAhead = { _, start, count ->
@@ -111,7 +113,7 @@ class PageScrollReadsTest {
             )
             assertEquals(
                 listOf(
-                    ReadCall(kind = "screen", start = screenStart, count = visibleCount),
+                    ReadCall(kind = "screen", positions = (screenStart until screenStart + visibleCount).toList()),
                     ReadCall(kind = "ahead", start = screenStart, count = visibleCount),
                 ),
                 calls.toList(),
@@ -148,9 +150,9 @@ class PageScrollReadsTest {
                     windows = windows.receiveAsFlow(),
                     tracks = page,
                     known = { emptyMap() },
-                    read = { _, start, count ->
-                        calls += ReadCall(kind = "screen", start = start, count = count)
-                        if (start == screenStart) {
+                    read = { _, positions ->
+                        calls += ReadCall(kind = "screen", positions = positions)
+                        if (screenStart in positions) {
                             firstStarted.complete(Unit)
                             releaseFirst.await()
                         }
@@ -172,8 +174,8 @@ class PageScrollReadsTest {
             refresh.join()
             assertEquals(
                 listOf(
-                    ReadCall(kind = "screen", start = screenStart, count = visibleCount),
-                    ReadCall(kind = "screen", start = nextStart, count = visibleCount),
+                    ReadCall(kind = "screen", positions = (screenStart until screenStart + visibleCount).toList()),
+                    ReadCall(kind = "screen", positions = (nextStart until nextStart + visibleCount).toList()),
                     ReadCall(kind = "ahead", start = nextStart, count = visibleCount),
                 ),
                 calls.toList(),

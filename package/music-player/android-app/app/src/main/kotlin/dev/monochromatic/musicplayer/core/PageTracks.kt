@@ -47,6 +47,16 @@ internal class PageTracks(
     /** The load-order index in the library of the track at [index]. */
     fun libraryIndexAt(index: Int): Int = items.trackIndexAt(index)
 
+    // What:     `uris[items.trackIndexAt(index)]` reads the address of one page row without making a Track.
+    // Why:      a scroll check asks whether a row already has a measure and needs no display path for that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uriAt(index: number): string { return this.uris[this.items.trackIndexAt(index)]; }
+    // ```
+    /** The address of the track at [position] in the page. */
+    fun uriAt(position: Int): String = uris[items.trackIndexAt(position)]
+
     /** The track at this position, made now. */
     override fun get(index: Int): Track {
         /** The page entry at this position. */
@@ -64,3 +74,15 @@ internal class PageTracks(
     /** The hash of any list of the same tracks, as equality with one asks. */
     override fun hashCode(): Int = super.hashCode()
 }
+
+// What:     `uriAtPosition(tracks, position)` reads a page row's address without making a Track for a page.
+// Why:      the scroll's tests count address builds, and reading an address should not also build its display path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const uriAtPosition = (tracks: Track[], position: number) =>
+//   tracks instanceof PageTracks ? tracks.uriAt(position) : tracks[position].uri;
+// ```
+/** The address of the track at [position] of [tracks], read without making a track for a page. */
+internal fun uriAtPosition(tracks: List<Track>, position: Int): String =
+    if (tracks is PageTracks) tracks.uriAt(position) else tracks[position].uri

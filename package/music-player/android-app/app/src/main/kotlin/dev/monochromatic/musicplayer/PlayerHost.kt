@@ -1055,8 +1055,9 @@ fun playerHost(
             // A stale track counts as unread, so the pass reads it again.
             known = { controller.uiState.measures - MeasureInvalidation.pending.keys },
             firstVisibleUri = { controller.uriAt(firstVisibleTrack.intValue) },
+            firstVisiblePosition = { pageTracks.positionOfTrack(firstVisibleTrack.intValue) },
             visibleCount = { visibleTrackCount.intValue },
-            read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
+            read = { page, positions -> TrackMeasures.readPositions(context, page, positions) },
             publish = { updates ->
                 publishMeasures(controller, updates)
                 MeasureInvalidation.settle(asked = staleMeasures, read = updates.keys)
@@ -1085,7 +1086,8 @@ fun playerHost(
             }.filterNotNull().distinctUntilChanged(),
             tracks = pageTracks,
             known = { controller.uiState.measures },
-            read = { page, start, count -> TrackMeasures.readMeasures(context, page, start, count) },
+            stale = { uri -> uri in MeasureInvalidation.pending },
+            read = { page, positions -> TrackMeasures.readPositions(context, page, positions) },
             readAhead = { page, start, count -> TrackMeasures.readAheadPeaks(context, page, start, count) },
             publish = { updates -> publishMeasures(controller, updates) },
             log = { line -> Log.i(MEASURE_TAG, line) },
