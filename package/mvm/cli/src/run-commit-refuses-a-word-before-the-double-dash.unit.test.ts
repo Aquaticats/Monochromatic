@@ -59,6 +59,7 @@ async function ranWith(words: readonly string[],): Promise<{
       ...beamEnv({ state, },),
       GIT_CONFIG_GLOBAL: '/dev/null',
       GIT_CONFIG_NOSYSTEM: '1',
+      PATH: `${sandbox.bin}:/usr/bin`,
     },
     sandbox: { ...sandbox, },
   },);
