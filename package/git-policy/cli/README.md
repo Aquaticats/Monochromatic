@@ -3498,10 +3498,23 @@ If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
 Both forms let Git report the working tree without taking the optional index lock,
 and the wrapper then skips both the full lock walk and its own record write and index-lock lookup.
-An ordinary `git status` no longer walks the Git directory for abandoned locks either:
+An ordinary `git status` or `git diff` no longer walks the Git directory for abandoned locks either:
 it writes its own record and judges only its worktree's `index.lock` when that lock stands,
 then lets Git take its optional lock or skip refreshing the index when the lock is held.
-Other abandoned locks wait for a command that must take a lock.
+Reading commands that take no lock at all,
+such as `log`,
+`show`,
+`grep` and `blame`,
+skip the pass whole and look for no leftover reference lock.
+Other abandoned locks wait for a command that must take a lock,
+which looks only at each Git directory's top level,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply`,
+where its own lock can stand,
+and never at the wrapper's own folders or hidden drawn copies.
 For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
 use an ordinary status call in the original checkout.
 A background poll with the global option can skip the retry.
@@ -4361,6 +4374,10 @@ sends no snapshot request and prints one line saying the space is freed later an
 With no holder-only stop it sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
+with the marked-origin check and the root unmount scan check before it,
+and the destroy's own `EBUSY` answer,
+asked again under its bound,
+names a holder by the one who-keeps-it-busy search,
 attempts the origin cleanup,
 settles the Git registration and removes its own records.
 A settle with no force of its own,
@@ -4535,8 +4552,12 @@ step by step:
   is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
-  with a fresh all-namespace holder scan and the marked-origin check before each request and before the head,
-  so a clone a namespace still holds refuses and no snapshot of it is destroyed;
+  with a fresh all-namespace holder scan before each snapshot request,
+  and the marked-origin check before each request and before the head,
+  so a clone a namespace still holds refuses before a snapshot of it is destroyed;
+  the head destroy has no fresh holder scan,
+  because `ZFS_IOC_DESTROY` refuses a held dataset with `EBUSY`,
+  and the removal then searches once for who keeps it busy;
 - the names settled by their recorded GUIDs
   and a newly created own snapshot added to the plan,
   and the kept plan a killed,
@@ -7727,18 +7748,34 @@ and how the service's own reclaimer takes a lock carrying the commit service's m
 The pass runs before every wrapped command that must take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not held behind a lock the wrapper can prove dead.
-It reads the Git directories by their own entries,
-starts no Git and leaves the object store,
-logs,
-rerere cache and holder records alone.
+It reads only where Git writes a lock a person's command can meet:
+each Git directory's own top level (`index.lock`,
+`HEAD.lock`,
+`packed-refs.lock`,
+`config.lock`,
+`shallow.lock`,
+`MERGE_RR.lock`),
+every folder below `refs`,
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
+It starts no Git and never descends the wrapper's own record folders,
+its hidden drawn copies,
+worktree copy records,
+the job queue,
+saved Cargo lock copies,
+`lfs`,
+the logs,
+the object store,
+the rerere cache or another worktree's registration.
 It looks at the locks of the worktree the command runs in and at the shared ones,
 so a lock in another linked worktree is cleared by a command you run there.
 [Where it runs, and what it costs](SPEC.md#where-it-runs-and-what-it-costs) in `SPEC.md`
-gives the worktree registrations the scan leaves unopened,
-and when such a lock is kept even then.
-The pass also skips the Git directory's job queue and saved Cargo lock copies.
-These exclusions do not hide branches such as `logs/example`.
-A lock on that branch is still a Git lock.
+gives the walk and when such a lock is kept even then.
+A branch with a storage folder's name under `refs`,
+such as `logs/example`,
+still gets its lock checked.
 Each pass reads a bounded group of entries from the folder of process records.
 If it finds a Git lock,
 it judges the lock from the beginning of the folder.

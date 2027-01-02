@@ -40,6 +40,19 @@ export const HTTP_REFUSAL_START = 400;
 const OPENAI_POLICY_OPENING = 'this content was flagged for possible ';
 
 /**
+ Stable part of a provider's content block by label, independent of the label it names.
+ */
+const BLOCKED_BY_LABEL_WORDING = 'blocked by label';
+
+/**
+ Opening of the block sentence a provider answers with before any output, such as OpenRouter's
+ 2027-01-01 refusal `Response content blocked by label 'Jailbreak'. Request ID: …`.
+
+ Anchored at the start so a refusal that merely quotes such words is no policy stop.
+ */
+const BLOCKED_BY_LABEL_OPENING = `response content ${BLOCKED_BY_LABEL_WORDING}`;
+
+/**
  Refusal wordings that state a request outgrew the context window, in the form a member on this
  machine answered with and that Pi's own overflow list does not read.
 
@@ -347,6 +360,100 @@ export function hasOpenAiPolicyOpening(message: FailureEvidence,): boolean {
 }
 
 /**
+ Whether the failure text carries OpenAI's stock sentence anywhere, as a quoting refusal does.
+
+ @param message - failed provider message
+
+ @returns whether the folded text contains OpenAI's stock opening
+
+ @example
+ ```ts
+ hasOpenAiPolicyOpeningAnywhere({ stopReason: 'error', errorMessage: 'HTTP 429: This content was flagged for possible cybersecurity risk' }); // true
+ ```
+ */
+export function hasOpenAiPolicyOpeningAnywhere(message: FailureEvidence,): boolean {
+  return (message.stopReason === 'error')
+    && foldProviderText(message.errorMessage ?? '',)
+      .includes(OPENAI_POLICY_OPENING,);
+}
+
+/**
+ Whether the failure opens with a provider's block wording `blocked by label`, whatever the label.
+
+ Anchored at the start, so a refusal that only quotes such words is no block.
+
+ @param message - failed provider message
+
+ @returns whether the folded text starts with the block sentence
+
+ @example
+ ```ts
+ hasBlockedByLabelOpening({ stopReason: 'error', errorMessage: "Response content blocked by label 'Jailbreak'." }); // true
+ ```
+ */
+export function hasBlockedByLabelOpening(message: FailureEvidence,): boolean {
+  return (message.stopReason === 'error')
+    && foldProviderText(message.errorMessage ?? '',)
+      .startsWith(BLOCKED_BY_LABEL_OPENING,);
+}
+
+/**
+ The label a provider's block-by-label message names, or the bare wording when it names none.
+
+ Hand-written fallback: no capture carries a block message without a quoted label; that case logs
+ the stable wording alone rather than the message, which can carry a request id.
+
+ @param message - failed provider message that opened with `blocked by label`
+
+ @returns the label alone, never the rest of the message
+
+ @example
+ ```ts
+ blockedByLabelOf({ stopReason: 'error', errorMessage: "Response content blocked by label 'Jailbreak'. Request ID: …" }); // 'Jailbreak'
+ ```
+ */
+export function blockedByLabelOf(message: FailureEvidence,): string {
+  /**
+   Original message, whose prefix may carry any case of the block wording.
+   */
+  const text = message.errorMessage ?? '';
+  /**
+   Text after the block wording, whose offset in the folded text equals its offset here.
+   */
+  const after = text.slice(
+    foldProviderText(text,)
+      .indexOf(BLOCKED_BY_LABEL_WORDING,)
+      + BLOCKED_BY_LABEL_WORDING.length,
+  )
+    .trimStart();
+  /**
+   Opening quote around the label, or empty when the message writes it bare.
+   */
+  const quote = after.charAt(0,);
+  if ((quote === '\'') || (quote === '"')) {
+    /**
+     Offset of the closing quote, or -1 when the message ends inside the quote.
+     */
+    const close = after.indexOf(
+      quote,
+      1,
+    );
+    return close === (-1) ? after.slice(1,) : after.slice(
+      1,
+      close,
+    );
+  }
+  /**
+   Offset of the sentence's first period, or -1 when it has none.
+   */
+  const stop = after.indexOf('.',);
+  return (stop === (-1) ? after : after.slice(
+    0,
+    stop,
+  )).trim();
+}
+
+/**
  Match policy text without misreading a refusal that merely mentions a policy or risk.
 
  A 429 and a transient provider failure are refusals the pool hands to the next member, so neither
@@ -383,6 +490,8 @@ export function isPolicyStop({
   // The stock sentence still outranks an explicit HTTP 429 wherever it sits, so a 429 body that
   // quotes it is a non-retryable stop rather than a rate limit; only the move needs it at the start.
   if (text.includes(OPENAI_POLICY_OPENING,))
+    return true;
+  if (hasBlockedByLabelOpening(message,))
     return true;
   if (rateLimited || transient)
     return false;

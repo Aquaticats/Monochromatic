@@ -63,6 +63,11 @@ export type GuestBackend = {
    */
   readonly mvmArgumentWords: readonly string[];
   /**
+   The words that ask `mvm run-commit` to start the command again on another machine when the provider takes this one
+   away, empty on a backend whose machines nobody takes away (`mvm` refuses the option there).
+   */
+  readonly againWhenTakenAwayWords: readonly string[];
+  /**
    The words that declare the machine needs only a virtual machine meets, so the create runs on a virtual machine and never in a container.
    */
   readonly createMachineKindWords: readonly string[];
@@ -381,6 +386,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'libvirt',
     ],
+    againWhenTakenAwayWords: [],
     // `mvm`'s cloud-init seed sets the guest's hostname to the name the run gave it.
     hostnameOf: libvirtGuestHostnameOf,
     // The guest agent runs as root, so a step that must be root asks for nothing.
@@ -398,6 +404,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     mvmArgumentWords: [
       '--backend',
       'beam',
+    ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
     ],
     // Beam names the machine `mvm-<name>` and its own hostname is the VM's name, measured on a live run on 2026-12-16.
     hostnameOf: prefixedGuestHostnameOf,
@@ -421,6 +430,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'ovh',
     ],
+    againWhenTakenAwayWords: [],
     // OVHcloud turns an instance name into its hostname, and mvm names the instance `mvm-<name>`.
     hostnameOf: prefixedGuestHostnameOf,
     // The command runs over SSH as the image's own account, which the Ubuntu image lets sudo without a password.
@@ -446,6 +456,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
       '--backend',
       'gcloud',
     ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
+    ],
     // Compute Engine names the instance `mvm-<name>`, which is the hostname its Ubuntu image answers with.
     hostnameOf: prefixedGuestHostnameOf,
     // `gcloud compute ssh` connects as the image's own `ubuntu` account, which the image lets sudo without a password.
@@ -467,6 +480,9 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     mvmArgumentWords: [
       '--backend',
       'auto',
+    ],
+    againWhenTakenAwayWords: [
+      '--again-when-taken-away',
     ],
     // The virtual provider lands on libvirt, Beam or Google Cloud; the record it writes names which, and so the hostname.
     hostnameOf: virtualProviderGuestHostnameOf,
@@ -498,6 +514,7 @@ const THIS_MACHINE_BACKEND: GuestBackend = {
   kind: 'libvirt',
   createMachineKindWords: [],
   mvmArgumentWords: [],
+  againWhenTakenAwayWords: [],
   hostnameOf: function thisMachineHostname(): string {
     return hostname();
   },
@@ -594,55 +611,7 @@ export async function resolveGuestBackend({
 
 //endregion Resolution
 
-//region Steps that need a power cycle
-
-/**
- The steps whose subject is the guest's own reboot or its power cut, or which run those steps.
- A backend that cannot stop and start its guest can neither, so these refuse before a guest is made.
- */
-export const POWER_CYCLE_STEPS: readonly string[] = [
-  'zfs-add',
-  'zfs-add-boot-before',
-  'zfs-add-boot-reboot',
-  'zfs-add-boot-plant',
-  'zfs-add-boot-after',
-  'zfs-add-power-before',
-  'zfs-add-power-after',
-  'zfs-add-log-draft-before',
-  'zfs-add-log-draft-after',
-];
-
-/**
- Refuse a step whose subject is a reboot or a power cut on a backend that cannot power-cycle its guest.
-
- Said before anything is created: the step names itself, the backend and what stands in the way, so a run that cannot
- run it never leaves a machine behind.
-
- @param backend - the backend this run resolved
-
- @param step - the step the run named
-
- @throws Error naming the step, the backend and the reason
-
- @example
- ```ts
- refuseAStepThatNeedsAPowerCycle({ backend: GUEST_BACKENDS.ovh, step: 'zfs-add-boot-reboot' }); // throws
- refuseAStepThatNeedsAPowerCycle({ backend: GUEST_BACKENDS.ovh, step: 'zfs-attach-arm' }); // returns
- ```
- */
-export function refuseAStepThatNeedsAPowerCycle({
-  backend,
-  step,
-}: {
-  readonly backend: GuestBackend;
-  readonly step: string;
-}): void {
-  if ((!POWER_CYCLE_STEPS.includes(step,)) || backend.powerCycles) {
-    return;
-  }
-  throw new Error(
-    `step '${step}' reboots the guest or cuts its power, and backend '${backend.kind}' cannot power-cycle a machine: mvm never stops, pauses, shelves or resumes an instance on it, so a guest that did not come back could be neither reset nor inspected`,
-  );
-}
-
-//endregion Steps that need a power cycle
+export {
+  POWER_CYCLE_STEPS,
+  refuseAStepThatNeedsAPowerCycle,
+} from './guest-backend-power-cycle-steps.ts';

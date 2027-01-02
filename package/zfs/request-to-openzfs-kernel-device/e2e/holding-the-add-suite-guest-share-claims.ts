@@ -1,6 +1,9 @@
 // Holding the add-suite guest-share claims that run against stand-ins: suite option refusal, destruction and destroy failure.
 
 import {
+  GUEST_SHARE_ATTEMPTS,
+} from './trying-one-add-suite-guest-share.ts';
+import {
   runAOneGuestShareWithStandIn,
 } from './running-a-guest-share-against-the-mvm-stand-in.ts';
 import {
@@ -334,6 +337,119 @@ export async function holdTheAddSuiteGuestShareClaims({
       && refusedAccountText.includes('PASS [ 1.000s]',)
       && (refusedAccountStanding.length === 1)
       && (refusedAccountFirst?.name === 'add-suite-account-destroy-refused'),
+  },);
+  /**
+   The share that fails in prepare, whose guest the provider took back before the first destroy.
+   */
+  const takenShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-guest-taken-back',
+    ending: 'prepare-fails',
+    destroyTakenAwayOnce: true,
+  },);
+  /**
+   The taken-back share's calls, remaining machines and result.
+   */
+  const {
+    calls: takenCalls,
+    machines: takenMachines,
+    result: takenResult,
+  } = takenShare;
+  /**
+   The taken-back share's result log.
+   */
+  const takenLog = takenResult.log;
+  /**
+   The taken-back share's failure words.
+   */
+  const takenReason = takenLog.failureReason ?? '';
+  /**
+   Every machine the taken-back share left standing.
+   */
+  const takenStanding = takenResult.standingMachines ?? [];
+  hold({
+    claim: 'a guest the provider took back after a failed attempt is made again for each of its three tries and leaves no standing machine',
+    holds: (createCallsOf(takenCalls,) === GUEST_SHARE_ATTEMPTS)
+      && (takenMachines.length === 0)
+      && (takenStanding.length === 0)
+      && (takenLog.failureReason !== undefined)
+      && (!takenReason.includes('destroying the guest also failed',))
+      && (!takenReason.includes('still stands',)),
+  },);
+  /**
+   The share whose tests finished, whose guest the provider took back before its destroy.
+   */
+  const takenAfterTestsShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-guest-taken-back-after-tests',
+    ending: 'ends',
+    destroyTakenAwayOnce: true,
+  },);
+  /**
+   The taken-back-after-tests share's remaining machines and result.
+   */
+  const {
+    machines: takenAfterTestsMachines,
+    result: takenAfterTestsResult,
+  } = takenAfterTestsShare;
+  /**
+   The taken-back-after-tests share's result log.
+   */
+  const takenAfterTestsLog = takenAfterTestsResult.log;
+  /**
+   The taken-back-after-tests share's log text.
+   */
+  const takenAfterTestsText = takenAfterTestsLog.text ?? '';
+  /**
+   Every machine the taken-back-after-tests share left standing.
+   */
+  const takenAfterTestsStanding = takenAfterTestsResult.standingMachines ?? [];
+  hold({
+    claim: 'a guest the provider took back after its tests are done leaves no standing machine and is not counted failed',
+    holds: (takenAfterTestsMachines.length === 0)
+      && (takenAfterTestsStanding.length === 0)
+      && (takenAfterTestsLog.failureReason === undefined)
+      && takenAfterTestsText.includes('PASS [ 1.000s]',),
+  },);
+  /**
+   The share that fails in prepare, whose destroy is refused and whose backend listing cannot be read.
+   */
+  const unreadableShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-guest-listing-unreadable',
+    ending: 'prepare-fails',
+    destroyRefusal: 'provider refused the delete',
+    listFailsAfterDestroy: true,
+  },);
+  /**
+   The unreadable-listing share's remaining machines and result.
+   */
+  const {
+    machines: unreadableMachines,
+    result: unreadableResult,
+  } = unreadableShare;
+  /**
+   The unreadable-listing share's result log.
+   */
+  const unreadableLog = unreadableResult.log;
+  /**
+   The unreadable-listing share's failure words.
+   */
+  const unreadableReason = unreadableLog.failureReason ?? '';
+  /**
+   Every machine the unreadable-listing share left standing.
+   */
+  const unreadableStanding = unreadableResult.standingMachines ?? [];
+  /**
+   The first machine the unreadable-listing share left standing.
+   */
+  const [unreadableFirst,] = unreadableStanding;
+  hold({
+    claim: 'a guest whose destroy failed and whose backend listing cannot be read counts as standing and says so in its failure words',
+    holds: (unreadableMachines.length === 1)
+      && (unreadableStanding.length === 1)
+      && (unreadableFirst?.name === 'add-suite-guest-listing-unreadable')
+      && unreadableReason.includes('counts as standing',),
   },);
 }
 

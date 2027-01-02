@@ -50,8 +50,8 @@ with no virtualization tools added.
 Every rule takes `nowMs` as an argument,
 so a test moves time.
 A template without mvm's dev-tools prefix is never chosen,
-aged or removed,
-so a worktree `run-commit` template stays.
+aged or removed by these dev-tools rules;
+a worktree `run-commit` template expires 24 hours after it was made and the next `run-commit` at Beam removes it beside its work.
 
 `stored-image-bake-lock.ts` holds `claimStoredImageBake`:
 one lock file per backend under the backend's data directory,
@@ -269,7 +269,8 @@ Current compute rates are at `https://www.beam.cloud/pricing`.
 The VM pages describe no automatic expiry for templates,
 and the template list and create options carry no lifetime field.
 The 24-hour rule is mvm's own:
-mvm stops using an expired template and removes it on a create or update.
+mvm stops using an expired dev-tools template and removes it on a create or update,
+and removes an expired `run-commit` template on the next `run-commit` at Beam.
 
 ## Whether `beam-container` can start from our own image
 

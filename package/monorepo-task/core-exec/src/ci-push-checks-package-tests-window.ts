@@ -8,10 +8,8 @@
  @module
  */
 
-import {
-  PANTS_RAN_NOTHING,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import { PANTS_RAN_NOTHING, } from './ci-push-checks-package-tests-judge.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 
 /**
  What the line the boundary harness prints after a pass starts with: `windowBoundaryPassedMark` of

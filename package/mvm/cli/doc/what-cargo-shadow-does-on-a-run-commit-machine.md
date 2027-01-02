@@ -31,10 +31,37 @@ and whether a root account on every rented image lacks a user manager is not ass
 with its release,
 archive address and sha256
 (`src/dev-tools-recipe-cargo-shadow.ts`).
-Nothing compiles it:
+A `run-commit` preparation compiles nothing:
 the archive is downloaded,
 its sha256 is checked,
 and its one top folder is unpacked below `/opt/mvm-dev-tools/cargo-shadow`.
+A baked dev-tools image installs that release,
+then builds the `main` branch at the moment the bake fetches it (the recipe names no commit)
+and points the `cargo` and `cargo-shadow` links at that build
+(`cargoShadowBuildFromMainLinesOf` and `cargoShadowUseMainLinesOf`).
+The build fetches `main` with a sparse checkout of those folders
+and runs the recipe toolchain's `cargo` with its `bin` folder first on `PATH`,
+so `rustc` is found.
+It records the built commit in `/opt/mvm-dev-tools/cargo-shadow-main/main-commit`.
+The recipe is the same from a full checkout,
+a shallow one and a folder without Git,
+so one stored image serves every caller until it expires after a day;
+its `cargo-shadow` is then at most a day behind `main`.
+When a step fails its output is printed
+and one line names the reason beside the release that runs instead.
+On a plain Ubuntu 26.04 Google Cloud machine with 8 vCPUs on 2027-01-01,
+the mended recipe's cargo-shadow step took 108 s in all
+(about 3 s for the fetch and checkout and about 100 s for the build),
+left 9.2 MB in `/opt/mvm-dev-tools/cargo-shadow-main`,
+and removed its source and build folders;
+a second run of the same recipe exited with no build.
+That run's `/usr/local/bin/cargo-shadow --version` printed `cargo-shadow 0.1.5-alpha.74`,
+the release string without the commit;
+the commit is in `main-commit`.
+The practice-repository test
+`builds cargo-shadow from main from a fetched practice repository with the recipe toolchain on PATH`
+was red before the fix and green after it,
+and a second test checks the failure line names the reason.
 
 The folder `/opt/mvm-dev-tools/cargo-shadow-bin` holds a `cargo` symbolic link to the installed `cargo-shadow`.
 The recipe puts that folder before `/usr/local/bin` in two ways:
