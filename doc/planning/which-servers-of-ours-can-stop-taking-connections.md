@@ -596,14 +596,14 @@ then starts the raised copy and accepts only that process
 Users:
 the same command's raised copy during an allow,
 remove or setup change
-(`src/win/elevation.rs:14-17`).
+(`src/win/elevation.rs:499-512`;
+`src/win/elevation_setup_session.rs:147-175`).
 Package state:
 active (`package/windows-firewall/command-app/README.md:1-10`).
 
 - All work stuck:
   the raised copy runs each action's blocking work on a worker thread
-  (`src/win/elevation_raised_work.rs:173-196`)
-  while its main thread sends `Heartbeat` frames every 2 s
+  (`src/win/elevation_raised_work.rs:173-196`) while its main thread sends `Heartbeat` frames every 2 s
   (`:88`,
   `:202-224`;
   `src/win/elevation_raised.rs:192-246`,
@@ -614,12 +614,11 @@ active (`package/windows-firewall/command-app/README.md:1-10`).
   `src/win/elevation.rs:329-334`;
   `src/win/elevation_pipe_io.rs:111-178`),
   skips heartbeats for a change or removal
-  (`src/win/elevation.rs:347-356`)
-  and paints them for setup (`src/win/elevation_setup_session.rs:221-224`).
+  (`src/win/elevation.rs:347-356`) and paints them for setup (`src/win/elevation_setup_session.rs:221-224`).
   A raised copy that stops answering therefore ends after the bound:
   its silence becomes `RaisedError::Silent` (`src/raised_copy_answer_wait.rs:247-256`),
-  the command shows a plain line saying it may have changed something and to check
-  `wfwc rules` and `wfwc` (`:141-145`,
+  the command shows a plain line that says it may have changed something
+  and names `wfwc rules` and `wfwc` to look (`:141-145`,
   `:158-173`;
   `src/win/elevation_setup_session.rs:201-204`;
   `src/win/host_setup.rs:346`),
@@ -629,10 +628,10 @@ active (`package/windows-firewall/command-app/README.md:1-10`).
   whose id is checked (`src/win/elevation_pipe.rs:225-235`).
   A silent or partial client that is not that process is refused and the pipe closes;
   the raised process sends heartbeats while long rule or removal work runs
-  (`src/win/elevation_raised_work.rs:202-224`)
-  and its silence ends the command at the bound above.
+  (`src/win/elevation_raised_work.rs:202-224`) and its silence ends the command at the bound above.
 - No open file left:
-  creating the pipe or its wait event fails before a door exists,
+  creating the pipe fails before a door exists,
+  and a failed wait event closes it before accepting,
   and the command reports the failure
   (`src/win/elevation.rs:410-435`;
   `src/win/elevation_pipe.rs:188-190`,
