@@ -602,10 +602,10 @@ fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
     );
 }
 
-/// The element a listener meets for a rail letter is the whole 48 px cell,
+/// The element a listener meets for a rail letter sits centered in its whole 48 px cell,
 /// and its default action still scrolls the names there.
 #[test]
-fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
+fn a_listener_meets_the_letter_centered_in_its_whole_cell() {
     let app = window_with_letters(SHORT_HEIGHT);
     let before = drawn_state(&app);
     let chosen = before
@@ -615,29 +615,35 @@ fn the_rail_cell_a_listener_meets_is_the_whole_48_px_cell() {
         .find(|letter| return !before.letters_in_view.contains(letter))
         .expect("a letter on the rail whose folders are out of view");
     let chosen_label = chosen.to_string();
-    let spoken: Vec<(String, (f32, f32, f32, f32))> = with_role(&app, AccessibleRole::RadioButton)
-        .iter()
-        .map(|element| {
-            return (
-                element.accessible_label().unwrap_or_default().to_string(),
-                box_of(element),
-            );
-        })
-        .collect();
-    let (_label, rect) = spoken
-        .iter()
-        .find(|(label, _rect)| return label == &chosen_label)
-        .unwrap_or_else(|| panic!("no radio button named {chosen_label} in {spoken:?}"));
-    assert!(
-        rect.2 >= CELL_PX - TOLERANCE_PX && rect.3 >= CELL_PX - TOLERANCE_PX,
-        "the cell a screen reader lands on for {chosen} is the whole target, got {rect:?}"
-    );
-    let cell = with_role(&app, AccessibleRole::RadioButton)
-        .into_iter()
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-label")
         .find(|element| {
             return element.accessible_label().as_deref() == Some(chosen_label.as_str());
         })
-        .expect("the radio button of the chosen letter");
+        .expect("the drawn letter of the chosen cell");
+    assert_eq!(
+        cell.accessible_role(),
+        Some(AccessibleRole::RadioButton),
+        "the letter a screen reader lands on for {chosen} is a radio button"
+    );
+    let cell_rect = before.cells[&chosen];
+    let letter_rect = box_of(&cell);
+    let letter_centre_y = letter_rect.1 + letter_rect.3 / 2.0;
+    let cell_centre_y = cell_rect.1 + cell_rect.3 / 2.0;
+    assert!(
+        (letter_centre_y - cell_centre_y).abs() <= TOLERANCE_PX
+            && letter_rect.2 >= CELL_PX - TOLERANCE_PX,
+        "the letter for {chosen} sits centered across its whole cell, got letter {letter_rect:?} in cell {cell_rect:?}"
+    );
+    let touch = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        .map(|element| return box_of(&element))
+        .find(|rect| {
+            return (rect.1 + rect.3 / 2.0 - cell_centre_y).abs() <= TOLERANCE_PX;
+        })
+        .expect("the touch target of the chosen cell");
+    assert!(
+        touch.2 >= CELL_PX - TOLERANCE_PX && touch.3 >= CELL_PX - TOLERANCE_PX,
+        "the whole cell for {chosen} still takes a press, got {touch:?}"
+    );
     assert_eq!(
         cell.accessible_checked(),
         Some(app.get_current_cell() == chosen.to_string()),
