@@ -1271,6 +1271,45 @@ mod gcloud_destroy_answer;
 mod gcloud_remove_template_answer;
 
 /// What:
+///     Finds,
+///     in one disks listing,
+///     the disks that belong to the typed name.
+/// Why:
+///     One listing read whole cannot split a disk a saving run labels between two listings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listGcloudDisks } from './backend/gcloud/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_remove_template_finding;
+
+/// What:
+///     Builds today's refusals of a template removal when no disk of the name stands.
+/// Why:
+///     Each missing case prints a different sentence naming what stands instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The refusal sentences of remove-template.ts.
+/// ```
+#[cfg(unix)]
+mod gcloud_remove_template_refusals;
+
+/// What:
+///     Removes every matched disk,
+///     waiting until Google's listing omits each one.
+/// Why:
+///     Today's order deletes and confirms one disk before the next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deleteGcloudRunCommitDisk } from './backend/gcloud/run-commit-templates.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_remove_template_removing;
+
+/// What:
 ///     Holds and reads the local run-commit lock that guards a leftover disk.
 /// Why:
 ///     Today's remove-template refuses while a live run of the name holds its lock.
