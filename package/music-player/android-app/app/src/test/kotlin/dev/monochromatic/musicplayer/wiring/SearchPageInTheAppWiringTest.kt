@@ -513,6 +513,25 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
     }
 
+    /** On the wide screen the visible Back arrow also returns focus to the right pane header's Search button. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun wideVisibleBackLeavesSearchAndReturnsFocusToTheSearchButton() {
+        controller.openLibrary(alpha(count = 3))
+        showHost()
+        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).requestFocus()
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
+    }
+
     /** On the wide screen Search fills the right pane while the folder browser stays on the left. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = INNER_PANEL)
