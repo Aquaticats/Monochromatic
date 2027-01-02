@@ -402,7 +402,7 @@ const line = command.replaceAll(startFile, path.join(guest, 'mvm-start-where-the
 const child = spawn('/bin/sh', ['-c', line], {
   cwd: guest,
   env: { PATH: '/usr/bin:/bin' },
-  stdio: ['ignore', 'inherit', 'inherit'],
+  stdio: ['inherit', 'inherit', 'inherit'],
 });
 child.on('error', () => process.exit(127));
 child.on('exit', (code, signal) => process.exit(code === null ? 255 : code));
