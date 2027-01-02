@@ -177,12 +177,14 @@ export component SeekRow inherits HorizontalLayout {
         withheld-time.restart();
         root.seek(seconds);
     }
-    // Converts a pointer x position over the track into a fraction clamped to zero to one.
+    // Converts a pointer x position over the track into a fraction clamped to zero to one, measured from the reading
+    // start edge so a finger near the right edge is the song's start in right-to-left reading.
     function fraction-at(x: length) -> float {
         if !(slider-box.width > 0px) {
             return 0;
         }
-        return max(0, min(1, x / slider-box.width));
+        let along = root.right-to-left ? slider-box.width - x : x;
+        return max(0, min(1, along / slider-box.width));
     }
 
     // Fixed width of each time cell, rounded up to whole pixels from the total label, so the clock text never moves the
