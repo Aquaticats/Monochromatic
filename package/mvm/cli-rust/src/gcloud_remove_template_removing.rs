@@ -25,6 +25,7 @@
 /// await wait(pollMs);
 /// ```
 use std::thread;
+/// Import `Duration` of `std::time`.
 use std::time::Duration;
 
 /// Import the disk delete failure sentence builder.
@@ -74,6 +75,7 @@ use crate::gcloud_destroy_waiting_and_kept_connections::{
 /// import type { GcloudAnswer } from './runner.ts';
 /// ```
 use crate::gcloud_https_client::GcloudAnswer;
+/// Import `GcloudReadContext` of `gcloud_https_token`.
 use crate::gcloud_https_token::GcloudReadContext;
 
 /// Import the disk delete HTTPS call and disk listing reader.
@@ -89,6 +91,7 @@ use crate::gcloud_https_token::GcloudReadContext;
 /// import { listGcloudDisks } from './machine-presence.ts';
 /// ```
 use crate::gcloud_disk_reading::read_disks;
+/// Import `delete_disk` of `gcloud_https_writes`.
 use crate::gcloud_https_writes::delete_disk;
 
 /// Import the disk and machine record types.
@@ -103,6 +106,7 @@ use crate::gcloud_https_writes::delete_disk;
 /// import type { GcloudDisk, GcloudMachine } from './types.ts';
 /// ```
 use crate::gcloud_disk_reading::GcloudDisk;
+/// Import `GcloudMachine` and `MachinesRead` of `gcloud_list_reading`.
 use crate::gcloud_list_reading::{
     GcloudMachine,
     MachinesRead,

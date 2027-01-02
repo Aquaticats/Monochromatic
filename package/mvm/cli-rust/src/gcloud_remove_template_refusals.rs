@@ -86,6 +86,7 @@ use crate::gcloud_destroy_waiting_and_kept_connections::{
 /// import type { GcloudDisk, GcloudMachine } from './types.ts';
 /// ```
 use crate::gcloud_disk_reading::GcloudDisk;
+/// Import `GcloudMachine` and `MachinesRead` of `gcloud_list_reading`.
 use crate::gcloud_list_reading::{
     GcloudMachine,
     MachinesRead,
@@ -104,6 +105,7 @@ use crate::gcloud_list_reading::{
 /// import { tagged } from '@monochromatic-dev/logger-core/ts';
 /// ```
 use crate::destroy_text::refused;
+/// Import `SizesAnswer` of `gcloud_sizes_settings`.
 use crate::gcloud_sizes_settings::SizesAnswer;
 
 /// Import the name-membership check of the finding part.

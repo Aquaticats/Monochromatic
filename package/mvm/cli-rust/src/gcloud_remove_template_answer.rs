@@ -108,6 +108,7 @@ use crate::gcloud_list_requests::{
     read_zones,
 };
 
+/// Import `MachinesRead` of `gcloud_list_reading`.
 use crate::gcloud_list_reading::MachinesRead;
 
 /// Import the kept-template check.
@@ -193,6 +194,7 @@ use crate::gcloud_sizes_settings::{
 /// Import the zone-name test.
 use crate::kept_zones_file::is_zone_name;
 
+/// Import `refused` of `destroy_text`.
 use crate::destroy_text::refused;
 
 /// Import the name check,
@@ -215,6 +217,7 @@ use crate::destroy_checks::{
     logging_differs_from_plain,
 };
 
+/// Import `AcquireLock` and `acquire` and `release` of `run_commit_lock`.
 use crate::run_commit_lock::{
     AcquireLock,
     acquire,

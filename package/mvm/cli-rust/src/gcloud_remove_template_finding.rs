@@ -65,6 +65,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::beam_list_reading::VM_PREFIX;
 
+/// Import `is_kept_template` of `gcloud_destroy_answer`.
 use crate::gcloud_destroy_answer::is_kept_template;
 /// Import the disk record type and the kept-template check.
 /// What:
