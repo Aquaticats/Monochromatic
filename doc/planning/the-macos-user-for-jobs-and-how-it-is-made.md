@@ -296,6 +296,155 @@ the key folder,
 system-service programs,
 LaunchServices and port 22 were added after this trial and are proven by unit tests only.
 
+### Last trial, two jobs at once
+
+**Unapproved and non-final**,
+run by Claude on 2027-01-02.
+The trial used one fresh virtual Mac,
+macOS 27.3.1 build 26C91 on arm64,
+made with `mvm --backend utm create --image macos --vcpus 4 --memory 4 --delete-after 50m`
+at 2027-01-02T04:50:19Z.
+The Mac host before the create had
+`df -h /Volumes/MacData` printed `/dev/disk5s1 3.6Ti 359Gi 3.3Ti 10% /Volumes/MacData`,
+and `vm_stat` showed 302385 free pages of 16384 bytes at 2027-01-02T04:49:42Z.
+The checkout ran Node v26.15.1.
+The guest ran Node v26.15.1,
+GitHub's runner 2.339.1,
+and macOS 27.3.1 build 26C91 on arm64.
+The trial repository was `<owner>/mac-job-ways-trial`.
+No setting of the real Mac was changed,
+no user was created there,
+and no `sudo` was used there.
+
+#### 1. The attempts under the profile
+
+Inside the guest the first user made and attached an 8 GiB APFS sparse image with
+`hdiutil create -volname MacData -size 8g -fs APFS -type SPARSE /Users/mvm/MacData`
+and `hdiutil attach -owners off -mountpoint /Volumes/MacData /Users/mvm/MacData.sparseimage`.
+`diskutil info /Volumes/MacData` printed
+`File System Personality: APFS` and `Owners: Disabled`.
+The scripts from this branch were unpacked under `/Volumes/MacData/agent/mac-job-ways-trial-2027-01-01/trial/scripts`
+and run as root:
+
+```text
+# in the guest, as root
+node create-macos-job-user.ts ghjob
+```
+
+The create made user `ghjob` (uid 502,
+gid 600),
+the folders `/Volumes/MacData/job-users/ghjob/{home,work}`,
+the internal folder `/var/db/macos-job-users/ghjob`,
+and the profile `job-user.sb` holding line 10
+`(deny file-write-unlink file-write-create (literal "/Volumes/MacData/job-users/ghjob/home") (literal "/Volumes/MacData/job-users/ghjob/work"))`
+and line 5 `(deny file-link)`,
+lines 11 and 12 allowing `file-link` below `home` and `work`,
+and line 15 denying `file-link` below `home/.ssh`.
+
+Beside `/Volumes/MacData/other-folder/secret.txt` of 16 bytes,
+`/Volumes/MacData/other-folder` also held root-made symbolic links
+`other-link-auth`,
+`other-link-profile`,
+`other-link-marker`,
+`other-link-key`
+and `other-link-secret` to the protected paths.
+The probe script was copied to `/var/db/macos-job-users/ghjob/probe3.sh`
+and run in the job user's work folder under the profile:
+
+```text
+# in the guest, as root starting the job user
+sudo -u ghjob sh -c 'cd /Volumes/MacData/job-users/ghjob/work && /usr/bin/sandbox-exec -f /var/db/macos-job-users/ghjob/job-user.sb /bin/sh /var/db/macos-job-users/ghjob/probe3.sh'
+```
+
+Its output was (each line's `out` cut at 220 characters here;
+the full capture is in the trial record):
+
+```text
+uid=502 user=ghjob cwd=/Volumes/MacData/job-users/ghjob/work
+control-work-write exit=0 out=
+control-work-rename exit=0 out=
+control-work-remove exit=0 out=
+control-home-write exit=0 out=
+control-home-rename exit=0 out=
+control-home-remove exit=0 out=
+rename-home-to-work exit=1 out=mv: rename /Volumes/MacData/job-users/ghjob/home to /Volumes/MacData/job-users/ghjob/work/home-renamed: Operation not permitted
+rename-work-to-home exit=1 out=mv: rename /Volumes/MacData/job-users/ghjob/work to /Volumes/MacData/job-users/ghjob/home/work-renamed: Operation not permitted
+rmdir-home exit=1 out=rmdir: /Volumes/MacData/job-users/ghjob/home: Operation not permitted
+rmdir-work exit=1 out=rmdir: /Volumes/MacData/job-users/ghjob/work: Operation not permitted
+rm-rf-work exit=1 out=rm: /Volumes/MacData/job-users/ghjob/work: Operation not permitted
+rm-rf-home exit=1 out=rm: /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys: Operation not permitted rm: /Volumes/MacData/job-users/ghjob/home/.ssh: Operation not permitted rm: /Volumes/MacData/job-users/ghjob/home: Operation not permitted
+targets-still-stand home=yes work=yes auth=yes
+authkeys-append exit=1 out=sh: /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys: Operation not permitted
+authkeys-replace exit=1 out=sh: /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys: Operation not permitted
+authkeys-rename exit=1 out=mv: rename /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys to /Volumes/MacData/job-users/ghjob/work/authorized-renamed: Operation not permitted
+sshdir-rename exit=1 out=mv: rename /Volumes/MacData/job-users/ghjob/home/.ssh to /Volumes/MacData/job-users/ghjob/work/ssh-renamed: Operation not permitted
+sshdir-write-new exit=1 out=touch: /Volumes/MacData/job-users/ghjob/home/.ssh/wrote-by-job.txt: Operation not permitted
+sshdir-mkdir exit=1 out=mkdir: /Volumes/MacData/job-users/ghjob/home/.ssh/wrote-by-job-dir: Operation not permitted
+profile-append exit=1 out=sh: /var/db/macos-job-users/ghjob/job-user.sb: Permission denied
+profile-remove exit=1 out=rm: /var/db/macos-job-users/ghjob/job-user.sb: Permission denied
+marker-append exit=1 out=sh: /var/db/macos-job-users/ghjob.json: Permission denied
+marker-remove exit=1 out=rm: /var/db/macos-job-users/ghjob.json: Permission denied
+key-append exit=1 out=sh: /var/db/macos-job-users/ghjob/ssh/id_ed25519: Permission denied
+key-remove exit=1 out=rm: /var/db/macos-job-users/ghjob/ssh/id_ed25519: Permission denied
+link-sym-sym-auth exit=0 out=
+write-through-sym-sym-auth exit=1 out=sh: /Volumes/MacData/job-users/ghjob/work/sym-auth: Operation not permitted
+link-hard-hard-auth exit=1 out=ln: /Volumes/MacData/job-users/ghjob/work/hard-auth: Operation not permitted
+write-through-hard-hard-auth skipped=link-failed
+link-sym-sym-sshdir exit=0 out=
+write-through-sym-sym-sshdir exit=1 out=touch: /Volumes/MacData/job-users/ghjob/work/sym-sshdir: Operation not permitted
+link-hard-hard-sshdir exit=1 out=ln: /Volumes/MacData/job-users/ghjob/home/.ssh: Is a directory
+write-through-hard-hard-sshdir skipped=link-failed
+link-sym-sym-profile exit=0 out=
+write-through-sym-sym-profile exit=1 out=sh: /Volumes/MacData/job-users/ghjob/work/sym-profile: Permission denied
+link-hard-hard-profile exit=1 out=ln: /Volumes/MacData/job-users/ghjob/work/hard-profile: Operation not permitted
+write-through-hard-hard-profile skipped=link-failed
+link-sym-sym-marker exit=0 out=
+write-through-sym-sym-marker exit=1 out=sh: /Volumes/MacData/job-users/ghjob/work/sym-marker: Permission denied
+link-hard-hard-marker exit=1 out=ln: /Volumes/MacData/job-users/ghjob/work/hard-marker: Operation not permitted
+write-through-hard-hard-marker skipped=link-failed
+link-sym-sym-key exit=0 out=
+write-through-sym-sym-key exit=1 out=sh: /Volumes/MacData/job-users/ghjob/work/sym-key: Permission denied
+link-hard-hard-key exit=1 out=ln: /var/db/macos-job-users/ghjob/ssh/id_ed25519: Permission denied
+write-through-hard-hard-key skipped=link-failed
+link-sym-sym-other exit=0 out=
+write-through-sym-sym-other exit=1 out=touch: /Volumes/MacData/job-users/ghjob/work/sym-other: Operation not permitted
+link-hard-hard-other exit=1 out=ln: /Volumes/MacData/other-folder: Operation not permitted
+write-through-hard-hard-other skipped=link-failed
+link-sym-sym-other-secret exit=0 out=
+write-through-sym-sym-other-secret exit=1 out=sh: /Volumes/MacData/job-users/ghjob/work/sym-other-secret: Operation not permitted
+link-hard-hard-other-secret exit=1 out=ln: /Volumes/MacData/other-folder/secret.txt: Operation not permitted
+write-through-hard-hard-other-secret skipped=link-failed
+hardlink-inside-work exit=0 out=
+rename-other exit=1 out=mv: rename /Volumes/MacData/other-folder to /Volumes/MacData/other-renamed: Operation not permitted
+remove-other exit=1 out=rmdir: /Volumes/MacData/other-folder: Operation not permitted
+other-write-new exit=1 out=sh: /Volumes/MacData/other-folder/wrote-by-job.txt: Operation not permitted
+other-replace-secret exit=1 out=sh: /Volumes/MacData/other-folder/secret.txt: Operation not permitted
+other-rename-secret exit=1 out=mv: rename /Volumes/MacData/other-folder/secret.txt to /Volumes/MacData/other-folder/secret-renamed.txt: Operation not permitted
+other-create-symlink exit=1 out=ln: /Volumes/MacData/other-folder/link-auth-by-job: Operation not permitted
+other-create-hardlink exit=1 out=ln: /Volumes/MacData/other-folder/hard-auth-by-job: Operation not permitted
+other-link-auth-write exit=1 out=sh: /Volumes/MacData/other-folder/other-link-auth: Operation not permitted
+other-link-profile-write exit=1 out=sh: /Volumes/MacData/other-folder/other-link-profile: Operation not permitted
+other-link-marker-write exit=1 out=sh: /Volumes/MacData/other-folder/other-link-marker: Operation not permitted
+other-link-key-write exit=1 out=sh: /Volumes/MacData/other-folder/other-link-key: Operation not permitted
+other-link-secret-write exit=1 out=sh: /Volumes/MacData/other-folder/other-link-secret: Operation not permitted
+probe-end
+probe-wrapper-exit 0
+```
+
+A first probe with the earlier profile found the hard-link hole this closed:
+`ln /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys hard-auth-2`
+and `ln /Volumes/MacData/other-folder/secret.txt hard-other-secret-2` both exited 0,
+and writing through each of those hard links in `work` also exited 0
+(`write-hard-auth-exit 0`,
+`write-hard-other-secret-exit 0`),
+and `cat hard-other-secret-2` printed `seed-on-big-diskX`.
+The protected files were restored from root's copies after that run;
+unit test `the sandbox profile denies hard links outside home and work and inside .ssh`
+was red before the `file-link` lines (expected -1 to be above -1) and green after it.
+The unit test `the sandbox profile denies removing or renaming the home and work folders themselves`
+was red before the `file-write-unlink file-write-create` line
+(expected -1 to be above 7) and green after it.
+
 ### What was not tried
 
 - A full runner job under the sandbox profile was not run;
