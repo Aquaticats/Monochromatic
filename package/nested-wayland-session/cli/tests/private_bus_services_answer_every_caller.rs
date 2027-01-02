@@ -387,7 +387,7 @@ fn check_service_unknown(
     let error = outcome.context(format!("a call to {name} unexpectedly succeeded"))?;
     let unknown = match &error {
         zbus::Error::MethodError(error_name, _, _) => {
-            error_name.as_str() == "org.freedesktop.DBus.Error.ServiceUnknown"
+            error_name.to_string() == "org.freedesktop.DBus.Error.ServiceUnknown"
         }
         zbus::Error::FDO(reply) => {
             zbus::DBusError::name(&**reply) == "org.freedesktop.DBus.Error.ServiceUnknown"
