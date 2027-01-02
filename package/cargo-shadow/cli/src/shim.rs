@@ -313,7 +313,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     } else {
         None
     };
-    let mut unchecked_run_lock: Option<crate::shadow_step::UncheckedRunLock> = None;
+    let mut runs_unchecked: bool = false;
     if hops == 0
         && treatment == Treatment::InstallStep
         // `Some`: the present or the absent value of an `Option`.
@@ -351,7 +351,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
             // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
             if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
-                unchecked_run_lock = crate::shadow_step::snapshot_unchecked_run_lock(&arguments);
+                runs_unchecked = true;
                 eprintln!(
                     "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
                 );
@@ -402,7 +402,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // child, so its guard is the spawn kind; only the exec branch below leaves an exec guard.
     let will_exec: bool = request == TopLevelRequest::Other
         && treatment != Treatment::CatalogWarning
-        && unchecked_run_lock.is_none();
+        && !runs_unchecked;
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     // Typed binding: `guard_kind: GuardKind`.
     let guard_kind: GuardKind = if will_exec {
@@ -466,6 +466,11 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     if let Some(dir) = &runtime {
         let _ = claim_marker_in(dir, own_pid);
     }
+    let unchecked_run_lock: Option<crate::shadow_step::UncheckedRunLock> = if runs_unchecked {
+        crate::shadow_step::snapshot_unchecked_run_lock(&arguments)
+    } else {
+        None
+    };
     match run_program(&program, &arguments, Some(&guard_value)) {
         Ok(code) => {
             // After `cargo add` or `cargo remove` succeeded, warn about dependencies that do not use the catalog; the exit

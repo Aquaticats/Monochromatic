@@ -25,7 +25,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the public functions and types under test.
-use monochromatic_mvm_run_commit::what_a_command_needs::{
+use monochromatic_run_commit::what_a_command_needs::{
     RunCommitNeeds,
     WhatStandsAtAPath,
     WhatTheDiskAnswered,

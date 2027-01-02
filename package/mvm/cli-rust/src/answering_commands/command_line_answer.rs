@@ -27,13 +27,10 @@
 /// ```
 use std::ffi::OsString;
 
-/// Import clap's error type,
-/// and its kind.
+/// Import clap's error kind.
 /// What:
-///     `Error` carries the rendered help or refusal,
-/// and `ErrorKind::DisplayHelp` names the help answer.
-///     Their siblings are the parsed `ArgMatches` and the usage errors,
-/// which main prints or refuses.
+///     `ErrorKind::DisplayHelp` names the help answer.
+///     Its sibling `Error` carries the rendered help or refusal and stands in the answer type.
 /// Why:
 ///     The same declaration gives help and refusals without any sentence copied from today's parser.
 ///
@@ -42,10 +39,7 @@ use std::ffi::OsString;
 /// import { command } from './index-parsers.ts';
 /// import { ErrorKind } from 'clap';
 /// ```
-use clap::error::{
-    Error,
-    ErrorKind,
-};
+use clap::error::ErrorKind;
 
 /// Import who asked for this command.
 /// What:
@@ -114,6 +108,35 @@ use crate::answering_commands::scan_a_branch_answer::{
 /// import { printSpotProviders } from './spot-providers-command.ts';
 /// ```
 use crate::answering_commands::spot_providers_answer::answer as spot_providers_answer;
+
+/// Import the answer type every command line returns.
+/// What:
+///     `Answer` names help,
+/// a refusal,
+/// an answer of this program or a hand-over.
+///     Its sibling `SizesAnswer` names only an answer or a hand-over.
+/// Why:
+///     This file returns it and the commands that answer themselves build it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Answer } from './the-answer-of-a-command.js';
+/// ```
+pub(crate) use crate::answering_commands::the_answer_of_a_command::Answer;
+
+/// Import the shutdown refusal and answer.
+/// What:
+///     `refusal` names a backend or host word that has no meaning for shutdown,
+///     and `answer` asks the account's server to end.
+///     Their sibling is the server client answer every other command uses.
+/// Why:
+///     Shutdown answers itself without resolving a backend or handing the call over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No TypeScript import: only the Rust program has shutdown.
+/// ```
+use crate::answering_commands::shutdown_answer;
 
 /// Import the answer a command gets from the module of its backend.
 /// What:
@@ -199,71 +222,6 @@ const INTERNAL_WORDS: &[&str] = &[
     "--internal-aws-bake",
     "--internal-beam-run-commit-template-sweep",
 ];
-
-/// What one command line asks this program to do.
-/// What:
-///     `Help` carries clap's help error,
-///     `Refusal` carries clap's parse error,
-///     `Backend` carries our backend sentence,
-///     and `HandOver` asks `main` to start Node.
-///     Their siblings are the printed statuses `main` gives each answer.
-/// Why:
-///     `main` decides only the stream and exit status;
-///     this module decides which answer applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Answer = { kind: 'help'; error: ClapError } | { kind: 'refusal'; error: ClapError } | { kind: 'backend'; sentence: string } | { kind: 'handOver' };
-/// ```
-pub(crate) enum Answer {
-    /// A help call clap rendered for standard output.
-    Help {
-        /// What:
-        ///     `error` is clap's rendered help page.
-        /// Why:
-        ///     `main` prints it with clap's own colour choice.
-        error: Error,
-    },
-    /// A wrong call clap refused for standard error.
-    Refusal {
-        /// What:
-        ///     `error` is clap's rendered refusal.
-        /// Why:
-        ///     `main` prints it and exits one without starting Node.
-        error: Error,
-    },
-    /// A command this program answered itself.
-    Answered {
-        /// What:
-        ///     `stdout` owns every line the command prints on standard output.
-        ///     Its sibling is the lines on the error stream.
-        /// Why:
-        ///     `main` writes it on standard output.
-        stdout: String,
-        /// What:
-        ///     `stderr` owns every line the command prints on standard error.
-        ///     Its sibling is the lines on standard output.
-        /// Why:
-        ///     `main` writes it on standard error.
-        stderr: String,
-        /// What:
-        ///     `status` is the command's exit status.
-        ///     Its sibling is each refusal status of the other commands.
-        /// Why:
-        ///     `main` ends the process with it.
-        status: i32,
-    },
-    /// A wrong call refused because its backend word is missing or unknown.
-    Backend {
-        /// What:
-        ///     `sentence` is today's backend refusal without the `mvm: ` prefix.
-        /// Why:
-        ///     `main` prints one line naming the backend word and the known backends.
-        sentence: String,
-    },
-    /// A call this program does not answer itself.
-    HandOver,
-}
 
 /// The words one caller issued,
 /// split the way today's program splits them before its parser.
@@ -440,6 +398,22 @@ pub(crate) fn answer_with_server(
                     stderr: String::new(),
                     status: 0,
                 };
+            }
+            // What: `shutdown` answers itself and refuses a backend or host word in words.
+            // Why:  the account's server serves every backend, and the command needs no backend word.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
+            // ```
+            if matches.subcommand_name() == Some("shutdown") {
+                if let Some(sentence) = shutdown_answer::refusal(&issued.raw_words, prefix_boundary)
+                {
+                    return Answer::Backend {
+                        sentence,
+                    };
+                }
+                return shutdown_answer::answer(who, server_streams.as_ref());
             }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
             // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.

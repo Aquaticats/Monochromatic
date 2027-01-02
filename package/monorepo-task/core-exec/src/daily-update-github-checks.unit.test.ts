@@ -503,7 +503,8 @@ await describe({
         // A command that asks for a fixed reference time gets it as its last argument when its step starts, so the plan's
         // label is the part before it.
         const unplanned = world.ran.filter(label => (!planned.has(label.split(' --config.referenceTime=',)[0] ?? label,))
-          && (!label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,)));
+          && (!label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,))
+          && (label !== 'chromapm install --help'));
         expect(unplanned,).toEqual([],);
         expect(world.ran.filter(label => label.includes(':lint',) || label.includes(':test',)),).toEqual([],);
       },

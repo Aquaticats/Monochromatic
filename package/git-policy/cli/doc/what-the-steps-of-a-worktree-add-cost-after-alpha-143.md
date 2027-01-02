@@ -80,7 +80,7 @@ Notes on what the record's fields mean:
   `package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git_awaiting.rs:106`
   for the awaited runner.
   The label comes from
-  `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_timing_steps.rs:240`.
+  `package/waits-logs-and-checksums/core-rust/src/recording_where_worktree_add_spent_its_time/add_timing_steps.rs:240`.
 - The `quiet` field is a load proxy:
   the longest quiet gap of a child,
   not its duration.
