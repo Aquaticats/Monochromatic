@@ -49,8 +49,10 @@ use crate::rpc_protocol::{
 };
 /// Imports the shared connection library,
 /// its address for a socket file and its connection type.
-use connection_between_a_client_and_its_server::connection as shared_connection;
-use connection_between_a_client_and_its_server::connection::Connection as SharedConnection;
+use connection_between_a_client_and_its_server::connection::{
+    self as shared_connection,
+    Connection as SharedConnection,
+};
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `BufRead`,
