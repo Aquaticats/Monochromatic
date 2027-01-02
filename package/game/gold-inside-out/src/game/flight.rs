@@ -355,17 +355,17 @@ impl Frame {
         let most = g * (q * q).min(4.0);
         let need = Vec2::new(ax, az + g).length().max(0.01);
         let k = (most / need).min(1.0);
-        let (ax, az) = (ax * k, (az + g) * k - g);
-        let (mut vx, mut vz) = (a.vel.x + ax * dt, a.vel.z + az * dt);
+        let (accel_x, accel_z) = (ax * k, (az + g) * k - g);
+        let (mut vx, mut vz) = (a.vel.x + accel_x * dt, a.vel.z + accel_z * dt);
         let lost = self.drag(wind.max(1.0), (need * k / g).min(4.0));
-        let s2 = (s2 - 2.0 * g * vz * dt - 2.0 * lost * s * dt).max(0.0);
+        let speed_squared = (s2 - 2.0 * g * vz * dt - 2.0 * lost * s * dt).max(0.0);
         let over = vx * vx + vz * vz;
-        let vy = if over < s2 {
-            (s2 - over).sqrt() * if a.vel.y < 0.0 { -1.0 } else { 1.0 }
+        let vy = if over < speed_squared {
+            (speed_squared - over).sqrt() * if a.vel.y < 0.0 { -1.0 } else { 1.0 }
         } else {
-            let k = (s2 / over.max(1e-6)).sqrt();
-            vx *= k;
-            vz *= k;
+            let scale = (speed_squared / over.max(1e-6)).sqrt();
+            vx *= scale;
+            vz *= scale;
             0.0
         };
         a.vel = Vec3::new(vx, vy, vz);

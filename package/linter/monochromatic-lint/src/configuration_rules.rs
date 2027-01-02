@@ -24,6 +24,8 @@ use monochromatic_jsonc_edit::{
     JsoncKind,
     JsoncValue,
 };
+/// Import ordered set for duplicate allow-entry paths.
+use std::collections::BTreeSet;
 
 /// What:
 ///  The exact identifiers of the currently specified built-in rules.
@@ -43,6 +45,7 @@ pub const RULE_IDS: &[&str] = &[
     "rust/avoidable-closure",
     "rust/folder-uses-links",
     "rust/file-order-in-folder",
+    "rust/only-the-library-takes-connections",
     "markdown/heading-increment",
     "markdown/commands-show-output",
     "markdown/no-duplicate-heading",
@@ -291,6 +294,81 @@ fn over_message(
 }
 
 /// What:
+///  Read one connection rule's allow entries:
+///  paths paired with reasons.
+/// Why:
+///  A file or package may take connections by itself only with its reason recorded,
+///  and a duplicate path would leave two reasons for one server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function connectionAllow(value: JsoncValue): [string, string][];
+/// ```
+pub(crate) fn connection_allow(value: &JsoncValue) -> Result<Vec<(String, String)>, ConfigError> {
+    let mut result: Vec<(String, String)> = Vec::<(String, String)>::new();
+    let mut seen: BTreeSet<String> = BTreeSet::<String>::new();
+    let Some(elements) = value.elements() else {
+        return Err(ConfigError::new(
+            "Rule rust/only-the-library-takes-connections allow must be an array of entries with path and reason.",
+        ));
+    };
+    for element in elements {
+        let Some(entries) = element.entries() else {
+            return Err(ConfigError::new(
+                "Each allow entry of rust/only-the-library-takes-connections must be an object with path and reason.",
+            ));
+        };
+        let mut path_text: Option<String> = None;
+        let mut reason_text: Option<String> = None;
+        for entry in entries {
+            let key: String = key_text(&entry.key.name)?;
+            if key == "path" {
+                path_text = Some(text(&entry.value, "path")?);
+            } else if key == "reason" {
+                reason_text = Some(text(&entry.value, "reason")?);
+            } else {
+                return Err(ConfigError::new(
+                    format!(
+                        "Rule rust/only-the-library-takes-connections allow entry has unknown field {key}."
+                    )
+                    .as_str(),
+                ));
+            }
+        }
+        let Some(path) = path_text else {
+            return Err(ConfigError::new(
+                "Rule rust/only-the-library-takes-connections allow entry needs path.",
+            ));
+        };
+        let Some(reason) = reason_text else {
+            return Err(ConfigError::new(
+                "Rule rust/only-the-library-takes-connections allow entry needs reason.",
+            ));
+        };
+        if path.is_empty() {
+            return Err(ConfigError::new(
+                "Rule rust/only-the-library-takes-connections allow entry path must not be empty.",
+            ));
+        }
+        if reason.is_empty() {
+            return Err(ConfigError::new(
+                "Rule rust/only-the-library-takes-connections allow entry reason must not be empty.",
+            ));
+        }
+        if !seen.insert(path.clone()) {
+            return Err(ConfigError::new(
+                format!(
+                    "Rule rust/only-the-library-takes-connections allow names {path} more than once; each file or package stands once with its reason."
+                )
+                .as_str(),
+            ));
+        }
+        result.push((path, reason));
+    }
+    return Ok(result);
+}
+
+/// What:
 ///  Validate one rule-settings object without filling in missing fields.
 /// Why:
 ///  Later matching blocks can supply severity or override options before final resolution.
@@ -339,6 +417,10 @@ pub(crate) fn validate_setting(
         }
         if id == "markdown/lfs-image-url" && name == "exclude" {
             strings(&entry.value, "exclude")?;
+            continue;
+        }
+        if id == "rust/only-the-library-takes-connections" && name == "allow" {
+            connection_allow(&entry.value)?;
             continue;
         }
         if (id == "rust/folder-uses-links" || id == "rust/file-order-in-folder") && name == "allow"

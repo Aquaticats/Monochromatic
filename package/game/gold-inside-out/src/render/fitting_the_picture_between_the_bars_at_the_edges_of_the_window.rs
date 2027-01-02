@@ -144,7 +144,7 @@ pub(super) fn fit(
     let sized = |k: f32| return UVec2::new(((vw as f32 * k) as u32).max(64), ((vh as f32 * k) as u32).max(36));
     (stage.full, stage.small) = (sized(quality.scale.max(1.0)), sized(quality.scale));
     let full = stage.full;
-    if !matches!(**world, RenderTarget::None { size } if size == full) {
+    if !matches!(**world, RenderTarget::None { size: world_size } if world_size == full) {
         **world = RenderTarget::None { size: full };
     }
     // The finished land changes its size when it is drawn: see `compose`.

@@ -108,8 +108,8 @@ pub(super) fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
                     o.2 = start + run * before - e * 2.0;
                     o.0 = (l.depth(o.2) - off) / rf;
                     // Only what is broad may go on behind it: not a spike.
-                    let far = o.2 - e.normalize() * var("L", 0.05);
-                    if l.colour(far).w < 0.5 || (l.depth(far) - l.depth(o.2)).abs() > var("LD", 0.12) {
+                    let behind_at = o.2 - e.normalize() * var("L", 0.05);
+                    if l.colour(behind_at).w < 0.5 || (l.depth(behind_at) - l.depth(o.2)).abs() > var("LD", 0.12) {
                         o.1 = -2.0;
                     }
                 }

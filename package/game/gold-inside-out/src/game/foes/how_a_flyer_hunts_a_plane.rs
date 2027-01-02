@@ -79,7 +79,7 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
     // Those of the same kind that hunt the same plane share out its two sides.
     let mates: Vec<&Mate> = field.mates.iter().filter(|o| return o.kind == f.kind && o.mark == m.id).collect();
     let rank = mates.iter().filter(|o| return o.id < id).count();
-    let goal = match f.kind {
+    let target = match f.kind {
         FoeKind::Manta => {
             // Sweep from edge to edge, above or below the line of your guns.
             if at.x * f.side > 47.0 {
@@ -107,8 +107,8 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
                 (_, true) => (70.0, 16.0),
                 (_, false) => (98.0, safe.max(16.0)),
             };
-            let angle = angle + (rank / 2) as f32 * 6.0;
-            let wide = ahead * angle.to_radians().tangent();
+            let spread = angle + (rank / 2) as f32 * 6.0;
+            let wide = ahead * spread.to_radians().tangent();
             let mut x = m.at.x + side * wide;
             if x.abs() > 50.0 {
                 // No room on that side: farther out on the other.
@@ -117,16 +117,16 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
             if let Some(h) = haunt {
                 // A place that suits its weapon, on the side where there is room for it.
                 // Next to you it keeps to the side that it is on.
-                let side = if (at.y - m.at.y).abs() < 40.0 { (at.x - m.at.x).signum() } else { side };
+                let beside = if (at.y - m.at.y).abs() < 40.0 { (at.x - m.at.x).signum() } else { side };
                 // With less room there it comes closer, before it crosses over.
-                let side = if (m.at.x + side * h.x * 0.7).abs() > 52.0 { -side } else { side };
-                Vec3::new((m.at.x + side * h.x).clamp(-52.0, 52.0), m.at.y + h.y, m.at.z + h.z)
+                let chosen_side = if (m.at.x + beside * h.x * 0.7).abs() > 52.0 { -beside } else { beside };
+                Vec3::new((m.at.x + chosen_side * h.x).clamp(-52.0, 52.0), m.at.y + h.y, m.at.z + h.z)
             } else {
                 Vec3::new(x.clamp(-50.0, 50.0), m.at.y + ahead, m.at.z + if matches!(f.kind, FoeKind::Rival(_)) { 0.0 } else if rank % 2 == 0 { 5.0 } else { 1.0 })
             }
         }
     };
-    let mut goal = goal.with_z(goal.z.min(t::FOE_CEILING).max(floor(goal.truncate()).min(t::CEILING)));
+    let mut goal = target.with_z(target.z.min(t::FOE_CEILING).max(floor(target.truncate()).min(t::CEILING)));
     if ready {
         // Nothing fires from off the screen, and you see less far high up.
         goal.y = goal.y.min(field.eye.x + t::seen(goal.z, field.eye.y).1 - 6.0);
@@ -202,13 +202,13 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
             cost += bare * if ready { 0.7 } else { 1.5 };
             for o in &field.mates {
                 if o.id != id && (o.kind.flies() || matches!(o.kind, FoeKind::Crystal { .. } | FoeKind::Prism { .. } | FoeKind::Mine)) {
-                    let near = p.distance(o.at) / (st.size + o.kind.stats().size + 4.0);
-                    cost += (1.0 - near).max(0.0) * 2.5;
+                    let nearness = p.distance(o.at) / (st.size + o.kind.stats().size + 4.0);
+                    cost += (1.0 - nearness).max(0.0) * 2.5;
                 }
             }
             for k in 1..=4 {
-                let q = start + v * 0.3 * k as f32;
-                cost += (floor(q.truncate()) - q.z).max(0.0) * 0.9;
+                let sample = start + v * 0.3 * k as f32;
+                cost += (floor(sample.truncate()) - sample.z).max(0.0) * 0.9;
             }
             cost += (p.x.abs() - 54.0).max(0.0) * 0.4 + (p.z - t::FOE_CEILING).max(0.0) * 0.4;
             if cost < best.0 {
@@ -225,7 +225,7 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
     if f.kind == FoeKind::Manta {
         let face = (-f.vel.x).arctan2(f.vel.y - m.vel.y - 18.0);
         f.yaw = ease_angle(f.yaw, face, 0.25, dt);
-        f.lean = f.lean.lerp(Vec2::new(0.0, (f.vel.x.abs() / st.speed * 0.35) * f.vel.x.signum() * -1.0), k);
+        f.lean = f.lean.lerp(Vec2::new(0.0, -((f.vel.x.abs() / st.speed * 0.35) * f.vel.x.signum())), k);
     } else if let FoeKind::Rival(kind) = f.kind
         && (ready || f.burst > 0)
     {
@@ -235,8 +235,8 @@ pub(super) fn hunt(f: &mut Foe, b: &mut Body, id: u32, field: &Field, speed: f32
         let most = t::RIVAL_NOSE.0.to_radians();
         let off = ((-flat.x).arctan2(flat.y) - PI + PI).rem_euclid(TAU) - PI;
         f.yaw = ease_angle(f.yaw, PI + off.clamp(-most, most), t::RIVAL_TURN, dt);
-        let up = if kind.arm().both() { 0.06 } else { to.z.arctan2(flat.length()).clamp(-t::RIVAL_NOSE.1.to_radians(), t::RIVAL_NOSE.1.to_radians()) };
-        f.lean = f.lean.lerp(Vec2::new(up, -f.vel.x / st.speed * 0.45), k);
+        let lean_up = if kind.arm().both() { 0.06 } else { to.z.arctan2(flat.length()).clamp(-t::RIVAL_NOSE.1.to_radians(), t::RIVAL_NOSE.1.to_radians()) };
+        f.lean = f.lean.lerp(Vec2::new(lean_up, -f.vel.x / st.speed * 0.45), k);
     } else {
         f.yaw = ease_angle(f.yaw, PI + f.vel.x * 0.010, 0.2, dt);
         f.lean = f.lean.lerp(Vec2::new(0.06, -f.vel.x / st.speed * 0.62), k);

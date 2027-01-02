@@ -11,6 +11,8 @@
 
 /// Import owned findings and typed execution settings.
 use crate::diagnostic::Diagnostic;
+/// Import the check that reports listeners outside the shared connection library.
+use crate::rust_only_the_library_takes_connections::check_only_the_library_takes_connections;
 /// Import the line budget and per-rule settings that decide which checks run.
 use crate::rust_rule_settings::{
     LineBudget,
@@ -41,6 +43,12 @@ pub fn check_syntax_rules(
     }
     if let Some(severity) = settings.tests_in_sidecars {
         findings.extend(check_tests_in_sidecars(source, severity));
+    }
+    if let Some(rule) = &settings.only_the_library_takes_connections {
+        findings.extend(check_only_the_library_takes_connections(
+            source,
+            rule.severity,
+        ));
     }
     return findings;
 }

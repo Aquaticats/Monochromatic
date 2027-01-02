@@ -137,28 +137,28 @@ impl Field<'_> {
     /// The plane that a rival's weapon can hit from here,
     /// and which way to point it.
     pub(super) fn duel(&self, f: &Foe, kind: Kind, at: Vec3) -> Option<(Mark, Vec3)> {
-        let (st, arm, nose) = (f.stats(), kind.arm(), f.nose());
-        let at = arm.muzzle(f.turn(), at);
+        let (st, arm, resting_nose) = (f.stats(), kind.arm(), f.nose());
+        let muzzle = arm.muzzle(f.turn(), at);
         let new = Upgrades::default();
         let arc = arm.arc(&new);
         let look = |m: &Mark| {
-            let nose = arm.mid(&Stance { terrain: self.terrain, at, vel: f.vel, nose, to: Some(m.at - at) });
+            let nose = arm.mid(&Stance { terrain: self.terrain, at: muzzle, vel: f.vel, nose: resting_nose, to: Some(m.at - muzzle) });
             if let Some((half, long)) = arc {
                 // A blade: is it close enough, and as high?
-                let d = m.at + m.vel * 0.12 - at - f.vel * 0.12;
+                let d = m.at + m.vel * 0.12 - muzzle - f.vel * 0.12;
                 let up = d.z.arctan2(d.truncate().length()).to_degrees();
                 let round = between(d.with_z(0.0), nose) <= half * 0.92;
-                return (round && up.abs() <= st.cone && d.length() < long + t::PLANE_SIZE * 0.4).then(|| return (prefer(m, 0.0, st.shot_damage, f.mark == m.id), *m, (m.at - at).normalize_or(nose)));
+                return (round && up.abs() <= st.cone && d.length() < long + t::PLANE_SIZE * 0.4).then(|| return (prefer(m, 0.0, st.shot_damage, f.mark == m.id), *m, (m.at - muzzle).normalize_or(nose)));
             }
             let (way, time) = match arm.sight(&new) {
                 Some((speed, drop, range)) => {
-                    let gun = Barrel { at, own: f.vel, speed, drop, drag: arm.drag(), range, mid: nose, half: st.cone };
+                    let gun = Barrel { at: muzzle, own: f.vel, speed, drop, drag: arm.drag(), range, mid: nose, half: st.cone };
                     let (way, time) = gun.lead(m.at, m.vel);
                     (way, if time * speed > range { f32::INFINITY } else { time })
                 }
-                None => ((m.at - at).normalize_or(nose), if m.at.distance(at) < st.range - t::PLANE_SIZE { 0.0 } else { f32::INFINITY }),
+                None => ((m.at - muzzle).normalize_or(nose), if m.at.distance(muzzle) < st.range - t::PLANE_SIZE { 0.0 } else { f32::INFINITY }),
             };
-            return (time.is_finite() && between(way, nose) <= st.cone && clear(self.terrain, at, m.at, 4.5)).then(|| return (prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id), *m, way))
+            return (time.is_finite() && between(way, nose) <= st.cone && clear(self.terrain, muzzle, m.at, 4.5)).then(|| return (prefer(m, time, st.shot_damage * st.burst as f32, f.mark == m.id), *m, way))
         };
         return self.marks.iter().filter_map(look).max_by(|a, b| return a.0.total_cmp(&b.0)).map(|b| return (b.1, b.2))
     }

@@ -89,15 +89,15 @@ pub(super) fn make(all: &[Model], view: usize, side: usize) -> Made {
     let mut skin = bake::surface(&px, side);
     // Finer than a 255th: a step of that size would shift a line by a pixel.
     let mut deep = bake::depth(&px, side);
-    let (mut faces, mut glow, mut depth, mut w) = (Vec::new(), Vec::new(), Vec::new(), side / 2);
+    let (mut faces, mut glow, mut depth, mut surface_width) = (Vec::new(), Vec::new(), Vec::new(), side / 2);
     for m in 0..SURFACE_MIPS {
         if m > 0 {
-            skin = halve(&skin, w, false);
-            deep = (0..w * w / 4).map(|k| return k / (w / 2) * 2 * w + k % (w / 2) * 2).map(|k| return (deep[k] + deep[k + 1] + deep[k + w] + deep[k + w + 1]) * 0.25).collect();
-            w /= 2;
+            skin = halve(&skin, surface_width, false);
+            deep = (0..surface_width * surface_width / 4).map(|k| return k / (surface_width / 2) * 2 * surface_width + k % (surface_width / 2) * 2).map(|k| return (deep[k] + deep[k + 1] + deep[k + surface_width] + deep[k + surface_width + 1]) * 0.25).collect();
+            surface_width /= 2;
         }
-        faces.extend(squeeze::parts(&skin, w, &[0, 1]));
-        glow.extend(squeeze::parts(&skin, w, &[3]));
+        faces.extend(squeeze::parts(&skin, surface_width, &[0, 1]));
+        glow.extend(squeeze::parts(&skin, surface_width, &[3]));
         depth.extend(deep.iter().flat_map(|d| return signed(*d).to_le_bytes()));
     }
     let slab = px.iter().filter(|p| return p.a > 0.0).fold(Vec2::new(1.0, -1.0), |s, p| return Vec2::new(s.x.min(p.depth), s.y.max(p.depth)));
