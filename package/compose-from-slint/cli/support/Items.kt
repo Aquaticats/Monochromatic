@@ -623,6 +623,7 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo {
+        if (SlintMeasurement.enabled) println("COMPUTE H ${this.javaClass.simpleName}@${System.identityHashCode(this)} ownHeight=$ownHeight")
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutHorizontal(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
@@ -678,6 +679,7 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo {
+        if (SlintMeasurement.enabled) println("COMPUTE V ${this.javaClass.simpleName}@${System.identityHashCode(this)} assignedWidth=$assignedWidth")
         if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutVertical(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)

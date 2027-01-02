@@ -53,16 +53,18 @@ class GeneratedTemplateEditorProbeTest {
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle {
             println("PROBE before: body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} body kept infoV(360)=${state.body.infoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value} contentWidth=${state.flick.contentWidth.value}")
+            println("PROBE ids: body=${System.identityHashCode(state.body)} flick=${System.identityHashCode(state.flick)} row2=${System.identityHashCode(state.rowClearOfLyingFold2)} fieldFold=${System.identityHashCode(state.fieldFold)} pageBodyPadding=${System.identityHashCode(state.pageBodyPadding)} fieldBox=${System.identityHashCode(state.fieldBox)} supportArea=${System.identityHashCode(state.supportArea)} helpBlock=${System.identityHashCode(state.helpBlock)} helpDesc=${System.identityHashCode(state.helpDescription1)} helpSig=${System.identityHashCode(state.helpSignature1)} helpSigParts=${System.identityHashCode(state.helpSignatureParts)} headingFold=${System.identityHashCode(state.fieldsHeadingFold)} headingContent=${System.identityHashCode(state.fieldsHeadingContent)} headingText=${System.identityHashCode(state.headingText)} row3=${System.identityHashCode(state.rowClearOfLyingFold3)} mist=newline")
             SlintMeasurement.reset()
         }
         composeTestRule.runOnIdle { state.hasHelp.set(true) }
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle {
+            SlintMeasurement.stop()
             println("PROBE after kept: compositions=${SlintMeasurement.compositionCounts()} derived=${SlintMeasurement.derivedStates} reads=${SlintMeasurement.stateReads} late=${SlintMeasurement.lateWrites}")
+            println("PROBE after kept: assigned body=${state.body.assignedHeight} row2=${state.rowClearOfLyingFold2.assignedHeight} fieldFold=${state.fieldFold.assignedHeight} pageBodyPadding=${state.pageBodyPadding.assignedHeight} supportArea=${state.supportArea.assignedHeight} helpBlock=${state.helpBlock.assignedHeight} headingFold=${state.fieldsHeadingFold.assignedHeight} headingContent=${state.fieldsHeadingContent.assignedHeight}")
             println("PROBE after kept: supportHeight read=${state.supportingHeight.value} body infoV(360)=${state.body.intrinsicInfoV(360f).preferred} flick contentHeight=${state.flick.contentHeight.value}")
             println("PROBE after kept: help bounds=${composeTestRule.onNodeWithTag("help-description", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} heading bounds=${composeTestRule.onNodeWithText("Fields", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot}")
             println("PROBE after kept: support-area=${composeTestRule.onNodeWithTag("support-area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} field-fold=${composeTestRule.onNodeWithTag("field-fold", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} body=${composeTestRule.onNodeWithTag("body", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot} help-block=${composeTestRule.onNodeWithTag("help-block", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot}")
-            SlintMeasurement.stop()
         }
         composeTestRule.runOnIdle {
             SlintPropEvaluations.keepsLayoutInfo = false
