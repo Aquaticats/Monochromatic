@@ -173,7 +173,28 @@ pub fn begin(
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         Err(message) => return Err(io::Error::other(message)),
     };
-    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+    return begin_holding(root, snapshots, expects_manifests, workspace);
+}
+
+/// What:
+/// `pub(crate) fn begin_holding(root, snapshots, expects_manifests, workspace) -> io::Result<Transaction>` creates the transaction
+/// for a caller that already holds the workspace lock,
+/// so recovery,
+/// the snapshots and the journal are one uninterrupted hold.
+/// Why:
+/// Waiting for the lock and then taking the snapshots before the lock is held would let another run change a lockfile between
+/// the snapshot and the transaction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function beginHolding(root: string, snapshots: LockSnapshot[], expectsManifests: boolean, workspace: File): Transaction
+/// ```
+pub(crate) fn begin_holding(
+    root: &Path,
+    snapshots: &[LockSnapshot],
+    expects_manifests: bool,
+    workspace: File,
+) -> io::Result<Transaction> {
     let crate_roots: Vec<String> = snapshots.iter().map(LockSnapshot::crate_dir_text).collect();
     let kept_notice: Option<String> = kept_folder_notice(root, &crate_roots);
     // A child of an earlier killed run may still be writing the files this transaction would snapshot:

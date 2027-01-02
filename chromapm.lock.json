@@ -511,6 +511,7 @@
         "cargo-clippy",
         "cargo-fmt",
         "clippy-driver",
+        "rust-analyzer",
         "rust-gdb",
         "rust-gdbgui",
         "rust-lldb",
@@ -527,7 +528,8 @@
           "rust-src",
           "llvm-tools",
           "rustc-dev",
-          "rustfmt"
+          "rustfmt",
+          "rust-analyzer"
         ],
         "rustTargets": [
           "aarch64-linux-android",
@@ -1180,6 +1182,38 @@
         }
       }
     },
+    "ty": {
+      "request": "github:astral-sh/ty@latest",
+      "version": "1.5.0",
+      "route": "bin-sourced",
+      "bins": [
+        "ty"
+      ],
+      "env": {},
+      "options": {},
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "c36bc9968dcc9dd8788bd220eef0b3d988e9e160cb4326ef43fb2796466eddd2"
+        },
+        "linux-arm64-musl": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "d346323aa67b1d38c0f4479ba7d649058e3affa90287ea03a42788a93dc2e431"
+        },
+        "linux-x64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "de0fbbcdecc1de7c6afc6f27719e342786113836ee1dc493c998b5a311e95e2e"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "5e399a0d6299b2781657aa3fe1602d3ec18d47a39a262dd31f00be56be0a0023"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/astral-sh/ty/releases/download/1.5.0/ty-aarch64-apple-darwin.tar.gz",
+          "sha256": "96d7d389ffea673a1e5e2c4123a47eb59ea5726af0ffa120f9f7e3925afc2d0b"
+        }
+      }
+    },
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
       "version": "2026-12-18",
@@ -1292,8 +1326,8 @@
       }
     },
     "npm:yaml-language-server": {
-      "request": "npm:yaml-language-server@latest",
-      "version": "2.0.0",
+      "request": "npm:yaml-language-server@next",
+      "version": "2.1.1-4d6d9ca.0",
       "route": "pnpm",
       "bins": [
         "yaml-language-server"
@@ -1834,5 +1868,5 @@
       }
     }
   },
-  "digest": "sha256:94c9efe06909bf9534006fbf9e4787f1b25d69731fa675beae0d19d794f6a00f"
+  "digest": "sha256:88c220465fde6f388d927ce325f7f7e4d9d9ad01bd67907ebe8e9afed9dd6fd0"
 }

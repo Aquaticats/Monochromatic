@@ -15,7 +15,7 @@ use a_server_always_takes_connections::{
     ServerConnection,
     ServerTookNobody,
     ServerUnderCheck,
-    a_server_always_takes_connections,
+    a_server_always_takes_connections_with_observer,
 };
 use std::any::Any;
 use std::io::{
@@ -184,6 +184,29 @@ impl TestServer {
         &self,
         bound: Option<Duration>,
     ) -> Result<(), ServerTookNobody> {
+        return self.check_leaving_out(bound, &[]);
+    }
+
+    /// Runs the check with this server,
+    /// the caller's bound and states left out with their reasons.
+    pub fn check_leaving_out(
+        &self,
+        bound: Option<Duration>,
+        left_out_states: &[(&'static str, &str)],
+    ) -> Result<(), ServerTookNobody> {
+        let mut observe_nothing = |_state: &'static str, _outcome: &Result<Duration, String>| {};
+        return self.check_leaving_out_observing(bound, left_out_states, &mut observe_nothing);
+    }
+
+    /// Runs the check with this server,
+    /// the caller's bound,
+    /// the left-out states and an observer of every state the check runs.
+    pub fn check_leaving_out_observing(
+        &self,
+        bound: Option<Duration>,
+        left_out_states: &[(&'static str, &str)],
+        observe: &mut dyn FnMut(&'static str, &Result<Duration, String>),
+    ) -> Result<(), ServerTookNobody> {
         let executable: PathBuf = std::env::current_exe().expect("find this test binary");
         let start_fault: Fault = self.fault;
         let start_socket: PathBuf = self.socket.clone();
@@ -266,8 +289,9 @@ impl TestServer {
             ask_to_end: &ask_to_end,
             serves_at_once: self.serves_at_once,
             bound,
+            left_out_states,
         };
-        return a_server_always_takes_connections(server);
+        return a_server_always_takes_connections_with_observer(server, observe);
     }
 }
 
