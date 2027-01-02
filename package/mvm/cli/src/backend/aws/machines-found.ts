@@ -12,7 +12,7 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import {
   AWS_COMMAND_ENV,
-  awsCallDeadlineMs,
+  awsWaitDeadlineMs,
 } from './config.ts';
 import { AwsCallError, } from './failure.ts';
 import {
@@ -352,7 +352,7 @@ export async function terminateAwsMachines({
   /**
    When the wait for every machine to end gives up.
    */
-  const deadline = Date.now() + awsCallDeadlineMs();
+  const deadline = Date.now() + awsWaitDeadlineMs();
   for (;;) {
     /**
      Machines as Amazon describes them by id.
@@ -378,12 +378,16 @@ export async function terminateAwsMachines({
     },);
     if (standing === undefined)
       return;
-    if (Date.now() >= deadline) {
+    /**
+     Milliseconds the wait pauses before its next look.
+     */
+    const retryMs = awsRetryMs();
+    if ((Date.now() + retryMs) >= deadline) {
       throw new AwsCallError(
         `aws ec2 wait instance-terminated in ${region} did not see ${standing.id} terminated (it is ${standing.state}) before its deadline`,
       );
     }
     // oxlint-disable-next-line no-await-in-loop -- the pause between two looks at the state
-    await wait(awsRetryMs(),);
+    await wait(retryMs,);
   }
 }
