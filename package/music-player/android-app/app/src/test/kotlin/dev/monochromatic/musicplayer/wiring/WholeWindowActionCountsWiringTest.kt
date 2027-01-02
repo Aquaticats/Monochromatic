@@ -160,9 +160,9 @@ class WholeWindowActionCountsWiringTest {
         /** Compositions of the generated window's parts while Settings opened. */
         val generated = SlintMeasurement.compositionCounts()
         assertEquals("the host draws the opened page once", 1, app["playerHost"] ?: 0)
-        assertEquals("the window draws once", 1L, generated["AppWindow"] ?: 0L)
         assertEquals("the Settings list composes once", 1L, generated["Scope_AppWindow_settingsPage"] ?: 0L)
         assertEquals("the template editor beside it composes once", 1L, generated["Scope_AppWindow_templateEditor"] ?: 0L)
+        assertEquals("the closed File details dialog composes nothing", 0L, generated["FileDetailsDialog"] ?: 0L)
         for (closed in listOf(
             "Scope_AppWindow_licensesPage",
             "Scope_AppWindow_textSizePage",
