@@ -82,7 +82,10 @@ component IconTarget inherits Rectangle {
     // Bumped to give this button the keyboard from outside, so a page it opened can hand focus back to it (D79).
     in-out property <int> focus-asked-tick: 0;
     changed focus-asked-tick => {
-        stop.focus();
+        // Zero is the initial value, which Slint reports once when the element is made, and it asks for no focus.
+        if (root.focus-asked-tick > 0) {
+            stop.focus();
+        }
     }
 
     // A least 48 by 48 target, sized by the 12 px padding around its 24 px glyph in the content row.
