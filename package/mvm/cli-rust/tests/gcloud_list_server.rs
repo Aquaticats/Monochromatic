@@ -152,8 +152,8 @@ struct TestServer {
     handle: Option<thread::JoinHandle<()>>,
     /// Recorded connections and requests.
     log: Arc<Mutex<ServerLog>>,
-    /// Machine name the instances answer currently lists.
-    machine_name: Arc<Mutex<String>>,
+    /// Machine names the instances answer currently lists.
+    machine_names: Arc<Mutex<Vec<String>>>,
     /// Authorization header value the stand-in accepts,
     /// or nothing to accept every token.
     accepted_authorization: Arc<Mutex<Option<String>>>,
@@ -169,28 +169,31 @@ impl Drop for TestServer {
     }
 }
 
-/// Build the instances answer with one running machine named `machine_name`.
-fn instances_body(machine_name: &str) -> String {
-    let mut instance = serde_json::Map::new();
-    instance.insert("name".to_owned(), Value::from(machine_name));
-    instance.insert("status".to_owned(), Value::from("RUNNING"));
-    instance.insert(
-        "machineType".to_owned(),
-        Value::from(format!(
-            "https://example.invalid/compute/v1/projects/{PROJECT}/zones/{ZONE}/machineTypes/n4-standard-16"
-        )),
-    );
-    instance.insert(
-        "zone".to_owned(),
-        Value::from(format!(
-            "https://example.invalid/compute/v1/projects/{PROJECT}/zones/{ZONE}"
-        )),
-    );
+/// Build the instances answer with one running machine per name.
+fn instances_body(machine_names: &[String]) -> String {
+    // What: one provider instance record per name, in name order.
+    // Why:  every caller filters and prints these same records.
+    let mut items: Vec<Value> = Vec::with_capacity(machine_names.len());
+    for machine_name in machine_names {
+        let mut instance = serde_json::Map::new();
+        instance.insert("name".to_owned(), Value::from(machine_name.as_str()));
+        instance.insert("status".to_owned(), Value::from("RUNNING"));
+        instance.insert(
+            "machineType".to_owned(),
+            Value::from(format!(
+                "https://example.invalid/compute/v1/projects/{PROJECT}/zones/{ZONE}/machineTypes/n4-standard-16"
+            )),
+        );
+        instance.insert(
+            "zone".to_owned(),
+            Value::from(format!(
+                "https://example.invalid/compute/v1/projects/{PROJECT}/zones/{ZONE}"
+            )),
+        );
+        items.push(Value::Object(instance));
+    }
     let mut root = serde_json::Map::new();
-    root.insert(
-        "items".to_owned(),
-        Value::Array(vec![Value::Object(instance)]),
-    );
+    root.insert("items".to_owned(), Value::Array(items));
     return Value::Object(root).to_string();
 }
 
@@ -229,11 +232,12 @@ fn start_server(delay: Duration) -> TestServer {
         authorizations: Vec::new(),
         unauthorized: 0,
     }));
-    let machine_name: Arc<Mutex<String>> = Arc::new(Mutex::new(String::from("mvm-ms-01")));
+    let machine_names: Arc<Mutex<Vec<String>>> =
+        Arc::new(Mutex::new(vec![String::from("mvm-ms-01")]));
     let accepted_authorization: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
     let worker_stop: Arc<AtomicBool> = Arc::clone(&stop);
     let worker_log: Arc<Mutex<ServerLog>> = Arc::clone(&log);
-    let worker_machine_name: Arc<Mutex<String>> = Arc::clone(&machine_name);
+    let worker_machine_names: Arc<Mutex<Vec<String>>> = Arc::clone(&machine_names);
     let worker_accepted_authorization: Arc<Mutex<Option<String>>> =
         Arc::clone(&accepted_authorization);
     let handle: thread::JoinHandle<()> = thread::spawn(move || {
@@ -248,8 +252,8 @@ fn start_server(delay: Duration) -> TestServer {
                     }
                     let stop_for_connection: Arc<AtomicBool> = Arc::clone(&worker_stop);
                     let log_for_connection: Arc<Mutex<ServerLog>> = Arc::clone(&worker_log);
-                    let machine_name_for_connection: Arc<Mutex<String>> =
-                        Arc::clone(&worker_machine_name);
+                    let machine_names_for_connection: Arc<Mutex<Vec<String>>> =
+                        Arc::clone(&worker_machine_names);
                     let accepted_for_connection: Arc<Mutex<Option<String>>> =
                         Arc::clone(&worker_accepted_authorization);
                     thread::spawn(move || {
@@ -257,7 +261,7 @@ fn start_server(delay: Duration) -> TestServer {
                             stream,
                             stop_for_connection,
                             log_for_connection,
-                            machine_name_for_connection,
+                            machine_names_for_connection,
                             accepted_for_connection,
                             delay,
                         );
@@ -275,7 +279,7 @@ fn start_server(delay: Duration) -> TestServer {
         stop,
         handle: Some(handle),
         log,
-        machine_name,
+        machine_names,
         accepted_authorization,
     };
 }
@@ -286,7 +290,7 @@ fn handle_connection(
     mut stream: TcpStream,
     stop: Arc<AtomicBool>,
     log: Arc<Mutex<ServerLog>>,
-    machine_name: Arc<Mutex<String>>,
+    machine_names: Arc<Mutex<Vec<String>>>,
     accepted_authorization: Arc<Mutex<Option<String>>>,
     delay: Duration,
 ) {
@@ -364,14 +368,14 @@ fn handle_connection(
             continue;
         }
         let path: &str = target.split('?').next().unwrap_or("");
-        let listed_name: String = machine_name
+        let listed_names: Vec<String> = machine_names
             .lock()
             .unwrap_or_else(|error| return error.into_inner())
             .clone();
         let (status, body): (u16, String) = if path.ends_with("/machineTypes") {
             (200, machine_types_body())
         } else if path.contains("/instances") {
-            (200, instances_body(listed_name.as_str()))
+            (200, instances_body(listed_names.as_slice()))
         } else {
             (404, String::from("{\"error\":{\"message\":\"not found\"}}"))
         };
@@ -1111,6 +1115,137 @@ fn five_clients_at_the_same_moment_cause_one_listing_and_get_one_answer() {
     thread::sleep(Duration::from_millis(1200));
 }
 
+
+/// Five callers with different environments,
+/// working folders and words share one provider reading,
+/// and each gets its own right answer.
+#[test]
+fn five_callers_that_differ_in_environment_folder_and_words_share_one_reading() {
+    let server: TestServer = start_server(Duration::from_millis(300));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-different-");
+    {
+        // What: the two machines the stand-in lists for every caller.
+        // Why:  each prefix word must pick its own machine out of this list.
+        let mut names = server
+            .machine_names
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
+        *names = vec![String::from("mvm-a-01"), String::from("mvm-b-01")];
+    }
+    // What: the option words of every distinct answer.
+    // Why:  the plain listing, the a prefix and the b prefix print different rows.
+    let answer_words: [&[&str]; 3] = [&[], &["--prefix", "a"], &["--prefix", "b"]];
+    // What: the client-only answer for each distinct word list.
+    // Why:  every caller's server answer must equal the answer without a server.
+    let mut expected: Vec<Output> = Vec::new();
+    for words in answer_words {
+        let mut command: Command = program_command(&sandbox, server.api_url.as_str(), &[]);
+        command.args(words.iter().copied());
+        expected.push(
+            command
+                .output()
+                .expect("the client-only answer must be readable"),
+        );
+    }
+    let plain_text: String = String::from_utf8_lossy(expected[0].stdout.as_slice()).into_owned();
+    let a_text: String = String::from_utf8_lossy(expected[1].stdout.as_slice()).into_owned();
+    let b_text: String = String::from_utf8_lossy(expected[2].stdout.as_slice()).into_owned();
+    assert!(
+        plain_text.contains("a-01") && plain_text.contains("b-01"),
+        "the plain listing must show both machines: {plain_text}"
+    );
+    assert!(
+        a_text.contains("a-01") && !a_text.contains("b-01"),
+        "the a prefix must show only the a machine: {a_text}"
+    );
+    assert!(
+        b_text.contains("b-01") && !b_text.contains("a-01"),
+        "the b prefix must show only the b machine: {b_text}"
+    );
+    let _: (usize, Vec<String>) = take_counts(&server.log);
+    let env_base: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1000"),
+        (SERVER_BUILD_ID_ENV, "build-different"),
+    ];
+    // What: the working folders of the five callers.
+    // Why:  two callers never share one working folder.
+    let mut folders: Vec<PathBuf> = Vec::new();
+    for index in 0..5 {
+        let folder: PathBuf = sandbox._root.path().join(format!("caller-{index}"));
+        fs::create_dir_all(folder.as_path()).expect("the caller folder must be creatable");
+        folders.push(folder);
+    }
+    // What: the option words of each of the five callers.
+    // Why:  the callers name the plain listing and both prefix filters.
+    let caller_words: [&[&str]; 5] = [
+        &[],
+        &["--prefix", "a"],
+        &["--prefix", "b"],
+        &["--prefix", "a"],
+        &[],
+    ];
+    // What: each caller's index in the answer baselines.
+    // Why:  each caller's answer is compared with its own words' client-only answer.
+    let expected_index: [usize; 5] = [0, 1, 2, 1, 0];
+    let outputs: Vec<Output> = thread::scope(|scope| {
+        let barrier: Arc<Barrier> = Arc::new(Barrier::new(6));
+        let mut handles = Vec::new();
+        for (index, folder) in folders.iter().enumerate() {
+            let start: Arc<Barrier> = Arc::clone(&barrier);
+            let sandbox_ref: &Sandbox = &sandbox;
+            let api_url: &str = server.api_url.as_str();
+            let words: &[&str] = caller_words[index];
+            handles.push(scope.spawn(move || {
+                // What: this caller's own environment values.
+                // Why:  two callers never share an invocation or session name.
+                let invocation: String = format!("caller-{index}");
+                let session: String = format!("session-{index}");
+                let mut extra: Vec<(&str, &str)> = env_base.to_vec();
+                extra.push(("INVOCATION_ID", invocation.as_str()));
+                extra.push(("MVM_TEST_SESSION", session.as_str()));
+                let mut command: Command =
+                    program_command(sandbox_ref, api_url, extra.as_slice());
+                command.args(words.iter().copied());
+                command.current_dir(folder.as_path());
+                start.wait();
+                return command.output().expect("the server answer must be readable");
+            }));
+        }
+        barrier.wait();
+        let mut outputs: Vec<Output> = Vec::new();
+        for handle in handles {
+            outputs.push(handle.join().expect("the client thread must not panic"));
+        }
+        return outputs;
+    });
+    for (index, output) in outputs.iter().enumerate() {
+        assert_same_answer(
+            output,
+            &expected[expected_index[index]],
+            "one of five callers that differ in environment, folder and words",
+        );
+    }
+    let (_connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    let instances: usize = requests
+        .iter()
+        .filter(|target| return target.contains("/instances"))
+        .count();
+    let types: usize = requests
+        .iter()
+        .filter(|target| return target.contains("/machineTypes"))
+        .count();
+    assert_eq!(
+        instances, 1,
+        "five callers that differ only in environment, folder and words must cause one instances reading: requests={requests:?}"
+    );
+    assert_eq!(
+        types, 1,
+        "five callers that differ only in environment, folder and words must cause one machine-types reading: requests={requests:?}"
+    );
+    thread::sleep(Duration::from_millis(1200));
+}
+
 /// A second listing within the life of an access token asks for no new token.
 #[test]
 fn a_second_listing_within_a_token_life_asks_for_no_new_token() {
@@ -1365,11 +1500,11 @@ fn a_listing_that_begins_after_a_change_is_never_answered_from_before_it() {
         "the two clients before the change must cause one listing: requests={requests:?}"
     );
     {
-        let mut name = server
-            .machine_name
+        let mut names = server
+            .machine_names
             .lock()
             .unwrap_or_else(|error| return error.into_inner());
-        *name = String::from("mvm-ms-02");
+        *names = vec![String::from("mvm-ms-02")];
     }
     let third: Output = run(&sandbox, server.api_url.as_str(), &env);
     assert_eq!(
