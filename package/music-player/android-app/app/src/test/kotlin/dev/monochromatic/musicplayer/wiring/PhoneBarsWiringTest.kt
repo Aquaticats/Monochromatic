@@ -235,8 +235,12 @@ class PhoneBarsWiringTest {
             }
             results.firstOrNull()?.layoutInput?.text?.text to node.boundsInRoot
         }
+        /** Bounds of the whole window and of the folded header root, for the failure message. */
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val header = composeTestRule.onAllNodesWithTag("folded-header", useUnmergedTree = true)
+            .fetchSemanticsNodes().map { node -> node.boundsInRoot }
         assertTrue(
-            "the drawn title ends before the search button at ${search.left} dp: $drawn",
+            "the drawn title ends before the search button at ${search.left} dp: $drawn, window $window, header $header",
             titles.any { node -> node.boundsInRoot.right <= search.left * composeTestRule.density.density + EDGE_SLACK_DP },
         )
     }
