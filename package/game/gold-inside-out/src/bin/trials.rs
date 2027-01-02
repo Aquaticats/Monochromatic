@@ -173,9 +173,9 @@ fn main() {
     let squads: Vec<Squad> = args.iter().filter(|a| return !a.contains('.')).filter_map(|a| return Squad::read(a)).collect();
     // `tempest.hold=30` tries another way to fly one.
     let mut styles = pilot::Styles::default();
-    for (k, rest) in args.iter().filter_map(|a| return a.split_once('.')).filter_map(|(k, r)| return kind(k).map(|k| return (k, r))) {
+    for (kind_name, rest) in args.iter().filter_map(|a| return a.split_once('.')).filter_map(|(k, r)| return kind(k).map(|plane_kind| return (plane_kind, r))) {
         let (what, v) = rest.split_once('=').expect("kind.what=number");
-        set(&mut styles.0[k.number()], what, v.parse().expect("a number"));
+        set(&mut styles.0[kind_name.number()], what, v.parse().expect("a number"));
     }
     let land = Terrain::grow(&Level::stage_one());
     let next = AtomicUsize::new(0);
@@ -193,7 +193,7 @@ fn main() {
                     let (s, k) = (i / n, i % n);
                     // Each game starts a little later than the one before: that is enough to make another game of it.
                     let g = play(&land, &squads[s], &styles, late + k as f32 * 7.0, up, gold);
-                    let mut list = done[s].lock().unwrap();
+                    let mut list = done[s].lock().expect("a finished game never panics while holding the list");
                     list.push((k, g));
                     if list.len() == n {
                         list.sort_by_key(|x| return x.0);
@@ -237,7 +237,7 @@ fn report(s: &Squad, list: &[(usize, Game)], lines: bool, late: f32) {
         "{:<28} won {:>3}/{:<3} | score {:.3} | time {:>4.0} s | lost {:.2} (won games {:.2}) | wrecked {:>4.1} | gold: loads {:>4.0} planes {:>4.0} gear {:>4.0} left {:>4.0}\n",
         s.name, won.len(), list.len(), mean(&|g| return g.score()), of_won(&|g| return g.time), mean(&|g| return g.lost as f32), of_won(&|g| return g.lost as f32), mean(&|g| return g.wrecked as f32), mean(&|g| return g.loads as f32), mean(&|g| return g.planes as f32), mean(&|g| return g.gear as f32), mean(&|g| return g.left as f32)
     );
-    out += &format!("    earned {:.0} | harm a game: {}\n", mean(&|g| return g.earned as f32), SOURCES.iter().enumerate().map(|(i, s)| format!("{s} {:.0}", mean(&|g| return g.harm[i]))).collect::<Vec<_>>().join(", "));
+    out += &format!("    earned {:.0} | harm a game: {}\n", mean(&|g| return g.earned as f32), SOURCES.iter().enumerate().map(|(i, name)| format!("{name} {:.0}", mean(&|g| return g.harm[i]))).collect::<Vec<_>>().join(", "));
     for k in KINDS {
         let sum = |f: &dyn Fn(&Did) -> f32| return list.iter().map(|x| return f(&x.1.did[k.number()])).sum::<f32>();
         let air = sum(&|d| return d.air);

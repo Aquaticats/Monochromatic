@@ -57,7 +57,7 @@ use gold_inside_out::world::{level::Level, terrain::*};
 ///   // ... fill the pixels and write the PPM file ...
 /// }
 /// ```
-fn main() {
+fn main() -> std::io::Result<()> {
     let t0 = std::time::Instant::now();
     let level = Level::stage_one();
     let t = Terrain::grow(&level);
@@ -89,5 +89,6 @@ fn main() {
     let path = std::env::args().nth(1).unwrap_or("map.ppm".into());
     let mut f = format!("P6 {w} {h} 255\n").into_bytes();
     f.extend(px);
-    std::fs::write(path, f).unwrap();
+    std::fs::write(path, f)?;
+    return Ok(())
 }
