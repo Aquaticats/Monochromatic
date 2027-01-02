@@ -50,6 +50,21 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 /// What:
+///  The list of connections waiting for their first byte,
+///  and one task's registration in it.
+/// Why:
+///  A service that lost its reserve ends the longest waiting connection and is told when it closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConnectionsWaitingForTheirFirstByte, WaitingForAFirstByte } from './connections_waiting_for_their_first_byte.ts';
+/// ```
+use crate::passing_requests_on::connections_waiting_for_their_first_byte::{
+    ConnectionsWaitingForTheirFirstByte,
+    WaitingForAFirstByte,
+};
+
+/// What:
 /// How long a connection may say nothing before its door answers it,
 /// in seconds.
 /// Why:
@@ -62,6 +77,41 @@ use tokio::sync::Notify;
 /// const WAITING_LIMIT = 10_000;
 /// ```
 pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
+
+/// What:
+///  What a client hears when every open file of the service is in use.
+/// Why:
+///  A client must hear that the service is full instead of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_OPEN_FILE_LEFT = 'the service has no open file left';
+/// ```
+pub const NO_OPEN_FILE_LEFT: &str = "the service has no open file left";
+
+/// What:
+///  What a silent connection hears when it is ended to win an open file back.
+/// Why:
+///  A client must hear why the service cut its silent connection instead of silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EVICTED_FOR_NO_OPEN_FILE_LEFT = 'the service has no open file left and ended this silent connection to answer another';
+/// ```
+pub const EVICTED_FOR_NO_OPEN_FILE_LEFT: &str =
+    "the service has no open file left and ended this silent connection to answer another";
+
+/// What:
+///  How long a program being refused may take to send its request.
+/// Why:
+///  The request is read before the refusal so a TCP reset cannot discard the refusal,
+///  and a program that says nothing must hold the one free file for only a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSED_REQUEST_LIMIT = 100;
+/// ```
+pub const REFUSED_REQUEST_LIMIT: Duration = Duration::from_millis(100);
 
 /// What:
 /// How many connections are open.
@@ -78,6 +128,16 @@ pub struct Work {
     open: AtomicUsize,
     /// Rings each time the number changes.
     changed: Notify,
+    /// What:
+    ///  The connections that have not sent a byte yet.
+    /// Why:
+    ///  A lost reserve ends the longest waiting one and waits for its file to close.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // waiting: ConnectionsWaitingForTheirFirstByte;
+    /// ```
+    waiting: Arc<ConnectionsWaitingForTheirFirstByte>,
 }
 
 /// What:
@@ -122,6 +182,46 @@ impl Work {
         return Begun {
             work: Arc::clone(self),
         };
+    }
+
+    /// What:
+    ///  Registers one connection that has not sent a byte yet.
+    /// Why:
+    ///  The service can end the longest waiting one when it lost its reserve.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // waitingForAFirstByte(self: Arc<Work>): WaitingForAFirstByte
+    /// ```
+    pub fn waiting_for_a_first_byte(self: &Arc<Work>) -> WaitingForAFirstByte {
+        // What: `begin` adds one entry to the shared waiting list.
+        // Why:  the accept loop finds and removes the oldest entry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return ConnectionsWaitingForTheirFirstByte.begin(self.waiting);
+        // ```
+        return ConnectionsWaitingForTheirFirstByte::begin(&self.waiting);
+    }
+
+    /// What:
+    ///  Ends the connection that has been waiting longest and answers when it closed.
+    /// Why:
+    ///  A lost reserve needs one closed file before it can be duplicated back.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // async endLongestWaitingForAFirstByte(): Promise<boolean>
+    /// ```
+    pub async fn end_longest_waiting_for_a_first_byte(&self) -> bool {
+        // What: `end_longest` finds the earliest entry, tells its task and waits for the acknowledgement.
+        // Why:  the caller learns whether another silent connection existed to end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return self.waiting.endLongest();
+        // ```
+        return self.waiting.end_longest().await;
     }
 
     /// What:

@@ -614,18 +614,18 @@ mod how {
                 let mut head = [0; 16];
                 self.way.read_exact(&mut head).map_err(no)?;
                 let little = head[0] == b'l';
-                let n = |b: &[u8]| return if little { u32::from_le_bytes(b.try_into().unwrap()) } else { u32::from_be_bytes(b.try_into().unwrap()) } as usize;
+                let n = |b: &[u8]| return if little { u32::from_le_bytes(b.try_into().expect("a D-Bus number is four bytes")) } else { u32::from_be_bytes(b.try_into().expect("a D-Bus number is four bytes")) } as usize;
                 let (len, fields) = (n(&head[4..8]), n(&head[12..16]));
                 if !little || len + fields > 1 << 20 {
                     return Err(format!("{to} answers in a way that the game does not read"));
                 }
                 let mut rest = vec![0; fields.next_multiple_of(8) + len];
                 self.way.read_exact(&mut rest).map_err(no)?;
-                let body = rest.split_off(fields.next_multiple_of(8));
+                let answer = rest.split_off(fields.next_multiple_of(8));
                 match head[1] {
-                    2 => return Ok(body),
+                    2 => return Ok(answer),
                     // The complaint is the first text in it.
-                    3 => return Err(body.get(4..).map_or(String::new(), |b| return String::from_utf8_lossy(b.split(|c| return *c == 0).next().unwrap_or(b)).into_owned())),
+                    3 => return Err(answer.get(4..).map_or(String::new(), |b| return String::from_utf8_lossy(b.split(|c| return *c == 0).next().unwrap_or(b)).into_owned())),
                     // News that nobody asked for.
                     _ => {}
                 }

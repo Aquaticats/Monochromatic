@@ -291,7 +291,7 @@ impl Nav {
         }
         let (mut d, mut quiet) = (0u32, 0);
         while quiet < 4 && d < FAR as u32 - 4 {
-            let ring = std::mem::take(&mut rings[(d % 4) as usize]);
+            let mut ring = std::mem::take(&mut rings[(d % 4) as usize]);
             quiet = if ring.is_empty() { quiet + 1 } else { 0 };
             for &i in &ring {
                 if self.dist[i as usize] as u32 != d {
@@ -305,7 +305,6 @@ impl Nav {
                     }
                 }
             }
-            let mut ring = ring;
             ring.clear();
             rings[(d % 4) as usize] = ring;
             d += 1;

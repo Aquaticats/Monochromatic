@@ -7,8 +7,9 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { PlaceNameLimits, } from '../run-commit/place-name-limits.ts';
+import { askGcloudUntilItAnswers, } from './a-gcloud-call-that-got-no-answer.ts';
 import { parseGcloudJson, } from './gcloud-answer-json.ts';
-import { LIST_TIMEOUT_MS, } from './config.ts';
+import { gcloudListTimeoutMs, } from './config.ts';
 import {
   GCLOUD_KEEP_WARNINGS,
   gcloudZonesArgument,
@@ -184,34 +185,39 @@ export async function listOperations({
   readonly project: GcloudProject;
   readonly zones: readonly string[];
 },): Promise<readonly unknown[]> {
-  /**
-   What the operations listing answered.
-   */
-  const answer = await runGcloud({
-    args: [
-      'compute',
-      'operations',
-      'list',
-      ...project.projectArgs,
-      gcloudZonesArgument(zones,),
-      UNFINISHED_CREATES_FILTER,
-      OPERATION_FIELDS_FORMAT,
-      GCLOUD_KEEP_WARNINGS,
-    ],
-    deadlineMs: LIST_TIMEOUT_MS,
-  },);
-  /**
-   Parsed answer.
-   */
-  const parsed = parseGcloudJson({
-    answer,
-    project: project.id,
-    what: 'operations list',
-  },);
-  if (!Array.isArray(parsed,))
-    throw new Error('the gcloud command for operations list answered JSON that is not a list',);
-  return parsed.map(function entryOf(entry: unknown,): unknown {
-    return entry;
+  return await askGcloudUntilItAnswers({
+    ask: async function askOnce(): Promise<readonly unknown[]> {
+      /**
+       What the operations listing answered.
+       */
+      const answer = await runGcloud({
+        args: [
+          'compute',
+          'operations',
+          'list',
+          ...project.projectArgs,
+          gcloudZonesArgument(zones,),
+          UNFINISHED_CREATES_FILTER,
+          OPERATION_FIELDS_FORMAT,
+          GCLOUD_KEEP_WARNINGS,
+        ],
+        deadlineMs: gcloudListTimeoutMs(),
+      },);
+      /**
+       Parsed answer.
+       */
+      const parsed = parseGcloudJson({
+        answer,
+        project: project.id,
+        what: 'operations list',
+      },);
+      if (!Array.isArray(parsed,))
+        throw new Error('the gcloud command for operations list answered JSON that is not a list',);
+      return parsed.map(function entryOf(entry: unknown,): unknown {
+        return entry;
+      },);
+    },
+    what: 'the operations list',
   },);
 }
 

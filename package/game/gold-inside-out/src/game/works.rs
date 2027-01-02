@@ -370,7 +370,7 @@ fn build(
                     FoeKind::Boat => {
                         // Into the nearest open water.
                         let wet = |y: f32| return [-3.0, 0.0, 3.0].iter().all(|x| return [-6.0, 0.0, 6.0].iter().all(|d| return terrain.surface(Vec2::new(river_x(y + d) + x, y + d)) <= super::nav::SHORE));
-                        let y = (0..60).map(|k| return s.pos.y + if k % 2 == 0 { -1.0 } else { 1.0 } * k as f32).find(|&y| return wet(y)).unwrap_or(s.pos.y);
+                        let y = (0..60).map(|step| return s.pos.y + if step % 2 == 0 { -1.0 } else { 1.0 } * step as f32).find(|&y| return wet(y)).unwrap_or(s.pos.y);
                         Vec2::new(river_x(y), y).extend(crate::world::terrain::WATER + 1.25)
                     }
                     FoeKind::Mine => s.pos.extend(s.base + s.tall + 5.0),

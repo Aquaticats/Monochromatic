@@ -292,12 +292,12 @@ pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: 
     let hinge = at + q * (Vec3::new(0.0, -0.04, 0.17) * t::PLANE_SIZE);
     let nose = q * Vec3::Y;
     let flat = Vec3::new(nose.x, nose.y, 0.0).normalize_or(Vec3::Y);
-    let mut put = |way: Vec3, long: f32| {
+    let mut put = |way: Vec3, length: f32| {
         // The picture has its arm along +x. It was drawn from above, so its top stays up.
         let x = way;
         let z = (Vec3::Z - x * x.z).normalize_or(Vec3::Z);
         let turn = Quat::from_mat3(&Mat3::from_cols(x, z.cross(x), z));
-        let r = long * 0.515;
+        let r = length * 0.515;
         let mid = hinge + way * (r * 0.93);
         if foe {
             out.rival(number, Pic::Blade, mid, r, turn, Vec4::ONE, 0.0, 1.2);
@@ -314,7 +314,7 @@ pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: 
     let col = if foe { REDDISH * 1.7 } else { PINK };
     // It unfolds in the first moment, and folds again in the last.
     let f = age / t::SWING_TIME;
-    let grown = |f: f32| return 0.5 + 0.5 * (f * 7.0).min((1.0 - f) * 7.0).clamp(0.0, 1.0);
+    let grown = |part: f32| return 0.5 + 0.5 * (part * 7.0).min((1.0 - part) * 7.0).clamp(0.0, 1.0);
     put(s.arm(flat, s.angle(age)), s.long * grown(f));
     // The light it leaves behind, for the last moment of its way.
     let right = flat.cross(Vec3::Z);
