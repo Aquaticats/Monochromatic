@@ -34,7 +34,10 @@ use super::sites::Sites;
 ///     such as `Vec2`,
 ///     `Vec3` and `default`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     Aiming is arithmetic on angles,
+/// which are a `Vec2`,
+/// and directions,
+/// which are a `Vec3`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

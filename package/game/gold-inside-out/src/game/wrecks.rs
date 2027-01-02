@@ -52,7 +52,8 @@ use super::scars::Scar;
 ///     `Terrain`,
 ///     `Fx` and `Step`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     A wreck falls in the last `Step` of play and ends in an `Fx`:
+/// a splash in water or a blast on land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

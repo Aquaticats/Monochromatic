@@ -62,7 +62,9 @@ use super::sites::Sites;
 ///     `Body`,
 ///     `Goals` and `Terrain`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     A factory decides in the thinking `Step`,
+/// makes a machine with a `Body`,
+/// and says what it does as an `Fx`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

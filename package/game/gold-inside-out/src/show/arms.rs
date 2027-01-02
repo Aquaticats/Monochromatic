@@ -24,7 +24,9 @@
 ///     `EMBER`,
 ///     `t` and `*`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     Shells,
+/// missiles and bombs are drawn as `Sprites`,
+///     light their surroundings through `Lamps` and leave `Bits` behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -15,7 +15,8 @@
 ///     `Target`,
 ///     `Upgrades` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     The cannon is one `Arm` among the others,
+/// and its shell is a `Sort` that does not stop at the first hit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

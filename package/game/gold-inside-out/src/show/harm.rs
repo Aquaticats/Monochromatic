@@ -13,7 +13,9 @@
 ///     `Sites`,
 ///     `Foe` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     Smoke goes out as `Bits`,
+/// flames are `Sprites`,
+/// and each fire lights what is near through `Lamps`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

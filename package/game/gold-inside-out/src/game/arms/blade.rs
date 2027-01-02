@@ -18,7 +18,9 @@
 ///     `Target`,
 ///     `Upgrades` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     The blade fills in the same `Arm` as every other weapon:
+/// it reads the `Gunner` that holds it
+///     and answers with what one swing has `Spent`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

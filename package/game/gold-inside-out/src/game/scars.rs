@@ -16,7 +16,8 @@
 ///     `Fx`,
 ///     `MessageReader` and `MessageWriter`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     The marks are made in the last `Step` of play,
+/// and what they set alight is shown as an `Fx`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

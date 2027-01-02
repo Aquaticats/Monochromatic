@@ -16,7 +16,8 @@
 ///     `first_hit`,
 ///     `Meets` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     Missiles are one `Arm` among the others,
+///     and `first_hit` with `Meets` tells whether land or a building stands in the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

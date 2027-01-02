@@ -17,7 +17,8 @@
 ///     `Target`,
 ///     `Upgrades` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     The side guns are one `Arm` among the others,
+/// and their `Gun` says where shots fired sideways go.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

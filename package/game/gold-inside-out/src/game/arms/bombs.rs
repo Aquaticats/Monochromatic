@@ -29,7 +29,8 @@ use super::super::weapons::{bomb_spot, bomb_start};
 ///     `Target`,
 ///     `Upgrades` and `t`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     Bombs are one `Arm` among the others,
+/// and a drop is a falling shot of a `Sort` of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

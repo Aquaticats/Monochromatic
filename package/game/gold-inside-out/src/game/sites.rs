@@ -30,7 +30,9 @@ use super::scars::Scar;
 ///     `Tally`,
 ///     `Clock` and `default`.
 /// Why:
-///     The file needs them without naming the module they come from on every line.
+///     A building that falls pays into the `Wallet`,
+/// counts for the `Goals` and the `Tally`,
+///     and is shown as an `Fx`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
