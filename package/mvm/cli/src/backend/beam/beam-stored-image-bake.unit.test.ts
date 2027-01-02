@@ -26,6 +26,7 @@ import {
   BEAM_BAKE_ROOT_ENV,
   BEAM_BAKE_UNIT,
   beamBakeMachineNameOf,
+  beamDevToolsTemplateDescriptionOf,
   beamDevToolsTemplateNameOf,
   startBeamDevToolsImageBake,
 } from '../../../dist/final/node/index.mjs';
@@ -386,6 +387,69 @@ await describe({
             'stored-image-bake-beam.lock',
           ),),
         ).toBe(false,);
+      },
+    },),
+    it({
+      name: 'ends at once with one line and bakes nothing when the newest stored template is already from this bake\'s recipe',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Time the stored template and the bake are judged at.
+         */
+        const nowMs = Date.now();
+        /**
+         Time the stored template was made.
+         */
+        const madeAtMs = nowMs - 3_600_000;
+        /**
+         Name of the fresh template of this bake's recipe.
+         */
+        const templateName = beamDevToolsTemplateNameOf({ digest: DIGEST, madeAtMs, },);
+        /**
+         State directory holding one fresh template of this bake's recipe.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            templates: {
+              [templateName]: {
+                createdAtMs: madeAtMs,
+                description: beamDevToolsTemplateDescriptionOf({ digest: DIGEST, madeAtMs, },),
+              },
+            },
+          },
+        },);
+        using _env = withBakeEnvironment({ sandbox, state, },);
+        /**
+         Lines the bake logged.
+         */
+        const lines: string[] = [];
+        /**
+         What the bake answered.
+         */
+        const outcome = await bakeBeamDevToolsImage({
+          nowMs,
+          recipe: {
+            digest: DIGEST,
+            script: 'echo direct-recipe-marker',
+          },
+          rl: {
+            debug() {},
+            info(message: string,) {
+              lines.push(message,);
+            },
+          },
+        },);
+        expect(outcome,).toEqual({ state: 'already-baked', },);
+        expect(lines.filter(function saysNoBake(line,) {
+          return line.includes('no bake is needed',);
+        },),).toHaveLength(1,);
+        const calls = await beamCalls({ state, },);
+        expect(calls.some(function isCreate(call,) {
+          return isBeamVmCommand({ call, words: ['new'], },);
+        },),).toBe(false,);
+        expect(Object.keys((await readBeamWorld({ state, },)).templates ?? {},),).toEqual([templateName,],);
       },
     },),
     it({
