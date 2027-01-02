@@ -49,6 +49,30 @@ pub(crate) fn posix_quoted_word(word: &str) -> String {
 /// ```ts
 /// const shellLineFromWords = ({ osFamily: 'linux', words }) => words.length === 1 ? words[0] : words.map(posixQuotedWord).join(' ');
 /// ```
+pub(crate) fn shell_line_from_words(words: &[String]) -> String {
+    if words.len() == 1 {
+        // What: `words[0].clone()` reads the first word and copies its owned `String`.
+        //       The sibling `.as_str()` would only borrow it.
+        // Why:  the caller's word list must stay whole while this function answers a new line,
+        //       and one word is the whole shell line the guest's shell reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return words[0];
+        // ```
+        return words[0].clone();
+    }
+    // What: the words quoted so far, in the caller's order.
+    // Why:  the shell reads each one back as its own word.
+    let mut quoted: Vec<String> = Vec::with_capacity(words.len());
+    for word in words {
+        quoted.push(posix_quoted_word(word.as_str()));
+    }
+    // What: the quoted words joined by single spaces.
+    // Why:  the shell splits them at those spaces into the caller's words again.
+    return quoted.join(" ");
+}
+
 /// Build the line a typed `exec` sends a POSIX guest that may be a `run-commit` machine.
 /// What:
 ///     `pub(crate) fn typed_exec_shell_line_from_words(words: &[String]) -> String` builds the caller's line as
@@ -89,28 +113,4 @@ pub(crate) fn typed_exec_shell_line_from_words(words: &[String]) -> String {
         posix_quoted_word(line.as_str()),
         line
     );
-}
-
-pub(crate) fn shell_line_from_words(words: &[String]) -> String {
-    if words.len() == 1 {
-        // What: `words[0].clone()` reads the first word and copies its owned `String`.
-        //       The sibling `.as_str()` would only borrow it.
-        // Why:  the caller's word list must stay whole while this function answers a new line,
-        //       and one word is the whole shell line the guest's shell reads.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return words[0];
-        // ```
-        return words[0].clone();
-    }
-    // What: the words quoted so far, in the caller's order.
-    // Why:  the shell reads each one back as its own word.
-    let mut quoted: Vec<String> = Vec::with_capacity(words.len());
-    for word in words {
-        quoted.push(posix_quoted_word(word.as_str()));
-    }
-    // What: the quoted words joined by single spaces.
-    // Why:  the shell splits them at those spaces into the caller's words again.
-    return quoted.join(" ");
 }
