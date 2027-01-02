@@ -80,6 +80,8 @@ export component TransportDeck inherits Rectangle {
     // fold crosses here (E2).
     in property <length> start-clearance: 0px;
     in property <length> end-clearance: 0px;
+    // Room the deck keeps at its foot for the navigation bar; zero on a desktop.
+    in property <length> bottom-inset: 0px;
     // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
@@ -241,7 +243,7 @@ export component TransportDeck inherits Rectangle {
         padding-left: root.pad-start;
         padding-right: root.pad-end;
         // The heading carries the deck's top padding itself, so its press targets start at the deck's top edge.
-        padding-bottom: root.pad-y;
+        padding-bottom: root.pad-y + root.bottom-inset;
         spacing: root.group-gap;
 
         // Heading: the folder and title, the line under them and any state line, as a component of its own.

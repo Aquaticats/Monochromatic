@@ -87,7 +87,6 @@ internal fun wholeWindowFrame(
         window.state.openSettings.f = { actions.onSettings() }
         window.state.settingsBack.f = { onGo(PlayerRoute.Player) }
         window.state.openSearch.f = { actions.onSearch?.invoke() }
-        window.state.closeSearch.f = { onGo(PlayerRoute.Player) }
     }
 }
 

@@ -157,8 +157,8 @@ internal fun wholeWindowSettings(
     val inversion = LocalThemeInversion.current
     SideEffect {
         window.state.settingsBackSpokenName.setIfChanged(SETTINGS_BACK_SPOKEN_NAME)
-        window.state.settingsPermissionsSupporting.setIfChanged(PERMISSIONS_ROW_SUPPORTING_TEXT)
-        window.state.settingsLicensesSupporting.setIfChanged(LICENSES_ROW_SUPPORTING_TEXT)
+        window.state.permissionsRowSupporting.setIfChanged(PERMISSIONS_ROW_SUPPORTING_TEXT)
+        window.state.licensesRowSupporting.setIfChanged(LICENSES_ROW_SUPPORTING_TEXT)
         window.state.settingsRows.setIfChanged(slintSettingsRowsOf(templateLines))
         window.state.settingsSelected.setIfChanged(TemplateKind.entries.indexOf(selectedTemplate))
         window.state.autoPlayOnSelect.setIfChanged(autoPlayOnSelect)
@@ -195,9 +195,21 @@ internal fun wholeWindowSettings(
         window.state.folderWriteNoticeLearnMore.f = { url -> onLearnMoreReadOnlyFolder(url) }
         window.state.settingsVolumeChanged.f = { percent -> onAppVolumeChange(percent) }
         window.state.settingsVolumeCommitted.f = { _ -> onAppVolumeCommit() }
-        window.state.settingsOpenTextSize.f = { onGo(PlayerRoute.TextSize) }
-        window.state.settingsOpenMemory.f = { onGo(PlayerRoute.Memory) }
-        window.state.settingsOpenPermissions.f = { onGo(PlayerRoute.Permissions) }
-        window.state.settingsOpenLicenses.f = { onGo(PlayerRoute.Licenses) }
+        window.state.settingsOpenTextSize.f = {
+            window.state.settingsStartOnTextSize.setIfChanged(false)
+            onGo(PlayerRoute.TextSize)
+        }
+        window.state.settingsOpenMemory.f = {
+            window.state.settingsStartOnMemory.setIfChanged(false)
+            onGo(PlayerRoute.Memory)
+        }
+        window.state.settingsOpenPermissions.f = {
+            window.state.settingsStartOnPermissions.setIfChanged(false)
+            onGo(PlayerRoute.Permissions)
+        }
+        window.state.settingsOpenLicenses.f = {
+            window.state.settingsStartOnLicenses.setIfChanged(false)
+            onGo(PlayerRoute.Licenses)
+        }
     }
 }
