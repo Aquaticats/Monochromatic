@@ -214,3 +214,12 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["fs-path/core-rust", "git-policy/cli", "git-policy/cli.container-tests", "javascript-text/core-rust", "starting-and-watching-programs/core-rust", "waits-logs-and-checksums/core-rust"], for_own_checks=["test-harness/empty-home-rust"])
+check_clippy()
+check_rustfmt()
+check_nextest()
+check("check.lint.monochromatic-lint", "node package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/git-policy/cli.e2e", workdir="/")
+check_repository_lint()

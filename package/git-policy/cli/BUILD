@@ -20444,3 +20444,50 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["cargo-build-folder-copy/core-rust", "copied-functions/core-rust", "dependent-version-bump-check/core-rust", "fix-packages-after-copying-a-folder/core-rust", "forbidden-strings/cli", "javascript-text/core-rust", "jsonc-edit/core-rust", "linter/monochromatic-lint", "open-file-kept-in-reserve/core-rust", "parallel-work-within-a-budget/core-rust", "quoting-a-word-for-every-shell/core-rust", "server-life/core-rust", "starting-and-watching-programs/core-rust", "waits-logs-and-checksums/core-rust", "zfs/request-to-openzfs-kernel-device"], for_own_checks=["config/typescript", "disposable-test-folders/core-rust", "git-policy-test-fixtures/core-rust", "terminal-recording/recorder", "test-harness/a-server-always-takes-connections-rust", "test-harness/empty-home-rust"], files_of=["async-time/core", "cachyos-image/core", "config/rolldown", "const/core", "fs-path/core", "logger/core", "mutation-test/cli-cargo-mutants", "numeric-format/core", "or-throw/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "test-fixture/toml-edit", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-matrix", "test-harness/core-sandbox", "type-guard/core"], others=["//:file_github_workflows_cargo_publish_yml", "//:file_github_workflows_monochromatic_lint_config_jsonc", "//:file_github_workflows_push_checks_yml"])
+check_clippy()
+check_rustfmt()
+check_script("check.test", """
+import { spawnSync } from 'node:child_process'
+const child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir="{cargo-cache-home}/build/{workspace-path-hash}/library-tests"', '--target-dir', 'target/library-tests', '--locked', '--offline', '--lib', '--test', 'native_binary', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })
+if (child.error !== undefined) throw child.error
+process.exit(child.status ?? 1)
+""", timeout=1800)
+check("check.native.test.container", "cargo-shadow lean records target/verification && cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_test_container -- && cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin run_test_container -- \"$@\"", needs=["//package/git-policy/cli.container-tests:sources"])
+check("check.test.download-control", "cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin base_image_command_download_control --", needs=["//package/git-policy/cli.container-tests:sources"])
+check("check.test.git-image", "cargo-shadow lean records target/verification && cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_test_image -- && cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin build_test_image -- \"$@\"", needs=["//package/git-policy/cli.container-tests:sources"])
+check_script("check.lint.monochromatic-lint", """
+const { existsSync } = await import('node:fs')
+const { join, resolve } = await import('node:path')
+const { execFileSync } = await import('node:child_process')
+const findMonorepoRoot = (start) => {
+  let current = resolve(start)
+  while (!existsSync(join(current, 'pants.toml'))) {
+    const parent = resolve(current, '..')
+    if (parent === current) { return resolve(start) }
+    current = parent
+  }
+  return current
+}
+const monorepoRoot = findMonorepoRoot(process.cwd())
+const runWorkspaceNode = (packagePath, entryName, entryArgs) => {
+  const packageRoot = join(monorepoRoot, packagePath)
+  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')
+  const source = join(packageRoot, 'src', entryName + '.ts')
+  const entry = existsSync(built) ? built : existsSync(source) ? source : null
+  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }
+  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })
+}
+const ensureOxlintConfig = () => {
+  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])
+}
+
+
+runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', ['--max-warnings', '0', 'package/git-policy/cli'])
+""", workdir="/")
+check("check.lint.sidecar-locks", "cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin check_sidecar_locks --", needs=["//package/git-policy/cli.container-tests:sources"])
+check("check.lint.sidecar-compiles", "cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin check_sidecar_builds --", needs=["//package/git-policy/cli.container-tests:sources"])
+check_repository_lint()
