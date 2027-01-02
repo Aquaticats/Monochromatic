@@ -3,7 +3,7 @@
  process.
  */
 
-import relayProgramSource from '../../../../../cli-rust/src/hyper_v/relay_program.cs' with { type: 'text', };
+import relayProgramSource from '../../../../cli-rust/src/hyper_v/relay_program.cs' with { type: 'text', };
 
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 

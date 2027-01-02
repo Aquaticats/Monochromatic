@@ -209,6 +209,11 @@ export async function startRelay({
      Text stderr has produced so far.
      */
     let stderr = '';
+    /**
+     Whether the relay has printed its listening line, so later stderr is a
+     live relay error mvm shows rather than a start failure it reports itself.
+     */
+    let relayListening = false;
     child.stdout
       .on(
       'data',
@@ -220,7 +225,13 @@ export async function startRelay({
       .on(
       'data',
       function got(chunk: Buffer,) {
-        stderr += chunk.toString('utf8',);
+        /**
+         One chunk of relay standard error.
+         */
+        const text = chunk.toString('utf8',);
+        stderr += text;
+        if (relayListening)
+          process.stderr.write(text,);
       },
       );
     /**
@@ -233,8 +244,10 @@ export async function startRelay({
     let listening: RelayListening | typeof NO_RELAY_LISTENING = NO_RELAY_LISTENING;
     while ((Date.now() - startedAt) < RELAY_START_MILLISECONDS) {
       listening = parseRelayListening(stdout,);
-      if (listening !== NO_RELAY_LISTENING)
+      if (listening !== NO_RELAY_LISTENING) {
+        relayListening = true;
         break;
+      }
       if (!running)
         break;
       // oxlint-disable-next-line no-await-in-loop -- bounded wait for the relay's own line

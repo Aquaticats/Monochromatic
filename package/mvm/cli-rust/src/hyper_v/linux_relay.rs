@@ -37,6 +37,11 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Import the atomic flag and ordering for showing relay errors after listening.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Import the thread spawner.
 use std::thread;
 /// Import the clock span types for relay polling.
@@ -158,10 +163,12 @@ fn digits_only(text: &str) -> bool {
     return !text.is_empty() && text.bytes().all(|byte| return byte.is_ascii_digit());
 }
 
-/// Read one process pipe into a shared text buffer.
+/// Read one process pipe into a shared text buffer,
+/// forwarding the bytes to standard error once `forward_when` is true.
 fn collect_pipe_text<R: Read + Send + 'static>(
     mut pipe: R,
     buffer: Arc<Mutex<Vec<u8>>>,
+    forward_when: Option<Arc<AtomicBool>>,
 ) {
     let mut piece = [0u8; 8_192];
     loop {
@@ -173,6 +180,11 @@ fn collect_pipe_text<R: Read + Send + 'static>(
         };
         if let Ok(mut held) = buffer.lock() {
             held.extend_from_slice(&piece[..count]);
+        }
+        if let Some(forwarding) = forward_when.as_ref()
+            && forwarding.load(Ordering::Relaxed)
+        {
+            let _ = std::io::stderr().write_all(&piece[..count]);
         }
     }
 }
@@ -267,15 +279,19 @@ pub(crate) fn start_relay(
         }
         let stdout_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
         let stderr_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+        let listening: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let stdout_pipe = child.stdout.take();
         let stderr_pipe = child.stderr.take();
         if let Some(pipe) = stdout_pipe {
             let held = Arc::clone(&stdout_buffer);
-            let _ = thread::spawn(move || return collect_pipe_text(pipe, held));
+            let _ = thread::spawn(move || return collect_pipe_text(pipe, held, Option::None));
         }
         if let Some(pipe) = stderr_pipe {
             let held = Arc::clone(&stderr_buffer);
-            let _ = thread::spawn(move || return collect_pipe_text(pipe, held));
+            let forwarding = Arc::clone(&listening);
+            let _ = thread::spawn(move || {
+                return collect_pipe_text(pipe, held, Option::Some(forwarding));
+            });
         }
         let start_at: Instant = Instant::now();
         let mut running: bool = true;
@@ -285,6 +301,7 @@ pub(crate) fn start_relay(
                 Err(_poisoned) => String::new(),
             };
             if let Some((port, pid)) = parse_relay_listening(stdout_text.as_str()) {
+                listening.store(true, Ordering::Relaxed);
                 return Ok(Relay {
                     child,
                     port,
