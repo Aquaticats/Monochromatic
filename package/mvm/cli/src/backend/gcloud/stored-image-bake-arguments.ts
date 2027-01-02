@@ -33,7 +33,7 @@ import {
   gcloudProvisioningArgs,
 } from './create-arguments.ts';
 import type { GcloudProject, } from './runner.ts';
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 //region Constants
 

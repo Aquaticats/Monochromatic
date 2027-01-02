@@ -13,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { SHELL_HISTORY_LOCATIONS, } from './shell-history-locations.ts';
+import { SHELL_HISTORY_LOCATIONS, } from '@monochromatic-dev/mvm-machine-traces/ts/shell-history-locations.ts';
 
 //region Shapes
 

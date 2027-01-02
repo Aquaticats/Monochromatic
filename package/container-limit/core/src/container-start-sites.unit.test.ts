@@ -441,7 +441,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The refusal of a normal user names `podman`, whose containers have no such account.
     'package/mvm/cli/src/backend/run-commit/normal-user.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
-    'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
     // The report of a run compares providers by key; `podman` is the key of the local containers.
     'package/mvm/cli/src/backend/run-report/run-report.ts',
     'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
@@ -762,11 +761,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/podman/image-of-a-name.ts',
     'package/mvm/cli/src/dev-tools-exports.ts',
     'package/mvm/cli/src/dev-tools-podman-image.unit.test.ts',
-    'package/mvm/cli/src/dev-tools-recipe-guest-lines.ts',
-    'package/mvm/cli/src/dev-tools-recipe-paths.ts',
-    'package/mvm/cli/src/dev-tools-recipe-pins.ts',
-    'package/mvm/cli/src/dev-tools-recipe-shell-lines.ts',
-    'package/mvm/cli/src/dev-tools-recipe-tool-lines.ts',
     'package/mvm/cli/src/dev-tools-template-releases.ts',
     'package/mvm/dev-tools-recipe/src/dev-tools-recipe-guest-lines.ts',
     'package/mvm/dev-tools-recipe/src/toolchain-pins.ts',

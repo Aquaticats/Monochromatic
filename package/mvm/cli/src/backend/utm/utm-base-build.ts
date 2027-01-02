@@ -13,7 +13,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { spawn, } from '../../spawn.ts';
-import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import {
   removeHostNote,
   writeHostText,

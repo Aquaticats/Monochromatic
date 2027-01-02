@@ -5,7 +5,7 @@
  @module
  */
 
-import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { isRecord, } from '../plain-record.ts';
 import { podmanDevToolsImageNameOf, } from './dev-tools-image.ts';
 import {
