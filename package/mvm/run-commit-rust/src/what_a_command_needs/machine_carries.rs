@@ -35,8 +35,7 @@ use super::run_commit_needs::RunCommitNeeds;
 /// ```ts
 /// const ADD_NEED_HINT = 'Add missing needs with --needs rust, npm, android, pinned-tools or a package folder';
 /// ```
-const ADD_NEED_HINT: &str =
-    "Add missing needs with --needs rust, npm, android, pinned-tools or a package folder";
+const ADD_NEED_HINT: &str = "Add missing needs with --needs rust, npm, android, pinned-tools, java, windows-target, qml or a package folder";
 
 /// What:
 ///     The lines that say what the machine will carry for the command and why.
@@ -72,10 +71,25 @@ pub fn lines_of_machine_carries(needs: &RunCommitNeeds) -> Vec<String> {
             needs.reasons.android.join(", "),
         ));
     }
+    if !needs.reasons.java.is_empty() {
+        carried.push(format!("Java (asked by {})", needs.reasons.java.join(", "),));
+    }
     if !needs.reasons.pinned_tools.is_empty() {
         carried.push(format!(
             "the repository's pinned build tools (asked by {})",
             needs.reasons.pinned_tools.join(", "),
+        ));
+    }
+    if !needs.reasons.qml.is_empty() {
+        carried.push(format!(
+            "the Qt QML runtime (asked by {})",
+            needs.reasons.qml.join(", "),
+        ));
+    }
+    if !needs.reasons.windows_target.is_empty() {
+        carried.push(format!(
+            "the Windows Rust target and its linker (asked by {})",
+            needs.reasons.windows_target.join(", "),
         ));
     }
     if carried.is_empty() {
