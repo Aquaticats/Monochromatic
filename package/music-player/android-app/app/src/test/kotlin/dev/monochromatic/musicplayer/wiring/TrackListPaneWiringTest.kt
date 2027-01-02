@@ -45,10 +45,12 @@ import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTrackRowLines
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.appDrawnInsideGenerated
 import dev.monochromatic.musicplayer.core.TemplateBridge
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
+import dev.monochromatic.musicplayer.generatedScreenHost
 import dev.monochromatic.musicplayer.trackListPane
 import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
@@ -682,17 +684,22 @@ class TrackListPaneWiringTest {
         with(Density(density = 1f, fontScale = fontScale)) { style.fontSize.toDp().value } *
             (style.lineHeight.value / style.fontSize.value)
 
-    // What:     `@Test fun aRowGrowsWithTheSystemTextSizeOnce()` compares a row's height at three system text sizes.
-    // Why:      The list measures its rows with one shared measurer. Made outside the generated host, that measurer
-    //           counted the system text size twice, and a row at double text was a third taller than its own lines.
+    // What:     `private fun assertARowGrowsOnce(insideTheWindow)` compares a row's height at three system text sizes.
+    // Why:      The list measures its rows with one shared measurer. In the whole window, whose sizes hold the system
+    //           text size already, a measurer made outside the list's own host counted that size twice, and a row at
+    //           double text was a third taller than its lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("row height follows the text size once", () => { for (const s of [1.3, 2]) expect(row(s)).toBe(fixed + lines(s)); });
+    // function assertARowGrowsOnce(insideTheWindow: boolean): void {
+    //   for (const scale of [1.3, 2]) expect(rowHeight(scale)).toBe(room + titleLine(scale) + supportingLine(scale));
+    // }
     // ```
-    /** At each system text size a row is as tall as its two lines at that size, plus the room it has at 100 percent. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun aRowGrowsWithTheSystemTextSizeOnce() {
+    /**
+     * At each system text size a row is as tall as its two lines at that size, plus the room it has at 100 percent, in a
+     * list that stands alone or, with [insideTheWindow], as the app's own part of a generated window.
+     */
+    private fun assertARowGrowsOnce(insideTheWindow: Boolean) {
         /** System text size the pane is drawn at, changed by the case. */
         val fontScale: MutableState<Float> = mutableStateOf(1f)
         /** Inputs of a host that plays nothing. */
@@ -701,7 +708,15 @@ class TrackListPaneWiringTest {
         val lines = extensionLines(8)
         composeTestRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale.value)) {
-                paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+                if (insideTheWindow) {
+                    generatedScreenHost {
+                        appDrawnInsideGenerated {
+                            paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+                        }
+                    }
+                } else {
+                    paneUnderTest(entries = flatPage(count = 8), inputs = inputs, lines = lines)
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -719,5 +734,17 @@ class TrackListPaneWiringTest {
                 HEIGHT_SLACK_PX,
             )
         }
+    }
+
+    /** A list that stands alone grows its rows with the system text size once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRowGrowsWithTheSystemTextSizeOnce() {
+        assertARowGrowsOnce(insideTheWindow = false)
+    }
+
+    /** The list in the whole window grows its rows with the system text size once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRowInTheWholeWindowGrowsWithTheSystemTextSizeOnce() {
+        assertARowGrowsOnce(insideTheWindow = true)
     }
 }

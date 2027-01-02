@@ -132,6 +132,8 @@ export component SettingsSwitchRow inherits Rectangle {
                 switch-title := Text {
                     font-variations: Theme.variations(self.font-size, 0);
                     text: root.label;
+                    // The same line as the name of every other Settings row; a wrapped name grows the text box.
+                    min-height: Theme.body-large-line;
                     accessible-role: none;
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
@@ -141,6 +143,8 @@ export component SettingsSwitchRow inherits Rectangle {
                 switch-line := Text {
                     font-variations: Theme.variations(self.font-size, 0);
                     text: root.supporting;
+                    // The same line as under every other Settings row's name.
+                    min-height: Theme.body-medium-line;
                     accessible-role: none;
                     font-size: Theme.body-medium;
                     color: Theme.on-surface-variant;
