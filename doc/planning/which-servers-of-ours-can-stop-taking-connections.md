@@ -661,55 +661,84 @@ Package:
 `package/windows-firewall/command-app`,
 binary `wfwc`.
 For one elevation it creates one private local pipe with a random name and first-instance flag
-(`src/win/elevation_pipe.rs:137`,
+(`src/win/elevation_pipe.rs:164`,
 `:188-190`),
 then starts the raised copy and accepts only that process
-(`src/win/elevation.rs:376-401`;
+(`src/win/elevation.rs:410-435`;
 `src/win/elevation_pipe.rs:202-237`).
 Users:
 the same command's raised copy during an allow,
 remove or setup change
-(`src/win/elevation.rs:14-17`).
+(`src/win/elevation.rs:499-512`;
+`src/win/elevation_setup_session.rs:147-175`).
 Package state:
 active (`package/windows-firewall/command-app/README.md:1-10`).
 
 - All work stuck:
-  the pipe has one instance (`src/win/elevation_pipe.rs:190`),
-  and after connecting the command writes its action and reads the answer with `read_frame`
-  (`src/win/elevation.rs:406`,
-  `:97-109`).
-  The stream is untimed (`package/windows-firewall/service-messages-rust/src/pipe_io.rs:870`),
-  so a raised copy that says nothing leaves the command reading forever
-  and a second client finds the pipe busy.
+  the raised copy runs each action's blocking work on a worker thread
+  (`src/win/elevation_raised_work.rs:173-196`) while its main thread sends `Heartbeat` frames every 2 s
+  (`:88`,
+  `:202-230`;
+  `src/win/elevation_raised.rs:192-251`,
+  `:277-315`).
+  The console reads each frame with the shared service message bound of 10 s
+  (`src/raised_copy_answer_wait.rs:81`,
+  `:243-253`;
+  `src/win/elevation.rs:329-334`;
+  `src/win/elevation_pipe_io.rs:111-179`),
+  skips heartbeats for a change or removal
+  (`src/win/elevation.rs:347-356`) and paints them for setup (`src/win/elevation_setup_session.rs:221-224`).
+  A raised copy that stops answering therefore ends after the bound:
+  its silence becomes `RaisedError::Silent` (`src/raised_copy_answer_wait.rs:243-253`),
+  the command shows a plain line that says it may have changed something
+  and names `wfwc rules` and `wfwc` to look (`:141-145`,
+  `:158-170`;
+  `src/win/elevation_setup_session.rs:201-204`;
+  `src/win/host_setup.rs:346`),
+  and the pipe has one instance so another client only finds it busy during an exchange.
 - Silent or partial clients:
   the only expected client is the raised process,
   whose id is checked (`src/win/elevation_pipe.rs:225-235`).
   A silent or partial client that is not that process is refused and the pipe closes;
-  the raised process itself that says nothing is the untimed read above,
-  with nothing sent to it after the action was written.
+  the raised process sends heartbeats while long rule or removal work runs
+  (`src/win/elevation_raised_work.rs:202-230`) and its silence ends the command at the bound above.
 - No open file left:
-  creating the pipe or its wait event fails before a door exists,
+  creating the pipe fails before a door exists,
+  and a failed wait event closes it before accepting,
   and the command reports the failure
-  (`src/win/elevation.rs:381-400`;
-  `src/win/elevation_pipe.rs:188-190`).
+  (`src/win/elevation.rs:410-435`;
+  `src/win/elevation_pipe.rs:188-190`,
+  `:206-218`).
   No client is left waiting at a door.
 - No further thread:
-  this server starts no thread;
-  it waits on its own thread (`src/win/elevation_pipe.rs:202-237`).
-  A refused thread of the wait itself is not in our code.
+  the console starts no worker thread and waits on its own thread
+  (`src/win/elevation_pipe.rs:202-237`).
+  The raised copy starts one worker thread per setup,
+  change or removal (`src/win/elevation_raised_work.rs:185-196`);
+  a refused start writes the cannot-start result and ends that action
+  (`:197-201`).
 - Just started:
   the pipe exists before the raised process is launched
-  (`src/win/elevation.rs:381-391`),
+  (`src/win/elevation.rs:410-424`),
   and its name is random and given only to that process (`src/win/elevation_pipe.rs:164-176`).
-  The raised copy that connects sends the framed action back only after the command writes it;
-  before that the client has connected and nothing is written to it.
+  The raised copy connects and reads the action the command writes;
+  after an action arrives it sends a heartbeat before its work starts
+  (`src/win/elevation_raised_work.rs:202-204`).
 - Ending while waiting:
-  `finish_session` drops the connected stream before waiting for the raised process to exit
-  (`src/win/elevation.rs:356-364`),
-  so the door is closed before any wait.
+  `finish_session` drops the connected stream and waits at most the same 10 s bound
+  (`src/win/elevation.rs:387-397`;
+  `src/win/elevation_pipe.rs:294-303`),
+  and closes the process handle without killing the copy.
+  A raised copy waiting in `read_frame` sees the closed pipe and returns 0
+  (`src/win/elevation_raised.rs:174-176`),
+  one writing a result or heartbeat fails that write and returns
+  (`src/win/elevation_raised_work.rs:202-230`),
+  and one stuck elsewhere is left running when the command stops waiting.
 - Smallest change:
-  put a timeout on the answer read and answer the client when it expires;
-  there is no second client or thread to hold.
+  done:
+  the answer read has the service message bound,
+  long rule or removal work sends heartbeats,
+  and a silent copy ends the command with what may have changed and where to look.
 
 ## `monochromatic-opened-files` on Linux
 
@@ -1097,64 +1126,74 @@ Package:
 `package/pi-plugin/ask-user-question`,
 the Pi extension's `createAnswerChannel`.
 It opens a loopback TCP listener,
-`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:120-128`.
+`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:137-147`.
 Users:
 the `ask_user_question` tool and the helper program it launches in a terminal
-(`src/request-external-answer.ts:223-238`).
+(`src/request-external-answer.ts:223-271`).
 Package state:
 active (`package/pi-plugin/ask-user-question/README.md:1-12`).
 
 - All work stuck:
   Node runs the accept loop and authentication on one event loop
-  (`src/answer-channel-auth.ts:124-149`);
+  (`src/answer-channel-auth.ts:124-263`);
   with that loop stuck,
   connections wait in the kernel queue and hear nothing.
-  A candidate that connects and says nothing blocks the loop inside `authenticateSocket`
-  up to 5 s (`src/answer-channel-auth.ts:138`,
-  `:164-210`);
-  the helper behind it waits for those seconds.
+  A silent candidate no longer holds up the helper:
+  each candidate authenticates in its own task
+  (`src/answer-channel-auth.ts:177-219`),
+  and the first valid token wins and closes the other candidates
+  (`src/answer-channel.ts:176-182`;
+  `src/answer-channel-auth.ts:207-209`).
 - Silent or partial clients:
   each candidate gets 5 s to send its token
-  (`src/answer-channel-auth.ts:24`,
-  `:178-194`),
-  is then destroyed with no byte sent (`src/answer-channel-auth.ts:147-148`,
-  `:192`,
-  `:202-209`).
-  The loop handles candidates one at a time (`src/answer-channel-auth.ts:124-149`),
-  so many silent clients delay the real helper.
+  (`src/answer-channel-auth.ts:18-21`,
+  `:287-297`),
+  is then destroyed with no byte sent
+  (`src/answer-channel-auth.ts:314-321`;
+  `src/answer-channel.ts:176-182`).
+  At most 16 candidates wait at once
+  (`src/answer-channel-auth.ts:23-28`,
+  `:178-188`);
+  when a new one arrives at that bound,
+  the oldest waiting candidate is destroyed (`:182-186`).
 - No open file left:
-  the file attaches no `error` listener to `server`,
-  only a `connection` listener and a socket error listener
-  (`src/answer-channel.ts:99-116`).
-  A listen or accept error is therefore an unhandled Node event,
-  which ends the Pi process and its tool call.
+  `server` has an `error` listener
+  (`src/answer-channel.ts:121-133`).
+  An accept error while listening logs a warning and leaves the channel open
+  (`:124-126`);
+  a listen error rejects the wait with a plain message and its cause
+  (`:128-131`),
+  which reaches the tool as an ordinary failure
+  (`src/request-external-answer.ts:223`,
+  `src/tool.ts:163-166`).
 - No further thread:
   this server starts no thread;
-  it is the event loop's listener (`src/answer-channel.ts:94-128`).
+  it is the event loop's listener (`src/answer-channel.ts:94-147`).
   A thread refused to Node itself is not handled by any line of ours.
 - Just started:
-  the channel waits for `listening` before it returns its endpoint
-  (`src/answer-channel.ts:120-139`),
-  and the helper is launched after that (`src/request-external-answer.ts:223-238`).
+  the channel waits for the listen callback before it returns its endpoint
+  (`src/answer-channel.ts:120-147`),
+  and the helper is launched after that (`src/request-external-answer.ts:243-271`).
   A client connecting early is authenticated on the loop;
   before `ready` the server sends nothing,
   and it sends `ready\n` only after a valid token
-  (`src/answer-channel.ts:150-158`;
+  (`src/answer-channel.ts:174-177`;
   `src/helper-connection.ts:17`).
 - Ending while waiting:
   once the helper authenticates,
   the listener is closed before the answer is awaited
-  (`src/answer-channel.ts:157-167`,
-  `:193-238`).
+  (`src/answer-channel.ts:178-186`,
+  `:212-257`).
   Disposal destroys its sockets and closes the listener,
   awaiting only the close
-  (`src/answer-channel.ts:169-175`,
-  `:245-258`).
+  (`src/answer-channel.ts:188-193`,
+  `:264-278`).
   A client cannot reach the server during that wait.
 - Smallest change:
-  put the authentication and accept handling under the shared check,
-  with a greeting or an immediate refusal for a candidate that sends nothing,
-  and an `error` listener on `server`.
+  this server's repair is its own package,
+  because the shared library and check cover Unix sockets and plain threads;
+  its tests are `src/answer-channel-lifecycle.unit.test.ts`
+  and `src/answer-channel-listener-errors.unit.test.ts`.
 
 ## `mvm` Hyper-V relay
 
@@ -1308,7 +1347,10 @@ Pi helper and relay are reached only on their own platforms or rare events.
 12. `monochromatic-nested-wayland-session` AT Driver:
     bound the wait for the compositor's answer and handle a refused connection thread with a close line.
 13. `wfwc` command elevation pipe:
-    bound the answer read and answer the client when the bound expires.
+    done:
+    the answer read has the service message bound,
+    long rule or removal work sends heartbeats,
+    and a silent copy ends the command with what may have changed and where to look.
 14. Pi ask-user-question answer channel:
     move its loop to authenticated candidates with a greeting or immediate refusal and add the server `error` handler.
 15. `secret run` network leader:
