@@ -80,7 +80,7 @@ class GeneratedTemplateEditorProbeTest {
         f.isAccessible = true
         val map = f.get(state) as Map<*, *>? ?: run { println("DEPS $name none"); return }
         val bits = java.lang.Float.floatToRawIntBits(width)
-        val derived = map[bits] ?: map.values.first()
+        val derived = (map[bits] ?: map.values.first()) ?: error("no derived state")
         val firstF = derived.javaClass.getDeclaredField("first")
         firstF.isAccessible = true
         val rec = firstF.get(derived) ?: error("no record")
