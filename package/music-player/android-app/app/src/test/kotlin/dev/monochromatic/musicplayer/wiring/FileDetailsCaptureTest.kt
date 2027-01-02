@@ -28,7 +28,6 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.ByteArrayOutputStream
@@ -95,7 +94,6 @@ class FileDetailsCaptureTest {
     /** Sets up the library loader and serves the invented FLAC bytes. */
     @Before
     fun setUp() {
-        loadPlayerLibrary()
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
         RuntimeEnvironment.setFontScale(1f)
