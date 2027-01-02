@@ -1011,7 +1011,6 @@ fn a_client_whose_work_lasts_holds_up_no_other_client() -> io::Result<()> {
     return Ok(());
 }
 
-
 /// Starts a server of `name` with every place held by a stuck handler.
 fn start_a_server_with_every_place_held(
     root: &Path,
@@ -1037,16 +1036,12 @@ fn start_a_server_with_every_place_held(
     );
     let mut held: Vec<Connection> = Vec::new();
     for _ in 0..LONG_WORK_MOST_CONNECTIONS {
-        let mut connection = connect_or_start(
-            &address,
-            &config,
-            build,
-            LONG_ENOUGH_FOR_AN_ANSWER,
-        )?;
+        let mut connection = connect_or_start(&address, &config, build, LONG_ENOUGH_FOR_AN_ANSWER)?;
         write_message(&mut connection, &[HOLD])?;
         held.push(connection);
     }
-    let started = wait_until(&|| return lines_in(hold_started.as_path()) == LONG_WORK_MOST_CONNECTIONS);
+    let started =
+        wait_until(&|| return lines_in(hold_started.as_path()) == LONG_WORK_MOST_CONNECTIONS);
     assert!(started, "both handlers began their held work");
     return Ok((release, hold_ended, ended, held));
 }

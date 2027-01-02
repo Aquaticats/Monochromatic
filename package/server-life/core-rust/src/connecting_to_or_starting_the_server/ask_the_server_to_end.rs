@@ -10,6 +10,33 @@
 //! // export function askTheServerToEnd(address, build, wait): void;
 //! ```
 
+/// The bounded read of the server's answer.
+/// What:
+///     `read_answer` reads the answer on a thread bounded by the caller's remaining time.
+/// Why:
+///     The connection carries no call to clear a read limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAnswer } from './the_starter_claim_and_the_build_answer.js';
+/// ```
+#[cfg(unix)]
+use super::the_starter_claim_and_the_build_answer::read_answer;
+/// The build and the request codec.
+/// What:
+///     `Build` is the build the request carries and `send_ask_to_end` writes the request.
+/// Why:
+///     The server compares the build and answers the request in the same exchange.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Build, send_ask_to_end } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
+/// ```
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
+    Build,
+    BuildAnswer,
+    send_ask_to_end,
+};
 /// The connection library's address,
 /// connection and connect call.
 /// What:
@@ -28,33 +55,6 @@ use connection_between_a_client_and_its_server::connection::{
     Connection,
     connect,
 };
-/// The build and the request codec.
-/// What:
-///     `Build` is the build the request carries and `send_ask_to_end` writes the request.
-/// Why:
-///     The server compares the build and answers the request in the same exchange.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Build, send_ask_to_end } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
-/// ```
-use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
-    Build,
-    BuildAnswer,
-    send_ask_to_end,
-};
-/// The bounded read of the server's answer.
-/// What:
-///     `read_answer` reads the answer on a thread bounded by the caller's remaining time.
-/// Why:
-///     The connection carries no call to clear a read limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readAnswer } from './the_starter_claim_and_the_build_answer.js';
-/// ```
-#[cfg(unix)]
-use super::the_starter_claim_and_the_build_answer::read_answer;
 /// The standard library's input and output failures.
 /// What:
 ///     `io` is the module whose `Result` carries a connect,

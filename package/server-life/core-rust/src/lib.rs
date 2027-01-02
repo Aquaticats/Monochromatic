@@ -50,10 +50,10 @@ pub mod the_build_a_client_and_a_server_compare;
 /// after which it takes nobody new and finishes the work it has.
 pub mod serving_the_listener_until_the_server_ends;
 
-/// The call that connects to a running server or starts one.
-pub use connecting_to_or_starting_the_server::connect_or_start;
 /// The call that asks a running server to end.
 pub use connecting_to_or_starting_the_server::ask_the_server_to_end;
+/// The call that connects to a running server or starts one.
+pub use connecting_to_or_starting_the_server::connect_or_start;
 /// The settings of a server,
 /// what counts as work in flight,
 /// the handle that ends a running server,
