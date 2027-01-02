@@ -1409,8 +1409,7 @@ fn a_full_table_with_nobody_waiting_takes_the_next_client_in_words() -> std::io:
 /// ```
 #[cfg(target_os = "linux")]
 #[test]
-fn a_stopping_server_with_a_full_table_and_nobody_waiting_ends_at_once()
--> std::io::Result<()> {
+fn a_stopping_server_with_a_full_table_and_nobody_waiting_ends_at_once() -> std::io::Result<()> {
     let mut server = start_test_server("emfile-stop", false)?;
     let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
     std::fs::write(server.directory.join("go"), b"go")?;
