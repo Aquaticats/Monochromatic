@@ -227,6 +227,18 @@ pub(crate) const SERVER_SWITCH_ENV: &str = "MVM_SERVER";
 /// ```
 pub(crate) const SERVER_IDLE_MS_ENV: &str = "MVM_TEST_SERVER_IDLE_MS";
 
+/// Environment variable that shortens the client's wait for the server for a test.
+/// What:
+///     `MVM_TEST_SERVER_WAIT_MS` gives the client's wait for the server's first answer word in milliseconds.
+/// Why:
+///     A test of a slow server must use a short bound instead of waiting ten seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVER_WAIT_MS_ENV = 'MVM_TEST_SERVER_WAIT_MS';
+/// ```
+pub(crate) const SERVER_WAIT_MS_ENV: &str = "MVM_TEST_SERVER_WAIT_MS";
+
 /// Environment variable that names the build's identity for a test.
 /// What:
 ///     `MVM_TEST_SERVER_BUILD_ID` makes two test calls announce different builds.
@@ -471,6 +483,28 @@ pub(crate) fn server_idle(who: &WhoAsked) -> Duration {
     return SERVER_IDLE;
 }
 
+/// The client's wait for the server's first answer word,
+/// or the test's shortened one.
+/// What:
+///     `server_wait` reads `MVM_TEST_SERVER_WAIT_MS` from who asked when it holds a positive whole number.
+/// Why:
+///     The bound covers the start and the wait for the server's first word,
+/// and a test sets a short one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const serverWait = (who) => { const ms = Number(who.environment.get(SERVER_WAIT_MS_ENV)); return Number.isInteger(ms) && ms > 0 ? ms : SERVER_WAIT; };
+/// ```
+pub(crate) fn server_wait(who: &WhoAsked) -> Duration {
+    if let Some(text) = who.environment_text(SERVER_WAIT_MS_ENV)
+        && let Ok(milliseconds) = text.trim().parse::<u64>()
+        && milliseconds > 0
+    {
+        return Duration::from_millis(milliseconds);
+    }
+    return SERVER_WAIT;
+}
+
 /// Put one request's words,
 /// environment and working folder into message fields.
 /// What:
@@ -646,7 +680,8 @@ pub(crate) fn answer_on_server(
         log: log_folder.join(SERVER_LOG_FILE_NAME),
         manager,
     };
-    let mut connection = connect_or_start(&address, &server, &build, SERVER_WAIT).ok()?;
+    let wait: Duration = server_wait(who);
+    let mut connection = connect_or_start(&address, &server, &build, wait).ok()?;
     let files = [streams.output, streams.error];
     connection.send_open_files(&files).ok()?;
     let request_fields: Vec<Vec<u8>> = encode_request(who);
@@ -655,7 +690,7 @@ pub(crate) fn answer_on_server(
         borrowed.push(field.as_slice());
     }
     write_message(&mut connection, borrowed.as_slice()).ok()?;
-    connection.set_read_limit(SERVER_WAIT).ok()?;
+    connection.set_read_limit(wait).ok()?;
     let answer_fields: Vec<Vec<u8>> = match read_message(&mut connection) {
         Ok(Some(loaded)) => loaded,
         Ok(None) => return None,

@@ -26,6 +26,22 @@ use monochromatic_empty_home as _;
 /// Turns the logger's file sink off for programs this test starts.
 mod file_sink_off;
 
+/// Import the address builder and connect call of the connection library.
+/// What:
+///     `address_for` builds the server's address from a program name and runtime folder,
+///     and `connect` answers once the server accepts or fails within its bound.
+/// Why:
+///     The killed-server test starts the server itself and waits until that server answers before the client runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addressFor, connect } from 'connection-between-a-client-and-its-server/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::{
+    address_for,
+    connect,
+};
+
 /// Import the JSON value type that builds the stand-in's answers.
 use serde_json::Value;
 
@@ -101,6 +117,9 @@ const SERVER_SWITCH_ENV: &str = "MVM_SERVER";
 
 /// Test-only environment variable that shortens the server's idle time.
 const SERVER_IDLE_MS_ENV: &str = "MVM_TEST_SERVER_IDLE_MS";
+
+/// Test-only environment variable that shortens the client's wait for the server.
+const SERVER_WAIT_MS_ENV: &str = "MVM_TEST_SERVER_WAIT_MS";
 
 /// Test-only environment variable that makes one build's identity differ from another.
 const SERVER_BUILD_ID_ENV: &str = "MVM_TEST_SERVER_BUILD_ID";
@@ -378,6 +397,38 @@ fn run(
         .expect("the built program must start");
 }
 
+/// Start one `mvm` server of the sandbox's runtime folder and wait until it answers.
+fn start_mvm_server(
+    sandbox: &Sandbox,
+    build_id: &str,
+) -> Child {
+    let mut command = Command::new(BIN);
+    command.arg("--internal-mvm-server");
+    command.env_clear();
+    command.env("HOME", sandbox.home.as_os_str());
+    command.env("XDG_RUNTIME_DIR", sandbox.runtime.as_os_str());
+    command.env(SERVER_IDLE_MS_ENV, "1500");
+    command.env(SERVER_BUILD_ID_ENV, build_id);
+    command.env("MONOCHROMATIC_WARN", "false");
+    command.env("MONOCHROMATIC_LOG_CONSOLE", "off");
+    let mut command = with_file_sink_off(command);
+    command.stdout(Stdio::null());
+    command.stderr(Stdio::null());
+    let mut child: Child = command.spawn().expect("the server must start");
+    let address = address_for("mvm", sandbox.runtime.as_path())
+        .expect("the server address must be built");
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(10);
+    while std::time::Instant::now() < deadline {
+        if connect(&address, Duration::from_millis(100)).is_ok() {
+            return child;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    panic!("the server must answer before the deadline");
+}
+
 /// Assert that two runs printed the same status and bytes.
 fn assert_same_answer(
     actual: &Output,
@@ -541,6 +592,85 @@ fn a_newer_build_gets_its_own_server() {
         "the new build's second call must use the new build's server"
     );
     thread::sleep(Duration::from_millis(1700));
+}
+
+/// A listing slower than the client's wait bound is printed once by the server and never answered again by the client.
+#[test]
+fn a_listing_slower_than_the_wait_bound_is_printed_once() {
+    let server: TestServer = start_server(Duration::from_millis(600));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-slow-");
+    let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
+    let _ = take_counts(&server.log);
+    let env: [(&str, &str); 4] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, "build-slow"),
+        (SERVER_WAIT_MS_ENV, "200"),
+    ];
+    let answer: Output = run(&sandbox, server.api_url.as_str(), &env);
+    assert_same_answer(
+        &answer,
+        &baseline,
+        "a listing slower than the wait bound",
+    );
+    let _ = take_counts(&server.log);
+    thread::sleep(Duration::from_millis(1700));
+}
+
+/// A server killed after it took a command leaves one sentence naming `mvm list` and a nonzero status.
+#[test]
+fn a_server_killed_after_taking_a_command_prints_one_sentence_and_ends_nonzero() {
+    let server: TestServer = start_server(Duration::from_millis(800));
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-killed-");
+    let build_id: &str = "build-killed";
+    let mut mvm_server: Child = start_mvm_server(&sandbox, build_id);
+    let env: [(&str, &str); 3] = [
+        (SERVER_SWITCH_ENV, "1"),
+        (SERVER_IDLE_MS_ENV, "1500"),
+        (SERVER_BUILD_ID_ENV, build_id),
+    ];
+    let client: Child = program_command(&sandbox, server.api_url.as_str(), &env)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the client must start");
+    let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(20);
+    while std::time::Instant::now() < deadline && !stand_in_was_asked(&server.log) {
+        thread::sleep(Duration::from_millis(10));
+    }
+    if !stand_in_was_asked(&server.log) {
+        let _ = mvm_server.kill();
+        let _ = mvm_server.wait();
+        let mut client = client;
+        let _ = client.kill();
+        let _ = client.wait();
+        panic!("the taken command must reach the provider before the server is killed");
+    }
+    mvm_server.kill().expect("the started server must be killed");
+    let _ended = mvm_server.wait().expect("the killed server must be waited for");
+    let answer: Output = client
+        .wait_with_output()
+        .expect("the client must be waited for");
+    assert_ne!(
+        answer.status.code(),
+        Some(0),
+        "a client whose server died after taking the command must end nonzero"
+    );
+    let stderr: String = String::from_utf8_lossy(answer.stderr.as_slice()).into_owned();
+    assert_eq!(
+        stderr.lines().count(),
+        1,
+        "the client must print one sentence: {stderr:?}"
+    );
+    assert!(
+        stderr.contains("mvm list"),
+        "the sentence must say how to look with mvm list: {stderr:?}"
+    );
+    let (connections, requests): (usize, Vec<String>) = take_counts(&server.log);
+    assert_eq!(
+        connections, 1,
+        "the client must never run the taken command itself: requests={requests:?}"
+    );
 }
 
 /// Whether the stand-in has already recorded one request.
