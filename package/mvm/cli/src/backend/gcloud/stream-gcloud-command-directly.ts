@@ -73,7 +73,10 @@ export async function streamGcloudCommandDirectly({
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
   readonly words: readonly string[];
-},): Promise<{ readonly exitCode: number; readonly sawMarker: boolean }> {
+},): Promise<{
+  readonly exitCode: number;
+  readonly sawMarker: boolean
+}> {
   /**
    Command mvm runs for Google Cloud, read at call time.
    */
@@ -95,11 +98,23 @@ export async function streamGcloudCommandDirectly({
   /**
    Bytes the start marker carries, when the caller named one.
    */
-  const markerBytes = (marker === undefined) ? undefined : Buffer.from(marker, 'utf8',);
+  const markerBytes = (marker === undefined)
+    ? undefined
+    : Buffer.from(
+      marker,
+      'utf8',
+    );
   /**
-   State of the spawned command: its refusal to start, when it had one, and whether the marker appeared.
+   State of the spawned command: whether the marker appeared, the bytes kept from the last chunk, and its refusal to start when it had one.
    */
-  const state: { sawMarker: boolean; startError?: unknown; } = { sawMarker: false, };
+  const state: {
+    sawMarker: boolean;
+    tail: Buffer;
+    startError?: unknown
+  } = {
+    sawMarker: false,
+    tail: Buffer.alloc(0,),
+  };
   /**
    Exit status the child reported, resolved when it closes.
    */
@@ -137,19 +152,26 @@ export async function streamGcloudCommandDirectly({
      */
     const stderrMasker = projectIdMaskingWriter(target.project
       .id,);
-    /**
-     Bytes kept from the end of the last chunk, so a marker split across two chunks is found.
-     */
-    let tail = Buffer.alloc(0,);
     child.stdout
       ?.on(
       'data',
       function forwardStdout(chunk: Buffer,): void {
         if ((markerBytes !== undefined) && (!state.sawMarker)) {
-          const whole = Buffer.concat([tail, chunk,],);
+          /**
+           Bytes of this chunk after the kept tail, searched for the marker.
+           */
+          const whole = Buffer.concat([
+            state.tail,
+            chunk,
+          ],);
           if (whole.includes(markerBytes,))
             state.sawMarker = true;
-          tail = whole.subarray(Math.max(0, whole.length - (markerBytes.length - 1),),);
+          state.tail = whole.subarray(
+            Math.max(
+              0,
+              whole.length - (markerBytes.length - 1),
+            ),
+          );
         }
         stdoutMasker.write(
           chunk,

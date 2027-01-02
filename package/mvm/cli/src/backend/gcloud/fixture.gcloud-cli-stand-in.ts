@@ -23,7 +23,6 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { STAND_IN_INSTANCE_ID, } from './fixture.stand-in-values.ts';
-import { CLEARING_STARTED_MARKER, } from './stored-image-clearing-marker.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
@@ -77,6 +76,13 @@ const callsPath = join(
  The project id the stand-in answers when a case writes none.
  */
 const DEFAULT_PROJECT = 'stand-in-project';
+
+/**
+ First line the bake's clearing script prints, copied from
+ `stored-image-clearing-marker.ts`'s `CLEARING_STARTED_MARKER`: the guest's
+ standard output this stand-in answers, not a capture of a real guest.
+ */
+const CLEARING_STARTED_MARKER = 'mvm dev tools: clearing the bake machine';
 
 /**
  Base URL the schema's self links stand under.

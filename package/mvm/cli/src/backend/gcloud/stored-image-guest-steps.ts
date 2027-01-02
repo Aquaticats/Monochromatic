@@ -50,8 +50,15 @@ function withoutShebang(script: string,): readonly string[] {
  @returns the lines with the start marker inserted
  */
 function withStartMarker(script: readonly string[],): readonly string[] {
-  const [first = 'set -eu', ...rest] = script;
-  return [first, `echo '${CLEARING_STARTED_MARKER}'`, ...rest,];
+  /**
+   First line of the script, `set -eu` when the recipe's trace removal left none.
+   */
+  const first = script[0] ?? 'set -eu';
+  return [
+    first,
+    `echo '${CLEARING_STARTED_MARKER}'`,
+    ...script.slice(1,),
+  ];
 }
 
 /**
@@ -78,7 +85,9 @@ const CLEARING_END_LINES: readonly string[] = [
  `set -eu` leaves that line unreached when anything before it fails.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
-  ...withStartMarker(withoutShebang(machineTracesRemovalScript(),),),
+  ...withStartMarker(
+    withoutShebang(machineTracesRemovalScript(),),
+  ),
   '# mvm machine reset before taking the image',
   '# Google Cloud guest agent state',
   'rm --recursive --force /var/lib/google-guest-agent /var/lib/google/guest-agent-state',
@@ -97,7 +106,9 @@ export const MACHINE_CLEARING_SCRIPT: string = [
  image build does (`mkosi.postinst.chroot`).
  */
 export const CACHYOS_MACHINE_CLEARING_SCRIPT: string = [
-  ...withStartMarker(withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),),
+  ...withStartMarker(
+    withoutShebang(machineTracesRemovalScript({ pacmanKeyringMadeBy: 'boot-service', },),),
+  ),
   '# mvm machine reset before taking the image',
   ...CLEARING_END_LINES,
 ].join('\n',);
@@ -240,7 +251,10 @@ export async function clearBakeMachine({
   /**
    Exit status the guest command ended with and whether the script's start marker reached the host.
    */
-  const { exitCode, sawMarker, } = await streamGcloudCommandDirectly({
+  const {
+    exitCode,
+    sawMarker,
+  } = await streamGcloudCommandDirectly({
     marker: CLEARING_STARTED_MARKER,
     name,
     ...((signal === undefined) ? {} : { signal, }),
