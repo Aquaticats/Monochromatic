@@ -105,6 +105,10 @@ internal fun wholeWindowEditor(
             TemplateKind.entries.getOrNull(index)?.let { kind -> onSelectTemplate(kind) }
         }
         window.state.editorTitle.setIfChanged(opened.kind.label)
+        // The selection goes first: the page applies it when the text changes, and the previous template's offsets
+        // may not fit this template's text.
+        window.state.editorSelectionAnchorByte.setIfChanged(anchor)
+        window.state.editorSelectionCursorByte.setIfChanged(cursor)
         window.state.editorText.setIfChanged(opened.text)
         window.state.editorPreviewRows.setIfChanged(previewRowsOf(opened.previewRows))
         window.state.editorMistakes.setIfChanged(opened.mistakeLines)
@@ -116,8 +120,6 @@ internal fun wholeWindowEditor(
         window.state.editorNotes.setIfChanged(opened.previewNotes)
         window.state.editorKeptNote.setIfChanged(opened.keptNote)
         window.state.editorCanReset.setIfChanged(opened.canReset)
-        window.state.editorSelectionAnchorByte.setIfChanged(anchor)
-        window.state.editorSelectionCursorByte.setIfChanged(cursor)
         window.state.editorPlainKeyboard.setIfChanged(true)
         window.state.editorBackSpokenName.setIfChanged(TEMPLATE_EDITOR_BACK_DESCRIPTION)
         window.state.editorTextEdited.f = { editedText, startByte, endByte ->
