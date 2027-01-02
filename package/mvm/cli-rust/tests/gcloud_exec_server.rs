@@ -23,6 +23,7 @@ use monochromatic_empty_home as _;
 
 /// Import the shared sandbox,
 /// stand-ins and program runner.
+#[allow(dead_code)]
 mod gcloud_exec_support;
 /// Import the shared helpers this file uses.
 use gcloud_exec_support::{
@@ -98,6 +99,7 @@ fn start_exec_client(
     server: &TestServer,
 ) -> Child {
     return program_command(Path::new(BIN), &[], args, sandbox, server, &server_environment())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -258,7 +260,7 @@ fn signal_the_client_after_its_guest_started(
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-server-signal-", node.as_path());
     open_kept_connection(&sandbox, &server, node.as_path());
-    let command: &str = "printf started > started; sleep 0.4; printf done > done";
+    let command: &str = "printf started > started; while [ ! -e hold-release ]; do sleep 0.05; done; printf done > done";
     let args: [&str; 4] = ["exec", NAME, "--", command];
     let mut child: Child = program_command(
         Path::new(BIN),
