@@ -230,10 +230,7 @@ fn scripted_server(
                 return;
             };
             // `.lock()` takes the lock for the one send; `.send(())` hands the unit value over the channel.
-            let _ = ask_sender
-                .lock()
-                .expect("hold the ask sender")
-                .send(());
+            let _ = ask_sender.lock().expect("hold the ask sender").send(());
             // `.lock()` takes the lock for the one script; `.next()` hands over the next one.
             let script = waiting
                 .lock()
