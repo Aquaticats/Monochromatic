@@ -1088,9 +1088,9 @@ active (`package/pi-plugin/ask-user-question/README.md:1-12`).
 Package:
 `package/mvm/cli` and `package/mvm/cli-rust`.
 Both Hyper-V backends run the same small PowerShell-hosted C# program,
-one text in `package/mvm/cli-rust/src/hyper_v/relay_program.cs`,
-included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:229`
-and bundled into `package/mvm/cli/src/backend/hyper-v/relay-script.ts:6`.
+from `package/mvm/cli/src/backend/hyper-v/relay-script.ts:76-269`
+and `package/mvm/cli-rust/src/hyper_v/relay_program.cs:1-193`
+(included by `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:229`).
 It listens on a loopback port picked by the system (`package/mvm/cli-rust/src/hyper_v/relay_program.cs:14-18`),
 and forwards to the guest's SSH port.
 Users:
@@ -1149,7 +1149,7 @@ active (`package/mvm/cli/README.md:1-10`).
   `:55-69`,
   `:93-105`).
   mvm forwards the relay's standard error once it has read the listening line
-  (`package/mvm/cli/src/backend/hyper-v/relay-session.ts:212-250`;
+  (`package/mvm/cli/src/backend/hyper-v/relay-session.ts:212-258`;
   `package/mvm/cli-rust/src/hyper_v/linux_relay.rs:282-304`),
   so that line reaches mvm's standard error.
   A failure in one connection is swallowed by `HandleAsync`'s catch and its client is closed
