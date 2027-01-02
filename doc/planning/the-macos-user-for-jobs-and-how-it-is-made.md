@@ -10,8 +10,8 @@ no user was created there and no `sudo` was used there.
 The decision is
 [jobs on the Mac run as a macOS user of their own](../decision/jobs-on-the-mac-run-as-a-macos-user-of-their-own.md).
 The move of the profile and key pair to the internal disk was made by Claude on 2027-01-02
-and checked only by the unit tests below;
-no Mac was used and no owner acceptance was given.
+and checked by the unit tests below and by the last trial below on a virtual Mac;
+no owner acceptance was given.
 
 ## What is made
 
@@ -171,8 +171,7 @@ Then:
 The wait reads the process table every `PROCESS_END_POLL_MS` (200 ms);
 both bounds are arguments of both functions with those defaults.
 
-Only the unit tests have checked this;
-the trial machine did not run this code with two jobs.
+The unit tests and the last trial below have checked this.
 
 ## How everything is removed
 
@@ -203,8 +202,9 @@ macOS 27.3.1 build 26C91 on arm64,
 4 vCPUs and 4 GiB,
 made and destroyed with `mvm --backend utm` and named here only as the trial machine.
 No setting of the real Mac was changed and no `sudo` was used there.
-These trials ran before the profile and key pair moved to the marker folder on the internal disk;
-the paths under `<base>` in the trial records below are the places as they stood then.
+The earlier trials below ran before the profile and key pair moved to the marker folder on the internal disk;
+the paths under `<base>` in their records are the places as they stood then.
+The last trial below ran with the profile and key pair in the internal folder.
 
 ### Trial of the user and its scripts, 2027-01-01T18:09:40-05:00
 
@@ -635,16 +635,122 @@ uid=502(ghjob) gid=600(ghjob) groups=600(ghjob),12(everyone),61(localaccounts),3
 marker-present
 ```
 
+#### 5. Node and a small Rust program under the profile
+
+The guest's Node came in the runner bundle at
+`/Volumes/MacData/job-users/ghjob/work/runner-one/externals/node24/bin/node`
+(`v24.24.0`),
+while the separate download at
+`/Volumes/MacData/agent/mac-job-ways-trial-2027-01-01/node/bin/node` was v26.15.1.
+Run as the job user under the profile at 05:13:43Z:
+
+```text
+# in the guest, as root starting the job user
+sudo -u ghjob sh -c 'cd /Volumes/MacData/job-users/ghjob/work && /usr/bin/sandbox-exec -f /var/db/macos-job-users/ghjob/job-user.sb /bin/sh node-probe.sh'
+```
+
+It printed:
+
+```text
+node-bin /Volumes/MacData/job-users/ghjob/work/runner-one/externals/node24/bin/node
+v24.24.0
+node-version-exit 0
+node-wrote-ok
+node-script-exit 0
+node-probe-exit 0
+ok
+```
+
+For Rust,
+`command -v cargo` and `command -v rustc` were empty at 05:13:51Z,
+while `command -v clang` printed `/usr/bin/clang` and `xcode-select -p` exited 2.
+`softwareupdate --list` printed
+`* Label: Command Line Tools for Xcode 27.3-27.3`,
+`Title: Command Line Tools for Xcode 27.3, Version: 27.3, Size: 525423KiB`.
+The trial started `softwareupdate --install "Command Line Tools for Xcode 27.3-27.3"`;
+`ps` showed
+`/System/Library/CoreServices/Install Command Line Developer Tools.app/Contents/MacOS/Install Command Line Developer Tools`
+and no dialog was answered.
+The local `mvm exec` call was stopped;
+by 05:16:46Z `xcode-select -p` printed `/Library/Developer/CommandLineTools` and exited 0,
+`ls -ld` showed `drwxr-xr-x 5 root wheel 160 Jan 1 21:15 /Library/Developer/CommandLineTools`,
+and `cc` compiled a C file and exited 0.
+Then rustup installed with
+`sudo -u ghjob env HOME=/Volumes/MacData/job-users/ghjob/home USER=ghjob LOGNAME=ghjob sh rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain stable`,
+which printed `stable-aarch64-apple-darwin installed - rustc 1.101.0 (4fe83d837 2026-12-22)`
+and `rustup-exit 0` at 05:17:21Z.
+A small Rust project `trial-build` was built and run as the job user under the profile at 05:17:55Z:
+
+```text
+# in the guest, as root starting the job user
+sudo -u ghjob env HOME=/Volumes/MacData/job-users/ghjob/home PATH=/Volumes/MacData/job-users/ghjob/home/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin sh -c 'cd /Volumes/MacData/job-users/ghjob/work/rust-test && /usr/bin/sandbox-exec -f /var/db/macos-job-users/ghjob/job-user.sb /bin/sh -c "rustc --version; cargo --version; cargo build; echo cargo-build-exit \$?; ./target/debug/trial-build; echo run-exit \$?"'
+```
+
+It printed:
+
+```text
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+   Compiling trial-build v0.1.0 (/Volumes/MacData/job-users/ghjob/work/rust-test)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.67s
+cargo-build-exit 0
+rust-build-ok
+run-exit 0
+wrapper-exit 0
+```
+
+So Node and this `cargo build` needed nothing the profile refused.
+The profile does refuse reads outside the job user's base on `/Volumes/MacData`,
+so the downloaded Node at `/Volumes/MacData/agent/.../node` was not used;
+the runner's bundled Node under `<base>/work` was.
+
+#### What GitHub documents beside what happened
+
+- GitHub documents ephemeral runners in
+  [Ephemeral runners for autoscaling](https://docs.github.com/en/actions/reference/runners/self-hosted-runners#ephemeral-runners-for-autoscaling):
+  "With ephemeral runners,
+  this can be guaranteed because GitHub only assigns one job to a runner."
+  Beside that,
+  both just-in-time runners took one job each,
+  printed `Removed .credentials` and `Removed .runner`,
+  and after the jobs the runner list answered `total_count: 0`;
+  after `endMacosJobAndRemoveFolder` the ended runner was absent from the list
+  while the sibling still showed `online`.
+- GitHub documents `continue-on-error` in
+  [workflow syntax for GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error):
+  "Prevents a job from failing when a step fails.
+  Set to true to allow a job to pass when this step fails."
+  Beside that,
+  in both jobs of point 2 the `compiler` step had conclusion `success`
+  while its log held `compile-exit 1`,
+  and the `disk image` step had conclusion `success`
+  while its log held the created `trial.dmg` of 17004 and 17003 bytes.
+
+#### Questions this way leaves open
+
+- Does the real Mac's `/Volumes/MacData` owned by its existing users behave the
+  same as this 8.4 GB APFS image with `Owners: Disabled`?
+- Why did `sshd` accept `authorized_keys` on this disk with `StrictModes yes`?
+  Only the acceptance was measured,
+  not `sshd`'s ownership check.
+- Writes outside `/Volumes/MacData` rest on the job account's POSIX permissions,
+  because the profile keeps `(allow default)` there;
+  only the listed paths on the internal disk were probed.
+- A detached process that leaves its job folder's working directory while a
+  sibling job runs was not probed;
+  the detached `sleep 600` here kept its working directory below the job folder.
+- The real Mac was not touched:
+  no user was made there,
+  no setting changed
+  and no `sudo` was used there.
+
 ### What was not tried
 
-- A full runner job under the sandbox profile was not run;
-  only `run.sh --version` ran under the ancestor profile.
-- The guest has no compiler,
-  so nothing was compiled inside the profile.
-- A longer detached process left for the runner's own cleanup to end was not measured.
-- The two-job end and removal with the current code were not run in a virtual Mac,
-  because the run reached its wall clock time;
-  only unit tests cover them.
+The earlier trials did not run a full runner job under the profile,
+compiled nothing inside the profile,
+and did not run the two-job end and removal in a virtual Mac;
+the last trial above did.
+A longer detached process left for the runner's own cleanup to end was not measured.
 - The killed-create race where a fresh account answers no `dscl` record for several seconds
   is covered by unit tests over the 30 s wait,
   its take-back on a shorter bound and a repeat create;
