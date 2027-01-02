@@ -46,8 +46,7 @@ use crate::beam_list_command::{
 
 /// Import today's template deadlines.
 /// What:
-///     `TEMPLATE_LIST_TIMEOUT_MS` bounds one template listing and
-///     `TEMPLATE_TIMEOUT_MS` one template save or removal.
+///     `TEMPLATE_LIST_TIMEOUT_MS` bounds one template listing and `TEMPLATE_TIMEOUT_MS` one template save or removal.
 ///     Their sibling is the machine listing bound above.
 /// Why:
 ///     A listing,
@@ -153,7 +152,10 @@ pub(crate) enum MachinePresence {
     StillStands,
     /// The machine is gone,
     /// for the reason inside.
-    Gone(MachineGoneReason),
+    Gone {
+        /// Why Beam says the machine is gone.
+        reason: MachineGoneReason,
+    },
 }
 
 /// Why a machine Beam no longer runs was ended.
@@ -275,11 +277,9 @@ pub(crate) fn list_templates(command: &BeamCommand) -> Result<Vec<String>, Strin
 
 /// Save one running machine as the named template.
 /// What:
-///     `pub(crate) fn create_template` runs one `beam vm template create`
-///     call with the full machine name,
+///     `pub(crate) fn create_template` runs one `beam vm template create` call with the full machine name,
 /// the template name and,
-/// when worktree
-///     words are given,
+/// when worktree words are given,
 /// the description `mvm worktree <words>`.
 ///     Its sibling is today's `createTemplate` port member.
 /// Why:
@@ -340,8 +340,7 @@ pub(crate) fn create_template(
 
 /// Remove one template this account holds.
 /// What:
-///     `pub(crate) fn remove_template` runs one `beam vm template rm` call
-///     with the template deadline.
+///     `pub(crate) fn remove_template` runs one `beam vm template rm` call with the template deadline.
 ///     Its sibling is today's `removeTemplate` port member.
 /// Why:
 ///     The core removes the old template before saving its replacement,
@@ -463,11 +462,16 @@ pub(crate) fn machine_gone_after_pull(
         Some(machine) if machine.status == "running" || machine.status == "starting" => {
             MachinePresence::StillStands
         }
-        Some(machine) => MachinePresence::Gone(gone_reason_of(machine)),
-        None => MachinePresence::Gone(MachineGoneReason::Unknown),
+        Some(machine) => MachinePresence::Gone {
+            reason: gone_reason_of(machine),
+        },
+        None => MachinePresence::Gone {
+            reason: MachineGoneReason::Unknown,
+        },
     };
 }
 
+/// Controls for the port piece against today's TypeScript port.
 #[cfg(test)]
 #[path = "beam_run_commit_port_tests.rs"]
 mod tests;

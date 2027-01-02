@@ -225,18 +225,20 @@ fn rust_answer(
         super::MachinePresence::StillStands => {
             parsed_json(String::from("{\"gone\": \"still-stands\"}"))
         }
-        super::MachinePresence::Gone(MachineGoneReason::Because {
-            words,
-        }) => parsed_json(format!(
+        super::MachinePresence::Gone {
+            reason: MachineGoneReason::Because {
+                words,
+            },
+        } => parsed_json(format!(
             "{{\"because\": {}}}",
             serde_json::Value::from(words)
         )),
-        super::MachinePresence::Gone(MachineGoneReason::SpotTakenBack) => {
-            parsed_json(String::from("{\"gone\": \"spot-taken-back\"}"))
-        }
-        super::MachinePresence::Gone(MachineGoneReason::Unknown) => {
-            parsed_json(String::from("{\"gone\": \"unknown\"}"))
-        }
+        super::MachinePresence::Gone {
+            reason: MachineGoneReason::SpotTakenBack,
+        } => parsed_json(String::from("{\"gone\": \"spot-taken-back\"}")),
+        super::MachinePresence::Gone {
+            reason: MachineGoneReason::Unknown,
+        } => parsed_json(String::from("{\"gone\": \"unknown\"}")),
     };
 }
 
@@ -487,8 +489,7 @@ fn lists_templates_like_today() {
 }
 
 /// The running machine is saved under the run's template name,
-/// with the
-/// worktree description when one is given,
+/// with the worktree description when one is given,
 /// in the same call and failure words.
 #[test]
 fn saves_a_template_like_today() {
