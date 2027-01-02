@@ -307,13 +307,14 @@ class PlayOrderPlacesWiringTest {
     }
 
     /**
-     * D1, D135 and D18:
+     * D1 and D18:
      * at the reporting phone's narrow width and 100 percent text,
-     * the four segments share the 2×2 block for every folder name,
-     * and a wider name is cut inside its cell instead of moving the control to four rows.
+     * the complete labels at the Camellia width do not fit a cell,
+     * so the four segments take four rows for every folder name,
+     * and a wider name is cut inside its cell instead of moving the control to another arrangement.
      */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theNarrowPhoneKeepsTwoRowsWhateverTheFolderIsCalled() {
+    fun theNarrowPhoneKeepsFourRowsWhateverTheFolderIsCalled() {
         /** Folder name the deck is browsing, changed between checked frames. */
         val folder = mutableStateOf(BROWSED_FOLDERS.first())
         composeTestRule.setContent {
@@ -337,8 +338,8 @@ class PlayOrderPlacesWiringTest {
                 "Shuffle all folders",
             )
             assertEquals(
-                "$NARROW_PHONE_WIDTH_DP at 100 percent text with folder $name stays in two rows",
-                2,
+                "$NARROW_PHONE_WIDTH_DP at 100 percent text with folder $name stays in four rows",
+                4,
                 drawnRowCount(composeTestRule, labels),
             )
         }

@@ -197,13 +197,13 @@ class WholeWindowWiringTest {
     }
 
     /**
-     * D1, D135 and D18 through the hand-over the whole window uses:
+     * D1 and D18 through the hand-over the whole window uses:
      * at the reporting phone's narrow width,
-     * the panel names the tapped song's folder and the four play orders stand in two rows,
-     * because the cell's room decides the cut and never the folder name.
+     * the panel names the tapped song's folder and the four play orders stand in four rows,
+     * because the complete labels at the Camellia width set the arrangement and never the folder name.
      */
     @Test(timeout = CASE_LIMIT_MS)
-    fun aNarrowWholeWindowKeepsThePanelInTwoRows() {
+    fun aNarrowWholeWindowKeepsThePanelInFourRows() {
         controller.openLibrary(library())
         showWindow(widthDp = NARROW_PHONE_WIDTH_DP)
         composeTestRule.onAllNodes(hasText(titleOf(3)) or hasContentDescription(titleOf(3), substring = true))[0].performClick()
@@ -236,8 +236,8 @@ class WholeWindowWiringTest {
             lastCenter = center
         }
         assertEquals(
-            "$NARROW_PHONE_WIDTH_DP dp keeps the four play orders in two rows, stops ${segments.map { it.label to it.bounds }}",
-            2,
+            "$NARROW_PHONE_WIDTH_DP dp keeps the four play orders in four rows, stops ${segments.map { it.label to it.bounds }}",
+            4,
             countedRows,
         )
     }

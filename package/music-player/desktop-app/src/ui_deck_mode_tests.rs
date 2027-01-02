@@ -214,10 +214,17 @@ const CONTENT_PADDING_FLOOR_PX: f32 = 12.0;
 const PIXEL_ROUNDING_PX: f32 = 0.5;
 
 /// What:
-/// `NARROW_PHONE_WINDOW_PX` is the reporting phone's width in logical pixels at 100 percent text.
+/// `REPORTING_PHONE_WINDOW_PX` is the reporting phone's width in logical pixels.
 /// Why:
-/// the measured narrow capture at this width took two rows in the old drawing and four in the shared one,
-/// so the shared drawing's two-row choice is pinned here at the width the phone reaches.
+/// D1's 2×2 capture at 100 percent text and its four-row capture at 200 percent text are drawn at a phone this wide,
+/// so the tests pin the rows there.
+const REPORTING_PHONE_WINDOW_PX: f32 = 411.0;
+
+/// What:
+/// `NARROW_PHONE_WINDOW_PX` is the narrower phone width the measured captures compare.
+/// Why:
+/// at this width the old drawing cut into two rows and the shared drawing's complete-label rule takes four,
+/// so the tests hold the rows independent of the folder name there.
 const NARROW_PHONE_WINDOW_PX: f32 = 320.0;
 
 /// What:
@@ -1593,24 +1600,31 @@ fn every_mode_segment_keeps_at_least_12_px_of_padding() {
     }
 }
 
-/// D1,
-/// D135 and D18:
-/// the reporting phone's narrow width at 100 percent text chooses the 2×2 block for every folder name,
-/// cutting a wider name in its cell instead of dropping to four rows.
+/// D1 and D18:
+/// the rows follow the window and the text size and never the folder name,
+/// taking the 2×2 block at the reporting phone's 100 percent text and four rows at 200 percent and at the narrow width,
+/// whatever the folder is called.
 #[test]
-fn a_narrow_phone_at_100_percent_text_shows_the_two_by_two_block() {
-    let placement = Placement {
-        window_px: NARROW_PHONE_WINDOW_PX,
-        text_scale: 1.0,
-    };
-    for folder in [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER] {
-        let deck = deck_at(placement, folder, 1);
-        assert_eq!(
-            rows_of(&deck),
-            2,
-            "{} at 100 percent text with folder {folder} must take the 2×2 block",
-            describe(placement)
-        );
+fn the_rows_follow_the_window_and_text_size_never_the_folder_name() {
+    let cases = [
+        (REPORTING_PHONE_WINDOW_PX, 1.0, 2),
+        (REPORTING_PHONE_WINDOW_PX, LARGE_TEXT_SCALE, 4),
+        (NARROW_PHONE_WINDOW_PX, 1.0, 4),
+    ];
+    for (window_px, text_scale, expected_rows) in cases {
+        let placement = Placement {
+            window_px,
+            text_scale,
+        };
+        for folder in [REFERENCE_FOLDER, WIDER_FOLDER, LONG_FOLDER] {
+            let deck = deck_at(placement, folder, 1);
+            assert_eq!(
+                rows_of(&deck),
+                expected_rows,
+                "{} with folder {folder} must take {expected_rows} rows",
+                describe(placement)
+            );
+        }
     }
 }
 
