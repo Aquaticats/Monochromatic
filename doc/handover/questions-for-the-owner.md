@@ -47,8 +47,8 @@ in a virtual Mac that was set up like the real one:
 the user stood there afterwards,
 could open its own files and could not open those of anybody else.
 
-- **Yes,
-  once more (recommended).**
+- Yes,
+  once more (recommended).
   The session runs one command on the Mac,
   `set-up-macos-job-user.ts ghjob`,
   whose files already lie on the Mac's large disk.
