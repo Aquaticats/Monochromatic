@@ -250,6 +250,9 @@ class ComposePlainAndDerivedStateScopeTest {
         assertEquals("initial composition draws the hidden text", "hidden", answers.seenChanges)
         rule.runOnIdle { trigger.value = true }
         rule.waitForIdle()
+        println("probe two writes: after first wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
+        rule.waitForIdle()
+        println("probe two writes: after second wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
         // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
@@ -271,6 +274,31 @@ class ComposePlainAndDerivedStateScopeTest {
             false,
             answers.seenPlain,
         )
+    }
+
+    @Test
+    fun probePlainWriteWithConstantChanges() {
+        val plain = mutableStateOf(false)
+        val unchanged = derivedStateOf {
+            plain.value
+            0
+        }
+        val changes = derivedStateOf { "hidden" }
+        val trigger = mutableStateOf(false)
+        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
+        rule.setContent {
+            if (trigger.value) {
+                plain.value = true
+            }
+            PlainAndDerivedReader(answers)
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { trigger.value = true }
+        rule.waitForIdle()
+        println("probe constant: after first wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
+        rule.waitForIdle()
+        println("probe constant: after second wait compositions=${answers.compositions} seenPlain=${answers.seenPlain} seenChanges=${answers.seenChanges}")
+        assertEquals("probe constant", 1, answers.compositions)
     }
 
     // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
