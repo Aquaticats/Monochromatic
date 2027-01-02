@@ -10,21 +10,26 @@
 //! ```
 
 /// What:
-/// The standard library's part for reading and writing.
+/// The standard library's part for errors.
 /// Why:
-/// Polling can be interrupted,
-/// threads can be refused,
-/// and a site is written to the other helper.
+/// Polling and accepting can fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: Error.
 /// ```
-use std::io::{
-    self,
-    Read,
-    Write,
-};
+use std::io;
+
+/// What:
+/// Files and folders.
+/// Why:
+/// The door keeps a file descriptor in reserve for a client it cannot accept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::File;
 
 /// What:
 /// Addresses and connections.
@@ -37,6 +42,7 @@ use std::io::{
 /// ```
 use std::net::{
     Ipv4Addr,
+    Shutdown,
     SocketAddr,
     TcpListener,
     TcpStream,
@@ -53,7 +59,6 @@ use std::net::{
 /// // Built in: a number.
 /// ```
 use std::os::fd::{
-    AsFd,
     AsRawFd,
     OwnedFd,
 };
@@ -85,62 +90,69 @@ use std::sync::{
     MutexGuard,
     PoisonError,
     atomic::{
+        AtomicBool,
         AtomicUsize,
         Ordering,
     },
+    mpsc::{
+        self,
+        RecvTimeoutError,
+    },
+};
+
+/// What:
+/// A length of time and a point in time.
+/// Why:
+/// The ending waits for its connections only until its own bound passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `setTimeout` and `Date.now()`.
+/// ```
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// What:
 /// The limits of the door.
 /// Why:
-/// Every request and every connection is bounded by them.
+/// Every connection is bounded by them,
+/// and the ending uses the same bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LONGEST_INNER_MESSAGE, LONGEST_REQUEST, LONGEST_SERVICE_ANSWER, REQUEST_SOCKET_MESSAGE, WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
+/// import { ACCEPT_ERROR_PAUSE, WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
 /// ```
 use crate::starting_programs::limits_of_the_door::{
     ACCEPT_ERROR_PAUSE,
-    LONGEST_INNER_MESSAGE,
-    LONGEST_REQUEST,
-    LONGEST_SERVICE_ANSWER,
-    REQUEST_SOCKET_MESSAGE,
+    FREE_PLACE_PAUSE,
+    REFUSED_REQUEST_LIMIT,
     WAITING_LIMIT,
     most_connections_at_once,
 };
 
 /// What:
-/// Reading requests and talking to the service.
+/// Writing the door's refusal to a program.
 /// Why:
-/// This file only puts those pieces together.
+/// A client the door cannot serve hears the same plain line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerOfService, askTheService, askedSite, carryBetween, readHeaders, writeAnAnswer } from './a_request_at_the_door.ts';
+/// import { writeTheRefusal } from './a_request_at_the_door.ts';
 /// ```
-use crate::starting_programs::a_request_at_the_door::{
-    AnswerOfService,
-    SiteAtTheDoor,
-    ask_the_service,
-    asked_site,
-    carry_between,
-    read_headers,
-    write_an_answer,
-};
+use crate::starting_programs::a_request_at_the_door::take_the_request_and_refuse;
 
 /// What:
-/// Receiving messages and sockets between helpers.
+/// Answering one connection taken at the door.
 /// Why:
-/// The other helper sends connections back this way.
+/// Each connection gets its own thread that reads its request and answers it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { receiveSockets } from './sockets_and_mounts_between_namespaces.ts';
+/// import { answerOne } from './answering_a_connection_at_the_door.ts';
 /// ```
-use crate::starting_programs::sockets_and_mounts_between_namespaces::{
-    receive_sockets,
-    send_sockets,
-};
+use crate::starting_programs::answering_a_connection_at_the_door::answer_one;
 
 /// What:
 /// Reading the helper's open file limit.
@@ -172,13 +184,14 @@ use crate::telling_the_person::lines_for_a_person::remark;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function serveTheDoor(port: number, listener: Server, pidfd: number, channel: Socket): Promise<void>;
+/// async function serveTheDoor(port: number, listener: Server, pidfd: number, channel: Socket, aPlaceIsWaitedFor: number): Promise<void>;
 /// ```
 pub(super) fn serve_the_door(
     port: u16,
     listener: TcpListener,
     pidfd: OwnedFd,
     channel: UnixStream,
+    a_place_is_waited_for: Duration,
 ) -> io::Result<()> {
     // What:
     // The address of the service on this computer.
@@ -217,7 +230,8 @@ pub(super) fn serve_the_door(
     // What:
     // How many connections the door handles at once.
     // Why:
-    // At that bound it leaves new connections waiting in the listener's queue.
+    // At that bound the door tells the next client it cannot take it,
+    // instead of leaving it in the listener's queue.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -227,7 +241,7 @@ pub(super) fn serve_the_door(
     // What:
     // How many connections are being served right now.
     // Why:
-    // The door stops accepting when this reaches its bound.
+    // The door refuses a client when this reaches its bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -235,30 +249,83 @@ pub(super) fn serve_the_door(
     // ```
     let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     // What:
-    // A pair of connections that wakes the accept loop when a place is free.
+    // The flag that tells a connection in flight that the container ended.
     // Why:
-    // A thread that ends lowers the count,
-    // and the loop must notice without polling or spinning.
+    // A connection that waits when the door ends answers the refusal line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [wakeReader, wakeWriter] = socketPair();
-    // wakeReader.setNonBlocking(true); wakeWriter.setNonBlocking(true);
+    // let ending = false;
     // ```
-    let (wake_reader, wake_writer) = UnixStream::pair()?;
-    wake_reader.set_nonblocking(true)?;
-    wake_writer.set_nonblocking(true)?;
-    let wake: Arc<UnixStream> = Arc::new(wake_writer);
+    let ending: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     // What:
-    // The three things the door waits for.
+    // Every connection the door took, with a second handle to it.
     // Why:
-    // A new connection when there is room,
-    // the end of the container,
-    // and a freed place when it is at its bound.
+    // Ending wakes a blocked read through the second handle,
+    // and the thread removes its own entry when it is done.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const polls = [{ fd: listener.fd, events: 'read' }, { fd: pidfd, events: 'read' }, { fd: wakeReader.fd, events: 'read' }];
+    // const live = new Map<number, Socket>();
+    // ```
+    let live: Arc<Mutex<Vec<(u64, TcpStream)>>> = Arc::new(Mutex::new(Vec::new()));
+    // What:
+    // The channel a finished connection sends on.
+    // Why:
+    // Ending waits for the connections it took only until its bound passes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [finished, someoneFinished] = channel();
+    // ```
+    let (finished, someone_finished) = mpsc::channel::<()>();
+    // What:
+    // One file descriptor kept back for a client the door cannot accept.
+    // Why:
+    // A full descriptor table must still let the door tell that client and close it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let reserve = openSync('/dev/null');
+    // ```
+    let mut reserve: Option<File> = match File::open("/dev/null") {
+        Ok(file) => Some(file),
+        Err(problem) => {
+            remark(&format!(
+                "the door cannot keep a descriptor in reserve: {problem}"
+            ));
+            None
+        }
+    };
+    // What:
+    // The number given to the next connection the door takes.
+    // Why:
+    // Naming each taken connection lets its thread remove its own handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let nextConnection = 0;
+    // ```
+    let mut next_connection: u64 = 0;
+    // What:
+    // Since when a program waits while every place is taken.
+    // Why:
+    // The wait for a free place has a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let fullSince: number | undefined;
+    // ```
+    let mut full_since: Option<Instant> = None;
+    // What:
+    // The two things the door waits for.
+    // Why:
+    // A new connection,
+    // and the end of the container.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const polls = [{ fd: listener.fd, events: 'read' }, { fd: pidfd, events: 'read' }];
     // ```
     let mut polls = [
         libc::pollfd {
@@ -271,25 +338,12 @@ pub(super) fn serve_the_door(
             events: libc::POLLIN,
             revents: 0,
         },
-        libc::pollfd {
-            fd: wake_reader.as_raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        },
     ];
     loop {
         // What:
-        // Whether a new connection may be accepted now.
+        // Clears the events of the previous round.
         // Why:
-        // At the bound the listener is not polled,
-        // so connections wait in its queue instead of failing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const hasRoom = active < mostConnections;
-        // ```
-        let has_room: bool = active.load(Ordering::SeqCst) < most_connections;
-        polls[0].fd = if has_room { listener.as_raw_fd() } else { -1 };
+        // Poll reports only what is ready this time.
         for poll in &mut polls {
             poll.revents = 0;
         }
@@ -304,7 +358,7 @@ pub(super) fn serve_the_door(
         // ```
         //
         // SAFETY: every file number is open and the array lives until the call returns.
-        let ready: libc::c_int = unsafe { libc::poll(polls.as_mut_ptr(), 3, -1) };
+        let ready: libc::c_int = unsafe { libc::poll(polls.as_mut_ptr(), 2, -1) };
         if ready < 0 {
             let problem = io::Error::last_os_error();
             if problem.kind() == io::ErrorKind::Interrupted {
@@ -313,48 +367,87 @@ pub(super) fn serve_the_door(
             return Err(problem);
         }
         if polls[1].revents != 0 {
-            return Ok(());
-        }
-        if polls[2].revents != 0 {
-            // What:
-            // The reader of the wake pair.
-            // Why:
-            // Reading its bytes clears the wake so the next poll can sleep again.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // let reader = wakeReader;
-            // ```
-            let mut reader: &UnixStream = &wake_reader;
-            let mut drained = [0u8; 64];
-            loop {
-                match reader.read(&mut drained) {
-                    Ok(0) => break,
-                    Ok(_) => continue,
-                    Err(problem) if problem.kind() == io::ErrorKind::WouldBlock => break,
-                    Err(problem) if problem.kind() == io::ErrorKind::Interrupted => continue,
-                    Err(_problem) => break,
-                }
-            }
-        }
-        if !has_room {
-            continue;
+            break;
         }
         if polls[0].revents & libc::POLLIN == 0 {
             continue;
         }
         // What:
+        // With every place taken,
+        // the next program waits in the listener's queue until a place is free.
+        // Why:
+        // A package manager opens many connections at once,
+        // and a refused one fails its install while a waiting one only comes later.
+        // The wait has a bound,
+        // so nobody waits for ever.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (active < mostConnections) fullSince = undefined;
+        // else if (now - (fullSince ??= now) < aPlaceIsWaitedFor) { await sleep(FREE_PLACE_PAUSE); continue; }
+        // ```
+        if active.load(Ordering::SeqCst) < most_connections {
+            full_since = None;
+        } else if full_since.get_or_insert_with(Instant::now).elapsed() < a_place_is_waited_for {
+            std::thread::sleep(FREE_PLACE_PAUSE);
+            continue;
+        }
+        // What:
         // The connection from a program in the container.
         // Why:
-        // Each one gets an answer of its own.
+        // Each one gets an answer of its own,
+        // or the refusal line when the door cannot take it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const [program] = await accept(listener);
         // ```
-        let (program, _) = match listener.accept() {
+        let (mut program, _) = match listener.accept() {
             Ok(pair) => pair,
             Err(problem) if problem.kind() == io::ErrorKind::Interrupted => continue,
+            Err(problem)
+                if problem.raw_os_error() == Some(libc::EMFILE)
+                    || problem.raw_os_error() == Some(libc::ENFILE) =>
+            {
+                // What:
+                // Gives up the reserved descriptor for this one client.
+                // Why:
+                // A full descriptor table must still let the door take the client.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // reserve.close(); reserve = undefined;
+                // ```
+                drop(reserve.take());
+                match listener.accept() {
+                    Ok((mut refused_client, _)) => {
+                        let _ = refused_client.set_nodelay(true);
+                        let _ =
+                            take_the_request_and_refuse(&mut refused_client, REFUSED_REQUEST_LIMIT);
+                    }
+                    Err(second) => {
+                        remark(&format!("the door did not accept a connection: {second}"));
+                    }
+                }
+                // What:
+                // Opens the reserved descriptor again for the next refused client.
+                // Why:
+                // The next client with no free file must be told too.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // reserve = openSync('/dev/null');
+                // ```
+                match File::open("/dev/null") {
+                    Ok(file) => reserve = Some(file),
+                    Err(reserve_problem) => {
+                        remark(&format!(
+                            "the door cannot keep its descriptor in reserve again: {reserve_problem}"
+                        ));
+                    }
+                }
+                continue;
+            }
             Err(problem) => {
                 // What:
                 // A line saying why one connection was not accepted.
@@ -381,6 +474,53 @@ pub(super) fn serve_the_door(
             }
         };
         let _ = program.set_nodelay(true);
+        // What:
+        // Whether every place is still taken after the whole wait.
+        // Why:
+        // Then this program hears that,
+        // instead of waiting in silence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (fullSince !== undefined && active >= mostConnections) { refuse(program); continue; }
+        // ```
+        if full_since.is_some() && active.load(Ordering::SeqCst) >= most_connections {
+            let _ = take_the_request_and_refuse(&mut program, REFUSED_REQUEST_LIMIT);
+            continue;
+        }
+        // What:
+        // A second handle to this client's connection.
+        // Why:
+        // Ending wakes a blocked read through it,
+        // and the thread removes it when it is done.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const watching = program.dup();
+        // ```
+        let watching: TcpStream = match program.try_clone() {
+            Ok(clone) => clone,
+            Err(_problem) => {
+                let _ = take_the_request_and_refuse(&mut program, REFUSED_REQUEST_LIMIT);
+                continue;
+            }
+        };
+        // What:
+        // The name of this connection among the live ones.
+        // Why:
+        // Its thread removes exactly its own handle.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // nextConnection += 1; const connection = nextConnection;
+        // ```
+        next_connection += 1;
+        let connection: u64 = next_connection;
+        {
+            let mut list: MutexGuard<'_, Vec<(u64, TcpStream)>> =
+                live.lock().unwrap_or_else(PoisonError::into_inner);
+            list.push((connection, watching));
+        }
         active.fetch_add(1, Ordering::SeqCst);
         // What:
         // The counter that this thread lowers when it is done.
@@ -403,15 +543,35 @@ pub(super) fn serve_the_door(
         // ```
         let link: Arc<Mutex<UnixStream>> = Arc::clone(&shared);
         // What:
-        // The writer of the wake pair for this thread.
+        // The ending flag this thread reads.
         // Why:
-        // It tells the accept loop that this place is free again.
+        // It answers the refusal line when the door ends during its work.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const wakeLoop = wake;
+        // const endingAtWork = ending;
         // ```
-        let wake_loop: Arc<UnixStream> = Arc::clone(&wake);
+        let ending_at_work: Arc<AtomicBool> = Arc::clone(&ending);
+        // What:
+        // The live connections for this thread to remove its own handle from.
+        // Why:
+        // A handle of a finished connection would leak a descriptor.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const owner = live;
+        // ```
+        let owner: Arc<Mutex<Vec<(u64, TcpStream)>>> = Arc::clone(&live);
+        // What:
+        // The channel this thread tells that its connection is finished.
+        // Why:
+        // Ending stops waiting when every taken connection is done.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sender = finished;
+        // ```
+        let sender: mpsc::Sender<()> = finished.clone();
         // What:
         // A thread for this connection alone.
         // Why:
@@ -419,250 +579,103 @@ pub(super) fn serve_the_door(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // void answerOne(program, service, link).finally(() => { active--; wakeLoop.write('.'); });
+        // const spawned = thread.spawn(() => { answerOne(...); owner.delete(connection); active--; sender.send(); });
         // ```
-        std::thread::spawn(move || {
-            let _ = answer_one(program, service, link);
+        let spawned = std::thread::Builder::new().spawn(move || {
+            let _ = answer_one(program, service, link, ending_at_work);
+            {
+                let mut list: MutexGuard<'_, Vec<(u64, TcpStream)>> =
+                    owner.lock().unwrap_or_else(PoisonError::into_inner);
+                list.retain(|(which, _stream)| return *which != connection);
+            }
             me.fetch_sub(1, Ordering::SeqCst);
-            let mut writer: &UnixStream = &wake_loop;
-            let _ = writer.write(&[1]);
+            let _ = sender.send(());
         });
-    }
-}
-
-/// What:
-/// Answers one connection of a program in the container.
-/// Why:
-/// The first request decides whether it goes to the service or into the container's network.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function answerOne(program: Socket, service: SocketAddr, channel: Arc<Mutex<Socket>>): Promise<void>;
-/// ```
-fn answer_one(
-    mut program: TcpStream,
-    service: SocketAddr,
-    channel: Arc<Mutex<UnixStream>>,
-) -> io::Result<()> {
-    // What:
-    // The request head from the program.
-    // Why:
-    // It names the site and whether this is a CONNECT request.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const head = await readHeaders(program, LONGEST_REQUEST, WAITING_LIMIT);
-    // ```
-    let head: Vec<u8> = match read_headers(&mut program, LONGEST_REQUEST, WAITING_LIMIT) {
-        Ok(Some(head)) => head,
-        Ok(None) => return Ok(()),
-        Err(sentence) => {
-            write_an_answer(&mut program, 400, "Bad Request", Some(&sentence))?;
-            return Ok(());
-        }
-    };
-    // What:
-    // The site and port that the request names.
-    // Why:
-    // Anything that is not CONNECT is refused before the service hears of it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const authority = askedSite(head);
-    // ```
-    let site: SiteAtTheDoor = match asked_site(&head) {
-        Ok(site) => site,
-        Err(sentence) => {
-            write_an_answer(&mut program, 400, "Bad Request", Some(&sentence))?;
-            return Ok(());
-        }
-    };
-    // What:
-    // The checked site written anew for messages and the other helper.
-    // Why:
-    // Nothing the program sent goes into a request or a sentence unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const authority = site.authority();
-    // ```
-    let authority: String = site.authority();
-    // What:
-    // The answer of the service about this site.
-    // Why:
-    // It decides whether the connection goes through the service or from inside the container.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const answer = await askService(service, site, LONGEST_SERVICE_ANSWER, WAITING_LIMIT);
-    // ```
-    let answer = ask_the_service(service, &site, LONGEST_SERVICE_ANSWER, WAITING_LIMIT);
-    match answer {
-        Ok(AnswerOfService::InTheRules(onward)) => {
-            write_an_answer(&mut program, 200, "Connection established", None)?;
-            carry_between(program, onward)?;
-            return Ok(());
-        }
-        Ok(AnswerOfService::NotInTheRules) => {}
-        Ok(AnswerOfService::Other(status_line)) => {
-            let sentence: String = format!(
-                "the service at {service} did not allow {authority} through: {status_line}"
-            );
-            write_an_answer(&mut program, 502, "Bad Gateway", Some(&sentence))?;
-            return Ok(());
-        }
-        Err(words) => {
-            write_an_answer(&mut program, 502, "Bad Gateway", Some(&words))?;
-            return Ok(());
+        if spawned.is_err() {
+            // What:
+            // One refused thread is one refused client.
+            // Why:
+            // The door goes on and tells this client with the refusal line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // active--; const stream = owner.get(connection); owner.delete(connection); stream?.write(refusal);
+            // ```
+            active.fetch_sub(1, Ordering::SeqCst);
+            let refused: Option<TcpStream> = {
+                let mut entries: MutexGuard<'_, Vec<(u64, TcpStream)>> =
+                    live.lock().unwrap_or_else(PoisonError::into_inner);
+                let position: Option<usize> = entries
+                    .iter()
+                    .position(|(which, _stream)| return *which == connection);
+                position.map(|index| return entries.swap_remove(index).1)
+            };
+            if let Some(mut stream) = refused {
+                let _ = take_the_request_and_refuse(&mut stream, REFUSED_REQUEST_LIMIT);
+            }
         }
     }
     // What:
-    // A connection to the site from inside the container's network.
+    // Closes the listener before waiting for the connections already taken.
     // Why:
-    // The site is not in the rules, so it is reached as the container itself would reach it.
+    // A new client finds the door closed instead of waiting behind an ending door.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const made = await reachFromInside(channel, authority);
+    // listener.close();
     // ```
-    let made: Result<TcpStream, String> = reach_from_inside(&channel, &authority, WAITING_LIMIT);
-    match made {
-        Ok(onward) => {
-            write_an_answer(&mut program, 200, "Connection established", None)?;
-            return carry_between(program, onward);
-        }
-        Err(words) => {
-            let sentence: String = format!(
-                "the site {authority} is not in the rules, and cannot be reached from inside the container: {words}"
-            );
-            write_an_answer(&mut program, 502, "Bad Gateway", Some(&sentence))?;
-            return Ok(());
-        }
-    }
-}
-
-/// What:
-/// Asks the helper inside the container for a connection.
-/// Why:
-/// Only that helper is in the container's network.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function reachFromInside(channel: Arc<Mutex<Socket>>, authority: string): Promise<Socket>;
-/// ```
-fn reach_from_inside(
-    channel: &Mutex<UnixStream>,
-    authority: &str,
-    waiting: std::time::Duration,
-) -> Result<TcpStream, String> {
+    drop(listener);
     // What:
-    // A pair of connections for this request alone.
+    // Tells every connection in flight that the container ended.
     // Why:
-    // The helper inside answers this end by itself,
-    // so a late answer goes nowhere after this side stops waiting.
+    // A connection that waits answers the refusal line instead of being cut off.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [here, there] = socketPair();
+    // ending = true;
     // ```
-    let (mut here, there) = UnixStream::pair().map_err(|problem| {
-        return format!(
-            "a request to the helper inside the container cannot be prepared: {problem}"
-        );
-    })?;
+    ending.store(true, Ordering::SeqCst);
     // What:
-    // The shared connection, held only for handing over one end of the pair.
+    // Wakes every connection that waits to read from its program.
     // Why:
-    // One byte and one descriptor tell the helper inside that a connection waits.
+    // A blocked read returns at once so the thread can write the refusal line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const held = channel.lock();
-    // sendMessage(held, 'R', [there]);
+    // for (const stream of live.values()) stream.shutdown('read');
     // ```
     {
-        let held: MutexGuard<'_, UnixStream> =
-            channel.lock().unwrap_or_else(PoisonError::into_inner);
-        send_sockets(&held, REQUEST_SOCKET_MESSAGE, &[there.as_fd()]).map_err(|problem| {
-            return format!("the helper inside the container cannot be asked: {problem}");
-        })?;
+        let list: MutexGuard<'_, Vec<(u64, TcpStream)>> =
+            live.lock().unwrap_or_else(PoisonError::into_inner);
+        for (_which, stream) in list.iter() {
+            let _ = stream.shutdown(Shutdown::Read);
+        }
     }
     // What:
-    // Closes this side's handle on the end that the helper inside owns.
+    // The last moment ending waits for the connections it took.
     // Why:
-    // Only the helper inside keeps it,
-    // so its late answer finds this end closed.
+    // Every wait of a connection is bounded by the same limit.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // there.close();
+    // const deadline = Date.now() + WAITING_LIMIT;
     // ```
-    drop(there);
-    here.set_read_timeout(Some(waiting)).map_err(|problem| {
-        return format!(
-            "the wait for the helper inside the container cannot be bounded: {problem}"
-        );
-    })?;
-    here.set_write_timeout(Some(waiting)).map_err(|problem| {
-        return format!(
-            "the wait for the helper inside the container cannot be bounded: {problem}"
-        );
-    })?;
-    // What:
-    // The line that names the site and port.
-    // Why:
-    // The helper inside reads one line per request.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await writeAll(here, authority + '\n');
-    // ```
-    here.write_all(format!("{authority}\n").as_bytes())
-        .map_err(|problem| {
-            return format!("the helper inside the container cannot be asked: {problem}");
-        })?;
-    // What:
-    // The room for the message that comes back.
-    // Why:
-    // A failure is text and a success carries a socket.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const message = new Uint8Array(LONGEST_INNER_MESSAGE);
-    // ```
-    let mut message = [0u8; LONGEST_INNER_MESSAGE];
-    // What:
-    // The message and the possible socket.
-    // Why:
-    // One of them says how the connection went.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const { received, sockets } = await receiveSockets(here, message);
-    // ```
-    let (received, sockets) = receive_sockets(&here, &mut message).map_err(|problem| {
-        return format!("the helper inside the container gave no answer: {problem}");
-    })?;
-    if let Ok([stream]) = <[OwnedFd; 1]>::try_from(sockets) {
-        return Ok(TcpStream::from(stream));
+    let deadline: Instant = Instant::now() + WAITING_LIMIT;
+    loop {
+        if active.load(Ordering::SeqCst) == 0 {
+            break;
+        }
+        let remaining: Duration = match deadline.checked_duration_since(Instant::now()) {
+            Some(left) if !left.is_zero() => left,
+            _other => break,
+        };
+        match someone_finished.recv_timeout(remaining) {
+            Ok(()) => continue,
+            Err(RecvTimeoutError::Timeout) => break,
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
     }
-    if received > 0 {
-        // What:
-        // The failure sentence from the other helper.
-        // Why:
-        // The refusal tells the program why the site could not be reached.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const text = new TextDecoder().decode(message.slice(0, received));
-        // ```
-        let text: String = String::from_utf8_lossy(&message[..received]).into_owned();
-        let words: String = text.strip_prefix('E').unwrap_or(&text).trim().to_owned();
-        return Err(words);
-    }
-    return Err(String::from(
-        "the helper inside the container gave no answer",
-    ));
+    return Ok(());
 }
 
 /// What:
