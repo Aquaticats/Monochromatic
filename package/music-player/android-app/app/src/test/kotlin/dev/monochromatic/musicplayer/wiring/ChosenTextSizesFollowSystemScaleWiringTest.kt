@@ -256,7 +256,10 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription("Aster Vale")).performClick()
+        composeTestRule.onNodeWithContentDescription(
+            folderTriggerContentDescription("Aster Vale"),
+            useUnmergedTree = true,
+        ).performClick()
         composeTestRule.waitForIdle()
         /** The invented folder's name in the folder picker, not the title trigger above it. */
         val folderName = hasText("Aster Vale") and hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
