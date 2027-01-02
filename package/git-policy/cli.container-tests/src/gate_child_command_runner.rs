@@ -24,7 +24,7 @@ use crate::gate_child_bounded_process::run_bounded_program;
 /// Import the gate's refusal error.
 use crate::gate_verdict_error::NativeGateError;
 /// Import JavaScript-compatible trimmed last lines.
-use crate::guest_script_step_ending::last_lines;
+use git_policy_rented_try::guest_script_step_ending::last_lines;
 /// Import the ordered environment map.
 use std::collections::BTreeMap;
 /// Import working-directory path values.

@@ -34,15 +34,15 @@ use crate::fuzz_options_paths::path_text;
 /// RentedMachinePins.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_release_types::{
+use git_policy_rented_try::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
 /// What:
-/// imports crate::rented_commit_error::RentedMachineError.
+/// imports git_policy_rented_try::rented_commit_error::RentedMachineError.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_commit_error::RentedMachineError;
+use git_policy_rented_try::rented_commit_error::RentedMachineError;
 /// What:
 /// imports serde_json::Value.
 /// Why:

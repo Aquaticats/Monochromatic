@@ -13,17 +13,6 @@
 //! ```
 
 /// What:
-///  `parse_javascript_number` reads a number by JavaScript's rules.
-///  Its sibling `str::parse` would accept and refuse different spellings.
-/// Why:
-///  the status a refused commit printed is read into its number the way the proof's TypeScript form read it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const status = Number(text);
-/// ```
-use crate::rented_options_javascript_text::parse_javascript_number;
-/// What:
 ///  `RELEASE_FIRST_PATH` and `RELEASE_SECOND_PATH` are the folders the two releases under test sit in,
 ///  and `WORKTREE_FIRST_PATH` and `WORKTREE_SECOND_PATH` are the two worktrees of the scratch repository.
 ///  Their sibling typing them here would drift from the scripts that spell them.
@@ -102,6 +91,17 @@ use crate::service_manager_proof_machine_types::Machine;
 /// const line = starter({ release, worktree, change });
 /// ```
 use crate::service_manager_proof_worktrees::starter;
+/// What:
+///  `parse_javascript_number` reads a number by JavaScript's rules.
+///  Its sibling `str::parse` would accept and refuse different spellings.
+/// Why:
+///  the status a refused commit printed is read into its number the way the proof's TypeScript form read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = Number(text);
+/// ```
+use git_policy_rented_try::rented_options_javascript_text::parse_javascript_number;
 
 /// How many lines of a refused step's answer a report quotes.
 const REPORTED_TAIL_LINES: usize = 6;

@@ -421,6 +421,41 @@ await describe({
           },
         },),
         it({
+          name: 'chooses the check of generated files when a manifest, the catalogue or the configuration changed',
+          fn: async () => {
+            /**
+             Whether the change calls for the check of generated files.
+             */
+            async function selected(path: string,): Promise<boolean> {
+              const chosen = await selectQuickChecks({
+                checks: QUICK_CHECKS,
+                change: changeOf([path,],),
+              },);
+              return chosen.some(function isGeneratedFiles(check,) {
+                return check.name.includes('that file-enforcer writes',);
+              },);
+            }
+            /**
+             Whether each of the paths that call for the check does.
+             */
+            const called = await Promise.all([
+              'package/waits-logs-and-checksums/core-rust/Cargo.toml',
+              'rust-catalog.toml',
+              'file-enforcer.config.jsonc',
+              'AGENTS.md',
+            ].map(selected,),);
+            expect(called,).toStrictEqual([true, true, true, true,],);
+            /**
+             Whether each of the paths that do not call for the check does not.
+             */
+            const notCalled = await Promise.all([
+              'doc/notes.md',
+              'package/logger/core/src/index.ts',
+            ].map(selected,),);
+            expect(notCalled,).toStrictEqual([false, false,],);
+          },
+        },),
+        it({
           name: 'chooses the sandbox-deps check only when the lock, the manifest or the generator changed',
           fn: async () => {
             /**
