@@ -18,8 +18,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-
 import type {
   DirectoryRecordWait,
 } from './macos-job-user-directory-record.ts';
@@ -412,8 +410,14 @@ if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
       .slice(2,),);
   }
   catch (error: unknown) {
-    process.stderr
-      .write(`${caughtValueText(error,)}\n`,);
+    if (Error.isError(error,)) {
+      process.stderr
+        .write(`${error.message}\n`,);
+    }
+    else {
+      process.stderr
+        .write(`${String(error,)}\n`,);
+    }
     process.exitCode = 1;
   }
 }
