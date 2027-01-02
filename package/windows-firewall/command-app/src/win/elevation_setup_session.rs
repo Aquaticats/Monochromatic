@@ -25,6 +25,17 @@ use crate::confirmed_check::{
     SetupResource,
 };
 /// What:
+///     `crate::raised_copy_answer_wait::raised_copy_silent_message` writes the plain sentence
+///     for a raised copy that stayed silent past the bound.
+/// Why:
+///     Setup shows the same plain words as the other commands when its raised copy stops answering.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { raisedCopySilentMessage } from '../raised_copy_answer_wait.ts';
+/// ```
+use crate::raised_copy_answer_wait::raised_copy_silent_message;
+/// What:
 ///     `crate::setup_plan::{ has_takeover_step, takeover_fingerprint_in_steps, takeover_putting_back_in_steps }`
 ///     read the take-over step and whether it puts the older version back.
 /// Why:
@@ -186,6 +197,10 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
                         return SetupSessionStart::Failed(
                             "the raised part cancelled its answer".to_string(),
                         );
+                    }
+                    Err(RaisedError::Silent) => {
+                        finish_session(session);
+                        return SetupSessionStart::Failed(raised_copy_silent_message());
                     }
                     Err(RaisedError::Failed(error)) => {
                         finish_session(session);

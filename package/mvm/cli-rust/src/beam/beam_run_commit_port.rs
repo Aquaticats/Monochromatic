@@ -12,6 +12,19 @@
 //! // package/mvm/cli/src/backend/beam/run-commit-template.ts (listBeamTemplates, createBeamTemplate, removeBeamTemplate)
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and output streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     Every port call starts Beam with the caller's environment and logs to its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes.
@@ -132,7 +145,7 @@ use crate::reading_words_and_printing::masking_addresses_and_identifiers::mask_b
 /// ```ts
 /// // rl.info(`saving the Beam template ${templateName}`);
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::say_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_info_line_for;
 
 /// Why a provider's machine is gone,
 /// in the words the gone sentence uses,
@@ -247,7 +260,7 @@ fn template_failure_text(
 /// List the template names this account holds,
 /// in the order Beam lists them.
 /// What:
-///     `pub(crate) fn list_templates` runs one `beam vm template list` call
+///     `pub(crate) fn list_templates(who: &WhoAsked, command: &BeamCommand)` runs one `beam vm template list` call
 ///     with the listing deadline and reads each row's name,
 /// removing nothing.
 ///     Its sibling is today's `listTemplates` port member.
@@ -266,10 +279,14 @@ fn template_failure_text(
         reason = "the Rust run-commit core will ask this port piece; its tests call it until then"
     )
 )]
-pub(crate) fn list_templates(command: &BeamCommand) -> Result<Vec<String>, String> {
+pub(crate) fn list_templates(
+    who: &WhoAsked,
+    command: &BeamCommand,
+) -> Result<Vec<String>, String> {
     // What: the template listing answer, or the missing-program sentence.
     // Why:  a listing that cannot start is today's failure sentence.
     let answer: ProgramAnswer = run_with(
+        who,
         command,
         &["vm", "template", "list"],
         TEMPLATE_LIST_TIMEOUT_MS,
@@ -288,7 +305,7 @@ pub(crate) fn list_templates(command: &BeamCommand) -> Result<Vec<String>, Strin
 
 /// Save one running machine as the named template.
 /// What:
-///     `pub(crate) fn create_template` runs one `beam vm template create` call with the full machine name,
+///     `pub(crate) fn create_template(who: &WhoAsked, command: &BeamCommand)` runs one `beam vm template create` call with the full machine name,
 /// the template name and,
 /// when worktree words are given,
 /// the description `mvm worktree <words>`.
@@ -308,12 +325,14 @@ pub(crate) fn list_templates(command: &BeamCommand) -> Result<Vec<String>, Strin
     )
 )]
 pub(crate) fn create_template(
+    who: &WhoAsked,
     command: &BeamCommand,
     machine_name: &str,
     template_name: &str,
     worktree: Option<&str>,
 ) -> Result<(), String> {
-    say_info_line(
+    say_info_line_for(
+        who,
         "createBeamTemplate",
         format!("saving the Beam template {template_name}"),
     );
@@ -339,7 +358,7 @@ pub(crate) fn create_template(
     for word in words.iter() {
         borrowed.push(word.as_str());
     }
-    let answer: ProgramAnswer = run_with(command, borrowed.as_slice(), TEMPLATE_TIMEOUT_MS)?;
+    let answer: ProgramAnswer = run_with(who, command, borrowed.as_slice(), TEMPLATE_TIMEOUT_MS)?;
     if answer.timed_out || answer.status != Some(0) {
         return Err(template_failure_text(
             format!("saving template {template_name} from {full_name}").as_str(),
@@ -351,7 +370,7 @@ pub(crate) fn create_template(
 
 /// Remove one template this account holds.
 /// What:
-///     `pub(crate) fn remove_template` runs one `beam vm template rm` call with the template deadline.
+///     `pub(crate) fn remove_template(who: &WhoAsked, command: &BeamCommand)` runs one `beam vm template rm` call with the template deadline.
 ///     Its sibling is today's `removeTemplate` port member.
 /// Why:
 ///     The core removes the old template before saving its replacement,
@@ -369,14 +388,17 @@ pub(crate) fn create_template(
     )
 )]
 pub(crate) fn remove_template(
+    who: &WhoAsked,
     command: &BeamCommand,
     template_name: &str,
 ) -> Result<(), String> {
-    say_info_line(
+    say_info_line_for(
+        who,
         "removeBeamTemplate",
         format!("removing the Beam template {template_name}"),
     );
     let answer: ProgramAnswer = run_with(
+        who,
         command,
         &["vm", "template", "rm", template_name],
         TEMPLATE_TIMEOUT_MS,
@@ -422,7 +444,7 @@ fn gone_reason_of(machine: &Machine) -> MachineGoneReason {
 
 /// Ask once whether a machine still stands after a pull from it failed.
 /// What:
-///     `pub(crate) fn machine_gone_after_pull` reads Beam's listing once:
+///     `pub(crate) fn machine_gone_after_pull(who: &WhoAsked, command: &BeamCommand)` reads Beam's listing once:
 ///     a machine named running or starting still stands,
 ///     an absent machine is gone for no known reason,
 ///     another named state is gone for its reason,
@@ -444,6 +466,7 @@ fn gone_reason_of(machine: &Machine) -> MachineGoneReason {
     )
 )]
 pub(crate) fn machine_gone_after_pull(
+    who: &WhoAsked,
     command: &BeamCommand,
     name: &str,
 ) -> MachinePresence {
@@ -452,7 +475,7 @@ pub(crate) fn machine_gone_after_pull(
     let full_name: String = format!("{VM_PREFIX}{name}");
     // What: the listing answer, or still stands when it cannot be read.
     // Why:  today's port answers still stands for an unread listing.
-    let Ok(answer) = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) else {
+    let Ok(answer) = run_with(who, command, &["vm", "list"], LIST_TIMEOUT_MS) else {
         return MachinePresence::StillStands;
     };
     // What: the readable machines, or still stands when the answer cannot be read.

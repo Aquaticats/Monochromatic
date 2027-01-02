@@ -18,7 +18,7 @@ adhoc_tool(
         "//:workspace_sources_package_claude-code-plugin_hooks-answered-by-one-service",
     ],
     workdir=".",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -38,7 +38,8 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    # The tests import this package's own built file, so an answer holds only for the build of this run.
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -613,7 +614,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -891,7 +892,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -1170,7 +1171,8 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    # The tests import this package's own built file, so an answer holds only for the build of this run.
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -1474,7 +1476,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "bundle/**",

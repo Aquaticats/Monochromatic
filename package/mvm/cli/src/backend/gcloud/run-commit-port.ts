@@ -20,6 +20,7 @@ import { validateGcloudName, } from './config.ts';
 import { fullNameOf, } from './full-name-of-a-google-machine.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import { pushFileToGcloudRunCommitMachine, } from './gcloud-run-commit-push-file.ts';
+import { gcloudRunCommitScriptFile, } from './gcloud-run-commit-script-file.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -252,6 +253,7 @@ export function createGcloudRunCommitPort({
         name,
       },);
     },
+    scriptFile: gcloudRunCommitScriptFile,
     async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
       /**
        Recorded state of this machine, when its create recorded it.

@@ -213,6 +213,15 @@ fn main() {
             std::process::exit(1);
         }
         answering_commands::command_line_answer::Answer::HandOver => {
+            // What:     the name this program was started under and this executable's path.
+            // Why:      the hand-over finds its checkout from these two facts of this program rather than of the caller.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const startedBy = process.argv[0]; const executable = process.execPath;
+            // ```
+            let started_by: Option<std::ffi::OsString> = std::env::args_os().next();
+            let executable: Result<std::path::PathBuf, std::io::Error> = std::env::current_exe();
             // What:     `if let Err(message) = ...` runs the body only when the call answered an error.
             // Why:      On success `exec` never returns; an error is the one time this program speaks.
             //
@@ -220,8 +229,11 @@ fn main() {
             // ```ts
             // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
             // ```
-            if let Err(message) = answering_commands::handing_over_to_the_typescript_program::run()
-            {
+            if let Err(message) = answering_commands::handing_over_to_the_typescript_program::run(
+                &who,
+                started_by.as_deref(),
+                executable,
+            ) {
                 // `eprintln!` writes one line to standard error, as `console.error` does.
                 eprintln!("{message}");
                 // `std::process::exit(1)` ends this process with status 1.

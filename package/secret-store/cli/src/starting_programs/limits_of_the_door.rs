@@ -66,12 +66,38 @@ pub(super) const LONGEST_SERVICE_ANSWER: usize = 16 * 1024;
 /// Why:
 /// Both the program and the service are local and answer at once;
 /// a connection that says nothing for 10 seconds gives its place to another one.
+/// It is the same limit that the service keeps for every door.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAITING_LIMIT = 10_000;
+/// export { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is';
 /// ```
-pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
+pub use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+
+/// What:
+/// How long a program waits for a place while every place of the door is taken.
+/// Why:
+/// A connection that says nothing gives its place back after `WAITING_LIMIT`,
+/// so waiting a little longer than that finds one,
+/// unless all of them are really used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FREE_PLACE_LIMIT = WAITING_LIMIT + 5_000;
+/// ```
+pub(super) const FREE_PLACE_LIMIT: Duration = Duration::from_secs(WAITING_LIMIT.as_secs() + 5);
+
+/// What:
+/// How long the door sleeps between two looks for a free place.
+/// Why:
+/// It looks only while a program waits,
+/// and it still notices quickly that the container has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FREE_PLACE_PAUSE = 20;
+/// ```
+pub(super) const FREE_PLACE_PAUSE: Duration = Duration::from_millis(20);
 
 /// What:
 /// How long the door pauses after an accept that failed for another reason than an interruption.
@@ -85,6 +111,21 @@ pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
 /// const ACCEPT_ERROR_PAUSE = 50;
 /// ```
 pub(super) const ACCEPT_ERROR_PAUSE: Duration = Duration::from_millis(50);
+
+/// What:
+/// How long the door waits for the request of a program it is about to refuse.
+/// Why:
+/// A program sends its request as soon as it is connected,
+/// and both are on this computer,
+/// so it is there within milliseconds.
+/// Meanwhile the door takes nobody else,
+/// so a program that says nothing must not hold it for long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSED_REQUEST_LIMIT = 100;
+/// ```
+pub(super) const REFUSED_REQUEST_LIMIT: Duration = Duration::from_millis(100);
 
 /// What:
 /// How many open files one connection needs at most.
