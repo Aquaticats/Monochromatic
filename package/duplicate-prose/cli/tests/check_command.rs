@@ -857,7 +857,7 @@ impl Fixture {
         command
             .args(args)
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/dev/null");
+            .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG);
         return command;
     }
 

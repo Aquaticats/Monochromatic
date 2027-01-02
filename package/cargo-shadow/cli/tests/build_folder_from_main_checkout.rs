@@ -341,7 +341,7 @@ fn git(
     let status = Command::new("git")
         .args(arguments)
         .current_dir(cwd)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .status()
         .expect("start git");

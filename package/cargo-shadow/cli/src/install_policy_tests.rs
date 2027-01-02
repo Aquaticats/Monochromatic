@@ -599,7 +599,7 @@ fn git_in(
         ])
         .args(arguments)
         .current_dir(directory)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .output()
         .expect("start git");

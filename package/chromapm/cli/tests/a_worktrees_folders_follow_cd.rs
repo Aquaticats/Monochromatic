@@ -109,7 +109,7 @@ fn git(
         .env("HOME", &fixture.home)
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", monochromatic_empty_home::FIXTURE_GLOBAL_CONFIG)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("LANG", "C.UTF-8")
         .output()
