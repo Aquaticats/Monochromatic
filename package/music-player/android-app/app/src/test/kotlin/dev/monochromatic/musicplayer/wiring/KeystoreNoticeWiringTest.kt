@@ -1,7 +1,6 @@
 // What:     `package dev.monochromatic.musicplayer.wiring` places the Robolectric Compose
-//           cases that render the keystore notices.
-// Why:      They show that each notice appears with both a shape and its text in the
-//           existing feedback overlay and in Settings, and that it follows the theme.
+//           cases that render the keystore notices in the generated window.
+// Why:      The cases drive the real player host and read the Settings line a person meets.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -9,28 +8,67 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
-// What:     Compose test imports supply the rule, node matchers, and assertions.
+// What:     Android's main looper runs the handler on which the process-wide notice owner posts each event.
+// Why:      The case reports a keystore answer and idles the main looper before drawing the host.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Looper } from "android/os";
+// ```
+import android.os.Looper
+
+// What:     Compose test imports supply the rule, matchers and assertions.
 // Why:      The cases read what the composed screen shows instead of inspecting source.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule, onNodeWithTag, onNodeWithText } from "compose/ui/test";
+// import { assertCountEquals, hasText, onNodeWithTag, onNodeWithText } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+
+// What:     The app imports name the host, fake engine, notice owner and the Settings line's wording.
+// Why:      The cases render the real window and report the same keystore answers the app reports.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FeedbackHostState, KeystoreNotices, PeakKeystoreAnswer, PlayerController,
+//          ReportingAudioEngine, playerHost, playerTheme } from "dev/monochromatic/musicplayer";
+// ```
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.KeystoreNotices
+import dev.monochromatic.musicplayer.PeakKeystoreAnswer
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
-import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
+import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.settingsPageContent
+
+// What:     `import org.robolectric.Shadows` gives the main looper to idle after a posted notice event.
+// Why:      The notice owner posts onto the main handler, and the host reads the decision on its next frame.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { shadowOf } from "robolectric";
+// ```
+import org.robolectric.Shadows.shadowOf
+
+// What:     JUnit imports register the rule, cases and the Robolectric configuration.
+// Why:      Each case runs the real Compose host on the host JVM.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Rule, Test, RunWith, Config } from "junit";
+// ```
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Test tag of the generated broken-keystore warning card. */
 private const val KEYSTORE_CARD_TAG: String = "keystore-notice-card"
@@ -38,46 +76,51 @@ private const val KEYSTORE_CARD_TAG: String = "keystore-notice-card"
 /** Test tag of the warning glyph inside the generated broken-keystore card. */
 private const val KEYSTORE_ICON_TAG: String = "keystore-notice-icon"
 
-/** Renders the settings-only line in the real theme. */
+/** Length in bytes of the library secret an opened keystore answer carries. */
+private const val OPENED_SECRET_BYTES: Int = 32
+
+/** Renders the Settings line in the generated window and reads what a listener meets. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = COVER_LIGHT)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class KeystoreNoticeWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Template lines the Settings rows need, one invented line per template. */
-    private val templateLines: Map<TemplateKind, String> =
-        TemplateKind.entries.associateWith { kind -> "line of ${kind.name}" }
+    /** Hands one keystore answer to the process-wide notice owner and waits for its decision. */
+    private fun reportAnswer(answer: PeakKeystoreAnswer) {
+        KeystoreNotices.reportKeystoreAnswer(answer)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
-    /** Shows the Settings page with or without the no-keystore line. */
+    /** Shows the real host with the no-keystore line according to [showNoKeystoreNotice], then opens Settings. */
     private fun showSettings(showNoKeystoreNotice: Boolean) {
+        if (showNoKeystoreNotice) {
+            reportAnswer(PeakKeystoreAnswer.Unreachable)
+        } else {
+            reportAnswer(PeakKeystoreAnswer.Opened(ByteArray(OPENED_SECRET_BYTES)))
+        }
         composeTestRule.setContent {
             playerTheme {
-                settingsPageContent(
-                    templateLines = templateLines,
-                    autoPlayOnSelect = true,
-                    onToggleAutoPlay = { },
-                    onBack = { },
-                    onOpenTemplate = { },
-                    onOpenLicenses = { },
-                    onOpenPermissions = { },
-                    trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
-                    deviceMemoryMb = 2048,
-                    showNoKeystoreNotice = showNoKeystoreNotice,
+                playerHost(
+                    controller = PlayerController(ReportingAudioEngine()),
+                    feedback = FeedbackHostState(),
+                    onChooseFolder = { },
                 )
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.openSettings()
     }
 
-    /** The settings line shows its text and warning icon, and is absent when its flag is false. */
+    /** The settings line shows its text and warning icon, and is absent when no keystore answered. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theSettingsLineShowsTextAndWarningIconOnlyWhenFlagged() {
         showSettings(showNoKeystoreNotice = true)
-        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT).assertExists()
+        composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT, useUnmergedTree = true).assertExists()
     }
 
     /** In the system dark theme the settings line still shows its text and warning icon. */
@@ -85,17 +128,18 @@ class KeystoreNoticeWiringTest {
     @Config(qualifiers = COVER_DARK)
     fun theSettingsLineShowsInTheDarkSchemeToo() {
         showSettings(showNoKeystoreNotice = true)
-        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT).assertExists()
+        composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT, useUnmergedTree = true).assertExists()
     }
 
-    /** With the flag false Settings carries neither the line nor its warning icon. */
+    /** With a keystore that opened, Settings carries neither the line nor its warning icon. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theSettingsLineIsAbsentWhenFlaggedFalse() {
         showSettings(showNoKeystoreNotice = false)
-        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertDoesNotExist()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
-        composeTestRule.onAllNodes(hasText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT)).assertCountEquals(0)
+        composeTestRule.onAllNodes(hasText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT), useUnmergedTree = true)
+            .assertCountEquals(0)
     }
 }
