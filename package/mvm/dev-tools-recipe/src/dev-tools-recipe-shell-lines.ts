@@ -39,6 +39,7 @@ import {
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
 import { lockComponentLinesOf, } from './dev-tools-recipe-lock-component-lines.ts';
+import { pinnedToolsLinesOf, } from './dev-tools-recipe-pinned-tools-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -292,6 +293,7 @@ export function devToolsRecipeTemplateOf({
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
+    ...(needs.includes('pinned-tools',) ? pinnedToolsLinesOf() : []),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({

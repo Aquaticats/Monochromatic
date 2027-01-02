@@ -11,7 +11,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
-import { devToolsRecipeOf, } from '../dist/final/node/index.mjs';
+import {
+  devToolsPackagesForNeedsOf,
+  devToolsRecipeOf,
+} from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
 
 /**
@@ -64,7 +67,19 @@ await describe({
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
         const withNeed = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
         expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(withNeed.script,).toContain('BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT',);
         expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
+    it({
+      name: 'adds zstd to the Ubuntu packages only when the pinned-tools need asks for it',
+      fn: async () => {
+        expect(devToolsPackagesForNeedsOf({ needs: ['pinned-tools',], system: 'ubuntu', },),).toContain('zstd',);
+        expect(devToolsPackagesForNeedsOf({ system: 'ubuntu', },),).not.toContain('zstd',);
+        expect(devToolsPackagesForNeedsOf({ needs: ['pinned-tools',], system: 'cachyos', },)
+          .filter(function isZstd(name,) {
+            return name === 'zstd';
+          },),).toHaveLength(1,);
       },
     },),
   ],
