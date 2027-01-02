@@ -61,6 +61,20 @@ struct TheFailedToolsFile<'a> {
 }
 
 /// What:
+/// Builds one JSON entry from one failure pair.
+/// Why:
+/// `Iterator::map` takes a named function here,
+/// so the entry builder needs a name.
+/// In TS you'd write (pseudocode):
+/// `(failure) => ({ id: failure[0], reason: failure[1] })`
+fn one_failed_tool(failure: &(String, String)) -> OneFailedTool<'_> {
+    return OneFailedTool {
+        id: failure.0.as_str(),
+        reason: failure.1.as_str(),
+    };
+}
+
+/// What:
 /// Writes the failed tools and their reasons to `failed_file` as compact JSON.
 /// Why:
 /// The file is the program's whole answer about which tools failed,
@@ -80,15 +94,7 @@ pub(super) fn write_the_failed_tools_report(
     // What: one JSON entry per failed tool, borrowing the install report's own texts.
     // Why: the reasons are copied without rewriting them.
     // In TS you'd write (pseudocode): `const entries = failed.map(([id, reason]) => ({ id, reason }));`
-    let entries: Vec<OneFailedTool<'_>> = failed
-        .iter()
-        .map(|(id, reason)| {
-            return OneFailedTool {
-                id: id.as_str(),
-                reason: reason.as_str(),
-            };
-        })
-        .collect();
+    let entries: Vec<OneFailedTool<'_>> = failed.iter().map(one_failed_tool).collect();
     // What: the document with its always-present `failed` list.
     // Why: the report file is read even when there was no failure.
     // In TS you'd write (pseudocode): `const document = { failed: entries };`

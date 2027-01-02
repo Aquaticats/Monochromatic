@@ -156,7 +156,13 @@ pub fn write_the_failed_tools_and_hold_back_their_rows(
                 // What: keeps every row except the failed tool's.
                 // Why: a tool the old lock never named has no old row to put back and loses its new one.
                 // In TS you'd write (pseudocode): `tools = tools.filter((tool) => tool.declaration.id !== id);`
-                tools.retain(|tool| return tool.declaration.id != *id);
+                let mut kept_rows: Vec<LockedTool> = Vec::new();
+                for tool in tools {
+                    if tool.declaration.id != *id {
+                        kept_rows.push(tool);
+                    }
+                }
+                tools = kept_rows;
             }
         }
     }

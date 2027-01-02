@@ -189,12 +189,9 @@ pub(super) fn install_verb(
     // const oldLock = matches.getOne('failed-tools-keep-their-rows-of');
     // const failedFile = matches.getOne('write-failed-tools');
     // ```
-    let old_lock_for_failed: Option<&Path> = matches
-        .get_one::<String>("failed-tools-keep-their-rows-of")
-        .map(|word| return Path::new(word.as_str()));
-    let failed_tools_file: Option<&Path> = matches
-        .get_one::<String>("write-failed-tools")
-        .map(|word| return Path::new(word.as_str()));
+    let old_lock_for_failed: Option<&String> =
+        matches.get_one::<String>("failed-tools-keep-their-rows-of");
+    let failed_tools_file: Option<&String> = matches.get_one::<String>("write-failed-tools");
     if background && !frozen_flag {
         return report(&super::super::error::ToolchainError::config(
             "--background requires --frozen-lockfile",
@@ -353,8 +350,8 @@ pub(super) fn install_verb(
                     match write_the_failed_tools_and_hold_back_their_rows(
                         scope,
                         &sync_report.failed,
-                        old_lock,
-                        failed_file,
+                        Path::new(old_lock.as_str()),
+                        Path::new(failed_file.as_str()),
                     ) {
                         Ok(held_back) => held_back,
                         Err(error) => return report(&error),
