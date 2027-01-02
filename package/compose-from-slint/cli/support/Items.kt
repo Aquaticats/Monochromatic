@@ -651,6 +651,12 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
+        if (SlintMeasurement.enabled && this.javaClass.simpleName == "RowClearOfLyingFoldState") {
+            val frames = Thread.currentThread().stackTrace.filter {
+                it.className.contains("SlintBoxLayout") || it.className.contains("FlickableView") || it.className.contains("TemplateEditor") || it.className.contains("DerivedSnapshotState") || it.className.contains("ObservedScopeMap")
+            }.take(6).joinToString(" <-") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }
+            println("ROWREAD V @${System.identityHashCode(this)} w=$assignedWidth $frames")
+        }
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
         // The width as raw bits lets NaN compare equal to itself.
