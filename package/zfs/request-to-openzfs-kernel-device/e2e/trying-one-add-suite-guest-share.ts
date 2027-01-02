@@ -35,6 +35,7 @@ import {
   endOfASuiteGuest,
   failureResultOf,
   failureWordsOfAttempt,
+  machineStillListedAfterDestroy,
 } from './the-add-suite-guest-share-helpers.ts';
 import type {
   Options,
@@ -296,14 +297,27 @@ export async function tryingOneGuestShare({
        */
       const destroyWords = String(destroyFailure,);
       /**
-       The backend kind the standing machine was made on.
+       Whether the backend still lists this guest, reading the listing once.
        */
-      const { kind: backendKind, } = guestOptions.backend;
-      standingMachines.push({
-        name: share.name,
-        backendKind,
-      },);
-      console.error(`zfs add suite: destroying '${share.name}' after its share ended did not confirm it gone: ${destroyWords}`,);
+      const { stands, unreadableWords, } = await machineStillListedAfterDestroy({ guestOptions, },);
+      if (stands) {
+        /**
+         The backend kind the standing machine was made on.
+         */
+        const { kind: backendKind, } = guestOptions.backend;
+        standingMachines.push({
+          name: share.name,
+          backendKind,
+        },);
+        const listingWords = (unreadableWords === '')
+          ? ''
+          : `; its backend listing could not be read, so the machine counts as standing: ${unreadableWords}`;
+        console.error(`zfs add suite: destroying '${share.name}' after its share ended did not confirm it gone: ${destroyWords}${listingWords}`,);
+      }
+      else {
+        machineState.mayExist = false;
+        timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
+      }
     }
     return {
       log: {
