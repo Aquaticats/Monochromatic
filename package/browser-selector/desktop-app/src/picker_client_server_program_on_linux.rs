@@ -55,7 +55,7 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// ```ts
 /// import type { BackgroundServer } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
 /// The service manager of this login,
 /// when there is one to ask.
 /// What:
@@ -68,7 +68,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import { managerOfThisSession } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session;
 /// How the wait for a started server ended.
 /// What:
 ///     `HowTheWaitEnded` is one of three cases:
@@ -82,7 +82,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// type HowTheWaitEnded = 'answered' | 'server-ended' | 'time-ran-out';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::HowTheWaitEnded;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::HowTheWaitEnded;
 /// What the start asks the client about its server.
 /// What:
 ///     `ServerTheCallerKnows` is a trait (a list of functions a type promises to have,
@@ -94,7 +94,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import type { ServerTheCallerKnows } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ServerTheCallerKnows;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ServerTheCallerKnows;
 /// Start a server and wait until it answers.
 /// What:
 ///     The library's one call:
@@ -108,7 +108,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// ```ts
 /// import { startAndWaitUntilItAnswers } from '@monochromatic-dev/starting-and-watching-programs/server';
 /// ```
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::start_and_wait_until_it_answers;
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::start_and_wait_until_it_answers;
 /// Replace this process with another program.
 /// What:
 ///     `exec_retrying` of the library puts another program in this process's place,

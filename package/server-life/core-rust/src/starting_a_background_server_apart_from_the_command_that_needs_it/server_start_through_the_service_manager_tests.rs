@@ -27,7 +27,7 @@ use super::*;
 /// ```ts
 /// import { waitWithin } from '../holding_a_child_waiting_for_it_and_reading_an_open_file_through_it/child_waited_for_within_a_ceiling.js';
 /// ```
-use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 /// What:
 ///  `fixture` makes one empty folder of this control's own,
 ///  and `remove` takes a fixture away.

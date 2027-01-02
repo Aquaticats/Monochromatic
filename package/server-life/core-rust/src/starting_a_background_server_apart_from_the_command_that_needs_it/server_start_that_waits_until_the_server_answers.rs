@@ -109,7 +109,7 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 /// ```ts
 /// process.kill(pid, 0); // throws when no process has the number
 /// ```
-use crate::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a borrowed view of a file path;

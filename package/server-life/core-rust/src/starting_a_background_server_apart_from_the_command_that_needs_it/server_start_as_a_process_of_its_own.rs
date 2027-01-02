@@ -55,7 +55,7 @@
 /// ```ts
 /// import { theActionInPlace, putTheActionBack } from '../a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry.js';
 /// ```
-use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::{
     put_the_action_back,
     the_action_in_place,
 };
