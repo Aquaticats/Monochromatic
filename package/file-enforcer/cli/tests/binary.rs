@@ -29,6 +29,11 @@ mod cli_contract;
 #[path = "binary/server_lifecycle.rs"]
 mod server_lifecycle;
 
+/// The binary test that the server takes a new client in every state.
+#[cfg(target_os = "linux")]
+#[path = "binary/server_takes_connections.rs"]
+mod server_takes_connections;
+
 /// The binary test for where the server keeps its socket.
 #[path = "binary/runtime_directory.rs"]
 mod runtime_directory;

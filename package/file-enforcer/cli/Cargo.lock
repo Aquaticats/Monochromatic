@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "a-server-always-takes-connections"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -242,6 +249,15 @@ name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
+
+[[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
 
 [[package]]
 name = "const-oid"
@@ -851,7 +867,9 @@ dependencies = [
 name = "monochromatic-file-enforcer-cli"
 version = "0.1.4-alpha.15"
 dependencies = [
+ "a-server-always-takes-connections",
  "clap",
+ "connection-between-a-client-and-its-server",
  "libc",
  "monochromatic-browserslist",
  "monochromatic-dependency-catalog",

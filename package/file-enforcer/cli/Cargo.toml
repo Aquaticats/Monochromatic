@@ -65,6 +65,10 @@ monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", versio
 tempfile = { workspace = true }
 # Reads the child process id from the server's reply and stops stray servers.
 libc = { workspace = true }
+# The shared check that a server takes a new client and says something in every state.
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust", version = "=0.1.0-alpha.1" }
+# The message format the shared listener sends when it takes or refuses a connection.
+connection-between-a-client-and-its-server = { path = "../../connection-between-a-client-and-its-server/core-rust", version = "=0.1.0" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
