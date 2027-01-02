@@ -87,8 +87,10 @@ fn handle_driver_event(
         AtDriverEvent::Connected {
             connection,
             outbound,
+            acknowledged,
         } => {
             driver.connections.insert(connection, outbound);
+            let _ = acknowledged.send(());
         }
         AtDriverEvent::Closed {
             connection,

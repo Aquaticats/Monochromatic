@@ -375,8 +375,9 @@ pub fn run(config: Config) -> Result<i32> {
         );
         crate::control_speech::register(&loop_handle);
         if let Some(port) = config.at_driver_port {
+            let ending = Arc::clone(&state.ending);
             state.at_driver = Some(
-                crate::at_driver::AtDriver::start(&loop_handle, port)
+                crate::at_driver::AtDriver::start(&loop_handle, port, ending)
                     .context("starting the AT Driver endpoint")?,
             );
         }

@@ -1227,60 +1227,77 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 ## `monochromatic-nested-wayland-session` AT Driver WebSocket
 
 Package:
-`package/nested-wayland-session/cli`.
-When `--at-driver-port` is given,
+`package/nested-wayland-session/cli`,
+binary `monochromatic-nested-wayland-session`.
+When `--at-driver PORT` is given,
 it binds `127.0.0.1:PORT`
-(`src/at_driver.rs:168-187`;
-`src/at_driver/loopback_listener_and_connections.rs:237-242`)
-and accepts on a thread of its own (`src/at_driver/loopback_listener_and_connections.rs:157-220`).
+(`AtDriver::start`,
+`bind_loopback`).
+It accepts on a thread of its own
+(`spawn_listener`,
+`accept_loop`).
 Users:
 an AT Driver client that connects to the printed URL
-(`package/nested-wayland-session/cli/src/at_driver.rs:171-188`).
+(`package/nested-wayland-session/cli/src/at_driver.rs`).
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  the listener thread still accepts and each connection handles its own WebSocket
-  (`src/at_driver/loopback_listener_and_connections.rs:194-208`;
-  `src/at_driver/websocket_connection.rs:184-244`).
-  The opening handshake is answered on that connection thread
-  (`src/at_driver/websocket_connection.rs:199`),
-  but every complete message is sent to the compositor loop
-  (`src/at_driver/websocket_connection.rs:288-298`),
-  so with the loop stuck the handshake completes and later commands get no reply.
+  the listener thread keeps accepting and each connection runs its own `serve_connection` thread.
+  The handshake callback sends `AtDriverEvent::Connected` with a one-shot acknowledgement;
+  it is `Opening::on_request` in `src/at_driver/websocket_connection.rs`.
+  It waits at most `EVENT_LOOP_WAIT_BOUND` for `on_event` to record the connection,
+  and refuses the opening with `503 Service Unavailable` through `http_refusal` when the loop does not take it.
 - Silent or partial clients:
-  each accepted connection gets a thread (`src/at_driver/loopback_listener_and_connections.rs:201-208`),
-  whose handshake read and write are bounded by 5 s
-  (`src/at_driver/websocket_connection.rs:190-197`;
-  `src/at_driver/websocket_close.rs:54`).
-  A client that says nothing is dropped at that bound with no byte from us;
-  a client that stops in the middle of a message is closed by the WebSocket error path
-  (`src/at_driver/websocket_connection.rs:324-334`).
+  each accepted connection gets a thread (`accept_loop`).
+  `TcpConnectionStream` leaves the read before the first byte unbounded
+  and starts `CONNECTION_IO_TIMEOUT` with the first byte of a message,
+  so a silent client stays connected until it speaks.
+  A partial opening request ends as `HandshakeError::Interrupted` and hears an HTTP `408 Request Timeout`
+  through `write_http_refusal`.
+  The WebSocket message loop starts `CONNECTION_IO_TIMEOUT` at the first byte of a frame,
+  and closes an incomplete message with code `1002`;
+  it is `connection_loop` in `src/at_driver/connection_message_loop.rs`.
 - No open file left:
-  an accept error logs and sleeps 10 ms before asking again
-  (`src/at_driver/loopback_listener_and_connections.rs:210-217`).
-  A client in the queue hears nothing.
+  `accept_loop` keeps one descriptor from `open_reserve`.
+  On `EMFILE` or `ENFILE`,
+  `refuse_when_no_file_is_left` closes the reserve,
+  accepts one waiting client,
+  has `refuse_connection` (`src/at_driver/websocket_connection.rs`) read its request through the shared
+  `opening_handshake` and answer `503 Service Unavailable`,
+  and keeps that client's descriptor as the next reserve,
+  so another thread cannot take the freed slot before the reserve is kept again.
+  A `WouldBlock` accept pauses ten milliseconds,
+  `Interrupted` retries at once,
+  and any other accept error logs and pauses ten milliseconds before retrying.
 - No further thread:
-  a refused connection thread is logged and its stream is dropped with no message
-  (`src/at_driver/loopback_listener_and_connections.rs:201-208`);
-  a refused listener thread fails the session start (`:166-169`;
-  `src/at_driver.rs:181-187`).
+  `spawn_listener` starts the accepting thread,
+  and its refusal fails the session start.
+  When a connection thread cannot be started,
+  `accept_loop` calls `refuse_connection` itself,
+  which reads the request and answers `503 Service Unavailable`.
+  Both refusal paths share `opening_handshake`;
+  its `Opening::on_request` calls `guard_request` first,
+  so the secret path and origin policy hold while the door is under pressure.
 - Just started:
-  the listener binds and the thread starts at `src/at_driver.rs:168-187`,
-  before the event loop runs (`package/nested-wayland-session/cli/src/app.rs:379-380`,
-  `:442`).
-  A client that connects before that can complete its HTTP handshake on its thread,
-  and its first message then waits for the loop;
-  nothing is sent before the client's HTTP request.
+  the listener binds in `AtDriver::start` before the event loop runs
+  (`package/nested-wayland-session/cli/src/app.rs`).
+  A client that connects before the loop runs waits in the handshake callback up to `EVENT_LOOP_WAIT_BOUND` for
+  the compositor's acknowledgement,
+  and is served when the loop runs or hears `503 Service Unavailable` past that bound.
+  Nothing is sent before the client's HTTP request.
 - Ending while waiting:
-  `AtDriver::drop` sets the stop flag
-  (`src/at_driver.rs:198-212`),
-  which the accept loop sees within 10 ms;
+  `AtDriver::start` receives the session's shared ending flag from `app.rs`,
+  and the handshake callback refuses a new client with `503 Service Unavailable` and
+  "the AT Driver session is ending" after reading its request.
+  `AtDriver::drop` sets the stop flag that ends `accept_loop`;
   connection threads are not joined and die with the process.
-  A client connected during that ending receives no close line from our code.
-- Smallest change:
-  move this listener and its connection loop onto the shared library's check,
-  including a bound on the wait for the compositor's answer.
+- Checked by:
+  `tests/at_driver_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program through
+  `package/test-harness/a-server-always-takes-connections-rust`,
+  and checks that a silent client stays connected and a partial request hears an HTTP refusal;
+  `src/at_driver/websocket_connection_tests.rs` checks the refusal when no compositor event loop takes the connection.
 
 ## `monochromatic-nested-wayland-session` private-bus services
 
