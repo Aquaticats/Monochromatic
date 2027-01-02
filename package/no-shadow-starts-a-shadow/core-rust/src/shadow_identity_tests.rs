@@ -636,6 +636,39 @@ fn a_record_naming_its_target_relatively_leads_to_the_shadow_beside_it() {
     );
 }
 
+/// What:
+/// `a_test_that_forgets_to_state_its_folder_is_refused` starts a name without stating the folder it is made in,
+/// and requires the guard's sentence.
+/// Why:
+/// The guard must keep failing a unit test that reaches the account's own folders,
+/// while a program a test starts makes its name without refusing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => startNameMake('rg', checked)).toThrow('without stating the folder its name is made in')
+/// ```
+#[test]
+#[should_panic(expected = "without stating the folder its name is made in")]
+fn a_test_that_forgets_to_state_its_folder_is_refused() {
+    // What: a compiled program the start's link may point at.
+    // Why: `StartName::make` refuses before it opens the program only when the guard fires, and reaches it otherwise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checked = fs.openSync('/usr/bin/true', 'r');
+    // ```
+    let checked: fs::File =
+        fs::File::open("/usr/bin/true").expect("open a program to point the link at");
+    // What: the start's own name, made without a stated folder so the guard answers.
+    // Why: a start that stated no folder must never reach the account's own folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = startNameMake('rg', checked);
+    // ```
+    let _made: Option<StartName> = StartName::make(OsStr::new("rg"), &checked);
+}
+
 #[test]
 fn vet_refuses_a_shadow_and_a_launcher_that_leads_to_one_and_accepts_a_real_program() {
     let folder = scratch();
