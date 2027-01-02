@@ -513,7 +513,7 @@ await describe({
       },
     },),
     it({
-      name: 'a real run-commit at Beam removes another old template in the background and never fails for it',
+      name: 'a real run-commit at Beam that keeps nothing removes an old template in the background and never fails for it',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await copyGitRepository({
@@ -542,6 +542,7 @@ await describe({
         const result = await runCli({
           args: [
             'run-commit',
+            '--keep-no-disk',
             '--name',
             'te-real',
             '--',
@@ -564,7 +565,6 @@ await describe({
         },);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toContain('fresh-one',);
-        expect(Object.keys(world.templates ?? {},),).toContain('te-real',);
         expect(Object.keys(world.templates ?? {},),).not.toContain('old-one',);
       },
     },),
