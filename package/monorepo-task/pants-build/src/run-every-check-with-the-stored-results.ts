@@ -188,39 +188,37 @@ await mkdir(
   { recursive: true, },
 );
 /**
- Downloads every picture, font and recording of the packages from Git LFS. A rented machine gets a small text in place of
- each, and a test that opens one fails. All of them took 20 seconds on 2027-01-02, so no list says which package needs which.
+ Runs one Git LFS command.
 
- @throws Error when a download failed
+ @param args - what it is asked
+
+ @throws Error when it ends with another status than 0
  */
-async function fetchLargeFiles(): Promise<void> {
-  for (
-    const args of [
-      [
-        'lfs',
-        'install',
-        '--local',
-      ],
-      [
-        'lfs',
-        'pull',
-        '--include=package/**',
-      ],
-    ]
-  ) {
-    /**
-     How the step ended.
-     */
-    const ended = await run({
-      file: 'git',
-      args,
-    },);
-    if (ended !== 0)
-      throw new Error(`git ${args.join(' ',)} ended with status ${String(ended,)}, so tests would read the small texts that stand for large files.`,);
-  }
+async function gitLfs(args: readonly string[],): Promise<void> {
+  /**
+   How it ended.
+   */
+  const ended = await run({
+    file: 'git',
+    args: [
+      'lfs',
+      ...args,
+    ],
+  },);
+  if (ended !== 0)
+    throw new Error(`git lfs ${args.join(' ',)} ended with status ${String(ended,)}, so tests would read the small texts that stand for large files.`,);
 }
 
-await fetchLargeFiles();
+await gitLfs([
+  'install',
+  '--local',
+],);
+// A rented machine gets a small text in place of each picture, font and recording, and a test that opens one fails. All of
+// them took 20 seconds on 2027-01-02, so no list says which package needs which.
+await gitLfs([
+  'pull',
+  '--include=package/**',
+],);
 if (await hasStoredResults()) await tar(['--extract',],);
 /**
  How the checks ended: 0 when all of them are green.
