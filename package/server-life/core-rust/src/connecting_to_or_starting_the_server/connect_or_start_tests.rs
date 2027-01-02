@@ -493,6 +493,10 @@ fn the_server_of_the_control() {
         protocol,
         identity,
     };
+    let starts: Option<PathBuf> = argument_value("server-life-starts=").map(PathBuf::from);
+    if let Some(path) = starts {
+        add_line(path.as_path(), "started");
+    }
     let address = address_of_this_login(name.as_str()).expect("an address");
     std::thread::sleep(A_SERVER_START_DELAY);
     let Some(listener) = listen(&address).expect("the listener binds") else {
@@ -500,10 +504,6 @@ fn the_server_of_the_control() {
     };
     let stop = listener.stop_handle();
     let stop_for_handlers = stop.clone();
-    let starts: Option<PathBuf> = argument_value("server-life-starts=").map(PathBuf::from);
-    if let Some(path) = starts {
-        add_line(path.as_path(), "started");
-    }
     let hold_started: Option<PathBuf> =
         argument_value("server-life-hold-started=").map(PathBuf::from);
     let hold_ended: Option<PathBuf> = argument_value("server-life-hold-ended=").map(PathBuf::from);
