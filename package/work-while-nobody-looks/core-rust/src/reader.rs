@@ -21,7 +21,6 @@ use crate::format::{
     END_MAGIC,
     FRAME_HEADER,
     KIND_DISK_FULL,
-    KIND_ERROR,
     KIND_OUTPUT,
     STATE_FILE,
     parse_frame_header,
@@ -226,7 +225,6 @@ fn reading_from(
             items.push(KeptItem::Skipped {
                 skipped: frame.start - cursor,
             });
-            cursor = frame.start;
         }
         items.push(piece_of(frame.kind, frame.payload));
         cursor = end_pos;
