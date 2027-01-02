@@ -488,8 +488,9 @@ fn open_fifo_writer(
     fifo: &Path,
     deadline: Instant,
 ) -> io::Result<File> {
-    let name = CString::new(fifo.as_os_str().as_bytes())
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "the FIFO path has a null"))?;
+    let name = CString::new(fifo.as_os_str().as_bytes()).map_err(|_| {
+        return io::Error::new(io::ErrorKind::InvalidInput, "the FIFO path has a null");
+    })?;
     loop {
         let left = remaining(deadline)?;
         // SAFETY: `name` is a live null-terminated path and the flags name no memory.
