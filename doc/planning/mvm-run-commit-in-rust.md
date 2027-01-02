@@ -1,5 +1,10 @@
 # Moving run-commit to Rust in pieces
 
+Since 2027-01-01 at about 21:25 -05:00 [run-commit becomes a program of its own](../decision/run-commit-is-a-program-of-its-own-and-mvm-knows-no-git.md).
+The pieces that know no provider stay as this page cuts them.
+What this page calls the provider's side is asked of `mvm` from outside,
+and the pieces after them are cut anew in `run-commit-as-a-program-of-its-own.md` beside this page.
+
 Status:
 unapproved and non-final.
 **Written by Claude** on 2027-01-01T17:42:18-05:00.
@@ -19,8 +24,6 @@ a graph of value imports and dynamic imports,
 and a read-only scan of agent logs under
 `/home/user/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`.
 What is open:
-no product code is written,
-no comparison test of a future piece is run,
 no real Beam machine is rented for this page,
 and every suggested drop is the owner's decision.
 
@@ -1070,11 +1073,12 @@ strip block comments,
 count nonblank non-comment lines.
 It adds the existing Rust files that are needed by run-commit and already in the crate,
 proving each existing piece by its comparison test and by its use in the Rust program.
-A piece is done only when its comparison is green and its code is used by the next piece or the program.
-Today no run-commit piece is done;
-only existing needed Rust helpers count,
-2,689 lines,
-12.9% of the 20,782 needed lines.
+A piece is done when its comparison is green and it stands on `main`:
+then its TypeScript lines count in full.
+A file of an open piece counts when its own comparison is on `main`.
+Of an open piece the Rust that other commands brought counts,
+never more than the piece has TypeScript.
+`DONE_PIECES` and `DONE_FILES` are changed in the same commit that lands a piece.
 
 ```python
 # doc/planning/mvm-run-commit-in-rust.md
@@ -1082,124 +1086,32 @@ import os, re, json
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 TS = ROOT + "/package/mvm/cli/src"
 RS = ROOT + "/package/mvm/cli-rust/src"
+RUST_FILES = {name: os.path.join(folder, name) for folder, _, names in os.walk(RS) for name in names}
+DONE_PIECES = ["2 needs", "3a lock and pins", "3b recipe pins", "4 guest scripts", "5 status words", "7b Beam create machine"]
+DONE_FILES = ["dev-tools-recipe-pins.ts", "dev-tools-recipe-systems.ts", "dev-tools-recipe-paths.ts", "dev-tools-recipe-packages.ts", "dev-tools-recipe-compiled-lines.ts", "dev-tools-recipe-cargo-shadow.ts", "shell-history-locations.ts", "pacman-hooks-in-a-container.ts", "pacman-keyring.ts", "dev-tools-compiled-program-key.ts"]
 def code_lines(text):
     text = re.sub(r"/\*[\s\S]*?\*/", "", text)
     return sum(1 for l in text.split("\n") if l.strip() and not l.strip().startswith("//"))
 pieces = {"1 names":["backend/run-commit/run-commit-name-words.ts","backend/run-commit/run-commit-name-thinning.ts","backend/run-commit/run-commit-machine-name.ts","backend/run-commit/place-name-limits.ts","backend/machine-name-rules.ts"],"2 needs":["backend/run-commit/run-commit-work-needs.ts","backend/run-commit/run-commit-package-needs.ts","backend/run-commit/run-commit-added-needs.ts","backend/run-commit/run-commit-need-reasons.ts","backend/run-commit/what-a-run-commit-machine-carries.ts","path-exists.ts"],"3a lock and pins":["backend/run-commit/toolchain-lock-read.ts","backend/run-commit/toolchain-pins.ts","toolchain-lock-on-main.ts"],"3b recipe pins":["dev-tools-recipe-pins.ts","dev-tools-recipe-systems.ts","dev-tools-recipe-paths.ts","dev-tools-recipe-packages.ts","dev-tools-recipe-compiled-lines.ts","dev-tools-recipe-cargo-shadow.ts","shell-history-locations.ts","pacman-hooks-in-a-container.ts","pacman-keyring.ts","dev-tools-compiled-program-key.ts"],"3c recipe script":["backend/run-commit/run-commit-toolchain.ts","backend/run-commit/run-commit-android-toolchain.ts","backend/run-commit/run-commit-gradle-mirror.ts","dev-tools-recipe.ts","dev-tools-recipe-shell-lines.ts","dev-tools-recipe-guest-lines.ts","dev-tools-recipe-component-lines.ts","dev-tools-recipe-tool-lines.ts","dev-tools-recipe-lock-component-lines.ts"],"4 guest scripts":["backend/run-commit/run-commit-phase-scripts.ts","backend/run-commit/commit-checkout.ts","backend/run-commit/commit-fetch-retry.ts","backend/run-commit/remove-ignored-files-no-tool-checks.ts","backend/run-commit/normal-user.ts","backend/run-commit/setup-exports-reach-the-command.ts","backend/run-commit/run-commit-command-status.ts","backend/run-commit/claim-phase-scripts.ts","backend/run-commit/command-start-claim.ts","backend/run-report/run-commit-two-phase-metrics.ts","backend/run-report/guest-metrics-shell.ts","backend/run-report/guest-metrics-memory-kill-count-shell.ts","backend/run-report/guest-metrics.ts","exec-shell.ts"],"5 status words":["backend/run-commit/machine-gone.ts","backend/run-commit/connection-lost.ts","backend/run-commit/connection-gave-up.ts","backend/run-commit/command-was-lost.ts","backend/run-commit/command-not-started.ts","backend/run-commit/no-machine-error.ts","backend/run-commit/run-commit-refusal-message.ts","backend/run-commit/starting-again-after-a-machine-was-lost.ts","backend/run-commit/keep-cleaning-up-through-signals.ts","machine-may-still-stand.ts"],"6 commit preflight":["backend/run-commit/commit-source.ts","backend/run-commit/commit-remote.ts","backend/run-commit/commit-git-query.ts","backend/run-commit/commit-published-at-remote.ts","folder-git-reads-run-in.ts"],"7a Beam stored template and price":["backend/beam/stored-image-bake-start.ts","backend/beam/stored-image-choice.ts","backend/beam/stored-image-fallback.ts","backend/beam/stored-image-names.ts","backend/beam/stored-image-refusal.ts","backend/beam/stored-image-store.ts","backend/price-lists/beam-price-list.ts","backend/price-lists/dated-price-copy.ts","backend/price-lists/price-list-types.ts","backend/stored-cloud-images/expired-images-that-stayed.ts","backend/stored-cloud-images/index.ts","backend/stored-cloud-images/stored-image-bake-cleanup.ts","backend/stored-cloud-images/stored-image-bake-lock.ts","backend/stored-cloud-images/stored-image-lifetime.ts","backend/stored-cloud-images/stored-image-recipe-choice.ts"],"7a2 Dev-tools image and bake start":["dev-tools-image.ts","dev-tools-virtualization.ts","registry.ts","cachyos-server-edition.ts","plain-cachyos-image-name.ts","cachyos-image-name.ts","ready-line.ts","start-an-image-bake-in-its-own-unit.ts","session-daemon-command.ts","priority-of-an-image-bake.ts","user-cache-home.ts","write-cache-file-into-place.ts"],"7b Beam create machine":["backend/beam/created-answer.ts","backend/beam/create.ts","backend/beam/create-setup.ts","backend/beam/create-stored-template.ts","backend/beam/create-failure.ts","backend/beam/create-failure-messages.ts","backend/beam/create-interruption.ts","backend/beam/failure.ts","backend/beam-failure.ts","backend/beam-failure-answer.ts","backend/beam/quota-wait.ts","backend/beam/size.ts","backend/beam-size.ts","backend/beam/image-refusal.ts"],"7b2 shared create rules":["backend/which-providers-meet-a-need.ts","backend/disk-size-providers.ts","backend/machine-kind.ts","backend/rental-kind.ts","backend/size-request.ts","backend/sizes-listing.ts","backend/memory-for-a-rented-machine.ts","backend/quota-wait-report.ts","backend/credentials-from-the-store.ts"],"7c Beam list and destroy":["backend/beam/machine-presence.ts","backend/beam/records.ts","backend/beam/destroy-and-list.ts","backend/cloud-machine-folder.ts","backend/beam/run-commit-template.ts","backend/beam/run-commit-port.ts","backend/beam/run-commit.ts","incomplete-listing.ts","vm-folder.ts","backend/refuse-run-name-reading.ts"],"7d Beam runner":["backend/beam-configuration.ts","backend/beam-command-runner.ts","backend/command-output-excerpt.ts","backend/running-a-command-keeping-its-output.ts","spawn-errors.ts","backend/types.ts","backend/beam/config.ts","backend/beam/runner.ts","libvirt-tools-configuration.ts","libvirt-errors.ts","backend/ssh-connection-failed-status.ts"],"8 Beam stream":["backend/beam/stream-beam-command.ts","backend/beam/beam-command-sending.ts","backend/beam/beam-command-start-watch.ts","backend/beam/beam-command-change-wait.ts","backend/beam/beam-command-timing.ts","backend/beam/beam-machine-question.ts","backend/beam/beam-client-end.ts","backend/beam/beam-exec-answer.ts","backend/beam/beam-stream-stderr.ts","backend/beam/beam-pull.ts","backend/beam/machine-after-client-gone.ts"],"9a locks and records":["backend/run-commit/run-commit-lock.ts","backend/run-commit/run-commit-locks.ts","backend/process-owner.ts","backend/iso-with-offset.ts","backend/run-owned-machines.ts","backend/provider-record-construction.ts","backend/provider-record-io.ts","backend/provider-record-types.ts","backend/provider-records.ts","backend/background-process.ts","config.ts","backend/computer-mark.ts","backend/create-timeout.ts","repository-root.ts"],"9b report":["backend/run-commit/run-commit-report.ts","backend/run-report/command-spans.ts","backend/run-report/memory-kill-counts.ts","backend/run-report/memory-kill-line.ts","backend/run-report/guest-processor-ticks.ts","backend/run-report/job.ts","backend/run-report/run-record-store.ts","backend/run-report/run-report.ts","backend/run-report/run-summary-lines.ts","backend/run-report/run-usage.ts","backend/run-report/measured-exec.ts"],"9c results, spot and recorded size":["backend/run-commit/run-commit-recorded-size.ts","backend/run-commit/run-commit-results.ts","backend/run-commit/read-what-the-command-left.ts","backend/run-report/recorded-size-choice.ts","backend/run-report/size-choice-from-run-records.ts","backend/run-report/size-choice-from-run-records-parts.ts","backend/run-report/spot-machine-log.ts"],"10 the run":["backend/run-commit/run-commit-core.ts","backend/run-commit/run-commit-plan.ts","backend/run-commit/run-commit-choose-attempt.ts","backend/run-commit/run-commit-on-chosen-port.ts","backend/run-commit/run-commit-guest-phases.ts","backend/run-commit/stream-guest-phase.ts","backend/run-commit/port.ts","backend/run-commit/port-that-keeps-no-disk.ts"]}
-rust_map = {"1 names":["os_random_bytes.rs"],"4 guest scripts":["shell_line_from_exec_words.rs"],"6 commit preflight":["running_git_with_a_deadline.rs"],"7a Beam stored template and price":["price_list_file.rs"],"7c Beam list and destroy":["beam_list_reading.rs","beam_destroy_answer.rs","beam_destroy_waiting.rs"],"7d Beam runner":["beam_text_masking.rs","beam_list_command.rs"],"8 Beam stream":["beam_exec_answer.rs","beam_streamed_stderr.rs","running_a_program_with_deadline.rs","running_a_program_with_streamed_output.rs","streaming_a_programs_output.rs","running_a_program_with_streamed_output/streaming_a_started_program.rs","running_a_program_with_streamed_output/streaming_a_started_program/starting_the_readers_of_a_started_program.rs","running_a_program_with_streamed_output/streaming_a_started_program/pumping_a_started_programs_streams.rs"],"9a locks and records":["reading_provider_records.rs","provider_record_removal.rs"],"9c results, spot and recorded size":["spot_machine_log.rs"]}
+rust_map = {"1 names":["os_random_bytes.rs"],"4 guest scripts":["shell_line_from_exec_words.rs"],"6 commit preflight":["running_git_with_a_deadline.rs"],"7a Beam stored template and price":["price_list_file.rs"],"7c Beam list and destroy":["beam_list_reading.rs","beam_destroy_answer.rs","beam_destroy_waiting.rs"],"7d Beam runner":["masking_cloud_output.rs","beam_list_command.rs"],"8 Beam stream":["beam_exec_answer.rs","beam_streamed_stderr.rs","running_a_program_with_a_deadline.rs","running_a_program_with_streamed_output.rs","streaming_a_programs_output.rs","streaming_a_started_program.rs","starting_the_readers_of_a_started_program.rs","pumping_a_started_programs_streams.rs"],"9a locks and records":["reading_provider_records.rs","provider_record_removal.rs"],"9c results, spot and recorded size":["spot_machine_log.rs"]}
 def total_lines(files, folder):
     return sum(code_lines(open(os.path.join(folder, f)).read()) for f in files if os.path.exists(os.path.join(folder, f)))
 needed = sum(total_lines(files, TS) for files in pieces.values())
+missing = [name for names in rust_map.values() for name in names if name not in RUST_FILES]
+if missing:
+    raise SystemExit(f"these Rust files moved or went: {missing}")
+done = 0
 for name in sorted(pieces):
     ts = total_lines(pieces[name], TS)
-    rs = sum(code_lines(open(os.path.join(RS, f)).read()) for f in rust_map.get(name, []) if os.path.exists(os.path.join(RS, f)))
-    print(f"{name}: {ts} TS lines ({100*ts/needed:.1f}%); existing Rust {rs}")
-print(f"needed {needed}; total existing Rust {sum(code_lines(open(os.path.join(RS, f)).read()) for files in rust_map.values() for f in files if os.path.exists(os.path.join(RS, f)))} lines")
+    if name in DONE_PIECES:
+        counted = ts
+    else:
+        rust = sum(code_lines(open(RUST_FILES[f]).read()) for f in rust_map.get(name, []))
+        counted = min(ts, rust + total_lines([f for f in pieces[name] if f in DONE_FILES], TS))
+    done += counted
+    print(f"{name}: {'done' if name in DONE_PIECES else 'open'}, {counted} of {ts} lines ({100*ts/needed:.1f} % of the whole)")
+print(f"done {done} of {needed} lines, {100*done/needed:.1f} %")
 ```
-
-The counts of the pieces today are:
-
-- 1 names:
-  5 files,
-  635 TS lines,
-  3.1% of needed;
-  existing Rust 15 lines.
-- 2 needs:
-  6 files,
-  662 TS lines,
-  3.2%;
-  existing Rust 0.
-- 3a lock and pins:
-  3 files,
-  448 TS lines,
-  2.2%;
-  existing Rust 0.
-- 3b recipe pins:
-  10 files,
-  787 TS lines,
-  3.8%;
-  existing Rust 0.
-- 3c recipe script:
-  9 files,
-  1,172 TS lines,
-  5.6%;
-  existing Rust 0.
-- 4 guest scripts:
-  14 files,
-  1,354 TS lines,
-  6.5%;
-  existing Rust 13.
-- 5 status words:
-  10 files,
-  269 TS lines,
-  1.3%;
-  existing Rust 0.
-- 6 commit preflight:
-  5 files,
-  709 TS lines,
-  3.4%;
-  existing Rust 189.
-- 7a Beam stored template and price:
-  15 files,
-  1,519 TS lines,
-  7.3%;
-  existing Rust 44.
-- 7a2 Dev-tools image and bake start:
-  12 files,
-  1,062 TS lines,
-  5.1%;
-  existing Rust 0.
-- 7b Beam create machine:
-  14 files,
-  1,607 TS lines,
-  7.7%;
-  existing Rust 0.
-- 7b2 shared create rules:
-  9 files,
-  1,024 TS lines,
-  4.9%;
-  existing Rust 0.
-- 7c Beam list and destroy:
-  10 files,
-  1,326 TS lines,
-  6.4%;
-  existing Rust 515.
-- 7d Beam runner:
-  11 files,
-  1,068 TS lines,
-  5.1%;
-  existing Rust 258.
-- 8 Beam stream:
-  11 files,
-  1,374 TS lines,
-  6.6%;
-  existing Rust 1,205.
-- 9a locks and records:
-  14 files,
-  1,796 TS lines,
-  8.6%;
-  existing Rust 329.
-- 9b report:
-  11 files,
-  1,409 TS lines,
-  6.8%;
-  existing Rust 0.
-- 9c results,
-  spot and recorded size:
-  7 files,
-  1,194 TS lines,
-  5.7%;
-  existing Rust 121.
-- 10 the run:
-  8 files,
-  1,367 TS lines,
-  6.6%;
-  existing Rust 0.
-- Needed total:
-  184 files,
-  20,782 TS lines;
-  existing Rust 2,689 lines,
-  12.9%.
 
 ## What is not checked
 
@@ -1208,7 +1120,5 @@ The counts of the pieces today are:
 - The trace overhead was not separated from the measured Node module time by a second method.
 - The 24,567 unopened closure lines are proven unopened by one trace on one input;
   another option can open some of them.
-- No product code is written,
-  so no Rust comparison test or speed test is shown red or green.
 - The drops in the drop section rest on the 174 logged invocations read here,
   not on every use of mvm outside those logs.

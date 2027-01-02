@@ -33,7 +33,7 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// ```ts
 /// function quoted(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     The reason a port that does not say its command runs as root gives as its own.

@@ -27,52 +27,6 @@ import { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
  */
 const MILLISECONDS_PER_SECOND = 1_000;
 
-/**
- The line Pants prints when a goal found nothing to run, and it then ends with status 0: a run that printed it ran no
- test.
- */
-export const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
-
-/**
- What starts the line the TypeScript compiler prints for each file it writes, which every type check does for its build
- information (`listEmittedFiles` of the shared compiler options). A run without it shows no sign that the compiler ran.
- */
-const COMPILER_WROTE_MARK = 'TSFILE: ';
-
-/**
- How many of a red package's failing lines the run's last lines repeat.
- */
-const FAILING_LINE_LIMIT = 5;
-
-/**
- How many characters of one failing line the run's last lines repeat.
- */
-const FAILING_LINE_LENGTH = 300;
-
-/**
- The words that mark a line of a test run as saying what failed, the surest first. A test that exercises an error path
- prints the harness's `[error]` lines while passing, so those are read only when nothing surer is there.
- */
-const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
-  [
-    'unit test file failed:',
-    'test files failed',
-  ],
-  [
-    'AssertionError',
-    'error TS',
-  ],
-  [
-    'Error:',
-    '[ERROR]',
-    '✖',
-  ],
-  [
-    '[FAIL]',
-    '[error]',
-  ],
-];
-
 //endregion Constants
 
 //region The bounds of one task
@@ -106,6 +60,10 @@ export type PackageTestRun = {
    The exit status.
    */
   readonly status: number;
+  /**
+   The signal that ended it, when one did: a signal leaves no exit status of its own, so `status` then reads 1.
+   */
+  readonly signal?: string;
   /**
    Standard output and standard error, in the order they arrived.
    */
@@ -290,11 +248,12 @@ export async function runStreamed({
       'close',
     );
     /**
-     The exit status, which a signal replaces with 1.
+     The exit status and the signal that ended it, of which a signal leaves the status at 1.
      */
-    const [code,] = ended;
+    const [code, signal,] = ended;
     return {
       status: (typeof code) === 'number' ? code : 1,
+      ...((typeof signal) === 'string' ? { signal, } : {}),
       output: pieces.join('',),
       ...((limit?.passed() === true) && ((typeof limitMilliseconds) === 'number') ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
@@ -417,125 +376,3 @@ export async function runPackageTest({
 }
 
 //endregion Running a test task
-
-//region Judging a run
-
-/**
- Why one test run is red, or an empty string when it passed: it ended with a status of its own, or Pants ran no target.
-
- @param run - the task's status and output
-
- @returns the reason, or an empty string
-
- @example
- ```ts
- redReasonOf({ run: { status: 1, output: '' } }); // 'its test task ended with exit status 1'
- ```
- */
-export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
-  if (run.stoppedAfterMilliseconds !== undefined) {
-    return `its test task was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
-  }
-  if (run.status !== 0) return `its test task ended with exit status ${String(run.status,)}`;
-  if (run.output
-    .includes(PANTS_RAN_NOTHING,)) return 'its test task ran no target';
-  return '';
-}
-
-/**
- Why one part of a package's unit test files is red, or an empty string when it passed.
-
- @param run - the part's status and output
-
- @returns the reason, or an empty string
-
- @example
- ```ts
- partRedReasonOf({ run: { status: 1, output: '' } }); // 'its part ended with exit status 1'
- ```
- */
-export function partRedReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
-  if (run.stoppedAfterMilliseconds !== undefined) {
-    return `its part was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
-  }
-  if (run.status !== 0) return `its part ended with exit status ${String(run.status,)}`;
-  return '';
-}
-
-/**
- Why one type check run is red, or an empty string when it passed: it ended with a status of its own, Pants ran no
- target, or a compiler that prints what it wrote printed nothing of having run.
-
- @param run - the task's status and output
-
- @param prints - whether a passing run of the target prints a line of the compiler
-
- @returns the reason, or an empty string
-
- @example
- ```ts
- typeCheckRedReasonOf({ run: { status: 2, output: '' }, prints: true }); // 'its type check ended with exit status 2'
- ```
- */
-export function typeCheckRedReasonOf({
-  run,
-  prints,
-}: {
-  readonly run: PackageTestRun;
-  readonly prints: boolean;
-},): string {
-  if (run.stoppedAfterMilliseconds !== undefined) {
-    return `its type check was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
-  }
-  if (run.status !== 0) return `its type check ended with exit status ${String(run.status,)}`;
-  if (run.output
-    .includes(PANTS_RAN_NOTHING,)) return 'its type check ran no target';
-  if (prints && (!run.output
-    .includes(COMPILER_WROTE_MARK,))) return 'its type check printed no line of the TypeScript compiler';
-  return '';
-}
-
-/**
- The lines of one run's output that say what failed, the surest first.
-
- @param output - everything the run printed
-
- @param tiers - the words that mark such a line, the surest first
-
- @returns at most {@link FAILING_LINE_LIMIT} lines, each cut to {@link FAILING_LINE_LENGTH} characters
-
- @example
- ```ts
- failingLinesOf({ output: 'ok\n AssertionError: expected 1\n' }); // [' AssertionError: expected 1']
- ```
- */
-export function failingLinesOf({
-  output,
-  tiers = FAILING_LINE_MARK_TIERS,
-}: {
-  readonly output: string;
-  readonly tiers?: readonly (readonly string[])[];
-},): readonly string[] {
-  /**
-   The output's lines.
-   */
-  const lines = output.split('\n',);
-  /**
-   The lines found so far, each once.
-   */
-  const found = new Set<string>();
-  for (const marks of tiers) {
-    for (const line of lines) {
-      if (found.size >= FAILING_LINE_LIMIT) return [...found,];
-      if (marks.some(function isMarked(mark: string,): boolean {
-        return line.includes(mark,);
-      },)) found.add(line.slice(
-        0,
-        FAILING_LINE_LENGTH,
-      ),);
-    }
-  }
-  return [...found,];
-}
-
-//endregion Judging a run

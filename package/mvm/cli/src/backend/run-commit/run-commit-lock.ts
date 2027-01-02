@@ -13,20 +13,41 @@
  different hosts are kept apart there and the kernel releases that lock when the
  guest process dies.
 
+ Taking over a dead owner's link, in this order (the Rust lock being written
+ on another branch follows the same steps):
+
+ 1. Read the link; its owner is dead (or over one day in another
+    namespace); its text is D. Pause at `beforeClaim`.
+ 2. Make a second link beside the first, exclusively, named from a digest
+    of D and pointing at this process's owner text. If it is there already,
+    its owner living means refuse as busy; its owner dead means repeat this
+    step once with a digest of that dead text. Pause at `afterClaim`.
+ 3. Pause at `beforeCheck`. Read the first link again; unless it still
+    says D, remove the second links held and begin again (step 1).
+ 4. Pause at `beforeReplace`. Rename a fresh link of this process over
+    the first link in one atomic step. Pause at `beforeReleaseClaims`,
+    then remove the second links held.
+
+ Only who holds the second link for D may replace D, so a living holder's
+ link is never moved or removed by anybody else (step 2's exclusivity
+ decides the one taker; step 3 proves D was not replaced meanwhile).
+ A taker killed between steps 2 and 4 leaves its second link, whose
+ owner is dead, so the next taker claims a link for that dead text and
+ goes on; the stale second link keeps the digest of the text it gated,
+ so it blocks no other text.
+
  @module
  */
 
 import { randomBytes, } from 'node:crypto';
 import {
-  lstat,
   mkdir,
   readlink,
+  rename,
   symlink,
   unlink,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-
-import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
 import {
@@ -34,6 +55,13 @@ import {
   readProcessNamespace,
   readProcessStartId,
 } from '../process-owner.ts';
+import {
+  OWNER_NAMESPACE_SEPARATOR,
+  claimPathOf,
+  ownerMayBeTakenOver,
+  parseOwnerText,
+  removeOwnClaims,
+} from './run-commit-lock-claims.ts';
 
 //region Constants
 
@@ -51,27 +79,6 @@ const LOCK_TOKEN_BYTES = 16;
  Attempts to create a lock after removing a dead owner's link.
  */
 const LOCK_ACQUIRE_ATTEMPTS = 3;
-
-/**
- Number of space-separated fields in a lock link target.
- */
-const OWNER_FIELD_COUNT = 4;
-
-/**
- Separator inside the token field before the owner's process namespace, kept
- there so older readers of exactly four fields still read the token.
- */
-const OWNER_NAMESPACE_SEPARATOR = '@ns=';
-
-/**
- How long the lock of an owner in another process namespace keeps the next run
- waiting. Nothing here can tell whether that owner still lives, and a sandbox
- that was killed never comes back to remove its link. After one day its provider
- has ended the machine of that run
- (`GCLOUD_ONE_COMMAND_DELETE_AFTER` in `../gcloud/one-command-end.ts`), so
- there is nothing left the lock could guard.
- */
-const FOREIGN_OWNER_LOCK_LASTS_MS: number = MS_PER_DAY;
 
 //endregion Constants
 
@@ -95,6 +102,16 @@ export class RunCommitMachineBusyError extends Error {
 }
 
 /**
+ Step of a takeover at which `beforeTakingOverALink` pauses a caller.
+ */
+export type RunCommitLockPauseStep =
+  | 'beforeClaim'
+    | 'afterClaim'
+    | 'beforeCheck'
+    | 'beforeReplace'
+    | 'beforeReleaseClaims';
+
+/**
  One held machine lock, disposed on scope exit.
  */
 export type RunCommitMachineLock = AsyncDisposable & {
@@ -106,113 +123,6 @@ export type RunCommitMachineLock = AsyncDisposable & {
 
 //endregion Errors and type
 
-//region Owner identity
-
-/**
- Whether a lock whose owner lives in another process namespace is older than any
- machine of its run, so the next run may take it over.
-
- @param namespaceId - owner process namespace, absent for an older lock
-
- @param path - lock link
-
- @returns whether the link may be taken over; an owner of this namespace is judged by its process alone
- */
-async function foreignOwnerLockIsOver({
-  namespaceId,
-  path,
-}: {
-  readonly namespaceId?: string;
-  readonly path: string;
-},): Promise<boolean> {
-  if ((namespaceId === undefined) || (namespaceId === (await readProcessNamespace())))
-    return false;
-  try {
-    /**
-     The link itself, whose time is the one its owner made it at.
-     */
-    const link = await lstat(path,);
-    return (Date.now() - link.mtimeMs) > FOREIGN_OWNER_LOCK_LASTS_MS;
-  }
-  catch (error: unknown) {
-    // The owner removed its link in the meantime, so the next try makes one.
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return true;
-    throw error;
-  }
-}
-
-/**
- Whether a lock link target holds a complete owner record.
-
- @param target - text the symbolic link points at
-
- @returns the owner parts, or the statement that the target is not one
- */
-function parseOwnerText(target: string,): {
-  readonly kind: 'owner';
-  readonly namespaceId?: string;
-  readonly pid: number;
-  readonly startId: string;
-  readonly token: string;
-} | { readonly kind: 'unknown'; } {
-  /**
-   Space-separated owner fields.
-   */
-  const parts = target.split(' ',);
-  if (parts.length !== OWNER_FIELD_COUNT)
-    return { kind: 'unknown', };
-  /**
-   The tag and fields of the owner record, in order.
-   */
-  const [tag, pidField, startField, tokenField,] = parts;
-  if ((tag !== 'mvm-run-commit-lock')
-    || (pidField === undefined)
-    || (startField === undefined)
-    || (tokenField === undefined)
-    || (!pidField.startsWith('pid=',))
-    || (!startField.startsWith('start=',))
-    || (!tokenField.startsWith('token=',)))
-    return { kind: 'unknown', };
-  /**
-   Parsed owner process id.
-   */
-  const pid = Number(pidField.slice('pid='.length,),);
-  if ((!Number.isSafeInteger(pid,)) || (pid <= 0))
-    return { kind: 'unknown', };
-  /**
-   Token text with the optional namespace suffix.
-   */
-  const tokenText = tokenField.slice('token='.length,);
-  /**
-   Where the namespace suffix begins, or minus one when this lock has none.
-   */
-  const namespaceAt = tokenText.indexOf(OWNER_NAMESPACE_SEPARATOR,);
-  /**
-   Where the token identifier ends before an optional namespace suffix.
-   */
-  const tokenEnd = namespaceAt === (-1) ? tokenText.length : namespaceAt;
-  /**
-   Token identifier without the namespace suffix.
-   */
-  const token = tokenText.slice(
-    0,
-    tokenEnd,
-  );
-  return {
-    kind: 'owner',
-    ...((namespaceAt === (-1))
-      ? {}
-      : { namespaceId: tokenText.slice(namespaceAt + OWNER_NAMESPACE_SEPARATOR.length,), }),
-    pid,
-    startId: startField.slice('start='.length,),
-    token,
-  };
-}
-
-//endregion Owner identity
-
 //region Lock
 
 /**
@@ -221,6 +131,8 @@ function parseOwnerText(target: string,): {
  @param name - machine name without mvm's prefix
 
  @param lockDirectory - folder holding lock links, defaulting to mvm's data folder
+
+ @param beforeTakingOverALink - pause at each takeover step, named in the module comment; a test holds a caller at one step while other callers try
 
  @returns the held lock, whose disposal removes the link
 
@@ -232,12 +144,14 @@ function parseOwnerText(target: string,): {
  ```
  */
 export async function acquireRunCommitLock({
+  beforeTakingOverALink,
   name,
   lockDirectory = join(
     DATA_DIR,
     LOCK_DIRECTORY_NAME,
   ),
 }: {
+  readonly beforeTakingOverALink?: (step: RunCommitLockPauseStep,) => Promise<void>;
   readonly name: string;
   readonly lockDirectory?: string;
 },): Promise<RunCommitMachineLock> {
@@ -272,6 +186,41 @@ export async function acquireRunCommitLock({
    Owner text the symbolic link points at.
    */
   const ownerText = `mvm-run-commit-lock pid=${String(process.pid,)} start=${startId} token=${token}${namespaceId === '' ? '' : `${OWNER_NAMESPACE_SEPARATOR}${namespaceId}`}`;
+  /**
+   The held lock for this acquisition, removing only its own link.
+
+   @returns the held lock
+   */
+  function heldLock(): RunCommitMachineLock {
+    return {
+      path,
+      async [Symbol.asyncDispose](): Promise<void> {
+        try {
+          /**
+           Current target of the link, to remove only this holder's own link.
+           */
+          const current = await readlink(path,);
+          if (current !== ownerText)
+            return;
+          await unlink(path,);
+        }
+        catch (error: unknown) {
+          if (!(Error.isError(error,) && ('code' in error)
+            && (error.code === 'ENOENT')))
+            throw error;
+        }
+      },
+    };
+  }
+  /**
+   Pause at one takeover step when a caller asked for a pause.
+
+   @param step - takeover step being reached
+   */
+  async function pauseAt(step: RunCommitLockPauseStep,): Promise<void> {
+    if (beforeTakingOverALink !== undefined)
+      await beforeTakingOverALink(step,);
+  }
   for (let attempt = 0; attempt < LOCK_ACQUIRE_ATTEMPTS; attempt += 1) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one bounded retry after removing a dead owner's link
@@ -279,25 +228,7 @@ export async function acquireRunCommitLock({
         ownerText,
         path,
       );
-      return {
-        path,
-        async [Symbol.asyncDispose](): Promise<void> {
-          try {
-            /**
-             Current target of the link, to remove only this holder's own link.
-             */
-            const current = await readlink(path,);
-            if (current !== ownerText)
-              return;
-            await unlink(path,);
-          }
-          catch (error: unknown) {
-            if (!(Error.isError(error,) && ('code' in error)
-              && (error.code === 'ENOENT')))
-              throw error;
-          }
-        },
-      };
+      return heldLock();
     }
     catch (error: unknown) {
       if (!(Error.isError(error,) && ('code' in error)
@@ -324,49 +255,177 @@ export async function acquireRunCommitLock({
       if (owner.kind === 'unknown')
         throw new RunCommitMachineBusyError(name,);
       /**
-       Namespace the owner recorded, for the two questions about it.
-       */
-      const ownerNamespace = (owner.namespaceId === undefined) ? {} : { namespaceId: owner.namespaceId, };
-      /**
-       Whether the owner still lives, as far as this process can tell.
+       Whether this link's owner may be taken over.
        */
       // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      const alive = await ownerProcessIsAlive({
-        ...(owner.namespaceId === undefined ? {} : { processNamespace: owner.namespaceId, }),
-        pid: owner.pid,
-        processStart: owner.startId,
-      },);
-      /**
-       Whether the lock outlived whatever its owner in another namespace could still hold.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one read of the link's time per bounded attempt
-      const over = await foreignOwnerLockIsOver({
-        ...ownerNamespace,
+      if (!(await ownerMayBeTakenOver({
+        owner,
         path,
-      },);
-      if (alive && (!over))
+      },)))
         throw new RunCommitMachineBusyError(name,);
+      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
+      await pauseAt('beforeClaim',);
+      /**
+       Claim links this acquisition holds, gating the text named by `claimFor`.
+       */
+      const claims: string[] = [];
+      /**
+       Text whose claim link gates the replacement, dead texts chained.
+       */
+      let claimFor = existing;
+      /**
+       Whether a claim link is held.
+       */
+      let claimed = false;
+      for (let claimAttempt = 0; (claimAttempt < LOCK_ACQUIRE_ATTEMPTS) && (!claimed); claimAttempt += 1) {
+        /**
+         Claim link for the text currently gated.
+         */
+        const claimPath = claimPathOf({
+          lockDirectory,
+          name,
+          text: claimFor,
+        },);
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- one claim link per bounded claim attempt
+          await symlink(
+            ownerText,
+            claimPath,
+          );
+          claims.push(claimPath,);
+          claimed = true;
+        }
+        catch (claimError: unknown) {
+          if (!(Error.isError(claimError,) && ('code' in claimError)
+            && (claimError.code === 'EEXIST'))) {
+            // oxlint-disable-next-line no-await-in-loop -- give up a claim this attempt made before failing
+            await removeOwnClaims({
+              claims,
+              ownerText,
+            });
+            throw claimError;
+          }
+          /**
+           Text of the claim link already there.
+           */
+          let claimText = '';
+          try {
+            // oxlint-disable-next-line no-await-in-loop -- one read of the claim link per bounded claim attempt
+            claimText = await readlink(claimPath,);
+          }
+          catch (readError: unknown) {
+            if (Error.isError(readError,) && ('code' in readError)
+              && (readError.code === 'ENOENT'))
+              continue;
+            throw readError;
+          }
+          /**
+           Parsed claim owner, or unknown.
+           */
+          const claimOwner = parseOwnerText(claimText,);
+          if ((claimOwner.kind === 'unknown')
+            // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded claim attempt
+            || (!(await ownerMayBeTakenOver({
+              owner: claimOwner,
+              path: claimPath,
+            },)))) {
+            // oxlint-disable-next-line no-await-in-loop -- give up a claim this attempt made before refusing
+            await removeOwnClaims({
+              claims,
+              ownerText,
+            });
+            throw new RunCommitMachineBusyError(name,);
+          }
+          // The claim's owner is dead: gate on a claim for its text instead.
+          claimFor = claimText;
+        }
+      }
+      if (!claimed) {
+        // oxlint-disable-next-line no-await-in-loop -- give up claims this attempt made before refusing
+        await removeOwnClaims({
+          claims,
+          ownerText,
+        });
+        throw new RunCommitMachineBusyError(name,);
+      }
+      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
+      await pauseAt('afterClaim',);
+      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
+      await pauseAt('beforeCheck',);
+      /**
+       Text of the first link read again.
+       */
+      let current = '';
       try {
-        /**
-         The dead owner's link before removal.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- read the dead owner's link stat before removing it
-        const deadStat = await lstat(path,);
-        /**
-         The link's stat read again just before removal, so a replacement is left alone.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- verify the same link before removing it
-        const checkStat = await lstat(path,);
-        if (checkStat.ino !== deadStat.ino)
+        // oxlint-disable-next-line no-await-in-loop -- one re-read of the first link per bounded attempt
+        current = await readlink(path,);
+      }
+      catch (readError: unknown) {
+        if (Error.isError(readError,) && ('code' in readError)
+          && (readError.code === 'ENOENT')) {
+          // oxlint-disable-next-line no-await-in-loop -- give up the claims before beginning again
+          await removeOwnClaims({
+            claims,
+            ownerText,
+          });
           continue;
-        // oxlint-disable-next-line no-await-in-loop -- remove the dead owner's link before retrying
-        await unlink(path,);
+        }
+        throw readError;
       }
-      catch (removeError: unknown) {
-        if (!(Error.isError(removeError,) && ('code' in removeError)
-          && (removeError.code === 'ENOENT')))
-          throw removeError;
+      if (current !== existing) {
+        // oxlint-disable-next-line no-await-in-loop -- give up the claims before beginning again
+        await removeOwnClaims({
+          claims,
+          ownerText,
+        });
+        continue;
       }
+      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
+      await pauseAt('beforeReplace',);
+      /**
+       Fresh link of this process, renamed over the first link in one step.
+       */
+      const fresh = join(
+        lockDirectory,
+        `.${name}.lock.fresh-${token}`,
+      );
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one fresh link per bounded attempt
+        await symlink(
+          ownerText,
+          fresh,
+        );
+        // oxlint-disable-next-line no-await-in-loop -- one atomic replacement per bounded attempt
+        await rename(
+          fresh,
+          path,
+        );
+      }
+      catch (replaceError: unknown) {
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- take the fresh link away before failing
+          await unlink(fresh,);
+        }
+        catch (removeError: unknown) {
+          if (!(Error.isError(removeError,) && ('code' in removeError)
+            && (removeError.code === 'ENOENT')))
+            throw removeError;
+        }
+        // oxlint-disable-next-line no-await-in-loop -- give up the claims before failing
+        await removeOwnClaims({
+          claims,
+          ownerText,
+        });
+        throw replaceError;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
+      await pauseAt('beforeReleaseClaims',);
+      // oxlint-disable-next-line no-await-in-loop -- take the second links away once per bounded attempt
+      await removeOwnClaims({
+        claims,
+        ownerText,
+      });
+      return heldLock();
     }
   }
   throw new RunCommitMachineBusyError(name,);

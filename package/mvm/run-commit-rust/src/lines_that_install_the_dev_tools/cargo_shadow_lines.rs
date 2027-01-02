@@ -48,6 +48,17 @@ use super::paths_inside_a_dev_tools_image::{
 use super::systems_the_recipe_prepares::DevToolsArchitecture;
 
 /// What:
+///     The crate's POSIX shell quoting rule.
+/// Why:
+///     Every message and value in these lines is quoted as one shell word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posixQuotedWord } from '../run-report/guest-metrics-shell.ts';
+/// ```
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
+
+/// What:
 ///     The lock reader and the download-row shape of the releases folder.
 /// Why:
 ///     The `cargo-shadow` row is read with the same refusals as every other lock row,
@@ -59,7 +70,6 @@ use super::systems_the_recipe_prepares::DevToolsArchitecture;
 /// import { downloadInLock, type DownloadedRelease } from './backend/run-commit/toolchain-lock-read.ts';
 /// ```
 use crate::tool_releases_from_the_lock::{
-    Architecture,
     DownloadedRelease,
     download_in_lock,
 };
@@ -221,38 +231,6 @@ const MAIN_BINARY: &str = "/opt/mvm-dev-tools/cargo-shadow-main/cargo-shadow";
 const MAIN_COMMIT: &str = "/opt/mvm-dev-tools/cargo-shadow-main/main-commit";
 
 /// What:
-///     `fn shell_quoted_word` wraps one shell word in single quotes and escapes each quote inside it.
-/// Why:
-///     Messages carry release words and URLs that may hold spaces or quotes,
-///     and the generated script must read them as one argument.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function shellQuotedWord(word: string): string {
-///   return `'${word.replaceAll("'", `'\\''`)}'`;
-/// }
-/// ```
-fn shell_quoted_word(word: &str) -> String {
-    // What:     `.replace` turns each single quote into the four characters
-    //           that end a quoted run, escape a quote and start a new one.
-    // Why:      Single quotes cannot be escaped inside single quotes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // word.replaceAll("'", "'\\''")
-    // ```
-    let escaped = word.replace('\'', "'\\''");
-    // What:     `format!` builds the quoted word.
-    // Why:      The lines paste it where one shell argument belongs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `'${escaped}'`;
-    // ```
-    return format!("'{escaped}'");
-}
-
-/// What:
 ///     `fn cargo_shadow_release_in_lock` reads the `cargo-shadow` release row
 ///     from the text of the repository's lock file.
 /// Why:
@@ -284,8 +262,8 @@ pub fn cargo_shadow_release_in_lock(
     // ```
     let lock: serde_json::Value =
         serde_json::from_str(lock_text).map_err(|error| return error.to_string())?;
-    // What:     `match architecture` turns the recipe architecture into the
-    //           lock artifact-row architecture; each arm is one variant.
+    // What:     `architecture.lock_architecture()` turns the recipe
+    //           architecture into the lock artifact-row architecture.
     // Why:      `download_in_lock` names the artifact row by its own enum,
     //           and x64 and arm64 are the only two rows.
     //
@@ -293,10 +271,7 @@ pub fn cargo_shadow_release_in_lock(
     // ```ts
     // const artifact = LOCK_ARTIFACT_OF[architecture];
     // ```
-    let lock_architecture = match architecture {
-        DevToolsArchitecture::Arm64 => Architecture::Arm64,
-        DevToolsArchitecture::X64 => Architecture::X64,
-    };
+    let lock_architecture = architecture.lock_architecture();
     // What:     `download_in_lock(...)` returns the row's release, address
     //           and digest or the refusal sentence.
     // Why:      The same row reader keeps the refusal words and accepted
@@ -334,7 +309,7 @@ pub fn cargo_shadow_install_lines_of(release: &DownloadedRelease) -> Vec<String>
     // ```
     let installing_line = format!(
         "echo {}",
-        shell_quoted_word(
+        posix_quoted_word(
             format!("mvm dev tools: installing cargo-shadow {}", release.release).as_str()
         )
     );
@@ -347,7 +322,7 @@ pub fn cargo_shadow_install_lines_of(release: &DownloadedRelease) -> Vec<String>
     // ```
     let fetch_failure_line = format!(
         "  printf '%s\\n' {} >&2",
-        shell_quoted_word(
+        posix_quoted_word(
             format!(
                 "mvm: cargo-shadow {} could not be fetched from {}; the command is not started and no bare cargo runs",
                 release.release, release.url
@@ -364,7 +339,7 @@ pub fn cargo_shadow_install_lines_of(release: &DownloadedRelease) -> Vec<String>
     // ```
     let checksum_failure_line = format!(
         "  printf '%s\\n' {} >&2",
-        shell_quoted_word(
+        posix_quoted_word(
             format!(
                 "mvm: cargo-shadow {} has a different checksum than chromapm.lock.json names ({}); the command is not started and no bare cargo runs",
                 release.release, release.sha256
@@ -382,7 +357,7 @@ pub fn cargo_shadow_install_lines_of(release: &DownloadedRelease) -> Vec<String>
     // ```
     let profile_script_line = format!(
         "printf '%s\\n' {} > {PROFILE_SCRIPT_PATH}",
-        shell_quoted_word(format!("export PATH={DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH").as_str())
+        posix_quoted_word(format!("export PATH={DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH").as_str())
     );
     // What:     The line that stops the preparation when the installed
     //           `cargo` link is not executable.
@@ -394,7 +369,7 @@ pub fn cargo_shadow_install_lines_of(release: &DownloadedRelease) -> Vec<String>
     // ```
     let link_check_failure_line = format!(
         "  printf '%s\\n' {} >&2",
-        shell_quoted_word(
+        posix_quoted_word(
             format!(
                 "mvm: cargo-shadow {} is installed but its {CARGO_LINK_NAME} link is not executable; the command is not started and no bare cargo runs",
                 release.release
@@ -479,7 +454,7 @@ pub fn cargo_shadow_ready_lines_of() -> Vec<String> {
     // ```
     let missing_line = format!(
         "  printf '%s\\n' {} >&2",
-        shell_quoted_word(
+        posix_quoted_word(
             format!(
                 "mvm run-commit: cargo-shadow is not installed in {DEV_TOOLS_CARGO_SHADOW_BIN_DIR}; the command is not started and no bare cargo runs"
             )
@@ -495,7 +470,7 @@ pub fn cargo_shadow_ready_lines_of() -> Vec<String> {
     // ```
     let wrong_cargo_line = format!(
         "  printf '%s\\n' {} >&2",
-        shell_quoted_word(
+        posix_quoted_word(
             "mvm run-commit: cargo on PATH is not cargo-shadow; the command is not started and no bare cargo runs"
         )
     );
@@ -513,7 +488,7 @@ pub fn cargo_shadow_ready_lines_of() -> Vec<String> {
         String::from("fi"),
         format!(
             "if test \"$(command -v cargo)\" != {}; then",
-            shell_quoted_word(
+            posix_quoted_word(
                 format!("{DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/{CARGO_LINK_NAME}").as_str()
             )
         ),
@@ -557,7 +532,7 @@ pub fn cargo_shadow_build_from_main_lines_of(
     // ```ts
     // const fallbackLine = shellQuotedWord(`mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`);
     // ```
-    let fallback_line = shell_quoted_word(
+    let fallback_line = posix_quoted_word(
         format!(
             "mvm dev tools: cargo-shadow from main could not be built; cargo runs the released {}",
             release.release
@@ -573,7 +548,7 @@ pub fn cargo_shadow_build_from_main_lines_of(
     // ```
     let build_message_line = format!(
         "  echo {}",
-        shell_quoted_word(
+        posix_quoted_word(
             format!(
                 "mvm dev tools: building cargo-shadow from main for {}",
                 release.release
@@ -597,7 +572,7 @@ pub fn cargo_shadow_build_from_main_lines_of(
     // ```ts
     // shellQuotedWord(rustRelease)
     // ```
-    let quoted_rust_release = shell_quoted_word(rust_release);
+    let quoted_rust_release = posix_quoted_word(rust_release);
     // What:     The ordered build-from-main lines.
     // Why:      The recipe runs them every time a machine prepares the toolchain.
     //

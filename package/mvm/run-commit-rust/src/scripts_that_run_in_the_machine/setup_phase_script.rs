@@ -47,10 +47,18 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// ```ts
 /// function phaseQuotedWord(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::{
-    posix_dirname,
-    posix_quoted_word,
-};
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
+
+/// What:
+///     Import the guest path helper.
+/// Why:
+///     The lock directory is the repository directory's parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posixDirname } from './shell-words-and-guest-paths.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_dirname;
 
 /// What:
 ///     Import the command status path helper.

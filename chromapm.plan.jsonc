@@ -924,6 +924,7 @@
       "package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants",
       ".cache/chromapm-bin",
       ".cache/monochromatic-git-policy-cli-bin",
+      ".cache/mvm-bin",
       "node_modules/.bin",
       "package/*/*/node_modules/.bin"
     ]

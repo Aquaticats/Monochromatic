@@ -17,6 +17,8 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -67,15 +69,21 @@ const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
 
+/// Deadline both programs are given for a listing that never answers,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
 /// Shortest a listing that never answers may run before the Rust program ends it:
-/// half of today's sixty-second deadline in `package/mvm/cli/src/backend/podman/lifecycle.ts:55`,
-/// chosen to catch a deadline shortened to a second or so.
-const LEAST_HANGING_MILLIS: u128 = 30_000;
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the listing start.
+const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a listing that never answers:
-/// twice today's sixty-second deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// chosen to catch a deadline widened or missing while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 120_000;
+const MOST_HANGING_MILLIS: u128 = 30_000;
 
 /// One case's disposable folder,
 /// its home,
@@ -634,9 +642,12 @@ fn answers_a_listing_that_never_answers() {
     // What: a sandbox whose stand-in pauses far past the deadline before answering.
     // Why:  each program's sixty-second deadline ends it with the same timeout sentence.
     let sandbox: Sandbox = make_sandbox("mvm-podman-list-hang-", Vec::new(), &[], node.as_path());
-    // What: the variable the stand-in reads to wait before listing.
-    // Why:  two minutes exceeds today's sixty-second deadline.
-    let extra_env: &[(&str, &str)] = &[("MVM_STAND_IN_PAUSE_MS", "120000")];
+    // What: the pause the stand-in reads and the listing deadline both programs get.
+    // Why:  the stand-in pauses far past the configured two-second deadline.
+    let extra_env: &[(&str, &str)] = &[
+        ("MVM_STAND_IN_PAUSE_MS", "120000"),
+        ("MVM_PODMAN_LIST_TIMEOUT_MS", HANGING_DEADLINE_MS),
+    ];
     // What: start both programs before waiting on either, timing the Rust one.
     // Why:  their deadlines run at the same time, and the Rust program must keep today's sixty seconds.
     let rust_started: Instant = Instant::now();
@@ -658,15 +669,13 @@ fn answers_a_listing_that_never_answers() {
     .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must finish");
+    let rust_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, MOST_HANGING_MILLIS);
     // What: how long the Rust program took to end its hanging listing.
     // Why:  a deadline shortened or widened must turn this case red.
     let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must finish");
+    let ts_output: Output =
+        waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, MOST_HANGING_MILLIS);
     assert!(
         !sandbox.node_marker.exists(),
         "the Rust program must answer a hanging listing without starting Node"

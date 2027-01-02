@@ -190,8 +190,10 @@ fn the_path_while_the_clone_stands(
     } else {
         match holders_after_the_unmount(input, &plan)? {
             HoldersAfterTheUnmount::Clear {
-                incomplete: readers_unfinished,
-            } => residual = residual.max(readers_unfinished),
+                incomplete,
+            } => {
+                residual = residual.max(incomplete);
+            }
             HoldersAfterTheUnmount::MountOnly {
                 lines,
                 incomplete,
@@ -297,7 +299,7 @@ fn the_path_while_the_clone_stands(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [head, keepers] = theHeadDestroyWhileThePoolSaysBusy({ input, folder, plan, planned, residual });
+    // const [head, keepers] = theHeadDestroyWhileThePoolSaysBusy({ input, folder, plan, planned });
     // ```
     let (head, keepers): (HeadDestroyed, Vec<String>) =
         the_head_destroy_while_the_pool_says_busy(TheHeadDestroyThatIsTriedAgain {
@@ -305,7 +307,6 @@ fn the_path_while_the_clone_stands(
             folder: &folder,
             plan: &mut plan,
             planned: &planned,
-            residual: &mut residual,
         })?;
     // The last stop point the design names: a holder outlasts the head destroy. The kernel answers `EBUSY` with every
     //  one of the clone's own snapshots already gone, which is a holder and not a name this run left.

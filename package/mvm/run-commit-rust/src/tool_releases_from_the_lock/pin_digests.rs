@@ -23,7 +23,7 @@
 ///     The shared sha256 helper.
 /// Why:
 ///     The template digests are sha256 of the lock text and pinned rows,
-///     and the compiled-program key hashes its JSON the same way.
+///     and the names of a run hash the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,14 +191,6 @@ fn android_sdk_json(android_sdk: &AndroidSdkPins) -> String {
 /// }
 /// ```
 fn hex32_of_parts(parts: &[&str]) -> String {
-    // What:     `sha256_hex_of_parts(parts)` feeds each part's bytes into one
-    //           sha256 and returns its 64 lower-case hex digits.
-    // Why:      The shared helper keeps one hash spelling in the crate.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let hex = createHash('sha256'); for (const part of parts) hex.update(part); hex.digest('hex');
-    // ```
     let mut hex = sha256_hex_of_parts(parts);
     // What:     `hex.truncate(32)` cuts the owned text to its first 32 characters.
     // Why:      Both digests keep exactly `DIGEST_HEX_LENGTH` characters.

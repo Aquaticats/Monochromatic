@@ -2,8 +2,7 @@
 //!     The lower-case SHA-256 hexadecimal text of one or more texts fed in order as one digest.
 //! Why:
 //!     Worktree paths and shortened `--name` values are digested with it,
-//!     and so are the two template digests of the lock pins
-//!     and the compiled-program key.
+//!     and so are the two template digests of the lock pins.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
