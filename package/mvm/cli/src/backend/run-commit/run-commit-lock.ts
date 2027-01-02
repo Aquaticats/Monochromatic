@@ -134,26 +134,18 @@ export type RunCommitMachineLock = AsyncDisposable & {
 //region Kernel lock
 
 /**
- Takes an exclusive `flock` on an open file through util-linux `flock`, which
- inherits the open file description as standard input. The lock belongs to the
- inherited description, so it stays held on `handle` after the helper exits and
- the kernel drops it when `handle` closes or the process dies.
+ Takes a non-blocking exclusive `flock` on an open file through util-linux
+ `flock`, which inherits the open file description as standard input. The lock
+ belongs to the inherited description, so it stays held on `handle` after the
+ helper exits and the kernel drops it when `handle` closes or the process dies.
 
  @param handle - open file whose lifetime bounds the lock
-
- @param nonblock - whether to refuse at once when another description holds the lock
 
  @returns whether the lock was taken; false means another description holds it
 
  @throws Error when `flock` cannot run or ends without taking or refusing the lock
  */
-async function lockFile({
-  handle,
-  nonblock,
-}: {
-  readonly handle: FileHandle;
-  readonly nonblock: boolean;
-},): Promise<boolean> {
+async function tryExclusiveLock(handle: FileHandle,): Promise<boolean> {
   /**
    The helper holding the lock on the shared open file description.
    */
@@ -161,12 +153,8 @@ async function lockFile({
     'flock',
     [
       '--exclusive',
-      ...(nonblock
-        ? [
-          '--nonblock',
-          `--conflict-exit-code=${String(FLOCK_CONFLICT_STATUS,)}`,
-        ]
-        : []),
+      '--nonblock',
+      `--conflict-exit-code=${String(FLOCK_CONFLICT_STATUS,)}`,
       '0',
     ],
     {
@@ -204,20 +192,6 @@ async function lockFile({
   if (status === 0)
     return true;
   throw new Error(`flock could not lock the run-commit lock (status ${String(status,)}, signal ${String(signal,)}): ${stderr.join('',)}`,);
-}
-
-/**
- Takes a non-blocking exclusive `flock` on an open file.
-
- @param handle - open file whose lifetime bounds the lock
-
- @returns whether the lock was taken; false means another description holds it
- */
-async function tryExclusiveLock(handle: FileHandle,): Promise<boolean> {
-  return await lockFile({
-    handle,
-    nonblock: true,
-  },);
 }
 
 /**
@@ -277,49 +251,53 @@ async function pathIsSameFile({
 }
 
 /**
- Target text of an older mvm's symbolic-link lock when the path holds one. A
- plain file or an absent path holds no name, so it holds nobody up.
+ Whether an older mvm's symbolic-link lock at one path holds the name, judged
+ by `refuseWhen` on its target text. A plain file or an absent path holds no
+ name, so it holds nobody up.
 
  @param path - `<name>.lock` path
 
- @returns link target, or undefined when the path is absent or not a link
+ @param refuseWhen - judge of the link target text, answering whether it holds the name
+
+ @returns whether the link holds the name, or the path could not be read plainly
  */
-async function oldLockLinkTarget(path: string,): Promise<string | undefined> {
+async function oldLockLinkHoldsName({
+  path,
+  refuseWhen,
+}: {
+  readonly path: string;
+  readonly refuseWhen: (target: string,) => Promise<boolean>;
+},): Promise<boolean> {
   try {
-    return await readlink(path,);
+    return await refuseWhen(await readlink(path,),);
   }
   catch (error: unknown) {
     /**
      Error code of the failed read.
      */
     const code = errorCode(error,);
-    if ((code === NOT_FOUND_CODE) || (code === NOT_A_SYMLINK_CODE))
-      return undefined;
-    return '';
+    return (code !== NOT_FOUND_CODE) && (code !== NOT_A_SYMLINK_CODE);
   }
 }
 
 /**
- Whether an older mvm's symbolic-link lock holds one name for a living owner.
+ Whether an older mvm's symbolic-link lock counts as held for one name.
 
  @param path - `<name>.lock` path
 
  @returns whether the link's owner lives, or the path could not be read plainly
  */
 async function oldLockLinkIsHeld(path: string,): Promise<boolean> {
-  /**
-   Target text of the old lock link, empty when unreadable and undefined when absent.
-   */
-  const target = await oldLockLinkTarget(path,);
-  if (target === undefined)
-    return false;
-  if (target === '')
-    return true;
-  /**
-   Owner record the old link target names, or the unknown kind.
-   */
-  const owner = parseOldLockOwner(target,);
-  return (owner.kind === 'unknown') || (await oldLockOwnerIsAlive(owner,));
+  return await oldLockLinkHoldsName({
+    path,
+    refuseWhen: async function ownerLives(target,): Promise<boolean> {
+      /**
+       Owner record the old link target names, or the unknown kind.
+       */
+      const owner = parseOldLockOwner(target,);
+      return (owner.kind === 'unknown') || (await oldLockOwnerIsAlive(owner,));
+    },
+  },);
 }
 
 /**
@@ -327,79 +305,18 @@ async function oldLockLinkIsHeld(path: string,): Promise<boolean> {
 
  @param path - `<name>.lock` path
 
- @returns whether the link's owner lives, or the path could not be read plainly
+ @returns whether the link holds the name, or the path could not be read plainly
  */
 async function oldLockLinkRefusesNewTaker(path: string,): Promise<boolean> {
-  /**
-   Target text of the old lock link, empty when unreadable and undefined when absent.
-   */
-  const target = await oldLockLinkTarget(path,);
-  if (target === undefined)
-    return false;
-  if (target === '')
-    return true;
-  return !(await oldLockLinkMayBeTakenOver({
+  return await oldLockLinkHoldsName({
     path,
-    target,
-  },));
-}
-
-/**
- Opens and locks the held lock file once, answering undefined when a sweep
- unlinked it between the open and the lock so another attempt must open the
- file that stands now.
-
- @param beforeTakingTheLock - pause hook of a test
-
- @param firstAttempt - whether this is the first attempt of the taker
-
- @param name - machine name without mvm's prefix
-
- @param path - `<name>.held` path
-
- @returns the locked handle, or undefined when the named file was replaced
- */
-async function openAndLockHeldFileOnce({
-  beforeTakingTheLock,
-  firstAttempt,
-  name,
-  path,
-}: {
-  readonly beforeTakingTheLock?: (step: RunCommitLockStep,) => Promise<void>;
-  readonly firstAttempt: boolean;
-  readonly name: string;
-  readonly path: string;
-},): Promise<FileHandle | undefined> {
-  /**
-   Open description of the lock file; closing it releases the lock.
-   */
-  const handle = await open(
-    path,
-    constants.O_CREAT
-      | constants.O_RDWR
-      | constants.O_NOFOLLOW,
-    LOCK_FILE_MODE,
-  );
-  try {
-    if (firstAttempt && (beforeTakingTheLock !== undefined))
-      await beforeTakingTheLock('beforeLock',);
-    if (!(await tryExclusiveLock(handle,)))
-      throw new RunCommitMachineBusyError(name,);
-    if (!(await pathIsSameFile({
-      handle,
-      path,
-    },))) {
-      await handle.close();
-      return undefined;
-    }
-    if (beforeTakingTheLock !== undefined)
-      await beforeTakingTheLock('afterLock',);
-    return handle;
-  }
-  catch (error: unknown) {
-    await handle.close();
-    throw error;
-  }
+    refuseWhen: async function mayNotBeTakenOver(target,): Promise<boolean> {
+      return !(await oldLockLinkMayBeTakenOver({
+        path,
+        target,
+      },));
+    },
+  },);
 }
 
 /**
@@ -427,57 +344,37 @@ async function lockHeldFile({
 },): Promise<FileHandle> {
   for (let attempt = 0; attempt < LOCK_OPEN_ATTEMPTS; attempt += 1) {
     /**
-     Locked handle, or undefined when the file was replaced and must be opened again.
+     Open description of the lock file; closing it releases the lock.
      */
-    const handle = await openAndLockHeldFileOnce({
-      ...((beforeTakingTheLock === undefined) ? {} : { beforeTakingTheLock, }),
-      firstAttempt: attempt === 0,
-      name,
+    const handle = await open(
       path,
-    },);
-    if (handle !== undefined)
+      constants.O_CREAT
+        | constants.O_RDWR
+        | constants.O_NOFOLLOW,
+      LOCK_FILE_MODE,
+    );
+    try {
+      if ((attempt === 0) && (beforeTakingTheLock !== undefined))
+        await beforeTakingTheLock('beforeLock',);
+      if (!(await tryExclusiveLock(handle,)))
+        throw new RunCommitMachineBusyError(name,);
+      if (!(await pathIsSameFile({
+        handle,
+        path,
+      },))) {
+        await handle.close();
+        continue;
+      }
+      if (beforeTakingTheLock !== undefined)
+        await beforeTakingTheLock('afterLock',);
       return handle;
+    }
+    catch (error: unknown) {
+      await handle.close();
+      throw error;
+    }
   }
   throw new Error(`run-commit lock file '${path}' could not be locked`,);
-}
-
-/**
- Removes one held lock file older than a day when no caller holds it. The
- lock is taken without waiting, the path is checked to be the opened file,
- the file is unlinked, and the lock is let go by closing the handle.
-
- @param nowMs - current time in milliseconds since the Unix epoch
-
- @param path - `<name>.held` path
- */
-async function removeUnheldLockOlderThanADay({
-  nowMs,
-  path,
-}: {
-  readonly nowMs: number;
-  readonly path: string;
-},): Promise<void> {
-  /**
-   Open description whose lock keeps a taker out while the stale file goes.
-   */
-  await using handle = await open(
-    path,
-    constants.O_RDWR | constants.O_NOFOLLOW,
-  );
-  if (!(await tryExclusiveLock(handle,)))
-    return;
-  /**
-   Metadata of the opened file, whose time is when the lock file last changed.
-   */
-  const opened = await handle.stat();
-  if ((nowMs - opened.mtimeMs) <= MS_PER_DAY)
-    return;
-  if (!(await pathIsSameFile({
-    handle,
-    path,
-  },)))
-    return;
-  await unlink(path,);
 }
 
 //endregion Kernel lock
@@ -510,28 +407,46 @@ export async function sweepStaleRunCommitLocks({
   /**
    Names of the entries standing in the lock folder.
    */
-  const entries = await (async function lockEntries(): Promise<readonly string[]> {
-    try {
-      return await readdir(lockDirectory,);
-    }
-    catch (error: unknown) {
+  const entries = await readdir(lockDirectory,)
+    .catch(function absent(error: unknown,): readonly string[] {
       if (errorCode(error,) === NOT_FOUND_CODE)
         return [];
       throw error;
-    }
-  })();
+    },);
   for (const entry of entries) {
     if (!entry.endsWith(HELD_LOCK_SUFFIX,))
       continue;
+    /**
+     Path of one held lock file.
+     */
+    const path = join(
+      lockDirectory,
+      entry,
+    );
     try {
       // oxlint-disable-next-line no-await-in-loop -- one stale lock file is locked and removed before the next
-      await removeUnheldLockOlderThanADay({
-        nowMs,
-        path: join(
-          lockDirectory,
-          entry,
-        ),
-      },);
+      await using handle = await open(
+        path,
+        constants.O_RDWR | constants.O_NOFOLLOW,
+      );
+      // oxlint-disable-next-line no-await-in-loop -- the stale lock file is locked before it is removed
+      if (!(await tryExclusiveLock(handle,)))
+        continue;
+      /**
+       Metadata of the opened file, whose time is when the lock file last changed.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- the opened file's time is read before it is removed
+      const opened = await handle.stat();
+      if ((nowMs - opened.mtimeMs) <= MS_PER_DAY)
+        continue;
+      // oxlint-disable-next-line no-await-in-loop -- the opened file is checked against the path before it is removed
+      if (!(await pathIsSameFile({
+        handle,
+        path,
+      },)))
+        continue;
+      // oxlint-disable-next-line no-await-in-loop -- the stale lock file is removed before the next
+      await unlink(path,);
     }
     catch (error: unknown) {
       if (errorCode(error,) !== NOT_FOUND_CODE)
