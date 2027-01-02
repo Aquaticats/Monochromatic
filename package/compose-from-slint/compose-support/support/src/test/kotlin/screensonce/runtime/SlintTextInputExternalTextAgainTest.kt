@@ -505,11 +505,13 @@ class SlintTextInputExternalTextAgainTest {
                     Box(Modifier.requiredSize(420.dp, 60.dp)) {
                         val target = outerText
                         SideEffect {
-                            if (wrapperText != target) {
-                                wrapperText = target
-                                if (state.text != target) {
-                                    state.text = target
-                                    state.setSelectionOffsets(target.length, target.length)
+                            androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                                if (wrapperText != target) {
+                                    wrapperText = target
+                                    if (state.text != target) {
+                                        state.text = target
+                                        state.setSelectionOffsets(target.length, target.length)
+                                    }
                                 }
                             }
                         }
