@@ -83,6 +83,7 @@ internal fun wholeWindowLicenses(
     // Reads the whole notice text off the main thread.
     readNotices: suspend () -> String,
 ) {
+    CompositionTestHook.record("wholeWindowLicenses")
     /** Latest reader, so a new lambda on recomposition does not restart the load. */
     val reader by rememberUpdatedState(readNotices)
     /** What the page shows now. */

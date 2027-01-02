@@ -428,6 +428,7 @@ fun trackListPane(
     onOpenMenu: ((Int, MenuAnchorRect) -> Unit)? = LocalTrackRowMenuOpener.current,
     modifier: Modifier = Modifier,
 ) {
+    CompositionTestHook.record("trackListPane")
     /** Scroll state of the list, which the page and reveal effects move. */
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
@@ -1029,6 +1030,7 @@ private fun sharedTrackRow(
     startClearanceDp: Float,
     endClearanceDp: Float,
 ) {
+    CompositionTestHook.record("trackRow")
     /** Title style at the chosen track-title size, graded when the row plays. */
     val titleStyle = listNameStyle(
         emphasised = row.isCurrent,
@@ -1171,6 +1173,7 @@ private fun sharedHeadingRow(
     startClearanceDp: Float,
     endClearanceDp: Float,
 ) {
+    CompositionTestHook.record("headingRow")
     /** Material name style of the heading. */
     val labelStyle = MaterialTheme.typography.titleSmall
     /** Material count style under the heading. */

@@ -139,6 +139,7 @@ internal fun wholeWindowFolders(
     // What the host does for the player page's own buttons.
     actions: PlayerContentActions,
 ) {
+    CompositionTestHook.record("wholeWindowFolders")
     /** Letter cells in the order the names stand. */
     val cells: List<RailCell> = remember(model.sections) { cellsInOrder(model.sections) }
     /** Key of the letter that lists the open folder. */

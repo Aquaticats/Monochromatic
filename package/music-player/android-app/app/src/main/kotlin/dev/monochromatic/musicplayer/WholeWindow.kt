@@ -81,11 +81,16 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
 /** Writes what the window shows, before its first frame and after each change. */
 @Composable
 internal fun handToWindow(write: () -> Unit) {
+    /** The block with its run counted while a test measures compositions. */
+    val counted: () -> Unit = {
+        CompositionTestHook.record("handToWindow:" + write.javaClass.name)
+        write()
+    }
     remember {
-        Snapshot.withoutReadObservation(write)
+        Snapshot.withoutReadObservation(counted)
         true
     }
-    SideEffect(write)
+    SideEffect(counted)
 }
 
 // What:     `internal class WholeWindow` holds the generated window's state and the two lists the app draws in it.
@@ -140,6 +145,7 @@ internal fun wholeWindowDrawing(
     // Title TalkBack says when the open page appears, or null for a page that says none.
     openPageTitle: String?,
 ) {
+    CompositionTestHook.record("wholeWindowDrawing")
     /** Size of the system's window, which is known before anything is measured. */
     val size = LocalWindowInfo.current.containerDpSize
     remember(window) {

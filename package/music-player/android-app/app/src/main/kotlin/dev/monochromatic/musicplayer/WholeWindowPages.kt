@@ -56,6 +56,7 @@ internal fun wholeWindowSettingsPages(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSettingsPages")
     wholeWindowTextSizes(
         window = window,
         sizes = textSizes,

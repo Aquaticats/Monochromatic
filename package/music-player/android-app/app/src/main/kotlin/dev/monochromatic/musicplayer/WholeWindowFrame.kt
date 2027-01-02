@@ -88,6 +88,7 @@ internal fun wholeWindowFrame(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowFrame")
     handToWindow {
         window.state.route.setIfChanged(windowRouteOf(route, settingsIsWide))
         window.state.openSettings.f = { actions.onSettings() }

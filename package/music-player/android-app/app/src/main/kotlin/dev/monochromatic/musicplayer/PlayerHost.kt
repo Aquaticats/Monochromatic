@@ -651,6 +651,7 @@ fun playerHost(
     deviceMemoryMb: Int? = null,
     folderOpen: Boolean = false,
 ) {
+    CompositionTestHook.record("playerHost")
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
     /** Saved token of the route the host shows, which survives a configuration change. */

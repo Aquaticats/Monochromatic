@@ -49,6 +49,7 @@ internal fun wholeWindowFocus(
     // Reports a list focus change from the window to the host's key state.
     reportZone: (HostKeyZone, Boolean) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowFocus")
     handToWindow {
         // What:     Shown from the desk's `app_window.slint`, `host-track-list` tells the window that the app draws the
         //           song list, so the stop round `TrackListPane` is a Tab stop and reports the track zone.

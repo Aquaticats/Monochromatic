@@ -78,6 +78,7 @@ internal fun wholeWindowPermissions(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowPermissions")
     /** Context the checks and intents go through. */
     val context: Context = LocalContext.current
     /** The activity that hosts the page, whose lifecycle and rationale rule the presses need. */

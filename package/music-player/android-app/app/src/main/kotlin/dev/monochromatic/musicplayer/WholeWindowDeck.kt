@@ -44,6 +44,7 @@ internal fun wholeWindowDeck(
     // What the host does for the panel's buttons.
     actions: TransportDeckActions,
 ) {
+    CompositionTestHook.record("wholeWindowDeck")
     /** What the position slider's spoken time belongs to; another song makes the reader's place be looked up again. */
     val trackKey: String = listOf(deck.title, deck.folderLabel, deck.subtitle, deck.durationSec).joinToString("\n")
     /** Whether the screen reader rests on the position slider. */

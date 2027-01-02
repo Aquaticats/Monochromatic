@@ -466,6 +466,8 @@ fun SlintComponent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Count this component's composition while a test measures a scroll step.
+    SlintMeasurement.recordComposition(state.javaClass.simpleName.removeSuffix("State"))
     // Subscribe to queued changed callbacks and run them after this composition completes.
     FlushSlintChanges()
     // Current density to convert the assigned pixel size to logical dp.

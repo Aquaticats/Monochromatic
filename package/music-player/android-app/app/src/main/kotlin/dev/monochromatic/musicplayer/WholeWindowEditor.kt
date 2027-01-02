@@ -62,6 +62,7 @@ internal fun wholeWindowEditor(
     // Returns to Settings.
     onBack: () -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowEditor")
     // What:     `routeKind` is the template a restored editor route names, or null when the route names another page.
     // Why:      A restored narrow page must edit its own template, while the wide page edits the list's choice.
     //

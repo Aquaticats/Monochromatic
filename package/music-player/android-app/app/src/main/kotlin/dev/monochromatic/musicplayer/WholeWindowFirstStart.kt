@@ -56,6 +56,7 @@ internal fun wholeWindowFirstStart(
     // True while the open library is still being read.
     loading: Boolean,
 ) {
+    CompositionTestHook.record("wholeWindowFirstStart")
     /** True while nothing but the running load can be said, so the notice is the only thing shown after its wait. */
     val reading: Boolean = message == null && loading
     /** Whether the load lasted long enough to be worth naming. */

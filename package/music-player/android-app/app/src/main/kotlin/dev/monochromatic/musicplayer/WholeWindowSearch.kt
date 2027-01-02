@@ -72,6 +72,7 @@ internal fun wholeWindowSearch(
     onOpenResult: (SearchResult) -> Unit,
     onVisibleResultRows: (List<Int>) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSearch")
     /** Whether leaving Search asked for the keyboard to go back to the button that opened it (D79). */
     val searchButton: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
     handToWindow {

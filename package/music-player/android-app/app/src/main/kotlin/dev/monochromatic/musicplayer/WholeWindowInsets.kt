@@ -88,6 +88,7 @@ internal fun wholeWindowInsets(
     // The generated window whose clearance properties this part fills.
     window: WholeWindow,
 ) {
+    CompositionTestHook.record("wholeWindowInsets")
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
     /** Reading direction of this window. */

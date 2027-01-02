@@ -64,6 +64,7 @@ internal fun wholeWindowMessages(
     // Runs the action of the message with this id.
     onAction: (String) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowMessages")
     /** The messages that stand now. */
     val messages: List<FeedbackMessage> = feedback.queue.visible()
     /** Whether the reading order is right to left, so the messages' start edge is the window's right one. */

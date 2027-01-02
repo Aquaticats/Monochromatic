@@ -126,6 +126,7 @@ internal fun wholeWindowSettings(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
+    CompositionTestHook.record("wholeWindowSettings")
     // What:     `density`, `touchSlopPx`, `direction`, `inputModes` read the device answers the shared list asks for.
     // Why:      The end zone, drag slop, mirrored keys, larger-text wrap, Tab rows and focus ring follow the device,
     //           as they did on the hand-written Settings page.
