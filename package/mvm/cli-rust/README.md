@@ -739,7 +739,7 @@ and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
 The files a `run-commit` command names with `--pull` have their Rust piece in
-`src/files_a_command_left.rs` (host naming,
+`src/bringing_back_what_a_command_left/files_a_command_left.rs` (host naming,
 the folder check before the run,
 the whole-or-nothing write and the failure lines with their status),
 but nothing calls it yet and `run-commit` is still handed over.

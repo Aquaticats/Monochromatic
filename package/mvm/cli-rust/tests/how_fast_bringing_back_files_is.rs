@@ -20,7 +20,7 @@
 use monochromatic_empty_home as _;
 
 /// Import the functions under test.
-use monochromatic_mvm::files_a_command_left::{
+use monochromatic_mvm::bringing_back_what_a_command_left::files_a_command_left::{
     GUEST_CHECKOUT_DIR,
     GuestPathStyle,
     ResultTarget,
