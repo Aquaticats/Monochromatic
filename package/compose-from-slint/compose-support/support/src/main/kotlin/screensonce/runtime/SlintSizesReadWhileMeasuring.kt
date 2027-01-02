@@ -40,6 +40,9 @@ object SlintLayoutReads {
     // How many passes there have been, which gives each its own number.
     private var passesBegun: Int = 0
 
+    // How many values of elements have been written, which tells a pass that something changed inside it.
+    private var valuesWritten: Int = 0
+
     // What: `var statesMade` counts the values Compose watches that our elements have made. `private set` lets only this
     // object change it.
     // Why: Compose reports no change of a value that is written in the same snapshot it was made in. A layout that made one
@@ -71,17 +74,36 @@ object SlintLayoutReads {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // inItsOwnPass<R>(block: () => R): R { const outer = this.pass; this.pass = ++this.passesBegun; try { return block(); } finally { this.pass = outer; } }
+    // inItsOwnPass<R>(block: () => R): R { const outer = this.pass, before = this.valuesWritten; this.pass = this.#nextPass(); try { return block(); } finally { this.pass = outer === 0 || this.valuesWritten === before ? outer : this.#nextPass(); } }
     // ```
     fun <R> inItsOwnPass(block: () -> R): R {
         val outer = pass
-        passesBegun += 1
-        pass = passesBegun
+        val writtenBefore = valuesWritten
+        pass = nextPass()
         try {
             return block()
         } finally {
-            pass = outer
+            // What was written in here may have changed what the outer pass remembers, so that one goes on under a new number.
+            pass = if (outer == 0 || valuesWritten == writtenBefore) outer else nextPass()
         }
+    }
+
+    // Answers a number no pass has had.
+    private fun nextPass(): Int {
+        passesBegun += 1
+        return passesBegun
+    }
+
+    // What: `fun aValueWasWritten()` makes the pass that goes on forget what it has worked out, by giving it a new number.
+    // Why: a layout makes the rows of a repeated part while it reads, and that writes values another answer may rest on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // aValueWasWritten(): void { this.valuesWritten++; if (this.pass !== 0) this.pass = this.#nextPass(); }
+    // ```
+    fun aValueWasWritten() {
+        valuesWritten += 1
+        if (pass != 0) pass = nextPass()
     }
 
     // What: `fun <R> whileReading(block)` runs `block` as a layout's reading and answers what it answers.

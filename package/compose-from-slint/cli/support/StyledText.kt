@@ -239,6 +239,21 @@ open class StyledTextState : ItemState() {
     // Vertical alignment inside the text's box.
     val verticalAlignment = Prop(VerticalAlignment.Top)
 
+    // The sizes of this text, as they were measured last.
+    private val plainSizes = PlainTextSizes()
+
+    // Reads everything the size of this text depends on, which also tells Compose what the asking layout depends on.
+    private fun plainTextKey(
+        installed: SlintTextMetrics,
+        offered: Float,
+    ): PlainTextKey = PlainTextKey(
+        metrics = installed,
+        text = text.value.text,
+        fontSize = defaultFontSize.value,
+        fontFamily = resolvedFontFamily,
+        offeredBits = offered.toRawBits(),
+    )
+
     // What: `override fun baseInfoH(ownHeight)` measures the styled text's horizontal width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
@@ -255,13 +270,16 @@ open class StyledTextState : ItemState() {
             preferred = text.value.text.length * defaultFontSize.value * 0.6f,
         )
         // Slint's StyledText always word-wraps.
-        return textInfoH(
-            metrics = installed,
-            text = text.value.text,
-            fontSize = defaultFontSize.value,
-            wrap = true,
-            fontFamily = resolvedFontFamily,
-        )
+        val asked = plainTextKey(installed, Float.NaN)
+        return plainSizes.width(asked) {
+            textInfoH(
+                metrics = installed,
+                text = asked.text,
+                fontSize = asked.fontSize,
+                wrap = asked.wrap,
+                fontFamily = asked.fontFamily,
+            )
+        }
     }
 
     // What: `override fun baseInfoV(assignedWidth)` measures the styled text's height at the width it assigned.
@@ -278,14 +296,17 @@ open class StyledTextState : ItemState() {
         val line = defaultFontSize.value
         val installed = metrics ?: return LayoutInfo(min = line, preferred = line)
         // Slint's StyledText word-wraps at the width its parent assigned.
-        return textInfoV(
-            metrics = installed,
-            text = text.value.text,
-            fontSize = defaultFontSize.value,
-            assignedWidth = assignedWidth,
-            wrap = true,
-            fontFamily = resolvedFontFamily,
-        )
+        val asked = plainTextKey(installed, assignedWidth)
+        return plainSizes.height(asked) {
+            textInfoV(
+                metrics = installed,
+                text = asked.text,
+                fontSize = asked.fontSize,
+                assignedWidth = assignedWidth,
+                wrap = asked.wrap,
+                fontFamily = asked.fontFamily,
+            )
+        }
     }
 }
 

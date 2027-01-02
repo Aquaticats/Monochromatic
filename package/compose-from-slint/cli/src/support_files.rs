@@ -57,6 +57,11 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "SlintHostAnswers.kt",
         include_str!("../support/SlintHostAnswers.kt"),
     ),
+    // What a text without a line limit remembers of its last measurements.
+    (
+        "PlainTextSizes.kt",
+        include_str!("../support/PlainTextSizes.kt"),
+    ),
     // The element item classes and their fields: Rectangle, Text, Image, TouchArea.
     ("Items.kt", include_str!("../support/Items.kt")),
     // What: the root wrappers around an app-drawn component's own composable.

@@ -936,55 +936,6 @@ open class RectangleState : ItemState() {
     val dropShadowColor = Prop(Color.Transparent)
 }
 
-// What: `data class PlainTextKey` names everything the size of a text without a line limit depends on. `data` makes two of
-// them equal when every field is.
-// Why: a pass over the sizes asks for it again and again, and only different inputs are worth laying the text out again.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type PlainTextKey = { metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, maxLines, fontFamily, overflow, lineHeightFactor, offeredBits };
-// ```
-private data class PlainTextKey(
-    // The shared text measurer, density and base style.
-    val metrics: SlintTextMetrics,
-    // The characters drawn.
-    val text: String,
-    // The font size in sp at the default text scale.
-    val fontSize: Float,
-    // The font weight from 100 to 900.
-    val fontWeight: Int,
-    // Extra letter spacing in sp.
-    val letterSpacing: Float,
-    // Whether the text wraps at word boundaries.
-    val wrap: Boolean,
-    // Whether the text draws in the italic face.
-    val fontItalic: Boolean,
-    // Most lines to show; zero or less shows every line.
-    val maxLines: Int,
-    // The host-resolved family with its variation axes, or null for the base style's family.
-    val fontFamily: FontFamily?,
-    // How text too long for its box is cut.
-    val overflow: TextOverflow,
-    // Slint's line-height-factor.
-    val lineHeightFactor: Float,
-    // The width offered, as raw bits.
-    val offeredBits: Int,
-)
-
-// What: `class MeasuredPlainText` holds one measured size beside everything it depends on.
-// Why: the two belong together, and one field for both cannot get out of step.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type MeasuredPlainText = { asked: PlainTextKey; info: LayoutInfo };
-// ```
-private class MeasuredPlainText(
-    // What the size depends on.
-    val asked: PlainTextKey,
-    // The size.
-    val info: LayoutInfo,
-)
-
 // What: `data class NaturalTextKey` names the inputs of one natural-width text layout.
 // Why: a text state computes the same natural layout once for horizontal info and for a one-line drawing.
 //
@@ -1124,14 +1075,8 @@ open class TextState : ItemState() {
     // Most lines to show; zero or less shows every line.
     val maxLines = Prop(0)
 
-    // Width of a text without a line limit, as it was measured last.
-    private var plainWidth: MeasuredPlainText? = null
-
-    // Height of such a text, as it was measured last.
-    private var plainHeight: MeasuredPlainText? = null
-
-    // The height measured before that: a text is asked once without a width and once with its real one.
-    private var plainHeightBefore: MeasuredPlainText? = null
+    // The sizes of a text without a line limit, as they were measured last.
+    private val plainSizes = PlainTextSizes()
 
     // What: `private fun plainTextKey(installed, offered)` reads everything the size of a text without a line limit
     // depends on. `toRawBits()` turns the offer into a whole number, because `NaN` is not equal to itself.
@@ -1409,20 +1354,19 @@ open class TextState : ItemState() {
         }
         // A width does not depend on the offer, so every width is kept under "nothing offered".
         val asked = plainTextKey(installed, Float.NaN)
-        plainWidth?.let { kept -> if (kept.asked == asked) return kept.info }
-        val info = textInfoH(
-            metrics = installed,
-            text = asked.text,
-            fontSize = asked.fontSize,
-            fontWeight = asked.fontWeight,
-            letterSpacing = asked.letterSpacing,
-            wrap = asked.wrap,
-            fontItalic = asked.fontItalic,
-            fontFamily = asked.fontFamily,
-            overflow = asked.overflow,
-        )
-        plainWidth = MeasuredPlainText(asked, info)
-        return info
+        return plainSizes.width(asked) {
+            textInfoH(
+                metrics = installed,
+                text = asked.text,
+                fontSize = asked.fontSize,
+                fontWeight = asked.fontWeight,
+                letterSpacing = asked.letterSpacing,
+                wrap = asked.wrap,
+                fontItalic = asked.fontItalic,
+                fontFamily = asked.fontFamily,
+                overflow = asked.overflow,
+            )
+        }
     }
 
     // What: `override fun baseInfoV(assignedWidth)` measures the text's height at the width its parent assigned.
@@ -1455,24 +1399,21 @@ open class TextState : ItemState() {
             ).info
         }
         val asked = plainTextKey(installed, assignedWidth)
-        plainHeight?.let { kept -> if (kept.asked == asked) return kept.info }
-        plainHeightBefore?.let { kept -> if (kept.asked == asked) return kept.info }
-        val info = textInfoV(
-            metrics = installed,
-            text = asked.text,
-            fontSize = asked.fontSize,
-            assignedWidth = assignedWidth,
-            fontWeight = asked.fontWeight,
-            letterSpacing = asked.letterSpacing,
-            wrap = asked.wrap,
-            fontItalic = asked.fontItalic,
-            maxLines = asked.maxLines,
-            fontFamily = asked.fontFamily,
-            lineHeightFactor = asked.lineHeightFactor,
-        )
-        plainHeightBefore = plainHeight
-        plainHeight = MeasuredPlainText(asked, info)
-        return info
+        return plainSizes.height(asked) {
+            textInfoV(
+                metrics = installed,
+                text = asked.text,
+                fontSize = asked.fontSize,
+                assignedWidth = assignedWidth,
+                fontWeight = asked.fontWeight,
+                letterSpacing = asked.letterSpacing,
+                wrap = asked.wrap,
+                fontItalic = asked.fontItalic,
+                maxLines = asked.maxLines,
+                fontFamily = asked.fontFamily,
+                lineHeightFactor = asked.lineHeightFactor,
+            )
+        }
     }
 }
 

@@ -97,7 +97,8 @@ internal object SlintPropTracking {
         val dependencies: MutableSet<Any> = LinkedHashSet()
         currentDependencies = dependencies
         try {
-            val value = compute()
+            // The reads are noted for the one who tracks, so what an outer pass remembers must not answer here.
+            val value = SlintLayoutReads.inItsOwnPass(compute)
             return SlintTrackedValue(value, dependencies)
         } finally {
             currentDependencies = previous
@@ -131,6 +132,8 @@ internal object SlintPropTracking {
     // function notifyChanged(dependency: unknown): void { ... }
     // ```
     fun notifyChanged(dependency: Any) {
+        // Every write of a property comes by here, so this is where a pass over the sizes learns of it.
+        SlintLayoutReads.aValueWasWritten()
         val list = listenersByDependency[dependency] ?: return
         // Drop dead weak references and sort state selectors before animations.
         val snapshot = list.mapNotNull { it.get() }

@@ -50,6 +50,9 @@ private val UPRIGHT_WINDOW: DpSize = DpSize(width = 800.dp, height = 1_280.dp)
 /** Most names printed of each kind of count. */
 private const val NAMES_PRINTED: Int = 14
 
+/** Most characters printed of a text. */
+private const val WORDS_PRINTED: Int = 24
+
 /** Nanoseconds in a millisecond. */
 private const val NANOSECONDS_IN_A_MILLISECOND: Long = 1_000_000L
 
@@ -122,6 +125,7 @@ class WholeWindowActionCountsWiringTest {
         )
         println("ACTION $label generated: " + generated.entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
         println("ACTION $label app: " + CompositionTestHook.snapshot().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
+        println("ACTION $label texts: " + SlintMeasurement.textLayouts().groupingBy { "${it.origin} '${it.text.take(WORDS_PRINTED)}'" }.eachCount().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
         println("ACTION $label late writes: " + SlintMeasurement.lateWritesByPlace().entries.sortedByDescending { it.value }.take(NAMES_PRINTED).joinToString { "${it.key} ${it.value}" })
     }
 

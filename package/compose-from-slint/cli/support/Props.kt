@@ -637,6 +637,20 @@ class Prop<T>(
     // ```
     private var bindingDerived: State<T>? = null
 
+    // What: `private var workedOutInPass` is the number of the pass over the sizes in which `workedOutValue` was worked out.
+    // Why: a property asks the one it is bound to, that one asks the next, and an expression may name one property twice. A
+    // chain of ten such properties then asks a thousand times. Choosing a folder read 800,000 properties for 138 layouts.
+    // One pass has one reader, and Compose has noted for it what the first answer rests on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #workedOutInPass = 0;
+    // ```
+    private var workedOutInPass: Int = 0
+
+    // The answer of the binding in that pass.
+    private var workedOutValue: T = initial
+
     // What: `private var hasBinding: Boolean = false` says whether a binding is installed.
     // Why: every read of a plain stored property otherwise paid a state read to learn it has no binding.
     //
@@ -1036,13 +1050,25 @@ class Prop<T>(
             if (owner.hasBinding) {
                 val bound = owner.binding
                 if (bound != null) {
+                    val pass = SlintLayoutReads.currentPass
+                    if (pass != 0 && pass == owner.workedOutInPass) {
+                        return owner.workedOutValue
+                    }
                     if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
                     // A cached binding reads through one derived state, so its reader follows that state.
                     if (owner.cachedBinding) {
                         val derived = owner.bindingDerived ?: keptDerivedState(bound).also { owner.bindingDerived = it }
                         return derived.value
                     }
-                    return bound.invoke()
+                    // A part being composed asks outside of any pass, so its question is a pass of its own.
+                    if (pass == 0) {
+                        return SlintLayoutReads.inItsOwnPass(bound)
+                    }
+                    val answer = bound.invoke()
+                    owner.workedOutValue = answer
+                    // The number is read again: a binding that wrote something has ended the pass it began in.
+                    owner.workedOutInPass = SlintLayoutReads.currentPass
+                    return answer
                 }
             }
             return owner.readStored()
@@ -1158,8 +1184,9 @@ class Prop<T>(
         left.delegate = right
         // A link installed on an unread property with a changed callback makes the linked value its baseline.
         left.startWithFirstValueInALaterPart()
-        // A link installed after a read wakes the readers of the left side.
-        if (left.hasBeenRead || right.hasBeenRead) {
+        // A link installed after a read wakes the readers of the left side. Those of the right side keep their value, unless
+        // the right side has just taken over the left side's list or field.
+        if (left.hasBeenRead || (externalRead != null && right.hasBeenRead)) {
             SlintLateWrites.bump()
         }
         // Whoever read the left side before reads the right side's value from now on.
