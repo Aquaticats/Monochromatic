@@ -171,8 +171,8 @@ class SeekBarRightToLeftWiringTest {
             (unfilled.left - slider.left).let { gap -> gap >= -PLACE_SLACK_PX && gap <= PLACE_SLACK_PX },
         )
         // The handle stands mirrored: at this place its centre is the fraction in from the right edge.
-        val expectedCentre = slider.right - thumb.width / 2
-            - (slider.width - thumb.width) * (ELAPSED_SEC / LENGTH_SEC).toFloat()
+        val expectedCentre = slider.right - thumb.width / 2 -
+            (slider.width - thumb.width) * (ELAPSED_SEC / LENGTH_SEC).toFloat()
         assertTrue(
             "the handle centre ${thumb.center.x} stands at the mirrored place $expectedCentre in slider $slider",
             (thumb.center.x - expectedCentre).let { diff -> diff >= -PLACE_SLACK_PX && diff <= PLACE_SLACK_PX },
