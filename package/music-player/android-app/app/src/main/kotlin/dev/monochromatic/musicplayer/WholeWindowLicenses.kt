@@ -22,10 +22,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.LICENSES_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
 import dev.monochromatic.musicplayer.generated.S_LicenseBlock
+
+// What:     `internal val DESTINATION_SIDE_INSET: Dp = 16.dp` is the inset between a detail page edge and its text.
+// Why:      The Licenses page and the template page stand at the same edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DESTINATION_SIDE_INSET = 16;
+// ```
+/** Inset in dp between a detail page's edge and its text. */
+internal val DESTINATION_SIDE_INSET: Dp = 16.dp
 
 // What:     `internal fun closeWideSettingsFromSubPage(window, onGo)` clears the subpages' return-focus flags and the
 //           held notice blocks, then leaves Settings for the player.

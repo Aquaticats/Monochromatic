@@ -25,6 +25,12 @@ import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.generated.S_FeedbackItem
 
+/** Test tag of one message's floating card, whose bottom edge the overlay floats above the deck. */
+internal const val FEEDBACK_MESSAGE_TAG: String = "feedback-message"
+
+/** Test tag of the error message's warning glyph, whose layout box the size and gap constants set. */
+internal const val FEEDBACK_ICON_TAG: String = "feedback-icon"
+
 // What:     `private fun slintFeedbackOf(messages)` turns the visible messages into the shared feedback records.
 // Why:      The generated overlay draws the same messages the hand-written one does.
 //

@@ -183,14 +183,12 @@ private val startingActions: PlayerContentActions = PlayerContentActions(
  *
  * @param modifier modifier applied to the starting frame's root box
  * @param libraryName name of the opened folder, or the media library name, for the folder pane heading
- * @param placeholder what stands where the tracks would be; null in the app, which knows nothing yet
  * @param folderOpen true when a chosen folder is open, whose name the narrow header then shows
  */
 @Composable
 internal fun startingPlayerContent(
     modifier: Modifier = Modifier,
     libraryName: String = libraryDisplayName(null),
-    placeholder: TrackListPlaceholder? = null,
     folderOpen: Boolean = false,
 ) {
     /** The generated window, kept for as long as the starting frame stands. */
@@ -226,8 +224,8 @@ internal fun startingPlayerContent(
     )
     wholeWindowFirstStart(
         window = window,
-        message = placeholder?.message,
-        loading = placeholder?.loading ?: false,
+        message = null,
+        loading = false,
     )
     wholeWindowFolders(
         window = window,

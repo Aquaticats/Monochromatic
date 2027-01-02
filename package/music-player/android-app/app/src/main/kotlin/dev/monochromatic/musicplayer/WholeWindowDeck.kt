@@ -22,6 +22,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.generated.DeckState
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 
+/** Gap between the transport and mode groups that Android's stacked outlines keep. */
+internal const val DECK_STACKED_GAP_DP: Float = 16f
+
+/** How far the open card follows Android's Back gesture, as a share of the gesture's progress. */
+internal const val BACK_PREVIEW: Float = 0.3f
+
 /** Name the shared file gives the position slider's stop, which the screen reader's place is compared with. */
 private const val SEEK_STOP_NAME: String = "seek-stop"
 

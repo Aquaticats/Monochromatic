@@ -623,8 +623,7 @@ fun trackListPane(
         // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) }} />
         // ```
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + deckButtonClearance() +
-                LocalPaneFootClearance.current,
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + LocalPaneFootClearance.current,
         ),
         modifier = modifier
             .testTag(TRACK_LIST_TAG)
