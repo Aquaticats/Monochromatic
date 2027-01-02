@@ -4,8 +4,7 @@
 //!     the disks that belong to the typed name:
 //!     the kept template disks carrying it and the disks a run of that name left.
 //! Why:
-//!     One listing read whole cannot split a disk a saving run labels between
-//!     two listings,
+//!     One listing read whole cannot split a disk a saving run labels between two listings,
 //!     and its expiry check keeps today's words.
 //!
 //! In TS you'd write (pseudocode):

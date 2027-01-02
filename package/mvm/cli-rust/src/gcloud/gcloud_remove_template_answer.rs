@@ -177,19 +177,19 @@ use crate::gcloud::gcloud_remove_template_removing::remove_matched_disks;
 /// ```ts
 /// import { resolveGcloudZones } from './backend/gcloud/zones.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_folders::{
-    parse_zone_list,
-    system_clock_ms,
-};
+use crate::gcloud::gcloud_sizes_folders::parse_zone_list;
+
+/// Import the wall clock the expiry check reads.
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
 
 /// Import the ordered zone selector.
 use crate::gcloud::gcloud_zone_selection::selected_zones;
 
-/// Import the zone environment variable name and the answer type.
-use crate::gcloud::gcloud_sizes_settings::{
-    GCLOUD_ZONES_ENV,
-    SizesAnswer,
-};
+/// Import the zone environment variable name.
+use crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV;
+
+/// Import the answer type shared with the command line dispatcher.
+use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the zone-name test.
 use crate::gcloud::kept_zones_file::is_zone_name;

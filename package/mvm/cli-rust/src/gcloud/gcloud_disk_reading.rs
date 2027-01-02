@@ -93,7 +93,7 @@ use crate::gcloud::gcloud_list_reading::basename_of;
 /// ```ts
 /// // Built in: Date.parse(text).
 /// ```
-use crate::spot_machine_log::parse_moment;
+use crate::files_and_records_of_this_computer::spot_machine_log::parse_moment;
 
 /// Import the side-by-side per-zone reader.
 /// What:
@@ -122,7 +122,7 @@ use crate::gcloud::gcloud_zone_requests::read_zoned;
 /// ```ts
 /// import { readAggregatedDisks } from './gcloud-https-listings.ts';
 /// ```
-use crate::gcloud_instances_aggregated::{
+use crate::gcloud::gcloud_instances_aggregated::{
     AggregatedFailure,
     read_aggregated_disks,
 };
@@ -359,8 +359,8 @@ pub(crate) fn read_disks(
     zones: &[String],
     base: &GcloudReadContext,
 ) -> Result<Vec<GcloudDisk>, String> {
-    let entries: Vec<String> = crate::gcloud_sizes_folders::parse_zone_list(
-        std::env::var(crate::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+    let entries: Vec<String> = crate::gcloud::gcloud_sizes_folders::parse_zone_list(
+        std::env::var(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
             .unwrap_or_default()
             .as_str(),
     );

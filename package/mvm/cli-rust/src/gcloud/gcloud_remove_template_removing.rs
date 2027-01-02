@@ -74,7 +74,7 @@ use crate::gcloud::gcloud_destroy_waiting_and_kept_connections::{
 /// ```ts
 /// import type { GcloudAnswer } from './runner.ts';
 /// ```
-use crate::gcloud::gcloud_https_client::GcloudAnswer;
+use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// Import `GcloudReadContext` of `gcloud_https_token`.
 use crate::gcloud::gcloud_https_token::GcloudReadContext;
 
@@ -113,7 +113,7 @@ use crate::gcloud::gcloud_list_reading::{
 };
 
 /// Import the clock that reads the current moment.
-use crate::gcloud::gcloud_sizes_folders::system_clock_ms;
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
 
 /// Import the printer helpers.
 /// What:
@@ -133,7 +133,7 @@ use crate::checking_and_wording_a_destroy::destroy_text::{
 };
 
 /// Import the answer type.
-use crate::gcloud::gcloud_sizes_settings::SizesAnswer;
+use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the refusal builders of the refusals part.
 /// What:
@@ -154,8 +154,7 @@ use crate::gcloud::gcloud_remove_template_refusals::{
 };
 
 /// Tag today's logger puts on every line this command prints,
-/// matching the tag of `gcloudRemoveCommitTemplate` in
-/// `package/mvm/cli/src/backend/gcloud/remove-template.ts:94`.
+/// matching the tag of `gcloudRemoveCommitTemplate` in `package/mvm/cli/src/backend/gcloud/remove-template.ts:94`.
 pub(crate) const LOGGER_TAG: &str = "gcloudRemoveCommitTemplate";
 
 /// Build today's info line for one removed disk.

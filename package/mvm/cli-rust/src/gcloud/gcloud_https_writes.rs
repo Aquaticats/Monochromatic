@@ -54,7 +54,7 @@ use crate::gcloud::gcloud_list_requests::read_instances;
 /// ```ts
 /// import { listGcloudDisks } from './machine-presence.ts';
 /// ```
-use crate::gcloud_disk_reading::read_disks;
+use crate::gcloud::gcloud_disk_reading::read_disks;
 
 /// Import the info line writer for the HTTPS write's success line.
 use crate::checking_and_wording_a_destroy::destroy_text::say_mvm_info_line;

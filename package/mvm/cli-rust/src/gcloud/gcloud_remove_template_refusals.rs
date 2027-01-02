@@ -106,7 +106,7 @@ use crate::gcloud::gcloud_list_reading::{
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::refused;
 /// Import `SizesAnswer` of `gcloud_sizes_settings`.
-use crate::gcloud::gcloud_sizes_settings::SizesAnswer;
+use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the name-membership check of the finding part.
 /// What:

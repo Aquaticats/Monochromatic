@@ -2,8 +2,7 @@
 //!     Holds and releases the local `run-commit` lock of one run name,
 //!     and says whether another live caller holds one.
 //! Why:
-//!     Today's `remove-template` removes a disk a run left only while a live run
-//!     of that name holds no lock,
+//!     Today's `remove-template` removes a disk a run left only while a live run of that name holds no lock,
 //!     so this program holds the same lock link while it deletes.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,8 +17,7 @@
 ///     `create_dir_all`,
 /// `symlink`,
 /// `read_link`,
-/// `remove_file` and `symlink_metadata`
-///     are the standard library's file operations.
+/// `remove_file` and `symlink_metadata` are the standard library's file operations.
 ///     Their sibling `fs::write` creates plain files rather than links.
 /// Why:
 ///     The lock is an atomic symbolic link whose target is the owner record.
@@ -129,7 +127,7 @@ use crate::files_and_records_of_this_computer::reading_provider_records::{
 /// ```ts
 /// // Built in: Date.now().
 /// ```
-use crate::gcloud::gcloud_sizes_folders::system_clock_ms;
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
 
 /// Folder name under mvm's data folder holding one lock link per machine,
 /// copied from `LOCK_DIRECTORY_NAME` in `package/mvm/cli/src/backend/run-commit/run-commit-lock.ts:41`.
