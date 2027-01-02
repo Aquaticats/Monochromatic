@@ -251,17 +251,29 @@ class PlayOrderPlacesWiringTest {
         /** Rows the four drawn play-order segments stand in. */
         val countedRows: Int = drawnRowCount(composeTestRule, PLAY_ORDER_LABELS)
         assertEquals("the four play orders stand in $rows rows", rows, countedRows)
-        /** All visible nodes Android gives TalkBack at this arrangement, leaving out collapsed decks of zero size. */
-        val tree: List<TalkBackNode> = talkBackNodes(view).filter { node ->
-            /** Screen bounds the accessibility node reports. */
-            val bounds = android.graphics.Rect()
-            node.info.getBoundsInScreen(bounds)
-            node.info.isVisibleToUser && bounds.height() > 0 && bounds.width() > 0
-        }
+        /** All nodes Android gives TalkBack at this arrangement. */
+        val allTree: List<TalkBackNode> = talkBackNodes(view)
         /** Nodes by their Android virtual id, so child lists can be followed in Android's own order. */
-        val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
-        /** The collection Android gives TalkBack for the four play orders. */
-        val collectionRoot: TalkBackNode = collectionRootOf(tree)
+        val byId: Map<Int, TalkBackNode> = allTree.associateBy { node -> node.id }
+        /** Placed Compose bounds of each drawn play-order segment. */
+        val placedBounds: Map<String, androidx.compose.ui.geometry.Rect> = PLAY_ORDER_LABELS.associateWith { label ->
+            composeTestRule.onAllNodesWithContentDescription(label).fetchSemanticsNodes()
+                .single { node -> node.layoutInfo.isPlaced }.boundsInRoot
+        }
+        /** Collection roots whose four radio nodes stand where the placed Compose segments do. */
+        val collections: List<TalkBackNode> = allTree.filter { node -> node.info.collectionInfo != null }
+        /** The one collection drawn on the screen. */
+        val collectionRoot: TalkBackNode = collections.firstOrNull { root ->
+            val segments = descendantsOf(root, byId).filter { node -> node.info.contentDescription?.toString() in PLAY_ORDER_LABELS }
+            segments.size == PLAY_ORDER_LABELS.size && segments.all { segment ->
+                val rect = android.graphics.Rect()
+                segment.info.getBoundsInScreen(rect)
+                val placed = placedBounds.getValue(segment.info.contentDescription.toString())
+                kotlin.math.abs(rect.centerX() - placed.center.x) <= 8 && kotlin.math.abs(rect.centerY() - placed.center.y) <= 8
+            }
+        } ?: collectionRootOf(allTree)
+        /** Nodes of the one visible deck collection. */
+        val tree: List<TalkBackNode> = listOf(collectionRoot) + descendantsOf(collectionRoot, byId)
         /** The four play-order nodes under the collection, in the order Android lists them. */
         val orderedSegments: List<TalkBackNode> = descendantsOf(collectionRoot, byId).filter { node ->
             node.info.contentDescription?.toString() in PLAY_ORDER_LABELS

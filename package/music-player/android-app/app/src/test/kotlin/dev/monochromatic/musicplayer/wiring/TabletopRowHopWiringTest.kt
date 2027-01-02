@@ -4,7 +4,7 @@
 // move whole groups or cells. The window's own panel and picker hop cases live in the shared component tests.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
-// Why:      The cases reach `trackListPane`, `playerContent` and the module's internal composition locals.
+// Why:      The cases reach `trackListPane` and the module's internal composition locals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
