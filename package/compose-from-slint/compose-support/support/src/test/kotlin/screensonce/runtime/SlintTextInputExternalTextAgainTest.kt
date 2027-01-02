@@ -144,52 +144,52 @@ class SlintTextInputExternalTextAgainTest {
     @get:Rule
     val rule = createComposeRule()
 
-    // What: `editableText()` reads the `EditableText` semantics property of the one editable field.
+    // What: `editableText(tag)` reads the `EditableText` semantics property of the field with that tag.
     // Why: that property is the text a screen reader is given for the field.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // editableText() { return rule.onNode(hasSetTextAction(), true).fetchSemanticsNode().config[EditableText]?.text; }
+    // editableText(tag) { return rule.onNodeWithTag(tag, true).fetchSemanticsNode().config[EditableText]?.text; }
     // ```
-    private fun editableText(): String {
-        val node = rule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+    private fun editableText(tag: String = "field"): String {
+        val node = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
         return node.config.getOrNull(SemanticsProperties.EditableText)?.text ?: "<none>"
     }
 
-    // What: `layoutText()` reads the text of the layout the field's semantics hand out.
+    // What: `layoutText(tag)` reads the text of the layout the field's semantics hand out.
     // Why: that layout is what is drawn, so it says whether the letters or only the spoken text are stale.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // layoutText() { const results = []; node.config[GetTextLayoutResult].action(results); return results[0].layoutInput.text.text; }
+    // layoutText(tag) { const results = []; node.config[GetTextLayoutResult].action(results); return results[0].layoutInput.text.text; }
     // ```
-    private fun layoutText(): String {
-        val node = rule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
+    private fun layoutText(tag: String = "field"): String {
+        val node = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return results.single().layoutInput.text.text
     }
 
-    // What: `talkBackText()` reads the text of the one editable Android accessibility node.
+    // What: `talkBackText(label)` reads the text of the editable Android accessibility node speaking for that label.
     // Why: that node is exactly what TalkBack is given for the field.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // talkBackText() { const view = (rule.onRoot().fetchSemanticsNode().root).view; return walkNodes(view).find(n => n.className === 'android.widget.EditText')?.text; }
+    // talkBackText(label) { const view = (rule.onRoot().fetchSemanticsNode().root).view; return walkNodes(view).find(n => n.className === 'android.widget.EditText' && n.label === label)?.text; }
     // ```
-    private fun talkBackText(): String {
+    private fun talkBackText(label: String?): String {
         val root = rule.onRoot().fetchSemanticsNode()
         val view = (root.root as ViewRootForTest).view
         val provider: AccessibilityNodeProvider =
             view.accessibilityNodeProvider ?: error("no accessibility node provider")
-        val found = mutableListOf<AccessibilityNodeInfo>()
+        val found = mutableMapOf<Int, AccessibilityNodeInfo>()
         val seen = mutableSetOf<Int>()
         val pending = ArrayDeque(listOf(-1))
         while (pending.isNotEmpty()) {
             val id: Int = pending.removeLast()
             if (!seen.add(id)) continue
             val info: AccessibilityNodeInfo = provider.createAccessibilityNodeInfo(id) ?: continue
-            found += info
+            found[id] = info
             for (index in 0 until info.childCount) {
                 val packed: Long = info.javaClass
                     .getMethod("getChildId", Integer.TYPE)
@@ -197,21 +197,36 @@ class SlintTextInputExternalTextAgainTest {
                 pending.addLast((packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt())
             }
         }
-        val fields = found.filter { it.className?.toString() == "android.widget.EditText" && it.isEditable }
-        return fields.single().text?.toString() ?: "<none>"
+        val fields = found.values.filter { it.className?.toString() == "android.widget.EditText" && it.isEditable }
+        if (label == null) return fields.single().text?.toString() ?: "<none>"
+        val matching = fields.filter { field ->
+            (0 until field.childCount).any { index ->
+                val packed: Long = field.javaClass
+                    .getMethod("getChildId", Integer.TYPE)
+                    .invoke(field, index) as Long
+                val childId = (packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt()
+                found[childId]?.contentDescription?.toString() == label
+            }
+        }
+        return matching.single().text?.toString() ?: "<none>"
     }
 
-    // What: `assertShown(expected, step)` checks the spoken text, the layout text and the TalkBack node.
+    // What: `assertShown(expected, step, tag, label)` checks the spoken text, the layout text and the TalkBack node.
     // Why: the three can disagree, and which one is stale decides where the mend belongs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assertShown(expected, step) { assertEquals(step + ' spoken', expected, editableText()); assertEquals(step + ' drawn', expected, layoutText()); assertEquals(step + ' TalkBack', expected, talkBackText()); }
+    // assertShown(expected, step, tag, label) { assertEquals(step + ' spoken', expected, editableText(tag)); assertEquals(step + ' drawn', expected, layoutText(tag)); assertEquals(step + ' TalkBack', expected, talkBackText(label)); }
     // ```
-    private fun assertShown(expected: String, step: String) {
-        assertEquals("$step: what a screen reader is given", expected, editableText())
-        assertEquals("$step: what is laid out to be drawn", expected, layoutText())
-        assertEquals("$step: what TalkBack is given", expected, talkBackText())
+    private fun assertShown(
+        expected: String,
+        step: String,
+        tag: String = "field",
+        label: String? = "Template",
+    ) {
+        assertEquals("$step: what a screen reader is given", expected, editableText(tag))
+        assertEquals("$step: what is laid out to be drawn", expected, layoutText(tag))
+        assertEquals("$step: what TalkBack is given", expected, talkBackText(label))
     }
 
     @Test
@@ -298,7 +313,7 @@ class SlintTextInputExternalTextAgainTest {
         rule.onNodeWithTag("field").performTextInput(TYPED_TEXT)
         rule.waitForIdle()
         assertEquals("the state holds the typed text", TYPED_TEXT, fieldState.text.toString())
-        assertShown(TYPED_TEXT, "plain field after typing")
+        assertShown(TYPED_TEXT, "plain field after typing", label = null)
         // What: `setFromOutside(newText)` replaces the whole text and clamps the caret into it.
         // Why: that mirrors the support's whole-text replace, selection included.
         fun setFromOutside(newText: String) {
@@ -313,10 +328,10 @@ class SlintTextInputExternalTextAgainTest {
         }
         setFromOutside(OTHER_TEXT)
         assertEquals("the state holds the other text", OTHER_TEXT, fieldState.text.toString())
-        assertShown(OTHER_TEXT, "plain field after the other text is given from outside")
+        assertShown(OTHER_TEXT, "plain field after the other text is given from outside", label = null)
         setFromOutside(TYPED_TEXT)
         assertEquals("the state holds the typed text again", TYPED_TEXT, fieldState.text.toString())
-        assertShown(TYPED_TEXT, "plain field after the typed text is given again from outside")
+        assertShown(TYPED_TEXT, "plain field after the typed text is given again from outside", label = null)
     }
 
     // The two template texts and the typed draft, at the lengths the editor field meets them.
@@ -389,10 +404,16 @@ class SlintTextInputExternalTextAgainTest {
             accessibleRole = AccessibleRole.TextInput
             accessibleLabel = "Template"
         }
+        val otherState = SlintTextInputState("").apply {
+            fontSize = 16f
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Other"
+        }
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(320.dp, 60.dp)) {
-                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                Box(Modifier.requiredSize(420.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag("field"))
+                    SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
                 }
             }
         }
@@ -413,8 +434,9 @@ class SlintTextInputExternalTextAgainTest {
         rule.onNodeWithTag("field").performTextReplacement(TYPED_TEXT)
         rule.waitForIdle()
         assertShown(TYPED_TEXT, "focus case after typing")
-        rule.runOnIdle { state.clearFocus() }
+        rule.onNodeWithTag("other").requestFocus()
         rule.waitForIdle()
+        assertEquals("the other field took focus", true, otherState.hasFocus)
         assertEquals("the field gave up focus", false, state.hasFocus)
         giveFromOutside(trackRows)
         assertShown(trackRows, "focus case after choosing Track rows")
