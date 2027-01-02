@@ -9,10 +9,9 @@
 //! ```
 
 /// Import the text cuts the failure words quote through.
-use crate::the_pushed_commit::text_and_hashes::{
-    excerpt_of_command_output,
-    js_trim,
-};
+use crate::the_pushed_commit::text_and_hashes::excerpt_of_command_output;
+/// Import the trim that removes what JavaScript `trim` removes.
+use monochromatic_javascript_text::trim_javascript;
 
 /// Longest one host Git query may take before the run treats it as unanswered.
 pub const GIT_QUERY_TIMEOUT_MS: u64 = 60_000;
@@ -55,7 +54,7 @@ pub fn git_failure_words_of(answer: &GitAnswer) -> String {
         let seconds: f64 = passed_ms as f64 / MILLISECONDS_PER_SECOND;
         return format!("Git had not answered after {seconds} seconds and was ended");
     }
-    let said: &str = js_trim(answer.stderr.as_str());
+    let said: &str = trim_javascript(answer.stderr.as_str());
     if said.is_empty() {
         return format!("Git exited {} and said nothing", answer.status);
     }

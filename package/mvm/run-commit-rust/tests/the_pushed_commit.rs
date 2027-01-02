@@ -735,7 +735,7 @@ fn pure_answers_match_typescript() {
         ("https://\u{1f600}.invalid/repo", "skip"),
         ("ssh://münchen.invalid/repo", "skip"),
         ("ssh://\u{1f600}.invalid/repo", "skip"),
-        ("https://127.0.0.1/repo", "match"),
+        ("https://127.0.0.1/repo", "skip"),
         ("https://2130706433/repo", "skip"),
         ("https://0x7f.1/repo", "skip"),
         ("https://0177.0.0.01/repo", "skip"),
@@ -749,8 +749,8 @@ fn pure_answers_match_typescript() {
         ("https://exa mple.invalid/repo", "skip"),
         ("https://ex%zzample.invalid/repo", "skip"),
         ("https://%65xample.invalid/repo", "skip"),
-        ("https://[::1]/repo", "match"),
-        ("https://[0:0:0:0:0:ffff:127.0.0.1]/repo", "match"),
+        ("https://[::1]/repo", "skip"),
+        ("https://[0:0:0:0:0:ffff:127.0.0.1]/repo", "skip"),
         ("https://[fe80::1%25en0]/repo", "skip"),
         ("https://[1:2:3:4:5:6:7:8:9]/repo", "skip"),
         ("https://example.invalid/a%2Fb", "match"),
@@ -771,8 +771,8 @@ fn pure_answers_match_typescript() {
         ("ssh://0177.0.0.01/repo", "match"),
         ("ssh://2130706433/repo", "match"),
         ("ssh://example.123/repo", "match"),
-        ("https://[2001:DB8::1]/repo", "match"),
-        ("https://[1:0:0:2:0:0:3:4]/repo", "match"),
+        ("https://[2001:DB8::1]/repo", "skip"),
+        ("https://[1:0:0:2:0:0:3:4]/repo", "skip"),
         ("git@example.invalid:o/r.git?x#y", "skip"),
         ("git@2130706433:o/r.git", "match"),
         ("https://user:pa:ss@example.invalid/a", "match"),
@@ -1194,7 +1194,7 @@ fn is_side_by_side_config_call(args: &[String]) -> bool {
 /// run,
 /// so the group compares as a set and all other order stands.
 fn calls_with_side_by_side_groups_sorted(
-    calls: Vec<(String, Vec<String>)>,
+    calls: Vec<(String, Vec<String>)>
 ) -> Vec<(String, Vec<String>)> {
     let mut out: Vec<(String, Vec<String>)> = Vec::new();
     let mut group: Vec<(String, Vec<String>)> = Vec::new();

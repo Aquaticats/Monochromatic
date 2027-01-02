@@ -6,31 +6,25 @@
 //! `https`,
 //! `ssh` or `git` scheme
 //! (or the short `git@host:path` form),
-//! a plain host (letters,
+//! a plain host of letters,
 //! digits,
 //! dots and hyphens,
-//! or an IPv6
-//! address in brackets),
 //! an optional port and a plain path.
 //! User name,
 //! password,
-//! query and fragment are cut off as today.
-//! Every other remote is answered `NotPlainAddress` here,
-//! and the caller then hands the whole call to today's program.
-//! No address standard is read by hand in this file beyond that.
+//! query and fragment are cut off as today;
+//! every other remote is answered `NotPlainAddress`
+//! and the caller hands the whole call to today's program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // commit-remote.ts: anonymousRemoteUrlOf, pushCommandOf
 //! ```
 
-/// Import the trimmed text and leading-slash cut.
-use crate::the_pushed_commit::text_and_hashes::{
-    js_trim,
-    without_leading_slashes_of,
-};
-/// Import an IPv6 address for the bracketed-host spelling.
-use std::net::Ipv6Addr;
+/// Import the leading-slash cut.
+use crate::the_pushed_commit::text_and_hashes::without_leading_slashes_of;
+/// Import the trim that removes what JavaScript `trim` removes.
+use monochromatic_javascript_text::trim_javascript;
 
 /// The anonymous URL of a configured remote,
 /// or why there is none.
@@ -52,286 +46,167 @@ pub enum AnonymousRemoteUrl {
     NotPlainAddress,
 }
 
-/// One plain port text:
+/// The variants this folder builds.
+use AnonymousRemoteUrl::{
+    Anonymous,
+    NotPlainAddress,
+    Refused,
+};
+
+/// One port text:
 /// empty for no port,
 /// digits for its number,
-/// anything else refused as not plain.
+/// anything else not plain.
 fn plain_port_of(text: &str) -> Option<Option<u32>> {
     if text.is_empty() {
         return Some(None);
     }
-    let mut value: u32 = 0;
-    for byte in text.bytes() {
-        if !byte.is_ascii_digit() {
-            return None;
-        }
-        value = value * 10 + u32::from(byte - b'0');
-        if value > 65_535 {
-            return None;
-        }
-    }
-    return Some(Some(value));
-}
-
-/// Whether one host is a dotted decimal IPv4 address in canonical spelling:
-/// four parts,
-/// no leading zero,
-/// each at most 255.
-fn is_canonical_ipv4_of(host: &str) -> bool {
-    let parts: Vec<&str> = host.split('.').collect();
-    return parts.len() == 4
-        && parts.iter().all(|part| {
-            !part.is_empty()
-                && part.len() <= 3
-                && !(part.len() > 1 && part.starts_with('0'))
-                && part.bytes().all(|byte| byte.is_ascii_digit())
-                && part.parse::<u32>().map_or(false, |number| number <= 255)
-        });
+    return text
+        .bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then(|| text.parse::<u32>().ok().filter(|number| *number <= 65_535))
+        .flatten()
+        .map(Some);
 }
 
 /// One plain host spelled as today's program spells it,
 /// or nothing when the host is not plain.
-/// `special` hosts (http and https) are lowercased and must not
-/// end in a number;
-/// other hosts stand as written.
+/// Special-scheme hosts (http and https) are lowercased,
+/// and a host that is numeric or ends in a number is not plain.
 fn plain_host_of(
     host: &str,
     special: bool,
 ) -> Option<String> {
-    if host.is_empty() {
-        return None;
-    }
-    let plain_chars: bool = host
-        .bytes()
-        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-');
+    let plain_chars: bool = !host.is_empty()
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
     if !plain_chars {
         return None;
     }
     if !special {
         return Some(host.to_owned());
     }
-    if host
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || byte == b'.')
-    {
-        if is_canonical_ipv4_of(host) {
-            return Some(host.to_owned());
-        }
-        return None;
-    }
-    let last_label: &str = host
+    let lowered: String = host.to_ascii_lowercase();
+    let last_label: &str = lowered
         .split('.')
         .rev()
         .find(|label| !label.is_empty())
         .unwrap_or("");
-    if !last_label.is_empty() && last_label.bytes().all(|byte| byte.is_ascii_digit()) {
+    let numeric: bool = lowered.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        || (!last_label.is_empty() && last_label.bytes().all(|b| b.is_ascii_digit()));
+    if numeric {
         return None;
     }
-    let hex_part: Option<&str> = last_label
-        .strip_prefix("0x")
-        .or_else(|| last_label.strip_prefix("0X"));
-    if let Some(hex_digits) = hex_part {
-        if !hex_digits.is_empty() && hex_digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-            return None;
-        }
-    }
-    return Some(host.to_ascii_lowercase());
-}
-
-/// One bracketed IPv6 address as today's program writes it:
-/// lowercase hexadecimal groups,
-/// the longest run of at least two zero groups replaced by `::`,
-/// the first such run when two have the same length.
-fn canonical_ipv6_of(text: &str) -> Option<String> {
-    let address: Ipv6Addr = text.parse().ok()?;
-    let groups: [u16; 8] = address.segments();
-    let mut best_start: usize = 8;
-    let mut best_len: usize = 0;
-    for start in 0..8 {
-        let len: usize = groups[start..]
-            .iter()
-            .take_while(|group| **group == 0)
-            .count();
-        if len > best_len {
-            best_len = len;
-            best_start = start;
-        }
-    }
-    if best_len < 2 {
-        best_start = 8;
-        best_len = 0;
-    }
-    let mut out: String = String::new();
-    let mut at: usize = 0;
-    while at < 8 {
-        if at == best_start {
-            out.push_str("::");
-            at += best_len;
-            continue;
-        }
-        if !out.is_empty() && !out.ends_with(':') {
-            out.push(':');
-        }
-        out.push_str(format!("{:x}", groups[at]).as_str());
-        at += 1;
-    }
-    return Some(out);
+    return Some(lowered);
 }
 
 /// Whether one path stands plain:
-/// printable ASCII today leaves as written,
-/// and no segment is a dot segment today resolves (`.` or `..`,
+/// printable ASCII
+/// that today leaves as written,
+/// and no dot segment (`.` or `..`,
 /// `%2e` in either case and its mixtures).
 fn is_plain_path_of(path: &str) -> bool {
-    if path.is_empty() {
+    let plain_bytes: bool = !path.is_empty()
+        && path.bytes().all(|byte| {
+            (0x21..=0x7e).contains(&byte)
+                && !matches!(
+                    byte,
+                    b'"' | b'<' | b'>' | b'?' | b'#' | b'\\' | b'`' | b'^' | b'{' | b'}'
+                )
+        });
+    if !plain_bytes {
         return false;
     }
-    for byte in path.bytes() {
-        if !(0x21..=0x7eu8).contains(&byte) {
-            return false;
-        }
-        if matches!(
-            byte,
-            b'"' | b'<' | b'>' | b'?' | b'#' | b'\\' | b'`' | b'^' | b'{' | b'}'
-        ) {
-            return false;
-        }
-    }
-    for segment in path.split('/') {
-        if segment == "." || segment == ".." {
-            return false;
-        }
-        let lowered: String = segment.to_ascii_lowercase();
-        if matches!(lowered.as_str(), "%2e" | ".%2e" | "%2e." | "%2e%2e") {
-            return false;
-        }
-    }
-    return true;
+    let dot_segment = |segment: &str| {
+        matches!(
+            segment.to_ascii_lowercase().as_str(),
+            "." | ".." | "%2e" | ".%2e" | "%2e." | "%2e%2e"
+        )
+    };
+    return !path.split('/').any(dot_segment);
 }
 
 /// One authority without its user name:
-/// the host text,
-/// its port text when one stands,
-/// and whether the host stood in brackets.
-fn split_host_port_of(host_port: &str) -> Option<(&str, Option<&str>, bool)> {
-    if let Some(rest) = host_port.strip_prefix('[') {
-        let close: usize = rest.find(']')?;
-        let tail: &str = &rest[close + 1..];
-        let port: Option<&str> = if tail.is_empty() {
-            None
-        } else {
-            Some(tail.strip_prefix(':')?)
-        };
-        return Some((&rest[..close], port, true));
+/// the host text and
+/// its port text when one stands;
+/// a bracketed host is not plain.
+fn split_host_port_of(host_port: &str) -> Option<(&str, Option<&str>)> {
+    if host_port.starts_with('[') {
+        return None;
     }
     return match host_port.find(':') {
-        Some(at) => Some((&host_port[..at], Some(&host_port[at + 1..]), false)),
-        None => Some((host_port, None, false)),
+        Some(at) => Some((&host_port[..at], Some(&host_port[at + 1..]))),
+        None => Some((host_port, None)),
     };
 }
 
-/// The anonymous URL of one plain `scheme://…` text,
-/// `rest` being what stands after `://`.
+/// The anonymous URL of one plain `scheme://` text,
+/// `rest` being what stands after `://`,
+/// or nothing when the address is not plain.
 fn url_form_of(
     scheme: &str,
     rest: &str,
-) -> AnonymousRemoteUrl {
+) -> Option<AnonymousRemoteUrl> {
     let special: bool = scheme == "http" || scheme == "https";
     let authority_end: usize = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority: &str = &rest[..authority_end];
-    let after_authority: &str = &rest[authority_end..];
-    let path: &str = if after_authority.starts_with('/') {
-        let path_end: usize = after_authority
-            .find(['?', '#'])
-            .unwrap_or(after_authority.len());
-        &after_authority[..path_end]
+    let after: &str = &rest[authority_end..];
+    let path: &str = if after.starts_with('/') {
+        let path_end: usize = after.find(['?', '#']).unwrap_or(after.len());
+        &after[..path_end]
     } else {
         ""
     };
-    let host_port: &str = match authority.rfind('@') {
-        Some(at) => &authority[at + 1..],
-        None => authority,
-    };
+    let host_port: &str = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
     if host_port.is_empty() {
-        return AnonymousRemoteUrl::NotPlainAddress;
+        return None;
     }
-    let (host_text, port_text, bracketed) = match split_host_port_of(host_port) {
-        Some(parts) => parts,
-        None => return AnonymousRemoteUrl::NotPlainAddress,
-    };
-    let host_out: String = if bracketed {
-        match canonical_ipv6_of(host_text) {
-            Some(groups) => format!("[{groups}]"),
-            None => return AnonymousRemoteUrl::NotPlainAddress,
-        }
-    } else {
-        match plain_host_of(host_text, special) {
-            Some(host) => host,
-            None => return AnonymousRemoteUrl::NotPlainAddress,
-        }
-    };
+    let (host_text, port_text) = split_host_port_of(host_port)?;
+    let host_out: String = plain_host_of(host_text, special)?;
     let port: Option<u32> = match port_text {
         None => None,
-        Some(text) => match plain_port_of(text) {
-            Some(parsed) => parsed,
-            None => return AnonymousRemoteUrl::NotPlainAddress,
-        },
+        Some(text) => plain_port_of(text)?,
     };
-    let scheme_out: &str = if scheme == "http" { "http" } else { "https" };
+    let scheme_out: &str = if special { scheme } else { "https" };
     let default_port: u32 = if scheme == "http" { 80 } else { 443 };
-    let authority_out: String = if special {
-        match port {
-            Some(number) if number != default_port => format!("{host_out}:{number}"),
-            _other => host_out,
-        }
-    } else {
-        host_out
+    let authority_out: String = match port {
+        Some(number) if special && number != default_port => format!("{host_out}:{number}"),
+        _other => host_out,
     };
     if path == "/" || (special && path.is_empty()) {
-        return AnonymousRemoteUrl::Refused;
+        return Some(Refused);
     }
-    if path.is_empty() {
-        return AnonymousRemoteUrl::Anonymous {
-            url: format!("{scheme_out}://{authority_out}"),
-        };
+    if !path.is_empty() && !is_plain_path_of(path) {
+        return None;
     }
-    if !is_plain_path_of(path) {
-        return AnonymousRemoteUrl::NotPlainAddress;
-    }
-    return AnonymousRemoteUrl::Anonymous {
+    return Some(Anonymous {
         url: format!("{scheme_out}://{authority_out}{path}"),
-    };
+    });
 }
 
 /// The anonymous URL of one short `git@host:path` text,
-/// or its answer when the text is not that plain form.
-fn scp_form_of(text: &str) -> AnonymousRemoteUrl {
-    let colon: usize = match text.find(':') {
-        Some(at) => at,
-        None => return AnonymousRemoteUrl::NotPlainAddress,
-    };
+/// or nothing when the text is not that plain form.
+fn scp_form_of(text: &str) -> Option<AnonymousRemoteUrl> {
+    let colon: usize = text.find(':')?;
     if colon == 0 {
-        return AnonymousRemoteUrl::NotPlainAddress;
+        return None;
     }
     let before: &str = &text[..colon];
-    let host: &str = match before.rfind('@') {
-        Some(at) => &before[at + 1..],
-        None => before,
-    };
-    let host_out: String = match plain_host_of(host, false) {
-        Some(plain) => plain,
-        None => return AnonymousRemoteUrl::NotPlainAddress,
-    };
+    let host: &str = before.rsplit_once('@').map_or(before, |(_, host)| host);
+    let host_out: String = plain_host_of(host, false)?;
     let path: &str = without_leading_slashes_of(&text[colon + 1..]);
     if path.is_empty() {
-        return AnonymousRemoteUrl::Refused;
+        return Some(Refused);
     }
     if !is_plain_path_of(path) {
-        return AnonymousRemoteUrl::NotPlainAddress;
+        return None;
     }
-    return AnonymousRemoteUrl::Anonymous {
+    return Some(Anonymous {
         url: format!("https://{host_out}/{path}"),
-    };
+    });
 }
 
 /// The anonymous URL of a configured remote,
@@ -341,24 +216,24 @@ fn scp_form_of(text: &str) -> AnonymousRemoteUrl {
 /// as today's program writes them;
 /// an HTTP or HTTPS port stands unless it is that scheme's default.
 pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
-    let trimmed: &str = js_trim(url);
+    let trimmed: &str = trim_javascript(url);
     if trimmed.is_empty() {
-        return AnonymousRemoteUrl::Refused;
+        return Refused;
     }
     if trimmed
         .chars()
         .any(|character| character <= ' ' || character == '\u{7f}')
     {
-        return AnonymousRemoteUrl::NotPlainAddress;
+        return NotPlainAddress;
     }
     if let Some(at) = trimmed.find("://") {
         let scheme: String = trimmed[..at].to_ascii_lowercase();
         if !matches!(scheme.as_str(), "http" | "https" | "ssh" | "git") {
-            return AnonymousRemoteUrl::NotPlainAddress;
+            return NotPlainAddress;
         }
-        return url_form_of(scheme.as_str(), &trimmed[at + 3..]);
+        return url_form_of(scheme.as_str(), &trimmed[at + 3..]).unwrap_or(NotPlainAddress);
     }
-    return scp_form_of(trimmed);
+    return scp_form_of(trimmed).unwrap_or(NotPlainAddress);
 }
 
 /// The command a person runs to push the commit.

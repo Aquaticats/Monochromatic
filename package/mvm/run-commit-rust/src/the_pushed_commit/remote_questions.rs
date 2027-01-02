@@ -12,7 +12,6 @@
 use crate::the_pushed_commit::git_answer::{
     AskGit,
     GIT_QUERY_TIMEOUT_MS,
-    GitAnswer,
     git_failure_words_of,
     words_of,
 };
@@ -20,8 +19,9 @@ use crate::the_pushed_commit::git_answer::{
 use crate::the_pushed_commit::text_and_hashes::{
     first_word_of,
     is_full_commit_hash_of,
-    js_trim,
 };
+/// Import the trim that removes what JavaScript `trim` removes.
+use monochromatic_javascript_text::trim_javascript;
 
 /// What the remote listed for its branches and tags,
 /// or that it did not answer.
@@ -51,13 +51,12 @@ pub fn remote_url_of(
     remote: &str,
     ask_git: AskGit<'_>,
 ) -> Result<String, String> {
-    let mut args = words_of(&["config", "--get"]);
-    args.push(format!("remote.{remote}.url"));
-    let answer = ask_git(root, args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
+    let args = words_of(&["config", "--get", &format!("remote.{remote}.url")]);
+    let answer = ask_git(root, &args, None, GIT_QUERY_TIMEOUT_MS)?;
     if answer.status != 0 {
         return Ok(String::new());
     }
-    return Ok(js_trim(answer.stdout.as_str()).to_owned());
+    return Ok(trim_javascript(answer.stdout.as_str()).to_owned());
 }
 
 /// Reads the remote a plain push of the branch would use.
@@ -68,7 +67,7 @@ pub fn remote_name_of(
     branch: &str,
     ask_git: AskGit<'_>,
 ) -> Result<String, String> {
-    let mut keys = Vec::new();
+    let mut keys: Vec<String> = Vec::new();
     if !branch.is_empty() {
         keys.push(format!("branch.{branch}.pushRemote"));
     }
@@ -76,13 +75,12 @@ pub fn remote_name_of(
     if !branch.is_empty() {
         keys.push(format!("branch.{branch}.remote"));
     }
-    let mut values = Vec::new();
+    let mut values: Vec<String> = Vec::new();
     for key in keys.iter() {
-        let mut args = words_of(&["config", "--get"]);
-        args.push(key.clone());
-        let answer = ask_git(root, args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
+        let args = words_of(&["config", "--get", key.as_str()]);
+        let answer = ask_git(root, &args, None, GIT_QUERY_TIMEOUT_MS)?;
         values.push(if answer.status == 0 {
-            js_trim(answer.stdout.as_str()).to_owned()
+            trim_javascript(answer.stdout.as_str()).to_owned()
         } else {
             String::new()
         });
@@ -90,23 +88,18 @@ pub fn remote_name_of(
     if let Some(named) = values.iter().find(|v| !v.is_empty() && v.as_str() != ".") {
         return Ok(named.clone());
     }
-    let answer = ask_git(
-        root,
-        words_of(&["remote"]).as_slice(),
-        None,
-        GIT_QUERY_TIMEOUT_MS,
-    )?;
+    let answer = ask_git(root, &words_of(&["remote"]), None, GIT_QUERY_TIMEOUT_MS)?;
     if answer.status != 0 {
         return Ok(String::new());
     }
     let names: Vec<String> = answer
         .stdout
         .split('\n')
-        .map(|l| js_trim(l))
-        .filter(|n| !n.is_empty())
-        .map(|n| n.to_owned())
+        .map(trim_javascript)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
         .collect();
-    if names.iter().any(|n| n == "origin") {
+    if names.iter().any(|name| name == "origin") {
         return Ok(String::from("origin"));
     }
     return Ok(names.first().cloned().unwrap_or_default());
@@ -118,16 +111,14 @@ pub fn remote_refs_of(
     remote: &str,
     ask_git: AskGit<'_>,
 ) -> Result<RemoteRefs, String> {
-    let mut args = words_of(&["ls-remote", "--refs"]);
-    args.push(remote.to_owned());
-    args.extend(words_of(&["refs/heads/*", "refs/tags/*"]));
-    let answer = ask_git(root, args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
+    let args = words_of(&["ls-remote", "--refs", remote, "refs/heads/*", "refs/tags/*"]);
+    let answer = ask_git(root, &args, None, GIT_QUERY_TIMEOUT_MS)?;
     if answer.status != 0 {
         return Ok(RemoteRefs::Unanswered);
     }
-    let mut shas = Vec::new();
+    let mut shas: Vec<String> = Vec::new();
     for line in answer.stdout.split('\n') {
-        let word = first_word_of(js_trim(line));
+        let word = first_word_of(trim_javascript(line));
         if is_full_commit_hash_of(word) && !shas.iter().any(|held| held == word) {
             shas.push(word.to_owned());
         }
@@ -142,19 +133,23 @@ pub fn branch_holding_of(
     commit: &str,
     ask_git: AskGit<'_>,
 ) -> Result<Option<String>, String> {
-    let mut args = words_of(&["for-each-ref", "--contains"]);
-    args.push(commit.to_owned());
-    args.extend(words_of(&["--format=%(refname:short)", "refs/heads"]));
-    let answer = ask_git(root, args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
+    let args = words_of(&[
+        "for-each-ref",
+        "--contains",
+        commit,
+        "--format=%(refname:short)",
+        "refs/heads",
+    ]);
+    let answer = ask_git(root, &args, None, GIT_QUERY_TIMEOUT_MS)?;
     if answer.status != 0 {
         return Ok(None);
     }
     let found = answer
         .stdout
         .split('\n')
-        .map(|l| js_trim(l))
-        .find(|n| !n.is_empty())
-        .map(|n| n.to_owned());
+        .map(trim_javascript)
+        .find(|name| !name.is_empty())
+        .map(str::to_owned);
     return Ok(found);
 }
 
@@ -170,8 +165,8 @@ fn any_tip_reaches_commit_of(
     for tip in tips.iter() {
         args.push(format!("{commit}..{tip}"));
     }
-    let answer = ask_git(root, args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
-    return Ok(answer.status == 0 && !js_trim(answer.stdout.as_str()).is_empty());
+    let answer = ask_git(root, &args, None, GIT_QUERY_TIMEOUT_MS)?;
+    return Ok(answer.status == 0 && !trim_javascript(answer.stdout.as_str()).is_empty());
 }
 
 /// Whether the remote answers a fetch of exactly this commit
@@ -185,7 +180,7 @@ fn remote_fetches_commit_of(
 ) -> Result<PublishedAtRemote, String> {
     let made = ask_git(
         bare,
-        words_of(&["init", "--bare", "--quiet"]).as_slice(),
+        &words_of(&["init", "--bare", "--quiet"]),
         None,
         GIT_QUERY_TIMEOUT_MS,
     )?;
@@ -195,16 +190,16 @@ fn remote_fetches_commit_of(
             git_failure_words_of(&made)
         ));
     }
-    let mut fetch_args = words_of(&[
+    let fetch_args = words_of(&[
         "fetch",
         "--quiet",
         "--depth=1",
         "--filter=tree:0",
         "--no-tags",
+        remote_url,
+        commit,
     ]);
-    fetch_args.push(remote_url.to_owned());
-    fetch_args.push(commit.to_owned());
-    let fetched = ask_git(bare, fetch_args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
+    let fetched = ask_git(bare, &fetch_args, None, GIT_QUERY_TIMEOUT_MS)?;
     if fetched.status == 0 {
         return Ok(PublishedAtRemote::Published);
     }

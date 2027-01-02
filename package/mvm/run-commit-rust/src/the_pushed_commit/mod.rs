@@ -22,9 +22,11 @@
 //! each using only files listed before it:
 //!
 //! - `text_and_hashes.rs`:
-//!   JavaScript-style trimming,
 //!   the full-hash test,
+//!   the leading-slash and first-word cuts,
 //!   and the quoting of a long command output.
+//!   JavaScript trimming comes from the
+//!   `monochromatic-javascript-text` crate.
 //! - `git_answer.rs`:
 //!   one Git answer,
 //!   the two time limits,

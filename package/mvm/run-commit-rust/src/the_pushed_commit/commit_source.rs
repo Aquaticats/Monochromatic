@@ -41,10 +41,9 @@ use crate::the_pushed_commit::remote_url::{
     push_command_of,
 };
 /// Import the full-hash test and the trimmed text.
-use crate::the_pushed_commit::text_and_hashes::{
-    is_full_commit_hash_of,
-    js_trim,
-};
+use crate::the_pushed_commit::text_and_hashes::is_full_commit_hash_of;
+/// Import the trim that removes what JavaScript `trim` removes.
+use monochromatic_javascript_text::trim_javascript;
 
 /// One commit a machine can fetch from its anonymous remote.
 #[derive(Debug)]
@@ -162,7 +161,7 @@ pub fn commit_source_of(
         }
     }
     let head = ask_git(root, head_args.as_slice(), None, GIT_QUERY_TIMEOUT_MS)?;
-    let commit = js_trim(head.stdout.as_str()).to_owned();
+    let commit = trim_javascript(head.stdout.as_str()).to_owned();
     if head.status != 0 || !is_full_commit_hash_of(commit.as_str()) {
         return match revision {
             None => Err(format!(
@@ -181,7 +180,7 @@ pub fn commit_source_of(
         GIT_QUERY_TIMEOUT_MS,
     )?;
     let branch = if branch_answer.status == 0 {
-        js_trim(branch_answer.stdout.as_str()).to_owned()
+        trim_javascript(branch_answer.stdout.as_str()).to_owned()
     } else {
         String::new()
     };
