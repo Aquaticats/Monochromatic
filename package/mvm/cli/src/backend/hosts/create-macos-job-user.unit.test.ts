@@ -277,7 +277,37 @@ await describe({
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData"))',);
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData/agent/trial/users"))',);
         expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData"))',);
-        expect(profile.split('\n',).filter((line,) => line.includes('(literal',),).length,).toBe(4,);
+        expect(profile.split('\n',).filter((line,) => line.startsWith('(allow file-read* (literal',),).length,).toBe(4,);
+      },
+    },),
+    it({
+      name: 'the sandbox profile lets no job write its authorized_keys or read the key folder',
+      fn: async () => {
+        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
+        expect(profile,).toContain('(deny file-write* (subpath "/Volumes/MacData/job-users/jobtest/home/.ssh"))',);
+        expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData/job-users/jobtest/ssh"))',);
+        const lines = profile.split('\n',);
+        const allowBase = lines.findIndex((line,) => line.includes('(allow file-write* (subpath "/Volumes/MacData/job-users/jobtest"))',),);
+        const denySshWrite = lines.findIndex((line,) => line.includes('(deny file-write* (subpath "/Volumes/MacData/job-users/jobtest/home/.ssh"))',),);
+        expect(allowBase,).toBeGreaterThan(-1,);
+        expect(denySshWrite,).toBeGreaterThan(allowBase,);
+      },
+    },),
+    it({
+      name: 'the sandbox profile lets no job run the programs that start work outside it',
+      fn: async () => {
+        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
+        expect(profile,).toContain('(deny process-exec (literal "/usr/bin/crontab") (literal "/usr/bin/at") (literal "/bin/launchctl") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',);
+        expect(profile,).toContain('(deny job-creation)',);
+        expect(profile,).toContain('(deny appleevent-send)',);
+      },
+    },),
+    it({
+      name: 'the sandbox profile lets no job reach LaunchServices or this computer on port 22',
+      fn: async () => {
+        const profile = jobUserSandboxProfile('/Volumes/MacData/job-users/jobtest',);
+        expect(profile,).toContain('(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd") (global-name-regex #"^com\\.apple\\.lsd\\.") (global-name-regex #"^com\\.apple\\.coreservices\\.launch"))',);
+        expect(profile,).toContain('(deny network-outbound (remote ip "localhost:22"))',);
       },
     },),
     it({
