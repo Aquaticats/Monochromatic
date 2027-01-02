@@ -512,9 +512,9 @@ fn open_fifo_writer(
 }
 
 /// What:
-///  Brings the server's only serialized work to a stop on a FIFO source.
+///  Brings the server's only serialized work to a stop on a FIFO config file.
 /// Why:
-///  The run holds the run lock until the test's guard drops the FIFO writer.
+///  The run holds the run lock while it reads the config until the guard drops the FIFO writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -524,7 +524,6 @@ fn make_work_stick(
     socket: &Path,
     handshake: &str,
     blocking_config: &Path,
-    fifo: &Path,
     time_left: Duration,
 ) -> io::Result<Box<dyn Any>> {
     let deadline = Instant::now() + time_left;
@@ -532,7 +531,7 @@ fn make_work_stick(
     stream.set_write_timeout(Some(remaining(deadline)?))?;
     let requests = format!("{handshake}{}", run_line(2, blocking_config));
     stream.write_all(requests.as_bytes())?;
-    let writer = open_fifo_writer(fifo, deadline)?;
+    let writer = open_fifo_writer(blocking_config, deadline)?;
     return Ok(Box::new(writer) as Box<dyn Any>);
 }
 
@@ -602,22 +601,18 @@ fn the_server_takes_a_new_client_in_every_state() {
     let harness = Harness::new();
     let root = harness.repo.path().to_path_buf();
     let blocking_config = root.join("blocking.config.jsonc");
-    let fifo = root.join("blocking-source");
     harness.write(
         "file-enforcer.config.jsonc",
         r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#,
     );
-    harness.write(
-        "blocking.config.jsonc",
-        r#"{"rules": [{"kind": "concat", "id": "b", "output": "blocked.txt", "parts": [{"file": "blocking-source"}]}]}"#,
-    );
-    let fifo_name = CString::new(fifo.as_os_str().as_bytes()).expect("the FIFO path has no null");
+    let fifo_name =
+        CString::new(blocking_config.as_os_str().as_bytes()).expect("the FIFO path has no null");
     // SAFETY: `fifo_name` is a live null-terminated path and the mode names only permissions.
     let made = unsafe { libc::mkfifo(fifo_name.as_ptr(), 0o600) };
     assert_eq!(
         made,
         0,
-        "the blocking input FIFO is made: {}",
+        "the blocking config FIFO is made: {}",
         io::Error::last_os_error()
     );
     let socket = harness.runtime.path().join("shared-check.sock");
@@ -645,15 +640,8 @@ fn the_server_takes_a_new_client_in_every_state() {
     let stick_socket = socket.clone();
     let stick_handshake = handshake.clone();
     let stick_config = blocking_config.clone();
-    let stick_fifo = fifo.clone();
     let make_stick = move |time_left: Duration| -> io::Result<Box<dyn Any>> {
-        return make_work_stick(
-            &stick_socket,
-            &stick_handshake,
-            &stick_config,
-            &stick_fifo,
-            time_left,
-        );
+        return make_work_stick(&stick_socket, &stick_handshake, &stick_config, time_left);
     };
     let end_socket = socket.clone();
     let end_handshake = handshake.clone();
