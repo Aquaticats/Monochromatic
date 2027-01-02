@@ -89,8 +89,7 @@ pub(crate) fn cache_dir_for(who: &WhoAsked) -> Option<PathBuf> {
 
 /// Read the folder holding dated price copies for who asked.
 /// What:
-///     `price_lists_dir_for` answers the caller's `MVM_PRICE_LISTS_DIR` when it names
-///     a non-empty trimmed folder,
+///     `price_lists_dir_for` answers the caller's `MVM_PRICE_LISTS_DIR` when it names a non-empty trimmed folder,
 ///     else `price-lists` under the cache folder.
 ///     Its sibling `cache_dir_for` holds the cache folder it falls back to.
 /// Why:
