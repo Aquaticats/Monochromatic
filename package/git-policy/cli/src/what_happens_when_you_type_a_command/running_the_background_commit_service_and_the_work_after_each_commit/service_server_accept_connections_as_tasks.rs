@@ -62,6 +62,14 @@ use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_
 use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 use std::os::unix::net::UnixListener;
 /// What:
+///  `Cell` holds one value per thread,
+///  `take` moves that value out and leaves its default (its siblings `Mutex` and `RefCell` lend the value instead),
+///  and `set` puts a value back.
+/// Why:
+///  The list of silent connections belongs to the acceptor's own thread alone,
+///  so the accept loop and the function that wins the reserve back share it without a lock.
+use std::cell::Cell;
+/// What:
 ///  `AtomicBool` is a flag shared by a connection task and the acceptor,
 ///  and `Ordering` says how the two see its value.
 /// Why:
@@ -71,16 +79,11 @@ use std::sync::atomic::{
     Ordering,
 };
 /// What:
-///  `Arc` shares one value between tasks,
-///  `Mutex` gives one writer at a time,
-///  and `PoisonError::into_inner` keeps the value after a panic.
+///  `Arc` is a reference-counted pointer shared between tasks;
+///  its siblings `Rc` (single-threaded) and `Box` (one owner) cannot cross task boundaries.
 /// Why:
-///  The acceptor starts each connection task and later asks which silent connection to end.
-use std::sync::{
-    Arc,
-    Mutex,
-    PoisonError,
-};
+///  The acceptor and every connection task share the one retirement flag and one request-seen flag per connection.
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
 /// What:
@@ -136,6 +139,26 @@ struct SilentConnection {
     task: JoinHandle<()>,
 }
 
+/// What:
+///  `thread_local!` gives every thread its own value of a static,
+///  so the connections thread has its own list of silent connections.
+/// Why:
+///  The accept loop is the only reader and writer of that list,
+///  so it needs no lock shared with the connection tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const silentConnections: SilentConnection[] = [];
+/// ```
+thread_local! {
+    /// What:
+    ///  The connections that have not read their request line yet,
+    ///  oldest first.
+    /// Why:
+    ///  A reserve lost to another thread's open is won back by ending the longest silent connection.
+    static SILENT_CONNECTIONS: Cell<Vec<SilentConnection>> = const { Cell::new(Vec::new()) };
+}
+
 /// Whether a connection task has not read its request line yet and still runs.
 /// Why:
 ///  Only such a connection may be ended to free a descriptor for the reserve.
@@ -143,56 +166,58 @@ fn still_waiting_for_its_request_line(entry: &SilentConnection) -> bool {
     return !entry.request_seen.load(Ordering::Acquire) && !entry.task.is_finished();
 }
 
+/// Drops from `held` every connection that has read its request line or has ended,
+/// and says whether an ended connection freed a descriptor.
+/// Why:
+///  A connection that has read its request line is no longer silent,
+///  and one whose task already ended holds no descriptor to free.
+fn remove_connections_that_are_no_longer_silent(held: &mut Vec<SilentConnection>) -> bool {
+    let mut descriptor_freed: bool = false;
+    let mut index: usize = 0;
+    while index < held.len() {
+        let keep: bool = still_waiting_for_its_request_line(&held[index]);
+        if keep {
+            index += 1;
+        } else {
+            let entry: SilentConnection = held.remove(index);
+            if entry.task.is_finished() {
+                descriptor_freed = true;
+            }
+        }
+    }
+    return descriptor_freed;
+}
+
+/// Ends the longest silent connection to win a lost reserve back,
+/// and says whether one was ended or its task had already finished.
+/// Why:
+///  `OpenFileInReserve::win_back` calls this without an argument when another open took the reserve's number;
+///  the list lives on this thread,
+///  so the named function reaches it without a closure.
+async fn end_the_longest_silent_connection() -> bool {
+    let mut held: Vec<SilentConnection> = SILENT_CONNECTIONS.take();
+    let descriptor_freed: bool = remove_connections_that_are_no_longer_silent(&mut held);
+    let chosen: Option<JoinHandle<()>> = if held.is_empty() {
+        None
+    } else {
+        Some(held.remove(0).task)
+    };
+    SILENT_CONNECTIONS.set(held);
+    let Some(task) = chosen else {
+        return descriptor_freed;
+    };
+    task.abort();
+    let _ended: Result<(), tokio::task::JoinError> = task.await;
+    return true;
+}
+
 /// Ends the longest silent connection to win a lost reserve back,
 /// and says whether a reserve stands now.
 /// Why:
 ///  Another open can take the number the reserve gave up before the accept runs;
 ///  the crate retries the standing file after each connection this function ends.
-async fn win_the_reserve_back(
-    reserve: &OpenFileInReserve,
-    silent_connections: &Arc<Mutex<Vec<SilentConnection>>>,
-) -> bool {
-    let waiting: Arc<Mutex<Vec<SilentConnection>>> = Arc::clone(silent_connections);
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "`OpenFileInReserve::win_back` accepts only a callable with no arguments, and this closure must carry the silent connections it ends; see package/git-policy/cli/doc/closure-lint-suppressions.md"
-        )
-    )]
-    let outcome: std::io::Result<bool> = reserve
-        .win_back(|| {
-            let mut descriptor_freed: bool = false;
-            let chosen: Option<JoinHandle<()>> = {
-                let mut held = waiting.lock().unwrap_or_else(PoisonError::into_inner);
-                let mut index: usize = 0;
-                while index < held.len() {
-                    let keep: bool = still_waiting_for_its_request_line(&held[index]);
-                    if keep {
-                        index += 1;
-                    } else {
-                        let entry: SilentConnection = held.remove(index);
-                        if entry.task.is_finished() {
-                            descriptor_freed = true;
-                        }
-                    }
-                }
-                if held.is_empty() {
-                    None
-                } else {
-                    Some(held.remove(0).task)
-                }
-            };
-            return async move {
-                let Some(task) = chosen else {
-                    return descriptor_freed;
-                };
-                task.abort();
-                let _ended: Result<(), tokio::task::JoinError> = task.await;
-                return true;
-            };
-        })
-        .await;
+async fn win_the_reserve_back(reserve: &OpenFileInReserve) -> bool {
+    let outcome: std::io::Result<bool> = reserve.win_back(end_the_longest_silent_connection).await;
     return match outcome {
         Ok(true) => true,
         Ok(false) => {
@@ -396,9 +421,6 @@ async fn accept_connections(
             std::process::exit(EXIT_NO_WORKER);
         }
     };
-    // What: The connections that have not read their request line yet, oldest first.
-    // Why:  A reserve lost to another thread's open is won back by ending the longest silent connection.
-    let silent_connections: Arc<Mutex<Vec<SilentConnection>>> = Arc::new(Mutex::new(Vec::new()));
     loop {
         match listener.accept().await {
             Ok((connection, _address)) => {
@@ -409,14 +431,13 @@ async fn accept_connections(
                     Arc::clone(&a_client_asked_to_retire),
                     Arc::clone(&request_seen),
                 ));
-                let mut silent = silent_connections
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                silent.retain(still_waiting_for_its_request_line);
-                silent.push(SilentConnection {
+                let mut held: Vec<SilentConnection> = SILENT_CONNECTIONS.take();
+                let _freed: bool = remove_connections_that_are_no_longer_silent(&mut held);
+                held.push(SilentConnection {
                     request_seen,
                     task,
                 });
+                SILENT_CONNECTIONS.set(held);
             }
             Err(error) if no_descriptor_left(&error) && reserve.is_held() => {
                 service_error_line(format!(
@@ -425,20 +446,13 @@ async fn accept_connections(
                 reserve.give_up();
                 match listener.accept().await {
                     Ok((connection, _address)) => {
-                        refuse_when_no_descriptor_is_left(
-                            connection,
-                            &shared,
-                            &reserve,
-                            &silent_connections,
-                        )
-                        .await;
+                        refuse_when_no_descriptor_is_left(connection, &shared, &reserve).await;
                     }
                     Err(second) => {
                         service_error_line(format!(
                             "a connection could not be accepted even after the reserved descriptor was given up: {second}"
                         ).as_str());
-                        let _recovered: bool =
-                            win_the_reserve_back(&reserve, &silent_connections).await;
+                        let _recovered: bool = win_the_reserve_back(&reserve).await;
                     }
                 }
             }
@@ -446,7 +460,7 @@ async fn accept_connections(
                 service_error_line(format!(
                     "a connection could not be accepted because no descriptor was left and no reserve is held, so the acceptor asks for the reserve back: {error}"
                 ).as_str());
-                let _recovered: bool = win_the_reserve_back(&reserve, &silent_connections).await;
+                let _recovered: bool = win_the_reserve_back(&reserve).await;
                 tokio::time::sleep(ACCEPT_BACKOFF).await;
             }
             Err(error) => {
@@ -481,7 +495,6 @@ async fn refuse_when_no_descriptor_is_left(
     mut connection: tokio::net::UnixStream,
     shared: &ConnectionShared,
     reserve: &OpenFileInReserve,
-    silent_connections: &Arc<Mutex<Vec<SilentConnection>>>,
 ) {
     let sender_user: Option<u32> = connection.peer_cred().ok().map(user_of);
     if sender_user == Some(rustix::process::geteuid().as_raw()) {
@@ -512,6 +525,6 @@ async fn refuse_when_no_descriptor_is_left(
             format!("the refused connection's number could not become the next reserve: {problem}")
                 .as_str(),
         );
-        let _recovered: bool = win_the_reserve_back(reserve, silent_connections).await;
+        let _recovered: bool = win_the_reserve_back(reserve).await;
     }
 }
