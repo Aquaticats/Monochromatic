@@ -77,71 +77,21 @@ use super::the_pins::{
 const DIGEST_HEX_LENGTH: usize = 32;
 
 /// What:
-///     Appends a JSON string literal for one text,
-///     spelled the way `JSON.stringify` spells it:
-///     quotes and backslashes escaped,
-///     control characters escaped with `\b`,
-///     `\f`,
-///     `\n`,
-///     `\r`,
-///     `\t` or
-///     `\u00xx`,
-///     and every other character written as itself.
+///     Appends one text as a JSON string,
+///     spelled by `serde_json`.
 /// Why:
-///     The digest inputs hash the exact JSON text the TypeScript program
-///     produced,
-///     so the spelling must match character for character;
-///     values may hold quotes,
-///     newlines and other scripts.
+///     The digest inputs hash the exact JSON text the TypeScript program produced,
+///     and `serde_json` escapes the same characters in the same way as `JSON.stringify`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// JSON.stringify(text)
+/// into += JSON.stringify(text);
 /// ```
 fn append_json_string(
     into: &mut String,
     text: &str,
 ) {
-    into.push('"');
-    for character in text.chars() {
-        // What:     `match character { '"' => ..., '\\' => ..., '\n' => ..., _ => ... }`
-        //           picks the JSON escape each character takes.
-        // Why:      `JSON.stringify` escapes these same characters.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // switch (character) {
-        //   case '"': out += '\\"'; break;
-        //   case '\\': out += '\\\\'; break;
-        //   case '\n': out += '\\n'; break;
-        //   default: out += character;
-        // }
-        // ```
-        match character {
-            '"' => into.push_str("\\\""),
-            '\\' => into.push_str("\\\\"),
-            '\n' => into.push_str("\\n"),
-            '\r' => into.push_str("\\r"),
-            '\t' => into.push_str("\\t"),
-            '\u{8}' => into.push_str("\\b"),
-            '\u{c}' => into.push_str("\\f"),
-            other if other < ' ' => {
-                // What:     `format!("\\u{other:04x}")` writes `\u` plus four
-                //           lowercase hex digits, zero padded.
-                // Why:      Control characters below the space that have no
-                //           short escape are spelled this way by `JSON.stringify`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // out += '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0');
-                // ```
-                let code = u32::from(other);
-                into.push_str(format!("\\u{code:04x}").as_str());
-            }
-            other => into.push(other),
-        }
-    }
-    into.push('"');
+    into.push_str(serde_json::Value::from(text).to_string().as_str());
 }
 
 /// What:
