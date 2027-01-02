@@ -1601,8 +1601,8 @@ fn commit_source_with_real_git() {
         work.as_path(),
         words(&["config", "branch.main.merge", "refs/heads/main"]).as_slice(),
     );
-    let ask = |root: &str, args: &[String], input: Option<&str>, longest_ms: u64| {
-        return run_real_git(home.as_path(), root, args, input, longest_ms);
+    let ask = |asked_folder: &str, args: &[String], input: Option<&str>, longest_ms: u64| {
+        return run_real_git(home.as_path(), asked_folder, args, input, longest_ms);
     };
     let source = |revision: Option<&str>| {
         return commit_source_of(
