@@ -2,83 +2,77 @@
  The per-machine lock that keeps two local `run-commit` calls from writing one
  standing machine's checkout at the same time.
 
- A lock is an atomic symbolic link whose target holds the owner's process id,
- process start id, a fresh token and the process namespace the owner lives in,
- so a complete owner record exists from the moment the link appears. A link
- whose owner is gone is removed by the next caller, which is how a caller killed
- in the middle does not block the next call for good. An owner in another
- process namespace counts as alive: its process id means another process here,
- or none. The next run takes such a lock over after one day, when the machine of
- its run has been ended by the provider. The guest script also locks its checkout with `flock`, so callers on
- different hosts are kept apart there and the kernel releases that lock when the
- guest process dies.
-
- Taking over a dead owner's link, in this order (the Rust lock being written
- on another branch follows the same steps):
-
- 1. Read the link; its owner is dead (or over one day in another
-    namespace); its text is D. Pause at `beforeClaim`.
- 2. Make a second link beside the first, exclusively, named from a digest
-    of D and pointing at this process's owner text. If it is there already,
-    its owner living means refuse as busy; its owner dead means repeat this
-    step once with a digest of that dead text. Pause at `afterClaim`.
- 3. Pause at `beforeCheck`. Read the first link again; unless it still
-    says D, remove the second links held and begin again (step 1).
- 4. Pause at `beforeReplace`. Rename a fresh link of this process over
-    the first link in one atomic step. Pause at `beforeReleaseClaims`,
-    then remove the second links held.
-
- Only who holds the second link for D may replace D, so a living holder's
- link is never moved or removed by anybody else (step 2's exclusivity
- decides the one taker; step 3 proves D was not replaced meanwhile).
- A taker killed between steps 2 and 4 leaves its second link, whose
- owner is dead, so the next taker claims a link for that dead text and
- goes on; the stale second link keeps the digest of the text it gated,
- so it blocks no other text.
+ Holding the lock is an open file description with a kernel `flock` exclusive
+ lock on `<name>.lock`. The kernel releases it when the process closes the file
+ or dies, so a killed taker leaves no claim behind and the next caller starts
+ at once. The lock file itself stays in place, and lock holders never unlink it:
+ replacing the file would let two callers lock different inodes. The Rust lock
+ in `package/mvm/cli-rust/src/gcloud/run_commit_lock.rs` uses the same file and
+ the same kernel lock. The guest script also locks its checkout with `flock`,
+ so callers on different hosts are kept apart there.
 
  @module
  */
 
-import { randomBytes, } from 'node:crypto';
+import {
+  spawn,
+} from 'node:child_process';
+import {
+  once,
+} from 'node:events';
+import {
+  constants,
+} from 'node:fs';
 import {
   mkdir,
+  open,
   readlink,
-  rename,
-  symlink,
+  type FileHandle,
   unlink,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { DATA_DIR, } from '../../config.ts';
 import {
-  ownerProcessIsAlive,
-  readProcessNamespace,
-  readProcessStartId,
-} from '../process-owner.ts';
-import {
-  OWNER_NAMESPACE_SEPARATOR,
-  claimPathOf,
-  ownerMayBeTakenOver,
-  parseOwnerText,
-  removeOwnClaims,
-} from './run-commit-lock-claims.ts';
+  oldLockLinkMayBeTakenOver,
+  oldLockOwnerIsAlive,
+  parseOldLockOwner,
+} from './run-commit-lock-old-link.ts';
 
 //region Constants
 
 /**
- Folder under mvm's data directory holding one lock link per machine.
+ Folder under mvm's data directory holding one lock file per machine.
  */
 const LOCK_DIRECTORY_NAME = 'run-commit-locks';
 
 /**
- Bytes in a lock's random token.
+ Exit status `flock` reports when another open file description holds the lock.
  */
-const LOCK_TOKEN_BYTES = 16;
+const FLOCK_CONFLICT_STATUS = 200;
 
 /**
- Attempts to create a lock after removing a dead owner's link.
+ Attempts to open the lock file while an old lock link may be replaced.
  */
-const LOCK_ACQUIRE_ATTEMPTS = 3;
+const LOCK_OPEN_ATTEMPTS = 3;
+
+/**
+ Error code of an operation whose target is gone.
+ */
+const NOT_FOUND_CODE = 'ENOENT';
+
+/**
+ Error code of a path that is not a symbolic link.
+ */
+const NOT_SYMLINK_CODE = 'EINVAL';
+
+/**
+ Permission bits of a newly created lock file, readable and writable by its owner alone.
+ */
+const LOCK_FILE_MODE = 0o600;
 
 //endregion Constants
 
@@ -102,26 +96,240 @@ export class RunCommitMachineBusyError extends Error {
 }
 
 /**
- Step of a takeover at which `beforeTakingOverALink` pauses a caller.
+ Step at which `beforeTakingTheLock` pauses a caller.
  */
-export type RunCommitLockPauseStep =
-  | 'beforeClaim'
-    | 'afterClaim'
-    | 'beforeCheck'
-    | 'beforeReplace'
-    | 'beforeReleaseClaims';
+export type RunCommitLockStep = 'beforeLock' | 'afterLock';
 
 /**
  One held machine lock, disposed on scope exit.
  */
 export type RunCommitMachineLock = AsyncDisposable & {
   /**
-   Path of the symbolic link holding the lock.
+   Path of the lock file.
    */
   readonly path: string;
 };
 
 //endregion Errors and type
+
+//region Kernel lock
+
+/**
+ Takes an exclusive `flock` on an open file through util-linux `flock`, which
+ inherits the open file description as standard input. The lock belongs to the
+ inherited description, so it stays held on `handle` after the helper exits and
+ the kernel drops it when `handle` closes or the process dies.
+
+ @param handle - open file whose lifetime bounds the lock
+
+ @param nonblock - whether to refuse at once when another description holds the lock
+
+ @returns whether the lock was taken; false means another description holds it
+
+ @throws Error when `flock` cannot run or ends without taking or refusing the lock
+ */
+async function lockFile({
+  handle,
+  nonblock,
+}: {
+  readonly handle: FileHandle;
+  readonly nonblock: boolean;
+},): Promise<boolean> {
+  /**
+   The helper holding the lock on the shared open file description.
+   */
+  const child = spawn(
+    'flock',
+    [
+      '--exclusive',
+      ...(nonblock
+        ? [
+          '--nonblock',
+          `--conflict-exit-code=${String(FLOCK_CONFLICT_STATUS,)}`,
+        ]
+        : []),
+      '0',
+    ],
+    {
+      env: {},
+      stdio: [
+        handle.fd,
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   What the helper wrote on standard error.
+   */
+  const stderr: string[] = [];
+  child.stderr
+    ?.setEncoding('utf8',)
+    .on(
+    'data',
+    function collect(chunk: string,) { stderr.push(chunk,); },
+    );
+  /**
+   The helper's status and signal once it closed.
+   */
+  const closed: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   The helper's exit status and termination signal.
+   */
+  const [status, signal,] = closed;
+  if (status === FLOCK_CONFLICT_STATUS)
+    return false;
+  if (status === 0)
+    return true;
+  throw new Error(`flock could not lock the run-commit lock (status ${String(status,)}, signal ${String(signal,)}): ${stderr.join('',)}`,);
+}
+
+/**
+ Takes a non-blocking exclusive `flock` on an open file.
+
+ @param handle - open file whose lifetime bounds the lock
+
+ @returns whether the lock was taken; false means another description holds it
+ */
+async function tryExclusiveLock(handle: FileHandle,): Promise<boolean> {
+  return await lockFile({
+    handle,
+    nonblock: true,
+  },);
+}
+
+/**
+ Error code carried by a failed filesystem call.
+
+ @param error - caught value
+
+ @returns the code, or empty text when the value carries none
+ */
+function errorCode(error: unknown,): string {
+  if (!(Error.isError(error,)))
+    return '';
+  if (!('code' in error))
+    return '';
+  /**
+   The error's code value, if it carries one.
+   */
+  const { code, } = error;
+  if (!((typeof code) === 'string'))
+    return '';
+  return code;
+}
+
+/**
+ Replaces an old symbolic-link lock with the plain lock file, if the old link
+ has no living owner. A lock on the folder keeps two new callers from removing
+ the link at once.
+
+ @param name - machine name without mvm's prefix
+
+ @param path - lock file path
+ */
+async function replaceOldLockLink({
+  name,
+  path,
+}: {
+  readonly name: string;
+  readonly path: string;
+},): Promise<void> {
+  try {
+    /**
+     Target text of the old lock link.
+     */
+    const target = await readlink(path,);
+    if (!(await oldLockLinkMayBeTakenOver({
+      path,
+      target,
+    },)))
+      throw new RunCommitMachineBusyError(name,);
+  }
+  catch (error: unknown) {
+    if (errorCode(error,) !== NOT_FOUND_CODE)
+      throw error;
+    return;
+  }
+  /**
+   Open folder holding the lock, whose own kernel lock serializes replacement.
+   */
+  await using folder = await open(
+    dirname(path,),
+    constants.O_RDONLY,
+  );
+  await lockFile({
+    handle: folder,
+    nonblock: false,
+  },);
+  try {
+    /**
+     Link target read again under the folder lock, after another caller may
+     have replaced the link.
+     */
+    const current = await readlink(path,);
+    if (!(await oldLockLinkMayBeTakenOver({
+      path,
+      target: current,
+    },)))
+      throw new RunCommitMachineBusyError(name,);
+    await unlink(path,);
+  }
+  catch (error: unknown) {
+    if (errorCode(error,) === NOT_SYMLINK_CODE)
+      return;
+    if (errorCode(error,) !== NOT_FOUND_CODE)
+      throw error;
+  }
+}
+
+/**
+ Opens the lock file for one name, replacing a symbolic link left by an older
+ mvm whose owner record lived in its target and has gone.
+
+ @param path - lock file path
+
+ @param name - machine name without mvm's prefix
+
+ @returns the open file handle
+
+ @throws {@link RunCommitMachineBusyError} when a living old-format holder owns the link
+ */
+async function openLockFile({
+  name,
+  path,
+}: {
+  readonly name: string;
+  readonly path: string;
+},): Promise<FileHandle> {
+  for (let attempt = 0; attempt < LOCK_OPEN_ATTEMPTS; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one open per bounded attempt after an old link is replaced
+      return await open(
+        path,
+        constants.O_CREAT
+          | constants.O_RDWR
+          | constants.O_NOFOLLOW,
+        LOCK_FILE_MODE,
+      );
+    }
+    catch (error: unknown) {
+      if (errorCode(error,) !== 'ELOOP')
+        throw error;
+      // oxlint-disable-next-line no-await-in-loop -- one old-link check per bounded attempt
+      await replaceOldLockLink({
+        name,
+        path,
+      },);
+    }
+  }
+  throw new Error(`run-commit lock file '${path}' could not be opened`,);
+}
+
+//endregion Kernel lock
 
 //region Lock
 
@@ -130,11 +338,11 @@ export type RunCommitMachineLock = AsyncDisposable & {
 
  @param name - machine name without mvm's prefix
 
- @param lockDirectory - folder holding lock links, defaulting to mvm's data folder
+ @param lockDirectory - folder holding lock files, defaulting to mvm's data folder
 
- @param beforeTakingOverALink - pause at each takeover step, named in the module comment; a test holds a caller at one step while other callers try
+ @param beforeTakingTheLock - pause at each lock step, named in the module comment; a test holds a caller at one step while other callers try
 
- @returns the held lock, whose disposal removes the link
+ @returns the held lock, whose disposal closes the file and releases the lock
 
  @throws {@link RunCommitMachineBusyError} when a live caller holds the lock
 
@@ -144,14 +352,14 @@ export type RunCommitMachineLock = AsyncDisposable & {
  ```
  */
 export async function acquireRunCommitLock({
-  beforeTakingOverALink,
+  beforeTakingTheLock,
   name,
   lockDirectory = join(
     DATA_DIR,
     LOCK_DIRECTORY_NAME,
   ),
 }: {
-  readonly beforeTakingOverALink?: (step: RunCommitLockPauseStep,) => Promise<void>;
+  readonly beforeTakingTheLock?: (step: RunCommitLockStep,) => Promise<void>;
   readonly name: string;
   readonly lockDirectory?: string;
 },): Promise<RunCommitMachineLock> {
@@ -163,272 +371,37 @@ export async function acquireRunCommitLock({
     },
   );
   /**
-   Path of this machine's lock link.
+   Path of this machine's lock file.
    */
   const path = join(
     lockDirectory,
     `${name}.lock`,
   );
   /**
-   Fresh token identifying this acquisition.
+   Open description of the lock file; closing it releases the lock.
    */
-  const token = randomBytes(LOCK_TOKEN_BYTES,)
-    .toString('hex',);
-  /**
-   This process's start id, empty when unavailable.
-   */
-  const startId = await readProcessStartId(process.pid,);
-  /**
-   This process's namespace identity, empty when unavailable.
-   */
-  const namespaceId = await readProcessNamespace();
-  /**
-   Owner text the symbolic link points at.
-   */
-  const ownerText = `mvm-run-commit-lock pid=${String(process.pid,)} start=${startId} token=${token}${namespaceId === '' ? '' : `${OWNER_NAMESPACE_SEPARATOR}${namespaceId}`}`;
-  /**
-   The held lock for this acquisition, removing only its own link.
-
-   @returns the held lock
-   */
-  function heldLock(): RunCommitMachineLock {
-    return {
-      path,
-      async [Symbol.asyncDispose](): Promise<void> {
-        try {
-          /**
-           Current target of the link, to remove only this holder's own link.
-           */
-          const current = await readlink(path,);
-          if (current !== ownerText)
-            return;
-          await unlink(path,);
-        }
-        catch (error: unknown) {
-          if (!(Error.isError(error,) && ('code' in error)
-            && (error.code === 'ENOENT')))
-            throw error;
-        }
-      },
-    };
+  const handle = await openLockFile({
+    name,
+    path,
+  },);
+  try {
+    if (beforeTakingTheLock !== undefined)
+      await beforeTakingTheLock('beforeLock',);
+    if (!(await tryExclusiveLock(handle,)))
+      throw new RunCommitMachineBusyError(name,);
+    if (beforeTakingTheLock !== undefined)
+      await beforeTakingTheLock('afterLock',);
   }
-  /**
-   Pause at one takeover step when a caller asked for a pause.
-
-   @param step - takeover step being reached
-   */
-  async function pauseAt(step: RunCommitLockPauseStep,): Promise<void> {
-    if (beforeTakingOverALink !== undefined)
-      await beforeTakingOverALink(step,);
+  catch (error: unknown) {
+    await handle.close();
+    throw error;
   }
-  for (let attempt = 0; attempt < LOCK_ACQUIRE_ATTEMPTS; attempt += 1) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one bounded retry after removing a dead owner's link
-      await symlink(
-        ownerText,
-        path,
-      );
-      return heldLock();
-    }
-    catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error)
-        && (error.code === 'EEXIST')))
-        throw error;
-      /**
-       Existing lock's target.
-       */
-      let existing = '';
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- one read of the existing link per bounded attempt
-        existing = await readlink(path,);
-      }
-      catch (readError: unknown) {
-        if (Error.isError(readError,) && ('code' in readError)
-          && (readError.code === 'ENOENT'))
-          continue;
-        throw readError;
-      }
-      /**
-       Parsed owner record, or unknown.
-       */
-      const owner = parseOwnerText(existing,);
-      if (owner.kind === 'unknown')
-        throw new RunCommitMachineBusyError(name,);
-      /**
-       Whether this link's owner may be taken over.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      if (!(await ownerMayBeTakenOver({
-        owner,
-        path,
-      },)))
-        throw new RunCommitMachineBusyError(name,);
-      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
-      await pauseAt('beforeClaim',);
-      /**
-       Claim links this acquisition holds, gating the text named by `claimFor`.
-       */
-      const claims: string[] = [];
-      /**
-       Text whose claim link gates the replacement, dead texts chained.
-       */
-      let claimFor = existing;
-      /**
-       Whether a claim link is held.
-       */
-      let claimed = false;
-      for (let claimAttempt = 0; (claimAttempt < LOCK_ACQUIRE_ATTEMPTS) && (!claimed); claimAttempt += 1) {
-        /**
-         Claim link for the text currently gated.
-         */
-        const claimPath = claimPathOf({
-          lockDirectory,
-          name,
-          text: claimFor,
-        },);
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- one claim link per bounded claim attempt
-          await symlink(
-            ownerText,
-            claimPath,
-          );
-          claims.push(claimPath,);
-          claimed = true;
-        }
-        catch (claimError: unknown) {
-          if (!(Error.isError(claimError,) && ('code' in claimError)
-            && (claimError.code === 'EEXIST'))) {
-            // oxlint-disable-next-line no-await-in-loop -- give up a claim this attempt made before failing
-            await removeOwnClaims({
-              claims,
-              ownerText,
-            });
-            throw claimError;
-          }
-          /**
-           Text of the claim link already there.
-           */
-          let claimText = '';
-          try {
-            // oxlint-disable-next-line no-await-in-loop -- one read of the claim link per bounded claim attempt
-            claimText = await readlink(claimPath,);
-          }
-          catch (readError: unknown) {
-            if (Error.isError(readError,) && ('code' in readError)
-              && (readError.code === 'ENOENT'))
-              continue;
-            throw readError;
-          }
-          /**
-           Parsed claim owner, or unknown.
-           */
-          const claimOwner = parseOwnerText(claimText,);
-          if ((claimOwner.kind === 'unknown')
-            // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded claim attempt
-            || (!(await ownerMayBeTakenOver({
-              owner: claimOwner,
-              path: claimPath,
-            },)))) {
-            // oxlint-disable-next-line no-await-in-loop -- give up a claim this attempt made before refusing
-            await removeOwnClaims({
-              claims,
-              ownerText,
-            });
-            throw new RunCommitMachineBusyError(name,);
-          }
-          // The claim's owner is dead: gate on a claim for its text instead.
-          claimFor = claimText;
-        }
-      }
-      if (!claimed) {
-        // oxlint-disable-next-line no-await-in-loop -- give up claims this attempt made before refusing
-        await removeOwnClaims({
-          claims,
-          ownerText,
-        });
-        throw new RunCommitMachineBusyError(name,);
-      }
-      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
-      await pauseAt('afterClaim',);
-      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
-      await pauseAt('beforeCheck',);
-      /**
-       Text of the first link read again.
-       */
-      let current = '';
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- one re-read of the first link per bounded attempt
-        current = await readlink(path,);
-      }
-      catch (readError: unknown) {
-        if (Error.isError(readError,) && ('code' in readError)
-          && (readError.code === 'ENOENT')) {
-          // oxlint-disable-next-line no-await-in-loop -- give up the claims before beginning again
-          await removeOwnClaims({
-            claims,
-            ownerText,
-          });
-          continue;
-        }
-        throw readError;
-      }
-      if (current !== existing) {
-        // oxlint-disable-next-line no-await-in-loop -- give up the claims before beginning again
-        await removeOwnClaims({
-          claims,
-          ownerText,
-        });
-        continue;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
-      await pauseAt('beforeReplace',);
-      /**
-       Fresh link of this process, renamed over the first link in one step.
-       */
-      const fresh = join(
-        lockDirectory,
-        `.${name}.lock.fresh-${token}`,
-      );
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- one fresh link per bounded attempt
-        await symlink(
-          ownerText,
-          fresh,
-        );
-        // oxlint-disable-next-line no-await-in-loop -- one atomic replacement per bounded attempt
-        await rename(
-          fresh,
-          path,
-        );
-      }
-      catch (replaceError: unknown) {
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- take the fresh link away before failing
-          await unlink(fresh,);
-        }
-        catch (removeError: unknown) {
-          if (!(Error.isError(removeError,) && ('code' in removeError)
-            && (removeError.code === 'ENOENT')))
-            throw removeError;
-        }
-        // oxlint-disable-next-line no-await-in-loop -- give up the claims before failing
-        await removeOwnClaims({
-          claims,
-          ownerText,
-        });
-        throw replaceError;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, once per bounded attempt
-      await pauseAt('beforeReleaseClaims',);
-      // oxlint-disable-next-line no-await-in-loop -- take the second links away once per bounded attempt
-      await removeOwnClaims({
-        claims,
-        ownerText,
-      });
-      return heldLock();
-    }
-  }
-  throw new RunCommitMachineBusyError(name,);
+  return {
+    path,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await handle.close();
+    },
+  };
 }
 
 /**
@@ -438,7 +411,7 @@ export async function acquireRunCommitLock({
 
  @param name - machine or template name without mvm's prefix
 
- @param lockDirectory - folder holding lock links, defaulting to mvm's data folder
+ @param lockDirectory - folder holding lock files, defaulting to mvm's data folder
 
  @returns whether a live owner holds the lock
 
@@ -457,31 +430,71 @@ export async function isRunCommitLockHeld({
   readonly name: string;
   readonly lockDirectory?: string;
 },): Promise<boolean> {
+  /**
+   Path of the lock file.
+   */
+  const path = join(
+    lockDirectory,
+    `${name}.lock`,
+  );
   try {
     /**
-     Target text of the lock link.
+     Open description used once to ask the kernel whether the lock is free.
      */
-    const target = await readlink(join(
-      lockDirectory,
-      `${name}.lock`,
-    ),);
-    /**
-     Parsed owner record, or unknown.
-     */
-    const owner = parseOwnerText(target,);
-    if (owner.kind === 'unknown')
-      return true;
-    return await ownerProcessIsAlive({
-      ...(owner.namespaceId === undefined ? {} : { processNamespace: owner.namespaceId, }),
-      pid: owner.pid,
-      processStart: owner.startId,
-    },);
+    await using handle = await open(
+      path,
+      constants.O_RDWR | constants.O_NOFOLLOW,
+    );
+    try {
+      return !(await tryExclusiveLock(handle,));
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,))
+        return true;
+      throw error;
+    }
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return false;
+    return await heldByOldLinkOrError({
+      error,
+      path,
+    },);
+  }
+}
+
+/**
+ Answers the held check when opening the lock file failed.
+
+ @param error - failure of the open call
+
+ @param path - lock file path
+
+ @returns whether an old lock link holds the name, or true for any other failure
+ */
+async function heldByOldLinkOrError({
+  error,
+  path,
+}: {
+  readonly error: unknown;
+  readonly path: string;
+},): Promise<boolean> {
+  if (errorCode(error,) === NOT_FOUND_CODE)
+    return false;
+  if (errorCode(error,) !== 'ELOOP')
     return true;
+  try {
+    /**
+     Target text of the old symbolic-link lock.
+     */
+    const target = await readlink(path,);
+    /**
+     Owner record an old lock link names, or the unknown kind when unreadable.
+     */
+    const owner = parseOldLockOwner(target,);
+    return (owner.kind === 'unknown') || (await oldLockOwnerIsAlive(owner,));
+  }
+  catch (readError: unknown) {
+    return errorCode(readError,) !== NOT_FOUND_CODE;
   }
 }
 
