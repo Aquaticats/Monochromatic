@@ -168,6 +168,7 @@ export {
   type JobUserMarker,
 } from './create-macos-job-user.ts';
 export {
+  endMacosJobUserProcesses,
   removeMacosJobUser,
   type RemoveJobUserOptions,
 } from './remove-macos-job-user.ts';

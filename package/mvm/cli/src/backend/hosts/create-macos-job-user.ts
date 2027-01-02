@@ -89,18 +89,32 @@ export const JOB_USER_NAME_PATTERN: RegExp = /^[a-z][a-z0-9]{0,30}$/u;
 
 /**
  Small sandbox profile that refuses only reads and writes on `/Volumes/MacData`
- outside the user's own folder.
+ outside the user's own folder. The folder's ancestors stay listable because
+ tools that resolve their own path walk them.
  */
 export function jobUserSandboxProfile(base: string,): string {
-  return [
+  const lines = [
     '(version 1)',
     '(allow default)',
     '(deny file-read* (subpath "/Volumes/MacData"))',
-    `(allow file-read* (subpath ${JSON.stringify(base,)}))`,
     '(deny file-write* (subpath "/Volumes/MacData"))',
+  ];
+  let ancestor = '';
+  for (const part of base.split('/').filter(Boolean,)) {
+    ancestor += `/${part}`;
+    if (ancestor === base) {
+      break;
+    }
+    if (ancestor.startsWith('/Volumes/MacData',)) {
+      lines.push(`(allow file-read* (literal ${JSON.stringify(ancestor,)}))`,);
+    }
+  }
+  lines.push(
+    `(allow file-read* (subpath ${JSON.stringify(base,)}))`,
     `(allow file-write* (subpath ${JSON.stringify(base,)}))`,
     '',
-  ].join('\n',);
+  );
+  return lines.join('\n',);
 }
 
 //endregion Constants
@@ -289,7 +303,7 @@ export async function createMacosJobUser({
   }
   const groupRead = await run('dscl', ['/Local/Default', '-read', `/Groups/${name}`,],);
   if ((userRead.code === 0) || (groupRead.code === 0)) {
-    throw new Error(`refusing ${name}: a user or group of that name exists but has no creation marker`,);
+    throw new Error(`refusing ${name}: a user or group of that name exists but has no creation marker; if an earlier create was interrupted, delete them with sysadminctl -deleteUser ${name} and, when the group still stands, dseditgroup -o delete ${name}, then run again`,);
   }
 
   const usedGroups = listedNumbers((await run('dscl', ['/Local/Default', '-list', '/Groups', 'PrimaryGroupID',],)).stdout,);
@@ -330,10 +344,19 @@ export async function createMacosJobUser({
       ),
     );
     createdUser = true;
-    const uid = attributeNumber(
-      (await run('dscl', ['/Local/Default', '-read', `/Users/${name}`,],)).stdout,
-      'UniqueID',
-    );
+    let uid: number | undefined;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- a fresh user's directory entry settles after creation
+      uid = attributeNumber(
+        (await run('dscl', ['/Local/Default', '-read', `/Users/${name}`,],)).stdout,
+        'UniqueID',
+      );
+      if (uid !== undefined) {
+        break;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- wait for the directory cache before trying again
+      await delay(1_000,);
+    }
     if (uid === undefined) {
       throw new Error(`created user ${name} has no UniqueID`,);
     }
@@ -361,7 +384,7 @@ export async function createMacosJobUser({
     createdBase = true;
     await mkdir(home, { recursive: true, },);
     await mkdir(work, { recursive: true, },);
-    await chmod(base, 0o711,);
+    await chmod(base, 0o755,);
     requireOk('own home and work', await run('chown', [`${String(uid,)}:${String(gid,)}`, home, work,],),);
     await chmod(home, 0o700,);
     await chmod(work, 0o700,);

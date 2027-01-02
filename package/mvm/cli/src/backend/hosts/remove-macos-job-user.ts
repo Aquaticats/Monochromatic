@@ -36,6 +36,34 @@ export type RemoveJobUserOptions = {
 
 //endregion Types
 
+//region Ending processes
+
+/**
+ Ends every process of the job user: `pkill -U <uid>` also reaches daemons
+ and processes that left their session, where `launchctl bootout user/<uid>`
+ did not.
+
+ @param options - user's numeric id and optional stand-in runner
+
+ @returns nothing
+
+ @throws Error when `pkill` exits with a status other than 0 or 1
+ */
+export async function endMacosJobUserProcesses({
+  run = defaultRunner,
+  uid,
+}: {
+  readonly uid: number;
+  readonly run?: CommandRunner;
+},): Promise<void> {
+  const answer = await run('pkill', ['-U', String(uid,),],);
+  if ((answer.code !== 0) && (answer.code !== 1)) {
+    throw new Error(`pkill -U ${String(uid,)} failed with status ${String(answer.code,)}: ${answer.stderr.trim()}`,);
+  }
+}
+
+//endregion Ending processes
+
 //region Removing
 
 /**
@@ -66,7 +94,7 @@ export async function removeMacosJobUser({
     marker = JSON.parse(await readFile(markerPath, 'utf8',),) as JobUserMarker;
   }
   catch {
-    throw new Error(`refusing ${name}: no creation marker stands at ${markerPath}, so this script did not make that user`,);
+    throw new Error(`refusing ${name}: no creation marker stands at ${markerPath}, so this script did not make that user; if an earlier create was interrupted, delete the leftover user with sysadminctl -deleteUser ${name} and any leftover group with dseditgroup -o delete ${name}, then run the create again`,);
   }
   const userRead = await run('dscl', ['/Local/Default', '-read', `/Users/${name}`,],);
   const uidMatch = /UniqueID:\s*(\d+)/u.exec(userRead.stdout,);

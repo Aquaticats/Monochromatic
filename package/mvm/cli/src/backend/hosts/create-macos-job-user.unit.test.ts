@@ -11,6 +11,7 @@ import {
   mkdtemp,
   readFile,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -24,6 +25,8 @@ import {
 
 import {
   createMacosJobUser,
+  endMacosJobUserProcesses,
+  jobUserSandboxProfile,
   removeMacosJobUser,
   type CommandRunner,
 } from '../../../dist/final/node/index.mjs';
@@ -163,6 +166,51 @@ await describe({
           expect(marker.name,).toBe('jobuser',);
           expect(await readFile(join(folder, 'users', 'jobuser', 'home', '.ssh', 'authorized_keys',), 'utf8',),).toContain('ssh-ed25519',);
           expect(await readFile(join(folder, 'users', 'jobuser', 'job-user.sb',), 'utf8',),).toContain('/Volumes/MacData',);
+          expect((await stat(join(folder, 'users', 'jobuser',),)).mode & 0o777,).toBe(0o755,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'the sandbox profile lets a job read its ancestors but nothing else on the big disk',
+      fn: async () => {
+        const profile = jobUserSandboxProfile('/Volumes/MacData/agent/trial/users/jobuser',);
+        expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData"))',);
+        expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData/agent/trial/users"))',);
+        expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData"))',);
+        expect(profile.split('\n',).filter((line,) => line.includes('(literal',),).length,).toBe(4,);
+      },
+    },),
+    it({
+      name: 'ending a job user runs pkill for its numeric id and stops nothing else',
+      fn: async () => {
+        const calls: { command: string; args: readonly string[] }[] = [];
+        const run: CommandRunner = async (command, args,) => {
+          calls.push({ args, command, },);
+          return { code: 1, stderr: '', stdout: '', };
+        };
+        await endMacosJobUserProcesses({ run, uid: 502, },);
+        expect(calls,).toEqual([{ args: ['-U', '502',], command: 'pkill', },],);
+      },
+    },),
+    it({
+      name: 'a create refused for a leftover user says how to clear it',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          mac.users.set('leftover', 610,);
+          mac.groups.set('leftover', 610,);
+          await expect(createMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'leftover',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },),).rejects.toThrow(/sysadminctl -deleteUser leftover/,);
         }
         finally {
           await rm(folder, { force: true, recursive: true, },);
