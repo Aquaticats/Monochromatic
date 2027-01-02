@@ -13,6 +13,10 @@ import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-start
 import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 import type { RunCommitPort, } from './port.ts';
+import {
+  putPushedFilesOnMachine,
+  type RunCommitPushTarget,
+} from './run-commit-pushes.ts';
 import type { RunCommitTemplateState, } from './run-commit-kept-template-line.ts';
 import { streamGuest, } from './stream-guest-phase.ts';
 
@@ -36,6 +40,10 @@ export type GuestPhasesResult = {
    Why the provider said the machine is gone, when it said.
    */
   readonly goneReason?: RunCommitMachineGoneReason;
+  /**
+   Whether this run staged its template before the command started.
+   */
+  readonly earlyTemplateCreated?: boolean;
 };
 
 /**
@@ -83,11 +91,13 @@ type PhaseLogger = {
  ```
  */
 export async function runRunCommitGuestPhases({
+  asNormalUser = false,
   commandClaimPath,
   commandScript,
   interrupted,
   machineName,
   port,
+  pushes = [],
   rl,
   setupClaimPath,
   setupScript,
@@ -97,11 +107,13 @@ export async function runRunCommitGuestPhases({
   templateState,
   worktree,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commandClaimPath?: string;
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
   readonly machineName: string;
   readonly port: RunCommitPort;
+  readonly pushes?: readonly RunCommitPushTarget[];
   readonly rl: PhaseLogger;
   readonly setupClaimPath?: string;
   readonly setupScript: string;
@@ -145,6 +157,21 @@ export async function runRunCommitGuestPhases({
     templateState.noKeepReason = 'setup failed before the command started';
     return {
       code: setup.code,
+      lost: false,
+    };
+  }
+  if ((pushes.length > 0)
+    && (!(await putPushedFilesOnMachine({
+      asNormalUser,
+      machineName,
+      port,
+      pushes,
+      rl,
+      signal,
+      templateState,
+    },)))) {
+    return {
+      code: RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
       lost: false,
     };
   }
@@ -204,39 +231,9 @@ export async function runRunCommitGuestPhases({
       }
     }
   }
-  else if (savesATemplate) {
-    try {
-      if (port.templateIsStaged !== true) {
-        /**
-         Whether this provider removes the old template before saving the new one.
-         */
-        const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-          && (port.templateIsReplacedAtomically !== true)
-          && (templatePresent || earlyTemplate.created);
-        if (removesOldFirst)
-          await port.removeTemplate({ templateName, },);
-      }
-      await port.createTemplate({
-        machineName,
-        signal,
-        templateName,
-        templatePresent: templatePresent || earlyTemplate.created,
-        ...((worktree === undefined) ? {} : { worktree, }),
-      },);
-      templateState.saved = true;
-    }
-    catch (error: unknown) {
-      rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
-      if (earlyTemplate.created)
-        templateState.saved = true;
-      else {
-        templateState.saved = false;
-        templateState.noKeepReason = 'the template could not be saved';
-      }
-    }
-  }
   return {
     code: ran.code ?? 1,
+    earlyTemplateCreated: earlyTemplate.created,
     lost: lost.happened,
     ...(((ran.kind === 'connection-lost') && (ran.goneReason !== undefined))
       ? { goneReason: ran.goneReason, }
@@ -274,6 +271,7 @@ export async function runRunCommitGuestPhases({
  */
 export async function saveRunCommitTemplateAfterCommand({
   commandExitCode,
+  earlyTemplateCreated = false,
   machineName,
   port,
   rl,
@@ -284,6 +282,7 @@ export async function saveRunCommitTemplateAfterCommand({
   worktree,
 }: {
   readonly commandExitCode: number;
+  readonly earlyTemplateCreated?: boolean;
   readonly machineName: string;
   readonly port: RunCommitPort;
   readonly rl: PhaseLogger;
@@ -293,8 +292,6 @@ export async function saveRunCommitTemplateAfterCommand({
   readonly templateState: RunCommitTemplateState;
   readonly worktree?: string;
 },): Promise<void> {
-  if (port.templateBeforeCommand === true)
-    return;
   if ((!templatePresent) && (port.keepsNoNewTemplate === true))
     return;
   if (commandExitCode === RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS) {
@@ -302,28 +299,38 @@ export async function saveRunCommitTemplateAfterCommand({
     templateState.noKeepReason = 'setup failed before the command started';
     return;
   }
+  /**
+   Whether a template stands before this save, staged before the command or from an earlier run.
+   */
+  const earlierTemplate = templatePresent || earlyTemplateCreated;
   try {
-    /**
-     Whether this provider removes the old template before saving the new one.
-     */
-    const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-      && (port.templateIsReplacedAtomically !== true)
-      && templatePresent;
-    if (removesOldFirst)
-      await port.removeTemplate({ templateName, },);
+    if (port.templateIsStaged !== true) {
+      /**
+       Whether this provider removes the old template before saving the new one.
+       */
+      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
+        && (port.templateIsReplacedAtomically !== true)
+        && earlierTemplate;
+      if (removesOldFirst)
+        await port.removeTemplate({ templateName, },);
+    }
     await port.createTemplate({
       machineName,
       signal,
       templateName,
-      templatePresent,
+      templatePresent: earlierTemplate,
       ...((worktree === undefined) ? {} : { worktree, }),
     },);
     templateState.saved = true;
   }
   catch (error: unknown) {
-    templateState.saved = false;
-    templateState.noKeepReason = 'the template could not be saved';
     rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
+    if (earlyTemplateCreated)
+      templateState.saved = true;
+    else {
+      templateState.saved = false;
+      templateState.noKeepReason = 'the template could not be saved';
+    }
   }
 }
 
@@ -364,10 +371,12 @@ export async function saveRunCommitTemplateAfterCommand({
  ```
  */
 export async function runChosenPortCommand({
+  asNormalUser = false,
   commandScript,
   interrupted,
   machineName,
   port,
+  pushes = [],
   quietReport,
   rl,
   script,
@@ -378,10 +387,12 @@ export async function runChosenPortCommand({
   templateState,
   worktree,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
   readonly machineName: string;
   readonly port: RunCommitPort;
+  readonly pushes?: readonly RunCommitPushTarget[];
   readonly quietReport: boolean;
   readonly rl: PhaseLogger;
   readonly script: string;
@@ -393,6 +404,7 @@ export async function runChosenPortCommand({
   readonly worktree?: string;
 },): Promise<{
   readonly code: number;
+  readonly earlyTemplateCreated?: boolean;
   readonly goneReason?: RunCommitMachineGoneReason;
   readonly lost: boolean;
 }> {
@@ -434,11 +446,13 @@ export async function runChosenPortCommand({
    Result of the two guest phases.
    */
   const result = await runRunCommitGuestPhases({
+    asNormalUser,
     ...((measured.commandClaimPath === undefined) ? {} : { commandClaimPath: measured.commandClaimPath, }),
     commandScript: measured.commandScript,
     interrupted,
     machineName,
     port,
+    pushes,
     rl,
     ...((measured.setupClaimPath === undefined) ? {} : { setupClaimPath: measured.setupClaimPath, }),
     setupScript: measured.setupScript,
@@ -450,6 +464,7 @@ export async function runChosenPortCommand({
   },);
   return {
     code: result.code,
+    ...((result.earlyTemplateCreated === undefined) ? {} : { earlyTemplateCreated: result.earlyTemplateCreated, }),
     lost: result.lost,
     ...((result.goneReason === undefined) ? {} : { goneReason: result.goneReason, }),
   };

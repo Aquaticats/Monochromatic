@@ -21,6 +21,7 @@ import {
   exitStatusWithWhatCameBack,
   readWhatTheCommandLeft,
 } from './read-what-the-command-left.ts';
+import { removeRunCommitPushedFiles, } from './run-commit-pushes.ts';
 import { reportRunCommit, } from './run-commit-report.ts';
 import {
   runChosenPortCommand,
@@ -60,11 +61,13 @@ import {
  ```
  */
 export async function runOnChosenPort({
+  asNormalUser,
   chosen,
   commandScript,
   job,
   machineCreateMilliseconds,
   machineName,
+  pushes,
   quietReport,
   results,
   rl,
@@ -209,10 +212,12 @@ export async function runOnChosenPort({
    The command result, including any reason the provider gave for a gone machine.
    */
   const command = await runChosenPortCommand({
+    asNormalUser,
     commandScript,
     interrupted,
     machineName,
     port,
+    pushes,
     quietReport,
     rl,
     script,
@@ -223,6 +228,10 @@ export async function runOnChosenPort({
     templateState,
     worktree,
   },);
+  /**
+   Whether the template was staged before the command started.
+   */
+  const earlyTemplateCreated = command.earlyTemplateCreated === true;
   /**
    The command's own exit code.
    */
@@ -290,17 +299,42 @@ export async function runOnChosenPort({
       : 'the machine went away before the files named with --pull came back';
   }
   else {
-    await saveRunCommitTemplateAfterCommand({
-      commandExitCode,
-      machineName,
-      port,
-      rl,
-      signal: abort.signal,
-      templateName,
-      templatePresent: chosen.templatePresent,
-      templateState,
-      worktree,
-    },);
+    /**
+     Whether pushed files were removed before the template is kept.
+     */
+    let removedPushed = true;
+    if (pushes.length > 0) {
+      try {
+        await removeRunCommitPushedFiles({
+          machineName,
+          port,
+          pushes,
+          signal: abort.signal,
+        },);
+      }
+      catch (error: unknown) {
+        removedPushed = false;
+        rl.info(`could not remove the pushed files from ${machineName}: ${caughtValueText(error,)}`,);
+      }
+    }
+    if (!removedPushed) {
+      templateState.saved = false;
+      templateState.noKeepReason = 'the pushed files could not be removed before the template was saved';
+    }
+    else {
+      await saveRunCommitTemplateAfterCommand({
+        commandExitCode,
+        earlyTemplateCreated,
+        machineName,
+        port,
+        rl,
+        signal: abort.signal,
+        templateName,
+        templatePresent: chosen.templatePresent,
+        templateState,
+        worktree,
+      },);
+    }
   }
   if (templateState.saved) {
     /**

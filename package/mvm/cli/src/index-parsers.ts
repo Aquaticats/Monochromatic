@@ -198,6 +198,10 @@ export type MvmArgs =
        */
       pull?: readonly string[];
       /**
+       Local files to put on the machine after the checkout and before the command starts.
+       */
+      push?: readonly string[];
+      /**
        Whether to leave the run report lines off standard error.
        */
       quietReport?: boolean;
