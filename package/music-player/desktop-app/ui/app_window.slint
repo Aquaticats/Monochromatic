@@ -241,7 +241,7 @@ export component AppWindow inherits Window {
     // The top row and the headers: as high as their text makes them, at least the 48 px target with its 4 px room above
     // and below. Neither the deck nor the card the button opens covers them.
     property <length> top-row-height: max(folded-header.height, unfolded-folders-header.height, unfolded-track-header.height);
-    property <length> room-above-deck: root.player-height - root.top-row-height - (root.unfolded ? side-deck.full-height : deck.full-height);
+    property <length> room-above-deck: root.player-height - root.top-row-height - (root.unfolded ? side-deck.plain-height : deck.plain-height);
     property <bool> was-short;
     out property <bool> deck-short: root.height > 0px
         && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
@@ -908,8 +908,11 @@ export component AppWindow inherits Window {
             accessible-role: groupbox;
             accessible-item-index: 2;
             // In a short window the deck collapses to no height so the list keeps the room (D162); otherwise it takes its
-            // content height and the layout places it at the foot.
-            height: root.deck-short ? 0px : self.full-height;
+            // foldless content height and the layout places it at the foot, with the fold strip inside its scroll.
+            height: root.deck-short ? 0px : self.plain-height;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            window-top: root.height - self.plain-height;
             visible: root.deck-in-place;
             side-inset: root.deck-side-inset;
             stacked-gap: root.deck-stacked-gap;
@@ -982,7 +985,7 @@ export component AppWindow inherits Window {
             width: root.pane-split-x;
             // The folder pane takes the height its header and the deck's place leave in the left column, so it ends at
             // the deck's top and at the window foot when the deck collapses in a short window.
-            height: max(0px, root.player-height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.full-height));
+            height: max(0px, root.player-height - unfolded-folders-header.height - (root.deck-short ? 0px : side-deck.plain-height));
             end-clearance: root.pane-clearance;
             band-top: Fold.band-top(root.width, root.height);
             band-bottom: Fold.band-bottom(root.width, root.height);
@@ -1108,15 +1111,18 @@ export component AppWindow inherits Window {
             layout-order: 2;
             // The deck place spans the left pane, from the window's start edge to the split.
             width: root.pane-split-x;
-            // This place reserves the deck's content height, or none in a short window, so the folder list keeps
-            // its height while the card travels in.
-            height: root.deck-short ? 0px : side-deck.full-height;
+            // This place reserves the deck's foldless content height, or none in a short window, so the folder list
+            // keeps its height while the card travels in.
+            height: root.deck-short ? 0px : side-deck.plain-height;
             side-deck := TransportDeck {
                 visible: root.deck-in-place;
                 // The deck fills the width of the place the left column reserved for it.
                 width: parent.width;
                 // The deck fills the height of the place the left column reserved for it.
                 height: parent.height;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                window-top: root.player-height - self.plain-height;
                 end-clearance: root.pane-clearance;
                 bottom-inset: root.deck-bottom-inset;
                 start-clearance: root.safe-left;
@@ -1225,6 +1231,7 @@ export component AppWindow inherits Window {
         back-gesture: root.deck-back-gesture;
         reduced-motion: root.reduced-motion;
         deck-width: root.unfolded ? root.pane-split-x : root.width;
+        deck-content-height: card-deck.full-height;
         kept-above: root.top-row-height;
         album: root.deck-folder;
         track: root.deck-title;
@@ -1252,6 +1259,11 @@ export component AppWindow inherits Window {
             changed keyboard-mode-bottom => {
                 deck-button.show-segment(self.keyboard-mode-bottom, self.mode-control-height);
             }
+            // The card clips and scrolls the deck, so its place stays the foldless height while a crossed row hops inside.
+            height: self.plain-height;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            window-top: deck-button.card-top;
             side-inset: root.deck-side-inset;
             stacked-gap: root.deck-stacked-gap;
             talkback-steps: root.deck-talkback-steps;

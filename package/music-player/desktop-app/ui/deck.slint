@@ -228,10 +228,16 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-max: 20px;
     // Outside corner radius: a full pill for one row, capped at outer-max when stacked.
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
-    // Window top edge of the controls row before any fold strip: the deck's window top plus its padding and the rows
-    // above it, so the controls row keeps clear of a lying fold's band (E3).
-    property <length> controls-row-top: root.window-top + deck-heading.preferred-height - deck-heading.fold-shift
-        + root.group-gap + seek-row.preferred-height + root.group-gap;
+    // Height of the transport and mode controls before any fold strip: one line when they fit side by side, otherwise
+    // the transport row, the stacked gap and the mode control's rows.
+    property <length> controls-height: root.one-line ? max(root.target, root.mode-h)
+        : root.target + root.stacked-gap + root.mode-h;
+    // Window top edge of the seek row before any fold strip: the deck's window top plus the heading's content height
+    // and the gap between them, so the seek row keeps clear of a lying fold's band (E3).
+    property <length> seek-row-top: root.window-top + deck-heading.content-height + root.group-gap;
+    // Window top edge of the controls row before any fold strip: the seek row's unshifted top plus its content height
+    // and the gap, so the controls row keeps clear of a lying fold's band after the seek row (E3).
+    property <length> controls-row-top: root.seek-row-top + seek-row.row-height + root.group-gap;
 
 
     // Mode control height for the keyboard scroll of the card (D162).
@@ -272,20 +278,31 @@ export component TransportDeck inherits Rectangle {
             }
         }
 
-        // The seek row: its own component, placed by this stack so a taller clock line grows the row and the
-        // two fixed-width clocks keep the bar still (D214).
-        seek-row := SeekRow {
-            position-seconds: root.position-seconds;
-            duration-seconds: root.duration-seconds;
-            // Pointer seeks wherever the deck stands usable; the seek stop itself stays with the player page.
-            enabled: !DeckState.disabled;
-            keeps-tab: root.keeps-tab;
-            talkback-steps: root.talkback-steps;
-            reader-on-slider: root.reader-on-slider;
-            right-to-left: root.right-to-left;
-            control-gap: root.control-gap;
-            seek(seconds) => { root.seek(seconds); }
-            backtab => { mode-control.focus(); }
+        // The seek row: its own component inside the lying-fold row rule, placed by this stack so a taller clock line
+        // grows the row and the two fixed-width clocks keep the bar still (D214).
+        seek-fold := RowClearOfLyingFold {
+            horizontal-stretch: 1;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+            row-top: root.seek-row-top;
+            row-height: seek-row.row-height;
+            // The heading above may have opened the strip already; the seek row then follows it instead of opening another.
+            strip-taken: deck-heading.fold-shift > 0px;
+            text-inset: 0px;
+            text-height: seek-row.row-height;
+            seek-row := SeekRow {
+                position-seconds: root.position-seconds;
+                duration-seconds: root.duration-seconds;
+                // Pointer seeks wherever the deck stands usable; the seek stop itself stays with the player page.
+                enabled: !DeckState.disabled;
+                keeps-tab: root.keeps-tab;
+                talkback-steps: root.talkback-steps;
+                reader-on-slider: root.reader-on-slider;
+                right-to-left: root.right-to-left;
+                control-gap: root.control-gap;
+                seek(seconds) => { root.seek(seconds); }
+                backtab => { mode-control.focus(); }
+            }
         }
 
 
@@ -297,8 +314,8 @@ export component TransportDeck inherits Rectangle {
             band-bottom: root.band-bottom;
             row-top: root.controls-row-top;
             row-height: controls.preferred-height;
-            // The heading above may have opened the strip already; the controls then follow it instead of opening another.
-            strip-taken: deck-heading.fold-shift > 0px;
+            // The heading or the seek row above may have opened the strip already; the controls then follow it instead.
+            strip-taken: deck-heading.fold-shift > 0px || seek-fold.shift > 0px;
             // The whole controls group is kept off the band, as Android moves the deck's controls group whole (E3).
             text-inset: 0px;
             text-height: controls.preferred-height;
@@ -672,6 +689,10 @@ export component TransportDeck inherits Rectangle {
     property <length> mode-snap: root.round-px(root.mode-row-y) - root.mode-row-y;
     property <length> mode-top: root.mode-row-y + root.mode-snap;
 
+    // Height of the deck's rows with no lying-fold strip, so a caller can give the panel a place that stays put while a
+    // crossed row hops below the band (E3).
+    out property <length> plain-height: root.round-up-px(deck-heading.content-height + root.group-gap
+        + seek-row.row-height + root.group-gap + root.controls-height + root.pad-y + root.bottom-inset);
     // Deck background and height: the deck takes exactly its content height. A host that hides the deck reads that
     // height here to give it none.
     out property <length> full-height: root.round-up-px(deck-layout.preferred-height);

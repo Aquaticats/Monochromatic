@@ -63,6 +63,9 @@ export component DeckAsAButton inherits Rectangle {
     // Height of the on-screen keyboard: the opened card rests above it, as the hand-written stage lifted the whole
     // stage above the keyboard; zero on a desktop and while the keyboard is hidden.
     in property <length> keyboard-inset: 0px;
+    // Height of the deck's rows when a lying fold moves a row below its band, so the card scrolls to it; zero keeps
+    // the height the deck's own layout gives it.
+    in property <length> deck-content-height: 0px;
     // How far a back gesture has pulled the deck back toward the button, from zero to one: the desktop has no back
     // gesture and leaves it zero. The drawn travel is the animated travel times the rest of the way.
     in property <float> back-gesture: 0;
@@ -179,6 +182,11 @@ export component DeckAsAButton inherits Rectangle {
     // The card travels with the circle and stays inside the window, so nothing is ever drawn outside it.
     out property <length> card-x: max(0px, min(root.width - root.card-w, root.circle-x - root.card-w / 2));
     out property <length> card-y: max(0px, min(root.height - root.card-h, root.circle-y - root.card-h / 2));
+    // Top edge of the card's scrolling content in the window, so the deck inside the card keeps clear of a lying
+    // fold's band (E3).
+    out property <length> card-top: root.card-y + flick.content-y;
+    // Height of the card's scrolling content: the deck's rows with any strip a lying fold opened, never below the card.
+    private property <length> holder-height: max(root.card-h, max(holder.preferred-height, root.deck-content-height));
     out property <length> card-width: root.card-w;
     out property <length> card-height: root.card-h;
     // False when the window has too little room for the whole deck, which then scrolls inside the card.
@@ -261,7 +269,7 @@ export component DeckAsAButton inherits Rectangle {
                 height: root.card-h;
                 interactive: !root.card-fits;
                 content-width: root.card-w;
-                content-height: max(root.card-h, holder.preferred-height);
+                content-height: root.holder-height;
                 holder := VerticalLayout {
                     // The deck starts at the scrolling content's origin so content-y alone scrolls it.
                     x: 0px;
@@ -270,7 +278,7 @@ export component DeckAsAButton inherits Rectangle {
                     // The deck uses the card's width.
                     width: root.card-w;
                     // Its height is its natural height or the card's height, whichever is taller, so a short card scrolls.
-                    height: max(root.card-h, holder.preferred-height);
+                    height: root.holder-height;
                     // Gone while the deck is closed: nothing in it can be pressed, reached by Tab or heard, and
                     // nothing in it draws a frame.
                     visible: root.open || root.uncovered > 0;

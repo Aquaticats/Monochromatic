@@ -138,7 +138,7 @@ export component DeckHeading inherits Rectangle {
     // Left edge of the title press target: centered on its ink and kept inside its room.
     property <length> title-target-x: max(root.title-room-start, min(root.title-room-end - root.title-target-w, root.title-x - (root.title-target-w - root.title-w) / 2));
     // Height of the heading's content before any lying-fold strip.
-    property <length> content-height: heading-content.preferred-height;
+    out property <length> content-height: heading-content.preferred-height;
     // Height of the heading's text block from the title's top to the state line's bottom, kept off a fold's band.
     property <length> text-block-height: max(0px, root.content-height - root.top-padding);
     // Distance a lying fold moves the whole heading down below its band (E3).
