@@ -137,6 +137,22 @@ with the source open behind each conclusion.
 Start the rest when the conclusions hold:
 filled-in rows show only that it ran.
 
+RDT:
+A brief for a fault names the test that is red because of it,
+or asks for that test first.
+It gives a cause only as a guess,
+unless somebody measured it.
+
+1PC:
+A brief for new code says:
+write one small piece,
+compile it,
+run it,
+commit it,
+then the next.
+Before the start,
+check that the branch it begins on compiles.
+
 SWK:
 On starting or resuming work,
 send independent side tasks to agents that turn when they benefit from parallel work.
