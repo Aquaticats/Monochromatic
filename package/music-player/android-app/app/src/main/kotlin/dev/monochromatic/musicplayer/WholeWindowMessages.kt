@@ -102,7 +102,6 @@ internal fun wholeWindowMessages(
         overlay.messageTextMinHeight.setIfChanged(0f)
         overlay.messageControlGap.setIfChanged(0f)
         overlay.messageActionPadding.setIfChanged(12f)
-        overlay.nameDismissByKind.setIfChanged(true)
         overlay.readerMessageId.setIfChanged(readerMessageId)
         /** Whether the visible messages changed this frame. */
         val messagesChanged: Boolean = drawnItems != items
