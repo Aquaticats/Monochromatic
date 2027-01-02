@@ -30,7 +30,10 @@ use std::{
 fn reply(worker: &mut SearchWorker) -> Arc<SearchReply> {
     let start = Instant::now();
     loop {
-        if let Some(result) = worker.try_take().expect("search worker") {
+        if let Some(result) = worker.try_take().expect("search worker")
+            && !result.results.paths_pending
+            && !result.results.contents_pending
+        {
             return result;
         }
         assert!(

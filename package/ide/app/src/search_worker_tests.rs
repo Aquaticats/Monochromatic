@@ -27,6 +27,8 @@ fn reply(generation: u64) -> Arc<SearchReply> {
         results: SearchResults {
             paths: Ok(Vec::new()),
             contents: Ok(Vec::new()),
+            paths_pending: false,
+            contents_pending: false,
         },
     });
 }

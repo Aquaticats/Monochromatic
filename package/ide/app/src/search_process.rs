@@ -266,11 +266,13 @@ async fn consume(
 mod tests;
 
 /// Execute both bounded streams concurrently;
-///  a cancelled query never becomes an empty successful reply.
+///  each finished stream is published at once while the other still runs,
+///  and a cancelled query never becomes an empty successful reply.
 pub(crate) async fn search(
     root: &Path,
     query: &str,
     cancellation: &SearchCancellation,
+    on_progress: impl FnMut(SearchResults),
 ) -> Option<SearchResults> {
     return search_commands(
         command(root, query, Stream::Paths),
@@ -278,9 +280,36 @@ pub(crate) async fn search(
         root,
         query,
         cancellation,
-        |_progress| {},
+        on_progress,
     )
     .await;
+}
+
+/// What:
+///  Copy one completed stream snapshot for an intermediate reply,
+///  formatting an error again because `anyhow::Error` cannot be cloned.
+/// Why:
+///  The final result keeps the original error chain while progress replies need independent values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function snapshot(stream: Result<SearchHit[]> | undefined): Result<SearchHit[]> {
+///   return stream === undefined ? [] : stream;
+/// }
+/// ```
+fn snapshot(stream: &Option<Result<Vec<SearchHit>>>) -> Result<Vec<SearchHit>> {
+    // What: match separates a completed stream from the still-pending placeholder.
+    // Why: A pending stream contributes no rows and publishes no error yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (stream === undefined) return [];
+    // ```
+    return match stream {
+        Some(Ok(hits)) => Ok(hits.clone()),
+        Some(Err(error)) => Err(anyhow::anyhow!("{error:#}")),
+        None => Ok(Vec::new()),
+    };
 }
 
 /// The prepared two-command seam lets tests hold one stream open while observing the other.
@@ -290,37 +319,74 @@ async fn search_commands(
     root: &Path,
     query: &str,
     cancellation: &SearchCancellation,
-    _on_progress: impl FnMut(SearchResults),
+    mut on_progress: impl FnMut(SearchResults),
 ) -> Option<SearchResults> {
-    let (path_output, content_output) = tokio::join!(
-        execute(path_command, root, query, Stream::Paths, cancellation),
-        execute(
-            content_command,
-            root,
-            query,
-            Stream::Contents,
-            cancellation
-        )
+    let path_future = execute(path_command, root, query, Stream::Paths, cancellation);
+    let content_future = execute(
+        content_command,
+        root,
+        query,
+        Stream::Contents,
+        cancellation,
     );
-    if cancellation.is_cancelled() {
+    tokio::pin!(path_future);
+    tokio::pin!(content_future);
+    let mut paths_state: Option<Result<Vec<SearchHit>>> = None;
+    let mut contents_state: Option<Result<Vec<SearchHit>>> = None;
+    let mut paths_done = false;
+    let mut contents_done = false;
+    let mut cancelled = false;
+    while !paths_done || !contents_done {
+        tokio::select! {
+            result = &mut path_future, if !paths_done => {
+                paths_done = true;
+                // What: match turns one stream outcome into its completed result or a cancellation flag.
+                // Why: Cancellation must still await the other child so both are reaped before returning.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const result = await pathPromise;
+                // if (result === 'cancelled') cancelled = true; else pathsState = result;
+                // ```
+                match result {
+                    Ok(Some(hits)) => paths_state = Some(Ok(hits)),
+                    Ok(None) => cancelled = true,
+                    Err(error) => paths_state = Some(Err(error)),
+                };
+            }
+            result = &mut content_future, if !contents_done => {
+                contents_done = true;
+                // Short form of the stream-outcome match above.
+                match result {
+                    Ok(Some(hits)) => contents_state = Some(Ok(hits)),
+                    Ok(None) => cancelled = true,
+                    Err(error) => contents_state = Some(Err(error)),
+                };
+            }
+        }
+        let finished = u8::from(paths_done) + u8::from(contents_done);
+        if !cancelled && !cancellation.is_cancelled() && finished == 1 {
+            on_progress(SearchResults {
+                paths: snapshot(&paths_state),
+                contents: snapshot(&contents_state),
+                paths_pending: !paths_done,
+                contents_pending: !contents_done,
+            });
+        }
+    }
+    if cancelled || cancellation.is_cancelled() {
         return None;
     }
-    let paths = match path_output {
-        Ok(Some(hits)) => Ok(hits),
-        Ok(None) => {
-            return None;
-        }
-        Err(error) => Err(error),
+    let Some(paths) = paths_state else {
+        return None;
     };
-    let contents = match content_output {
-        Ok(Some(hits)) => Ok(hits),
-        Ok(None) => {
-            return None;
-        }
-        Err(error) => Err(error),
+    let Some(contents) = contents_state else {
+        return None;
     };
     return Some(SearchResults {
         paths,
         contents,
+        paths_pending: false,
+        contents_pending: false,
     });
 }

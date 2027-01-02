@@ -36,12 +36,34 @@ pub struct SearchHit {
 /// Independent stream outcomes allow filename matches to remain useful when the content regex is invalid.
 #[derive(Debug)]
 pub struct SearchResults {
-    /// Up to twenty smart-case filename matches,
-    ///  displayed before content matches.
+    /// Up to twenty ranked smart-case filename matches,
+    ///  displayed before content matches;
+    ///  empty while `paths_pending` is true.
     pub paths: Result<Vec<SearchHit>>,
-    /// Up to thirty matching lines,
-    ///  at most one line per file.
+    /// Up to thirty matching lines in path order,
+    ///  at most one line per file;
+    ///  empty while `contents_pending` is true.
     pub contents: Result<Vec<SearchHit>>,
+    /// What:
+    ///  `paths_pending` is true until the filename subprocess has finished.
+    /// Why:
+    ///  The window keeps its searching status while only the content stream remains.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pathsPending: boolean;
+    /// ```
+    pub paths_pending: bool,
+    /// What:
+    ///  `contents_pending` is true until the content subprocess has finished.
+    /// Why:
+    ///  Filename rows are presented without waiting for contents and the status still says searching.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const contentsPending: boolean;
+    /// ```
+    pub contents_pending: bool,
 }
 
 /// Match the paused editor's filename-result cap.

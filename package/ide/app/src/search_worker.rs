@@ -97,10 +97,8 @@ async fn run(
         // if (request) await runSearch(request);
         // ```
         let current = requests.borrow_and_update().clone();
-        if let Some(pending) = current
-            && let Some(reply) = request::run(&workspace, &pending).await
-        {
-            replies.send_replace(Some(Arc::new(reply)));
+        if let Some(pending) = current {
+            request::run(&workspace, &pending, &replies).await;
         }
         if let Err(error) = requests.changed().await {
             tracing::debug!(%error, "project search request channel closed");

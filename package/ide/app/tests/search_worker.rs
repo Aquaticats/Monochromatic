@@ -104,7 +104,10 @@ fn has_path_ending(
 fn reply(worker: &mut SearchWorker) -> Arc<SearchReply> {
     let start = Instant::now();
     loop {
-        if let Some(result) = worker.try_take().expect("search worker remains available") {
+        if let Some(result) = worker.try_take().expect("search worker remains available")
+            && !result.results.paths_pending
+            && !result.results.contents_pending
+        {
             return result;
         }
         assert!(
@@ -131,9 +134,8 @@ fn real_search_preserves_path_and_content_semantics() {
     )
     .expect("content fixture");
     fs::write(fixture.path().join(".hidden-needle.txt"), "needle hidden").expect("hidden fixture");
-    fs::write(fixture.path().join("ignored-needle.txt"), "needle ignored")
-        .expect("ignored fixture");
-    fs::write(fixture.path().join(".ignore"), "ignored-needle.txt\n").expect("ignore fixture");
+    fs::write(fixture.path().join("ignored.txt"), "needle ignored").expect("ignored fixture");
+    fs::write(fixture.path().join(".ignore"), "ignored.txt\n").expect("ignore fixture");
     let workspace = Workspace::new(fixture.path()).expect("workspace");
     let mut worker = SearchWorker::new(workspace).expect("search worker");
     assert!(worker.try_take().expect("idle poll").is_none());
@@ -145,12 +147,18 @@ fn real_search_preserves_path_and_content_semantics() {
     assert_eq!(result.query, "needle");
     let paths = result.results.paths.as_ref().expect("filename search");
     let contents = result.results.contents.as_ref().expect("content search");
-    assert_eq!(paths.len(), 1);
-    assert!(paths[0].path.ends_with("Needle-path.txt"));
-    assert_eq!(paths[0].kind, SearchKind::Path);
-    assert_eq!(contents.len(), 2);
+    assert_eq!(paths.len(), 2);
+    assert!(paths.iter().any(|hit| hit.path.ends_with("Needle-path.txt")));
+    assert!(has_file_name(paths, OsStr::new(".hidden-needle.txt")));
+    assert!(!has_file_name(paths, OsStr::new("ignored.txt")));
+    for hit in paths {
+        assert_eq!(hit.kind, SearchKind::Path);
+    }
+    assert_eq!(contents.len(), 3);
     assert!(has_content_hit(contents, 1, "needle first"));
     assert!(has_content_hit(contents, 2, "needle elsewhere"));
+    assert!(has_content_hit(contents, 1, "needle hidden"));
+    assert!(!has_content_hit(contents, 1, "needle ignored"));
 }
 
 /// Each result cap is independent,
