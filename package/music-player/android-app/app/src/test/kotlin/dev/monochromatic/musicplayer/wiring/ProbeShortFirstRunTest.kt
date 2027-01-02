@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
@@ -63,28 +62,22 @@ class ProbeShortFirstRunTest {
         onOpenFolder = { },
     )
 
-    private fun dump(label: String, node: SemanticsNode) {
-        val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: ""
-        val desc = node.config.getOrNull(SemanticsProperties.ContentDescription) ?: emptyList()
-        val text = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()
-        val role = node.config.getOrNull(SemanticsProperties.Role)
-        val traversal = node.config.getOrNull(SemanticsProperties.TraversalIndex)
-        val isGroup = node.config.contains(SemanticsProperties.IsTraversalGroup)
-        val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-        val scroll = node.config.contains(SemanticsActions.ScrollBy)
-        out.appendLine(
-            "$label id=${node.id} placed=${node.layoutInfo.isPlaced} bounds=${node.boundsInRoot} " +
-                "tag=$tag desc=$desc text=$text role=$role traversal=$traversal group=$isGroup scrollBy=$scroll " +
-                "range=${range?.let { r -> "${r.value()}..${r.maxValue()}" }} disabled=${node.config.contains(SemanticsProperties.Disabled)}",
-        )
-    }
-
     private fun nodes(): List<SemanticsNode> =
         composeTestRule.onAllNodes(SemanticsMatcher("all") { true }, useUnmergedTree = true).fetchSemanticsNodes()
 
-    private fun nodeSpeaking(name: String): SemanticsNode? = nodes().firstOrNull { node ->
+    private fun placedSpeaking(name: String): SemanticsNode? = nodes().firstOrNull { node ->
         node.layoutInfo.isPlaced &&
             node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == name }
+    }
+
+    private fun placedRound(): SemanticsNode? = nodes().firstOrNull { node ->
+        node.layoutInfo.isPlaced &&
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Playback controls") }
+    }
+
+    private fun placedPane(): SemanticsNode? = nodes().firstOrNull { node ->
+        node.layoutInfo.isPlaced && node.config.getOrNull(SemanticsProperties.TraversalIndex) == 1f &&
+            node.config.contains(SemanticsProperties.IsTraversalGroup)
     }
 
     @Test
@@ -108,58 +101,41 @@ class ProbeShortFirstRunTest {
             controller.openLibrary(emptyList())
             message = messageOf(FirstRunState.DECLINED)
         }
-        repeat(6) { composeTestRule.mainClock.advanceTimeByFrame() }
-        out.appendLine("=== after message, frames advanced")
-        for (node in nodes()) {
-            if (node.layoutInfo.isPlaced) dump("node", node)
+        for (frame in 1..20) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            val allow: Rect? = placedSpeaking(ALLOW_ACCESS_LABEL)?.boundsInRoot
+            val open: Rect? = placedSpeaking(OPEN_FOLDER_LABEL)?.boundsInRoot
+            val pane: Rect? = placedPane()?.boundsInRoot
+            out.appendLine("frame=$frame pane=$pane allow=$allow open=$open round=${placedRound()?.boundsInRoot}")
         }
-        val allow = nodeSpeaking(ALLOW_ACCESS_LABEL)
-        val open = nodeSpeaking(OPEN_FOLDER_LABEL)
-        out.appendLine("allow=${allow?.boundsInRoot} open=${open?.boundsInRoot}")
-        val round = nodes().firstOrNull { node ->
-            node.layoutInfo.isPlaced &&
-                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Playback controls") }
-        }
-        out.appendLine("round=${round?.boundsInRoot}")
-        // Scroll ancestor of the Allow access button.
+        val allow = placedSpeaking(ALLOW_ACCESS_LABEL)
         if (allow != null) {
-            var ancestor: SemanticsNode? = allow.parent
-            while (ancestor != null && !ancestor.config.contains(SemanticsActions.ScrollBy)) {
-                ancestor = ancestor.parent
+            var scroll: SemanticsNode? = null
+            var node: SemanticsNode? = allow
+            while (node != null) {
+                if (node.config.contains(SemanticsActions.ScrollBy) &&
+                    node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null
+                ) {
+                    val max = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue() ?: 0f
+                    if (max > 0f && scroll == null) scroll = node
+                }
+                node = node.parent
             }
-            out.appendLine("scroll ancestor=${ancestor?.id} bounds=${ancestor?.boundsInRoot}")
-            if (ancestor != null) {
-                val range = ancestor.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-                out.appendLine("range before=${range?.value()}..${range?.maxValue()}")
-                val aBounds = ancestor.boundsInRoot
-                val bBounds = allow.boundsInRoot
-                val wantBottom = aBounds.bottom
-                val deltaY = bBounds.bottom - wantBottom
-                out.appendLine("scrollBy deltaY=$deltaY")
+            out.appendLine("scroll=${scroll?.boundsInRoot} range=${scroll?.config?.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { r -> \"${r.value()}..${r.maxValue()}\" }}")
+            if (scroll != null) {
+                val a = scroll.boundsInRoot
+                val b = allow.boundsInRoot
+                val deltaY = b.bottom - a.bottom
+                out.appendLine("deltaY=$deltaY viewport=$a allow=$b")
                 composeTestRule.runOnUiThread {
-                    val handled = ancestor.config[SemanticsActions.ScrollBy].action?.invoke(0f, deltaY)
-                    out.appendLine("scrollBy handled=$handled")
+                    val handled = scroll.config[SemanticsActions.ScrollBy].action?.invoke(0f, deltaY)
+                    out.appendLine("handled=$handled")
                 }
-                repeat(6) { composeTestRule.mainClock.advanceTimeByFrame() }
-                val rangeAfter = ancestor.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-                out.appendLine("range after=${rangeAfter?.value()}..${rangeAfter?.maxValue()}")
-                val allowAfter = nodeSpeaking(ALLOW_ACCESS_LABEL)
-                val openAfter = nodeSpeaking(OPEN_FOLDER_LABEL)
-                out.appendLine("after scroll allow=${allowAfter?.boundsInRoot} open=${openAfter?.boundsInRoot}")
-                val roundAfter = nodes().firstOrNull { node ->
-                    node.layoutInfo.isPlaced &&
-                        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Playback controls") }
-                }
-                out.appendLine("after scroll round=${roundAfter?.boundsInRoot}")
+                repeat(4) { composeTestRule.mainClock.advanceTimeByFrame() }
+                val rangeAfter = scroll.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+                out.appendLine("after range=${rangeAfter?.value()}..${rangeAfter?.maxValue()} allow=${placedSpeaking(ALLOW_ACCESS_LABEL)?.boundsInRoot} open=${placedSpeaking(OPEN_FOLDER_LABEL)?.boundsInRoot} round=${placedRound()?.boundsInRoot}")
             }
         }
-        // Advance many frames and see whether bounds stay the same.
-        val before = nodeSpeaking(ALLOW_ACCESS_LABEL)?.boundsInRoot
-        repeat(20) { composeTestRule.mainClock.advanceTimeByFrame() }
-        val after = nodeSpeaking(ALLOW_ACCESS_LABEL)?.boundsInRoot
-        val rangeEnd = nodes().firstOrNull { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }
-            ?.config?.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
-        out.appendLine("settle before=$before after=$after range=${rangeEnd?.value()}..${rangeEnd?.maxValue()}")
         File("/root/probe.txt").writeText(out.toString())
     }
 }
