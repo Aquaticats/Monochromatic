@@ -28,6 +28,7 @@ import {
   buildLayoutOf,
   failingLinesOf,
   packageTestsOutputLinesOf,
+  partRedReasonOf,
   redReasonOf,
   runStreamed,
   TASK_ENDS_ITSELF,
@@ -742,7 +743,7 @@ await describe({
             expect(outcomes.map(function reasonOf(outcome,) {
               return outcome.reason;
             },),).toStrictEqual([
-              'its type check ended with exit status 1',
+              'its type check ended with exit status 1; the end of its output: src/a.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.',
               'its type check printed no line of the TypeScript compiler',
               '',
               '',
@@ -776,6 +777,42 @@ await describe({
               },
               prints: false,
             },),).toBe('',);
+            // A run a signal ended is named by its signal, with the end of its output.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 1,
+                signal: 'SIGKILL',
+                output: 'a line before the end\nlast line of the output\n',
+              },
+              prints: true,
+            },),).toBe('its type check ended with signal SIGKILL; the end of its output: a line before the end | last line of the output',);
+            // A silent check whose workspace step Pants retried after a filesystem change during the run passed: the
+            // lines are the pi-plugin type check of GitHub run 53217084860 (job 164802252100), whose compiler step
+            // Pants started twice and completed twice while printing no TSFILE line on the accepted attempt.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 0,
+                output: [
+                  '23:48:14.82 [INFO] Starting: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:_lint.types_step_0',
+                  '23:48:15.41 [INFO] Completed: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:_lint.types_step_0 (0.6s)',
+                  '23:48:15.47 [INFO] Filesystem changed during run: retrying `@rule(pants.core.util_rules.adhoc_process_support.run_prepared_adhoc_process(environment:workspace))` in 500ms...',
+                  '23:48:15.97 [INFO] Starting: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:_lint.types_step_0',
+                  '23:48:16.13 [INFO] Completed: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:_lint.types_step_0 (0.2s)',
+                  '23:48:16.18 [INFO] Starting: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:lint.types',
+                  '23:48:16.60 [INFO] Completed: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:lint.types (0.4s)',
+                  '',
+                ].join('\n',),
+              },
+              prints: true,
+            },),).toBe('',);
+            // A silent check with no such retry stays red, and the sentence carries the end of its output.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 0,
+                output: '23:48:16.60 [INFO] Completed: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:lint.types (0.4s)\n',
+              },
+              prints: true,
+            },),).toBe('its type check printed no line of the TypeScript compiler; the end of its output: 23:48:16.60 [INFO] Completed: Running the `adhoc_tool` at package/pi-plugin/qwen-token-plan-individual:lint.types (0.4s)',);
           },
         },),
         it({
@@ -1358,6 +1395,23 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the signal a program ended with, beside the status it leaves',
+          fn: async () => {
+            const run = await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                'process.kill(process.pid, "SIGKILL")',
+              ],
+              cwd: process.cwd(),
+              limitMilliseconds: TASK_ENDS_ITSELF,
+            },);
+            expect(run.signal,).toBe('SIGKILL',);
+            expect(run.status,).toBe(1,);
+            expect(run.stoppedAfterMilliseconds,).toBeUndefined();
+          },
+        },),
+        it({
           name: 'stops what a task started in a group of its own, as Pants starts its tasks',
           fn: async () => {
             for await (const run of runsUnderGrowingLimits()) {
@@ -1471,6 +1525,20 @@ await describe({
                 output: '',
               },
             },),).toBe('',);
+            expect(redReasonOf({
+              run: {
+                status: 1,
+                signal: 'SIGTERM',
+                output: '',
+              },
+            },),).toBe('its test task ended with signal SIGTERM',);
+            expect(partRedReasonOf({
+              run: {
+                status: 1,
+                signal: 'SIGTERM',
+                output: '',
+              },
+            },),).toBe('its part ended with signal SIGTERM',);
           },
         },),
       ],

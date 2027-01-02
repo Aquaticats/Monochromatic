@@ -41,6 +41,7 @@ use crate::gcloud::{
     gcloud_destroy_answer::answer as gcloud_destroy_answer,
     gcloud_exec_answer::answer as gcloud_exec_answer,
     gcloud_list_answer::answer as gcloud_list_answer,
+    gcloud_remove_template_answer::answer as gcloud_remove_template_answer,
     gcloud_sizes_answer::answer as gcloud_sizes_answer,
 };
 
@@ -78,6 +79,9 @@ pub(crate) fn answer(
         // What: the same for "exec".
         // Why:  the provider's own module decides the answer or hand-over.
         "exec" => Some(gcloud_exec_answer(matches, raw_words)),
+        // What: the same for "remove-template".
+        // Why:  the provider's own module decides the answer or hand-over.
+        "remove-template" => Some(gcloud_remove_template_answer(matches, raw_words)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,

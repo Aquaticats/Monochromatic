@@ -120,6 +120,34 @@ pub(crate) const AGENT_CALL_TIMEOUT_SECONDS: u64 = 60;
 /// ```
 const VIRSH_MARGIN_SECONDS: u64 = 30;
 
+/// Environment variable overriding one guest agent request's deadline.
+/// Holds milliseconds,
+/// mirroring today's `VIRSH_AGENT_TIMEOUT_ENV` in `package/mvm/cli/src/agent-command.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VIRSH_AGENT_TIMEOUT_ENV = 'MVM_VIRSH_AGENT_TIMEOUT_MS';
+/// ```
+const VIRSH_AGENT_TIMEOUT_ENV: &str = "MVM_VIRSH_AGENT_TIMEOUT_MS";
+
+/// Read one guest agent request's deadline from the environment.
+/// What:
+///     `fn agent_deadline_ms(timeout_seconds: u64) -> u64`.
+///     It answers the positive whole number `MVM_VIRSH_AGENT_TIMEOUT_MS` holds,
+///     or `(timeout_seconds + VIRSH_MARGIN_SECONDS) * 1000`.
+///     Its sibling is today's `agentDeadlineMs`.
+/// Why:
+///     A test that cannot wait a real ninety seconds sets the bound to two seconds for both programs.
+///     An invalid or missing value keeps today's computed bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function agentDeadlineMs(timeoutSeconds: number): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_AGENT_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : (timeoutSeconds + 30) * 1000; }
+/// ```
+fn agent_deadline_ms(timeout_seconds: u64) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(VIRSH_AGENT_TIMEOUT_ENV, (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000);
+}
+
 /// Text libvirt puts in front of an error the guest agent itself returned,
 /// copied from `AGENT_ANSWERED_WITH_ERROR` in `package/mvm/cli/src/agent-command.ts:350`.
 ///
@@ -346,7 +374,7 @@ pub(crate) fn agent_request(
     ];
     // What: the milliseconds virsh may run before this run kills it.
     // Why:  a stuck virsh must not hold the caller without an end.
-    let deadline_ms: u64 = (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000;
+    let deadline_ms: u64 = agent_deadline_ms(timeout_seconds);
     // What: how the one virsh call ended, with its output trimmed on success.
     // Why:  today's agent request classifies each ending into its own failure kind.
     return match run_virsh_with_deadline(tool, args.as_slice(), deadline_ms) {

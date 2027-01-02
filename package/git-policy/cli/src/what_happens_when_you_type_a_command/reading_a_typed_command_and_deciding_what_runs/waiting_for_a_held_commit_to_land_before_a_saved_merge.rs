@@ -41,5 +41,9 @@ pub(crate) fn wait_for_a_held_commit_being_landed(
     context: &GitContext,
     git_dir: &Path,
 ) {
-    settle_a_held_commit_while_the_service_holds_the_index(context, git_dir);
+    settle_a_held_commit_while_the_service_holds_the_index(
+        context,
+        git_dir,
+        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_waits_for_locks::WhatTheWaitIsFor::TheServicesLanding,
+    );
 }

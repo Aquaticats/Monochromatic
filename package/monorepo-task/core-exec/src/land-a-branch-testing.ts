@@ -7,6 +7,7 @@
  @module
  */
 
+export { takeLandingLock, } from './land-a-branch-landing-lock.ts';
 export { runLandingCommand, } from './land-a-branch-on-main.ts';
 export { runReadingLines, } from './land-a-branch-running-a-program.ts';
 export { runQuickChecksBeforeMain, } from './land-a-branch-running-the-checks.ts';

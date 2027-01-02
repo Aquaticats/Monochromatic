@@ -30,6 +30,19 @@
 //! // backend/end-with-process.ts and backend/provider-records.ts
 //! ```
 
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
+/// Why:
+///     Today's timeout override is read after JavaScript trimmed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
 /// Import clap's parsed option values of the `destroy` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -62,7 +75,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 ///     `PodmanCommand` holds the executable and leading words,
 ///     `parse_podman_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete deadline this module keeps beside them.
 /// Why:
 ///     Every Podman call of a destroy uses the same configured command and today's words and limits.
@@ -72,7 +85,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
 use crate::podman::podman_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_podman_command,
     run_with,
 };
@@ -205,19 +218,6 @@ use crate::podman::podman_list_reading::{
 /// import { providerRecordsDir } from './backend/provider-record-types.ts';
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
-
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
-/// Why:
-///     Today's timeout override is read after JavaScript trimmed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
-/// ```
-use monochromatic_javascript_text::trim_javascript;
 
 /// Import the deliberate pause between two confirmation reads.
 /// What:
@@ -468,7 +468,7 @@ pub(crate) fn answer(
             who,
             &command,
             &["ps", "--all", "--format", "json"],
-            LIST_TIMEOUT_MS,
+            list_timeout_ms(),
         ) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),

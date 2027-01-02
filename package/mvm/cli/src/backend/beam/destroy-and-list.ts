@@ -33,9 +33,9 @@ import type {
 } from '../types.ts';
 import { validateBeamName, } from './config.ts';
 import {
+  beamRmTimeoutMs,
   destroyNotConfirmedMessage,
   listBeamMachines,
-  RM_TIMEOUT_MS,
   waitUntilBeamGone,
 } from './machine-presence.ts';
 import {
@@ -226,7 +226,7 @@ export async function beamDestroy({
         'rm',
         fullName,
       ],
-      deadlineMs: RM_TIMEOUT_MS,
+      deadlineMs: beamRmTimeoutMs(),
     },);
     if (answer.timedOut
       || (answer.status !== 0)) {
@@ -327,7 +327,7 @@ export async function beamDestroyAll(): Promise<void> {
         'rm',
         machine.fullName,
       ],
-      deadlineMs: RM_TIMEOUT_MS,
+      deadlineMs: beamRmTimeoutMs(),
     },);
     if (answer.timedOut
       || (answer.status !== 0)) {
