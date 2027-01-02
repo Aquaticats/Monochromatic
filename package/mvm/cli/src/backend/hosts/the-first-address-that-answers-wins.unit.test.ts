@@ -273,14 +273,26 @@ await describe({
       },
     },),
     it({
-      name: 'finds this computer\'s loopback addresses for localhost',
+      name: 'asks the resolver for both address families of a name',
       fn: async () => {
+        /**
+         Address families the resolver was asked for.
+         */
+        const asked: (undefined | 4 | 6)[] = [];
         /**
          Addresses the name answers.
          */
-        const addresses = await lookupHostAddresses('localhost',);
+        const addresses = await lookupHostAddresses(
+          'localhost',
+          async function lookup(_hostname: string, options: { readonly family?: 4 | 6 },) {
+            asked.push(options.family,);
+            return (options.family === 6) ? [{ address: '::1', },] : [{ address: '127.0.0.1', },];
+          },
+        );
         expect(addresses,).toContain('127.0.0.1',);
         expect(addresses,).toContain('::1',);
+        expect(asked,).toContain(4,);
+        expect(asked,).toContain(6,);
       },
       timeout: 30_000,
     },),

@@ -148,6 +148,8 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
 
  @param hostname - host name to look up
 
+ @param lookup - resolver, the system's when omitted
+
  @returns the addresses, each once
 
  @example
@@ -155,23 +157,29 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
  await lookupHostAddresses('localhost');
  ```
  */
-export async function lookupHostAddresses(hostname: string,): Promise<readonly string[]> {
+export async function lookupHostAddresses(
+  hostname: string,
+  lookup: (
+    hostname: string,
+    options: { readonly all: true; readonly family?: 4 | 6 },
+  ) => Promise<readonly { readonly address: string }[]> = lookupDns,
+): Promise<readonly string[]> {
   /**
    Answers of the all-address look, the IPv4-only look and the IPv6-only look.
    */
   const answers = await Promise.allSettled([
-    lookupDns(
+    lookup(
       hostname,
       { all: true, },
     ),
-    lookupDns(
+    lookup(
       hostname,
       {
         all: true,
         family: 4,
       },
     ),
-    lookupDns(
+    lookup(
       hostname,
       {
         all: true,
