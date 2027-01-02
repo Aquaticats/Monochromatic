@@ -647,7 +647,7 @@ fn gcloud_command_answered_by_server(
         // The listing takes no standard input.
         "list" | "ls" => Some(false),
         // The exec call forwards input only when the caller asked for it.
-        "exec" => Some(matches.get_flag("stdin")),
+        "exec" => Some(subcommand.1.get_flag("stdin")),
         // Another Google command stays answered by this program.
         _ => Option::None,
     };

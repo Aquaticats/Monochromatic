@@ -217,30 +217,21 @@ const MESSAGE_FILE_FROM_STANDARD_INPUT: &str = "/dev/fd/0";
 /// ```
 const END_OF_STANDARD_INPUT_BYTES: u64 = 1 << 40;
 
-/// What one ssh call answered.
+/// What the kept-connection probe answered.
 /// What:
-///     `SshAnswer` holds the command's status,
-/// its two streams,
-/// ssh's own messages in the message file and the deadline flag.
-///     Its sibling is today's `GcloudAnswer` with its messages kept apart.
+///     `SshAnswer` holds the ssh call's status and whether the deadline ended it.
+///     Its sibling `SentOverKept` also carries the messages and tails of a command.
 /// Why:
-///     The client's messages decide whether a call never reached the server.
+///     The probe only tells whether the kept connection answered in time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SshAnswer = { status?: number; stdout: string; stderr: string; messages: string; timedOut: boolean };
+/// type SshAnswer = { status?: number; timedOut: boolean };
 /// ```
 pub(crate) struct SshAnswer {
     /// Exit status,
     /// or nothing when a signal or the deadline ended the call.
     pub(crate) status: Option<i32>,
-    /// Standard output of the remote command.
-    pub(crate) stdout: String,
-    /// Standard error of the remote command with ssh's messages merged as today.
-    pub(crate) stderr: String,
-    /// What ssh wrote to its `-E` message file,
-    /// empty when it wrote none.
-    pub(crate) messages: String,
     /// Whether the deadline ended the call.
     pub(crate) timed_out: bool,
 }
@@ -364,33 +355,6 @@ fn without_debug_lines(messages: &str) -> String {
     return kept.join("\n").trim_end().to_owned();
 }
 
-/// Join the remote standard error and ssh's own messages as today does.
-/// What:
-///     `fn merged_stderr` keeps both non-empty parts joined by a newline,
-/// after removing ssh's debug lines.
-///     Its sibling is today's `runSshKeepingItsMessagesApart` standard-error join.
-/// Why:
-///     A broken connection and a failed command keep today's exact bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [answer.stderr, withoutDebugLines(messages)].filter((text) => text !== '').join('\n');
-/// ```
-fn merged_stderr(
-    remote_stderr: &str,
-    messages: &str,
-) -> String {
-    let cleaned: String = without_debug_lines(messages);
-    let mut parts: Vec<&str> = Vec::new();
-    if !remote_stderr.is_empty() {
-        parts.push(remote_stderr);
-    }
-    if !cleaned.is_empty() {
-        parts.push(cleaned.as_str());
-    }
-    return parts.join("\n");
-}
-
 /// Whether the client's own messages say the call never reached the server.
 /// What:
 ///     `pub(crate) fn was_never_sent` checks the three markers OpenSSH writes for a refused session or absent socket.
@@ -477,10 +441,6 @@ fn run_ssh(
     if let Err(error) = log_file.seek(SeekFrom::Start(END_OF_STANDARD_INPUT_BYTES)) {
         return Err(error.to_string());
     }
-    let child_log: fs::File = match log_file.try_clone() {
-        Ok(file) => file,
-        Err(error) => return Err(error.to_string()),
-    };
     let mut tail: Vec<String> = Vec::with_capacity(args.len() + 2);
     tail.push(String::from("-E"));
     tail.push(String::from(MESSAGE_FILE_FROM_STANDARD_INPUT));
@@ -492,23 +452,12 @@ fn run_ssh(
         leading.as_slice(),
         tail_refs.as_slice(),
         &[("SHELL", "/bin/sh")],
-        child_log,
+        log_file,
         Some(deadline_ms),
     );
-    let mut bytes: Vec<u8> = Vec::new();
-    let messages: String = match log_file
-        .seek(SeekFrom::Start(0))
-        .and_then(|_| return log_file.read_to_end(&mut bytes))
-    {
-        Ok(_) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
-        Err(_) => String::new(),
-    };
     return match answer {
         Ok(finished) => Ok(SshAnswer {
             status: finished.status,
-            stdout: finished.stdout,
-            stderr: merged_stderr(finished.stderr.as_str(), messages.as_str()),
-            messages,
             timed_out: finished.timed_out,
         }),
         Err(error) => {
