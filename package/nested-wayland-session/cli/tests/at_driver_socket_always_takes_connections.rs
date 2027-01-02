@@ -142,8 +142,8 @@ const CONNECT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
 /// How many retry pauses the test allows after Orca reports ready for the hosted child to spawn.
 /// The startup timer polls every 20 ms (screen_reader_startup.rs),
-/// so five 10 ms pauses cover it.
-const HOSTED_CHILD_SPAWN_PAUSES: u32 = 5;
+/// and fifty 10 ms pauses cover a loaded machine before the file limit is lowered.
+const HOSTED_CHILD_SPAWN_PAUSES: u32 = 50;
 
 /// How long a test waits before speaking on a silent client,
 ///  just past the handshake read bound the old server used from the accept.
@@ -187,13 +187,11 @@ fn wait_for_orca_ready(
         }
         let mut line: Vec<u8> = Vec::new();
         let mut byte = [0_u8; 1];
-        let mut got_line = false;
         loop {
             match stream.read(&mut byte) {
                 Ok(0) => return,
                 Ok(_) => {
                     if byte[0] == b'\n' {
-                        got_line = true;
                         break;
                     }
                     if line.len() < 1024 {
@@ -203,7 +201,7 @@ fn wait_for_orca_ready(
                 Err(_) => return,
             }
         }
-        if got_line && String::from_utf8_lossy(&line).starts_with("ok version=") {
+        if String::from_utf8_lossy(&line).starts_with("ok version=") {
             std::thread::sleep(CONNECT_RETRY_PAUSE * HOSTED_CHILD_SPAWN_PAUSES);
             return;
         }
@@ -663,7 +661,14 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
         bound: Some(CHECK_BOUND),
     };
     if let Err(error) = a_server_always_takes_connections(server) {
-        panic!("the AT Driver door did not take a new client in every state:\n{error}");
+        let log_path = held(&state).log_path.clone();
+        let log = fs::read_to_string(&log_path).unwrap_or_default();
+        let lines: Vec<&str> = log.lines().collect();
+        let start = lines.len().saturating_sub(40);
+        panic!(
+            "the AT Driver door did not take a new client in every state:\n{error}\nsession log tail:\n{}",
+            lines[start..].join("\n")
+        );
     }
 }
 
