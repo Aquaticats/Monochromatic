@@ -50,31 +50,18 @@ class DeckCardPressProbeTest {
         rule.waitForIdle()
         val info = StringBuilder()
         val rows = rule.onAllNodes(
-            hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
+            hasText(titleOf(1)) or hasContentDescription(titleOf(1), substring = true),
             useUnmergedTree = true,
         )
         val beforeClick = rows.fetchSemanticsNodes().indexOfFirst { node -> node.layoutInfo.isPlaced }
         rows[beforeClick].performClick()
         rule.mainClock.advanceTimeBy(1_000)
         rule.waitForIdle()
-        info.append("afterClick currentIndex=").append(controller.uiState.currentIndex).append("\n")
-        val afterRows = rule.onAllNodes(
-            hasText(titleOf(0)) or hasContentDescription(titleOf(0), substring = true),
-            useUnmergedTree = true,
-        )
-        val nodes = afterRows.fetchSemanticsNodes()
-        info.append("matching title nodes=").append(nodes.size).append("\n")
-        for ((i, node) in nodes.withIndex()) {
-            info.append("node ").append(i).append(" placed=").append(node.layoutInfo.isPlaced)
-                .append(" bounds=").append(node.boundsInRoot)
-                .append(" config=").append(node.config.toString().replace("\n", " ")).append("\n")
-        }
+        info.append("afterClick currentIndex=").append(controller.uiState.currentIndex)
+            .append(" playing=").append(controller.uiState.playing).append("\n")
         val deck = rule.onAllNodesWithContentDescription("Repeat track", useUnmergedTree = true).fetchSemanticsNodes()
-        info.append("deck nodes=").append(deck.size).append("\n")
-        for ((i, node) in deck.withIndex()) {
-            info.append("deck ").append(i).append(" placed=").append(node.layoutInfo.isPlaced)
-                .append(" bounds=").append(node.boundsInRoot).append("\n")
-        }
+        info.append("deck nodes=").append(deck.size)
+        info.append(" placed=").append(deck.any { node -> node.layoutInfo.isPlaced }).append("\n")
         error(info.toString())
     }
 }
