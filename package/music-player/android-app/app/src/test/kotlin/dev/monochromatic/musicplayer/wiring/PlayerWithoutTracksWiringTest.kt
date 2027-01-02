@@ -239,9 +239,15 @@ class PlayerWithoutTracksWiringTest {
 
     /** Where the header and every playback control stand. */
     private fun frame(): Map<String, Rect> {
-        // A short window has no deck under the list: its round button (D162) is what has to stay where it is.
+        // A short window has no deck under the list: its round button (D162) is what has to stay where it is. The
+        // deck's own transport buttons carry the same test tag (their Slint element id), so the round button is
+        // told apart by the spoken name only it has, and a placed tag match without that name is the docked deck.
         val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
             .filter { node -> node.layoutInfo.isPlaced }
+            .filter { node ->
+                node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                    .any { spoken -> spoken.startsWith("Playback controls") }
+            }
         val controls: Map<String, Rect> = if (button.isEmpty()) {
             FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
         } else {
