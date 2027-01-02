@@ -62,16 +62,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
-///     `delivery` holds the queue and callback used by macOS and Windows.
+///     `delivery` holds the callback and the opens that wait until there is one.
 /// Why:
-///     Those systems hand on the opens they receive through one shared queue;
-///     Linux keeps a queue between the served object and a thread of its own.
+///     Every system hands on the opens it receives through it;
+///     Linux puts a thread of its own between it and the served object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import * as delivery from "./delivery";
 /// ```
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
 ///     `gathering_the_paths_of_one_burst` holds the paths later starts sent in one burst

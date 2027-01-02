@@ -1006,6 +1006,33 @@ fn a_later_start_gets_its_answer_within_the_bound_when_the_system_gives_it_no_fu
 }
 
 #[test]
+fn a_second_callback_takes_over_from_the_first() {
+    let bus = start_bus();
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
+    let (first_sender, first_receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        let _ = first_sender.send(opened);
+    });
+    let (second_sender, second_receiver) = mpsc::channel::<Opened>();
+    holder.deliver_to(move |opened| {
+        let _ = second_sender.send(opened);
+    });
+    let song = vec![PathBuf::from("/music/a.flac")];
+    assert!(matches!(
+        hand_over_on(&bus.address, APP, &song, STALL_BOUND),
+        Started::HandedOver
+    ));
+    let delivered = second_receiver
+        .recv_timeout(A_HANG)
+        .expect("the callback registered last gets the open");
+    assert_eq!(delivered.paths, song);
+    assert!(
+        first_receiver.try_recv().is_err(),
+        "the first callback is no longer called"
+    );
+}
+
+#[test]
 fn a_first_start_with_no_further_thread_answers_alone_within_the_bound_and_claims_no_name() {
     let bus = start_bus();
     let (kind, milliseconds) = no_thread_start(&bus.address);

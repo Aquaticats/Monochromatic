@@ -152,6 +152,19 @@ use zbus::fdo::{
     RequestNameReply,
 };
 
+/// Imports the queue and callback of received opens that every system shares.
+/// What:
+///     `DeliveryState` holds the opens that arrived before the program's callback is registered,
+///     then hands every open to that callback in arrival order.
+/// Why:
+///     The thread that reads the opens queue hands them on through it,
+///     so a later callback takes over from an earlier one on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeliveryState } from './delivery';
+/// ```
+use crate::delivery::DeliveryState;
 /// Imports the crate's two shared values and the platform's `Started` vocabulary.
 /// What:
 ///     `Opened` is what one open call says;
@@ -424,16 +437,7 @@ fn lock_or_recover<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     }
 }
 
-/// What:
-///     `Callback` is the program's function that takes one `Opened`,
-///     shared so the holder's delivery thread can call it and no other thread needs to own it.
-/// Why:
-///     The program registers the callback once and the delivery thread keeps calling it for each open.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Callback = (opened: Opened) => void;
-/// ```
+// ```
 type Callback = Arc<dyn Fn(Opened) + Send + Sync>;
 
 /// What:
@@ -447,13 +451,16 @@ type Callback = Arc<dyn Fn(Opened) + Send + Sync>;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Holder { connection: Connection; appId: string; receiver: Receiver<Opened> | null; bound: number; released: boolean; }
+/// class Holder { connection: Connection; appId: string; delivery: DeliveryState; receiver: Receiver<Opened> | null; bound: number; released: boolean; }
 /// ```
 pub struct Holder {
     /// The session-bus connection that holds the name and serves the object.
     connection: Connection,
     /// The application id that is the well-known name.
     app_id: String,
+    /// The program's callback,
+    /// and the opens that wait until there is one.
+    delivery: Arc<DeliveryState>,
     /// The receiving end of the opens queue,
     /// held until `deliver_to` hands it to the delivery thread.
     receiver: Arc<Mutex<Option<Receiver<Opened>>>>,
@@ -471,6 +478,7 @@ impl Holder {
     ///     `deliver_to` registers `deliver` and starts a thread that hands it every open,
     ///     the ones that arrived before in arrival order and every later one.
     ///     `deliver` is any callable that takes an `Opened` and keeps for the holder's life.
+    ///     A second call takes over from the first.
     ///     A refused thread delivers the opens already waiting here and leaves later ones queued.
     /// Why:
     ///     The program wires the holder to its engine once the engine exists;
@@ -485,14 +493,14 @@ impl Holder {
         &self,
         deliver: impl Fn(Opened) + Send + Sync + 'static,
     ) {
-        // What:     `callback` is the program's function behind the shared owner the thread keeps.
-        // Why:      The thread outlives this call and calls it once per open.
+        // What:     `self.delivery.deliver_to` keeps the callback and hands it what waits there.
+        // Why:      A second registration takes over from the first, as on Windows and macOS.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const callback: Callback = (opened) => deliver(opened);
+        // this.delivery.deliverTo(deliver);
         // ```
-        let callback: Callback = Arc::new(deliver);
+        self.delivery.deliver_to(deliver);
         // What:     `thread_receiver` is a second owner of the receiving end's slot for the new thread.
         // Why:      The thread takes the receiving end from the slot itself,
         //           so a refused thread leaves it in the holder.
@@ -502,14 +510,14 @@ impl Holder {
         // const threadReceiver = this.receiver;
         // ```
         let thread_receiver: Arc<Mutex<Option<Receiver<Opened>>>> = Arc::clone(&self.receiver);
-        // What:     `thread_callback` is a second owner of the callback for the new thread.
-        // Why:      The closure must own what it calls while it lives, and the holder keeps the bound name.
+        // What:     `thread_delivery` is a second owner of the callback's place for the new thread.
+        // Why:      The thread asks for the callback at each open, so it calls the one registered last.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const threadCallback = callback;
+        // const threadDelivery = this.delivery;
         // ```
-        let thread_callback: Callback = Arc::clone(&callback);
+        let thread_delivery: Arc<DeliveryState> = Arc::clone(&self.delivery);
         // What:     `spawned` is the start of the delivery thread, or the reason the system gave none.
         // Why:      A refused thread must not panic the program nor hold the bus call.
         //
@@ -529,7 +537,7 @@ impl Holder {
                 // ```
                 let taken: Option<Receiver<Opened>> = lock_or_recover(&thread_receiver).take();
                 // What:     `Some(taken)` is the receiving end, or `None` if another call already took it.
-                // Why:      A second delivery thread would have nothing to read.
+                // Why:      The thread of the first registration goes on and calls the new callback.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -544,10 +552,10 @@ impl Holder {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // for (const opened of receiver) threadCallback(opened);
+                // for (const opened of receiver) threadDelivery.openReceived(opened);
                 // ```
                 for opened in receiver {
-                    thread_callback(opened);
+                    thread_delivery.open_received(opened);
                 }
             });
         // What:     `match spawned` either drops the thread handle or hands the queued opens over now.
@@ -556,7 +564,7 @@ impl Holder {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (spawned.error) handQueued(callback);
+        // if (spawned.error) handQueued(this.delivery);
         // ```
         match spawned {
             Ok(handle) => {
@@ -590,10 +598,10 @@ impl Holder {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // while (true) { const next = receiver.tryRecv(); if (!next) break; callback(next); }
+                // while (true) { const next = receiver.tryRecv(); if (!next) break; this.delivery.openReceived(next); }
                 // ```
                 while let Ok(opened) = receiver.try_recv() {
-                    callback(opened);
+                    self.delivery.open_received(opened);
                 }
             }
         }
@@ -879,16 +887,17 @@ fn along_bus(
     match claimed {
         Ok(true) => {
             tracing::info!(app_id, object_path = %object_path, "this start holds the name and serves later opens");
-            // What:     `Holder` bundles the connection, the name, the queue's receiving end and the bound.
+            // What:     `Holder` bundles the connection, the name, the callback's place, the queue's receiving end and the bound.
             // Why:      The program receives later opens through it and gives the name up on quit.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return { kind: 'holding', holder: new Holder(connection, appId, receiver, bound, false) };
+            // return { kind: 'holding', holder: new Holder(connection, appId, new DeliveryState(), receiver, bound, false) };
             // ```
             return Started::Holding(Holder {
                 connection,
                 app_id: app_id.to_string(),
+                delivery: Arc::new(DeliveryState::new()),
                 receiver: Arc::new(Mutex::new(Some(opens_receiver))),
                 bound,
                 released: AtomicBool::new(false),
