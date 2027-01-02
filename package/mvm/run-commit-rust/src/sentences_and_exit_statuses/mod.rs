@@ -156,6 +156,17 @@ pub use kept_template_lines::{
 /// ```
 pub use machine_may_still_stand::machine_may_still_stand_sentence;
 /// What:
+///     The command-not-started status re-exported for this crate's scripts.
+/// Why:
+///     The shared crate names the fate,
+///     and the guest scripts here read its number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './command-not-started.ts';
+/// ```
+pub use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
+/// What:
 ///     The no-machine error re-exported at the folder's face.
 /// Why:
 ///     The failure report tells it apart by type.

@@ -17,7 +17,7 @@
 /// ```ts
 /// import { posixQuotedWord } from './guest-metrics-shell.ts';
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     Import the metrics environment variable names.

@@ -32,9 +32,19 @@ use crate::scripts_that_run_in_the_machine::script_inputs::CommandScriptOf;
 /// ```ts
 /// function phaseQuotedWord(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
+
+/// What:
+///     Import the guest path helper and the shell word line builder.
+/// Why:
+///     The script takes the status path's parent and builds the line the guest shell reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posixDirname, shellLineFromWords } from './shell-words-and-guest-paths.ts';
+/// ```
 use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::{
     posix_dirname,
-    posix_quoted_word,
     shell_line_from_words,
 };
 
