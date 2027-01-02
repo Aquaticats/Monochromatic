@@ -2508,7 +2508,11 @@ fun playerHost(
                         deckActions
                     },
                 )
-                wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
+                wholeWindowFirstStart(
+                    window = window,
+                    message = firstRunMessage.takeIf { state.queueSize == 0 },
+                    loading = state.loading,
+                )
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
                 wholeWindowFrame(
                     window = window,

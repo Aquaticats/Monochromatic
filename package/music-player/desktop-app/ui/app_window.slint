@@ -265,6 +265,8 @@ export component AppWindow inherits Window {
     in property <string> first-run-primary-label: "";
     // Label of the outlined button; an empty string draws no second button.
     in property <string> first-run-secondary-label: "";
+    // Label of the loading notice; an empty string draws no loading notice.
+    in property <string> first-run-loading-label: "";
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -726,6 +728,7 @@ export component AppWindow inherits Window {
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
             secondary-label: root.first-run-secondary-label;
+            loading-label: root.first-run-loading-label;
             primary => { root.first-run-primary(); }
             secondary => { root.first-run-secondary(); }
             bottom-inset: root.under-button;
@@ -885,6 +888,7 @@ export component AppWindow inherits Window {
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
             secondary-label: root.first-run-secondary-label;
+            loading-label: root.first-run-loading-label;
             primary => { root.first-run-primary(); }
             secondary => { root.first-run-secondary(); }
             bottom-inset: root.safe-bottom;
