@@ -93,9 +93,11 @@ Every process a job starts inherits the profile.
 `jobUserSandboxProfile` builds the profile.
 It keeps the default policy,
 denies reads and writes under `/Volumes/MacData`,
+disallows hard links everywhere,
 allows read of each ancestor folder of the job user's folder on that disk,
 allows read below `<base>`,
 allows write below `<base>/home` and below `<base>/work` only,
+allows hard links below `<base>/home` and `<base>/work`,
 and then adds these refusals in this order:
 
 - remove or rename `<base>/home` and `<base>/work` themselves
@@ -105,8 +107,10 @@ and then adds these refusals in this order:
   so a job cannot move one aside,
   change it,
   and put it back;
-- write below `<base>/home/.ssh`,
-  so a job cannot change its authorized keys;
+- write below `<base>/home/.ssh`
+  and hard links below it,
+  so a job cannot change its authorized keys
+  or give them another name in its writable folders;
 - read below `<internal folder>/ssh`,
   so a job cannot read the private key;
 - write below `<internal folder>`,
@@ -120,6 +124,11 @@ and then adds these refusals in this order:
   names matching `^com\.apple\.lsd\.` and names matching `^com\.apple\.coreservices\.launch`);
 - connecting out to this computer on port 22.
 
+The hard-link rule exists because a job could make a hard link in `work` to
+`authorized_keys` or to a file in `/Volumes/MacData/other-folder` and then write
+through the link,
+since Seatbelt judges a hard link by both names and `file-link`
+is not part of `file-write*`.
 The ancestor read allowance exists because tools that resolve their own path walk the folders above it;
 the earlier profile without it stopped `hdiutil create`,
 `hdiutil attach`,

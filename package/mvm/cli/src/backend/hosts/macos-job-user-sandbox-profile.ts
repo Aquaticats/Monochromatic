@@ -1,8 +1,9 @@
 /**
  The sandbox profile one macOS job user runs under: it reads its own folders,
  writes its home and work folders, walks the folders above it so tools that
- resolve their own path work, and is refused the rest of the big disk, the
- profile and key folder, and the ways out through system services.
+ resolve their own path work, and is refused the rest of the big disk, hard
+ links outside its home and work folders, the profile and key folder, and the
+ ways out through system services.
 
  @module
  */
@@ -36,6 +37,7 @@ const OPENING_LINES = [
   '(allow default)',
   `(deny file-read* (subpath ${JSON.stringify(BIG_DISK_FOLDER,)}))`,
   `(deny file-write* (subpath ${JSON.stringify(BIG_DISK_FOLDER,)}))`,
+  '(deny file-link)',
 ];
 
 /**
@@ -180,6 +182,14 @@ export function jobUserSandboxProfile({
       base,
       'work',
     ),)}))`,
+    `(allow file-link (subpath ${JSON.stringify(join(
+      base,
+      'home',
+    ),)}))`,
+    `(allow file-link (subpath ${JSON.stringify(join(
+      base,
+      'work',
+    ),)}))`,
     `(deny file-write-unlink file-write-create (literal ${JSON.stringify(join(
       base,
       'home',
@@ -188,6 +198,11 @@ export function jobUserSandboxProfile({
       'work',
     ),)}))`,
     `(deny file-write* (subpath ${JSON.stringify(join(
+      base,
+      'home',
+      '.ssh',
+    ),)}))`,
+    `(deny file-link (subpath ${JSON.stringify(join(
       base,
       'home',
       '.ssh',

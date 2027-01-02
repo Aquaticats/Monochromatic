@@ -783,6 +783,27 @@ await describe({
       },
     },),
     it({
+      name: 'the sandbox profile denies hard links outside home and work and inside .ssh',
+      fn: async () => {
+        const base = '/Volumes/MacData/job-users/jobtest';
+        const profile = jobUserSandboxProfile({
+          base,
+          internalFolder: '/var/db/macos-job-users/jobtest',
+          sshFolder: '/var/db/macos-job-users/jobtest/ssh',
+        },);
+        const lines = profile.split('\n',);
+        const denyAll = lines.indexOf('(deny file-link)',);
+        const allowHome = lines.indexOf(`(allow file-link (subpath "${base}/home"))`,);
+        const allowWork = lines.indexOf(`(allow file-link (subpath "${base}/work"))`,);
+        const denySsh = lines.indexOf(`(deny file-link (subpath "${base}/home/.ssh"))`,);
+        expect(denyAll,).toBeGreaterThan(-1,);
+        expect(allowHome,).toBeGreaterThan(denyAll,);
+        expect(allowWork,).toBeGreaterThan(denyAll,);
+        expect(denySsh,).toBeGreaterThan(allowHome,);
+        expect(denySsh,).toBeGreaterThan(allowWork,);
+      },
+    },),
+    it({
       name: 'the sandbox profile lets no job run the programs that start work outside it',
       fn: async () => {
         const profile = jobUserSandboxProfile({
