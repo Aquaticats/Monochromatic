@@ -3,8 +3,22 @@
 
 // The header row whose height the action row takes, hidden and shown with the action row as the player's header is.
 component HeaderBar inherits Rectangle {
-    height: 48px;
+    property <length> row-min-height: 48px;
+    property <length> row-height: max(root.row-min-height, root.preferred-height);
+    height: root.row-height;
     background: #EEEEEE;
+    HorizontalLayout {
+        width: root.width;
+        height: root.height;
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+        Rectangle {
+            width: 48px;
+            height: 48px;
+        }
+    }
 }
 
 // Search and settings buttons of a header, standing in a plain Rectangle so the window has a component node of
