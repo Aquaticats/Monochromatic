@@ -136,7 +136,7 @@ fn parent_module_files(file: &Path) -> Vec<PathBuf> {
     };
     let stem: String = file
         .file_stem()
-        .and_then(|value| value.to_str())
+        .and_then(|value| return value.to_str())
         .map(String::from)
         .unwrap_or_default();
     if stem == "mod" {
@@ -144,7 +144,7 @@ fn parent_module_files(file: &Path) -> Vec<PathBuf> {
             for name in ["mod.rs", "lib.rs", "main.rs"] {
                 candidates.insert(grand.join(name));
             }
-            if let Some(folder) = parent.file_name().and_then(|value| value.to_str()) {
+            if let Some(folder) = parent.file_name().and_then(|value| return value.to_str()) {
                 candidates.insert(grand.join(format!("{folder}.rs")));
             }
         }
@@ -247,7 +247,7 @@ fn entry_is_missing_or_read_whole(
     if metadata.is_file() {
         // What: a file entry counts as read when it is not Rust or this run planned it.
         // Why: every Rust file below a single file is that file alone.
-        return entry.extension().and_then(|value| value.to_str()) != Some("rs")
+        return entry.extension().and_then(|value| return value.to_str()) != Some("rs")
             || planned.contains(entry);
     }
     if !metadata.is_dir() {
@@ -258,18 +258,18 @@ fn entry_is_missing_or_read_whole(
         let Ok(entries) = std::fs::read_dir(&folder) else {
             return false;
         };
-        for item in entries {
-            let Ok(item) = item else {
+        for child in entries {
+            let Ok(read) = child else {
                 return false;
             };
-            let Ok(kind) = item.file_type() else {
+            let Ok(kind) = read.file_type() else {
                 return false;
             };
-            let path: PathBuf = item.path();
+            let path: PathBuf = read.path();
             if kind.is_dir() {
                 pending.push(path);
             } else if kind.is_file()
-                && path.extension().and_then(|value| value.to_str()) == Some("rs")
+                && path.extension().and_then(|value| return value.to_str()) == Some("rs")
                 && !planned.contains(&path)
             {
                 return false;
@@ -318,9 +318,9 @@ pub(crate) fn apply_allow_list(
         for allow in &rule.allow {
             let resolved: PathBuf = lexical_normal(&plan.config.base.join(allow.path.as_str()));
             let key: (PathBuf, String) = (plan.config.path.clone(), allow.path.clone());
-            if !known.contains_key(&key) {
-                known.insert(key, (rule.severity, allow.clone(), resolved.clone()));
-            }
+            known
+                .entry(key)
+                .or_insert_with(|| return (rule.severity, allow.clone(), resolved.clone()));
             entries.push((allow, resolved));
         }
         let mut has_finding: bool = false;

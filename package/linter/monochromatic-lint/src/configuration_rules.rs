@@ -318,14 +318,14 @@ pub(crate) fn connection_allow(value: &JsoncValue) -> Result<Vec<(String, String
                 "Each allow entry of rust/only-the-library-takes-connections must be an object with path and reason.",
             ));
         };
-        let mut path: Option<String> = None;
-        let mut reason: Option<String> = None;
+        let mut path_text: Option<String> = None;
+        let mut reason_text: Option<String> = None;
         for entry in entries {
             let key: String = key_text(&entry.key.name)?;
             if key == "path" {
-                path = Some(text(&entry.value, "path")?);
+                path_text = Some(text(&entry.value, "path")?);
             } else if key == "reason" {
-                reason = Some(text(&entry.value, "reason")?);
+                reason_text = Some(text(&entry.value, "reason")?);
             } else {
                 return Err(ConfigError::new(
                     format!(
@@ -335,12 +335,12 @@ pub(crate) fn connection_allow(value: &JsoncValue) -> Result<Vec<(String, String
                 ));
             }
         }
-        let Some(path) = path else {
+        let Some(path) = path_text else {
             return Err(ConfigError::new(
                 "Rule rust/only-the-library-takes-connections allow entry needs path.",
             ));
         };
-        let Some(reason) = reason else {
+        let Some(reason) = reason_text else {
             return Err(ConfigError::new(
                 "Rule rust/only-the-library-takes-connections allow entry needs reason.",
             ));

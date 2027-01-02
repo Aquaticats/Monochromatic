@@ -274,16 +274,16 @@ fn allow_entries_suppress_listeners_and_report_dead_entries() {
     );
     let missing = run(&fixture.path, &[], "");
     assert_eq!(missing.exit_code, 1, "{}", missing.stdout);
-    let found: Vec<serde_json::Value> = records(missing.stdout.as_str());
+    let missing_found: Vec<serde_json::Value> = records(missing.stdout.as_str());
     assert_eq!(codes(missing.stdout.as_str()), [String::from(RULE)]);
     assert!(
-        found[0]["message"]
+        missing_found[0]["message"]
             .as_str()
             .expect("message")
             .contains("src/missing.rs")
     );
     assert!(
-        found[0]["message"]
+        missing_found[0]["message"]
             .as_str()
             .expect("message")
             .contains("the shared library")
