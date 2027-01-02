@@ -15,8 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.composeslints.player.TemplateEditor
 import dev.monochromatic.composeslints.player.TemplateEditorState
+import dev.monochromatic.composeslints.player.support.RectangleState
+import dev.monochromatic.composeslints.player.support.SlintBoxCell
 import dev.monochromatic.composeslints.player.support.SlintMeasurement
 import dev.monochromatic.composeslints.player.support.SlintPropEvaluations
+import dev.monochromatic.composeslints.player.support.SlintVerticalLayout
+import dev.monochromatic.composeslints.player.support.VerticalLayoutState
 import dev.monochromatic.composeslints.player.support.keptDerivedState
 import org.junit.Rule
 import org.junit.Test
@@ -75,6 +79,37 @@ class GeneratedTemplateEditorProbeTest {
         composeTestRule.runOnIdle { leaf.value = 5 }
         composeTestRule.waitForIdle()
         println("PROBE nested after: inner=$innerMeasures outer=$outerMeasures k1=$k1Measures k3=$k3Measures seen=$seenInner/$seenOuter/$seenK1/$seenK3")
+    }
+
+    /** Prints kept sizes of a nested Slint layout chain. */
+    @Test
+    fun probeSlintChain() {
+        val leaf = mutableStateOf(20f)
+        val rect = RectangleState().apply { height.bind { leaf.value } }
+        val inner = VerticalLayoutState().apply {
+            cells = { listOf(SlintBoxCell(source = rect)) }
+        }
+        val outer = VerticalLayoutState().apply {
+            cells = { listOf(SlintBoxCell(source = inner)) }
+        }
+        composeTestRule.setContent {
+            Box(Modifier.requiredSize(360.dp, 800.dp)) {
+                SlintVerticalLayout(state = outer) {
+                    Cell(source = inner) {
+                        SlintVerticalLayout(state = inner) {
+                            Cell(source = rect) {
+                                Rectangle(rect) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        println("PROBE chain before: outer=${outer.assignedHeight} inner=${inner.assignedHeight} rect=${rect.assignedHeight}")
+        composeTestRule.runOnIdle { leaf.value = 80f }
+        composeTestRule.waitForIdle()
+        println("PROBE chain after: outer=${outer.assignedHeight} inner=${inner.assignedHeight} rect=${rect.assignedHeight}")
     }
 
     /** Prints kept sizes. */
