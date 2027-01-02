@@ -11,17 +11,6 @@
 //! ```
 
 /// What:
-///  The number of a socket's open file.
-/// Why:
-///  The first byte is peeked from the Unix socket without taking it from the stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // const fd: number = socket.fd;
-/// ```
-use std::os::fd::AsRawFd;
-
-/// What:
 ///  Input and output failures.
 /// Why:
 ///  Peeking a socket can fail for another reason than an empty queue.
@@ -577,15 +566,16 @@ impl Drop for WaitingForAFirstByte {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // async function waitForAFirstByte(waiting, connection, within): Promise<FirstByte>
+/// // async function waitForAFirstByte(waiting, connection, within, firstByte): Promise<FirstByte>
 /// ```
 pub async fn wait_for_a_first_byte(
     waiting: &mut WaitingForAFirstByte,
     connection: &UnixStream,
     within: Within,
+    first_byte: &mut [u8],
 ) -> FirstByte {
     // What: `map` turns an allowed length of time into its deadline.
-    // Why:  the loop can look again after a spurious readable event under the same bound.
+    // Why:  the loop can look again after an empty readiness event under the same bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -610,51 +600,24 @@ pub async fn wait_for_a_first_byte(
         if let Err(problem) = ready {
             return FirstByte::Problem(problem);
         }
-        // What: `byte` is the one-byte buffer peeked from the socket.
-        // Why:  `MSG_PEEK` reads the byte without taking it from the stream.
+        // What: `try_read` takes the first byte if it stands ready.
+        // Why:  an empty readiness event leaves the socket alone and clears the readiness so the loop waits again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let byte = new Uint8Array(1);
+        // const read = connection.tryRead(firstByte);
         // ```
-        let mut byte: u8 = 0;
-        // What: `libc::recv` with `MSG_PEEK` and `MSG_DONTWAIT` asks whether a byte stands ready.
-        // Why:  a spurious readable event leaves the socket empty and the loop waits again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const peeked = recv(fd, byte, MSG_PEEK | MSG_DONTWAIT);
-        // ```
-        // SAFETY: `byte` is one live byte this call writes and reads, and the socket descriptor is open for this borrow.
-        let peeked: libc::ssize_t = unsafe {
-            libc::recv(
-                connection.as_raw_fd(),
-                (&mut byte as *mut u8).cast::<libc::c_void>(),
-                1,
-                libc::MSG_PEEK | libc::MSG_DONTWAIT,
-            )
-        };
-        if peeked > 0 {
-            return FirstByte::Arrived;
+        match connection.try_read(first_byte) {
+            Ok(0) => return FirstByte::Closed,
+            Ok(_) => return FirstByte::Arrived,
+            Err(problem)
+                if problem.kind() == io::ErrorKind::WouldBlock
+                    || problem.kind() == io::ErrorKind::Interrupted =>
+            {
+                continue;
+            }
+            Err(problem) => return FirstByte::Problem(problem),
         }
-        if peeked == 0 {
-            return FirstByte::Closed;
-        }
-        // What: `last_os_error` turns the failure into an `io::Error`.
-        // Why:  an empty queue is waited for again and any other failure is reported.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const problem = lastSystemError();
-        // ```
-        let problem: io::Error = io::Error::last_os_error();
-        if matches!(
-            problem.raw_os_error(),
-            Some(libc::EAGAIN | libc::EINTR)
-        ) {
-            continue;
-        }
-        return FirstByte::Problem(problem);
     }
 }
 

@@ -187,7 +187,8 @@ async fn answer_all(
         // if (await readSome(connection, length, 1) === 0) return;
         // ```
         let mut registration = held.work.waiting_for_a_first_byte();
-        let first: FirstByte = wait_for_a_first_byte(&mut registration, &connection, None).await;
+        let first: FirstByte =
+            wait_for_a_first_byte(&mut registration, &connection, None, &mut length[..1]).await;
         drop(registration);
         match first {
             FirstByte::Evicted(ack) => {
@@ -208,9 +209,6 @@ async fn answer_all(
             FirstByte::TimedOut => {
                 unreachable!("the SSH door has no bound for a silent program")
             }
-        }
-        if connection.read(&mut length[..1]).await? == 0 {
-            return Ok(());
         }
         // What:
         // Waits for the rest of the length only for the bound every local connection has.

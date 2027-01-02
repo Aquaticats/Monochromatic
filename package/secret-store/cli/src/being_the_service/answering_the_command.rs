@@ -208,8 +208,10 @@ async fn read_and_answer(
     // ```
     let mut registration = held.work.waiting_for_a_first_byte();
     let first_left: std::time::Duration = WAITING_LIMIT.saturating_sub(begun.elapsed());
+    let mut first_byte: [u8; 1] = [0; 1];
     let first: FirstByte =
-        wait_for_a_first_byte(&mut registration, &connection, Some(first_left)).await;
+        wait_for_a_first_byte(&mut registration, &connection, Some(first_left), &mut first_byte)
+            .await;
     drop(registration);
     match first {
         FirstByte::Evicted(ack) => {
@@ -233,7 +235,8 @@ async fn read_and_answer(
             return connection.shutdown().await;
         }
         FirstByte::Problem(problem) => return Err(problem),
-        FirstByte::Arrived | FirstByte::Closed => {}
+        FirstByte::Arrived => line.push(first_byte[0]),
+        FirstByte::Closed => {}
     }
     // What:
     // Reads the rest of the question under what is left of the same bound.
@@ -244,7 +247,9 @@ async fn read_and_answer(
     // ```ts
     // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT - begun.elapsed())]);
     // ```
-    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
+    let mut reader = BufReader::new(
+        (&mut connection).take(LONGEST_QUESTION.saturating_sub(line.len())),
+    );
     let reading = reader.read_until(b'\n', &mut line);
     let rest_left: std::time::Duration = WAITING_LIMIT.saturating_sub(begun.elapsed());
     let arrived_in_time = tokio::time::timeout(rest_left, reading).await;
