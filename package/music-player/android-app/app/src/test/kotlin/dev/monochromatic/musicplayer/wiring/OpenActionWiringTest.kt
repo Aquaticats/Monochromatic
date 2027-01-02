@@ -17,6 +17,8 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { MaterialTheme, darkColorScheme } from "material3";
 // ```
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +53,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 // ```
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 // What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_SIDE_PADDING` is the expected room on each side.
 // Why:      The owner's decision sets 16 dp on both sides, and the assertion derives its number from that constant.
 //
@@ -103,7 +106,7 @@ private const val OPEN_SPOKEN_NAME = "Open folder"
  * its icon, which is the case D139 hides the label for. Chosen from the widths a render at this width and text scale
  * showed.
  */
-private const val MIDDLING_TITLE = "Aster Vale Studio"
+private const val MIDDLING_TITLE = "Aster Vale Records"
 
 /** Title too long for either form of the action, which still takes the label's room (D166). */
 private const val TOO_LONG_TITLE = "Aster Vale with a very long invented folder name that cannot fit"
@@ -204,6 +207,7 @@ class OpenActionWiringTest {
 
     /** D226: the middle form shows the short word Open beside a title that is cut beside Open folder. */
     @Test
+    @Config(qualifiers = "w420dp-h800dp-mdpi")
     fun aTitleThatFitsBesideTheShortWordShowsOpen() {
         renderHeader(folderTitle = MIDDLING_TITLE)
         assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
@@ -225,12 +229,14 @@ class OpenActionWiringTest {
         composeTestRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1f)) {
-                    playerHost(
-                        controller = controller,
-                        feedback = FeedbackHostState(),
-                        onChooseFolder = { },
-                        libraryName = folderTitle,
-                    )
+                    Box(modifier = Modifier.requiredSize(width = 900.dp, height = 800.dp)) {
+                        playerHost(
+                            controller = controller,
+                            feedback = FeedbackHostState(),
+                            onChooseFolder = { },
+                            libraryName = folderTitle,
+                        )
+                    }
                 }
             }
         }
