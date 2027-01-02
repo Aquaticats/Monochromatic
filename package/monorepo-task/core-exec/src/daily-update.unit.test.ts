@@ -327,6 +327,7 @@ const PLAN_COMMANDS: readonly UpdateCommand[] = GROUPS.flatMap(function commands
  */
 const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd run //:chromapm.update',
+  'chromapm install --help',
   'pants --no-pantsd run //:chromapm.install',
   'node package/monorepo-task/core-exec/src/give-the-android-sdk-githubs-highest-ndk.ts',
   'pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',

@@ -43,9 +43,9 @@ export const INSTALL_HELP_COMMAND: UpdateCommand = {
 export const NO_INSTALL_FAILURES: unique symbol = Symbol('no readable failed-tool list',);
 
 /**
- Answers of the one help question, per effects of a run.
+ Answers of the one help question, per journal writer of a run.
  */
-const supportByEffects = new WeakMap<DailyUpdateEffects, Promise<boolean>>();
+const supportByLog = new WeakMap<DailyUpdateEffects['log'], Promise<boolean>>();
 
 //endregion Constants
 
@@ -127,15 +127,15 @@ export function installHoldsFailedTools(effects: DailyUpdateEffects,): Promise<b
   /**
    The answer already asked of this run, when there is one.
    */
-  const known = supportByEffects.get(effects,);
+  const known = supportByLog.get(effects.log,);
   if (known !== undefined)
     return known;
   /**
    The one question this run asks.
    */
   const asked = askInstallHelp(effects,);
-  supportByEffects.set(
-    effects,
+  supportByLog.set(
+    effects.log,
     asked,
   );
   return asked;
