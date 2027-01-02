@@ -1,6 +1,6 @@
 //! The running player's side of the named pipe:
-//! it creates the one local pipe with a per-person DACL,
-//! answers each later start,
+//! it keeps one waiting instance with a per-person DACL,
+//! hands each connected later start to its own worker,
 //! gathers paths that arrive together
 //! and hands them to the program as one open.
 
@@ -15,6 +15,17 @@
 /// import { Gather } from "./gather";
 /// ```
 use super::gather::Gather;
+/// Imports the helper that recovers the gather's lock after a worker panic.
+/// What:
+///     `lock_recovering` hands back the guarded value after a poisoned lock.
+/// Why:
+///     One panicking worker must not stop the listener or another worker gathering paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockRecovering } from './windows';
+/// ```
+use super::lock_recovering;
 /// Imports the pipe address type.
 /// What:
 ///     `PipeAddress` holds the pipe's full Win32 name and its SDDL permission list.
@@ -26,17 +37,43 @@ use super::gather::Gather;
 /// import type { PipeAddress } from './pipe_identity';
 /// ```
 use super::pipe_identity::PipeAddress;
+/// Imports the pipe creation and connected-instance hand-off helpers.
+/// What:
+///     `hand_off_connected_pipe` creates the next waiting instance before serving the connected one;
+///     `create_listening_pipe` creates the first instance;
+///     `CreatePipeFailure` names why the first instance was not made.
+/// Why:
+///     The listener keeps its loop here while creation and hand-off stay in a sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handOffConnectedPipe } from './pipe_instances';
+/// ```
+use super::pipe_instances::hand_off_connected_pipe;
+/// Hands the pipe creation names to the callers that already asked the server for them.
+/// What:
+///     `CreatePipeFailure` and `create_listening_pipe` are re-exported from `pipe_instances`.
+/// Why:
+///     Windows and embedding starts name them through the server module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CreatePipeFailure, createListeningPipe } from './pipe_instances';
+/// ```
+pub(crate) use super::pipe_instances::{
+    CreatePipeFailure,
+    create_listening_pipe,
+};
 /// Imports the pipe handle,
 /// event,
-/// failure,
 /// wait and I/O helpers.
 /// What:
 ///     `OwnedHandle` owns the listening pipe;
 ///     `OwnedEvent` owns its wait event;
-///     `PipeFailure` names failed requests;
 ///     `WaitResult` names wait outcomes;
 ///     `win32_code` reads Win32 codes;
-///     `read_exact_pipe` and `write_all_pipe` are the bounded I/O calls.
+///     `cancel_and_complete`,
+/// `remaining_millis` and `wait_on_event_or_stop` bound overlapped waits.
 /// Why:
 ///     The server shares the same bounded overlapped primitives as the client.
 ///
@@ -53,19 +90,6 @@ use super::pipe_io::{
     wait_on_event_or_stop,
     win32_code,
 };
-/// Imports the one-client serving routine.
-/// What:
-///     `serve_connected` reads one client's request,
-///     feeds the gather or the delivery,
-///     and answers it before the bound.
-/// Why:
-///     The pipe loop delegates each accepted connection to that file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { serveConnected } from './serve_client';
-/// ```
-use super::serve_client::serve_connected;
 /// Imports what one received open says.
 /// What:
 ///     `Opened` holds the paths and activation token of one open.
@@ -111,100 +135,34 @@ use std::path::PathBuf;
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
-use std::sync::Arc;
-/// Imports the thread sleep call used after a failed connect start.
+use std::sync::{
+    Arc,
+    Mutex,
+};
+/// Imports the length of time.
 /// What:
-///     `thread::sleep` pauses the pipe thread briefly.
+///     `Duration` is a length of time,
+///     the sibling of `Instant`,
+/// a point on a monotonic clock.
 /// Why:
-///     A broken connect start must not spin the server loop.
+///     The listener gives each client request its bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { spawn } from 'node:worker_threads';
-/// ```
-/// Imports the time types and deadline helpers.
-/// What:
-///     `Duration` is a length of time;
-///     `Instant` is a monotonic time point.
-/// Why:
-///     Gathering uses short quiet and longest windows,
-/// and each client read has the crate bound.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Duration = number; type Instant = number;
+/// type Duration = number;
 /// ```
 use std::time::Duration;
-/// Imports the Win32 handle and memory-freeing calls.
+/// Imports the Win32 wait result constant.
 /// What:
-///     `HANDLE` is a Win32 handle;
-///     `HLOCAL` and `LocalFree` free the security descriptor text.
+///     `WAIT_OBJECT_0` means the stop event is signalled.
 /// Why:
-///     `CreateNamedPipeW` returns a handle directly and the descriptor allocation is freed once.
+///     The loop checks quit without waiting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Native Win32 handle and memory helpers.
+/// const WAIT_OBJECT_0 = 0;
 /// ```
-use windows::Win32::Foundation::{
-    ERROR_ACCESS_DENIED,
-    ERROR_ALREADY_EXISTS,
-    ERROR_FILE_EXISTS,
-    ERROR_PIPE_BUSY,
-    GetLastError,
-    HANDLE,
-    HLOCAL,
-    LocalFree,
-    WAIT_OBJECT_0,
-};
-/// Imports the security-descriptor conversion and structs.
-/// What:
-///     `ConvertStringSecurityDescriptorToSecurityDescriptorW` builds a descriptor from SDDL text;
-///     `SDDL_REVISION_1` is the SDDL version;
-///     `PSECURITY_DESCRIPTOR` and `SECURITY_ATTRIBUTES` pass it to pipe creation.
-/// Why:
-///     The pipe's DACL allows only the current person's SID.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 security descriptor helpers.
-/// ```
-use windows::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW,
-    SDDL_REVISION_1,
-};
-/// Imports the security descriptor and security-attributes types.
-/// What:
-///     `PSECURITY_DESCRIPTOR` is the converted descriptor;
-///     `SECURITY_ATTRIBUTES` passes it to `CreateNamedPipeW`.
-/// Why:
-///     The pipe receives its per-person DACL through these values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES } from 'win32-security';
-/// ```
-use windows::Win32::Security::{
-    PSECURITY_DESCRIPTOR,
-    SECURITY_ATTRIBUTES,
-};
-/// Imports the pipe creation flags.
-/// What:
-///     `FILE_FLAG_FIRST_PIPE_INSTANCE` claims the name against a racing first start;
-///     `FILE_FLAG_OVERLAPPED` allows bounded I/O;
-///     `PIPE_ACCESS_DUPLEX` allows both directions.
-/// Why:
-///     The owner takes the one name and serves each connection with overlapped calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 pipe flags.
-/// ```
-use windows::Win32::Storage::FileSystem::{
-    FILE_FLAG_FIRST_PIPE_INSTANCE,
-    FILE_FLAG_OVERLAPPED,
-    PIPE_ACCESS_DUPLEX,
-};
+use windows::Win32::Foundation::WAIT_OBJECT_0;
 /// Imports the overlapped control block and its completion call.
 /// What:
 ///     `OVERLAPPED` carries one pending connect;
@@ -220,16 +178,12 @@ use windows::Win32::System::IO::{
     GetOverlappedResult,
     OVERLAPPED,
 };
-/// Imports the pipe calls and mode flags.
+/// Imports the pipe calls.
 /// What:
-///     `CreateNamedPipeW` makes the listening pipe;
 ///     `ConnectNamedPipe` accepts a client;
-///     `DisconnectNamedPipe` releases the instance for the next client;
-///     `PIPE_TYPE_BYTE`,
-/// `PIPE_READMODE_BYTE`,
-/// `PIPE_WAIT` and `PIPE_REJECT_REMOTE_CLIENTS` describe the byte-mode local pipe.
+///     `DisconnectNamedPipe` releases a connected instance.
 /// Why:
-///     Every later start is a short local connection on one instance.
+///     The listener waits for each later start and workers release their client.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,12 +191,7 @@ use windows::Win32::System::IO::{
 /// ```
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe,
-    CreateNamedPipeW,
     DisconnectNamedPipe,
-    PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS,
-    PIPE_TYPE_BYTE,
-    PIPE_WAIT,
 };
 /// Imports the Win32 event,
 /// wait and stop calls.
@@ -263,33 +212,6 @@ use windows::Win32::System::Threading::{
     ResetEvent,
     WaitForSingleObject,
 };
-/// Imports the UTF-16 string types.
-/// What:
-///     `HSTRING` owns the UTF-16 name and SDDL text;
-///     `PCWSTR` lends them to Win32 calls.
-/// Why:
-///     `CreateNamedPipeW` and the SDDL conversion read UTF-16.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native UTF-16 string conversion.
-/// ```
-use windows::core::{
-    HSTRING,
-    PCWSTR,
-};
-
-/// What:
-///     `PIPE_BUFFER_BYTES` is the kernel buffer size for each direction of the pipe.
-/// Why:
-///     One ack byte or one modest request fits without blocking the writer;
-///     larger requests are still read in pieces by the bounded reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PIPE_BUFFER_BYTES = 64 * 1024;
-/// ```
-const PIPE_BUFFER_BYTES: u32 = 64 * 1024;
 
 /// What:
 ///     `ERROR_PIPE_CONNECTED` is Win32's code for a client already waiting when `ConnectNamedPipe` starts.
@@ -313,241 +235,36 @@ const ERROR_PIPE_CONNECTED: u32 = 535;
 const ERROR_IO_PENDING: u32 = 997;
 
 /// What:
-///     `CreatePipeFailure` says why the owner could not create the listening pipe.
-/// Why:
-///     A racing first start's name conflict leads to a connect retry;
-///     any other failure starts alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CreatePipeFailure = { kind: 'nameTaken' } | { kind: 'other'; reason: string };
-/// ```
-#[derive(Debug)]
-pub(crate) enum CreatePipeFailure {
-    /// Another process already owns the name.
-    NameTaken,
-    /// Creation failed for another reason,
-    /// with Windows' words.
-    Other(
-        /// Windows' explanation of the creation failure.
-        String,
-    ),
-}
-
-/// What:
-///     `create_listening_pipe` creates the one local byte-mode overlapped pipe
-///     with `address`'s name and per-person DACL,
-///     marking it as the first instance.
-/// Why:
-///     Only one start can own the pipe for an application,
-///     session and person.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function createListeningPipe(address: PipeAddress): OwnedHandle
-/// ```
-pub(crate) fn create_listening_pipe(
-    address: &PipeAddress
-) -> Result<OwnedHandle, CreatePipeFailure> {
-    // What:     `descriptor` receives the security descriptor built from the SDDL permission list.
-    // Why:      `CreateNamedPipeW` takes the DACL through security attributes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let descriptor: PSECURITY_DESCRIPTOR = null;
-    // ```
-    let mut descriptor: PSECURITY_DESCRIPTOR = PSECURITY_DESCRIPTOR::default();
-    // What:     `wide_sddl` holds the SDDL text as UTF-16.
-    // Why:      The conversion call reads UTF-16.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const wideSddl = toUtf16(address.sddl);
-    // ```
-    let wide_sddl: HSTRING = HSTRING::from(address.sddl.as_str());
-    // What:     Converts the SDDL text into a security descriptor.
-    // Why:      The pipe's DACL must allow only this person.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // convertStringSecurityDescriptorToSecurityDescriptorW(wideSddl, SDDL_REVISION_1, descriptor);
-    // ```
-    // SAFETY: the SDDL text outlives the call and the descriptor is freed below.
-    if let Err(error) = unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            PCWSTR(wide_sddl.as_ptr()),
-            SDDL_REVISION_1,
-            &mut descriptor,
-            None,
-        )
-    } {
-        // What:     Returns the SDDL conversion failure.
-        // Why:      No pipe may be created without its permission list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: 'other', reason: `cannot build the pipe permission list: ${error.message}` };
-        // ```
-        return Err(CreatePipeFailure::Other(format!(
-            "cannot build the pipe permission list: {error}"
-        )));
-    }
-    // What:     `attributes` pairs the descriptor with no handle inheritance.
-    // Why:      `CreateNamedPipeW` reads its security from this struct.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const attributes = { nLength: sizeOf(SECURITY_ATTRIBUTES), lpSecurityDescriptor: descriptor, bInheritHandle: 0 };
-    // ```
-    let attributes: SECURITY_ATTRIBUTES = SECURITY_ATTRIBUTES {
-        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: descriptor.0,
-        bInheritHandle: windows::core::BOOL(0),
-    };
-    // What:     `wide_name` holds the pipe's full name as UTF-16.
-    // Why:      `CreateNamedPipeW` reads the name as UTF-16.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const wideName = toUtf16(address.name);
-    // ```
-    let wide_name: HSTRING = HSTRING::from(address.name.as_str());
-    // What:     `mode` combines byte type, byte read mode, wait mode and remote-client refusal.
-    // Why:      The pipe is a local byte stream with bounded framing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-    // ```
-    let mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
-    // What:     `open_mode` asks for duplex overlapped access and the first-instance flag.
-    // Why:      One owner claims the name while its pipe allows timed I/O.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const openMode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE;
-    // ```
-    let open_mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE;
-    // What:     Creates the one listening pipe instance with the name, modes, buffer sizes, no default timeout and the attributes.
-    // Why:      If the name is already taken, Windows refuses this call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const raw = createNamedPipeW(wideName, openMode, mode, 1, PIPE_BUFFER_BYTES, PIPE_BUFFER_BYTES, 0, attributes);
-    // ```
-    // SAFETY: the name and attributes outlive the call; the returned handle is checked below.
-    let raw: HANDLE = unsafe {
-        CreateNamedPipeW(
-            PCWSTR(wide_name.as_ptr()),
-            open_mode,
-            mode,
-            1,
-            PIPE_BUFFER_BYTES,
-            PIPE_BUFFER_BYTES,
-            0,
-            Some(&attributes),
-        )
-    };
-    // What:     `last_error` captures the Win32 error before freeing the descriptor.
-    // Why:      `LocalFree` may overwrite the thread's last error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const lastError = raw === INVALID ? getLastError() : 0;
-    // ```
-    let last_error: Option<u32> = if raw.is_invalid() {
-        Some(unsafe { GetLastError() }.0)
-    } else {
-        None
-    };
-    // What:     Frees the security descriptor allocated by the conversion.
-    // Why:      The pipe keeps its own copy and the allocation must not leak.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // localFree(descriptor);
-    // ```
-    // SAFETY: the descriptor came from the conversion and is freed once.
-    unsafe {
-        let _ = LocalFree(Some(HLOCAL(descriptor.0)));
-    }
-    // What:     `match last_error` either reports success or classifies the failure.
-    // Why:      A taken name starts a race retry; other failures start alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (lastError === null) return new OwnedHandle(raw);
-    // if (nameTaken(lastError)) return { kind: 'nameTaken' };
-    // return { kind: 'other', reason: `cannot create the pipe: Windows error ${lastError}` };
-    // ```
-    return match last_error {
-        None => Ok(OwnedHandle::new(raw)),
-        Some(code) => {
-            // What:     `if code is one of the name-taken codes` checks the documented Win32 refusals.
-            // Why:      Another first start may have created the pipe between the connect look and this create.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if ([ERROR_ACCESS_DENIED.0, ERROR_ALREADY_EXISTS.0, ERROR_FILE_EXISTS.0, ERROR_PIPE_BUSY.0].includes(code)) return { kind: 'nameTaken' };
-            // ```
-            if code == ERROR_ACCESS_DENIED.0
-                || code == ERROR_ALREADY_EXISTS.0
-                || code == ERROR_FILE_EXISTS.0
-                || code == ERROR_PIPE_BUSY.0
-            {
-                // What:     Returns the name-taken outcome.
-                // Why:      The caller retries connecting to the winner.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return { kind: 'nameTaken' };
-                // ```
-                Err(CreatePipeFailure::NameTaken)
-            } else {
-                // What:     Returns any other creation failure with its Windows code.
-                // Why:      The caller logs it and starts without a pipe.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return { kind: 'other', reason: `cannot create the pipe: Windows error ${code}` };
-                // ```
-                Err(CreatePipeFailure::Other(format!(
-                    "cannot create the pipe: Windows error {code}"
-                )))
-            }
-        }
-    };
-}
-
-/// What:
 ///     `serve` runs the owner's pipe loop on its own thread until `stop_event` signals.
 ///     `pipe`,
 ///     `event` and `initial` are the pipe,
-///     its wait event and the owner's own paths.
+///     its wait event and the owner's own paths;
+///     `address` is the name and permission list for the next waiting instance.
 /// Why:
 ///     The running player answers later starts while its engine thread does other work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function serve(pipe: OwnedHandle, event: OwnedEvent, initial: string[], delivery: DeliveryState, bound: Duration, stopEvent: HANDLE): void
+/// function serve(pipe: OwnedHandle, event: OwnedEvent, initial: string[], delivery: DeliveryState, bound: Duration, stopEvent: Arc<OwnedEvent>, address: PipeAddress): void
 /// ```
 pub(crate) fn serve(
-    pipe: OwnedHandle,
+    mut pipe: OwnedHandle,
     event: OwnedEvent,
     initial: Vec<PathBuf>,
     start_playing: bool,
     delivery: Arc<DeliveryState>,
     bound: Duration,
-    stop_event: HANDLE,
+    stop_event: Arc<OwnedEvent>,
+    address: PipeAddress,
 ) {
     // What:     `gather` holds paths waiting for their quiet time.
-    // Why:      Initial paths and later starts share one gathering state.
+    // Why:      Initial paths and later starts share one gathering state across the listener and workers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gather = new Gather(initial, startPlaying);
+    // const gather = shared(new Gather(initial, startPlaying));
     // ```
-    let mut gather: Gather = Gather::new(initial, start_playing);
+    let gather: Arc<Mutex<Gather>> = Arc::new(Mutex::new(Gather::new(initial, start_playing)));
     // What:     `pending_connect` holds an overlapped connect that is still waiting for a client.
     // Why:      The loop can check gather deadlines and stop without cancelling that connect.
     //
@@ -572,7 +289,7 @@ pub(crate) fn serve(
         // if (waitForSingleObject(stopEvent, 0) === WAIT_OBJECT_0) break;
         // ```
         // SAFETY: the stop event is live for the server thread's life.
-        if unsafe { WaitForSingleObject(stop_event, 0) } == WAIT_OBJECT_0 {
+        if unsafe { WaitForSingleObject(stop_event.raw(), 0) } == WAIT_OBJECT_0 {
             // What:     Cancels any pending connect before leaving.
             // Why:      Windows must not write the overlapped block after the stack frame is gone.
             //
@@ -594,7 +311,15 @@ pub(crate) fn serve(
         // const due = gather.takeIfDue();
         // if (due) { delivery.openReceived({ paths: due, activationToken: undefined }); continue; }
         // ```
-        if let Some(request) = gather.take_if_due() {
+        // What:     `due` takes any burst whose quiet time passed under the gather's lock.
+        // Why:      Workers add paths under the same lock while the listener delivers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const due = gather.lock().takeIfDue();
+        // ```
+        let due = lock_recovering(&gather).take_if_due();
+        if let Some(request) = due {
             // What:     `files` records how many paths this open carries for the log.
             // Why:      The log line says what the running player took.
             //
@@ -643,7 +368,15 @@ pub(crate) fn serve(
             // ```ts
             // const timeoutMs = gather.deadline() ? remainingMillis(gather.deadline()) : INFINITE;
             // ```
-            let timeout_ms: u32 = match gather.deadline() {
+            // What:     `gather_deadline` reads the next due time under the gather's lock.
+            // Why:      The lock is given back before the wait so workers can add paths.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const gatherDeadline = gather.lock().deadline();
+            // ```
+            let gather_deadline = lock_recovering(&gather).deadline();
+            let timeout_ms: u32 = match gather_deadline {
                 Some(at) => remaining_millis(at).unwrap_or(0),
                 None => INFINITE,
             };
@@ -654,7 +387,7 @@ pub(crate) fn serve(
             // ```ts
             // const waited = waitOnEventOrStop(event.raw(), stopEvent, timeoutMs);
             // ```
-            match wait_on_event_or_stop(event.raw(), Some(stop_event), timeout_ms) {
+            match wait_on_event_or_stop(event.raw(), Some(stop_event.raw()), timeout_ms) {
                 Ok(WaitResult::Event) => {
                     // What:     `overlapped` takes the pending connect block.
                     // Why:      The completed connect's result is read from it.
@@ -687,21 +420,33 @@ pub(crate) fn serve(
                     };
                     match finished {
                         Ok(()) => {
-                            // What:     Serves the connected client.
-                            // Why:      Its request becomes part of the gather.
+                            // What:     `next_pipe` is the waiting instance created before this client is served.
+                            // Why:      The next later start does not find a busy pipe.
                             //
                             // In TS you'd write (pseudocode):
                             // ```ts
-                            // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
+                            // const nextPipe = handOffConnectedPipe(pipe, ...);
                             // ```
-                            serve_connected(
-                                &pipe,
+                            let next_pipe: Option<OwnedHandle> = hand_off_connected_pipe(
+                                pipe,
+                                &address,
                                 &event,
-                                &mut gather,
+                                &gather,
                                 &delivery,
                                 bound,
-                                stop_event,
+                                &stop_event,
                             );
+                            // What:     `match next_pipe` keeps the listener on the new waiting instance or ends it.
+                            // Why:      Stopping during a refused instance ends the service.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // if (nextPipe) pipe = nextPipe; else break;
+                            // ```
+                            match next_pipe {
+                                Some(next) => pipe = next,
+                                None => break,
+                            }
                         }
                         Err(error) => {
                             // What:     Logs a connect that completed with an error and resets the instance.
@@ -791,14 +536,33 @@ pub(crate) fn serve(
             let started = unsafe { ConnectNamedPipe(pipe.raw(), Some(&mut *overlapped)) };
             match started {
                 Ok(()) => {
-                    // What:     Serves the client that connected at once.
-                    // Why:      Windows completed the connect immediately.
+                    // What:     `next_pipe` is the waiting instance created before this client is served.
+                    // Why:      Windows completed the connect immediately and the next start needs a waiting instance.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
+                    // const nextPipe = handOffConnectedPipe(pipe, ...);
                     // ```
-                    serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
+                    let next_pipe: Option<OwnedHandle> = hand_off_connected_pipe(
+                        pipe,
+                        &address,
+                        &event,
+                        &gather,
+                        &delivery,
+                        bound,
+                        &stop_event,
+                    );
+                    // What:     `match next_pipe` keeps the listener on the new waiting instance or ends it.
+                    // Why:      Stopping during a refused instance ends the service.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (nextPipe) pipe = nextPipe; else break;
+                    // ```
+                    match next_pipe {
+                        Some(next) => pipe = next,
+                        None => break,
+                    }
                 }
                 Err(error) => {
                     // What:     `code` is the plain Win32 code of the failed connect start.
@@ -817,14 +581,33 @@ pub(crate) fn serve(
                     // if (code === ERROR_PIPE_CONNECTED) serveConnected(...);
                     // ```
                     if code == ERROR_PIPE_CONNECTED {
-                        // What:     Serves the already-connected client.
-                        // Why:      A later start connected between create and connect.
+                        // What:     `next_pipe` is the waiting instance created before this already-connected client is served.
+                        // Why:      A later start connected between create and connect and still needs a next waiting place.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // serveConnected(pipe, event, delivery, gather, bound, stopEvent);
+                        // const nextPipe = handOffConnectedPipe(pipe, ...);
                         // ```
-                        serve_connected(&pipe, &event, &mut gather, &delivery, bound, stop_event);
+                        let next_pipe: Option<OwnedHandle> = hand_off_connected_pipe(
+                            pipe,
+                            &address,
+                            &event,
+                            &gather,
+                            &delivery,
+                            bound,
+                            &stop_event,
+                        );
+                        // What:     `match next_pipe` keeps the listener on the new waiting instance or ends it.
+                        // Why:      Stopping during a refused instance ends the service.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (nextPipe) pipe = nextPipe; else break;
+                        // ```
+                        match next_pipe {
+                            Some(next) => pipe = next,
+                            None => break,
+                        }
                     } else if code == ERROR_IO_PENDING {
                         // What:     Keeps the pending connect for the wait above.
                         // Why:      A client will complete it later.

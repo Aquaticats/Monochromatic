@@ -119,8 +119,8 @@ use windows::Win32::System::Threading::SetEvent;
 ///     `client` connects and sends;
 ///     `pipe_identity` computes the pipe name and DACL;
 ///     `pipe_io` owns handles and events;
-///     `server` creates the pipe,
-/// serves and gathers;
+///     `pipe_instances` creates pipe instances and hands connected ones to workers;
+///     `server` serves and gathers;
 ///     `wire` encodes and orders paths.
 /// Why:
 ///     Each role lives in a file of its own under this Windows module.
@@ -148,6 +148,8 @@ mod gather;
 mod holder_drop_target;
 /// The pipe name and its per-person permission list.
 mod pipe_identity;
+/// Creating waiting pipe instances and handing connected ones to workers.
+mod pipe_instances;
 /// Overlapped pipe I/O,
 /// handles and events.
 mod pipe_io;
@@ -196,13 +198,13 @@ pub struct Holder {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HolderState = { delivery: DeliveryState; stopEvent: OwnedEvent; join: Mutex<JoinHandle<()> | null>; released: Mutex<boolean> };
+/// type HolderState = { delivery: DeliveryState; stopEvent: Shared<OwnedEvent>; join: Mutex<JoinHandle<()> | null>; released: Mutex<boolean> };
 /// ```
 pub(crate) struct HolderState {
     /// The queue and callback every gathered open goes to.
     pub(crate) delivery: Arc<DeliveryState>,
-    /// The manual-reset event that asks the server thread to end.
-    stop_event: pipe_io::OwnedEvent,
+    /// The manual-reset event that asks the server and its workers to end.
+    stop_event: Arc<pipe_io::OwnedEvent>,
     /// The server thread,
     /// taken and joined once on release.
     join: Mutex<Option<JoinHandle<()>>>,
@@ -226,7 +228,7 @@ pub(crate) struct HolderState {
 ///   try { return mutex.lock(); } catch (e) { return e.inner; }
 /// }
 /// ```
-fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     // What:     `match mutex.lock()` takes the guard on success or the poisoned guard's inner state.
     // Why:      Every holder guard stays usable after a panic.
     //
@@ -522,6 +524,7 @@ pub fn install_macos_open_handler() {
 /// What:
 ///     `holder_from_pipe` starts the named pipe server thread around `delivery`
 ///     and wraps it in a `Holder`.
+///     `address` is the pipe name and permission list the server replaces instances under;
 ///     `pipe` is the created listening pipe;
 ///     `delivery` is the queue and callback shared with the program;
 ///     `initial` is the first start's own paths for the gather;
@@ -532,23 +535,24 @@ pub fn install_macos_open_handler() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function holderFromPipe(pipe: OwnedHandle, delivery: DeliveryState, initial: string[], startPlaying: boolean, bound: Duration): Holder
+/// function holderFromPipe(address: PipeAddress, pipe: OwnedHandle, delivery: DeliveryState, initial: string[], startPlaying: boolean, bound: Duration): Holder
 /// ```
 pub(crate) fn holder_from_pipe(
+    address: &pipe_identity::PipeAddress,
     pipe: pipe_io::OwnedHandle,
     delivery: Arc<DeliveryState>,
     initial: Vec<PathBuf>,
     start_playing: bool,
     bound: Duration,
 ) -> Result<Holder, String> {
-    // What:     `stop_event` is the manual-reset event that ends the server thread on quit.
+    // What:     `owned_stop_event` is the manual-reset event that ends the server thread on quit.
     // Why:      Releasing the name signals it and joins the thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const stopEvent = createStopEvent();
     // ```
-    let stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
+    let owned_stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
         Ok(created) => created,
         Err(reason) => {
             // What:     Returns the stop-event creation failure.
@@ -585,15 +589,33 @@ pub(crate) fn holder_from_pipe(
             ));
         }
     };
-    // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
-    // Why:      The event stays owned here while the thread uses its handle, and a raw Win32
-    //           pointer cannot cross the thread boundary by itself.
+    // What:     `stop_event` is shared by the holder, the listener and every worker.
+    // Why:      A worker may outlive the listener briefly, and the event must stay open for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stopRaw = stopEvent.raw().value;
+    // stopEvent = shared(stopEvent);
     // ```
-    let stop_raw: usize = stop_event.raw().0 as usize;
+    let stop_event: Arc<pipe_io::OwnedEvent> = Arc::new(owned_stop_event);
+    // What:     `thread_stop_event` is the second shared owner of the stop event for the server thread.
+    // Why:      The holder keeps one owner while the thread holds its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadStopEvent = stopEvent;
+    // ```
+    let thread_stop_event: Arc<pipe_io::OwnedEvent> = Arc::clone(&stop_event);
+    // What:     `thread_address` is the owned pipe name and permission list the thread replaces instances under.
+    // Why:      The server thread outlives this function and needs its own copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadAddress = { ...address };
+    // ```
+    let thread_address: pipe_identity::PipeAddress = pipe_identity::PipeAddress {
+        name: address.name.clone(),
+        sddl: address.sddl.clone(),
+    };
     // What:     `thread_delivery` is the second shared owner of the queue given to the server thread.
     // Why:      The holder and the thread both reach the same delivery state.
     //
@@ -619,7 +641,8 @@ pub(crate) fn holder_from_pipe(
                 start_playing,
                 thread_delivery,
                 bound,
-                windows::Win32::Foundation::HANDLE(stop_raw as _),
+                thread_stop_event,
+                thread_address,
             );
         });
     // What:     `thread` is the join handle or the spawn failure reason.
@@ -771,6 +794,7 @@ pub(crate) fn hand_over_or_serve(
             // const holder = holderFromPipe(pipe, delivery, paths, startPlaying, bound);
             // ```
             let holder: Holder = match holder_from_pipe(
+                &address,
                 pipe,
                 delivery,
                 paths.to_vec(),

@@ -74,6 +74,19 @@ use std::time::Duration;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
+///     `handing_off_a_connected_pipe` decides when the next waiting pipe instance is created
+///     and what a refused worker gets.
+/// Why:
+///     Its plain Rust functions are tested on Linux,
+///     while only the Windows server calls them outside tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as handingOffAConnectedPipe from "./handing_off_a_connected_pipe";
+/// ```
+#[cfg(any(target_os = "windows", test))]
+mod handing_off_a_connected_pipe;
+/// What:
 ///     `linux` holds the Linux implementation,
 ///     the one that talks over a session bus.
 /// Why:
