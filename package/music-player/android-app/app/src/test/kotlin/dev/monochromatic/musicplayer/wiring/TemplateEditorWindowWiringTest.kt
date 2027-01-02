@@ -211,8 +211,11 @@ class TemplateEditorWindowWiringTest {
         /** Layout the field hands out now. */
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        /** The same field when the unmerged tree is read. */
+        val raw = composeTestRule.onNodeWithTag("field-input", useUnmergedTree = true).fetchSemanticsNode()
         println(
             "PROBE[$label] editable=${node.config.getOrNull(SemanticsProperties.EditableText)?.text} " +
+                "rawEditable=${raw.config.getOrNull(SemanticsProperties.EditableText)?.text} " +
                 "selection=${node.config.getOrNull(SemanticsProperties.TextSelectionRange)} " +
                 "focused=${node.config.getOrNull(SemanticsProperties.Focused)} " +
                 "layout=${layouts.firstOrNull()?.layoutInput?.text?.text}",
