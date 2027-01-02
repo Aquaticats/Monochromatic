@@ -18,7 +18,7 @@
 
 // Whether one byte is the NUL that ends each field of Git's `-z` output.
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// The capture's own record of one index entry,
 /// which is the shape its reading answers with.
@@ -28,7 +28,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// on either face.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,

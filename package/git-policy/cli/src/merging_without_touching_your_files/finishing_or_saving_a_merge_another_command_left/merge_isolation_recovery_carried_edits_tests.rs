@@ -448,7 +448,7 @@ fn a_save_at_the_copys_path_during_the_scan_keeps_the_copy() {
         aside.as_path(),
     );
     let saved: PathBuf = location.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "copy-scanned",
         std::rc::Rc::new(move || {
             std::fs::write(saved.as_path(), b"a newer save made during recovery\n")
@@ -457,7 +457,7 @@ fn a_save_at_the_copys_path_during_the_scan_keeps_the_copy() {
     );
     let attempted =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new());
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     attempted.expect("recovery");
     let after = std::fs::read(location.as_path()).expect("the newer save");
     assert!(

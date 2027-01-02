@@ -3,7 +3,7 @@
 use super::*;
 /// The record a landing keeps of the write it is inside,
 /// which writes the step file the board's words read.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::{
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::{
     CurrentStepRecord,
     detail,
 };
@@ -616,7 +616,7 @@ fn record_landed(
             seq,
             repository: std::path::PathBuf::from("/repo"),
             common_dir: std::path::PathBuf::from("/repo/.git"),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: "0".repeat(40),
             new: "1".repeat(40),
             ids: vec![String::from(id)],
@@ -797,7 +797,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
     let directory: std::path::PathBuf =
         monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-temporary");
     let record: Arc<LandingBoard> = LandingBoard::new(directory.join("journal"), AT_ONCE);
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
             return Err(std::io::Error::other(
                 "the write failed after the file was made",
@@ -807,7 +807,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
     for round in 0..5 {
         assert!(record.decide("same", LANDING).is_err(), "round {round}");
     }
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     let leftovers = |board: &LandingBoard| -> usize {
@@ -1070,7 +1070,7 @@ fn a_step_record_that_is_a_named_pipe_is_not_read() {
     let record: Arc<LandingBoard> = board();
     let step: std::path::PathBuf = record
         .directory
-        .join(crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::STEP_FILE);
+        .join(monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::STEP_FILE);
     let named: std::ffi::CString =
         std::ffi::CString::new(step.as_os_str().as_bytes()).expect("no NUL in a fixture path");
     // SAFETY: `named` is a NUL-terminated path that outlives the call, and the mode is the record's own.
@@ -1134,7 +1134,7 @@ const TIME_FOR_A_DECISION_TO_COME: Duration = Duration::from_secs(30);
 #[test]
 fn on_a_disk_without_exclusive_publish_the_landing_thread_and_a_connection_thread_never_both_win_a_decision()
  {
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
+    use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
         BETWEEN_THE_CHECK_AND_THE_RENAME,
         THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH,
     };

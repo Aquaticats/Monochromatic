@@ -21,10 +21,10 @@
 //! await moveEntries('.git/cli-git', '.git/monochromatic-git-policy-cli'); // then rmdir('.git/cli-git')
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::FoldSteps;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::FoldSteps;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     KEPT_BESIDE_SUFFIX,
     RenamedName,
 };

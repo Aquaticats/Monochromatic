@@ -16,7 +16,7 @@
 //! ```
 
 use crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::service_protocol_decode_lines_to_messages::decode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
     ServiceMessage,
@@ -68,7 +68,7 @@ pub(crate) async fn answer_the_shadow_question(
 ) -> Option<std::path::PathBuf> {
     match shared.drawn.hand_out() {
         Some(tree) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!(
                     "handed {} to the commit that asked from {}",
@@ -109,23 +109,27 @@ pub(crate) async fn answer_request(
     //  reaches the wrong socket is a mistake of the sender's, refused where it can be seen.
     match decode_client(line.trim_end_matches('\n')) {
         Ok(ClientMessage::Commit(request)) => {
-            // What: The request line of this connection was decoded into a commit request of this identity.
-            // Why:  A control reads this step beside the client's own writing of the line, and their distance is the time the line
-            //        spent in the kernel and in this connection's task.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // stepOf(shared.board.directory, 'service/request-decoded', request.id);
-            // ```
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step_of(
-                shared.board.directory.as_path(),
-                "service/request-decoded",
-                request.id.as_str(),
-            );
-            // The question of whose this request is runs beside the beats of its connection, not before them, so a check
-            //  whose own read waits on storage never leaves the client silent (`queue_a_commit`).
-            let deciding = is_foreign(shared, request.git_dir.clone());
-            queue_a_commit(request, write_half, shared, accepted, deciding).await;
+            if is_stopping() {
+                tell_unavailable(write_half).await;
+            } else {
+                // What: The request line of this connection was decoded into a commit request of this identity.
+                // Why:  A control reads this step beside the client's own writing of the line, and their distance is the time the line
+                //        spent in the kernel and in this connection's task.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // stepOf(shared.board.directory, 'service/request-decoded', request.id);
+                // ```
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step_of(
+                    shared.board.directory.as_path(),
+                    "service/request-decoded",
+                    request.id.as_str(),
+                );
+                // The question of whose this request is runs beside the beats of its connection, not before them, so a check
+                //  whose own read waits on storage never leaves the client silent (`queue_a_commit`).
+                let deciding = is_foreign(shared, request.git_dir.clone());
+                queue_a_commit(request, write_half, shared, accepted, deciding).await;
+            }
         }
         Ok(ClientMessage::Work {
             git_dir,

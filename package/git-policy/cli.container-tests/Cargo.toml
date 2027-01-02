@@ -10,6 +10,8 @@ repository = "https://github.com/Aquaticats/Monochromatic.git"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-policy/cli.container-tests"
 
 [dependencies]
+# The rented try and the rented-machine helpers this package and cli.e2e share.
+git-policy-rented-try = { path = "../rented-try", version = "=0.0.0" }
 clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -17,6 +19,8 @@ rustix = { workspace = true, features = ["process", "fs"] }
 toml = { workspace = true }
 # The release guard reads the deployed command word from the wrapper itself.
 monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.154" }
+# The bottom shelf of the wrapper: checksums, times, and version text the gate shares with the program.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # The ECMAScript text rules shared by the Git packages and the mutation tooling: trim, Number,
 # UTF-16 order, JSON string quoting and Math.min and Math.max. Defined once in that package.

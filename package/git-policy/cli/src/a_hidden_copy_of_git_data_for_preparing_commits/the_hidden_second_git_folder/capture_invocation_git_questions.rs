@@ -24,7 +24,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 ///  the request a question is asked with,
 ///  the failure its answer is reported as,
 ///  and the two starts that differ only in what a nonzero exit means.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -105,7 +105,7 @@ pub(crate) fn probe<S: AsRef<OsStr>>(
             let mut shown: Vec<String> = Vec::with_capacity(arguments.len());
             for argument in arguments {
                 shown.push(monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
-                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
+                    monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::argument_bytes(argument.as_ref()),
                 ));
             }
             Err(GitFailure(format!(

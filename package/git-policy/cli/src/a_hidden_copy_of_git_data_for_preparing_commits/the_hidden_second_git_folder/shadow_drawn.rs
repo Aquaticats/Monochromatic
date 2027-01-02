@@ -28,17 +28,17 @@
 //! ```
 
 /// Private directory creation and tree removal.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random names for the trees.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// What the folder beside the pool is called.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The renewal that keeps a tree a command holds from aging out.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
@@ -70,7 +70,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 /// Whether a drawn tree has gone longer than any commit holds one without being renewed.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn_nothing_holds::nothing_holds;
 /// One Git start.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -196,7 +196,7 @@ pub fn is_a_drawn_tree(
         && identity
             .as_bytes()
             .iter()
-            .all(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte)
+            .all(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte)
         && common_dir.is_absolute()
         && git_dir.is_absolute()
         && !tree.to_string_lossy().contains('\0');
@@ -384,16 +384,16 @@ fn sweep_drawn_folder(
         //       let a commit claim and write into the tree in between and lose it under its build. Holding the claim makes the
         //       question and the removal one step, and the claim a commit finds taken is one it gives up on
         //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
+        match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             drawn.as_path(),
             crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::remove_tree_under_claim,
         ) {
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
             ) => {
                 // The reading goes with the tree it names, so no record of a tree that is gone is left standing.
                 remove_a_renewal_reading(renewed_record_of(drawn.as_path()).as_path());
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "shadowDrawn",
                     format!(
                         "removed the drawn shadow nothing renewed: {}",
@@ -403,10 +403,10 @@ fn sweep_drawn_folder(
                 );
                 removed.push(drawn);
             }
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Unfinished,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Unfinished,
             ) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "shadowDrawn",
                     format!(
                         "the drawn shadow {} was still being removed, and stays for the next sweep",
@@ -415,10 +415,10 @@ fn sweep_drawn_folder(
                     .as_str(),
                 );
             }
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
             ) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "shadowDrawn",
                     format!(
                         "the drawn shadow {} was not removed: {error}",
@@ -428,7 +428,7 @@ fn sweep_drawn_folder(
                 );
             }
             // A live process holds it, so it is no tree of this sweep's to remove.
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
         }
     }
     // A reading whose tree has gone is the wrapper's own and goes with it,
@@ -491,7 +491,7 @@ impl HandedShadow {
     pub fn hold(path: PathBuf) -> Option<Self> {
         return Self::hold_renewed_every(
             path,
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
         );
     }
 
@@ -514,19 +514,19 @@ impl HandedShadow {
         path: PathBuf,
         every: Duration,
     ) -> Option<Self> {
-        let claim: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree =
-            match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(path) {
+        let claim: monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree =
+            match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(path) {
                 // A sweep holds the claim to remove this tree, so the commit must give it up rather than build in a tree that is going.
-                Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => return None,
+                Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => return None,
                 Ok(claimed) => claimed,
             };
         let (where_it_is, held): (
             PathBuf,
-            Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+            Option<monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
         ) = match claim {
             // A volume that cannot say whether the tree is held leaves it to its mark, as every holder did before the claim.
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(tree) => (tree, None),
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed) => {
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(tree) => (tree, None),
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed) => {
                 let (where_it_is, its_claim) = claimed.into_parts();
                 (where_it_is, Some(its_claim))
             }

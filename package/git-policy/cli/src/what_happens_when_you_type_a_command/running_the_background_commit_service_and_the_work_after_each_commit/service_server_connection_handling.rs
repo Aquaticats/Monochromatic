@@ -35,7 +35,7 @@
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_one_message::answer_request;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     MAX_LINE_BYTES,
     PROTOCOL_VERSION,
     ServiceMessage,
@@ -89,6 +89,7 @@ pub(crate) async fn handle_connection(
     stream: UnixStream,
     shared: ConnectionShared,
     a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    request_seen: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) {
     let accepted: Instant = Instant::now();
     // What: The service took this connection, which is the first step of one request on the service's side.
@@ -137,7 +138,13 @@ pub(crate) async fn handle_connection(
     let mut line: String = String::new();
     let mut reader = BufReader::new(first_half.take(limit));
     match tokio::time::timeout(REQUEST_READ_TIMEOUT, reader.read_line(&mut line)).await {
-        Ok(Ok(_read)) => {}
+        Ok(Ok(read)) => {
+            if read > 0 {
+                // What: The connection has read a request byte, so it is no longer a silent connection.
+                // Why:  A connection waiting for its answer must not be ended as a silent one.
+                request_seen.store(true, std::sync::atomic::Ordering::Release);
+            }
+        }
         // A line that is not text, a failed read or a request line that is too slow: the connection is dropped.
         Ok(Err(_)) | Err(_) => return,
     }

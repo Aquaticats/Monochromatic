@@ -35,7 +35,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_reflog::{
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
 use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,
@@ -210,7 +210,7 @@ fn changed_paths(batch: &[&CommitRequest]) -> Vec<Vec<u8>> {
     let mut named: Vec<Vec<u8>> = Vec::new();
     for request in batch {
         for change in &request.changes {
-            named.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()).to_vec());
+            named.push(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(change.path.as_path()).to_vec());
         }
     }
     return named;

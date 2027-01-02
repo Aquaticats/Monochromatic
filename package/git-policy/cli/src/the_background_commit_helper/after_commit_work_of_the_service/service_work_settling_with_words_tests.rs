@@ -25,7 +25,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use std::path::{
@@ -841,7 +841,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]),

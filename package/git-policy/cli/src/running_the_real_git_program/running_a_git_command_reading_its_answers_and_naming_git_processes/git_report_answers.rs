@@ -19,12 +19,12 @@
 
 /// A pathname from the bytes Git printed for it,
 ///  and one answer without its terminating line feed.
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
 /// Failure text of one Git start the layout reports as unusable.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
 /// The ref storage backend named by one Git answer.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

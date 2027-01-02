@@ -28,19 +28,19 @@
 /// ```ts
 /// import { pushProgramStarting } from './claimant_record_and_its_push_programs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::push_program_starting;
+use monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::push_program_starting;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The anonymous file the captured standard error goes to.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
 /// The process's runtime,
 /// which this synchronous face enters.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The invocation's environment values.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The masked head of the program's own words.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::{
     MaskedHead,
     mask_url_secrets_within,
 };
@@ -78,8 +78,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 /// the wait a stalled child is ended by,
 /// the least traffic the upload's connection must carry,
 /// and the line that says how a longer one is allowed.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::push_minimum_rate_bytes;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_wait_until_done::wait_until_done_noting;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;

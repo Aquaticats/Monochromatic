@@ -34,7 +34,7 @@
 //! ```
 
 /// Diagnostics for the log.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// One round of an isolated merge,
 /// which this loop makes again when the branch moved under it.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round::attempt_round;

@@ -33,14 +33,14 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// The same start awaited by a task of the runtime.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 /// The real-Git context and the captured output of one start.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
 };
 /// Diagnostics on standard error,
 /// switched like the incumbent's console sink.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error as diagnostic_log;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error as diagnostic_log;
 /// Where Git's words go now that the run carries no `--quiet`.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.

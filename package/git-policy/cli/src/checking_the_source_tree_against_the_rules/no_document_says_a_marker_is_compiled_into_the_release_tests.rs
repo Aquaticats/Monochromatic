@@ -52,9 +52,11 @@ use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::
     classified_sources,
 };
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
+    both_classified_sources,
+    both_classified_sources_with_text,
+    read_source_text,
     release_root,
-    source_root,
+    source_text,
     write_tree,
 };
 
@@ -98,11 +100,11 @@ const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
         1,
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
+        "package/waits-logs-and-checksums/core-rust/src/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
         2,
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/mod.rs",
+        "package/waits-logs-and-checksums/core-rust/src/stopping_the_program_at_a_named_step_for_tests/mod.rs",
         2,
     ),
 ];
@@ -175,23 +177,31 @@ fn times_written(
 /// ```ts
 /// function findingsInASourceTree(root: string, roots: CrateRoot[]): string[]
 /// ```
+fn findings_of_sources(sources: &[(String, String)]) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for (path, text) in sources {
+        if path == THE_FILE_THAT_WRITES_THE_NEEDLE {
+            continue;
+        }
+        for number in lines_holding(text.as_str(), THE_OLD_WORDING) {
+            found.push(format!("{path}:{number}"));
+        }
+    }
+    return found;
+}
+
 fn findings_in_a_source_tree(
     root: &Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<String>, String> {
     let sources: Vec<SourceFile> = classified_sources(root, roots)?;
-    let mut found: Vec<String> = Vec::new();
+    let mut texts: Vec<(String, String)> = Vec::new();
     for file in &sources {
-        if file.path == THE_FILE_THAT_WRITES_THE_NEEDLE {
-            continue;
-        }
         let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
             .map_err(|error| return format!("cannot read {}: {error}", file.path))?;
-        for number in lines_holding(text.as_str(), THE_OLD_WORDING) {
-            found.push(format!("{}:{number}", file.path));
-        }
+        texts.push((file.path.clone(), text));
     }
-    return Ok(found);
+    return Ok(findings_of_sources(texts.as_slice()));
 }
 
 /// What:
@@ -359,8 +369,14 @@ fn findings_in_the_files_below_the_end_to_end_folder() -> Vec<String> {
 /// function findings(): string[] { return [...ofTheSources(), ...ofTheDocs(), ...ofTheFilesBelowE2e()]; }
 /// ```
 fn findings() -> Vec<String> {
-    let mut found: Vec<String> =
-        findings_in_a_source_tree(&source_root(), &real_roots()).expect("the crate's sources");
+    let mut found: Vec<String> = findings_of_sources(
+        both_classified_sources_with_text()
+            .expect("the sources")
+            .iter()
+            .map(|(file, text)| return (file.path.clone(), text.clone()))
+            .collect::<Vec<(String, String)>>()
+            .as_slice(),
+    );
     let readme: &str = include_str!("../../README.md");
     found.extend(findings_in_a_text("README.md", readme));
     let spec: &str = include_str!("../../SPEC.md");
@@ -395,13 +411,9 @@ fn no_document_says_a_marker_is_compiled_into_the_release_executable() {
 ///  and this control is what names the place that lost its sentence instead of the wording it regained.
 #[test]
 fn every_place_that_says_what_the_build_does_says_both_halves_of_it() {
-    let root: PathBuf = source_root();
     let mut quiet: Vec<String> = Vec::new();
     for (file, places) in THE_SOURCES_THAT_SAY_IT {
-        let text: String = match std::fs::read_to_string(root.join(*file)) {
-            Ok(held) => held,
-            Err(error) => panic!("cannot read {file}: {error}"),
-        };
+        let text: String = source_text(file);
         let stands: usize = times_written(text.as_str(), THE_CALL_STANDS);
         let read_absent: usize = times_written(text.as_str(), THE_READ_IS_ABSENT);
         if stands == *places && read_absent == *places {
@@ -427,8 +439,7 @@ fn every_place_that_says_what_the_build_does_says_both_halves_of_it() {
 ///  and an excuse whose reason is gone hides the file it covers from every later tree.
 #[test]
 fn the_places_and_the_excuse_name_sources_this_crate_builds() {
-    let sources: Vec<SourceFile> =
-        classified_sources(&source_root(), &real_roots()).expect("the crate's sources");
+    let sources: Vec<SourceFile> = both_classified_sources().expect("the sources");
     let mut quiet: Vec<String> = Vec::new();
     for (file, _places) in THE_SOURCES_THAT_SAY_IT {
         if !sources.iter().any(|source| return source.path == *file) {
@@ -445,11 +456,9 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
     }
     // What:     the excused file's own text, or nothing where it could not be read at all.
     // Why:      Both a file that is gone and a file that stopped writing the wording are one stale entry here.
-    let own: String =
-        match std::fs::read_to_string(source_root().join(THE_FILE_THAT_WRITES_THE_NEEDLE)) {
-            Ok(held) => held,
-            Err(error) => format!("this control's own source could not be read: {error}"),
-        };
+    let own: String = read_source_text(THE_FILE_THAT_WRITES_THE_NEEDLE).unwrap_or_else(|error| {
+        return format!("this control's own source could not be read: {error}");
+    });
     if !own.contains(THE_OLD_WORDING) {
         quiet.push(format!(
             "{THE_FILE_THAT_WRITES_THE_NEEDLE} writes no {THE_OLD_WORDING:?}, so its excuse is stale"

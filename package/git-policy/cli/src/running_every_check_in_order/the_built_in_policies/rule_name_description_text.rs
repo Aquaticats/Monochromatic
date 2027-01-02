@@ -13,7 +13,7 @@
 //! ```
 
 /// The byte a worktree path is split on.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 /// What:
 ///  `fn text_of({ bytes }) -> Option<String>` turns a name's bytes into text,
 ///  or answers nothing.

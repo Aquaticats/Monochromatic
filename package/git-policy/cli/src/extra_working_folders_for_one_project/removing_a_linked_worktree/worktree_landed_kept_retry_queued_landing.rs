@@ -37,7 +37,7 @@ use super::worktree_landed_kept_retry::{
 /// ```ts
 /// import { readFileSync } from 'node:fs';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// What:
 ///  `Lineage` answers which of two branches was made from the other,
 ///  and `landing_still_stands` whether the destination still contains the recorded tip.
@@ -136,7 +136,7 @@ pub(crate) fn queued_landing(
 /// A broken record,
 /// a changed registration or a merge that no longer stands.
 pub(crate) fn check_queued_landing(
-    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     common_dir: &Path,
     target: &Path,
     registration: &Path,

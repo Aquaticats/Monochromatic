@@ -134,7 +134,7 @@ fn copies_for_lock(
 ) -> PathBuf {
     return copies_directory(
         git_dir,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock).as_str(),
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(lock).as_str(),
     );
 }
 

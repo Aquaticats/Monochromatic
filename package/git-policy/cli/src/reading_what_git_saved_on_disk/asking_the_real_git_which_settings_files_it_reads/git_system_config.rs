@@ -21,11 +21,11 @@
 //! const path = cached(identity, 'git-system-config') ?? (await run(realGit, ['var', 'GIT_CONFIG_SYSTEM'])); // undefined: unknown
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     FORWARD_TARGET_VARIABLE,
     environment_value,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::{
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::{
     BinaryIdentity,
     binary_identity,
     cache_directory,
@@ -88,7 +88,7 @@ fn ask_git_var(
     // Why:      `Option` cannot carry a reason, and issue 6540's failure could name no cause at all.
     let asked: Result<Vec<u8>, String> = ask_git_var_explaining(real_git, variable);
     if let Err(reason) = asked.as_ref() {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("ask_git_var", reason.as_str());
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("ask_git_var", reason.as_str());
     }
     return asked.ok();
 }

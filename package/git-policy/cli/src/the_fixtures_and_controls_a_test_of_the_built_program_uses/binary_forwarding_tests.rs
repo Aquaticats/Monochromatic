@@ -211,10 +211,10 @@ fn argument_bytes_reach_git_unchanged() {
         String::from("-c"),
         format!(
             "core.hooksPath={}",
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY
+            monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY
         ),
     ];
-    for event in git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::switched_off_events() {
+    for event in monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::switched_off_events() {
         off.push(String::from("-c"));
         off.push(format!("hook.{event}.enabled=false"));
     }

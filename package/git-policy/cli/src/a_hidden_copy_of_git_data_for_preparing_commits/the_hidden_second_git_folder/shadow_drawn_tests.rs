@@ -21,11 +21,11 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw::DrawnShadows;
@@ -43,7 +43,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::io::{
     BufRead,
     BufReader,
@@ -406,7 +406,7 @@ fn a_tree_handed_to_a_commit_is_not_swept_for_the_age_it_carried_out_of_the_pool
     // A concurrent sweep sees a wall clock beyond a whole lease even though this boot barely advanced.
     let resumed = SystemTime::now()
         + nothing_holds_after()
-        + crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+        + monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
     let swept_after_resume = sweep_drawn(template.common_dir.as_path(), resumed);
     assert!(
         swept_after_resume.is_empty(),
@@ -474,7 +474,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     // asks every sweep for a moment a whole renewal span past the bound.
     let stepped: SystemTime = SystemTime::now()
         + nothing_holds_after()
-        + crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+        + monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
     let swept: Vec<PathBuf> = sweep_drawn(template.common_dir.as_path(), stepped);
     assert!(
         swept.is_empty(),
@@ -482,7 +482,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     );
     // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
     let a_century: Duration =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
     let swept_again: Vec<PathBuf> =
         sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
     assert!(
@@ -814,7 +814,7 @@ fn a_stand_in_a_drawn_tree(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
                 version:
-                    crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                    monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );

@@ -22,14 +22,14 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 const THE_WRITER_CONTROL: &str =
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS[2];
 
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
 
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Proof;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Outcome;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Proof;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::identity_of_a_lock_file_when_judged::Identity;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;

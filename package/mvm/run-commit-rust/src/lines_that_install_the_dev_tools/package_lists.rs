@@ -114,6 +114,7 @@ pub const DEV_TOOLS_PACKAGES: &[&str] = &[
     "lsof",
     "make",
     "man-db",
+    "nodejs",
     "openssh-client",
     "openssh-server",
     "pkg-config",

@@ -72,7 +72,7 @@ fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
         .expect("the held commit's uncommitted file");
     let lock: PathBuf = world.git_dir.join("index.lock");
     let lock_for_hook: PathBuf = lock.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "merge-recovery-before-index-write",
         std::rc::Rc::new(move || {
             std::fs::write(lock_for_hook.as_path(), b"").expect("the live lock stands");
@@ -81,7 +81,7 @@ fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
         .expect("the command goes on with the saved merge whole");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let _removed = std::fs::remove_file(lock.as_path());
     let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
     assert!(
@@ -717,7 +717,7 @@ fn a_branch_that_moves_before_the_install_look_leaves_a_saved_merge_waiting_and_
         "refs/cli-git/kept/47",
     );
     let repo_for_hook: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "merge-recovery-before-install-look",
         std::rc::Rc::new(move || {
             std::fs::write(repo_for_hook.join("h.txt"), b"another session's commit\n")
@@ -738,7 +738,7 @@ fn a_branch_that_moves_before_the_install_look_leaves_a_saved_merge_waiting_and_
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
         .expect("nothing was written, so the person's command goes on");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
     assert_eq!(
         outcomes[0].action,
@@ -796,7 +796,7 @@ fn a_branch_that_moves_before_the_install_look_leaves_a_record_without_a_side_re
     std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
         .expect("the held commit's uncommitted file");
     let repo_for_hook: PathBuf = world.repo.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "merge-recovery-before-install-look",
         std::rc::Rc::new(move || {
             std::fs::write(repo_for_hook.join("h.txt"), b"another session's commit\n")
@@ -817,7 +817,7 @@ fn a_branch_that_moves_before_the_install_look_leaves_a_record_without_a_side_re
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
         .expect("nothing was written, so the person's command goes on");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
     assert_eq!(
         outcomes[0].action,

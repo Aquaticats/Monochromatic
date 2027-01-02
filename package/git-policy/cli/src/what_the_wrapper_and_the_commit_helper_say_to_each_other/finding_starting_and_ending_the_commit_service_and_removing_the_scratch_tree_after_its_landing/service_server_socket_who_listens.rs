@@ -6,7 +6,7 @@
 
 use super::service_client_connect_within_a_bound::connect_within_for;
 use super::service_server_socket_address::Bind;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECT_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECT_CEILING;
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
     MemberRead,
     member_read,

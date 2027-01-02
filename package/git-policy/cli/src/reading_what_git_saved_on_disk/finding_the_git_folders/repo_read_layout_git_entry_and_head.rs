@@ -10,7 +10,7 @@
 //! const target: [string, boolean] | null | undefined = dotGitTarget(worktree); // undefined: ask Git
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::path_answer;
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::path_answer;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_directory_facts::{
     is_hex_byte,
     small_file_bytes,

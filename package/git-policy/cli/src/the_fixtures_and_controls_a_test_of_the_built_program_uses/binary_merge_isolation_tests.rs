@@ -56,9 +56,9 @@ use git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_
 /// and a child waited for within one.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::TransactionOwner;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
@@ -2452,7 +2452,7 @@ fn a_live_merges_record_is_left_alone() {
     let repo: PathBuf = diverged(&fixture, "repo");
     let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
     std::fs::create_dir(&records).expect("directory");
-    let owner = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner(
+    let owner = monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner(
         "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10",
         "2026-10-29T00:00:00.000Z",
     )
@@ -2972,7 +2972,7 @@ fn what_git_says_of_the_fast_forward_reaches_the_journal_and_not_the_person() {
         .expect("a read timeout");
     let observed: Observed = observe(
         wrapped_in(&fixture, dirty.as_path(), &["merge", "feature"]).env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             format!("@{name}"),
         ),
         b"",

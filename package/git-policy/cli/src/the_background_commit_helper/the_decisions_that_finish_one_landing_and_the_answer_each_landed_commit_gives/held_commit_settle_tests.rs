@@ -19,7 +19,7 @@ use super::{
     one,
 };
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Holding,
@@ -47,7 +47,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     git_output,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -224,7 +224,7 @@ fn record_held(
         seq: 1,
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: base.to_string(),
         new: held_commit.to_string(),
         ids: vec![String::from("request-1")],
@@ -513,7 +513,7 @@ fn a_signed_commit_that_cannot_be_carried_takes_no_index_lock() {
         std::rc::Rc::new(std::cell::Cell::new(false));
     let seen: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::clone(&saw_lock);
     let watched: PathBuf = index_lock.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "held-before-a-settlement-decides",
         std::rc::Rc::new(move || {
             if watched.exists() {
@@ -522,7 +522,7 @@ fn a_signed_commit_that_cannot_be_carried_takes_no_index_lock() {
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         matches!(&settled, Settled::Cannot { because, .. } if because.contains("is signed")),
         "the signed commit stays kept: {settled:?}"
@@ -712,7 +712,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         seq: 1,
         repository: work_tree.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: base.clone(),
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -811,7 +811,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
     let inside: GitContext = context.clone();
     let record: Held = held.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         POINT,
         std::rc::Rc::new(move || {
             // Once: the settlement this one starts reaches the same instant, and settling that record again is what the
@@ -824,7 +824,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert_eq!(
         subjects(repo.as_path(), 3),
         format!("{HELD_SUBJECT}\n{OTHER_SUBJECT}\nbase"),
@@ -1104,7 +1104,7 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
     );
     let inside: PathBuf = repo.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "held-before-the-branch-write",
         std::rc::Rc::new(move || {
             if ran.replace(true) {
@@ -1114,7 +1114,7 @@ fn a_write_that_lost_the_branch_race_is_tried_again() {
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         matches!(
             settled,
@@ -1163,14 +1163,14 @@ fn a_replayed_held_commit_killed_after_the_move_lands_once() {
         &["commit", "--quiet", "--message=another session"],
     );
     let moved_before: String = head_of(repo.as_path());
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "held-after-the-branch-move",
         std::rc::Rc::new(|| panic!("the service ended after the branch moved")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return one(&context, &held, Clearing::Never);
     }));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(killed.is_err(), "the service ended after the branch moved");
     let moved_to: String = head_of(repo.as_path());
     assert_ne!(
@@ -1306,7 +1306,7 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
     let second_result = std::sync::Arc::clone(&second_settled);
     std::thread::scope(|scope| {
         let second = scope.spawn(move || {
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
                 "held-after-readiness",
                 std::rc::Rc::new(move || {
                     let _ = ready_sender.send(());
@@ -1314,12 +1314,12 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
                 }),
             );
             // This one stands for a settlement of an earlier release, which moves the branch without the index lock.
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::fail_at(
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::fail_at(
                 "held-waits-for-the-index-lock",
             );
             let settled: Settled = one(&inside, &record, Clearing::Never);
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear_failures();
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear_failures();
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
             *second_result.lock().expect("the second result") = Some(settled);
             let _ = done_sender.send(());
         });
@@ -1327,7 +1327,7 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
             .recv_timeout(Wait::from_secs(20))
             .expect("the second settlement passed readiness");
         let (go_sender, go_wait) = mpsc::channel::<()>();
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
             "held-before-the-branch-write",
             std::rc::Rc::new(move || {
                 let _ = go_sender.send(());
@@ -1338,7 +1338,7 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
         // The first settlement takes the index lock, passes the branch read and stops before the write;
         //  the second settlement already passed readiness without the lock and moves the branch meanwhile.
         let settled: Settled = one(&context, &held, Clearing::Never);
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
         let _ = go_wait.recv_timeout(Wait::from_secs(20));
         second.join().expect("the second settlement ends");
         let owed: PathBuf =
@@ -1397,7 +1397,7 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
     let second_result = std::sync::Arc::clone(&second_settled);
     std::thread::scope(|scope| {
         let second = scope.spawn(move || {
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
                 "held-after-readiness",
                 std::rc::Rc::new(move || {
                     let _ = ready_sender.send(());
@@ -1405,7 +1405,7 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
                 }),
             );
             let settled: Settled = one(&inside, &record, Clearing::Never);
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
             *second_result.lock().expect("the second result") = Some(settled);
         });
         ready
@@ -1507,7 +1507,7 @@ fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitCon
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -1665,7 +1665,7 @@ fn a_held_commit_that_concluded_a_merge_clears_its_unmerged_entry() {
         "{}\n",
     )
     .expect("store record");
-    let cleanup = crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
+    let cleanup = monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup {
         git_dir: git_dir.clone(),
         scratch,
         reftable: false,
@@ -1674,7 +1674,7 @@ fn a_held_commit_that_concluded_a_merge_clears_its_unmerged_entry() {
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old,
         new: new.clone(),
         ids: vec![String::from("request-1")],

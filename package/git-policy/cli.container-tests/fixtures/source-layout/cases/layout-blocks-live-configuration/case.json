@@ -35,6 +35,10 @@
         {
           "block": "layout-cargo-build-folder-copy",
           "job": "cargo-build-folder-copy"
+        },
+        {
+          "block": "layout-waits-logs-and-checksums",
+          "job": "waits-logs-and-checksums"
         }
       ],
       "faults": []

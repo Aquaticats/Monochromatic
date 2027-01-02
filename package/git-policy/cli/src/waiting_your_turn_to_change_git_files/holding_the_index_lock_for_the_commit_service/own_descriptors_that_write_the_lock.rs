@@ -44,7 +44,7 @@ pub(crate) fn own_descriptors_of(
                 // Only a descriptor that names this very file has its record read.
                 let record_path: String = format!("/proc/self/fdinfo/{number}");
                 let record_text: Result<String, std::io::Error> =
-                    crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+                    monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
                         Path::new(record_path.as_str()),
                         monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::descriptor_record::RECORD_BYTES_AT_MOST as u64,
                     );

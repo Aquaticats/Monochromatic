@@ -18,7 +18,7 @@
 /// RENTED_MACHINE_ACCOUNT.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_downloaded_release_constants::{
+use git_policy_rented_try::remote_prepare_downloaded_release_constants::{
     RENTED_ACCOUNT_HOME,
     RENTED_MACHINE_ACCOUNT,
 };
@@ -28,7 +28,7 @@ use crate::remote_prepare_downloaded_release_constants::{
 /// RENTED_TARGET_DIR.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::remote_prepare_machine_constants::{
+use git_policy_rented_try::remote_prepare_machine_constants::{
     RENTED_BTRFS_ROOT,
     RENTED_GIT_PREFIX,
     RENTED_TARGET_DIR,

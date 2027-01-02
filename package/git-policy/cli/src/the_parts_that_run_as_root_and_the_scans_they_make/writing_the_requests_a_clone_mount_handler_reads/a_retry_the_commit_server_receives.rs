@@ -31,7 +31,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 /// No device request precedes the compatibility verdict.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::{BeforeRequests,LiveGate,Verdict};
 /// A linked worktree names its common folder in a plain file.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::{bytes_named,common_directory_named_by};
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::{bytes_named,common_directory_named_by};
 /// The typed device keeps an errno on failed writes.
 use monochromatic_zfs_request_to_openzfs_kernel_device::{CompatibilityStep, DatasetIdentity, ZfsDevice};
 /// The worktree and its common directory can have distinct paths.

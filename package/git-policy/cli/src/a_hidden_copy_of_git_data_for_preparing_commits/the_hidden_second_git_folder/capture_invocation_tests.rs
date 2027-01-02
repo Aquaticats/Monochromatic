@@ -16,7 +16,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 /// The count of answers the one layout query prints,
 ///  read by the control that hands the report reader its own answers.
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::ref_file_answers::tests::{
     Probe,
     probe,
@@ -65,7 +65,7 @@ fn branch_layout_names_the_branch_and_the_store() {
         capture_invocation_layout(&git_context(), repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        SymbolicHead::Branch(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -140,7 +140,7 @@ fn a_plain_head_starts_no_symbolic_ref() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         branch.symbolic_head,
-        SymbolicHead::Branch(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        SymbolicHead::Branch(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -183,7 +183,7 @@ fn a_declined_head_falls_back_to_git() {
         capture_invocation_layout(&context, repo.as_path(), false).expect("layout");
     assert_eq!(
         layout.symbolic_head,
-        SymbolicHead::Branch(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        SymbolicHead::Branch(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/main"
         ))
     );
@@ -213,7 +213,7 @@ fn a_declined_head_falls_back_to_git() {
     assert_eq!(reftable.ref_format, RefFormat::Reftable);
     assert_eq!(
         reftable.symbolic_head,
-        SymbolicHead::Branch(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+        SymbolicHead::Branch(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
             "refs/heads/trunk"
         ))
     );
@@ -249,7 +249,7 @@ fn a_head_rewritten_after_the_capture_is_seen_by_the_next_call() {
     assert_eq!(
         resolve_symbolic_head(&context, repo.as_path(), &ref_files),
         Ok(SymbolicHead::Branch(
-            crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/other")
+            monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/other")
         ))
     );
     remove(root.as_path());

@@ -19,11 +19,11 @@
 /// The word this release's own service starts behind,
 /// which makes it no earlier helper.
 #[cfg(unix)]
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 /// The words a relative journal is resolved in,
 /// and the spelling a folder that is not there is compared by.
 #[cfg(unix)]
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_service_look_paths::{
+use monochromatic_waits_logs_and_checksums::reading_paths_and_listening_sockets_from_the_machine::earlier_service_look_paths::{
     path_word,
     resolved_as_far_as_the_file_system_knows,
 };

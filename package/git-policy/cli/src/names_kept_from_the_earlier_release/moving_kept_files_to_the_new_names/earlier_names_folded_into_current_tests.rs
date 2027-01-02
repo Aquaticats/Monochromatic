@@ -10,13 +10,13 @@
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::FoldReport;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::FoldSurroundings;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::KeptKind;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::KeptName;
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::Outcome;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     PUSH_TRIGGER_LOG,
@@ -192,7 +192,7 @@ impl FoldSteps for RecordingSteps {
 /// so that every kill point can be named.
 fn steps_of_one_fold() -> Vec<&'static str> {
     // The sweep's subject is the fold's steps and their outcomes, not what a crash leaves, so its syncs are no-ops here.
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world("kill-points");
     let mut recording: RecordingSteps = RecordingSteps {
         names: Vec::new(),
@@ -245,7 +245,7 @@ fn kill_then_fold(point: KillPoint<'_>) {
     } = point;
     // The stop this point makes is the fold's own step boundary and not a crash, so what the fold leaves on the disk is not
     //  what this control asks about, and its syncs are no-ops here.
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
     let world: World = world(format!("kill-{limit}").as_str());
     let mut stop: StopAfter = StopAfter {
         limit,

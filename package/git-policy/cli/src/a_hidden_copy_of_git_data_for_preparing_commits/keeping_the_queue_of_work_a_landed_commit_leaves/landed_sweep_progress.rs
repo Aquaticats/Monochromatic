@@ -37,7 +37,7 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 /// ```ts
 /// import { readPlainText } from '../plain_file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the lock-free appender.
 /// What:
 ///  `append_entry` appends one whole block to a private file,
@@ -50,7 +50,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// import { appendEntry } from '../log_lines_appended_without_a_lock';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_entry;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_entry;
 /// Import the unpinned log retention.
 /// What:
 ///  `UNPINNED_LOG` keeps no extra generations of a log.
@@ -61,7 +61,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { UNPINNED_LOG } from '../log_generations_kept_to_a_bound';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
 /// Import the JSON path fields that keep exact bytes.
 /// What:
 ///  `hex_of_path` and `path_of_hex` turn a path into hexadecimal bytes and back without losing a byte.
@@ -73,7 +73,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { hexOfPath, pathOfHex } from '../path_bytes_in_records';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
 /// Import the borrowed and the owned path.
 /// What:
 ///  `Path` is a borrowed path and `PathBuf` its owned sibling.

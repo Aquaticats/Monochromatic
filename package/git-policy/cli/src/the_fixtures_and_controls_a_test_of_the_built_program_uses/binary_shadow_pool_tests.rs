@@ -39,7 +39,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 /// One commit that lands through the service,
 /// so the service's landing sweep runs.
 use super::commit::run_commit;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     SHADOW_DRAWN_FOLDER,
     SHADOW_POOL_FOLDER,
 };

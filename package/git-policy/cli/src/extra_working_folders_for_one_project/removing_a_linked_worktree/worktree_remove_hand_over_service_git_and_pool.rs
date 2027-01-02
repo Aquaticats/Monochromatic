@@ -20,7 +20,7 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::{
     ResolutionInputs,
     process_resolution_inputs,
@@ -30,7 +30,7 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
     resolve_real_git,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -52,9 +52,9 @@ use std::path::{
 pub(crate) fn the_pool_of(target: &Path) -> Option<(PathBuf, PathBuf)> {
     // A `.git` pointer that is a named pipe is read at once or refused, and never waited on (`SPEC.md`: a `.git` that is not a
     // plain file ends the run with a reason).
-    let pointer: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let pointer: Vec<u8> = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         target.join(".git").as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     // Git's own rule for the pointer, so the directory this reads is the one Git names: the eight bytes `gitdir: `,
@@ -64,7 +64,7 @@ pub(crate) fn the_pool_of(target: &Path) -> Option<(PathBuf, PathBuf)> {
         pointer.as_slice(),
     )?;
     let common: PathBuf =
-        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(
+        monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of(
             admin.as_path(),
         );
     return Some((common, admin));

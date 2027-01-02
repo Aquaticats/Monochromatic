@@ -21,8 +21,8 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 #[test]
 fn a_zfs_attempt_records_only_its_own_answer() {
     use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin_on_route, begin_step, end_step};
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish, note_work};
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::{begin_on_route, begin_step, end_step};
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish, note_work};
     run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_zfs_attempt_records_only_its_own_answer",
@@ -121,8 +121,8 @@ fn a_zfs_attempt_records_only_its_own_answer() {
 #[test]
 fn a_declined_zfs_route_reason_reaches_the_ordinary_record() {
     use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route;
-    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route;
+    use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
     run_the_body_in_a_child_of_its_own(
         module_path!(),
         "a_declined_zfs_route_reason_reaches_the_ordinary_record",

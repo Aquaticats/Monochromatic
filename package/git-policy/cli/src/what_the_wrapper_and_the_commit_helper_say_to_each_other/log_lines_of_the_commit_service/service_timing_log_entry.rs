@@ -23,14 +23,14 @@
 //! ```ts
 //! logEntry('warning', 'cannot listen', [['CLI_GIT_REQUEST_ID', id]])
 //! ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::{
     Delivery,
     Sink,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::StreamWriter;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::{
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::StreamWriter;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::{
     Priority,
     cut,
     one_line,
@@ -245,7 +245,7 @@ pub fn log_entry(
 macro_rules! service_warn {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry($crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(::monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning, format!($($argument)*).as_str(), &[]);
         }
     };
 }
@@ -265,7 +265,7 @@ macro_rules! service_warn {
 macro_rules! service_error {
     ($($argument:tt)*) => {
         {
-            let _delivered = $crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry($crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Error, format!($($argument)*).as_str(), &[]);
+            let _delivered = $crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(::monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Error, format!($($argument)*).as_str(), &[]);
         }
     };
 }
