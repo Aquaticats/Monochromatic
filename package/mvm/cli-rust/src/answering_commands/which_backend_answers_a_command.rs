@@ -1,10 +1,11 @@
 //! What:
-//!     Chooses the provider folder whose answer names the commands it answers,
+//!     Chooses the named provider folder whose answer names the commands it answers,
 //!     and returns nothing when that provider does not answer the command.
 //! Why:
 //!     Each provider names its own commands in its own folder,
 //!     so a new command changes no file here;
-//!     only a new provider adds one arm.
+//!     only a new provider adds one arm,
+//!     and the auto backend is chosen by its own answer outside this table.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

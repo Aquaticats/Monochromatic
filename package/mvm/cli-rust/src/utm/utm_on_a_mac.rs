@@ -124,21 +124,17 @@ pub(crate) use utm_list::{
 /// Export the bounded `utmctl` calls.
 /// What:
 ///     `run_utmctl` answers one bounded call,
-/// `utmctl_or_throw` refuses a failed answer in today's words,
 /// and `utm_ip_address` asks UTM for one machine's address.
-///     Their sibling is today's `runUtmctl`,
-/// `utmctlOrThrow` and `utmIpAddress`.
+///     Their sibling is today's `runUtmctl` and `utmIpAddress`.
 /// Why:
-///     Listing,
-/// destroy and exec ask UTM through the kept SSH connection.
+///     destroy and exec ask UTM through the kept SSH connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runUtmctl, utmctlOrThrow } from './backend/utm/utmctl.ts';
+/// import { runUtmctl } from './backend/utm/utmctl.ts';
 /// import { utmIpAddress } from './backend/utm/utm-list.ts';
 /// ```
 pub(crate) use utmctl::{
     run_utmctl,
     utm_ip_address,
-    utmctl_or_throw,
 };
