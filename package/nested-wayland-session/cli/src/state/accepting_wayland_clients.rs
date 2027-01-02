@@ -590,8 +590,8 @@ fn drain_first_request(descriptor: RawFd) {
 /// What:
 ///  `fn display_error_bytes(message) -> Vec<u8>`.
 ///  Object 1 is always `wl_display` on a new connection;
-///  the event carries object id 0,
-///  code 3 and the message as a NUL-terminated string padded to four bytes.
+///  the event names the display as the object where the error occurred,
+///  carries code 3 and the message as a NUL-terminated string padded to four bytes.
 /// Why:
 ///  A refused client hears the refusal in the Wayland protocol's own error event.
 ///
@@ -606,7 +606,7 @@ fn display_error_bytes(message: &str) -> Vec<u8> {
         text.push(0);
     }
     let mut payload: Vec<u8> = Vec::new();
-    payload.extend_from_slice(&0u32.to_ne_bytes());
+    payload.extend_from_slice(&WL_DISPLAY_OBJECT_ID.to_ne_bytes());
     payload.extend_from_slice(&WAYLAND_ERROR_IMPLEMENTATION.to_ne_bytes());
     payload.extend_from_slice(&((message.len() + 1) as u32).to_ne_bytes());
     payload.extend_from_slice(&text);

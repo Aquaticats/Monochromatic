@@ -796,47 +796,60 @@ Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
 
 - All work stuck:
-  clients are accepted and their requests dispatched on the one calloop event loop
-  (`src/state/the_compositors_methods.rs:391-393`,
-  `:408-412`;
-  `src/state/wayland_clients.rs:51-64`,
-  `:78-92`).
-  With that loop stuck,
-  a new connection stays in the socket queue,
-  an accepted client's requests are not read,
-  and the Wayland protocol has no server message before a client asks.
+  an accepting thread of its own owns the listener and a spare descriptor
+  (`src/state/accepting_wayland_clients.rs:298-360`;
+  `src/state/the_compositors_methods.rs:375-418`).
+  It hands each new client to the event loop over a calloop channel
+  (`src/state/accepting_wayland_clients.rs:407-432`;
+  `src/state/the_compositors_methods.rs:404-418`).
+  When that loop is stuck,
+  a new client waits at most ten seconds (`EVENT_LOOP_WAIT_BOUND`) and then hears a `wl_display.error` event with code 3
+  (`src/state/accepting_wayland_clients.rs:448-466`,
+  `:544-560`,
+  `:602-620`),
+  after its first request is drained so the refusal is not lost.
 - Silent or partial clients:
-  `on_new_client` only registers the stream with the display
-  (`src/state/wayland_clients.rs:56-58`);
+  the accepting thread never reads a client's bytes and hands the socket straight to the loop
+  (`src/state/accepting_wayland_clients.rs:407-432`);
   the display reads requests when the event loop dispatches it
-  (`src/state/wayland_clients.rs:84`).
+  (`src/state/wayland_clients.rs:43-56`).
   A client that connects and says nothing holds a display client and receives nothing,
   and no per-client thread is made.
 - No open file left:
-  accept errors are not handled in our callbacks:
-  the listener source is Smithay's (`src/state/the_compositors_methods.rs:362`,
-  `:391-393`),
-  and our code only sees a new stream (`src/state/wayland_clients.rs:51-64`).
-  A refused accept leaves the connection in the queue with no reply.
+  an accept error of `EMFILE` closes the reserved descriptor,
+  accepts one client,
+  writes the `wl_display.error` refusal with code 3,
+  closes it and reopens the reserve
+  (`src/state/accepting_wayland_clients.rs:502-533`).
+  Other accept errors log a line and pause ten milliseconds before retrying
+  (`src/state/accepting_wayland_clients.rs:369-383`).
+  A refused accept no longer ends the event loop.
 - No further thread:
-  this socket uses no thread of ours;
-  it is a descriptor of the main loop (`src/state/the_compositors_methods.rs:391-393`).
-  A refused thread elsewhere in the session is covered in the control and AT Driver sections.
+  the accepting thread is started once at session start
+  (`src/state/accepting_wayland_clients.rs:298-312`) and no thread per client is made,
+  so a refused thread elsewhere does not stop a new client being answered.
 - Just started:
-  the socket is created inside `Compositor::new` before the control socket and the child
-  (`package/nested-wayland-session/cli/src/app.rs:167`,
-  `:200-202`,
+  the socket is created inside `Compositor::new` before the control socket and the child,
+  and its accepting thread starts right there
+  (`package/nested-wayland-session/cli/src/state/the_compositors_methods.rs:375-418`;
+  `package/nested-wayland-session/cli/src/app.rs:167`,
+  `:201`,
   `:421`).
-  The event loop starts only at `app.rs:442`,
-  so a client that connects before that waits and hears nothing.
+  A client that connects before the event loop runs waits up to `EVENT_LOOP_WAIT_BOUND` for the loop to take it,
+  and is served when the loop starts (`package/nested-wayland-session/cli/src/app.rs:442`).
 - Ending while waiting:
-  the event loop returns when the hosted child exits
+  a parsed `quit` request sets the ending flag shared by both doors
+  (`src/control/serving_clients.rs:339-346`;
+  `src/state.rs:198-206`),
+  and the accepting thread refuses a new client at once with `wl_display.error`
+  (`src/state/accepting_wayland_clients.rs:412-417`).
+  When the event loop returns the socket closes with the process
   (`package/nested-wayland-session/cli/src/app.rs:442-454`),
-  and the process exits without waiting for clients;
-  the socket closes with it.
-- Smallest change:
-  move this listener onto the shared library's check,
-  which must include a Wayland-shaped greeting or a documented exception to saying anything first.
+  and a client during a loop stuck on begun work hears the ten-second refusal above.
+- Checked by:
+  `tests/wayland_socket_always_takes_connections.rs`
+  runs the shared six-state check against the built program with a real `libwayland-client` probe,
+  and `src/state/accepting_wayland_clients_tests.rs` checks the refusal event bytes when no event loop receiver remains.
 
 ## `monochromatic-nested-wayland-session` control socket
 

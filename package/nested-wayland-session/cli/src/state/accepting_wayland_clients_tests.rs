@@ -149,7 +149,7 @@ fn a_client_hears_the_refusal_when_no_event_loop_takes_it() {
     assert_eq!(bytes.len(), total, "one complete error event arrived");
     let occurred_on = u32::from_ne_bytes(bytes[8..12].try_into().expect("object id argument"));
     let code = u32::from_ne_bytes(bytes[12..16].try_into().expect("code argument"));
-    assert_eq!(occurred_on, 0, "the error names display object zero");
+    assert_eq!(occurred_on, 1, "the error names the display object one");
     assert_eq!(code, WAYLAND_ERROR_IMPLEMENTATION, "refusal code");
     let string_start = MESSAGE_HEADER_BYTES + ERROR_FIXED_ARGUMENTS_BYTES;
     let string_length =
