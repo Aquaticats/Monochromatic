@@ -390,8 +390,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -409,6 +409,7 @@ without naming a tool in the hidden command itself:
 `--needs pinned-tools`,
 `--needs windows-target`,
 `--needs qml`,
+`--needs desktop`,
 or `--needs <package folder>`,
 such as `--needs package/music-player/android-app`,
 which adds what that package needs.

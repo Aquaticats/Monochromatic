@@ -27,6 +27,7 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     DEV_TOOLS_AGE_DIR,
     DEV_TOOLS_ARCHITECTURES,
     DEV_TOOLS_BIN_DIR,
+    DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES,
     DEV_TOOLS_CACHYOS_PACKAGES,
     DEV_TOOLS_CACHYOS_QML_PACKAGES,
     DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
@@ -35,6 +36,7 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
     DEV_TOOLS_CARGO_SHADOW_BINARY,
     DEV_TOOLS_CARGO_SHADOW_DIR,
+    DEV_TOOLS_DESKTOP_PACKAGES,
     DEV_TOOLS_DIGEST_PLACEHOLDER,
     DEV_TOOLS_DOWNLOAD_PATH,
     DEV_TOOLS_DYLINT_LINK_DIR,
@@ -278,6 +280,11 @@ fn rust_lines(
         ),
         ("list.qmlPackages", DEV_TOOLS_QML_PACKAGES),
         ("list.cachyosQmlPackages", DEV_TOOLS_CACHYOS_QML_PACKAGES),
+        ("list.desktopPackages", DEV_TOOLS_DESKTOP_PACKAGES),
+        (
+            "list.cachyosDesktopPackages",
+            DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES,
+        ),
     ];
     for (prefix, packages) in package_lists {
         let values: Vec<String> = packages
@@ -448,6 +455,8 @@ fn typescript_lines(
         "putList('list.cachyosWindowsTargetPackages', packages.DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES);\n",
         "putList('list.qmlPackages', packages.DEV_TOOLS_QML_PACKAGES);\n",
         "putList('list.cachyosQmlPackages', packages.DEV_TOOLS_CACHYOS_QML_PACKAGES);\n",
+        "putList('list.desktopPackages', packages.DEV_TOOLS_DESKTOP_PACKAGES);\n",
+        "putList('list.cachyosDesktopPackages', packages.DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES);\n",
         "input.systems.forEach(function perSystem(word, index) {",
         "putList(`in.${index}.packages`, systems.devToolsPackagesOf(word));",
         "putList(`in.${index}.install`, systems.devToolsPackageInstallLinesOf({ system: word }));",

@@ -8,10 +8,12 @@
  */
 
 import {
+  DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES,
   DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_CACHYOS_QML_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
   DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES,
+  DEV_TOOLS_DESKTOP_PACKAGES,
   DEV_TOOLS_PACKAGES,
   DEV_TOOLS_QML_PACKAGES,
   DEV_TOOLS_VIRTUALIZATION_PACKAGES,
@@ -48,7 +50,7 @@ export type DevToolsArchitecture = 'arm64' | 'x64';
  const need: DevToolsRecipeNeed = 'qml';
  ```
  */
-export type DevToolsRecipeNeed = 'qml' | 'windows-target';
+export type DevToolsRecipeNeed = 'desktop' | 'qml' | 'windows-target';
 
 /**
  Every architecture the recipe can target; `x64` is the default so every image
@@ -127,6 +129,9 @@ export function devToolsPackagesForNeedsOf({
       : []),
     ...(needs.includes('windows-target',)
       ? (system === 'cachyos' ? DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES : DEV_TOOLS_WINDOWS_TARGET_PACKAGES)
+      : []),
+    ...(needs.includes('desktop',)
+      ? (system === 'cachyos' ? DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES : DEV_TOOLS_DESKTOP_PACKAGES)
       : []),
   ];
 }

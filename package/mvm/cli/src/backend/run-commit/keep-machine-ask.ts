@@ -101,6 +101,7 @@ export function keepMachineAskOf({
    */
   const {
     android,
+    desktop,
     java,
     npm,
     pinnedTools,
@@ -114,6 +115,8 @@ export function keepMachineAskOf({
   const needNames: string[] = [];
   if (android.length > 0)
     needNames.push('android',);
+  if (desktop.length > 0)
+    needNames.push('desktop',);
   if (java.length > 0)
     needNames.push('java',);
   if (npm.length > 0)
