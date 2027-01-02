@@ -89,17 +89,18 @@ use crate::crates::{
 /// The failure of an install (it lives in `install_error.rs`).
 pub use crate::install_error::InstallError;
 /// What:
-/// `use crate::install_error::{InstallError, io_error, registry_error, unapproved_roots};` imports the failure of an install and its
+/// `use crate::install_error::{InstallError, io_error, io_message, registry_error, unapproved_roots};` imports the failure of an install and its
 /// classifications this file reports.
 /// Why:
 /// A journal that cannot start or a restore that fails is an I/O failure over a file this run wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { InstallError, io_error, registry_error, unapproved_roots } from 'crate/install_error';
+/// import { InstallError, io_error, io_message, registry_error, unapproved_roots } from 'crate/install_error';
 /// ```
 use crate::install_error::{
     io_error,
+    io_message,
     registry_error,
     unapproved_roots,
 };
@@ -502,11 +503,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
     // Wait for another run changing this workspace to finish, then hold the lock from recovery through the journal.
     let workspace = crate::journal_transaction_creation::take_workspace_waiting(request.root)
         .map_err(io_error)?
-        .map_err(|message| {
-            return InstallError::Io {
-                message,
-            };
-        })?;
+        .map_err(io_message)?;
     // Typed binding: `recovered: Vec<String>`.
     let recovery = crate::journal_recover::recover_report_holding_workspace(
         request.root,
