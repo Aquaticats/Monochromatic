@@ -343,13 +343,17 @@ class DeckHeadingWiringTest {
             val titleBounds = titleButton.getUnclippedBoundsInRoot()
             assertTrue("folder target is tall enough at $fontScale", folderBounds.height >= TARGET)
             assertTrue("title target is tall enough at $fontScale", titleBounds.height >= TARGET)
+            /** Spoken words of the folder target, for a readable failure. */
+            val spokenFolder: List<String> = spokenDescriptionOf("Show folder of playing track")
             assertTrue(
-                "TalkBack hears the folder name at $fontScale",
-                spokenDescriptionOf("Show folder of playing track").any { text -> text.contains(FOLDER) },
+                "TalkBack hears the folder name at $fontScale: $spokenFolder",
+                spokenFolder.any { text -> text.contains(FOLDER) },
             )
+            /** Spoken words of the title target, for a readable failure. */
+            val spokenTitle: List<String> = spokenDescriptionOf("Show playing track")
             assertTrue(
-                "TalkBack hears the title at $fontScale",
-                spokenDescriptionOf("Show playing track").any { text -> text.contains(LONG) },
+                "TalkBack hears the title at $fontScale: $spokenTitle",
+                spokenTitle.any { text -> text.contains(LONG) },
             )
             // A tap moves the list to what plays without leaving the folder; the targets keep their own words.
             folderButton.performClick()
