@@ -428,7 +428,7 @@ async function main(args: readonly string[],): Promise<void> {
   },);
 }
 
-if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
+if (import.meta.main) {
   try {
     await main(process.argv
       .slice(2,),);
