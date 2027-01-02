@@ -137,7 +137,7 @@ pub fn shadow_behind(candidate: &Path) -> Option<String> {
 /// ```ts
 /// function shadowAt(resolved: string): [string, string | undefined] | undefined
 /// ```
-pub(crate) fn shadow_at(mut resolved: PathBuf) -> Option<(String, Option<PathBuf>)> {
+pub fn shadow_at(mut resolved: PathBuf) -> Option<(String, Option<PathBuf>)> {
     for hop in 0..=MAX_LAUNCHER_HOPS {
         let Some(target) = record_target(&resolved) else {
             let file: fs::File = fs::File::open(&resolved).ok()?;

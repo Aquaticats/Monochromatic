@@ -90,10 +90,6 @@ use super::arrival_marker::{
 /// which would need a conversion at the comparison below for no gain).
 const EXECUTE_BITS: u32 = 0o111;
 
-/// Imports what this program says it is,
-/// which the line names as its own subject.
-use super::identity_text::own_identity;
-
 /// What:
 /// `pub enum ArrivalStop { SameTool, TooManyHops, TooManyHopsThroughAnotherProcess, NoToolName }` declares a type whose
 /// value is exactly one of the four listed cases (a TS union of four string literals).
@@ -406,6 +402,7 @@ pub fn arrival_line(
     tool: &str,
     arrival: &Arrival,
     stop: ArrivalStop,
+    own_identity: &str,
 ) -> String {
     // What:     `name_text(tool)` is the tool's name as the line shows it, escaped by the rule the paths beside it use.
     // Why:      The name is the last segment of a path on `PATH`, so a character of it that a terminal reorders, hides or
@@ -550,7 +547,7 @@ pub fn arrival_line(
     };
     return format!(
         "{own}: stopped at once, before doing anything, {opening}; a shadow never starts a shadow, and {reason}. {own_program} {programs} Put the real `{tool}` before the shadows on PATH, or remove the program on PATH that leads back to a shadow.{cap}{older}{unreadable} Exit status {ARRIVAL_EXIT_CODE} means this stop.",
-        own = own_identity(),
+        own = own_identity,
         own_program = own_program_text(own.as_deref(), tool),
         programs = programs_sentence,
         tool = tool_shown,
