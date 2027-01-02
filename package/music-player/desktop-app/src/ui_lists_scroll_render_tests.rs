@@ -612,5 +612,8 @@ fn no_list_draws_a_scrollbar_beside_the_shared_one() {
             );
         }
     }
-    assert!(lists_found > 0, "the markup in {folder:?} has lists to look at");
+    assert!(
+        lists_found > 0,
+        "the markup in {folder:?} has lists to look at"
+    );
 }
