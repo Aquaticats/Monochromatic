@@ -11,6 +11,7 @@
 //! - `bodies_on_the_way.rs`
 //! - `the_outside.rs`
 //! - `how_busy_it_is.rs`
+//! - `first_request_within_a_bound.rs`
 //! - `terminals_that_are_open.rs`
 //! - `what_the_service_holds.rs`
 //! - `a_site.rs`
@@ -26,6 +27,7 @@
 //! export * from './bodies_on_the_way';
 //! export * from './the_outside';
 //! export * from './how_busy_it_is';
+//! export * from './first_request_within_a_bound';
 //! export * from './terminals_that_are_open';
 //! export * from './what_the_service_holds';
 //! export * from './a_site';
@@ -45,6 +47,9 @@ pub mod the_outside;
 /// Counts the open connections,
 /// so the service knows when it can stop.
 pub mod how_busy_it_is;
+
+/// Reads the first request of a program within a bound.
+pub mod first_request_within_a_bound;
 
 /// Counts the open terminals as well.
 pub mod terminals_that_are_open;
