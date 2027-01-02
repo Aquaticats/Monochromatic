@@ -93,12 +93,12 @@ pub(crate) enum ListingAnswer {
 /// ```ts
 /// async function list() { const output = await virsh({ args: ['list', '--all'] }); return output; }
 /// ```
-pub(crate) fn run_listing() -> ListingAnswer {
-    let Some(tool) = tool_command() else {
+pub(crate) fn run_listing(who: &monochromatic_who_asked_for_a_command::WhoAsked) -> ListingAnswer {
+    let Some(tool) = tool_command(who) else {
         return ListingAnswer::HandOver;
     };
     // When no daemon answers, today's program starts it in its own user unit, which this program does not take over.
-    match probe_daemon(&tool) {
+    match probe_daemon(who, &tool) {
         ProbeOutcome::Answered => {}
         ProbeOutcome::Absent | ProbeOutcome::CannotStart => return ListingAnswer::HandOver,
         ProbeOutcome::Failed {
@@ -110,7 +110,7 @@ pub(crate) fn run_listing() -> ListingAnswer {
         }
     }
     let args: [&str; 2] = ["list", "--all"];
-    return match run_virsh(&tool, args.as_slice()) {
+    return match run_virsh(who, &tool, args.as_slice()) {
         CallOutcome::Success {
             output,
         } => ListingAnswer::Answered {

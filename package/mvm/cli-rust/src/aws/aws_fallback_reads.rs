@@ -10,18 +10,22 @@
 //! // package/mvm/cli/src/backend/aws/read-aws.ts, runner.ts and machine-answers.ts
 //! ```
 
-/// Import the environment reader for retry attempts.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
-///     Every `aws` call receives today's default attempt count unless the caller set one.
+///     Every `aws` call receives who asked's environment and attempts setting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the JSON value type the CLI answer parses into.
 /// What:
@@ -39,7 +43,9 @@ use serde_json::Value;
 
 /// Import the shared runner and missing-program sentence.
 /// What:
-///     `run_program` starts `aws` with today's deadline and streams and `missing_program_sentence` words a missing program.
+///     `run_program_for` starts `aws` with who asked's environment,
+/// working folder and today's deadline,
+/// and `missing_program_sentence` words a missing program.
 ///     Their sibling is today's `runProviderCommand`.
 /// Why:
 ///     A fallback read has the same deadline and failure fields as every other program call.
@@ -50,7 +56,7 @@ use serde_json::Value;
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     missing_program_sentence,
-    run_program,
+    run_program_for,
 };
 
 /// Import the failure wording and deadline reader.
@@ -142,12 +148,13 @@ fn tag_of_json(
 /// async function runAwsJson({ args, profile, region, what }): Promise<unknown> { ... }
 /// ```
 pub(crate) fn run_aws_json(
+    who: &WhoAsked,
     args: &[String],
     profile: &str,
     region: &str,
     what: &str,
 ) -> Result<Value, String> {
-    let deadline_ms: u64 = configured_deadline_ms();
+    let deadline_ms: u64 = configured_deadline_ms(who);
     let mut full: Vec<String> = Vec::with_capacity(args.len() + 8);
     full.extend(args.iter().cloned());
     full.push(String::from("--profile"));
@@ -158,12 +165,13 @@ pub(crate) fn run_aws_json(
     full.push(String::from("json"));
     full.push(String::from("--no-cli-pager"));
     let words: Vec<&str> = full.iter().map(String::as_str).collect();
-    let configured_attempts: String = env::var(CLI_ATTEMPTS_ENV).unwrap_or_default();
+    let configured_attempts: &str = who.environment_text(CLI_ATTEMPTS_ENV).unwrap_or_default();
     let mut env_entries: Vec<(&str, &str)> = Vec::new();
     if configured_attempts.is_empty() {
         env_entries.push((CLI_ATTEMPTS_ENV, AWS_CALL_ATTEMPTS));
     }
-    let answer = match run_program(
+    let answer = match run_program_for(
+        who,
         "aws",
         &[],
         words.as_slice(),
@@ -201,10 +209,19 @@ pub(crate) fn run_aws_json(
 /// ```ts
 /// async function readRegionsThroughAws(profile): Promise<string[]> { ... }
 /// ```
-pub(crate) fn read_regions_fallback(profile: &str) -> Result<Vec<String>, String> {
+pub(crate) fn read_regions_fallback(
+    who: &WhoAsked,
+    profile: &str,
+) -> Result<Vec<String>, String> {
     let what: String = format!("ec2 describe-regions in {AWS_ACCOUNT_REGION}");
     let args: Vec<String> = vec![String::from("ec2"), String::from("describe-regions")];
-    let value: Value = run_aws_json(args.as_slice(), profile, AWS_ACCOUNT_REGION, what.as_str())?;
+    let value: Value = run_aws_json(
+        who,
+        args.as_slice(),
+        profile,
+        AWS_ACCOUNT_REGION,
+        what.as_str(),
+    )?;
     let Some(regions) = value.get("Regions").and_then(Value::as_array) else {
         return Err(String::from(
             "aws ec2 describe-regions answered no list named Regions",
@@ -233,6 +250,7 @@ pub(crate) fn read_regions_fallback(profile: &str) -> Result<Vec<String>, String
 /// async function readInstancesThroughAws(profile, region): Promise<AwsInstance[]> { ... }
 /// ```
 pub(crate) fn read_instances_fallback(
+    who: &WhoAsked,
     profile: &str,
     region: &str,
     filters: &[(String, Vec<String>)],
@@ -246,7 +264,7 @@ pub(crate) fn read_instances_fallback(
     for (name, values) in filters {
         args.push(format!("Name={name},Values={}", values.join(",")));
     }
-    let value: Value = run_aws_json(args.as_slice(), profile, region, what.as_str())?;
+    let value: Value = run_aws_json(who, args.as_slice(), profile, region, what.as_str())?;
     let Some(reservations) = value.get("Reservations").and_then(Value::as_array) else {
         return Err(String::from(
             "aws ec2 describe-instances answered no list named Reservations",

@@ -43,6 +43,36 @@ use clap::ArgMatches;
 /// ```ts
 /// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
 /// ```
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each UTM destroy reads its hosts,
+///settings,
+///sockets and notes from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the answer type shared with the command line dispatcher.
+/// What:
+///     `SizesAnswer` says whether the call was answered or is handed over.
+///     Its sibling is the general answer type of every command,
+///which this one becomes when the destroy answers.
+/// Why:
+///     The dispatcher matches on these two variants without loading this module's details.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { SizesAnswer } from './gcloud-sizes-settings.ts';
+/// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the verbose hand-over check.
@@ -87,7 +117,7 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```
 use crate::files_and_records_of_this_computer::hosts_file_reading::{
     HostsSelection,
-    select_hosts,
+    select_hosts_for,
 };
 
 /// Import the shared host note reader.
@@ -125,7 +155,7 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     HostSsh,
     SocketFolder,
     SshSettings,
-    socket_folder,
+    socket_folder_for,
 };
 
 /// Import the shared Mac UTM helpers.
@@ -195,6 +225,7 @@ const UTM_PROVIDER: &str = "utm";
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every machine is handed over before any host is asked.
@@ -215,7 +246,7 @@ pub(crate) fn answer(
     }
     // What: every host offering this backend, or why none can be asked.
     // Why:  today's destroy asks the one host and ignores `--host`.
-    let hosts = match select_hosts(UTM_PROVIDER, Option::None) {
+    let hosts = match select_hosts_for(who, UTM_PROVIDER, Option::None) {
         HostsSelection::Ready {
             hosts,
         } => hosts,
@@ -235,17 +266,17 @@ pub(crate) fn answer(
     };
     // What: the loaded SSH settings, or nothing when a variable is malformed.
     // Why:  today's program refuses a malformed variable before its host call.
-    let Some(settings) = SshSettings::load() else {
+    let Some(settings) = SshSettings::load_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the loaded UTM settings, or nothing when a variable is malformed.
     // Why:  today's program refuses a malformed `utmctl` variable before any host call.
-    let Some(utm_settings) = UtmSettings::load() else {
+    let Some(utm_settings) = UtmSettings::load(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the socket folder check before any ssh starts.
     // Why:  an unusable runtime folder fails or warns before a host is asked.
-    match socket_folder() {
+    match socket_folder_for(who) {
         SocketFolder::Ready {
             folder: _folder,
         } => {}
@@ -256,7 +287,7 @@ pub(crate) fn answer(
     }
     // What: the host caller with this call's caches and warnings.
     // Why:  notes and the end share one alias plan and reach.
-    let mut host_ssh: HostSsh = HostSsh::new(settings);
+    let mut host_ssh: HostSsh = HostSsh::new_for(who, settings);
     // What: the notes standing on the one Mac, or today's host failure.
     // Why:  no command that changes anything goes out before the notes are read.
     let notes: Vec<HostNote> =

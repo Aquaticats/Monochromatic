@@ -66,20 +66,19 @@ use std::future::Future;
 /// ```
 use super::ending_everything_it_started::kill_the_tree_of_a_started_program;
 
-/// Import the recorded ending signal this wait watches.
+/// Import who asked for a command and its ending request.
 /// What:
-///     `signal_that_came` answers the first ending signal's number,
-/// or nothing when none arrived.
-///     Its sibling is `asked_to_end`,
-/// which only tells whether one arrived.
+///     `WhoAsked` holds the caller's ending request and answers the first signal that asked it to end.
+///     Its sibling is the library's `AskedToEnd`,
+/// which holds that request alone.
 /// Why:
-///     The wait names the signal that ended it so the caller can end this process by the same signal.
+///     The wait names the asker's signal so the caller ends this process by the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const signal = heard.signal;
+/// const signal = who.endingSignal;
 /// ```
-use super::the_signal_that_came::signal_that_came;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Milliseconds between two looks at the ending signal while a program runs.
 ///
@@ -119,24 +118,25 @@ pub(crate) struct WaitAnswer {
 /// What:
 ///     `pub(crate) async fn wait_for_a_started_program_to_end`
 ///     races the caller's `waited` future against the deadline and,
-///     when `watch_the_signal`,
-///     against the recorded ending signal looked at every `SIGNAL_CHECK_MS`.
+///     when `ending` is some asker,
+///     against that asker's ending signal looked at every `SIGNAL_CHECK_MS`.
 ///     At the deadline or on the signal it ends the child's whole tree first,
 ///     then awaits `waited` once more and keeps what the child wrote.
 ///     Its siblings are today's `runCommandKeepingItsOutput`,
 /// which reads both streams to their ends alongside the close whatever ends the child.
 /// Why:
-///     One wait gives every started program the same ending and the same kept output.
+///     One wait gives every started program the same ending and the same kept output,
+///     and watches one asker's ending request rather than this whole process's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function waitForAStartedProgramToEnd(waited, childNumber, deadlineMs, watchTheSignal) { ... }
+/// async function waitForAStartedProgramToEnd(waited, childNumber, deadlineMs, endingWho) { ... }
 /// ```
 pub(crate) async fn wait_for_a_started_program_to_end<Waited>(
     waited: Waited,
     child_number: Option<u32>,
     deadline_ms: Option<u64>,
-    watch_the_signal: bool,
+    ending: Option<&WhoAsked>,
 ) -> WaitAnswer
 where
     Waited: Future<Output = std::io::Result<Output>>,
@@ -162,18 +162,18 @@ where
             None => std::future::pending::<()>().await,
         }
     });
-    // What: the future that answers the recorded ending signal,
+    // What: the future that answers the asker's ending signal,
     // or never when this wait watches no signal.
     // Why:  a cleanup call must run to its end even after a signal stopped the command.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const signalWait = watchTheSignal ? waitForSignal() : never();
+    // const signalWait = ending ? waitForSignal(ending) : never();
     // ```
     let mut signal_wait = std::pin::pin!(async move {
-        if watch_the_signal {
+        if let Some(who) = ending {
             loop {
-                if let Some(signal) = signal_that_came() {
+                if let Some(signal) = who.ending_signal() {
                     // What: the present variant wrapping the recorded signal number,
                     // the tail expression of this wait loop.
                     // Why:  the caller cleans up and ends this process by this signal.
@@ -205,10 +205,9 @@ where
             // ```ts
             // const signal = watchTheSignal ? heard.signal : undefined;
             // ```
-            let signal: Option<i32> = if watch_the_signal {
-                signal_that_came()
-            } else {
-                Option::None
+            let signal: Option<i32> = match ending {
+                Some(who) => who.ending_signal(),
+                None => Option::None,
             };
             return WaitAnswer {
                 result,
@@ -236,10 +235,9 @@ where
             return WaitAnswer {
                 result,
                 timed_out: true,
-                signal: if watch_the_signal {
-                    signal_that_came()
-                } else {
-                    Option::None
+                signal: match ending {
+                    Some(who) => who.ending_signal(),
+                    None => Option::None,
                 },
             };
         }

@@ -38,9 +38,23 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_fr
 /// ```ts
 /// import { runCommandKeepingItsOutput } from './backend/running-a-command-keeping-its-output.ts';
 /// ```
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     The guest ssh call starts with the environment and folder of who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the shared program runner for who asked and its answer type.
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    run_program,
+    run_program_for,
 };
 
 /// Account the base image's cloud-init creates in every guest,
@@ -141,6 +155,7 @@ fn guest_ssh_args(
 /// async function utmGuestExec({ address, alias, keyPath, words }) { const [program, ...leading] = utmSshCommand(); try { const answer = await runCommandKeepingItsOutput({ args: [...leading, ...guestSshArgs(...)], executable: program }); return { exitCode: answer.status ?? 255, stderr: answer.stderr, stdout: answer.stdout }; } catch (error) { if (isMissingExecutable(error)) return { exitCode: 255, stderr: '', stdout: '' }; throw error; } }
 /// ```
 pub(crate) fn run_guest_command(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     alias: &str,
@@ -155,7 +170,8 @@ pub(crate) fn run_guest_command(
     for word in args.iter() {
         borrowed.push(word.as_str());
     }
-    let answer: ProgramAnswer = match run_program(
+    let answer: ProgramAnswer = match run_program_for(
+        who,
         executable,
         leading,
         borrowed.as_slice(),
