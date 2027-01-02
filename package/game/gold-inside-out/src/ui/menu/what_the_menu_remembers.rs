@@ -128,7 +128,7 @@ pub(super) fn keep_plan(world: &mut World) {
             if !out && plan.second.is_none() {
                 plan.second = Some(i);
                 let mut fly = fill(&list[..=i], &[i], &up, gold.saturating_sub(plan.cost(&list)), 1.0);
-                plan.loads[i] = fly.pop().unwrap();
+                plan.loads[i] = fly.pop().expect("fill gives every plane on the pad a load");
             }
         }
         plan.loads.truncate(list.len());

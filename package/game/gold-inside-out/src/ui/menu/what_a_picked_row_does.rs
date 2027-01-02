@@ -82,8 +82,8 @@ pub(super) fn act(world: &mut World) {
                 world.write_message(o);
             }
             Act::Auto => {
-                let mut a = world.resource_mut::<Auto>();
-                a.0 = !a.0;
+                let mut auto = world.resource_mut::<Auto>();
+                auto.0 = !auto.0;
             }
             Act::Role(i) => {
                 let list = here(world);
@@ -94,8 +94,8 @@ pub(super) fn act(world: &mut World) {
                 let (first, second) = (plan.first, plan.second);
                 let role = if plan.first == i { 0 } else if plan.second == Some(i) { 1 } else { 2 };
                 // You fly it, it flies along, or it stays here.
-                let next = (role + if dir < 0 { 2 } else { 1 }) % 3;
-                let next = if next == 1 && out { if dir < 0 { 0 } else { 2 } } else { next };
+                let turned = (role + if dir < 0 { 2 } else { 1 }) % 3;
+                let next = if turned == 1 && out { if dir < 0 { 0 } else { 2 } } else { turned };
                 match next {
                     0 => {
                         if plan.second == Some(i) {
@@ -108,7 +108,7 @@ pub(super) fn act(world: &mut World) {
                             // Somebody has to be the one you fly.
                             plan.first = plan.second.or((0..n).find(|&k| return k != i)).unwrap_or(i);
                         }
-                        plan.second = Some(i).filter(|&i| return i != plan.first);
+                        plan.second = Some(i).filter(|&slot| return slot != plan.first);
                     }
                     _ => {
                         if plan.first == i {
@@ -137,8 +137,8 @@ pub(super) fn act(world: &mut World) {
                 let (up, gold) = (*world.resource::<Upgrades>(), world.resource::<Wallet>().gold);
                 let mut desk = world.resource_mut::<Desk>();
                 let Some(p) = list.get(who) else { continue };
-                let mut most = Load::most(p.kind, &up);
-                let most = *part(&mut most, i);
+                let mut most_load = Load::most(p.kind, &up);
+                let most = *part(&mut most_load, i);
                 let now = *part(&mut desk.plan.loads[who], i);
                 let step = if i == 2 { 1 } else { (most / 20).max(1) };
                 let want = match (desk.set, dir) {
@@ -166,7 +166,7 @@ pub(super) fn act(world: &mut World) {
             Act::Size => {
                 let mut q = world.resource_mut::<Quality>();
                 // Automatic comes before the fixed sizes.
-                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|a, b| return (a.1 - q.scale).abs().total_cmp(&(b.1 - q.scale).abs())).unwrap().0 as i32 };
+                let now = if q.auto { 0 } else { 1 + SIZES.iter().enumerate().min_by(|candidate, other| return (candidate.1 - q.scale).abs().total_cmp(&(other.1 - q.scale).abs())).expect("the Size setting always has a fixed size to step from").0 as i32 };
                 let next = (now + dir).rem_euclid(SIZES.len() as i32 + 1) as usize;
                 q.auto = next == 0;
                 q.scale = if next == 0 { Quality::default().scale } else { SIZES[next - 1] };
