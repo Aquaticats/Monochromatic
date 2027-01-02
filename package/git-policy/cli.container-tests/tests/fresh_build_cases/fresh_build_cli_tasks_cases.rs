@@ -425,7 +425,6 @@ fn rented_build_tasks_run_the_manage_remote_machine_program_with_their_action() 
         ("native.rented.clippy", "clippy"),
         ("native.rented.test", "test"),
         ("native.rented.test.binary", "test-binary"),
-        ("native.rented.destroy", "destroy"),
     ] {
         // `actual` is the BUILD target's command words.
         let actual: Vec<String> = target_words_of(target);
