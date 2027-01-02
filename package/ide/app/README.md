@@ -1355,6 +1355,9 @@ and on the roomier side with a scrolling body when neither fits,
 so the popup never covers the hovered line.
 It is at most 640 px or 60% of the window wide and 320 px tall.
 Markdown code-fence lines are dropped,
+HTML codes outside code (`&nbsp;`,
+`&lt;`,
+`&amp;` and the like) become the characters they stand for,
 runs of blank lines collapse,
 and content longer than 8,000 characters is cut with an ellipsis line.
 

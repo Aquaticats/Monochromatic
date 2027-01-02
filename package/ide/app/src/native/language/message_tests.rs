@@ -298,6 +298,23 @@ fn hover_markdown_is_shown_as_plain_text_without_fences() {
         plain(&markdown),
         "pub fn area(width: u32) -> u32\n\n---\nMultiply *width*."
     );
+    let coded = HoverText {
+        text: "run(...): Runs a command,\n&nbsp;&nbsp;returns a &lt;Result&gt; &amp; more &unknown; A&B\n`&nbsp;` is literal\n```html\n&nbsp;\n```"
+            .to_string(),
+        markdown: true,
+        range: None,
+    };
+    assert_eq!(
+        plain(&coded),
+        "run(...): Runs a command,\n  returns a <Result> & more &unknown; A&B\n`&nbsp;` is literal\n&nbsp;",
+        "HTML codes are text in prose and literal in code"
+    );
+    let uncoded = HoverText {
+        text: "a &amp; b".to_string(),
+        markdown: false,
+        range: None,
+    };
+    assert_eq!(plain(&uncoded), "a &amp; b", "plain text holds no codes");
     let text = HoverText {
         text: "```not a fence in plain text".to_string(),
         markdown: false,
