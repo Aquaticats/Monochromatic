@@ -14,13 +14,21 @@
 //! // protocol/types.ts: export type CommitRequest, ClientMessage, ServiceMessage; export function isObjectName(), isPlainPath()
 //! ```
 
+/// Finds the common Git directory from a worktree's own Git directory.
 use crate::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+/// The name of the repository scratch directory inside the common directory.
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+/// The name prefix of a commit scratch directory.
 use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+/// Reads a path's exact bytes without a lossy text conversion.
 use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes;
+/// Reads path bytes out of a request record field.
 use crate::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+/// The gateway credential type carried in a work message.
 use crate::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+/// The parsed JSON value the protocol fields are read from.
 use serde_json::Value;
+/// Borrowed and owned paths a request or a check names.
 use std::path::{
     Path,
     PathBuf,
@@ -327,6 +335,7 @@ pub fn is_zero_object(name: &str) -> bool {
     return is_object_name(name) && name.trim_start_matches('0').is_empty();
 }
 
+/// Whether a request lands alone and only while the branch tip is its base.
 impl CommitRequest {
     /// Whether the request lands alone and only while the branch tip equals its base:
     /// an amend,
@@ -396,6 +405,7 @@ pub enum FailureCode {
     Unavailable,
 }
 
+/// The wire word and the two lookups of failure codes.
 impl FailureCode {
     /// The word on the wire.
     pub fn word(self) -> &'static str {
@@ -446,7 +456,10 @@ impl FailureCode {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ClientMessage {
     /// Land this commit.
-    Commit(Box<CommitRequest>),
+    Commit(
+        /// The commit request to land.
+        Box<CommitRequest>,
+    ),
     /// Finish the queue and exit,
     /// so the manager starts the current binary.
     Retire,
@@ -620,7 +633,10 @@ pub enum ServiceMessage {
     /// Services of releases before the field existed send none,
     /// which reads as a release that is not this one.
     Welcome {
+        /// The protocol version the service speaks.
         version: u32,
+        /// The crate release the service was built from,
+        /// or nothing from a release before the field existed.
         release: Option<String>,
     },
     /// A finished shadow the service drew ahead of the asking commit,
@@ -634,16 +650,26 @@ pub enum ServiceMessage {
     /// which takes the pool's member or makes its own creation.
     NoShadow,
     /// The request is queued behind others.
-    Position { number: usize, of: usize },
+    Position {
+        /// How many requests stand ahead of this one.
+        number: usize,
+        /// How many requests are waiting in all.
+        of: usize,
+    },
     /// The commit is on the branch;
     /// `already` when an earlier request with the same identity landed it.
     /// `landing` states what the landing spent and held,
     /// and a service of a release that did not send it leaves it absent,
     /// which the client's record states as no figures rather than as zeros.
     Landed {
+        /// The identity of the request that landed.
         id: String,
+        /// The landed commit.
         commit: String,
+        /// Whether an earlier request with the same identity landed it.
         already: bool,
+        /// What the landing spent and held,
+        /// or nothing from a service that does not send it.
         landing: Option<LandingFigures>,
     },
     /// The commit is written and kept,
@@ -652,15 +678,21 @@ pub enum ServiceMessage {
     /// names the lock and the branch,
     /// and says that the next command that finds the lock gone moves it.
     Held {
+        /// The identity of the request.
         id: String,
+        /// The commit Git built and kept.
         commit: String,
+        /// The sentence saying which reference lock holds the branch.
         words: String,
     },
     /// A named path changed on the branch since the base;
     /// prepare again from `base`.
     RetryPrepare {
+        /// The identity of the request that must prepare again.
         id: String,
+        /// The base commit to prepare against.
         base: String,
+        /// The commits already landed since that base.
         landed: Vec<LandedCapture>,
     },
     /// The request was not landed.
@@ -674,13 +706,20 @@ pub enum ServiceMessage {
     /// nothing in the protocol changes for either,
     /// and the version stays.
     Failed {
+        /// The identity of the request that failed.
         id: String,
+        /// The closed code the client reads.
         code: FailureCode,
+        /// A sentence the service can state itself,
+        /// or nothing when only the code names the refusal.
         cause: Option<String>,
     },
     /// The landing waits for another program that holds the repository's index:
     /// a line for the person's terminal.
-    Waiting { text: String },
+    Waiting {
+        /// The line for the person's terminal.
+        text: String,
+    },
     /// A `waiting` line that also says this client's own request is inside the service's stuck branch write,
     /// so the commit may already be on the branch.
     /// On the wire it is the `waiting` message with the extra field `inside_write` set to true,
@@ -690,12 +729,21 @@ pub enum ServiceMessage {
     /// and a service that does not send it leaves a client that does on its older path:
     /// nothing in the protocol changes for either,
     /// and the version stays.
-    InsideWrite { text: String },
+    InsideWrite {
+        /// The line saying this request is inside the service's stuck branch write.
+        text: String,
+    },
     /// The request of this identity was withdrawn at the client's asking and will never land.
-    Withdrawn { id: String },
+    Withdrawn {
+        /// The identity of the withdrawn request.
+        id: String,
+    },
     /// Who held the index when the wait ran out,
     /// in words that fit "... is using this repository's index".
-    Holder { who: String },
+    Holder {
+        /// The words naming who held the index.
+        who: String,
+    },
     /// The service is alive and the request is still waiting for its answer:
     /// sent on a fixed beat while a request is queued
     ///  or landing,
@@ -703,6 +751,7 @@ pub enum ServiceMessage {
     Heartbeat,
 }
 
+/// Reads one required text field of a message object.
 pub fn field<'a>(
     value: &'a Value,
     name: &str,
@@ -735,6 +784,7 @@ pub fn is_object_name(text: &str) -> bool {
 fn is_plain_part(part: &[u8]) -> bool {
     return !part.is_empty() && part != b"." && part != b".." && part != b".git";
 }
+/// Tests whether one byte may name a commit scratch tree identity.
 use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
 
 /// What:
@@ -809,6 +859,7 @@ pub fn ends_a_ref_name(byte: &u8) -> bool {
     return [0_u8, b'\n', b' '].contains(byte);
 }
 
+/// Whether `path` is a commit scratch directory in `git_dir` or in its repository scratch folder.
 pub fn is_scratch_path(
     path: &Path,
     git_dir: &Path,
