@@ -16,9 +16,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  posixQuote,
-} from './host-files.ts';
+import { posixQuote, } from './posix-quote.ts';
 import {
   JOB_USER_REMOVAL_SCRIPT_NAMES,
   jobUserInstalledNode,
