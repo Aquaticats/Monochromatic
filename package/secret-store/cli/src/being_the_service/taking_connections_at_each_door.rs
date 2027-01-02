@@ -234,7 +234,15 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                 }
                 Err(problem) => {
                     if no_open_file_is_left(&problem) {
-                        refuse_one_command_from_a_full_table(held, reserve, for_the_command).await;
+                        let waiting = accept_one_from_a_full_table(held, reserve, || {
+                            return async {
+                                return for_the_command.accept().await.map(|accepted| return accepted.0);
+                            };
+                        });
+                        if let Some(mut connection) = waiting.await {
+                            refuse_now(&mut connection, String::from(NO_OPEN_FILE_LEFT)).await;
+                            keep_the_connection_number(reserve, connection.into_std());
+                        }
                     } else {
                         take_a_breather(&problem).await;
                     }
@@ -246,7 +254,15 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                 }
                 Err(problem) => {
                     if no_open_file_is_left(&problem) {
-                        refuse_one_program_from_a_full_table(held, reserve, for_programs).await;
+                        let waiting = accept_one_from_a_full_table(held, reserve, || {
+                            return async {
+                                return for_programs.accept().await.map(|accepted| return accepted.0);
+                            };
+                        });
+                        if let Some(mut connection) = waiting.await {
+                            refuse_full_programs(&mut connection, NO_OPEN_FILE_LEFT).await;
+                            keep_the_connection_number(reserve, connection.into_std());
+                        }
                     } else {
                         take_a_breather(&problem).await;
                     }
@@ -258,7 +274,15 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                 }
                 Err(problem) => {
                     if no_open_file_is_left(&problem) {
-                        refuse_one_ssh_program_from_a_full_table(held, reserve, for_ssh).await;
+                        let waiting = accept_one_from_a_full_table(held, reserve, || {
+                            return async {
+                                return for_ssh.accept().await.map(|accepted| return accepted.0);
+                            };
+                        });
+                        if let Some(mut connection) = waiting.await {
+                            refuse_full_ssh(&mut connection).await;
+                            keep_the_connection_number(reserve, connection.into_std());
+                        }
                     } else {
                         take_a_breather(&problem).await;
                     }
@@ -320,139 +344,40 @@ async fn restore_the_reserve(
 }
 
 /// What:
-/// Takes one waiting command client at a full table and refuses it in words.
+/// Accepts one waiting client at a full table,
+/// with the reserved file given up for it.
 /// Why:
-/// The accepted connection's own number becomes the next reserve without ever standing free.
+/// Every door meets a full table in the same way and only refuses its client in words of its own.
+/// With no silent connection left to end,
+/// the door pauses for a moment instead of asking again at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function refuseOneCommandFromAFullTable(held, reserve, listener): Promise<void>
+/// async function acceptOneFromAFullTable<T>(held, reserve, accept: () => Promise<T>): Promise<T | undefined>
 /// ```
-async fn refuse_one_command_from_a_full_table(
+async fn accept_one_from_a_full_table<T, Accepting>(
     held: &Arc<Held>,
     reserve: &Arc<OpenFileInReserve>,
-    listener: &UnixListener,
-) {
+    accept: impl Fn() -> Accepting,
+) -> Option<T>
+where
+    Accepting: Future<Output = io::Result<T>>,
+{
     loop {
         if !reserve.is_held() && !win_the_reserve_back(held, reserve).await {
-            return;
+            tokio::time::sleep(BREATHER).await;
+            return None;
         }
         reserve.give_up();
-        match tokio::time::timeout(BREATHER, listener.accept()).await {
-            Ok(Ok((mut connection, _))) => {
-                refuse_now(&mut connection, String::from(NO_OPEN_FILE_LEFT)).await;
-                match connection.into_std() {
-                    Ok(standard) => keep_the_connection_number(reserve, standard),
-                    Err(problem) => remark(&format!(
-                        "a connection could not be kept as the reserve: {problem}"
-                    )),
-                }
-                return;
-            }
-            Ok(Err(again)) if no_open_file_is_left(&again) => {}
-            Ok(Err(again)) => {
-                remark(&format!("a connection has to wait: {again}"));
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
-            Err(_) => {
-                remark("a connection did not wait for the freed slot");
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
+        match tokio::time::timeout(BREATHER, accept()).await {
+            Ok(Ok(connection)) => return Some(connection),
+            // Another opening took the freed number first, so the reserve is won back and given up once more.
+            Ok(Err(again)) if no_open_file_is_left(&again) => continue,
+            Ok(Err(again)) => remark(&format!("a connection has to wait: {again}")),
+            Err(_) => remark("a connection did not wait for the freed slot"),
         }
-    }
-}
-
-/// What:
-/// Takes one waiting program at a full table,
-/// reads its request and answers it is full.
-/// Why:
-/// The request is taken before the refusal so the refusal is not lost to a reset,
-/// and the accepted connection's number becomes the next reserve.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function refuseOneProgramFromAFullTable(held, reserve, listener): Promise<void>
-/// ```
-async fn refuse_one_program_from_a_full_table(
-    held: &Arc<Held>,
-    reserve: &Arc<OpenFileInReserve>,
-    listener: &TcpListener,
-) {
-    loop {
-        if !reserve.is_held() && !win_the_reserve_back(held, reserve).await {
-            return;
-        }
-        reserve.give_up();
-        match tokio::time::timeout(BREATHER, listener.accept()).await {
-            Ok(Ok((mut connection, _))) => {
-                refuse_full_programs(&mut connection, NO_OPEN_FILE_LEFT).await;
-                match connection.into_std() {
-                    Ok(standard) => keep_the_connection_number(reserve, standard),
-                    Err(problem) => remark(&format!(
-                        "a connection could not be kept as the reserve: {problem}"
-                    )),
-                }
-                return;
-            }
-            Ok(Err(again)) if no_open_file_is_left(&again) => {}
-            Ok(Err(again)) => {
-                remark(&format!("a connection has to wait: {again}"));
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
-            Err(_) => {
-                remark("a connection did not wait for the freed slot");
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
-        }
-    }
-}
-
-/// What:
-/// Takes one waiting SSH program at a full table and answers it with the agent's refusal.
-/// Why:
-/// The accepted connection's own number becomes the next reserve without ever standing free.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function refuseOneSshProgramFromAFullTable(held, reserve, listener): Promise<void>
-/// ```
-async fn refuse_one_ssh_program_from_a_full_table(
-    held: &Arc<Held>,
-    reserve: &Arc<OpenFileInReserve>,
-    listener: &UnixListener,
-) {
-    loop {
-        if !reserve.is_held() && !win_the_reserve_back(held, reserve).await {
-            return;
-        }
-        reserve.give_up();
-        match tokio::time::timeout(BREATHER, listener.accept()).await {
-            Ok(Ok((mut connection, _))) => {
-                refuse_full_ssh(&mut connection).await;
-                match connection.into_std() {
-                    Ok(standard) => keep_the_connection_number(reserve, standard),
-                    Err(problem) => remark(&format!(
-                        "a connection could not be kept as the reserve: {problem}"
-                    )),
-                }
-                return;
-            }
-            Ok(Err(again)) if no_open_file_is_left(&again) => {}
-            Ok(Err(again)) => {
-                remark(&format!("a connection has to wait: {again}"));
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
-            Err(_) => {
-                remark("a connection did not wait for the freed slot");
-                restore_the_reserve(held, reserve).await;
-                return;
-            }
-        }
+        restore_the_reserve(held, reserve).await;
+        return None;
     }
 }
 
@@ -467,9 +392,9 @@ async fn refuse_one_ssh_program_from_a_full_table(
 /// ```
 fn keep_the_connection_number<T: IntoRawFd>(
     reserve: &Arc<OpenFileInReserve>,
-    connection: T,
+    connection: io::Result<T>,
 ) {
-    if let Err(problem) = reserve.keep_number_of(connection) {
+    if let Err(problem) = connection.and_then(|taken| return reserve.keep_number_of(taken)) {
         remark(&format!(
             "the connection's number could not become the reserve: {problem}"
         ));

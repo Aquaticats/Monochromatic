@@ -307,6 +307,17 @@ impl OpenFileInReserve {
             }
             return Err(problem);
         }
+        // What: `fcntl` marks the new copy as closed in a program this process starts.
+        // Why:  `dup2` leaves that mark off, and a started program has no use for the reserve.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // setCloseOnExec(number);
+        // ```
+        // SAFETY: `number` names the copy made just now and belongs to this process.
+        unsafe {
+            libc::fcntl(number, libc::F_SETFD, libc::FD_CLOEXEC);
+        }
         // What: `File::from_raw_fd` takes ownership of the number `dup2` just made a copy of the standing file.
         // Why:  dropping the reserve later closes this number as usual.
         //
