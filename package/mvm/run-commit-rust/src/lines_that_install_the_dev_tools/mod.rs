@@ -323,9 +323,19 @@ mod lines_installing_a_compiled_program;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { type DevToolsRecipePins, type DevToolsRelease } from './dev-tools-recipe-pins.ts';
+/// export { type DevToolsRecipePins, type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
 /// ```
 pub use dev_tools_release_pins::DevToolsRecipePins;
+
+/// What:
+///     The Rust toolchain rows type re-exported at the folder's face.
+/// Why:
+///     A caller names the `rust` field of a pins record by this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
+/// ```
 pub use dev_tools_release_pins::DevToolsRustPins;
 
 /// What:
@@ -349,4 +359,15 @@ pub use recipe_pins_reading::dev_tools_pins_of;
 /// export { gitCompiledLinesOf, opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
 /// ```
 pub use lines_installing_a_compiled_program::git_compiled_lines_of;
+
+/// What:
+///     The OpenSSH compiled program line builder re-exported at the folder's
+///     face.
+/// Why:
+///     The recipe tool lines call it without naming the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// ```
 pub use lines_installing_a_compiled_program::openssh_compiled_lines_of;

@@ -145,38 +145,29 @@ fn comparable_of(
 fn download_row(
     version: &str,
     name: &str,
-) -> serde_json::Value {
-    return serde_json::json!({
-        "version": version,
-        "artifacts": {
-            "linux-x64": { "url": format!("https://example.invalid/{name}-x64.tgz"), "sha256": format!("sha-{name}-x64") },
-            "linux-arm64": { "url": format!("https://example.invalid/{name}-arm64.tgz"), "sha256": format!("sha-{name}-arm64") },
-        },
-    });
+) -> String {
+    return format!(
+        r#"{{"version":"{version}","artifacts":{{"linux-x64":{{"url":"https://example.invalid/{name}-x64.tgz","sha256":"sha-{name}-x64"}},"linux-arm64":{{"url":"https://example.invalid/{name}-arm64.tgz","sha256":"sha-{name}-arm64"}}}}}}"#
+    );
 }
 
 /// A small lock naming every row the pins reading reads.
-fn made_lock() -> serde_json::Value {
-    return serde_json::json!({
-        "tools": {
-            "node": download_row("26.99.0", "node"),
-            "pnpm": download_row("12.99.0", "pnpm"),
-            "pants": download_row("2.99.0", "pants"),
-            "cargo:cargo-nextest": download_row("0.99.155", "nextest"),
-            "cargo:monochromatic-lint": download_row("1.99.0", "linter"),
-            "cargo:monochromatic-cargo-shadow": download_row("0.99.0", "shadow"),
-            "pwsh": download_row("7.99.0", "pwsh"),
-            "age": download_row("1.99.0", "age"),
-            "cargo:monochromatic-file-enforcer-cli": download_row("0.99.0", "enforcer"),
-            "cargo-binstall": download_row("1.99.0", "binstall"),
-            "cargo:slint-viewer": { "version": "1.99.1" },
-            "ripgrep": download_row("15.99.0", "ripgrep"),
-            "sops": download_row("3.99.0", "sops"),
-            "rust": { "version": "nightly-2099-01-01", "options": { "rustComponents": ["clippy", "rustfmt"] } },
-            "java": { "version": "temurin-99", "artifacts": { "linux-x64": { "url": "https://example.invalid/java-x64.tgz", "sha256": "sha-java-x64" } }, "env": { "JAVA_HOME": "java/temurin-99" } },
-            "android-sdk": { "version": "24.99", "artifacts": { "linux-x64": { "url": "https://example.invalid/android-x64.tgz", "sha256": "sha-android-x64" } }, "env": { "ANDROID_HOME": "android-sdk/24.99", "ANDROID_SDK_ROOT": "android-sdk/24.99" }, "options": { "androidPackages": ["platforms/android-99", "platform-tools"] } },
-        },
-    });
+fn made_lock() -> String {
+    return format!(
+        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
+        download_row("26.99.0", "node"),
+        download_row("12.99.0", "pnpm"),
+        download_row("2.99.0", "pants"),
+        download_row("0.99.155", "nextest"),
+        download_row("1.99.0", "linter"),
+        download_row("0.99.0", "shadow"),
+        download_row("7.99.0", "pwsh"),
+        download_row("1.99.0", "age"),
+        download_row("0.99.0", "enforcer"),
+        download_row("1.99.0", "binstall"),
+        download_row("15.99.0", "ripgrep"),
+        download_row("3.99.0", "sops")
+    );
 }
 
 /// The node program that imports today's TypeScript functions and answers a
@@ -339,7 +330,7 @@ fn architectures() -> Vec<DevToolsArchitecture> {
 #[test]
 fn pins_and_compiled_lines_match_the_typescript_program() {
     let real_lock = std::fs::read_to_string("../../../chromapm.lock.json").expect("read the lock");
-    let made = made_lock().to_string();
+    let made = made_lock();
     let shas = digests();
     let texts: Vec<&str> = vec![real_lock.as_str(), made.as_str()];
     compare_all(
@@ -351,7 +342,9 @@ fn pins_and_compiled_lines_match_the_typescript_program() {
 
 #[test]
 fn broken_locks_refuse_with_the_same_words() {
-    let made = made_lock();
+    let made_text = made_lock();
+    let made: serde_json::Value =
+        serde_json::from_str(made_text.as_str()).expect("made lock parses");
     let mut no_pwsh = made.clone();
     no_pwsh
         .as_object_mut()
@@ -406,7 +399,9 @@ fn broken_locks_refuse_with_the_same_words() {
 
 #[test]
 fn hostile_lock_text_and_digests_match_the_typescript_program() {
-    let mut quotes_lock = made_lock();
+    let quotes_text = made_lock();
+    let mut quotes_lock: serde_json::Value =
+        serde_json::from_str(quotes_text.as_str()).expect("quotes lock parses");
     quotes_lock["tools"]["rust"]["version"] =
         serde_json::Value::String(String::from("night\"9\n9'$(id)"));
     quotes_lock["tools"]["node"]["version"] =
@@ -416,7 +411,7 @@ fn hostile_lock_text_and_digests_match_the_typescript_program() {
         "#!/bin/sh\nrm --recursive --force / ; $(echo hi) `id`\n{}",
         made_lock()
     );
-    let very_long_lock = made_lock().to_string();
+    let very_long_lock = made_lock();
     let long_version = "9".repeat(5000);
     let very_long_row_text = very_long_lock.replace("2.99.0", long_version.as_str());
     let mut long_text = very_long_lock.clone();
