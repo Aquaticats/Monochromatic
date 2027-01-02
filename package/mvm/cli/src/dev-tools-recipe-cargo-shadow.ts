@@ -11,12 +11,8 @@
  @module
  */
 
-import { existsSync, } from 'node:fs';
 import { readFile, } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
@@ -26,7 +22,6 @@ import {
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_HOME,
 } from './dev-tools-recipe-paths.ts';
-import { gitQueryOf, } from './backend/run-commit/commit-git-query.ts';
 import {
   downloadInLock,
   LOCK_ARTIFACT_OF,
@@ -70,10 +65,9 @@ const PROFILE_SCRIPT_PATH = '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh';
 const CARGO_SHADOW_REPOSITORY_URL = 'https://github.com/Aquaticats/Monochromatic.git';
 
 /**
- Folders of cargo-shadow and the crates it uses: fetched to build it and
- checked for the commit that decides its main build.
+ Folders of cargo-shadow and the crates it uses: fetched to build it.
  */
-const CARGO_SHADOW_SOURCE_FOLDERS: readonly string[] = [
+export const CARGO_SHADOW_SOURCE_FOLDERS: readonly string[] = [
   'package/cargo-shadow',
   'package/cargo-build-folder-copy/core-rust',
   'package/dependency-catalog/core-native',
@@ -115,11 +109,6 @@ const MAIN_BINARY = `${MAIN_DIR}/cargo-shadow`;
  Path recording the commit main was built from.
  */
 const MAIN_COMMIT = `${MAIN_DIR}/main-commit`;
-
-/**
- Length of a full Git commit hash.
- */
-const FULL_COMMIT_LENGTH = 40;
 
 //endregion Constants
 
@@ -201,70 +190,6 @@ export async function cargoShadowReleaseInLock({
   },);
 }
 
-/**
- Reads the commit of `origin/main` that last touched `package/cargo-shadow` or
- a crate it uses, or the branch word `main` when the folder is no Git checkout
- or names no such commit.
-
- @param root - folder holding the repository checkout
-
- @returns full commit hash or `main`
-
- @example
- ```ts
- await cargoShadowMainCommitOf({ root: process.cwd() });
- ```
- */
-export async function cargoShadowMainCommitOf({
-  root,
-}: {
-  readonly root: string;
-},): Promise<string> {
-  /**
-   Folder of the Git checkout holding one folder, when one stands above it.
-   */
-  function gitRootOf(folder: string,): string | undefined {
-    let current = folder;
-    while (!existsSync(join(current, '.git',))) {
-      const parent = dirname(current,);
-      if (parent === current)
-        return undefined;
-      current = parent;
-    }
-    return current;
-  }
-  const gitRoot = gitRootOf(root,);
-  if (gitRoot === undefined)
-    return 'main';
-  try {
-    /**
-     Git answer naming the last commit touching cargo-shadow or its crates.
-     */
-    const answer = await gitQueryOf({
-      args: [
-        'log',
-        '-1',
-        '--format=%H',
-        'origin/main',
-        '--',
-        ...CARGO_SHADOW_SOURCE_FOLDERS,
-      ],
-      root: gitRoot,
-    },);
-    /**
-     Commit text Git printed.
-     */
-    const commit = answer.stdout
-      .trim();
-    if ((answer.status === 0) && (commit.length === FULL_COMMIT_LENGTH))
-      return commit;
-  }
-  catch {
-    // A missing Git leaves the branch word, which the recipe fetches from the remote.
-  }
-  return 'main';
-}
-
 //endregion Reading
 
 //region Lines
@@ -342,11 +267,9 @@ export function cargoShadowReadyLinesOf(): readonly string[] {
 }
 
 /**
- The shell lines that fetch a commit of main and build cargo-shadow with the
- recipe's own Rust toolchain, keeping the program and its commit record only
- when the build succeeds.
-
- @param commit - full commit hash or `main`
+ The shell lines that fetch main and build cargo-shadow with the recipe's own
+ Rust toolchain, keeping the program and its commit record only when the build
+ succeeds.
 
  @param release - locked release named in the build message
 
@@ -358,16 +281,14 @@ export function cargoShadowReadyLinesOf(): readonly string[] {
 
  @example
  ```ts
- cargoShadowBuildFromMainLinesOf({ commit: 'main', release, rustRelease: 'nightly-1', rustTarget: 'x86_64-unknown-linux-gnu' });
+ cargoShadowBuildFromMainLinesOf({ release, rustRelease: 'nightly-1', rustTarget: 'x86_64-unknown-linux-gnu' });
  ```
  */
 export function cargoShadowBuildFromMainLinesOf({
-  commit,
   release,
   rustRelease,
   rustTarget,
 }: {
-  readonly commit: string;
   readonly release: CargoShadowRelease;
   readonly rustRelease: string;
   readonly rustTarget: string;
@@ -392,7 +313,7 @@ export function cargoShadowBuildFromMainLinesOf({
     `    && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} \\`,
     `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone \\`,
     `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin main \\`,
     `    && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD; } >${BUILD_LOG} 2>&1; then`,
     `    cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>>${BUILD_LOG} || true)`,
     '  fi',

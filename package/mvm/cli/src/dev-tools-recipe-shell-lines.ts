@@ -80,12 +80,10 @@ import {
  ```
  */
 export function devToolsRecipeTemplateOf({
-  cargoShadowCommit = 'main',
   compiledPrograms,
   pins,
   system = 'ubuntu',
 }: {
-  readonly cargoShadowCommit?: string;
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
@@ -248,7 +246,6 @@ export function devToolsRecipeTemplateOf({
       body: [
         ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
         ...cargoShadowBuildFromMainLinesOf({
-          commit: cargoShadowCommit,
           release: pins.cargoShadow,
           rustRelease: rust.release,
           rustTarget: rust.target,

@@ -26,9 +26,9 @@ export {
 } from './dev-tools-image.ts';
 export { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 export {
+  CARGO_SHADOW_SOURCE_FOLDERS,
   cargoShadowBuildFromMainLinesOf,
   cargoShadowInstallLinesOf,
-  cargoShadowMainCommitOf,
   cargoShadowReadyLinesOf,
   cargoShadowReleaseInLock,
   cargoShadowUseMainLinesOf,

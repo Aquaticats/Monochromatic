@@ -36,7 +36,6 @@ import {
 import {
   cargoShadowBuildFromMainLinesOf,
   cargoShadowInstallLinesOf,
-  cargoShadowMainCommitOf,
   cargoShadowReadyLinesOf,
   cargoShadowUseMainLinesOf,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
@@ -491,7 +490,6 @@ await describe({
           home,
           lines: [
             ...cargoShadowBuildFromMainLinesOf({
-              commit,
               release,
               rustRelease: TEST_RUST_RELEASE,
               rustTarget: TEST_RUST_TARGET,
@@ -604,7 +602,6 @@ await describe({
           home,
           lines: [
             ...cargoShadowBuildFromMainLinesOf({
-              commit,
               release,
               rustRelease: TEST_RUST_RELEASE,
               rustTarget: TEST_RUST_TARGET,
@@ -647,7 +644,6 @@ await describe({
             home,
             lines: [
               ...cargoShadowBuildFromMainLinesOf({
-                commit: 'b'.repeat(40,),
                 release,
                 rustRelease: TEST_RUST_RELEASE,
                 rustTarget: TEST_RUST_TARGET,
@@ -690,7 +686,6 @@ await describe({
           },
           home,
           lines: cargoShadowBuildFromMainLinesOf({
-            commit: 'c'.repeat(40,),
             release,
             rustRelease: TEST_RUST_RELEASE,
             rustTarget: TEST_RUST_TARGET,
@@ -717,46 +712,6 @@ await describe({
         });
         expect(run.status,).toBe(0,);
         expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe(mainBinary,);
-      },
-    },),
-    it({
-      name: 'names the commit that last touched cargo-shadow or a crate it uses, not the commit of main',
-      fn: async () => {
-        const home = await mkdtemp(join(scratchRoot(), 'mvm-cargo-shadow-commit-',),);
-        const work = join(home, 'work',);
-        await mkdir(join(work, 'package', 'cargo-shadow', 'cli',), { recursive: true, },);
-        await mkdir(join(work, 'package', 'old-leftover-removal', 'core-rust',), { recursive: true, },);
-        const env = {
-          ...fixtureGitEnvironment(),
-          GIT_CONFIG_GLOBAL: '/dev/null',
-          GIT_CONFIG_NOSYSTEM: '1',
-          HOME: home,
-        };
-        function git(args: readonly string[],): string {
-          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env, },);
-          expect(answer.status,).toBe(0,);
-          return answer.stdout.trim();
-        }
-        git(['init', '--quiet', '--initial-branch=main', work,],);
-        git(['-C', work, 'config', 'user.email', 'test@example.invalid',],);
-        git(['-C', work, 'config', 'user.name', 'Test',],);
-        await writeFile(join(work, 'package', 'cargo-shadow', 'cli', 'a',), 'one\n',);
-        git(['-C', work, 'add', 'package/cargo-shadow/cli/a',],);
-        git(['-C', work, 'commit', '--quiet', '--message', 'cargo', '--', 'package/cargo-shadow/cli/a',],);
-        const cargoCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
-        await writeFile(join(work, 'unrelated',), 'two\n',);
-        git(['-C', work, 'add', 'unrelated',],);
-        git(['-C', work, 'commit', '--quiet', '--message', 'other', '--', 'unrelated',],);
-        const otherCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
-        git(['-C', work, 'update-ref', 'refs/remotes/origin/main', otherCommit,],);
-        expect(otherCommit,).not.toBe(cargoCommit,);
-        expect(await cargoShadowMainCommitOf({ root: work, },),).toBe(cargoCommit,);
-        await writeFile(join(work, 'package', 'old-leftover-removal', 'core-rust', 'b',), 'three\n',);
-        git(['-C', work, 'add', 'package/old-leftover-removal/core-rust/b',],);
-        git(['-C', work, 'commit', '--quiet', '--message', 'crate', '--', 'package/old-leftover-removal/core-rust/b',],);
-        const crateCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
-        git(['-C', work, 'update-ref', 'refs/remotes/origin/main', crateCommit,],);
-        expect(await cargoShadowMainCommitOf({ root: work, },),).toBe(crateCommit,);
       },
     },),
     it({
