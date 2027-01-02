@@ -368,9 +368,12 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
     wait_until("the service pushed the cleared commit", &|| {
         return remote_has(&setup, commit.as_str());
     });
-    wait_until("the pushed record settled with the gate's passed verdict", &|| {
-        return settled_push_record(&setup, commit.as_str()).contains("\"verdict\":\"passed\"");
-    });
+    wait_until(
+        "the pushed record settled with the gate's passed verdict",
+        &|| {
+            return settled_push_record(&setup, commit.as_str()).contains("\"verdict\":\"passed\"");
+        },
+    );
     assert!(
         held_push_records(&setup).is_empty(),
         "the record left the held state"
