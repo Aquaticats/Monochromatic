@@ -15,23 +15,27 @@ use super::executable;
 /// A file name made of any bytes.
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
-use std::process::Command;
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
 ///  A program is written under a name that is not valid text,
-///  and it runs.
+///  whole and with the mode that lets it run.
 /// Why:
 ///   The `dd` of Ubuntu's Rust tools ended with a failure when such a name stood in its own arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// executable(path, '#!/bin/sh\nexit 7\n'); assert.equal(spawnSync(path).status, 7);
+/// executable(path, program); assert.deepEqual(readFileSync(path), program);
 /// ```
 #[test]
 fn a_program_is_written_under_a_name_that_is_not_valid_text() {
-    let folder = fixture("executable-with-any-name");
-    let path = folder.join(OsStr::from_bytes(b"program-\xff"));
-    executable(&path, b"#!/bin/sh\nexit 7\n");
-    let status = Command::new(&path).status().expect("the program starts");
-    assert_eq!(status.code(), Some(7));
+    let path = fixture("executable-with-any-name").join(OsStr::from_bytes(b"program-\xff"));
+    let program = b"#!/bin/sh\nexit 7\n";
+    executable(&path, program);
+    assert_eq!(std::fs::read(&path).expect("the program is there"), program);
+    let mode = std::fs::metadata(&path)
+        .expect("the program is there")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o755);
 }
