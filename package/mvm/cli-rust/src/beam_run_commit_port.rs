@@ -324,7 +324,10 @@ pub(crate) fn create_template(
     }
     // What: the same words borrowed for the runner.
     // Why:  the runner takes borrowed words as today's call passes them.
-    let borrowed: Vec<&str> = words.iter().map(|word| word.as_str()).collect();
+    let mut borrowed: Vec<&str> = Vec::with_capacity(words.len());
+    for word in words.iter() {
+        borrowed.push(word.as_str());
+    }
     let answer: ProgramAnswer = run_with(command, borrowed.as_slice(), TEMPLATE_TIMEOUT_MS)?;
     if answer.timed_out || answer.status != Some(0) {
         return Err(template_failure_text(

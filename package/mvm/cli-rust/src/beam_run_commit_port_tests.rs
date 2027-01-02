@@ -158,6 +158,16 @@ struct Case {
     worktree: &'static str,
 }
 
+/// Parse one JSON text the test builds by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = (text) => JSON.parse(text);
+/// ```
+fn parsed_json(text: String) -> serde_json::Value {
+    return serde_json::from_str(text.as_str()).expect("the built JSON must parse");
+}
+
 /// Answer one case with the Rust port.
 ///
 /// In TS you'd write (pseudocode):
@@ -168,6 +178,9 @@ fn rust_answer(
     case: &Case,
     sandbox: &Sandbox,
 ) -> serde_json::Value {
+    let _guard = CASE_LOCK
+        .lock()
+        .expect("the case lock must not be poisoned");
     // What: the stand-in folder this call's Beam child reads.
     // Why:  the case lock keeps another case from answering against this world.
     // SAFETY: the case lock serializes every case that sets this variable,
@@ -178,8 +191,11 @@ fn rust_answer(
     let command: BeamCommand = beam_command();
     if case.op == "list" {
         return match list_templates(&command) {
-            Ok(names) => serde_json::json!({ "names": names }),
-            Err(message) => serde_json::json!({ "error": message }),
+            Ok(names) => parsed_json(format!("{{\"names\": {}}}", serde_json::Value::from(names))),
+            Err(message) => parsed_json(format!(
+                "{{\"error\": {}}}",
+                serde_json::Value::from(message)
+            )),
         };
     }
     if case.op == "create" {
@@ -189,30 +205,37 @@ fn rust_answer(
             Some(case.worktree)
         };
         return match create_template(&command, case.machine, case.template, worktree) {
-            Ok(()) => serde_json::json!({ "ok": true }),
-            Err(message) => serde_json::json!({ "error": message }),
+            Ok(()) => parsed_json(String::from("{\"ok\": true}")),
+            Err(message) => parsed_json(format!(
+                "{{\"error\": {}}}",
+                serde_json::Value::from(message)
+            )),
         };
     }
     if case.op == "remove" {
         return match remove_template(&command, case.template) {
-            Ok(()) => serde_json::json!({ "ok": true }),
-            Err(message) => serde_json::json!({ "error": message }),
+            Ok(()) => parsed_json(String::from("{\"ok\": true}")),
+            Err(message) => parsed_json(format!(
+                "{{\"error\": {}}}",
+                serde_json::Value::from(message)
+            )),
         };
     }
     return match machine_gone_after_pull(&command, case.machine) {
         super::MachinePresence::StillStands => {
-            serde_json::json!({ "gone": "still-stands" })
+            parsed_json(String::from("{\"gone\": \"still-stands\"}"))
         }
         super::MachinePresence::Gone(MachineGoneReason::Because {
             words,
-        }) => {
-            serde_json::json!({ "because": words })
-        }
+        }) => parsed_json(format!(
+            "{{\"because\": {}}}",
+            serde_json::Value::from(words)
+        )),
         super::MachinePresence::Gone(MachineGoneReason::SpotTakenBack) => {
-            serde_json::json!({ "gone": "spot-taken-back" })
+            parsed_json(String::from("{\"gone\": \"spot-taken-back\"}"))
         }
         super::MachinePresence::Gone(MachineGoneReason::Unknown) => {
-            serde_json::json!({ "gone": "unknown" })
+            parsed_json(String::from("{\"gone\": \"unknown\"}"))
         }
     };
 }
@@ -405,9 +428,6 @@ fn world(
 /// and a hostile world with a failed or odd listing answers today's refusal.
 #[test]
 fn lists_templates_like_today() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let plain: Case = Case {
         op: "list",
         machine: "",
@@ -425,7 +445,9 @@ fn lists_templates_like_today() {
     );
     assert_eq!(
         names,
-        serde_json::json!({"names": ["mvm-dt-00000001-01234567", "wt-a", "wt-b"]})
+        parsed_json(String::from(
+            r#"{"names": ["mvm-dt-00000001-01234567", "wt-a", "wt-b"]}"#
+        ))
     );
     let failed: serde_json::Value = check_both(
         "a listing Beam refused",
@@ -452,10 +474,16 @@ fn lists_templates_like_today() {
         world(
             Vec::new(),
             Vec::new(),
-            vec![("templates", serde_json::json!([{"name": "wt-a"}, 5]))],
+            vec![(
+                "templates",
+                parsed_json(String::from(r#"[{"name": "wt-a"}, 5]"#)),
+            )],
         ),
     );
-    assert_eq!(hostile, serde_json::json!({"names": ["0", "1"]}));
+    assert_eq!(
+        hostile,
+        parsed_json(String::from(r#"{"names": ["0", "1"]}"#))
+    );
 }
 
 /// The running machine is saved under the run's template name,
@@ -464,9 +492,6 @@ fn lists_templates_like_today() {
 /// in the same call and failure words.
 #[test]
 fn saves_a_template_like_today() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let plain: Case = Case {
         op: "create",
         machine: "wt-e1a2b3c4",
@@ -478,7 +503,7 @@ fn saves_a_template_like_today() {
         &plain,
         world(Vec::new(), Vec::new(), Vec::new()),
     );
-    assert_eq!(saved, serde_json::json!({"ok": true}));
+    assert_eq!(saved, parsed_json(String::from(r#"{"ok": true}"#)));
     let described: Case = Case {
         worktree: "/home/user/work tree",
         ..plain
@@ -512,9 +537,6 @@ fn saves_a_template_like_today() {
 /// and a removal Beam refused or never answered keeps today's sentence.
 #[test]
 fn removes_a_template_like_today() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let remove: Case = Case {
         op: "remove",
         machine: "",
@@ -526,7 +548,7 @@ fn removes_a_template_like_today() {
         &remove,
         world(Vec::new(), vec!["wt-0123456789ab"], Vec::new()),
     );
-    assert_eq!(removed, serde_json::json!({"ok": true}));
+    assert_eq!(removed, parsed_json(String::from(r#"{"ok": true}"#)));
     let refused: serde_json::Value = check_both(
         "a removal Beam refused",
         &remove,
@@ -560,9 +582,6 @@ fn removes_a_template_like_today() {
 /// and Beam's unbeatable answer stands.
 #[test]
 fn says_whether_a_machine_still_stands_like_today() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let gone: Case = Case {
         op: "gone",
         machine: "wt-e1a2b3c4",
@@ -578,7 +597,10 @@ fn says_whether_a_machine_still_stands_like_today() {
             Vec::new(),
         ),
     );
-    assert_eq!(running, serde_json::json!({"gone": "still-stands"}));
+    assert_eq!(
+        running,
+        parsed_json(String::from(r#"{"gone": "still-stands"}"#))
+    );
     let starting: serde_json::Value = check_both(
         "a starting machine",
         &gone,
@@ -588,14 +610,19 @@ fn says_whether_a_machine_still_stands_like_today() {
             Vec::new(),
         ),
     );
-    assert_eq!(starting, serde_json::json!({"gone": "still-stands"}));
+    assert_eq!(
+        starting,
+        parsed_json(String::from(r#"{"gone": "still-stands"}"#))
+    );
     let absent: serde_json::Value = check_both(
         "an absent machine",
         &gone,
         world(Vec::new(), Vec::new(), Vec::new()),
     );
-    assert_eq!(absent, serde_json::json!({"gone": "unknown"}));
-    let preempted_machines: serde_json::Value = serde_json::json!({"mvm-wt-e1a2b3c4": {"name": "mvm-wt-e1a2b3c4", "status": "stopped", "stop_reason": "preempted", "spec": {"cpu": 4000, "memory": 8192}}});
+    assert_eq!(absent, parsed_json(String::from(r#"{"gone": "unknown"}"#)));
+    let preempted_machines: serde_json::Value = parsed_json(String::from(
+        r#"{"mvm-wt-e1a2b3c4": {"name": "mvm-wt-e1a2b3c4", "status": "stopped", "stop_reason": "preempted", "spec": {"cpu": 4000, "memory": 8192}}}"#,
+    ));
     let preempted: serde_json::Value = check_both(
         "a machine Beam took back",
         &gone,
@@ -605,8 +632,13 @@ fn says_whether_a_machine_still_stands_like_today() {
             vec![("machines", preempted_machines)],
         ),
     );
-    assert_eq!(preempted, serde_json::json!({"gone": "spot-taken-back"}));
-    let crashed_machines: serde_json::Value = serde_json::json!({"mvm-wt-e1a2b3c4": {"name": "mvm-wt-e1a2b3c4", "status": "error", "error": "  host power lost  ", "spec": {"cpu": 4000, "memory": 8192}}});
+    assert_eq!(
+        preempted,
+        parsed_json(String::from(r#"{"gone": "spot-taken-back"}"#))
+    );
+    let crashed_machines: serde_json::Value = parsed_json(String::from(
+        r#"{"mvm-wt-e1a2b3c4": {"name": "mvm-wt-e1a2b3c4", "status": "error", "error": "  host power lost  ", "spec": {"cpu": 4000, "memory": 8192}}}"#,
+    ));
     let crashed: serde_json::Value = check_both(
         "a machine with a reason",
         &gone,
@@ -614,7 +646,9 @@ fn says_whether_a_machine_still_stands_like_today() {
     );
     assert_eq!(
         crashed,
-        serde_json::json!({"because": "Beam reported host power lost"})
+        parsed_json(String::from(
+            r#"{"because": "Beam reported host power lost"}"#
+        ))
     );
     let unreadable: serde_json::Value = check_both(
         "a listing that could not be read",
@@ -625,7 +659,10 @@ fn says_whether_a_machine_still_stands_like_today() {
             vec![("listFails", serde_json::Value::from("connection refused"))],
         ),
     );
-    assert_eq!(unreadable, serde_json::json!({"gone": "still-stands"}));
+    assert_eq!(
+        unreadable,
+        parsed_json(String::from(r#"{"gone": "still-stands"}"#))
+    );
     let malformed: serde_json::Value = check_both(
         "a listing that printed no JSON",
         &gone,
@@ -635,7 +672,10 @@ fn says_whether_a_machine_still_stands_like_today() {
             vec![("listAnswer", serde_json::Value::from("not json"))],
         ),
     );
-    assert_eq!(malformed, serde_json::json!({"gone": "still-stands"}));
+    assert_eq!(
+        malformed,
+        parsed_json(String::from(r#"{"gone": "still-stands"}"#))
+    );
 }
 
 /// The stand-in's call log records the exact Beam words both ports ask.
@@ -646,9 +686,6 @@ fn says_whether_a_machine_still_stands_like_today() {
 /// ```
 #[test]
 fn asks_beam_the_same_words_as_today() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let case: Case = Case {
         op: "create",
         machine: "wt-e1a2b3c4",
@@ -660,7 +697,9 @@ fn asks_beam_the_same_words_as_today() {
     let calls: String = sorted_calls(sandbox.state.as_path());
     let expected: String = format!(
         "{}",
-        serde_json::json!({"args": ["--no-input", "--json", "vm", "template", "create", "mvm-wt-e1a2b3c4", "wt-0123456789ab", "--description", "mvm worktree /tmp/wt"]})
+        parsed_json(String::from(
+            r#"{"args": ["--no-input", "--json", "vm", "template", "create", "mvm-wt-e1a2b3c4", "wt-0123456789ab", "--description", "mvm worktree /tmp/wt"]}"#
+        ))
     );
     assert_eq!(
         calls, expected,
@@ -684,6 +723,9 @@ impl monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide
     ) -> std::time::Duration {
         let started: Instant = Instant::now();
         if side == monochromatic_speed_comparison_in_turns::comparing_two_programs::Side::Subject {
+            let _guard = CASE_LOCK
+                .lock()
+                .expect("the case lock must not be poisoned");
             // SAFETY: the case lock serializes every case that sets this variable.
             unsafe {
                 std::env::set_var("MVM_FAKE_BEAM_DIR", self.sandbox.state.as_os_str());
@@ -699,7 +741,10 @@ impl monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide
                 worktree: "",
             };
             let answered: serde_json::Value = ts_answer(&case, &self.sandbox);
-            assert_eq!(answered, serde_json::json!({"names": ["wt-a"]}));
+            assert_eq!(
+                answered,
+                parsed_json(String::from(r#"{"names": ["wt-a"]}"#))
+            );
         }
         return started.elapsed();
     }
@@ -714,9 +759,6 @@ impl monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide
 /// ```
 #[test]
 fn listing_takes_no_longer_than_todays_port_in_turns() {
-    let _guard = CASE_LOCK
-        .lock()
-        .expect("the case lock must not be poisoned");
     let mut programs: ListingPrograms = ListingPrograms {
         sandbox: make_sandbox(&world(Vec::new(), vec!["wt-a"], Vec::new())),
     };
