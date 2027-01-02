@@ -54,6 +54,7 @@ internal fun wholeWindowDeck(
     wholeWindowDeckClosesOnBack(window)
     handToWindow("deck") {
         window.state.rightToLeft.setIfChanged(rightToLeft)
+        window.state.playbackAreaStop.setIfChanged(true)
         window.state.deckSideInset.setIfChanged(DECK_HORIZONTAL_PADDING.value)
         window.state.deckStackedGap.setIfChanged(DECK_STACKED_GAP_DP)
         window.state.deckTalkbackSteps.setIfChanged(true)

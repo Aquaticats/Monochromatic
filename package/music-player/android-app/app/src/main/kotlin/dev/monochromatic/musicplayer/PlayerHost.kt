@@ -2553,7 +2553,6 @@ fun playerHost(
                     window = window,
                     actions = playerActions,
                     hasFolders = model.sections.isNotEmpty(),
-                    showTrigger = model.sections.isNotEmpty() || model.folderOpen,
                 )
                 wholeWindowFrame(
                     window = window,

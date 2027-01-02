@@ -14,6 +14,7 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -24,7 +25,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -129,6 +128,12 @@ private val FIXED_CONTROLS: List<String> = listOf(
 /** Controls that are switched off while there is no track. */
 private val PLAYBACK_CONTROLS: List<String> = FIXED_CONTROLS - listOf("Settings", "Search music")
 
+/** Spoken name prefix of the round button that stands for the deck in a short window (D162). */
+private const val ROUND_BUTTON_NAME: String = "Playback controls"
+
+/** Id of the shared first-run message words, which both frames draw through the same shared pane. */
+private const val FIRST_RUN_WORDS_TAG: String = "words-box"
+
 /** Renders the real player host over a controller and passes it from state to state. */
 /** Pixels read inward from the window's left edge, wide enough to cross both bands of a focus ring. */
 private const val EDGE_PIXELS: Int = 24
@@ -209,7 +214,84 @@ class PlayerWithoutTracksWiringTest {
         return nodes.single { node -> node.layoutInfo.isPlaced }.config.contains(SemanticsProperties.Disabled)
     }
 
-    private fun tagBounds(tag: String): DpRect = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+    /** Bounds in dp of [node], taken from where its box stands and how large it is. */
+    private fun dpBounds(node: SemanticsNode): DpRect = with(composeTestRule.density) {
+        DpRect(
+            node.positionInRoot.x.toDp(),
+            node.positionInRoot.y.toDp(),
+            (node.positionInRoot.x + node.size.width).toDp(),
+            (node.positionInRoot.y + node.size.height).toDp(),
+        )
+    }
+
+    /** Placed nodes that speak the round button's name, whichever frame draws it. */
+    private fun roundButtonNodes(): List<SemanticsNode> = composeTestRule
+        .onAllNodesWithContentDescription(ROUND_BUTTON_NAME, substring = true, useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .filter { node -> node.layoutInfo.isPlaced }
+        .filter { node ->
+            node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                .any { spoken -> spoken.startsWith(ROUND_BUTTON_NAME) }
+        }
+
+    /** Scrolls [label] into its viewport like a screen reader's scroll action, and returns its new bounds. */
+    private fun scrollIntoView(label: String): DpRect {
+        val node: SemanticsNode = composeTestRule.onNodeWithContentDescription(label).fetchSemanticsNode()
+        var parent: SemanticsNode? = node.parent
+        while (parent != null && !parent.config.contains(SemanticsActions.ScrollBy)) {
+            parent = parent.parent
+        }
+        val scrollable = parent ?: throw AssertionError("$label stands in no scrollable area")
+        val left = node.positionInRoot.x
+        val top = node.positionInRoot.y
+        val right = left + node.size.width
+        val bottom = top + node.size.height
+        val area = scrollable.positionInRoot
+        val areaRight = area.x + scrollable.size.width
+        val areaBottom = area.y + scrollable.size.height
+        val deltaY = when {
+            bottom > areaBottom -> bottom - areaBottom
+            top < area.y -> top - area.y
+            else -> 0f
+        }
+        val deltaX = when {
+            right > areaRight -> right - areaRight
+            left < area.x -> left - area.x
+            else -> 0f
+        }
+        composeTestRule.runOnUiThread {
+            scrollable.config[SemanticsActions.ScrollBy].action?.invoke(deltaX, deltaY)
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+        return composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
+    }
+
+    /** Where the round button stands, whichever frame draws it. */
+    private fun roundButtonBounds(): DpRect = dpBounds(theOnePlaced(roundButtonNodes(), "the round button"))
+
+    /** Bounds of the list area, which holds the message without tracks and the song list once tracks arrive. */
+    private fun listAreaBounds(): DpRect {
+        val tracks = composeTestRule.onAllNodes(hasTestTag(TRACK_LIST_TAG)).fetchSemanticsNodes()
+        if (tracks.isNotEmpty()) {
+            return composeTestRule.onNodeWithTag(TRACK_LIST_TAG).getUnclippedBoundsInRoot()
+        }
+        /** A part of the message pane shared by both frames. */
+        val words: SemanticsNode = composeTestRule
+            .onNodeWithTag(FIRST_RUN_WORDS_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode()
+        var area: SemanticsNode? = words.parent
+        while (area != null) {
+            val tag = area.config.getOrElse(SemanticsProperties.TestTag) { "" }
+            val placedGroup: Boolean = area.config.contains(SemanticsProperties.IsTraversalGroup) &&
+                area.config.contains(SemanticsProperties.TraversalIndex)
+            if (tag == TRACK_LIST_PLACEHOLDER_TAG || placedGroup) {
+                return dpBounds(area)
+            }
+            area = area.parent
+        }
+        throw AssertionError("the list area around the first-run message was not found")
+    }
 
     /** The one placed node among [nodes], or a failure naming every candidate and where it stands. */
     private fun theOnePlaced(nodes: List<SemanticsNode>, what: String): SemanticsNode {
@@ -239,15 +321,9 @@ class PlayerWithoutTracksWiringTest {
 
     /** Where the header and every playback control stand. */
     private fun frame(): Map<String, Rect> {
-        // A short window has no deck under the list: its round button (D162) is what has to stay where it is. The
-        // deck's own transport buttons carry the same test tag (their Slint element id), so the round button is
-        // told apart by the spoken name only it has, and a placed tag match without that name is the docked deck.
-        val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
-            .filter { node -> node.layoutInfo.isPlaced }
-            .filter { node ->
-                node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
-                    .any { spoken -> spoken.startsWith("Playback controls") }
-            }
+        // A short window has no deck under the list: its round button (D162) is what has to stay where it is. It is
+        // the only control whose spoken name starts with the round button's, whichever frame draws it.
+        val button = roundButtonNodes()
         val controls: Map<String, Rect> = if (button.isEmpty()) {
             FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
         } else {
@@ -262,7 +338,7 @@ class PlayerWithoutTracksWiringTest {
         show()
         composeTestRule.waitForIdle()
         val start: Map<String, Rect> = frame()
-        val area: DpRect = tagBounds(TRACK_LIST_PLACEHOLDER_TAG)
+        val area: DpRect = listAreaBounds()
         val steps: List<Pair<String, () -> Unit>> = listOf(
             "asked for" to { message = messageOf(FirstRunState.NOT_ASKED) },
             "refused" to { message = messageOf(FirstRunState.DECLINED) },
@@ -292,8 +368,7 @@ class PlayerWithoutTracksWiringTest {
             composeTestRule.runOnIdle(change)
             composeTestRule.waitForIdle()
             assertEquals("header and controls after: $step", start, frame())
-            val tag: String = if (controller.uiState.queueSize == 0) TRACK_LIST_PLACEHOLDER_TAG else TRACK_LIST_TAG
-            assertEquals("list area after: $step", area, tagBounds(tag))
+            assertEquals("list area after: $step", area, listAreaBounds())
         }
     }
 
@@ -483,7 +558,7 @@ class PlayerWithoutTracksWiringTest {
             message = messageOf(FirstRunState.DECLINED)
         }
         composeTestRule.waitForIdle()
-        val area: DpRect = tagBounds(TRACK_LIST_PLACEHOLDER_TAG)
+        val area: DpRect = listAreaBounds()
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
             val bounds: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
             assert(bounds.top >= area.top && bounds.bottom <= area.bottom) { "$label at $bounds leaves $area" }
@@ -534,13 +609,20 @@ class PlayerWithoutTracksWiringTest {
             controller.openLibrary(emptyList())
             message = messageOf(FirstRunState.DECLINED)
         }
-        for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
-            composeTestRule.onNodeWithContentDescription(label).performScrollTo()
-            composeTestRule.onNodeWithContentDescription(label).assertIsDisplayed()
-            // The short window's round button (D162) floats at the bottom and covers no button brought up.
-            val brought: DpRect = composeTestRule.onNodeWithContentDescription(label).getUnclippedBoundsInRoot()
-            val round: DpRect = tagBounds(DECK_BUTTON_TAG)
-            assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
+        composeTestRule.waitForIdle()
+        // A stuck frame loop spins Compose's waitForIdle past the case's timeout; freezing the clock lets each scroll
+        // step end at a frame and fail the assertion instead of hanging the whole run.
+        composeTestRule.mainClock.autoAdvance = false
+        try {
+            for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
+                val brought: DpRect = scrollIntoView(label)
+                composeTestRule.onNodeWithContentDescription(label).assertIsDisplayed()
+                // The short window's round button (D162) floats at the bottom and covers no button brought up.
+                val round: DpRect = roundButtonBounds()
+                assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
+            }
+        } finally {
+            composeTestRule.mainClock.autoAdvance = true
         }
     }
 

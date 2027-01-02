@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer
 // import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
+import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -250,13 +251,15 @@ internal fun wholeWindowFolders(
         if (host.viewportHeightDp != viewportHeightDp) host.viewportHeightDp = viewportHeightDp
         window.state.pickerOpen.setIfChanged(pickerOpen)
         window.state.folderTitle.setIfChanged(model.folderTitle)
-        window.state.foldedTitle.setIfChanged(
-            if (model.sections.isNotEmpty()) {
-                model.folderTitle
-            } else {
-                model.libraryName.takeIf { model.folderOpen }.orEmpty()
-            },
-        )
+        /** Name the narrow header shows, the opened folder's own name or the library's while no folder is open. */
+        val foldedName: String = if (model.sections.isNotEmpty()) {
+            model.folderTitle
+        } else {
+            model.libraryName.takeIf { model.folderOpen }.orEmpty()
+        }
+        window.state.foldedTitle.setIfChanged(foldedName)
+        window.state.foldedTitleProbe.setIfChanged(foldedName.ifEmpty { Environment.DIRECTORY_MUSIC })
+        window.state.foldedTriggerShown.setIfChanged(model.sections.isNotEmpty() || model.folderOpen)
         window.state.libraryName.setIfChanged(model.libraryName)
         window.state.foldersHostDrawn.setIfChanged(true)
         window.state.currentFolder.setIfChanged(model.currentFolder.orEmpty())
