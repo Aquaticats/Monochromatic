@@ -18,7 +18,6 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import dev.monochromatic.musicplayer.core.TextSizes
@@ -113,7 +112,7 @@ internal fun wholeWindowSettingsPages(
     //   ...
     // };
     // ```
-    SideEffect {
+    handToWindow {
         window.state.keyPressed.f = { key, ctrl, meta, alt, _shift, _repeat, _menuOpen ->
             if (key != SlintKey.Escape || ctrl || meta || alt) {
                 false

@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
 import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
@@ -76,7 +75,7 @@ internal fun wholeWindowSettings(
     // Whether the settings-only no-keystore line stands in the list.
     showNoKeystoreNotice: Boolean,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.settingsRows.setIfChanged(slintSettingsRowsOf(templateLines))
         window.state.autoPlayOnSelect.setIfChanged(autoPlayOnSelect)
         window.state.autoPlayOnSelectText.setIfChanged(autoPlayOnSelectSupportingText(enabled = autoPlayOnSelect))

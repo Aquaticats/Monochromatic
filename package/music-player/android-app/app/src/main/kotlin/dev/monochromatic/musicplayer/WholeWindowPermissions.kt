@@ -26,7 +26,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,7 +153,7 @@ internal fun wholeWindowPermissions(
     val musicStatus: String = wholeWindowPermissionStatusText(allowed.music)
     /** State words of the notifications entry. */
     val notificationsStatus: String = wholeWindowPermissionStatusText(allowed.notifications)
-    SideEffect {
+    handToWindow {
         window.state.pageBackSpokenName.setIfChanged(PERMISSIONS_BACK_DESCRIPTION)
         window.state.musicRow.setIfChanged(true)
         window.state.notificationsRow.setIfChanged(true)

@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -128,7 +127,7 @@ internal fun wholeWindowMemory(
     val maximumMb: Int = memoryRangeMaxMb(deviceMemoryMb = deviceMemoryMb)
     /** Step a screen reader reports for one increment. */
     val stepMb: Int = trackLevelMemoryStepMb(limit = limit, deviceMemoryMb = deviceMemoryMb)
-    SideEffect {
+    handToWindow {
         latestLimit = limit
         window.state.pageBackSpokenName.setIfChanged(TRACK_LEVEL_MEMORY_BACK_DESCRIPTION)
         window.state.memoryLabel.setIfChanged(TRACK_LEVEL_MEMORY_SETTING_TITLE)

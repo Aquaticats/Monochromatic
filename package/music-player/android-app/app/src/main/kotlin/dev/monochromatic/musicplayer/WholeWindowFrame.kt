@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import dev.monochromatic.musicplayer.core.LICENSES_TITLE
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
 import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
@@ -86,7 +85,7 @@ internal fun wholeWindowFrame(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.route.setIfChanged(windowRouteOf(route, settingsIsWide))
         window.state.openSettings.f = { actions.onSettings() }
         window.state.settingsBack.f = { onGo(PlayerRoute.Player) }
@@ -109,7 +108,7 @@ internal fun wholeWindowFirstStart(
     // What the host says while it has no track, or null.
     message: TrackListMessage?,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.firstRunState.setIfChanged(if (message == null) 0 else 1)
         if (message != null) {
             window.state.firstRunTitle.setIfChanged(message.copy.title)

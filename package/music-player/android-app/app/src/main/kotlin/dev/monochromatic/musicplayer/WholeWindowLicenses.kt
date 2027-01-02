@@ -17,7 +17,6 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,7 +92,7 @@ internal fun wholeWindowLicenses(
             load = loadLicenses(readNotices = { reader() })
         }
     }
-    SideEffect {
+    handToWindow {
         window.state.pageBackSpokenName.setIfChanged(LICENSES_BACK_DESCRIPTION)
         // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
         window.state.licensesShowsAboutSlint.setIfChanged(false)

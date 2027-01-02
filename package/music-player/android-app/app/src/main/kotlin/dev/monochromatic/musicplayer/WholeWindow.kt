@@ -17,6 +17,7 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -55,6 +56,22 @@ internal fun <T> Prop<T>.setIfChanged(next: T) {
     if (value != next) {
         value = next
     }
+}
+
+// What:     `handToWindow { ... }` runs its block while the host composes, before the window below it is drawn.
+//           `Snapshot.withoutReadObservation` lets the block compare with what the window holds without the host
+//           being run again when that changes.
+// Why:      An effect runs after the drawing, so each value would reach the screen one frame late, and the first frame
+//           of the app would show an empty window. `rememberUpdatedState` of Compose writes in the same way.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function handToWindow(write: () => void): void { untracked(write); } // called before the window renders
+// ```
+/** Writes what the window shows now, in time for the frame that is being made. */
+@Composable
+internal fun handToWindow(write: () -> Unit) {
+    Snapshot.withoutReadObservation(write)
 }
 
 // What:     `internal class WholeWindow` holds the generated window's state and the two lists the app draws in it.

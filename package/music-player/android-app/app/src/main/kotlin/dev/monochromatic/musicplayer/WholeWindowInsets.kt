@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 // ```ts
 // import { useEffect } from '@compose/runtime';
 // ```
-import androidx.compose.runtime.SideEffect
 
 // What:     `import androidx.compose.ui.platform.LocalDensity` converts physical inset pixels to logical pixels.
 // Why:      the shared window's lengths are Slint logical pixels, which are dp on Android.
@@ -99,7 +98,7 @@ internal fun wholeWindowInsets(
     /** Height of the on-screen keyboard at the window's foot. */
     val keyboardHeight: Float = WindowInsets.ime.getBottom(density) / density.density
     // Copy what changed after composition, never while it runs.
-    SideEffect {
+    handToWindow {
         window.state.safeTop.setIfChanged(safeTop)
         window.state.safeRight.setIfChanged(safeRight)
         window.state.safeBottom.setIfChanged(safeBottom)

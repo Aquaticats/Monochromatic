@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,7 +115,7 @@ internal fun wholeWindowTracks(
     // What the host does for the player page's own buttons.
     actions: PlayerContentActions,
 ) {
-    SideEffect {
+    handToWindow {
         window.trackList.entries = model.entries
         window.state.trackRows.setIfChanged(slintRowsOf(model.entries))
         window.state.libraryAvailable.setIfChanged(true)

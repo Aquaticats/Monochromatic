@@ -18,7 +18,6 @@ package dev.monochromatic.musicplayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +69,7 @@ internal fun wholeWindowSearch(
     onOpenResult: (SearchResult) -> Unit,
     onVisibleResultRows: (List<Int>) -> Unit,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.searchQuery.setIfChanged(query)
         window.state.searchQueryEdited.f = { text -> onQueryChange(text) }
         window.state.searchClear.f = { onQueryChange("") }
@@ -94,7 +93,7 @@ internal fun wholeWindowSearch(
     val marked: SearchRingOwner = remember { SearchRingOwner() }
     /** The page's own state, which the window makes one frame after Search opens. */
     val page: SearchPageState? = openedSearchPage(window)
-    SideEffect {
+    handToWindow {
         window.state.searchRows.setIfChanged(content.rows)
         window.state.searchStatusTitle.setIfChanged(content.statusTitle)
         window.state.searchStatusDetail.setIfChanged(content.statusDetail)

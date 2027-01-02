@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.generated.S_FeedbackItem
 
@@ -57,7 +56,7 @@ internal fun wholeWindowMessages(
 ) {
     /** The messages that stand now. */
     val messages: List<FeedbackMessage> = feedback.queue.visible()
-    SideEffect {
+    handToWindow {
         window.state.feedbackItems.setIfChanged(slintFeedbackOf(messages))
         window.state.feedbackDismiss.f = { id -> feedback.dismiss(id) }
         window.state.feedbackAction.f = { id -> onAction(id) }

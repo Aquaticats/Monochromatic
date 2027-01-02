@@ -17,7 +17,6 @@ package dev.monochromatic.musicplayer
 // ```
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.generated.DeckState
@@ -50,7 +49,7 @@ internal fun wholeWindowDeck(
     /** Whether the device reads from right to left. */
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     wholeWindowDeckClosesOnBack(window)
-    SideEffect {
+    handToWindow {
         window.state.rightToLeft.setIfChanged(rightToLeft)
         window.state.deckSideInset.setIfChanged(DECK_HORIZONTAL_PADDING.value)
         window.state.deckStackedGap.setIfChanged(DECK_STACKED_GAP_DP)

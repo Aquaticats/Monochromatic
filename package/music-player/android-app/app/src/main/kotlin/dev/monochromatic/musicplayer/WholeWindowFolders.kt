@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -97,7 +96,7 @@ internal fun wholeWindowFolders(
     val scope: CoroutineScope = rememberCoroutineScope()
     window.folderNames.scroll = scroll
     window.folderNames.scope = scope
-    SideEffect {
+    handToWindow {
         window.folderNames.cells = cells
         window.folderNames.currentFolder = model.currentFolder
         window.folderNames.currentCellKey = currentCellKey

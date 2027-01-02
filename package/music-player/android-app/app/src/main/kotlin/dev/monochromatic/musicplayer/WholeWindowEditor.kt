@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import dev.monochromatic.musicplayer.core.TEMPLATE_EDITOR_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -96,7 +95,7 @@ internal fun wholeWindowEditor(
     val anchor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionStart)
     /** The field's caret in UTF-8 bytes. */
     val cursor: Int = utf16IndexToUtf8ByteOffset(opened.text, opened.selectionEnd)
-    SideEffect {
+    handToWindow {
         window.state.settingsSelected.setIfChanged(TemplateKind.entries.indexOf(shownKind))
         window.state.settingsOpenTemplate.f = { index ->
             TemplateKind.entries.getOrNull(index)?.let { kind -> onOpenTemplate(kind) }

@@ -16,7 +16,6 @@ package dev.monochromatic.musicplayer
 // import { AppWindowState } from './generated';
 // ```
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import dev.monochromatic.musicplayer.core.TEXT_SIZE_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.TextSizeElement
 import dev.monochromatic.musicplayer.core.TextSizes
@@ -46,7 +45,7 @@ internal fun wholeWindowTextSizes(
     // Opens another page.
     onGo: (PlayerRoute) -> Unit,
 ) {
-    SideEffect {
+    handToWindow {
         window.state.pageBackSpokenName.setIfChanged(TEXT_SIZE_BACK_DESCRIPTION)
         window.state.textSizeSummary.setIfChanged(textSizeSummary(sizes))
         window.state.textSizeSpoken.setIfChanged(textSizeSpokenSummary(sizes))
