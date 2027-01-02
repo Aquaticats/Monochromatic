@@ -477,6 +477,10 @@ function toolchainLockTextOf(): string {
         },
         version: '9.9.9',
       },
+      'cargo:cargo-ndk': {
+        artifacts: {},
+        version: '4.1.2',
+      },
       'age': {
         artifacts: {
           'linux-x64': {
