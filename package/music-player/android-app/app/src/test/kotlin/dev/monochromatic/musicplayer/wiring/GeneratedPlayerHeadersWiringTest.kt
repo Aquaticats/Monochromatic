@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -27,19 +28,23 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -86,6 +91,15 @@ import org.robolectric.annotation.GraphicsMode
 /** Qualifiers of a phone at one physical pixel per dp, so one pixel is one dp. */
 private const val PHONE_QUALIFIERS: String = "w411dp-h891dp-mdpi"
 
+/** Narrow cover width in dp, the pill's picture-alone room for the middle folder. */
+private const val NARROW_COVER_DP: Int = 360
+
+/** Cover width in dp where the middle folder fits beside the short word. */
+private const val MIDDLE_COVER_DP: Int = 420
+
+/** Wide cover width in dp where the middle folder fits beside the full label. */
+private const val WIDE_COVER_DP: Int = 520
+
 /** Qualifier of a window wide enough for the unfolded pane cases at one physical pixel per dp. */
 private const val UNFOLDED_QUALIFIERS: String = "w900dp-h800dp-mdpi"
 
@@ -103,6 +117,15 @@ private const val CAMERA_CUTOUT_TOP_PX: Int = 80
 
 /** Invented folder name of the header cases. */
 private const val FOLDER_NAME: String = "Aster Vale"
+
+/** Invented long folder name that no header room fits whole. */
+private const val LONG_FOLDER_NAME: String = "Aster Vale Studio and the long way home"
+
+/** Invented folder name wide enough to spend the Open action's second word. */
+private const val MIDDLE_FOLDER_NAME: String = "Aster Vale Records"
+
+/** The middle ellipsis a cut title draws between its head and tail. */
+private const val MIDDLE_ELLIPSIS: String = "…"
 
 /** Invented folder name of the second page, so the shared prefix trim keeps the folder names. */
 private const val OTHER_FOLDER_NAME: String = "Birch Row"
@@ -331,9 +354,9 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Bounds of both pane titles, as drawn. */
+        /** Bounds of both pane titles, which speak the whole folder name (D226). */
         fun titleTops(): List<Float> = composeTestRule
-            .onAllNodes(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onAllNodes(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { node -> node.boundsInRoot.top }
         /** Title tops before the band arrives, which must touch the band for the control to mean anything. */
@@ -534,7 +557,7 @@ class GeneratedPlayerHeadersWiringTest {
         composeTestRule.waitForIdle()
         /** Height in dp of the pane title at the default size. */
         val defaultHeight: Float = composeTestRule
-            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
         composeTestRule.runOnIdle {
             sizes.value = TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP)
@@ -542,7 +565,7 @@ class GeneratedPlayerHeadersWiringTest {
         composeTestRule.waitForIdle()
         /** Height in dp of the pane title at the larger saved size. */
         val largerHeight: Float = composeTestRule
-            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .onNode(hasContentDescription(FOLDER_NAME), useUnmergedTree = true)
             .getUnclippedBoundsInRoot().height.value
         assertTrue(
             "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp " +
@@ -580,6 +603,139 @@ class GeneratedPlayerHeadersWiringTest {
             "Search and Settings are still drawn",
             2,
             composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size,
+        )
+    }
+
+    /** Returns the drawn characters of the text tagged [tag], as a listener's eyes meet them. */
+    private fun drawnText(tag: String): String {
+        /** The drawn text node under its written Slint id. */
+        val node: SemanticsNode = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        /** Results the node's layout action fills. */
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        composeTestRule.runOnIdle {
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        }
+        assertEquals("one layout result for $tag", 1, results.size)
+        return results.single().layoutInput.text.text
+    }
+
+    /** D226: a long cover title at a narrow width ends in its own last letters, and the trigger speaks it whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLongCoverTitleIsCutInTheMiddleAndSpokenWhole() {
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
+                        coverTopRow(
+                            folderTitle = LONG_FOLDER_NAME,
+                            pickerOpen = false,
+                            onToggleFolderPicker = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** The drawn cover title. */
+        val drawn: String = drawnText("title")
+        assertTrue(
+            "the cover title shows the name's start, a middle cut and its last letters: $drawn",
+            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
+        )
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(LONG_FOLDER_NAME))
+            .assertExists()
+        composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN).assertExists()
+    }
+
+    /** D226: the Open action reads Open folder, then Open, then its picture alone, as the room gets less. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theOpenActionTakesItsThreeFormsAsTheRoomShrinks() {
+        /** Widths from wide to narrow, one per form. */
+        val widths: List<Int> = listOf(WIDE_COVER_DP, MIDDLE_COVER_DP, NARROW_COVER_DP)
+        /** Width of the cover stage, changed while the header stands. */
+        val widthDp = mutableStateOf(widths.first())
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(widthDp.value.dp)) {
+                        coverTopRow(
+                            folderTitle = MIDDLE_FOLDER_NAME,
+                            pickerOpen = false,
+                            onToggleFolderPicker = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Width of the Open action's target at each width, wide to narrow. */
+        val pillWidths: MutableList<Float> = mutableListOf()
+        for (target: Int in widths) {
+            composeTestRule.runOnIdle { widthDp.value = target }
+            composeTestRule.waitForIdle()
+            pillWidths.add(placedBounds(OPEN_ACTION_SPOKEN).width)
+        }
+        /** The full label's width, the widest of the three forms. */
+        val fullWidth: Float = pillWidths.first()
+        assertTrue(
+            "the Open action narrows in two steps as the room shrinks: $pillWidths",
+            fullWidth > pillWidths[1] && pillWidths[1] > MIN_TARGET_DP &&
+                kotlin.math.abs(pillWidths[2] - MIN_TARGET_DP) <= EDGE_SLACK_DP,
+        )
+        composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN).assertExists()
+    }
+
+    /** D226: the unfolded track heading is cut in the middle drawn, and spoken whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theUnfoldedTrackHeadingIsCutInTheMiddleAndSpokenWhole() {
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
+                        unfoldedTrackHeader(
+                            folderTitle = LONG_FOLDER_NAME,
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Heading node of the unfolded track header. */
+        val headings = composeTestRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertEquals("one heading", 1, headings.size)
+        /** The heading's drawn text. */
+        val drawn: String = drawnText("pane-title")
+        assertTrue(
+            "the heading ends in the name's last letters around a middle cut: $drawn",
+            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
+        )
+        /** The heading's spoken name. */
+        val spoken: List<String> = headings.single().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        assertTrue(
+            "the heading speaks the whole folder name: $spoken",
+            spoken.contains(LONG_FOLDER_NAME),
         )
     }
 }

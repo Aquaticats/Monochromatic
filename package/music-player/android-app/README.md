@@ -291,7 +291,8 @@ only their room,
 and the folder's name and its caret appear there with the tracks.
 A chosen folder without tracks keeps its name,
 its caret switched off.
-`Open folder` keeps its label or drops it as for the name of Android's music folder while that room is empty,
+`Open folder` keeps its words,
+shortens them or drops them as for the name of Android's music folder while that room is empty,
 so the bar's actions do not move when a short name arrives.
 The rule beside the letter rail is drawn only with letters.
 A word of one or two letters never ends a line of the headline or the sentence
@@ -1064,12 +1065,14 @@ They cover the Compose call sites that no pure function can reach:
   has no child stop,
   and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
-  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166,
+  D226):
   a title that fits keeps the word `Open folder`,
-  a cut title drops it,
+  a title that fits only beside `Open` reads `Open`,
+  a cut title drops its label altogether,
   also in the unfolded left pane header,
-  and the icon-only button keeps a 48 dp target and speaks `Open folder`.
-  The shared header measures a probe of the labelled action before it decides,
+  and the picture-alone button keeps a 48 dp target and speaks `Open folder`.
+  The shared header measures probes of the labelled and short actions before it decides,
   so the cases count only the placed nodes.
 - the Memory for track levels setting (D144,
   D217),
@@ -3005,10 +3008,15 @@ the page scrolls so the line with the caret stays above the keyboard at 130 and 
 in both orientations,
 also when the template wraps past the room left.
 
-The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
-beside the label and gets more room without it (D166),
-which `bars.slint` decides.
-The icon-only button keeps its 48 dp target and the words `Open folder` as its spoken name.
+The cover header and the unfolded left pane header shorten the Open action as the room gets less (D166,
+D226):
+`Open folder` shows while the folder title fits beside it,
+then `Open` while the title fits beside that,
+then the picture alone whenever the title is cut beside `Open` and gets more room without it,
+which `bars.slint` decides from widths alone.
+A folder title that still does not fit is cut in the middle in every header (D226),
+while a screen reader still hears the whole name.
+The picture-alone button keeps its 48 dp target and the words `Open folder` as its spoken name.
 
 ## The round button in a short window
 

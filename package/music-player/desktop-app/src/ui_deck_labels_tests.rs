@@ -357,3 +357,36 @@ fn a_han_character_is_measured_with_the_appended_chinese_fallback_family() {
         "the Han character is measured with the fallback family added for Han"
     );
 }
+
+/// D226:
+/// a title that fits its room is answered whole,
+/// with no ellipsis joined.
+#[test]
+fn a_middle_fit_that_fits_answers_the_whole_name() {
+    let mut measure = UnitMeasure;
+    assert_eq!(
+        fit_middle_with("Camellia", 8.0, &mut measure),
+        "Camellia",
+        "eight units in eight units of room stay whole"
+    );
+    assert_eq!(
+        fit_middle_with("", 8.0, &mut measure),
+        "",
+        "an empty name answers empty"
+    );
+}
+
+/// D226:
+/// a title wider than its room ends in its own last letters,
+/// balanced around the middle ellipsis.
+#[test]
+fn a_middle_fit_cut_in_the_middle_keeps_the_last_letters() {
+    let mut measure = UnitMeasure;
+    // What:
+    // `drawn` is the title as drawn in seven units of room.
+    // Why:
+    // three units on each side of the ellipsis fill the room exactly.
+    let drawn = fit_middle_with("abcdefghij", 7.0, &mut measure);
+    assert_eq!(drawn, "abc…hij");
+    assert!(drawn.ends_with("hij"), "the name's own end stays drawn");
+}

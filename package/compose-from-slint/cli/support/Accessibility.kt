@@ -558,7 +558,12 @@ fun Modifier.slintMeasuredTextSemantics(
     }
     // An authored label replaces the drawn characters as the spoken name.
     if (state.accessibleLabel.value != null) {
+        // The written element id stays a test tag on the node that speaks the label.
+        val testId = state.slintTestId.value
         return this.clearAndSetSemantics {
+            if (testId.isNotEmpty()) {
+                this[SemanticsProperties.TestTag] = testId
+            }
             applySlintAccessibility(state, null)
             // Extra semantics, such as a heading role, belong to the node that speaks the label.
             extraSemantics?.invoke(this)

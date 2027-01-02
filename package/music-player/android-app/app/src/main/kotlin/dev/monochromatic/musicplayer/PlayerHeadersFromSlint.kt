@@ -143,6 +143,16 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What:     `import androidx.compose.ui.platform.LocalWindowInfo` reads the window size in dp.
+// Why:      The deck label answers are installed before the header draws, with the window width as their
+//           before-layout width, as the whole window installs them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { windowWidth } from "@compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.LocalWindowInfo
+
 // What:     `import androidx.compose.ui.unit.dp` turns logical pixel counts into Compose dp values.
 // Why:      Compose layout modifiers take dp.
 //
@@ -452,6 +462,8 @@ internal fun coverTopRow(
     }
     publishSearchButtonFocus(searchButtonFocus, actions)
     generatedScreenHost(fold = fold) {
+        // The header's middle cut is answered before it draws, so no layout waits for a callback (D226).
+        deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
                 CoverTopRow(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
@@ -523,6 +535,8 @@ internal fun unfoldedFoldersHeader(
         if (TextSize.paneTitle.value != paneTitleSp) TextSize.paneTitle.value = paneTitleSp
     }
     generatedScreenHost(fold = fold) {
+        // The header's middle cut is answered before it draws, so no layout waits for a callback (D226).
+        deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
                 UnfoldedFoldersHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
@@ -611,6 +625,8 @@ internal fun unfoldedTrackHeader(
     }
     publishSearchButtonFocus(searchButtonFocus, actions)
     generatedScreenHost(fold = fold) {
+        // The header's middle cut is answered before it draws, so no layout waits for a callback (D226).
+        deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
                 UnfoldedTrackHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))

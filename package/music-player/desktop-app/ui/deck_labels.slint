@@ -42,6 +42,10 @@ export global DeckLabels {
     // The Rust side measures with the same font context Slint lays the label out in, balances the drawn
     // head and tail widths, and keeps the prefix whole; an unwired preview returns no cut.
     pure callback split-shuffle-label(string, string, length, length) -> ShuffleSplit;
+    // Cuts one name in the middle when it is wider than its room: the whole name when it fits, else its balanced head,
+    // the middle ellipsis and its tail (D226). Takes the name, the room, the drawn font size and weight; the Rust side
+    // measures with the same font context Slint lays the name out in, and an unwired preview returns an empty string.
+    pure callback fit-middle(string, length, length, int) -> string;
     // Breaks a headline that needs several lines so that they are about equally long, with no line ending in a word of
     // one or two letters: Slint wraps greedily. Takes the text, the room, the font size and the weight, and returns the
     // text with newlines; an unwired preview returns an empty string.
