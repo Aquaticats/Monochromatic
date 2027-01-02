@@ -159,6 +159,8 @@ internal fun wholeWindowFolders(
     var railFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the window is narrow enough that the picker stands in place of the songs, by the window's own width. */
     val narrow: Boolean = !window.state.unfolded.value
+    /** Whether the narrow window shows the picker, read so its edges are set once it exists after composition. */
+    val pickerShown: Boolean = window.state.pickerOpen.value
     /** The picker on the narrow window is closed by Back, as on the hand-written cover. */
     BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll
@@ -272,7 +274,7 @@ internal fun wholeWindowFolders(
         window.state.folderPickerUnfolded.namesStartExtra.setIfChanged(namesStartExtra)
         /** Picker of the narrow window, present while the folder list stands in place of the songs. */
         val foldedPicker = window.state.scope_AppWindow_folderPickerFoldedState
-        if (foldedPicker != null) {
+        if (foldedPicker != null && pickerShown) {
             foldedPicker.railAtEnd.setIfChanged(rightToLeft)
             foldedPicker.namesStartExtra.setIfChanged(namesStartExtra)
         }
