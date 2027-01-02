@@ -211,7 +211,9 @@ Add a missing need by name with `--needs rust`,
 `--needs npm`,
 `--needs android`,
 `--needs pinned-tools`
-or `--needs <package folder>`.
+or `--needs <package folder>`,
+once for each need:
+a second word without its own `--needs` is refused.
 
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
@@ -363,6 +365,10 @@ Making a machine:
   Windows and ReactOS
 - [Virtual machines inside a rented machine](doc/virtual-machines-inside-a-rented-machine.md)
 - [A graphics card on a rented machine](doc/a-graphics-card-on-a-rented-machine.md)
+
+A Google Cloud machine type with graphics cards built in is never chosen,
+listed by `sizes` or priced unless `--needs-vm graphics-card` is asked for,
+and it stays out even then while its price has no cards in it.
 
 Working with it:
 
