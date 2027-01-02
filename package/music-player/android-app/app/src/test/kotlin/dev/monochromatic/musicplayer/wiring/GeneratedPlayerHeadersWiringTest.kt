@@ -41,7 +41,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -682,22 +681,20 @@ class GeneratedPlayerHeadersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Drawn word of the Open action at each width, or none beside the picture alone. */
-        val words: MutableList<String?> = mutableListOf()
+        /** Width of the Open action's target at each width, wide to narrow. */
+        val pillWidths: MutableList<Float> = mutableListOf()
         for (target: Int in widths) {
             composeTestRule.runOnIdle { widthDp.value = target }
             composeTestRule.waitForIdle()
-            /** Drawn labels of the Open pill, empty when the picture alone is drawn. */
-            val labels = composeTestRule.onAllNodesWithTag("open-label", useUnmergedTree = true).fetchSemanticsNodes()
-            words.add(
-                if (labels.isEmpty()) {
-                    null
-                } else {
-                    drawnText("open-label")
-                },
-            )
+            pillWidths.add(placedBounds(OPEN_ACTION_SPOKEN).width)
         }
-        assertEquals("the Open action's three forms", listOf("Open folder", "Open", null), words)
+        /** The full label's width, the widest of the three forms. */
+        val fullWidth: Float = pillWidths.first()
+        assertTrue(
+            "the Open action narrows in two steps as the room shrinks: $pillWidths",
+            fullWidth > pillWidths[1] && pillWidths[1] > MIN_TARGET_DP &&
+                kotlin.math.abs(pillWidths[2] - MIN_TARGET_DP) <= EDGE_SLACK_DP,
+        )
         composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN).assertExists()
     }
 

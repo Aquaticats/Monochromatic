@@ -458,6 +458,8 @@ export component CoverTopRow inherits Rectangle {
                         color: Theme.on-surface;
                         vertical-alignment: center;
                         overflow: elide;
+                        // One line, so the drawn cut is measured as drawn on both apps.
+                        max-lines: 1;
                         wrap: no-wrap;
                     }
                     if root.picker-open: CaretUpGlyph {
@@ -707,6 +709,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
                 vertical-alignment: center;
                 wrap: no-wrap;
                 overflow: elide;
+                // One line, so the drawn cut is measured as drawn on both apps.
+                max-lines: 1;
                 accessible-role: text;
             }
             open-pill := OpenPill {
@@ -811,6 +815,8 @@ export component UnfoldedTrackHeader inherits Rectangle {
                 color: Theme.on-surface;
                 vertical-alignment: center;
                 overflow: elide;
+                // One line, so the drawn cut is measured as drawn on both apps.
+                max-lines: 1;
                 wrap: no-wrap;
             }
             // Extra gap between the pane title and the first action target, eight px on Android.
