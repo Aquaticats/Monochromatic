@@ -119,8 +119,8 @@ use windows::Win32::System::Threading::SetEvent;
 ///     `client` connects and sends;
 ///     `pipe_identity` computes the pipe name and DACL;
 ///     `pipe_io` owns handles and events;
-///     `server` creates the pipe,
-/// serves and gathers;
+///     `pipe_instances` creates pipe instances and hands connected ones to workers;
+///     `server` serves and gathers;
 ///     `wire` encodes and orders paths.
 /// Why:
 ///     Each role lives in a file of its own under this Windows module.
@@ -148,6 +148,8 @@ mod gather;
 mod holder_drop_target;
 /// The pipe name and its per-person permission list.
 mod pipe_identity;
+/// Creating waiting pipe instances and handing connected ones to workers.
+mod pipe_instances;
 /// Overlapped pipe I/O,
 /// handles and events.
 mod pipe_io;

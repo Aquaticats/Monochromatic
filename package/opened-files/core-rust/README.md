@@ -184,8 +184,14 @@ the steps are in the plan's list under "macOS".
 A start serves one local named pipe named for the application,
 the Windows session number and the current user's SID,
 with an SDDL permission list that allows only that person.
-The first start creates the one pipe instance and becomes the holder (D171).
-A later start connects to it within the crate's bound,
+The first start creates the pipe and becomes the holder (D171).
+The holder keeps one waiting pipe instance and creates the next waiting instance
+before it hands a connected instance to a worker thread of its own (Written by Claude).
+A later start that says nothing or stops in the middle is closed after the crate's bound
+and holds no later start up (Written by Claude).
+A refused worker thread answers that later start with the zero busy byte at once,
+and a refused waiting instance is tried again so the next later start is taken (Written by Claude).
+A later start connects within the crate's bound,
 gives the running player's process,
 and no other,
 the right to come forward
