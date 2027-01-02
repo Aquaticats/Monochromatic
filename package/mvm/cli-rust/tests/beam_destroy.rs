@@ -828,15 +828,11 @@ fn stops_a_delete_that_never_answers_at_the_deadline() {
         .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must finish");
+    let rust_output: Output = wait_bounded(rust_child, MOST_HANGING_MILLIS);
     // What: how long the Rust program took to end its hanging delete.
     // Why:  a deadline shortened or widened must turn this case red.
     let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must finish");
+    let ts_output: Output = wait_bounded(ts_child, MOST_HANGING_MILLIS);
     assert!(
         !rust_sandbox.node_marker.exists(),
         "the Rust program must answer a hanging delete without starting Node"
@@ -1157,3 +1153,34 @@ fn reports_a_missing_beam_program_in_todays_words() {
 
 /// Full name of the machine the streaming case destroys.
 const MACHINE_NAME_DEV: &str = "mvm-dev";
+
+/// Wait for one started program,
+/// ending it when the test's own bound passes.
+/// What:
+///     `wait_bounded` waits for `child` until `bound_millis` passes,
+///     kills it and panics if it is still running,
+///     and answers its streams and status.
+/// Why:
+///     A program that ignores its limit must fail the deadline case red at the test's own bound
+///     instead of hanging the suite.
+fn wait_bounded(
+    mut child: std::process::Child,
+    bound_millis: u128,
+) -> Output {
+    let deadline = Instant::now() + std::time::Duration::from_millis(bound_millis as u64);
+    while Instant::now() < deadline {
+        if child
+            .try_wait()
+            .expect("the program state must be readable")
+            .is_some()
+        {
+            return child
+                .wait_with_output()
+                .expect("the program answer must be readable");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    panic!("the program did not end within {bound_millis} ms");
+}
