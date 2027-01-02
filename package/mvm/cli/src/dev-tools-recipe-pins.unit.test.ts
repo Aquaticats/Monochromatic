@@ -638,6 +638,7 @@ await describe({
         }
         expect(DEV_TOOLS_CACHYOS_PACKAGES,).not.toContain('zlib',);
         expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('zlib-ng-compat',);
+        expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('unzip',);
         expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('zip',);
       },
     },),
@@ -678,6 +679,7 @@ await describe({
           'python3',
           'ca-certificates',
           'uidmap',
+          'unzip',
           'zip',
           // Programs several crates' Rust tests start.
           'bubblewrap',
