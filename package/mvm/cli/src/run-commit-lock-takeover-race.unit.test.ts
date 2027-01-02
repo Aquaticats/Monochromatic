@@ -493,6 +493,31 @@ await describe({
         }
       },
     },),
+    ...PAUSE_STEPS.map(function sequentialKills(step,): ReturnType<typeof it> {
+      return it({
+        name: `four takers killed one after another at ${step} leave the name free for the next taker`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          /**
+           Machine name whose takers are killed in turn.
+           */
+          const name = `killed-in-turn-${step}`;
+          /**
+           Lock folder and link path.
+           */
+          const { lockDirectory, } = await deadLockFolder({ name, sandboxHome: sandbox.home, },);
+          for (let killed = 0; killed < 4; killed += 1) {
+            // oxlint-disable-next-line no-await-in-loop -- each killed taker must die before the next one starts
+            await killTakerAtStep({ lockDirectory, name, sandboxHome: sandbox.home, step, },);
+          }
+          /**
+           Next taker that must get the name at once.
+           */
+          const next = await acquireRunCommitLock({ lockDirectory, name, },);
+          await next[Symbol.asyncDispose]();
+        },
+      },);
+    },),
     it({
       name: 'a living holder keeps its link while other takers try',
       fn: async () => {
