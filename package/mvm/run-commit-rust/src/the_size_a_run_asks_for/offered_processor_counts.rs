@@ -12,6 +12,20 @@
 //! offeredVcpusOf(providerSizes); offeredTarget({ offered, wanted }); neighbourWasNoBetter({ chosen, neighbour });
 //! ```
 
+/// Import the smallest chosen count,
+/// the near-equal share and one observation.
+/// What:
+///     `MINIMUM_CHOSEN_VCPUS` is the fewest processors a choice asks for,
+///     `NEARLY_EQUAL_COST_SHARE` is how close two costs count as equal,
+///     and `SizeObservation` holds one size's medians.
+/// Why:
+///     Offered counts below the minimum are dropped,
+///     and the neighbour check compares costs against the chosen observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MINIMUM_CHOSEN_VCPUS, NEARLY_EQUAL_COST_SHARE, type SizeObservation } from './medians-and-observations.ts';
+/// ```
 use crate::the_size_a_run_asks_for::medians_and_observations::{
     MINIMUM_CHOSEN_VCPUS,
     NEARLY_EQUAL_COST_SHARE,

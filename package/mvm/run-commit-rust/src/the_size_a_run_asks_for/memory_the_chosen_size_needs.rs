@@ -10,6 +10,18 @@
 //! memoryFloorOf({ chosen, records });
 //! ```
 
+/// Import the gibibyte size and the median helper.
+/// What:
+///     `BYTES_PER_GIBIBYTE` converts a byte count to gibibytes,
+///     and `median_of` takes the middle value of a list.
+/// Why:
+///     The floor is stated in gibibytes while records state bytes,
+///     and several peaks are reduced to one median.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BYTES_PER_GIBIBYTE, medianOf } from './medians-and-observations.ts';
+/// ```
 use crate::the_size_a_run_asks_for::medians_and_observations::{
     BYTES_PER_GIBIBYTE,
     median_of,

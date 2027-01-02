@@ -11,6 +11,21 @@
 //! chooseSizeFromRunRecords({ currency, providerSizes, records });
 //! ```
 
+/// Import the medians,
+/// the constants and the observation shape.
+/// What:
+///     `BYTES_PER_GIBIBYTE` converts bytes to gibibytes,
+///     `MINIMUM_CHOSEN_VCPUS` is the fewest processors asked for,
+///     `observations_of` groups records by size,
+///     `cheapest_observation` picks the base observation,
+///     and `SizeObservation` holds one size's medians.
+/// Why:
+///     The choice needs the whole list of observations to test neighbours.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BYTES_PER_GIBIBYTE, MINIMUM_CHOSEN_VCPUS, observationsOf, cheapestObservation, type SizeObservation } from './medians-and-observations.ts';
+/// ```
 use crate::the_size_a_run_asks_for::medians_and_observations::{
     BYTES_PER_GIBIBYTE,
     MINIMUM_CHOSEN_VCPUS,
@@ -18,16 +33,52 @@ use crate::the_size_a_run_asks_for::medians_and_observations::{
     cheapest_observation,
     observations_of,
 };
+/// Import the memory floor helpers.
+/// What:
+///     `javascript_maximum` is `Math.max` on two numbers,
+///     `median_memory_gib` is the median of recorded memory,
+///     `memory_floor_of` computes the memory floor,
+///     and `stated_peak_bytes` reads a record's peak.
+/// Why:
+///     The chosen size's memory is raised above measured and remembered peaks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascriptMaximum, medianMemoryGib, memoryFloorOf, statedPeakBytes } from './memory-the-chosen-size-needs.ts';
+/// ```
 use crate::the_size_a_run_asks_for::memory_the_chosen_size_needs::{
     javascript_maximum,
     median_memory_gib,
     memory_floor_of,
     stated_peak_bytes,
 };
+/// Import the JavaScript number writers.
+/// What:
+///     `javascript_number_text` spells `String(value)`,
+///     and `javascript_to_fixed` spells `value.toFixed(decimals)`.
+/// Why:
+///     The line must match today's TypeScript program exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascriptNumberText, javascriptToFixed } from './numbers-as-javascript-writes-them.ts';
+/// ```
 use crate::the_size_a_run_asks_for::numbers_as_javascript_writes_them::{
     javascript_number_text,
     javascript_to_fixed,
 };
+/// Import the neighbour rule helpers.
+/// What:
+///     `offered_vcpus_of` lists the offered counts,
+///     `offered_target` maps a wanted count onto them,
+///     and `neighbour_was_no_better` checks a tried neighbour.
+/// Why:
+///     The choice may ask only for offered sizes and skips a dearer neighbour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { offeredVcpusOf, offeredTarget, neighbourWasNoBetter } from './offered-processor-counts.ts';
+/// ```
 use crate::the_size_a_run_asks_for::offered_processor_counts::{
     neighbour_was_no_better,
     offered_target,
@@ -54,8 +105,21 @@ use crate::the_size_a_run_asks_for::record_and_choice_shapes::{
     SizeChoice,
     SizeChoiceReason,
 };
-use crate::the_size_a_run_asks_for::records_that_count::is_run_that_ran_out_of_memory;
-use crate::the_size_a_run_asks_for::records_that_count::is_usable_record;
+/// Import the two record checks.
+/// What:
+///     `is_run_that_ran_out_of_memory` names a run that lost a process,
+///     and `is_usable_record` names a successful measured priced run.
+/// Why:
+///     The choice filters records by both before choosing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isRunThatRanOutOfMemory, isUsableRunRecord } from './records-that-count.ts';
+/// ```
+use crate::the_size_a_run_asks_for::records_that_count::{
+    is_run_that_ran_out_of_memory,
+    is_usable_record,
+};
 
 /// What:
 ///     Fewest virtual CPUs a create is given
