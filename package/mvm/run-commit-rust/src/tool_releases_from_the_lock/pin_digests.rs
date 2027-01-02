@@ -20,31 +20,16 @@
 //! ```
 
 /// What:
-///     The `Digest` trait that gives `Sha256` its `new`,
-///     `update` and
-///     `finalize` methods.
+///     The shared sha256 helper.
 /// Why:
-///     Those methods are the trait's;
-///     importing it lets the code call them on
-///     the hasher.
+///     The template digests are sha256 of the lock text and pinned rows,
+///     and the names of a run hash the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { createHash } from 'node:crypto';
 /// ```
-use sha2::Digest;
-
-/// What:
-///     `Sha256` turns any number of bytes into 32 bytes that differ for
-///     different input.
-/// Why:
-///     The template digests are sha256 of the lock text and pinned rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// createHash('sha256')
-/// ```
-use sha2::Sha256;
+use crate::sha256_text::sha256_hex_of_parts;
 
 /// What:
 ///     The pins types the digests spell out as JSON.
@@ -206,43 +191,7 @@ fn android_sdk_json(android_sdk: &AndroidSdkPins) -> String {
 /// }
 /// ```
 fn hex32_of_parts(parts: &[&str]) -> String {
-    // What:     `let mut hasher = Sha256::new();` starts an empty sha256.
-    //           `Sha256` is the hash type from the `sha2` crate;
-    //           it is named only through the `Digest` trait's methods below.
-    // Why:      The digest must be fed by parts, in order, as `update` did.
-    let mut hasher = Sha256::new();
-    for part in parts {
-        // What:     `.update(part.as_bytes())`: `as_bytes()` views the text as
-        //           its UTF-8 bytes without copying, and `update` feeds them in.
-        // Why:      Node's `hash.update(string)` hashes the text's UTF-8 bytes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // hash.update(part);
-        // ```
-        hasher.update(part.as_bytes());
-    }
-    // What:     `.finalize()` turns the fed bytes into the 32 digest bytes.
-    // Why:      `digest('hex')` starts from these bytes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // hash.digest('hex')
-    // ```
-    let digest_bytes = hasher.finalize();
-    // What:     `let mut hex = String::new();` collects the hex spelling.
-    // Why:      The truncated text is what the template name carries.
-    let mut hex = String::new();
-    for byte in digest_bytes.iter() {
-        // What:     `format!("{byte:02x}")` writes two lowercase hex digits.
-        // Why:      Node's `digest('hex')` spells every byte that way.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // byte.toString(16).padStart(2, '0')
-        // ```
-        hex.push_str(format!("{byte:02x}").as_str());
-    }
+    let mut hex = sha256_hex_of_parts(parts);
     // What:     `hex.truncate(32)` cuts the owned text to its first 32 characters.
     // Why:      Both digests keep exactly `DIGEST_HEX_LENGTH` characters.
     //
