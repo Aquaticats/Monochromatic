@@ -533,10 +533,14 @@ fn answer_to_a_commit(
 ///  Without a descriptor in reserve the failed accept only logs and sleeps,
 ///  so the client in the queue hears nothing until the pressure passes.
 ///  The control fills the real service to its own open-file limit,
-///  probes it twice with a commit,
-///  and expects `Failed` `Unavailable` both times after the greeting.
+///  sends one warm-up probe,
+///  then probes it twice with a commit
+///  and expects `Failed` `Unavailable` with no id both times after the greeting.
 ///  Its descriptor is filled by clients accepted before the limit,
-///  so the probe meets the failed accept of the state itself.
+///  so the probes meet the failed accept of the state itself.
+///  A server blocked in `accept` keeps its old limit for that one call,
+///  so the warm-up probe absorbs any connection the old limit still accepts
+///  and leaves the next `accept` call under the lowered limit.
 #[test]
 fn a_client_hears_the_service_when_it_has_no_open_file_left() {
     let fixture: Fixture = fixture("service-no-open-file");
@@ -561,15 +565,40 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
     }
     let full: usize = settled_open_descriptors(pid);
     let first_free: usize = lowest_free_descriptor(pid);
-    let limit: u64 = u64::try_from(first_free + 1).expect("a small descriptor count");
-    LimitKind::OpenFiles
-        .lift_for(pid, limit, limit)
-        .expect("the control lowers the service's open-file limit to what it holds");
-    assert_eq!(
-        open_descriptors_of(pid),
-        full,
-        "the service holds every descriptor its limit allows"
+    let limit: u64 = u64::try_from(first_free).expect("a small descriptor count");
+    LimitKind::OpenFiles.lift_for(pid, limit, limit).expect(
+        "the control lowers the service's open-file limit to the first free descriptor number",
     );
+    assert_eq!(
+        lowest_free_descriptor(pid),
+        first_free,
+        "no descriptor number below the service's limit is free"
+    );
+    let warm_id: &str = "no-open-file-warm";
+    let warm_stream: UnixStream = connect(name.as_str()).expect("the warm probe connects");
+    let mut warm_reader: BufReader<UnixStream> = BufReader::new(
+        warm_stream
+            .try_clone()
+            .expect("a second handle on the warm probe"),
+    );
+    let warm_greeting: Option<ServiceMessage> = line_within(&mut warm_reader, A_WORD_INSIDE);
+    let (warm_answer, warm_waited): (Option<ServiceMessage>, Duration) = answer_to_a_commit(
+        &warm_stream,
+        &mut warm_reader,
+        warm_id,
+        Path::new("/nowhere"),
+        A_WORD_INSIDE,
+    );
+    drop(warm_stream);
+    let warmed: Instant = Instant::now();
+    while open_descriptors_of(pid) != full {
+        assert!(
+            warmed.elapsed() < PATIENCE,
+            "the service gave the warm probe's descriptor back (holds {} of {full})",
+            open_descriptors_of(pid)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let first: Instant = Instant::now();
     let first_stream: UnixStream = connect(name.as_str()).expect("the first probe connects");
     let mut first_reader: BufReader<UnixStream> = BufReader::new(
@@ -612,6 +641,18 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
         code: FailureCode::Unavailable,
         cause: None,
     };
+    assert!(
+        matches!(warm_greeting, Some(ServiceMessage::Welcome { .. })),
+        "the warm probe hears the greeting within {A_WORD_INSIDE:?}: {warm_greeting:?}"
+    );
+    assert!(
+        warm_waited < A_WORD_INSIDE,
+        "the warm probe hears its refusal within {A_WORD_INSIDE:?} after {warm_waited:?}"
+    );
+    assert!(
+        matches!(warm_answer, Some(ServiceMessage::Failed { ref id, code: FailureCode::Unavailable, .. }) if id.is_empty() || id == warm_id),
+        "the warm probe hears unavailable after {warm_waited:?}: {warm_answer:?}"
+    );
     assert!(
         matches!(first_greeting, Some(ServiceMessage::Welcome { .. }))
             && first_greeting_waited < A_WORD_INSIDE,

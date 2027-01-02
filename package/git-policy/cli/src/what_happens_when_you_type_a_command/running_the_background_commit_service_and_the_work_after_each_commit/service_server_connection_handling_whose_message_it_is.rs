@@ -118,7 +118,9 @@ pub(crate) async fn refuse_a_message_for(
 }
 
 /// Tells a client that the service cannot take its request now.
-pub(crate) async fn tell_unavailable(write_half: &mut OwnedWriteHalf) {
+pub(crate) async fn tell_unavailable<Stream: tokio::io::AsyncWrite + Unpin>(
+    write_half: &mut Stream
+) {
     send(
         write_half,
         &ServiceMessage::Failed {

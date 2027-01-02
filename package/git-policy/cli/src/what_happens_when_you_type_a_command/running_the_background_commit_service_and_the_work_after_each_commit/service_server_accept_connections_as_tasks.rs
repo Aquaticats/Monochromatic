@@ -52,9 +52,43 @@ use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_c
     ServiceMessage,
 };
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::send;
+/// What:
+///  `OpenFileInReserve` keeps one open file for a full descriptor table,
+///  turns the refused connection's own number into the next reserved file with `dup2`,
+///  and wins a lost reserve back by ending a silent connection.
+/// Why:
+///  Giving the reserve up and opening it again later leaves its number free for another thread's open,
+///  after which the service answers nobody new.
+use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 use std::os::unix::net::UnixListener;
+/// What:
+///  `AtomicBool` is a flag shared by a connection task and the acceptor,
+///  and `Ordering` says how the two see its value.
+/// Why:
+///  A connection that has read its request line must not be ended as a silent one.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// What:
+///  `Arc` shares one value between tasks,
+///  `Mutex` gives one writer at a time,
+///  and `PoisonError::into_inner` keeps the value after a panic.
+/// Why:
+///  The acceptor starts each connection task and later asks which silent connection to end.
+use std::sync::{
+    Arc,
+    Mutex,
+    PoisonError,
+};
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
+/// What:
+///  `JoinHandle` owns a started task and can end it.
+/// Why:
+///  Ending the longest silent connection frees a descriptor,
+///  which wins a lost reserve back.
+use tokio::task::JoinHandle;
 /// What:
 ///  Starts a thread under a name,
 ///  and answers the system's refusal as a value instead of ending the program.
@@ -89,6 +123,90 @@ const REFUSAL_READ_LIMIT: Duration = Duration::from_secs(1);
 /// `service_main.rs`),
 /// so a disk that stalls cannot make the connections start threads without end.
 const CONNECTION_BLOCKING_THREADS: usize = 4;
+
+/// One connection that has not read its request line yet.
+/// Why:
+///  The acceptor keeps these so a reserve lost to another thread's open can free one descriptor
+///  by ending the connection that has waited longest.
+struct SilentConnection {
+    /// Whether the connection task has read its request line.
+    request_seen: Arc<AtomicBool>,
+    /// The running connection task,
+    /// which holds the connection's descriptor.
+    task: JoinHandle<()>,
+}
+
+/// Whether a connection task has not read its request line yet and still runs.
+/// Why:
+///  Only such a connection may be ended to free a descriptor for the reserve.
+fn still_waiting_for_its_request_line(entry: &SilentConnection) -> bool {
+    return !entry.request_seen.load(Ordering::Acquire) && !entry.task.is_finished();
+}
+
+/// Ends the longest silent connection to win a lost reserve back,
+/// and says whether a reserve stands now.
+/// Why:
+///  Another open can take the number the reserve gave up before the accept runs;
+///  the crate retries the standing file after each connection this function ends.
+async fn win_the_reserve_back(
+    reserve: &OpenFileInReserve,
+    silent_connections: &Arc<Mutex<Vec<SilentConnection>>>,
+) -> bool {
+    let waiting: Arc<Mutex<Vec<SilentConnection>>> = Arc::clone(silent_connections);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "`OpenFileInReserve::win_back` accepts only a callable with no arguments, and this closure must carry the silent connections it ends; see package/git-policy/cli/doc/closure-lint-suppressions.md"
+        )
+    )]
+    let outcome: std::io::Result<bool> = reserve
+        .win_back(|| {
+            let mut descriptor_freed: bool = false;
+            let chosen: Option<JoinHandle<()>> = {
+                let mut held = waiting.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut index: usize = 0;
+                while index < held.len() {
+                    let keep: bool = still_waiting_for_its_request_line(&held[index]);
+                    if keep {
+                        index += 1;
+                    } else {
+                        let entry: SilentConnection = held.remove(index);
+                        if entry.task.is_finished() {
+                            descriptor_freed = true;
+                        }
+                    }
+                }
+                if held.is_empty() {
+                    None
+                } else {
+                    Some(held.remove(0).task)
+                }
+            };
+            return async move {
+                let Some(task) = chosen else {
+                    return descriptor_freed;
+                };
+                task.abort();
+                let _ended: Result<(), tokio::task::JoinError> = task.await;
+                return true;
+            };
+        })
+        .await;
+    return match outcome {
+        Ok(true) => true,
+        Ok(false) => {
+            service_error_line(
+                "the reserve could not be won back because no silent connection is left to end",
+            );
+            false
+        }
+        Err(problem) => {
+            service_error_line(format!("the reserve could not be won back: {problem}").as_str());
+            false
+        }
+    };
+}
 
 /// What:
 ///  Makes sure the shared runtime has a worker,
@@ -257,41 +375,79 @@ async fn accept_connections(
     // ```
     let a_client_asked_to_retire: std::sync::Arc<std::sync::atomic::AtomicBool> =
         std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    // What: One descriptor kept open so a full descriptor table still has one to give up for a client.
-    // Why:  without it a failed accept only sleeps while clients stand in the socket's queue and hear nothing.
+    // What: One open file in reserve, with a standing file kept for `dup2`, so a full descriptor table still has one
+    //       descriptor to give up and the refused connection's own number becomes the next reserve.
+    // Why:  reopening `/dev/null` after closing the connection left the number free for another thread's open,
+    //       after which nobody new was answered.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let reserve = open('/dev/null');
+    // const reserve = OpenFileInReserve.open();
     // ```
-    let mut reserve: Option<std::fs::File> = open_reserve();
-    loop {
-        if reserve.is_none() {
-            reserve = open_reserve();
+    let reserve: OpenFileInReserve = match OpenFileInReserve::open() {
+        Ok(opened) => opened,
+        Err(error) => {
+            service_error_line(
+                format!(
+                    "cannot open the file kept in reserve for a full descriptor table: {error}, so this service ends here and the manager starts it again"
+                )
+                .as_str(),
+            );
+            std::process::exit(EXIT_NO_WORKER);
         }
+    };
+    // What: The connections that have not read their request line yet, oldest first.
+    // Why:  A reserve lost to another thread's open is won back by ending the longest silent connection.
+    let silent_connections: Arc<Mutex<Vec<SilentConnection>>> = Arc::new(Mutex::new(Vec::new()));
+    loop {
         match listener.accept().await {
             Ok((connection, _address)) => {
-                tokio::spawn(handle_connection(
+                let request_seen: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+                let task: JoinHandle<()> = tokio::spawn(handle_connection(
                     connection,
                     shared.clone(),
-                    std::sync::Arc::clone(&a_client_asked_to_retire),
+                    Arc::clone(&a_client_asked_to_retire),
+                    Arc::clone(&request_seen),
                 ));
+                let mut silent = silent_connections
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                silent.retain(still_waiting_for_its_request_line);
+                silent.push(SilentConnection {
+                    request_seen,
+                    task,
+                });
             }
-            Err(error) if no_descriptor_left(&error) && reserve.is_some() => {
+            Err(error) if no_descriptor_left(&error) && reserve.is_held() => {
                 service_error_line(format!(
                     "a connection could not be accepted because no descriptor was left, so the reserved descriptor is given up to tell the waiting client the service cannot serve it now: {error}"
                 ).as_str());
-                drop(reserve.take());
+                reserve.give_up();
                 match listener.accept().await {
                     Ok((connection, _address)) => {
-                        refuse_when_no_descriptor_is_left(connection, &shared).await;
+                        refuse_when_no_descriptor_is_left(
+                            connection,
+                            &shared,
+                            &reserve,
+                            &silent_connections,
+                        )
+                        .await;
                     }
                     Err(second) => {
                         service_error_line(format!(
                             "a connection could not be accepted even after the reserved descriptor was given up: {second}"
                         ).as_str());
+                        let _recovered: bool =
+                            win_the_reserve_back(&reserve, &silent_connections).await;
                     }
                 }
+            }
+            Err(error) if no_descriptor_left(&error) => {
+                service_error_line(format!(
+                    "a connection could not be accepted because no descriptor was left and no reserve is held, so the acceptor asks for the reserve back: {error}"
+                ).as_str());
+                let _recovered: bool = win_the_reserve_back(&reserve, &silent_connections).await;
+                tokio::time::sleep(ACCEPT_BACKOFF).await;
             }
             Err(error) => {
                 service_error_line(format!(
@@ -309,13 +465,6 @@ fn no_descriptor_left(error: &std::io::Error) -> bool {
         || error.raw_os_error() == Some(libc::ENFILE);
 }
 
-/// Keeps one descriptor in reserve.
-/// Why:
-///  a descriptor opened on the null device costs nothing and stands ready to be given up when no other is free.
-fn open_reserve() -> Option<std::fs::File> {
-    return std::fs::File::open("/dev/null").ok();
-}
-
 /// The user id on the other end of a connection.
 fn user_of(credentials: tokio::net::unix::UCred) -> u32 {
     return credentials.uid();
@@ -329,28 +478,40 @@ fn user_of(credentials: tokio::net::unix::UCred) -> u32 {
 ///  so closing at once would make its write fail instead of reading the refusal;
 ///  the wait is bounded and the word is written before it.
 async fn refuse_when_no_descriptor_is_left(
-    connection: tokio::net::UnixStream,
+    mut connection: tokio::net::UnixStream,
     shared: &ConnectionShared,
+    reserve: &OpenFileInReserve,
+    silent_connections: &Arc<Mutex<Vec<SilentConnection>>>,
 ) {
     let sender_user: Option<u32> = connection.peer_cred().ok().map(user_of);
-    if sender_user != Some(rustix::process::geteuid().as_raw()) {
-        return;
+    if sender_user == Some(rustix::process::geteuid().as_raw()) {
+        send(
+            &mut connection,
+            &ServiceMessage::Welcome {
+                version: PROTOCOL_VERSION,
+                release: Some(shared.release.clone()),
+            },
+        )
+        .await;
+        tell_unavailable(&mut connection).await;
+        let mut one: [u8; 1] = [0; 1];
+        let _read: Result<usize, std::io::Error> =
+            match tokio::time::timeout(REFUSAL_READ_LIMIT, connection.read(&mut one)).await {
+                Ok(read) => read,
+                Err(_elapsed) => Ok(0),
+            };
     }
-    let (mut read_half, mut write_half) = connection.into_split();
-    send(
-        &mut write_half,
-        &ServiceMessage::Welcome {
-            version: PROTOCOL_VERSION,
-            release: Some(shared.release.clone()),
-        },
-    )
-    .await;
-    tell_unavailable(&mut write_half).await;
-    drop(write_half);
-    let mut one: [u8; 1] = [0; 1];
-    let _read: Result<usize, std::io::Error> =
-        match tokio::time::timeout(REFUSAL_READ_LIMIT, read_half.read(&mut one)).await {
-            Ok(read) => read,
-            Err(_elapsed) => Ok(0),
-        };
+    // What: The refused connection's own number becomes the next reserved file through `dup2` of the standing file.
+    // Why:  closing the connection first would free its number for another thread's open.
+    let kept: std::io::Result<()> = match connection.into_std() {
+        Ok(standard) => reserve.keep_number_of(standard),
+        Err(problem) => Err(problem),
+    };
+    if let Err(problem) = kept {
+        service_error_line(
+            format!("the refused connection's number could not become the next reserve: {problem}")
+                .as_str(),
+        );
+        let _recovered: bool = win_the_reserve_back(reserve, silent_connections).await;
+    }
 }
