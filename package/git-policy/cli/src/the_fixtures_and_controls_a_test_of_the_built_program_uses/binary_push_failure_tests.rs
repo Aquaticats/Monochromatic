@@ -1611,6 +1611,17 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         "the journal stays until its last record is older than A_FINISHED_RECORD_IS_READ: {}",
         journal.display()
     );
+    // The command after the push is read before the journal is aged:
+    //  a wrapped command may write into the state folders it walks,
+    //  and a write after the aging would make the journal young again
+    //  whatever its records say.
+    let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let after_said: String = stderr_text(&after);
+    assert_eq!(after.code, Some(0), "{after_said}");
+    assert!(
+        !after_said.contains("may exist only") && !after_said.contains("had not finished"),
+        "the arrived push is not called lost by the command after it: {after_said}"
+    );
     // Every entry of the journal and the folder itself are aged past the longest a client may read a finished record:
     //  the modification times, and the stamp a finished record carries,
     //  because the sweep judges a finished record by its stamp first
@@ -1668,13 +1679,6 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         .expect("the journal folder to age")
         .set_modified(aged_to)
         .expect("the journal folder's time is aged");
-    let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
-    let after_said: String = stderr_text(&after);
-    assert_eq!(after.code, Some(0), "{after_said}");
-    assert!(
-        !after_said.contains("may exist only") && !after_said.contains("had not finished"),
-        "the arrived push is not called lost by the command after it: {after_said}"
-    );
     // The record an earlier release left of the unit texts for this instance,
     //  at the folder and under the ending that release wrote it:
     //  the paths are spelled out here because only this release's sweep removes them.
@@ -1702,6 +1706,27 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         .parent()
         .unwrap_or(setup.service.runtime.as_path())
         .join(format!("{instance}.pid"));
+    let journal_entries: Vec<String> = std::fs::read_dir(journal.as_path())
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .collect();
+        })
+        .unwrap_or_default();
+    let kept_work: String =
+        git_policy_cli::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_files_of_a_stopped_instance::work_a_person_may_want(
+            journal.ancestors().nth(3),
+            instance.as_str(),
+        )
+        .map_or_else(
+            || return String::from("nothing a person may want"),
+            |kept| return format!("{} ({})", kept.entry, kept.reason),
+        );
+    let journal_says: String = format!(
+        "holds {:?}; kept as work: {kept_work}",
+        journal_entries
+    );
     for (what, path) in [
         ("socket", socket),
         (
@@ -1714,7 +1739,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
     ] {
         assert!(
             !path.exists(),
-            "the {what} of the removed worktree is gone: {}",
+            "the {what} of the removed worktree is gone: {} ({journal_says})",
             path.display()
         );
     }
