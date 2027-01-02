@@ -78,6 +78,9 @@ pub(crate) struct GcloudMachine {
     /// String labels the record carries,
     /// which say whether the machine is mvm's and whether a run-commit made it.
     pub(crate) labels: HashMap<String, String>,
+    /// Names of the disks the record says the machine attaches,
+    /// in the record's order.
+    pub(crate) attached_disk_names: Vec<String>,
 }
 
 /// One Google Cloud machine type as the listing uses it.
@@ -264,6 +267,35 @@ fn machine_of_record(
             }
         }
     }
+    // What: names of the disks the machine's record attaches.
+    // Why:  a template removal refuses to delete a template disk any machine still holds.
+    let mut attached_disk_names: Vec<String> = Vec::new();
+    if let Some(disks) = object.get("disks").and_then(Value::as_array) {
+        for entry in disks {
+            let Some(disk_object) = entry.as_object() else {
+                continue;
+            };
+            // What: the entry's disk reference from `source` or `deviceName`,
+            // empty when neither is text.
+            // Why:  either field names the disk the machine attaches.
+            // What: the entry's text reference from `source`, or its `deviceName` when `source` is not text.
+            // Why:  today's reader falls back to `deviceName` only when `source` is not a string.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reference = typeof entry.source === 'string' ? entry.source : (typeof entry.deviceName === 'string' ? entry.deviceName : '');
+            // ```
+            let source: Option<&str> = disk_object.get("source").and_then(Value::as_str);
+            let device: &str = disk_object
+                .get("deviceName")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let reference: &str = source.unwrap_or(device);
+            if !reference.is_empty() {
+                attached_disk_names.push(basename_of(reference));
+            }
+        }
+    }
     return Ok(GcloudMachine {
         full_name: name.to_owned(),
         status,
@@ -272,6 +304,7 @@ fn machine_of_record(
         machine_type,
         terminates_at,
         labels,
+        attached_disk_names,
     });
 }
 

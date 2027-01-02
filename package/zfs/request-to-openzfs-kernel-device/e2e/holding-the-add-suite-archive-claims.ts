@@ -318,6 +318,14 @@ export async function holdTheAddSuiteArchiveClaims({
     'utf8',
   );
   hold({
+    claim: 'the archive machine, whose name holds the run, leaves no stored disk behind',
+    holds: takenRun.calls
+      .some(function keepsNoDisk(call: string,): boolean {
+        return call.includes(' run-commit ')
+          && call.includes('--keep-no-disk',);
+      },),
+  },);
+  hold({
     claim: 'when the provider takes the archive machine away, the suite passes --again-when-taken-away, waits on the restarted suffixed machine, makes no guest before it stands, and the tests pass',
     holds: takenRun.calls
       .some(function carriesTheOption(call: string,): boolean {

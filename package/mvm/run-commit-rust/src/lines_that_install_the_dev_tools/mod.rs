@@ -43,6 +43,12 @@
 //!   the command that lets pacman run hooks in a rootless container.
 //! - `pacman_keyring.rs`:
 //!   the lines that clear pacman's keyring from a bake.
+//! - `dev_tools_release_pins.rs`:
+//!   the releases the recipe pins without the lock.
+//! - `recipe_pins_reading.rs`:
+//!   the recipe pins read from one lock text for one architecture.
+//! - `lines_installing_a_compiled_program.rs`:
+//!   the lines that verify and extract a finished Git or OpenSSH archive.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -272,3 +278,96 @@ pub use pacman_keyring::{
     PacmanKeyringMaker,
     pacman_keyring_removal_lines_of,
 };
+
+/// What:
+///     The release pins module,
+///     declared eighth because it uses the systems file.
+/// Why:
+///     The recipe pins reader and the compiled lines build on its rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as releasePins from './dev-tools-recipe-pins.ts';
+/// ```
+mod dev_tools_release_pins;
+
+/// What:
+///     The recipe pins reader module,
+///     declared ninth because it reads the release pins and the lock folder.
+/// Why:
+///     The recipe script reads one pins record from one lock text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as recipePins from './dev-tools-recipe-pins.ts';
+/// ```
+mod recipe_pins_reading;
+
+/// What:
+///     The compiled program lines module,
+///     declared tenth because it reads the release pins and the paths.
+/// Why:
+///     The recipe installs finished Git and OpenSSH archives with these lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as compiledLines from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+mod lines_installing_a_compiled_program;
+
+/// What:
+///     The recipe pins shapes re-exported at the folder's face.
+/// Why:
+///     The recipe script and its tests name these rows without naming
+///     the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type DevToolsRecipePins, type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use dev_tools_release_pins::DevToolsRecipePins;
+
+/// What:
+///     The Rust toolchain rows type re-exported at the folder's face.
+/// Why:
+///     A caller names the `rust` field of a pins record by this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type DevToolsRustPins } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use dev_tools_release_pins::DevToolsRustPins;
+
+/// What:
+///     The recipe pins reader re-exported at the folder's face.
+/// Why:
+///     The recipe script calls it by that one name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { devToolsPinsOf } from './dev-tools-recipe-pins.ts';
+/// ```
+pub use recipe_pins_reading::dev_tools_pins_of;
+
+/// What:
+///     The compiled program line builders re-exported at the folder's face.
+/// Why:
+///     The recipe tool lines call them without naming the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { gitCompiledLinesOf, opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+pub use lines_installing_a_compiled_program::git_compiled_lines_of;
+
+/// What:
+///     The OpenSSH compiled program line builder re-exported at the folder's
+///     face.
+/// Why:
+///     The recipe tool lines call it without naming the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { opensshCompiledLinesOf } from './dev-tools-recipe-compiled-lines.ts';
+/// ```
+pub use lines_installing_a_compiled_program::openssh_compiled_lines_of;

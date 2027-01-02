@@ -88,7 +88,7 @@ use std::path::{
 /// What:
 ///     `parse_beam_command` reads the variable once,
 ///     `run_with` runs one call with a deadline,
-///     and `LIST_TIMEOUT_MS` is today's sixty-second bound.
+///     and `list_timeout_ms()` is today's sixty-second bound.
 ///     Their sibling is today's `runBeam` and `beamCommand`.
 /// Why:
 ///     Beam's two questions use the same runner,
@@ -99,7 +99,7 @@ use std::path::{
 /// import { runBeam } from './backend/beam-command-runner.ts';
 /// ```
 use crate::beam::beam_list_command::{
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     parse_beam_command,
     run_with,
 };
@@ -446,7 +446,8 @@ pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer {
     };
     // What: Beam's machine listing answer, or a hand-over on a start failure.
     // Why:  the listing names decide which host folders are accounted for.
-    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let machine_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms())
+    {
         Ok(found) => found,
         Err(_) => return SizesAnswer::HandOver,
     };
@@ -485,7 +486,7 @@ pub(crate) fn answer(raw_words: &[String]) -> SizesAnswer {
     // What: Beam's template listing answer, or a hand-over on a start failure.
     // Why:  every template record prints one leftover line.
     let template_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
+        match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
             Ok(found) => found,
             Err(_) => return SizesAnswer::HandOver,
         };

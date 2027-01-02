@@ -19,8 +19,10 @@ import {
   partRedReasonOf,
   redReasonOf,
   typeCheckRedReasonOf,
-  type PackageTestRun,
-  type PackageTestRunner,
+} from './ci-push-checks-package-tests-judge.ts';
+import type {
+  PackageTestRun,
+  PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
 import { windowTestRedReasonOf, } from './ci-push-checks-package-tests-window.ts';
 
