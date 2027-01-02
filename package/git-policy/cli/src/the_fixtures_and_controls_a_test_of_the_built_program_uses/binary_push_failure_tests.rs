@@ -1611,7 +1611,22 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         "the journal stays until its last record is older than A_FINISHED_RECORD_IS_READ: {}",
         journal.display()
     );
-    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    // Every entry of the journal and the folder itself are aged past the longest a client may read a finished record,
+    //  as `age_a_journal` does for the library controls: the binary target cannot reach that `#[cfg(test)]` helper,
+    //  so the times are set here, on the fixture's own files.
+    let aged_to: std::time::SystemTime = std::time::SystemTime::now()
+        - git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ
+        - Duration::from_secs(1);
+    for entry in std::fs::read_dir(journal.as_path()).expect("the journal reads").flatten() {
+        std::fs::File::open(entry.path())
+            .expect("a journal entry to age")
+            .set_modified(aged_to)
+            .expect("the journal entry's time is aged");
+    }
+    std::fs::File::open(journal.as_path())
+        .expect("the journal folder to age")
+        .set_modified(aged_to)
+        .expect("the journal folder's time is aged");
     let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
     let after_said: String = stderr_text(&after);
     assert_eq!(after.code, Some(0), "{after_said}");
