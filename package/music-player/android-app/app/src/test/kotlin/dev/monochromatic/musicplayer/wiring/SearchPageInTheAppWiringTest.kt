@@ -521,6 +521,7 @@ class SearchPageInTheAppWiringTest {
         showHost()
         composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).requestFocus()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
