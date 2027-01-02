@@ -317,7 +317,12 @@ pub(crate) fn answer(
             );
         })
     };
-    let all_disks: Vec<GcloudDisk> = match read_disks(project.as_str(), zones.as_slice(), &base) {
+    let disks_listed: Result<Vec<GcloudDisk>, String> =
+        read_disks(project.as_str(), zones.as_slice(), &base);
+    // What: the machines listing's answer, waited for before anything is decided.
+    // Why:  today's program settles both questions first, so a refusal never leaves one half asked.
+    let machines_listed: Result<MachinesRead, String> = machines_joined(machines_handle);
+    let all_disks: Vec<GcloudDisk> = match disks_listed {
         Ok(found) => found,
         Err(message) => return refused(message),
     };
@@ -344,7 +349,6 @@ pub(crate) fn answer(
     if disks.is_empty() {
         // What: the finished machines listing.
         // Why:  the missing-disk checks read it here, as today's program reads its listing here.
-        let machines_listed: Result<MachinesRead, String> = machines_joined(machines_handle);
         return nothing_to_remove_answer(
             name.as_str(),
             all_disks.as_slice(),
@@ -376,7 +380,6 @@ pub(crate) fn answer(
     }
     // What: the finished machines listing.
     // Why:  the attached-disk check reads it here, after the lock, as today's program reads it there.
-    let machines_listed: Result<MachinesRead, String> = machines_joined(machines_handle);
     let result: SizesAnswer = remove_matched_disks(
         disks,
         name.as_str(),
