@@ -218,10 +218,12 @@ internal class FolderNamesScroll(
         }
         /** What has to stand at the top of the new rows. */
         val place: FolderNamesPlace? = place() ?: opening
+        println("DEBUG show wanted=$wanted opening=$opening place=$place next.standsIn=${next.standsIn} idx=${listState.firstVisibleItemIndex}")
         rows = next
         wanted = null
         /** Row of that place among the new rows. */
         val row: Int = place?.let { kept -> next.rowOf(kept) } ?: return
+        println("DEBUG show row=$row offset=${place.offsetPx}")
         // Applies at the next measuring of the list; it also wins over the list's own search by item key.
         listState.requestScrollToItem(row, place.offsetPx)
     }
@@ -265,13 +267,16 @@ internal class FolderNamesScroll(
         /** Turns the scroll into the place at its top and back. */
         val SAVER: Saver<FolderNamesScroll, Any> = listSaver(
             save = { scroll ->
-                scroll.place()?.let { place -> listOf<Any>(place.cellKey, place.name.orEmpty(), place.offsetPx) }
-                    ?: emptyList()
+                scroll.place()?.let { place ->
+                    println("DEBUG saver save place=$place idx=${scroll.listState.firstVisibleItemIndex} rows=${scroll.rows?.size}")
+                    listOf<Any>(place.cellKey, place.name.orEmpty(), place.offsetPx)
+                } ?: emptyList()
             },
             restore = { saved ->
                 // No folder name is empty, so an empty one stands for the heading.
                 /** The saved name, empty for a heading. */
                 val name: String = saved[1] as String
+                println("DEBUG saver restore cell=${saved[0]} name=$name offset=${saved[2]}")
                 FolderNamesScroll(
                     FolderNamesPlace(
                         cellKey = saved[0] as String,
