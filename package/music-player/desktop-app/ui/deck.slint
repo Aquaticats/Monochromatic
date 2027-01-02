@@ -334,7 +334,6 @@ export component TransportDeck inherits Rectangle {
                 // span on its own row, where its centered row keeps the buttons on the same whole pixel columns as
                 // before the wrapping flexbox (D214).
                 transport-group := HorizontalLayout {
-                    min-width: 0px;
                     // The group keeps its natural width beside the mode control and the row's whole width when wrapped.
                     width: root.one-line ? root.transport-w : root.avail;
                     spacing: root.control-gap;
@@ -397,7 +396,6 @@ export component TransportDeck inherits Rectangle {
                 // Mode control container: the seek row's span below the transport row, or right of the transport group on the shared
                 // line. In every own-row arrangement its outer edges line up with the time labels' outer edges (D136).
                 mode-row := Rectangle {
-                    min-width: 0px;
                     // The mode row takes its natural width on the shared line and the full span on its own row (D136).
                     width: root.one-line ? root.one-sum : root.avail;
                     // The height the mode button plan gives the rows of segments (D136).
