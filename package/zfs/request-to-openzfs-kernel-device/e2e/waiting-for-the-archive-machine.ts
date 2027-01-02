@@ -64,8 +64,19 @@ function isArchiveMachineName({
    (`package/mvm/cli/src/backend/run-commit/run-commit-name-words.ts:308-332`, `machineNameFor`).
    */
   const restartedPrefix = `${machineName}-e`;
-  return unprefixed.startsWith(restartedPrefix,)
-    && (/^[0-9a-f]+$/u.test(unprefixed.slice(restartedPrefix.length,),));
+  if (!unprefixed.startsWith(restartedPrefix,))
+    return false;
+  /**
+   The suffix after `-e`, which is hexadecimal digits only in the produced name.
+   */
+  const suffix = unprefixed.slice(restartedPrefix.length,);
+  if (suffix.length === 0)
+    return false;
+  for (let index = 0; index < suffix.length; index += 1) {
+    if (!'0123456789abcdef'.includes(suffix.charAt(index,),))
+      return false;
+  }
+  return true;
 }
 
 /**

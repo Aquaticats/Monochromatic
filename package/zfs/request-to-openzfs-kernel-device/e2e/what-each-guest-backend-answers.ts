@@ -171,8 +171,14 @@ export function holdWhatEachGuestBackendAnswers(): void {
       claim: `${kind} ${expected.makesTheFolder ? 'makes' : 'does not make'} the folder its pushes land in`,
       holds: (backend.makesThePushedFolder !== undefined) === expected.makesTheFolder,
     },);
+    /**
+     The words that backend carries for starting again, or `none` when it carries none.
+     */
+    const againWordsText = backend.againWhenTakenAwayWords
+      .join(' ',)
+      || 'none';
     hold({
-      claim: `${kind} ${expected.againWhenTakenAwayWords.length === 0 ? 'does not ask' : 'asks'} a run-commit to start again when its machine is taken away`,
+      claim: `${kind} carries the words that start a run-commit again when its machine is taken away: ${againWordsText}`,
       holds: JSON.stringify(backend.againWhenTakenAwayWords,) === JSON.stringify(expected.againWhenTakenAwayWords,),
     },);
   }
