@@ -1084,64 +1084,74 @@ Package:
 `package/pi-plugin/ask-user-question`,
 the Pi extension's `createAnswerChannel`.
 It opens a loopback TCP listener,
-`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:120-128`.
+`createServer` at `src/answer-channel.ts:94` and `server.listen` at `:137-147`.
 Users:
 the `ask_user_question` tool and the helper program it launches in a terminal
-(`src/request-external-answer.ts:223-238`).
+(`src/request-external-answer.ts:223-271`).
 Package state:
 active (`package/pi-plugin/ask-user-question/README.md:1-12`).
 
 - All work stuck:
   Node runs the accept loop and authentication on one event loop
-  (`src/answer-channel-auth.ts:124-149`);
+  (`src/answer-channel-auth.ts:124-263`);
   with that loop stuck,
   connections wait in the kernel queue and hear nothing.
-  A candidate that connects and says nothing blocks the loop inside `authenticateSocket`
-  up to 5 s (`src/answer-channel-auth.ts:138`,
-  `:164-210`);
-  the helper behind it waits for those seconds.
+  A silent candidate no longer holds up the helper:
+  each candidate authenticates in its own task
+  (`src/answer-channel-auth.ts:177-219`),
+  and the first valid token wins and closes the other candidates
+  (`src/answer-channel.ts:176-182`;
+  `src/answer-channel-auth.ts:207-209`).
 - Silent or partial clients:
   each candidate gets 5 s to send its token
-  (`src/answer-channel-auth.ts:24`,
-  `:178-194`),
-  is then destroyed with no byte sent (`src/answer-channel-auth.ts:147-148`,
-  `:192`,
-  `:202-209`).
-  The loop handles candidates one at a time (`src/answer-channel-auth.ts:124-149`),
-  so many silent clients delay the real helper.
+  (`src/answer-channel-auth.ts:18-21`,
+  `:287-297`),
+  is then destroyed with no byte sent
+  (`src/answer-channel-auth.ts:314-321`;
+  `src/answer-channel.ts:176-182`).
+  At most 16 candidates wait at once
+  (`src/answer-channel-auth.ts:23-28`,
+  `:178-188`);
+  when a new one arrives at that bound,
+  the oldest waiting candidate is destroyed (`:182-186`).
 - No open file left:
-  the file attaches no `error` listener to `server`,
-  only a `connection` listener and a socket error listener
-  (`src/answer-channel.ts:99-116`).
-  A listen or accept error is therefore an unhandled Node event,
-  which ends the Pi process and its tool call.
+  `server` has an `error` listener
+  (`src/answer-channel.ts:121-133`).
+  An accept error while listening logs a warning and leaves the channel open
+  (`:124-126`);
+  a listen error rejects the wait with a plain message and its cause
+  (`:128-131`),
+  which reaches the tool as an ordinary failure
+  (`src/request-external-answer.ts:223`,
+  `src/tool.ts:163-166`).
 - No further thread:
   this server starts no thread;
-  it is the event loop's listener (`src/answer-channel.ts:94-128`).
+  it is the event loop's listener (`src/answer-channel.ts:94-147`).
   A thread refused to Node itself is not handled by any line of ours.
 - Just started:
-  the channel waits for `listening` before it returns its endpoint
-  (`src/answer-channel.ts:120-139`),
-  and the helper is launched after that (`src/request-external-answer.ts:223-238`).
+  the channel waits for the listen callback before it returns its endpoint
+  (`src/answer-channel.ts:120-147`),
+  and the helper is launched after that (`src/request-external-answer.ts:243-271`).
   A client connecting early is authenticated on the loop;
   before `ready` the server sends nothing,
   and it sends `ready\n` only after a valid token
-  (`src/answer-channel.ts:150-158`;
+  (`src/answer-channel.ts:174-177`;
   `src/helper-connection.ts:17`).
 - Ending while waiting:
   once the helper authenticates,
   the listener is closed before the answer is awaited
-  (`src/answer-channel.ts:157-167`,
-  `:193-238`).
+  (`src/answer-channel.ts:178-186`,
+  `:212-257`).
   Disposal destroys its sockets and closes the listener,
   awaiting only the close
-  (`src/answer-channel.ts:169-175`,
-  `:245-258`).
+  (`src/answer-channel.ts:188-193`,
+  `:264-278`).
   A client cannot reach the server during that wait.
 - Smallest change:
-  put the authentication and accept handling under the shared check,
-  with a greeting or an immediate refusal for a candidate that sends nothing,
-  and an `error` listener on `server`.
+  this server's repair is its own package,
+  because the shared library and check cover Unix sockets and plain threads;
+  its tests are `src/answer-channel-lifecycle.unit.test.ts`
+  and `src/answer-channel-listener-errors.unit.test.ts`.
 
 ## `mvm` Hyper-V relay
 
