@@ -269,13 +269,14 @@ fun SlintPlaced(
     val placeModifier = Modifier.layout { measurable, constraints ->
         val logicalWidth = width()
         val logicalHeight = height()
-        // What: a width or height that is not a number keeps the parent's constraints.
+        // What: a width or height that is not a number keeps the parent's constraints, while a finite one fixes that
+        // axis to its written length no smaller than zero, so a written zero draws nothing.
         // Why: a placed element sized from an assigned width or height before the first measure is not a number, and
-        // rounding that size would stop the layout.
-        val minWidth = if (logicalWidth.isFinite() && logicalWidth > 0f) (logicalWidth * density).roundToInt() else constraints.minWidth
-        val maxWidth = if (logicalWidth.isFinite() && logicalWidth > 0f) minWidth else constraints.maxWidth
-        val minHeight = if (logicalHeight.isFinite() && logicalHeight > 0f) (logicalHeight * density).roundToInt() else constraints.minHeight
-        val maxHeight = if (logicalHeight.isFinite() && logicalHeight > 0f) minHeight else constraints.maxHeight
+        // rounding that size would stop the layout; Slint draws nothing for a zero width or height.
+        val minWidth = if (logicalWidth.isFinite()) (logicalWidth * density).roundToInt().coerceAtLeast(0) else constraints.minWidth
+        val maxWidth = if (logicalWidth.isFinite()) minWidth else constraints.maxWidth
+        val minHeight = if (logicalHeight.isFinite()) (logicalHeight * density).roundToInt().coerceAtLeast(0) else constraints.minHeight
+        val maxHeight = if (logicalHeight.isFinite()) minHeight else constraints.maxHeight
         val placeable = measurable.measure(
             Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
         )
