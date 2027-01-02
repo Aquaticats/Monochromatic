@@ -11,6 +11,9 @@
 //! Folders in this crate,
 //! each using only folders listed before it:
 //!
+//! - `sha256_text/`
+//! - `numbers_as_javascript_writes_them/`
+//! - `one_word_quoted_for_a_posix_shell/`
 //! - `sentences_and_exit_statuses/`
 //! - `names_of_a_run/`
 //! - `what_a_command_needs/`
@@ -19,6 +22,7 @@
 //! - `scripts_that_run_in_the_machine/`
 //! - `the_pushed_commit/`
 //! - `what_a_run_used_and_cost/`
+//! - `the_size_a_run_asks_for/`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,6 +32,15 @@
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
+
+/// Declare the folder described in its own top comment.
+pub(crate) mod sha256_text;
+
+/// Declare the folder described in its own top comment.
+pub(crate) mod numbers_as_javascript_writes_them;
+
+/// Declare the folder described in its own top comment.
+pub(crate) mod one_word_quoted_for_a_posix_shell;
 
 /// Declare the folder described in its own top comment.
 pub mod sentences_and_exit_statuses;
@@ -52,3 +65,6 @@ pub mod the_pushed_commit;
 
 /// Declare the folder described in its own top comment.
 pub mod what_a_run_used_and_cost;
+
+/// Declare the folder described in its own top comment.
+pub mod the_size_a_run_asks_for;

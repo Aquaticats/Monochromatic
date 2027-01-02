@@ -83,6 +83,14 @@ export async function runInternalSweepCommand({
     await runAwsBakeWorker({ taskJson: rawArgs[1] ?? '', },);
     return true;
   }
+  if (rawArgs[0] === '--internal-beam-run-commit-template-sweep') {
+    /**
+     Module running the detached Beam run-commit template sweep worker.
+     */
+    const { runBeamRunCommitTemplateSweepWorker, } = await import('./backend/beam/run-commit-template-sweep.ts');
+    await runBeamRunCommitTemplateSweepWorker();
+    return true;
+  }
   return false;
 }
 

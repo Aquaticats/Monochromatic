@@ -126,6 +126,15 @@ async function rootWithFixedLock(): Promise<string> {
         },
         version: '0.1.4-alpha.14',
       },
+      'cargo:monochromatic-git-policy-cli': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '45'.repeat(32,),
+            url: 'https://example.invalid/git-policy-cli.tar.gz',
+          },
+        },
+        version: '0.6.1-alpha.100',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
@@ -138,6 +147,10 @@ async function rootWithFixedLock(): Promise<string> {
       'cargo:slint-viewer': {
         artifacts: {},
         version: '1.19.1',
+      },
+      'cargo:dylint-link': {
+        artifacts: {},
+        version: '6.8.0',
       },
       'ripgrep': {
         artifacts: {
@@ -630,7 +643,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -641,6 +654,7 @@ await describe({
           `pnpm=${pins.pnpm.release}`,
           `pants=${pins.pants.release}`,
           `monochromatic-lint=${pins.linter.release}`,
+          `git-policy-cli=${pins.gitPolicyCli.release}`,
           `cargo-nextest=${pins.nextest.release}`,
           `cargo-shadow=${pins.cargoShadow.release}`,
           `rust=${pins.rust.release}`,
@@ -672,7 +686,7 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
       },
@@ -713,6 +727,7 @@ await describe({
           `pnpm=${pins.pnpm.release}:`,
           `pants=${pins.pants.release}:`,
           `monochromatic-lint=${pins.linter.release}:`,
+          `git-policy-cli=${pins.gitPolicyCli.release}:`,
           `cargo-nextest=${pins.nextest.release}:`,
           `cargo-shadow=${pins.cargoShadow.release}:`,
           `rust=${pins.rust.release}:`,
@@ -758,6 +773,7 @@ await describe({
           `dev_tools_has 'pnpm' '${pins.pnpm.release}:`,
           `dev_tools_has 'pants' '${pins.pants.release}:`,
           `dev_tools_has 'monochromatic-lint' '${pins.linter.release}:`,
+          `dev_tools_has 'git-policy-cli' '${pins.gitPolicyCli.release}:`,
           `dev_tools_has 'cargo-nextest' '${pins.nextest.release}:`,
           `dev_tools_has 'cargo-shadow' '${pins.cargoShadow.release}:`,
           `dev_tools_has 'podman' '${pins.podman.release}:`,

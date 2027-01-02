@@ -89,9 +89,9 @@ pub(crate) const GCLOUD_PRICE_LIST_NAME: &str = "gcloud-compute";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const KEPT_SHAPE = 1;
+/// const KEPT_SHAPE = 2;
 /// ```
-pub(crate) const KEPT_SHAPE: u32 = 1;
+pub(crate) const KEPT_SHAPE: u32 = 2;
 
 /// Shape number of the kept zone-list file.
 ///

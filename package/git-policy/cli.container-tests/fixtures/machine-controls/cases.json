@@ -100,8 +100,7 @@
             "check",
             "clippy",
             "test",
-            "test-binary",
-            "destroy"
+            "test-binary"
           ],
           "actionTimeoutMs": 2400000,
           "defaultLogDirEndsWithTarget": true,
@@ -276,26 +275,6 @@
       }
     },
     {
-      "id": "options/destroy-name",
-      "group": "options",
-      "sourceTest": "native-rented-machine.unit.test.ts",
-      "operation": "rentedOptionsOf",
-      "input": {
-        "argv": [
-          "destroy",
-          "zh-r1"
-        ]
-      },
-      "expected": {
-        "kind": "ok",
-        "value": {
-          "step": "destroy",
-          "name": "zh-r1",
-          "filterWords": []
-        }
-      }
-    },
-    {
       "id": "options/backend-flag-without-value",
       "group": "options",
       "sourceTest": "native-rented-machine.unit.test.ts",
@@ -323,7 +302,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+        "message": "'' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
       }
     },
     {
@@ -340,7 +319,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'nonsense' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+        "message": "'nonsense' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
       }
     },
     {
@@ -357,7 +336,7 @@
       "expected": {
         "kind": "error",
         "name": "RentedMachineError",
-        "message": "'' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+        "message": "'' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
       }
     },
     {
@@ -410,24 +389,6 @@
         "kind": "error",
         "name": "RentedMachineError",
         "message": "clippy takes no words after the machine's name, and this call gave 'stray'"
-      }
-    },
-    {
-      "id": "options/destroy-stray-word",
-      "group": "options",
-      "sourceTest": "native-rented-machine.unit.test.ts",
-      "operation": "rentedOptionsOf",
-      "input": {
-        "argv": [
-          "destroy",
-          "zh-r1",
-          "stray"
-        ]
-      },
-      "expected": {
-        "kind": "error",
-        "name": "RentedMachineError",
-        "message": "destroy takes no words after the machine's name, and this call gave 'stray'"
       }
     },
     {
@@ -4297,7 +4258,7 @@
       "operation": "main",
       "input": {
         "argv": [
-          "destroy",
+          "check",
           "--backend",
           "nonsense",
           "zh-r1"
@@ -4383,7 +4344,7 @@
           "outcome": {
             "kind": "error",
             "name": "RentedMachineError",
-            "message": "'nonsense' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+            "message": "'nonsense' is no action: a rented machine runs check, clippy, test or test-binary, and the machine's name follows it"
           },
           "mvmCalls": [],
           "recipeCalls": []

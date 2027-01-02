@@ -193,11 +193,19 @@ and `sizes` lists and prices only the kind asked for.
 the same as `--rental on-demand`;
 beside `--rental spot` it is refused in one sentence naming both words.
 
+`run-commit` may be started in any folder of the worktree:
+it reads the worktree from its top,
+and `--pull` writes its files into the folder it was started in.
+
 Before a `run-commit` machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -206,8 +214,13 @@ the line says so first.
 Add a missing need by name with `--needs rust`,
 `--needs npm`,
 `--needs android`,
-`--needs pinned-tools`
-or `--needs <package folder>`.
+`--needs java`,
+`--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`
+or `--needs <package folder>`,
+once for each need:
+a second word without its own `--needs` is refused.
 
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
@@ -220,6 +233,22 @@ while `/etc`,
 and what the image's own services use stay root's;
 mvm's own checkout,
 tool and cache steps still run as root.
+
+`run-commit --push <path>` copies one local file to the machine after the checkout stands and before the command starts,
+at Beam and at Google Cloud;
+`--push <local path>=<target>` writes it at the target,
+where `=` or `\` in a name is written `\=` or `\\`,
+and a bare path goes to that path below the top of the checkout;
+both may stand several times,
+a relative guest target starts at the checkout root,
+and a target outside the checkout must lie below `/tmp`,
+`/var/tmp` or `/home/ubuntu`.
+A missing local file,
+a folder,
+an unwritable outside target and the same target twice are refused before anything is rented,
+and other providers refuse `--push` in one sentence.
+The file is removed after the command and its `--pull` files are read and before the template is kept;
+a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
 
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
@@ -254,7 +283,9 @@ Hyper-V,
 UTM or in a container.
 Google Cloud keeps the machine's boot disk as the template and removes it 24 hours after it was made,
 or sooner with `mvm --backend gcloud remove-template <template name>`;
-Beam keeps its template until it is removed with `mvm --backend beam remove-template <template name>`.
+Beam keeps its template 24 hours after it was made,
+removes an expired one beside the next `run-commit` at Beam that this program made and no machine uses,
+and removes one sooner with `mvm --backend beam remove-template <template name>`.
 A normal end keeps the template,
 including a failed command;
 a signal,
@@ -357,6 +388,10 @@ Making a machine:
   Windows and ReactOS
 - [Virtual machines inside a rented machine](doc/virtual-machines-inside-a-rented-machine.md)
 - [A graphics card on a rented machine](doc/a-graphics-card-on-a-rented-machine.md)
+
+A Google Cloud machine type with graphics cards built in is never chosen,
+listed by `sizes` or priced unless `--needs-vm graphics-card` is asked for,
+and it stays out even then while its price has no cards in it.
 
 Working with it:
 

@@ -34,16 +34,15 @@ Before the first prompt,
 each scenario's shell start-up commits the sample crate and pushes it to the bare remote;
 the refusal recording then commits one more change that stays unpushed.
 
-Preview a release with `--dry-run`,
-start it for real,
-and follow it with `crate-release-await` until it is published:
+Start a release and follow it with `crate-release-await` until it is published.
+The recording starts a release of `example-tool` 0.2.0 to 0.2.1 and follows it to `PUBLISHED example-tool-v0.2.1`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-zsh.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-started-and-followed-to-published-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-zsh-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-started-and-followed-to-published-in-zsh-still-light.svg">
+<img src="asset/readme/release-started-and-followed-to-published-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: crate-release-dispatch starts the release of example-tool 0.2.0 to 0.2.1 from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
@@ -52,34 +51,34 @@ and follow it with `crate-release-await` until it is published:
 
 In bash:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-bash.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-started-and-followed-to-published-in-bash.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-bash-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-bash-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-bash-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-started-and-followed-to-published-in-bash-still-light.svg">
+<img src="asset/readme/release-started-and-followed-to-published-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: crate-release-dispatch starts the release of example-tool 0.2.0 to 0.2.1 from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
 In fish:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-fish.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-started-and-followed-to-published-in-fish.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-fish-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-started-and-followed-to-published-in-fish-still-light.svg">
+<img src="asset/readme/release-started-and-followed-to-published-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: crate-release-dispatch starts the release of example-tool 0.2.0 to 0.2.1 from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
 In PowerShell:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-pwsh.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-started-and-followed-to-published-in-pwsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-started-and-followed-to-published-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-started-and-followed-to-published-in-pwsh-still-light.svg">
+<img src="asset/readme/release-started-and-followed-to-published-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: crate-release-dispatch starts the release of example-tool 0.2.0 to 0.2.1 from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
 
@@ -89,10 +88,7 @@ Each dispatch command prints the `git` calls and the call that starts the workfl
 names the commit it releases and each branch it makes at that commit,
 and its closing line names the address of the run it started,
 which is what `crate-release-await` takes as `<run>`.
-The dry run passes the workflow's `dry-run` input
-and makes the two trial branches,
-so that run publishes nothing and changes nothing on `main`;
-the second dispatch starts the real release,
+The dispatch starts the real release,
 whose workflow puts the bump on `release/example-tool-0.2.1` and starts the publish run on it.
 `crate-release-await` follows that publish run until every job that decides its release passed and prints what the release produced:
 the commit the publish run was built from,
@@ -487,6 +483,14 @@ so a push that carries it is not held to that.
   and while a publish run on the branch has not ended.
 
 ### Dry runs
+
+A release needs no dry run before it.
+The release itself checks the crate and tries `cargo publish --dry-run` before it uploads anything,
+and builds every archive before that,
+so a dry run first only pays for the same machines twice.
+It is for release steps that were changed:
+`--ref <branch>` proves them before they are merged,
+and `--dry-run` is refused without it.
 
 `--dry-run` does everything a release does except publish,
 tag and change `main`,
@@ -1269,7 +1273,7 @@ for the same list with defaults.
 ## Dispatch command
 
 ```bash
-node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>] [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
+node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run --ref <branch> [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
 ```
 
 The command refuses what the workflow would refuse,

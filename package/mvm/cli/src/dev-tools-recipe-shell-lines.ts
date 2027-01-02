@@ -43,7 +43,8 @@ import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
   devToolsPackageInstallLinesOf,
-  devToolsPackagesOf,
+  devToolsPackagesForNeedsOf,
+  type DevToolsRecipeNeed,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import {
@@ -72,6 +73,8 @@ import {
 
  @param compiledPrograms - finished archives to install instead of compiling, absent to compile
 
+ @param needs - large tools the recipe was asked to install
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
@@ -81,10 +84,12 @@ import {
  */
 export function devToolsRecipeTemplateOf({
   compiledPrograms,
+  needs = [],
   pins,
   system = 'ubuntu',
 }: {
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
+  readonly needs?: readonly DevToolsRecipeNeed[];
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -131,6 +136,13 @@ export function devToolsRecipeTemplateOf({
    */
   const { cargoShadow, } = pins;
   /**
+   System packages the recipe installs, including the asked-for large tools.
+   */
+  const packages = devToolsPackagesForNeedsOf({
+    needs,
+    system,
+  },);
+  /**
    Every line of the script, in order.
    */
   const lines: string[] = [
@@ -158,9 +170,11 @@ export function devToolsRecipeTemplateOf({
     '}',
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     ...componentLinesOf({
-      body: devToolsPackageInstallLinesOf(system,),
-      entries: { packages: devToolsPackagesOf(system,)
-        .join(' ',), },
+      body: devToolsPackageInstallLinesOf({
+        packages,
+        system,
+      },),
+      entries: { packages: packages.join(' ',), },
       remove: [],
       values: componentValues,
     },),
@@ -242,6 +256,16 @@ export function devToolsRecipeTemplateOf({
       ],
       values: componentValues,
     },),
+    ...(needs.includes('windows-target',)
+      ? componentLinesOf({
+        body: [
+          `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup target add x86_64-pc-windows-gnu`,
+        ],
+        entries: { 'windows-target': 'x86_64-pc-windows-gnu', },
+        remove: [],
+        values: componentValues,
+      },)
+      : []),
     ...componentLinesOf({
       body: [
         ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
@@ -272,6 +296,7 @@ export function devToolsRecipeTemplateOf({
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({
       componentValues,
+      needs,
       pins,
       system,
     },),

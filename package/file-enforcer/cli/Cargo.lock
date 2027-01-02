@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-file-enforcer-cli"
-version = "0.1.4-alpha.14"
+version = "0.1.4-alpha.15"
 dependencies = [
  "clap",
  "libc",

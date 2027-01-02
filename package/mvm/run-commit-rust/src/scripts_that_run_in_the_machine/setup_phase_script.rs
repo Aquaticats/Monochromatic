@@ -24,19 +24,41 @@
 use crate::scripts_that_run_in_the_machine::script_inputs::SetupScriptOf;
 
 /// What:
-///     Import the fixed setup status and early-writeback value.
+///     Import the lines that write the file a typed `exec` starts through.
 /// Why:
-///     The trap reports the not-started status and the flush switch writes the measured byte count.
+///     They stand after the ownership lines,
+/// where the setup still is the machine's administrator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { GUEST_EARLY_WRITEBACK_BYTES, RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, RUN_COMMIT_SETUP_MARKER } from './fixed_guest_values.ts';
+/// import { startFileLinesOf } from './start-file.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::file_that_starts_a_command_where_the_run_works::start_file_lines_of;
+
+/// What:
+///     Import the fixed setup marker and early-writeback value.
+/// Why:
+///     The flush switch writes the measured byte count and the script names its own phase.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GUEST_EARLY_WRITEBACK_BYTES, RUN_COMMIT_SETUP_MARKER } from './fixed_guest_values.ts';
 /// ```
 use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
     GUEST_EARLY_WRITEBACK_BYTES,
-    RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
     RUN_COMMIT_SETUP_MARKER,
 };
+
+/// What:
+///     Import the not-started exit status.
+/// Why:
+///     The setup trap reports this status when the caller's command never started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS } from './machine-gone.ts';
+/// ```
+use crate::sentences_and_exit_statuses::RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS;
 
 /// What:
 ///     Import the POSIX shell quoting rule.
@@ -47,10 +69,18 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::{
 /// ```ts
 /// function phaseQuotedWord(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::{
-    posix_dirname,
-    posix_quoted_word,
-};
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
+
+/// What:
+///     Import the guest path helper.
+/// Why:
+///     The lock directory is the repository directory's parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posixDirname } from './shell-words-and-guest-paths.ts';
+/// ```
+use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_dirname;
 
 /// What:
 ///     Import the command status path helper.
@@ -88,6 +118,7 @@ use crate::scripts_that_run_in_the_machine::fetch_and_ignored_files::{
 /// ```
 use crate::scripts_that_run_in_the_machine::normal_user_lines::{
     normal_user_account_lines_of,
+    normal_user_manager_lines_of,
     normal_user_ownership_lines_of,
 };
 
@@ -260,6 +291,7 @@ pub fn run_commit_setup_script_of(setup: SetupScriptOf) -> String {
     lines.extend(setup.preparation.iter().cloned());
     if setup.as_normal_user {
         lines.extend(normal_user_account_lines_of());
+        lines.extend(normal_user_manager_lines_of());
         let temporary_folders: Vec<&str> = match setup.fresh_temporary {
             Some(fresh) => vec![fresh.directory, fresh.mount_point],
             None => vec!["/tmp"],
@@ -272,6 +304,10 @@ pub fn run_commit_setup_script_of(setup: SetupScriptOf) -> String {
             temporary_folders.as_slice(),
         ));
     }
+    lines.extend(start_file_lines_of(
+        setup.as_normal_user,
+        setup.repository_dir,
+    ));
     let exported_names: Vec<String> = exported_names_of(setup.preparation);
     let exported_values_path: String =
         posix_quoted_word(exported_values_path_of(setup.git_config_path).as_str());

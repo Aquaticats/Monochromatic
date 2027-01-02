@@ -376,10 +376,12 @@ jobs:
   # packaged crate against what crates.io holds; the detect job works the stages out from the registry's pin files, and a
   # run that uploads one crate has it in the first. A failed entry does not skip a later stage: what needed it fails on
   # its own, and the rest goes on.
+  # It waits for every archive of the run, because an upload to crates.io cannot be taken back: with a red build the crate
+  # was public and its GitHub release was refused. A run without archives skips that job.
   publish-crate:
-    needs: [detect, test-crate, speed-crate]
+    needs: [detect, test-crate, speed-crate, build-binary]
     # A failed test job does not skip this one: each entry asks for its own crate's record and refuses without it.
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_1 != '[]' }}
+    if: ${{ !cancelled() && needs.detect.result == 'success' && (needs.build-binary.result == 'success' || needs.build-binary.result == 'skipped') && needs.detect.outputs.publish_stage_1 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -408,8 +410,8 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-2:
-    needs: [detect, test-crate, speed-crate, publish-crate]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_2 != '[]' }}
+    needs: [detect, test-crate, speed-crate, build-binary, publish-crate]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && (needs.build-binary.result == 'success' || needs.build-binary.result == 'skipped') && needs.detect.outputs.publish_stage_2 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -437,8 +439,8 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-3:
-    needs: [detect, test-crate, speed-crate, publish-crate, publish-crate-stage-2]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_3 != '[]' }}
+    needs: [detect, test-crate, speed-crate, build-binary, publish-crate, publish-crate-stage-2]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && (needs.build-binary.result == 'success' || needs.build-binary.result == 'skipped') && needs.detect.outputs.publish_stage_3 != '[]' }}
     strategy:
       fail-fast: false
       matrix:

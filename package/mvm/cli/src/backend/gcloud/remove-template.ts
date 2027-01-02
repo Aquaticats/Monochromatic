@@ -23,7 +23,6 @@ import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.
 import { acquireRunCommitLock, } from '../run-commit/run-commit-lock.ts';
 import {
   deleteGcloudRunCommitDisk,
-  listRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
 import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -110,11 +109,39 @@ export async function gcloudRemoveCommitTemplate({
    */
   const candidates = candidateTemplateNames(name,);
   /**
+   Every disk in the selected zones, read once for the kept disks, the disks a
+   run left and a disk standing under the name, so a disk that a saving run
+   labels meanwhile is seen as one or the other and never as neither; and the
+   machines, asked for at the same time. A failed machines listing is told only
+   where the machines are looked at.
+   */
+  const [disksListing, machinesListing,] = await Promise.allSettled([
+    listGcloudDisks({
+      project,
+      zones,
+    },),
+    listGcloudMachines({
+      project,
+      zones,
+    },),
+  ],);
+  if (disksListing.status === 'rejected')
+    throw disksListing.reason;
+  /**
+   The disks of that one listing.
+   */
+  const { value: allDisks, } = disksListing;
+  /**
    Every disk labelled as a run-commit template, in the selected zones.
    */
-  const templateDisks = await listRunCommitTemplateDisks({
-    project,
-    zones,
+  const templateDisks = allDisks.filter(function isTemplate(disk,) {
+    return (disk.status
+      .toUpperCase()
+      !== 'DELETING')
+      && (disk.labels
+        .mvm
+        === 'true')
+      && ((disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '') !== '');
   },);
   await endExpiredKeptDisksInBackground({
     disks: templateDisks,
@@ -125,10 +152,7 @@ export async function gcloudRemoveCommitTemplate({
   /**
    Disks a run of the name left before it saved them as its template.
    */
-  const leftDisks = (await listGcloudDisks({
-    project,
-    zones,
-  },)).filter(function isLeftByThatName(disk,) {
+  const leftDisks = allDisks.filter(function isLeftByThatName(disk,) {
     return (disk.labels
       .mvm
       === 'true')
@@ -156,13 +180,12 @@ export async function gcloudRemoveCommitTemplate({
     ...leftDisks,
   ];
   if (disks.length === 0) {
+    if (machinesListing.status === 'rejected')
+      throw machinesListing.reason;
     /**
-     Machines the project lists now.
+     Machines the project lists, asked for beside the disks.
      */
-    const machines = await listGcloudMachines({
-      project,
-      zones,
-    },);
+    const { value: machines, } = machinesListing;
     /**
      Machine the typed name names, if any.
      */
@@ -176,16 +199,9 @@ export async function gcloudRemoveCommitTemplate({
       );
     }
     /**
-     Every disk the project lists now, to name an unlabelled disk instead.
+     Disk standing under the name in the one listing, if any.
      */
-    const plainDisks = await listGcloudDisks({
-      project,
-      zones,
-    },);
-    /**
-     Disk standing under the name, if any.
-     */
-    const plainDisk = plainDisks.find(function sameDisk(candidate,) {
+    const plainDisk = allDisks.find(function sameDisk(candidate,) {
       return (candidate.name === `${VM_PREFIX}${name}`)
         || (candidate.name === name);
     },);
@@ -216,13 +232,12 @@ export async function gcloudRemoveCommitTemplate({
   const diskNames = new Set(disks.map(function nameOf(disk,) {
     return disk.name;
   },),);
+  if (machinesListing.status === 'rejected')
+    throw machinesListing.reason;
   /**
-   Machines the project lists now.
+   Machines the project lists, asked for beside the disks.
    */
-  const machines = await listGcloudMachines({
-    project,
-    zones,
-  },);
+  const { value: machines, } = machinesListing;
   for (const machine of machines) {
     /**
      Attached disks of this machine that are the template's own disks.
