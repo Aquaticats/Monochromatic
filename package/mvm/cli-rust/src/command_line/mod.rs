@@ -32,6 +32,8 @@
 //!   remove-template,
 //!   remove-network,
 //!   remove-image,
+//! - `commands_shutdown.rs`:
+//!   The shutdown command.
 //! - `the_command.rs`:
 //!   The root mvm command with its brief,
 //!   footer and every subcommand.
@@ -48,6 +50,8 @@ pub(crate) mod command_options;
 pub(crate) mod commands_listing_and_destroying;
 /// Import the make and run command declarations.
 pub(crate) mod commands_making_and_running;
+/// Import the shutdown command declaration.
+pub(crate) mod commands_shutdown;
 /// Import the transfer and maintenance command declarations.
 pub(crate) mod commands_transfer_and_maintenance;
 /// Import the root command declaration.

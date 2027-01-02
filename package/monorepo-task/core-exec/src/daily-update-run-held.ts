@@ -9,6 +9,17 @@
  @module
  */
 
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
+import {
+  FAILED_TOOLS_KEEP_THEIR_ROWS_OPTION,
+  installHoldsFailedTools,
+  NO_INSTALL_FAILURES,
+  readInstallFailures,
+  WRITE_FAILED_TOOLS_OPTION,
+} from './daily-update-install-failures.ts';
 import type {
   UpdateGroup,
   UpdateStep,
@@ -19,6 +30,7 @@ import type {
   HeldTools,
 } from './daily-update-run-types.ts';
 import { commandFailureText, } from './daily-update-peer-hold.ts';
+import { absoluteOf, } from './daily-update-restore-files.ts';
 import {
   heldToolsSentence,
   installEchoOfTheHold,
@@ -164,6 +176,174 @@ export async function runHoldingTools({
 }
 
 //endregion The update that holds
+
+//region The install that holds failed rows
+
+/**
+ Runs an install command whose machine-readable report names each row it could not install, puts those rows of the lock
+ back to the old ones alone, and goes on.
+
+ A report the command prints with no failed rows, or with a failure that is not a row of the lock, still fails the step
+ as before. A plan-ahead refusal this step's own hold left it is still read as the hold's echo.
+
+ @param effects - the outside world
+
+ @param group - the group the step belongs to
+
+ @param command - the command to run
+
+ @param held - where a lookup hold and the failed rows this command held are collected
+
+ @param told - where the sentences the owner reads are collected
+
+ @param snapshot - the text each file had before the group began
+
+ @returns the problem text, empty when the install went through or each failed row was held back alone
+
+ @example
+ ```ts
+ await runHoldingFailedTools({ effects, group, command, held, told, snapshot, },);
+ ```
+ */
+export async function runHoldingFailedTools({
+  effects,
+  group,
+  command,
+  held,
+  told,
+  snapshot,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+  readonly command: UpdateStep['commands'][number];
+  readonly held: HeldTools[];
+  readonly told: string[];
+  readonly snapshot: ReadonlyMap<string, FileText>;
+},): Promise<CommandRun> {
+  // An older chromapm knows neither option: go on as before, and let a plan-ahead refusal stay the hold's echo.
+  if (!await installHoldsFailedTools(effects,))
+    return await runSettlingTheHold({
+      effects,
+      group,
+      command,
+      held,
+      told,
+    },);
+  /**
+   The lock path as the plan names it.
+   */
+  const lockReference = command.putsFailedToolsBackIn;
+  if (lockReference === undefined)
+    throw new Error(`${command.label} names no lock for its failed tool rows`,);
+  /**
+   Absolute path of the lock whose failed rows go back.
+   */
+  const lockPath = lockReference.startsWith('/',)
+    ? lockReference
+    : absoluteOf({
+      repository: effects.repository,
+      repositoryPath: lockReference,
+    },);
+  /**
+   The old lock's text, or the empty text when the snapshot holds no such file, which chromapm reads as no lock.
+   */
+  const beforeText = snapshot.get(lockPath,);
+  /**
+   File of this run holding the old lock text passed to chromapm.
+   */
+  const oldLockFile = absoluteOf({
+    repository: effects.repository,
+    repositoryPath: '.cache/chromapm-daily-update-old-lock.json',
+  },);
+  /**
+   File of this run where chromapm always writes the failed tools.
+   */
+  const failedFile = absoluteOf({
+    repository: effects.repository,
+    repositoryPath: '.cache/chromapm-daily-update-failed-tools.json',
+  },);
+  await effects.writeText({
+    absolutePath: oldLockFile,
+    text: (beforeText === undefined) || (beforeText === FILE_NOT_THERE) ? '' : beforeText,
+  },);
+  await effects.removeFile(failedFile,);
+  /**
+   The install command with the two options in front of chromapm.
+   */
+  const withFailedTools: UpdateStep['commands'][number] = {
+    ...command,
+    argv: [
+      ...command.argv,
+      '--',
+      FAILED_TOOLS_KEEP_THEIR_ROWS_OPTION,
+      oldLockFile,
+      WRITE_FAILED_TOOLS_OPTION,
+      failedFile,
+    ],
+  };
+  effects.log(`running: ${command.label}`,);
+  /**
+   What the command answered.
+   */
+  const outcome = await effects.runCommand(withFailedTools,);
+  if (outcome.exitCode === 0) {
+    /**
+     What the JSON report file holds, or that nothing is at the path.
+     */
+    const reportText = await effects.readText(failedFile,);
+    /**
+     The failed tools chromapm reported and held back, when the file holds a readable list.
+     */
+    const failed = reportText === FILE_NOT_THERE
+      ? NO_INSTALL_FAILURES
+      : readInstallFailures(reportText,);
+    if ((failed !== NO_INSTALL_FAILURES) && (failed.length > 0)) {
+      held.push({
+        commandLabel: command.label,
+        tools: failed,
+        unread: [],
+      },);
+      effects.log(heldToolsSentence({
+        groupName: group.name,
+        commandLabel: command.label,
+        tools: failed,
+        unread: [],
+      },),);
+    }
+    return { problem: '', };
+  }
+  if ((command.refusesAPlanAheadOfTheLock === true) && (held.length > 0)) {
+    /**
+     The held tools the refusal names, when it is this step's hold showing.
+     */
+    const named = installSaysThePlanIsAhead({
+      output: outcome.outputScan,
+      held: held.flatMap(function toolsOf(entry,) {
+        return entry.tools;
+      },),
+    },);
+    if (named !== NOT_THE_HOLDS_ECHO) {
+      told.push(installEchoOfTheHold({
+        groupName: group.name,
+        commandLabel: command.label,
+        tools: named,
+      },),);
+      return { problem: '', };
+    }
+  }
+  return {
+    problem: commandFailureText({
+      command,
+      outcome,
+    },),
+    failure: {
+      command,
+      outcome,
+    },
+  };
+}
+
+//endregion The install that holds failed rows
 
 //region The install that echoes the hold
 

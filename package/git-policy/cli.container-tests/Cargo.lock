@@ -667,6 +667,7 @@ name = "git-policy-cli-container-tests"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "git-policy-rented-try",
  "monochromatic-empty-home",
  "monochromatic-fs-path",
  "monochromatic-git-policy-cli",
@@ -682,6 +683,18 @@ dependencies = [
  "toml",
  "tracing",
  "ureq",
+]
+
+[[package]]
+name = "git-policy-rented-try"
+version = "0.0.0"
+dependencies = [
+ "clap",
+ "monochromatic-fs-path",
+ "monochromatic-javascript-text",
+ "monochromatic-mutation-test-cli-cargo-mutants",
+ "monochromatic-starting-and-watching-programs",
+ "serde_json",
 ]
 
 [[package]]

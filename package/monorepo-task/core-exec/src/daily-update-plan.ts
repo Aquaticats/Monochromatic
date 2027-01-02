@@ -136,6 +136,9 @@ export function dailyUpdateGroups({
               // (`package/chromapm/cli/README.md`, "Installing a plan that is ahead of the lock"): the refusal is the
               // hold's echo and never costs the night the lock the update just wrote.
               refusesAPlanAheadOfTheLock: true,
+              // A row whose install failed goes back to the lock's old row alone, while every row that installed keeps
+              // its new version.
+              putsFailedToolsBackIn: 'chromapm.lock.json',
             },
             // No lock row names the Android NDK: it is the highest one GitHub's machines carry, so this command asks which
             // that is and installs it when this computer has another. Without a network the one it has stays.
@@ -195,6 +198,7 @@ export function dailyUpdateGroups({
                 timeoutMs: INSTALL_TIMEOUT_MS,
               },),
               refusesAPlanAheadOfTheLock: true,
+              putsFailedToolsBackIn: globalLockPath,
             },
           ],
           soft: false,
