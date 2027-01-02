@@ -322,7 +322,7 @@ fn main() {
     // if (process.env.MVM_SERVER === '1') { console.error('mvm: this system has no server yet'); process.exit(1); }
     // ```
     if std::env::var_os("MVM_SERVER")
-        .is_some_and(|value| value.as_os_str() == std::ffi::OsStr::new("1"))
+        .is_some_and(|value| return value.as_os_str() == std::ffi::OsStr::new("1"))
     {
         eprintln!("mvm: this system has no server yet");
         std::process::exit(1);
