@@ -20,6 +20,11 @@
 // ```
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod clearing_a_trap_marker;
+/// Import the shared helpers this file uses.
+use clearing_a_trap_marker::clear_marker;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -216,18 +221,6 @@ fn make_trap() -> Trap {
         bin,
         hosts,
     };
-}
-
-/// Remove a marker left by one case before the next case runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function clearMarker(marker: string): void { if (fs.existsSync(marker)) fs.rmSync(marker); }
-/// ```
-fn clear_marker(trap: &Trap) {
-    if trap.marker.exists() {
-        fs::remove_file(trap.marker.as_path()).expect("the old marker must be removable");
-    }
 }
 
 /// Run the built program with only the trap on PATH and no backend variable.

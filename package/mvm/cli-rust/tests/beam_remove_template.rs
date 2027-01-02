@@ -19,6 +19,21 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod building_a_beam_stand_in_world;
+/// Import the shared helpers this file uses.
+use building_a_beam_stand_in_world::make_sandbox;
+use building_a_beam_stand_in_world::program_command;
+use building_a_beam_stand_in_world::world_text;
+
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod normalizing_program_output;
+/// Import the shared helpers this file uses.
+use normalizing_program_output::normalized_info_times;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -34,8 +49,6 @@ use serde_json::Value;
 /// import { readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-/// Import `PermissionsExt` to make the trap `node` script executable.
-use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -47,15 +60,9 @@ use std::path::{
 /// ```ts
 /// import { spawn, spawnSync } from 'node:child_process';
 /// ```
-use std::process::{
-    Command,
-    Output,
-};
+use std::process::Output;
 /// Import the disposable folder builder.
-use tempfile::{
-    Builder,
-    TempDir,
-};
+use tempfile::TempDir;
 
 /// The built `mvm` binary under test.
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
@@ -102,33 +109,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The provider-record folder both programs read through `MVM_PROVIDER_RECORDS_DIR`.
     records: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    // What: the PATH value this test process carries.
-    // Why:  Node and the stand-in runtime are found there.
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        // What: this PATH folder's `node` candidate.
-        // Why:  an executable regular file is the Node to start.
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            // The first executable candidate is the Node this test runs directly.
-            return candidate;
-        }
-    }
-    // What: `panic!` stops the test when no Node exists.
-    // Why:  every case needs a real Node to run today's program.
-    panic!("no executable node on PATH");
 }
 
 /// Build one machine record the stand-in's world holds.
@@ -208,131 +188,6 @@ fn world(
     return Value::Object(root);
 }
 
-/// Build a sandbox with a trap `node` and the chosen world.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const makeSandbox = (prefix, worldValue) => { const s = {...}; writeFileSync(join(s.state, 'world.json'), JSON.stringify(worldValue)); return s; };
-/// ```
-fn make_sandbox(
-    prefix: &str,
-    world_value: Value,
-) -> Sandbox {
-    // What: the disposable folder under Cargo's test temporary folder.
-    // Why:  the repository forbids scratch under the system temporary folder.
-    let root: TempDir = Builder::new()
-        .prefix(prefix)
-        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
-        .expect("the sandbox must be creatable");
-    // What: the home folder and the one-entry PATH folder.
-    // Why:  both programs read HOME and the Rust program looks for `node` on PATH.
-    let home: PathBuf = root.path().join("home");
-    fs::create_dir_all(home.as_path()).expect("the home folder must be creatable");
-    let bin: PathBuf = root.path().join("bin");
-    fs::create_dir_all(bin.as_path()).expect("the bin folder must be creatable");
-    // What: the state folder holding the stand-in's world.
-    // Why:  `MVM_FAKE_BEAM_DIR` names this folder to the stand-in.
-    let state: PathBuf = root.path().join("beam-state");
-    fs::create_dir_all(state.as_path()).expect("the state folder must be creatable");
-    fs::write(state.join("world.json").as_path(), world_value.to_string())
-        .expect("the world file must be writable");
-    // What: the marker files the trap `node` writes.
-    // Why:  their presence proves the Rust program started Node instead of answering.
-    let node_marker: PathBuf = root.path().join("node-started");
-    let node_args: PathBuf = root.path().join("node-args");
-    // What: the provider-record folder neither program writes here.
-    // Why:  no test reads or writes the real account folder.
-    let records: PathBuf = root.path().join("provider-records");
-    // What: the trap `node` script.
-    // Why:  a hand-over reaches it and ends with status 23 and `node-started` on stdout.
-    let node_script: PathBuf = bin.join("node");
-    fs::write(
-        node_script.as_path(),
-        format!(
-            "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nprintf '%s\\n' \"$@\" > \"{}\"\nprintf 'node-started\\n'\nexit {TRAP_NODE_STATUS}\n",
-            node_marker.display(),
-            node_args.display()
-        ),
-    )
-    .expect("the trap node must be writable");
-    fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
-        .expect("the trap node must be executable");
-    // What: the sandbox record the case runs in.
-    // Why:  each case needs its own home, state and trap.
-    return Sandbox {
-        _root: root,
-        home,
-        bin,
-        state,
-        node_marker,
-        node_args,
-        records,
-    };
-}
-
-/// Build the command that runs one of the two programs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const programCommand = (program, words, args, sandbox, node) => spawn(program, [...words, '--backend', 'beam', ...args], { env });
-/// ```
-fn program_command(
-    program: &Path,
-    words: &[&str],
-    args: &[&str],
-    sandbox: &Sandbox,
-    node: &Path,
-) -> Command {
-    // What: the executable and leading arguments of the beam stand-in.
-    // Why:  both programs start the same stand-in through `MVM_BEAM_COMMAND`.
-    let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../cli/src/backend/beam/fixture.beam-cli-stand-in.ts");
-    // What: the JSON array naming the runtime and the stand-in script.
-    // Why:  today's `beamCommand` reads exactly this variable.
-    let encoded: String = serde_json::to_string(&[
-        node.to_str().expect("the Node path must be UTF-8"),
-        stand_in.to_str().expect("the stand-in path must be UTF-8"),
-    ])
-    .expect("the stand-in command must encode as JSON");
-    // What: the command builder for the chosen program.
-    // Why:  each caller adds its own leading words and shared environment.
-    let mut command = Command::new(program);
-    command.args(words);
-    command.args(["--backend", "beam"]);
-    command.args(args);
-    command.env_clear();
-    command.env("HOME", sandbox.home.as_os_str());
-    command.env("PATH", sandbox.bin.as_os_str());
-    command.env("MVM_BEAM_COMMAND", encoded);
-    command.env("MVM_FAKE_BEAM_DIR", sandbox.state.as_os_str());
-    command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
-    return file_sink_off::with_file_sink_off(command);
-}
-
-/// Replace the timestamp of every info line with `TIME`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const normalize = (text) => text.replace(/^\[info\] \[[^\]]+\] /gm, '[info] [TIME] ');
-/// ```
-fn normalized_info_times(text: &str) -> String {
-    // What: the text rebuilt line by line.
-    // Why:  only lines that start with the logger's info prefix change.
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if let Some(rest) = line.strip_prefix("[info] [")
-            && let Some(end) = rest.find("] ")
-        {
-            // Keep the logger level, put `TIME` where the clock stood and append the message.
-            out.push_str("[info] [TIME] ");
-            out.push_str(&rest[end + 2..]);
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
 /// Read the stand-in's call log as sorted lines.
 /// What:
 ///     `fn sorted_calls` reads `calls.jsonl` and sorts its lines.
@@ -360,17 +215,6 @@ fn sorted_calls(state: &Path) -> String {
     }
     lines.sort();
     return lines.join("\n");
-}
-
-/// Read the stand-in's world file text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const worldText = (state) => readFileSync(join(state, 'world.json'), 'utf8');
-/// ```
-fn world_text(state: &Path) -> String {
-    return fs::read_to_string(state.join("world.json"))
-        .expect("the stand-in world must stay readable");
 }
 
 /// Run the Rust program and today's program over identical sandboxes and compare every result.
