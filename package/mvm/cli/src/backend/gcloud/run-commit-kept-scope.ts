@@ -155,6 +155,11 @@ export function keptCommandScriptOf({
     '}',
     'mvm_kept_count_of() {',
     '  mvm_kept_cgroup=$(mvm_kept_cgroup_of)',
+    // An empty control group names the machine root, whose count is every process on the machine, not the scope's.
+    '  if [ -z "$mvm_kept_cgroup" ]; then',
+    '    printf "%s" "0"',
+    '    return 0',
+    '  fi',
     '  mvm_kept_procs="/sys/fs/cgroup$mvm_kept_cgroup/cgroup.procs"',
     '  mvm_kept_n=0',
     '  if [ -f "$mvm_kept_procs" ]; then',

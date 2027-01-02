@@ -152,7 +152,7 @@ async function installStandIns(state: StandIns,): Promise<Record<string, string>
       '    exit 3',
       '    ;;',
       '  show)',
-      String.raw`    printf "/../../../../%s\n" "$FAKE_STATE"`,
+      '    [ -f "$FAKE_STATE/state/no_cgroup" ] || printf "/../../../../%s\\n" "$FAKE_STATE"',
       '    ;;',
       '  stop)',
       '    if [ ! -f "$FAKE_STATE/state/stays_active" ] && [ -f "$FAKE_STATE/state/stop_ends" ]; then',
@@ -574,6 +574,74 @@ await describe({
         expect(result.calls.some(function run(line,) {
           return line.includes('systemd-run');
         },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'counts no processes when the scope shows no control group, instead of the machine root',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-kept-scope-nocgroup-', },);
+        /**
+         Stand-in bin and state folders.
+         */
+        const state: StandIns = {
+          bin: join(
+            folder.path,
+            'bin',
+          ),
+          state: join(
+            folder.path,
+            'state',
+          ),
+        };
+        await mkdir(
+          state.bin,
+          { recursive: true, },
+        );
+        /**
+         Environment the guest words run in.
+         */
+        const env = await installStandIns(state,);
+        await writeFile(
+          join(
+            state.state,
+            'state',
+            'active',
+          ),
+          '',
+        );
+        await writeFile(
+          join(
+            state.state,
+            'state',
+            'stop_ends',
+          ),
+          '',
+        );
+        await writeFile(
+          join(
+            state.state,
+            'state',
+            'no_cgroup',
+          ),
+          '',
+        );
+        /**
+         What the kept words answered.
+         */
+        const answer = gcloudKeptCommandWords({ words: ['sh', '-c', 'true',], },);
+        expect(answer.kind,).toBe('scoped',);
+        if (answer.kind !== 'scoped')
+          return;
+        /**
+         What the stand-in run answered.
+         */
+        const result = await runWords({
+          env,
+          state,
+          words: answer.words,
+        },);
+        expect(result.status,).toBe(0,);
+        expect(result.stderr,).toContain('mvm: ended 0 processes the last command left running',);
       },
     },),
     it({
