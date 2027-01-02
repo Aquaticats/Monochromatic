@@ -28,31 +28,48 @@ and a workflow that rents one machine for all of them
 The programs that write the check lines are on the branch,
 in `doc/handover/programs-that-write-the-checks-for-pants/`.
 
-Since 2027-01-02T07:36-05:00 a rented machine can have the desktop packages and the pinned tools together.
-`main` of that morning is merged,
-and the check lines are written anew
-(1,721 checks).
-A small machine with all needs of the checks is tried first,
-the Android tools among them.
+On 2027-01-02 every check ran on one machine with 64 processors,
+on the commit abc432ff851 of the branch.
+Of 1,702 checks that were through after 47 minutes 190 were red,
+and nearly all for a few causes:
+
+- The rule on closures needs a program of Dylint's that is built for each day's compiler,
+  and nobody had built it:
+  about 110 checks.
+  The branch has a task for it now (`driver` in `package/linter/monochromatic-lint-closure`).
+- The machine lacked what the jobs of today install for each package.
+  `src/give-the-machine-what-the-checks-need.ts` installs the sum of it in 31 seconds.
+- The checks saw the variable `CI`,
+  which changes what our own tools do.
+  Only the tasks that ask for it see it now.
+- Fuzz runs,
+  container tests and the tests of our safeguards took part,
+  which run only at night today.
+  They are marked `at_night`,
+  and a push leaves them out.
+- Two causes lie in the machine,
+  and the Git session repairs them:
+  `rustup` forgets the name it is called by,
+  and the npm packages lie in the home of the administrator.
+
 Then:
 
-1.  Look at what the small machine has.
-2.  Run everything once on a machine with 64 processors,
-    and a second time unchanged:
+1.  Merge `main` once both are there,
+    write the check lines anew (`reapply18` in the folder of the programs) and run a push's checks twice:
     the second run may start no check again.
-3.  Explain or repair each red check.
-    Try the ones that never ran there:
-    browser,
-    end-to-end,
-    fuzz,
-    smoke and native checks.
-4.  Land it beside today's checks.
+2.  Explain or repair what is still red.
+    Known so far:
+    `package/game/gold-inside-out` needs a desktop with a graphics card for `test.graphics`,
+    the two device tests of the player need a phone,
+    and the tests of the player in a container (`//package/music-player/desktop-app:test`) do not find `folder-rail`.
+3.  Run everything once as at night.
+4.  Land it beside today's checks,
+    but not before the player's alpha of 2027-01-02 is out.
 5.  List today's jobs again and compare them with the checks,
     so that nothing is lost.
 6.  Only when both have given the same answers,
     delete the programs that choose,
     divide and remember.
-7.  Once a night everything runs without the store.
 
 252 tests of the Git wrapper that need Btrfs say "ok" at GitHub without running.
 The Git session repairs that on `ci/git-policy-cli-the-tests-that-need-btrfs-run-at-github`.
