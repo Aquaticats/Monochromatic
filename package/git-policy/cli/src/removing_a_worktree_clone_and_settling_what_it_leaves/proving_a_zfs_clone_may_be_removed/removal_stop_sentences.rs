@@ -123,7 +123,7 @@ impl RemovalStop {
                 slot,
                 said,
             } => format!(
-                "this removal could not lock the worktree `{slot}` ({said}), so it read no record and destroyed nothing. Ways forward: read what the message names, check whether another command is working on this worktree, and run the removal again; no automatic step removes a lock file."
+                "this removal could not lock the worktree `{slot}` ({said}), so it read no record. Nothing was destroyed by this run. Ways forward: read what the message names, check whether another command is working on this worktree, and run the removal again; no automatic step removes a lock file."
             ),
             RemovalStop::OriginCheckRefused {
                 refusal,

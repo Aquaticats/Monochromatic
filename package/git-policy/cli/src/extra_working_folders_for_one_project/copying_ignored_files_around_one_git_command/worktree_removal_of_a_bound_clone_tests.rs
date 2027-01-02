@@ -687,17 +687,16 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
         "{logged}"
     );
     assert!(
-        answer
-            .stderr
-            .contains("stands, so this run resumes it: it reads the plan, proves every name the plan records again, sends no request for a name the plan records as destroyed, carries the loss forward and ends the plan with the removal's own records"),
-        "{}",
+        answer.stderr.contains("was left unfinished")
+            && answer.stderr.contains("continues from that record"),
+        "the sentence names the unfinished removal and its way on: {}",
         answer.stderr
     );
     assert!(
         answer
             .stderr
-            .contains(format!("A removal's destruction plan at {}", plan.display()).as_str()),
-        "the sentence names the plan's own file: {}",
+            .contains(format!("its record stands at {}", plan.display()).as_str()),
+        "the sentence names the removal's own file: {}",
         answer.stderr
     );
     assert_eq!(
@@ -1350,14 +1349,20 @@ fn the_refusal_asks_the_intent_reader_it_was_given() {
         mounts: &mounts,
         intents: &intents,
     };
-    let stderr: String = refusal_of_with(
+    let _stderr: String = refusal_of_with(
         &facts_of_the_fixture(&fixture),
         RemovalReads::Scripted(&pool),
         &sources,
     );
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the report is kept in the removal's log");
     assert!(
-        stderr.contains("this control reads no intent"),
-        "the report names the reader's own answer: {stderr}"
+        logged.contains("this control reads no intent"),
+        "the report names the reader's own answer: {logged}"
     );
     assert_eq!(
         the_tree(fixture.common()),
@@ -1844,7 +1849,7 @@ fn a_pool_that_cannot_be_read_still_refuses_and_names_the_reason() {
     );
     assert!(stderr.contains("the removal's lineage proof could not run, because the ZFS compatibility gate refused before any pool request"), "{stderr}");
     assert!(
-        stderr.contains("every saved point, bookmark, record and registration still stands"),
+        stderr.contains("every snapshot, bookmark, record and registration still stands"),
         "{stderr}"
     );
     assert_eq!(the_tree(fixture.common()), before, "nothing was written");
@@ -2113,7 +2118,7 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
             .contains("git monochromatic-git-policy-cli settle-worktree-clone-record")
             && refusal
                 .stderr
-                .contains("settles nothing from a plan it cannot read"),
+                .contains("cannot settle a record it cannot read"),
         "the sentence names the settling command: {}",
         refusal.stderr
     );

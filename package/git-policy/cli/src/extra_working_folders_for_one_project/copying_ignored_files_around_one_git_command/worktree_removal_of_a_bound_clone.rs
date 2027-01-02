@@ -386,10 +386,9 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
             _ => TheOpeningLinesArm::Refused,
         },
     };
+    let before: String = set_aside_line.clone().unwrap_or_default();
     let mut stderr: String = the_reported_opening_line(&opening);
-    if let Some(line) = &set_aside_line {
-        stderr.push_str(line.as_str());
-    }
+    stderr.push_str(before.as_str());
     // The mount and the plan can change while this command runs.
     // Keep the evidence from the check and replace the advice for an idle worktree.
     at.report.next_safe_action = String::from(
@@ -403,6 +402,7 @@ pub fn the_removal_with<'request, 'slot, 'sources>(
         request,
         slot.as_str(),
         &opening,
+        before.as_str(),
         stderr,
         &readings.reads,
         readings.sources.mounts,

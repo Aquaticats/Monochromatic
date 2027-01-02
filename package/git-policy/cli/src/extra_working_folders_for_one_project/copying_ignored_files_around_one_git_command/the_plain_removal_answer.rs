@@ -194,12 +194,13 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = theTerminalAnswer(request, slot, opening, page, readings);
+/// const answer = theTerminalAnswer(request, slot, opening, before, page, readings);
 /// ```
 pub(super) fn the_terminal_answer(
     request: &TheSlotRemoval<'_>,
     slot: &str,
     opening: &TheRemovalsOpeningLine<'_>,
+    before: &str,
     page: String,
     reads: &RemovalReads<'_>,
     mounts: &dyn crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasets,
@@ -208,7 +209,7 @@ pub(super) fn the_terminal_answer(
         RemovalReads::Live => {
             // The full proof and old opening line are written down before the work starts, so a kill keeps them.
             keep_the_full_removal_text(request.common_dir, page.as_str());
-            let plain_opening: String = the_opening_line(opening);
+            let plain_opening: String = format!("{before}{}", the_opening_line(opening));
             // What: The crate's own stream of this process's standard error, which writes a line on a thread of its own
             //       and gives up at its ceiling rather than hold this call.
             // Why:  A terminal whose reader stopped draining must cost the person the line and never the removal.
@@ -261,7 +262,7 @@ pub(super) fn the_terminal_answer(
                 };
             }
             return BoundSlotRemovalAnswer {
-                stderr: format!("Nothing was removed and Git did not run.\n{reading}\n"),
+                stderr: format!("Nothing was removed and Git did not run.\n{before}{reading}\n"),
                 code: REFUSED_EXIT_CODE,
             };
         }

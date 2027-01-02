@@ -105,7 +105,7 @@ pub const WORKTREE_ADD_TIMING_LOG: RenamedName = RenamedName {
 /// inside the common Git directory.
 /// This release is the first to keep one,
 /// so it has no earlier spelling.
-pub const WORKTREE_REMOVAL_LOG: &str = "monochromatic-git-policy-cli-worktree-removal.log";
+pub(crate) const WORKTREE_REMOVAL_LOG: &str = "monochromatic-git-policy-cli-worktree-removal.log";
 
 /// The log of what triggered each automatic push,
 ///  inside the common Git directory.

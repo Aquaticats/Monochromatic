@@ -103,7 +103,7 @@ pub struct TheRemovalAnswer {
     /// The plain line or words the person reads on the terminal.
     pub lines: String,
     /// The whole report or stop sentence kept in the removal's log.
-    pub report: String,
+    pub(crate) report: String,
     /// The status the command ends in.
     pub code: i32,
 }
