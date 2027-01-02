@@ -266,6 +266,7 @@ fn wait_for_marker(world: &World, prefix: &str) -> bool {
 }
 
 fn finish_child(world: &World, mut child: Child) -> Output {
+    let pid: u32 = child.id();
     let deadline: Instant = Instant::now() + CHILD_WAIT;
     while Instant::now() < deadline {
         if child.try_wait().expect("ask the child").is_some() {
@@ -283,7 +284,7 @@ fn finish_child(world: &World, mut child: Child) -> Output {
         .collect();
     panic!(
         "a command started together did not end within {CHILD_WAIT:?}: pid {} stdout {} stderr {} log {log} gates {gates:?}",
-        child.id(),
+        pid,
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
