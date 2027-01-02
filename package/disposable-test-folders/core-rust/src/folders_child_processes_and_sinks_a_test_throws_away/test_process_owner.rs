@@ -398,11 +398,9 @@ pub fn own_group_of_number(number: u32) {
 ///  and never return.
 /// Why:
 ///  macOS has no parent-death signal:
-///  a watcher forked in the child registers `NOTE_EXIT` on both processes with
-///  `kqueue`,
+///  a watcher forked in the child registers `NOTE_EXIT` on both processes with `kqueue`,
 ///  sends `SIGKILL` to the child when the parent goes away,
-///  and exits when the child goes first so the pipes it
-///  inherited close.
+///  and exits when the child goes first so the pipes it inherited close.
 ///  The watcher stands in the child's process group,
 ///  so the group kill at the thread's end ends it too.
 ///

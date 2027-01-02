@@ -92,6 +92,7 @@ use std::process::{
 /// ```ts
 /// const recordedStepNumber = (file: string): number | undefined => { try { const text = readFileSync(file, 'utf8').trim(); return text === '' ? undefined : Number(text); } catch { return undefined; } };
 /// ```
+#[cfg(target_os = "linux")]
 fn recorded_step_number(pid_file: &std::path::Path) -> Option<i32> {
     return std::fs::read_to_string(pid_file).ok()?.trim().parse().ok();
 }

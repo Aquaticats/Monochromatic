@@ -23,6 +23,7 @@
 //! ```
 
 /// Import the borrowed filesystem path a file under `/proc` is named by.
+#[cfg(target_os = "linux")]
 use std::path::Path;
 /// What:
 ///  The process numbers below `root`,

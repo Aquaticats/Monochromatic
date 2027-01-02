@@ -126,6 +126,7 @@ impl Sleeper {
     /// ```ts
     /// spawn('sleep', ['120'], { cwd, stdio: [openSync(file, 'r'), 'ignore', 'ignore'] })
     /// ```
+    #[cfg(target_os = "linux")]
     fn start_reading(
         directory: &Path,
         held: Option<&Path>,

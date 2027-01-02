@@ -44,6 +44,10 @@
 //!   checked for an open descriptor on one file,
 //!   newest process number first,
 //!   and cut short at a moment or after a number of processes when a caller says so.
+//! - `reading_the_output_of_a_holder_scan.rs`:
+//!   Parsers of the holder-scan output that is not `/proc`,
+//!   `lsof -F pcDi` records and the Restart Manager script lines,
+//!   both matched to a lock by device and inode.
 //! - `programs_holding_a_file_open.rs`:
 //!   Processes holding a lock file open,
 //!   found by device and inode,
@@ -72,10 +76,6 @@
 //!   The wall-clock start time of a process,
 //!   with its resolution,
 //!   for comparing a Git lock PID file's owner with the lock's change time.
-//! - `reading_the_output_of_a_holder_scan.rs`:
-//!   Parsers of the holder-scan output that is not `/proc`,
-//!   `lsof -F pcDi` records and the Restart Manager script lines,
-//!   both matched to a lock by device and inode.
 //! - `which_programs_use_a_file_or_folder.rs`:
 //!   The processes of this host that use a directory or a file,
 //!   a working directory or an open descriptor inside the directory,
@@ -142,6 +142,11 @@ pub mod descriptor_of_a_process_that_may_hold_the_file;
 #[cfg(unix)]
 pub mod proc_fd_holder_scan;
 
+/// Parsers of the holder-scan output that is not `/proc`,
+/// `lsof -F pcDi` records and the Restart Manager script lines,
+/// both matched to a lock by device and inode.
+pub mod reading_the_output_of_a_holder_scan;
+
 /// Processes holding a lock file open,
 /// found by device and inode,
 /// `/proc/<pid>/fd` on Linux,
@@ -174,11 +179,6 @@ pub mod what_a_reader_makes_of_a_holders_identity;
 /// with its resolution,
 /// for comparing a Git lock PID file's owner with the lock's change time.
 pub mod when_a_process_started;
-
-/// Parsers of the holder-scan output that is not `/proc`,
-/// `lsof -F pcDi` records and the Restart Manager script lines,
-/// both matched to a lock by device and inode.
-pub mod reading_the_output_of_a_holder_scan;
 
 /// The processes of this host that use a directory or a file,
 /// a working directory or an open descriptor inside the directory,

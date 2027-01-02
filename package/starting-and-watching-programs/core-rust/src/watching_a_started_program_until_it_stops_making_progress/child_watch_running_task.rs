@@ -33,7 +33,7 @@ thread_local! {
 }
 
 /// Refuse the next `count` threads that would wait for a step left running.
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn refuse_the_next_left_running_waiter(count: usize) {
     WAITER_THREAD_REFUSALS.with(|left| {
         left.set(count);

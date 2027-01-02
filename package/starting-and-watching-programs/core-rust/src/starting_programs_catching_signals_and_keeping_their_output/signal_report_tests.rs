@@ -32,10 +32,12 @@ const KERNEL_CODE: std::ffi::c_int = 0;
 
 /// The report the last delivery handed the capture handler,
 /// and the signal it carried.
+#[cfg(target_os = "linux")]
 static CAPTURED: std::sync::Mutex<Option<(libc::c_int, Vec<u8>)>> = std::sync::Mutex::new(None);
 
 /// The handler that keeps the report the kernel hands it,
 /// so a control can read the layout the kernel really used.
+#[cfg(target_os = "linux")]
 extern "C" fn capture(
     signal: libc::c_int,
     info: *mut libc::siginfo_t,

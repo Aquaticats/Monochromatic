@@ -119,7 +119,7 @@ impl ALookAControlStates {
     }
 
     /// How many looks this control's look was asked.
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     pub(crate) fn asked(&self) -> u32 {
         return self.asked.load(Ordering::SeqCst);
     }
@@ -249,13 +249,13 @@ impl TheOneDecisionTwoEnforcersMake for ADecisionNothingIsDecidedAbout {
 /// ```ts
 /// class ADecisionAlreadyStoodAside implements TheOneDecisionTwoEnforcersMake { whatIsDecided() { return { stoodAside: this.stall }; } standAside() { return { stoodAside: this.stall }; } theUsualCeilingEndsIt() { return false; } }
 /// ```
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) struct ADecisionAlreadyStoodAside {
     /// The stand-aside this decision was made with.
     pub(crate) stall: TheStallItWaitsThrough,
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 impl TheOneDecisionTwoEnforcersMake for ADecisionAlreadyStoodAside {
     /// The stand-aside this control's decision was made with.
     fn what_is_decided(&self) -> TheStall {
