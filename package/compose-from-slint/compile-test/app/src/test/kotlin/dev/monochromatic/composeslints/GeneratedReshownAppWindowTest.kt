@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.composeslints.player.AppWindow
 import dev.monochromatic.composeslints.player.AppWindowState
@@ -72,12 +72,12 @@ class GeneratedReshownAppWindowTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Search music").assertExists()
+        rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
         rule.runOnIdle { state.route.set(1) }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Search music").assertDoesNotExist()
+        rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertDoesNotExist()
         rule.runOnIdle { state.route.set(0) }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Search music").assertExists()
+        rule.onNodeWithTag("header-actions", useUnmergedTree = true).assertExists()
     }
 }
