@@ -36,7 +36,11 @@ export function reportTailOf(text: string,): string {
   /**
    Lines that can be shown whole within the tail bound.
    */
-  const lines = text.split(/\r|\n/,)
+  const lines = text.replaceAll(
+    '\r',
+    '\n',
+  )
+    .split('\n',)
     .filter(function fitsInTail(line,) {
       return line.length <= OUTPUT_TAIL_CHARACTERS;
     },);
