@@ -635,6 +635,7 @@ open class ItemState : SlintLayoutInfoSource {
                 info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
             }
         }
+        if (SlintMeasurement.enabled) println("COMPUTE H ${this.javaClass.simpleName}@${System.identityHashCode(this)} -> preferred=${info.preferred} min=${info.min} max=${info.max}")
         return info
     }
 
@@ -691,6 +692,7 @@ open class ItemState : SlintLayoutInfoSource {
                 info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
             }
         }
+        if (SlintMeasurement.enabled) println("COMPUTE V ${this.javaClass.simpleName}@${System.identityHashCode(this)} -> preferred=${info.preferred} min=${info.min} max=${info.max}")
         return info
     }
 
