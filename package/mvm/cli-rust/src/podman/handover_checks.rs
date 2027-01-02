@@ -27,10 +27,26 @@
 use crate::files_and_records_of_this_computer::reading_provider_records::{
     computer_mark,
     owner_is_alive,
-    provider_records_dir,
+    provider_records_dir_for,
     records_in,
     sweep_line_waits_for,
 };
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     A Podman create reads its lock root and records from who asked and writes its note to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the logger info line.
 /// What:
@@ -43,20 +59,8 @@ use crate::files_and_records_of_this_computer::reading_provider_records::{
 /// ```ts
 /// console.log(`[info] [${new Date().toISOString()}] ${tags} ${message}`);
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::write_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::write_info_line_for;
 
-/// Import the environment reader for the lock root override.
-/// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8.
-/// Why:
-///     `MVM_DEV_TOOLS_LOCK_ROOT` moves the folder above which the lock search starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.env.MVM_DEV_TOOLS_LOCK_ROOT;
-/// ```
-use std::env;
 /// Import the filesystem metadata call the lock search uses.
 /// What:
 ///     `std::fs` reads whether the lock file stands.
@@ -157,18 +161,20 @@ const PODMAN_PROVIDER: &str = "podman";
 /// ```ts
 /// async function noLockRoot() { const override = process.env.MVM_DEV_TOOLS_LOCK_ROOT ?? ''; const start = resolve(override === '' ? process.cwd() : override); for (let current = start; ; current = dirname(current)) { if (await pathExists(join(current, 'chromapm.lock.json'))) return false; if (dirname(current) === current) return true; } }
 /// ```
-fn no_lock_root() -> Option<bool> {
-    let override_text: String = env::var(DEV_TOOLS_LOCK_ROOT_ENV).unwrap_or_default();
+fn no_lock_root(who: &WhoAsked) -> Option<bool> {
+    let override_text: &str = who
+        .environment_text(DEV_TOOLS_LOCK_ROOT_ENV)
+        .unwrap_or_default();
     let start: PathBuf = if override_text.is_empty() {
-        match env::current_dir() {
-            Ok(found) => found,
-            Err(_) => return Option::None,
-        }
+        who.working_folder()?.to_path_buf()
     } else {
-        match std::path::absolute(Path::new(override_text.as_str())) {
-            Ok(found) => found,
-            Err(_) => return Option::None,
-        }
+        let path: &Path = Path::new(override_text);
+        let candidate: PathBuf = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            who.working_folder()?.join(path)
+        };
+        std::path::absolute(candidate).ok()?
     };
     let mut current: PathBuf = start;
     loop {
@@ -205,8 +211,8 @@ fn no_lock_root() -> Option<bool> {
 /// ```ts
 /// async function sweepIsPlain() { const dir = providerRecordsDir(); if (!dir) return false; if (await sweepLineWaitsFor(dir, 'podman') !== false) return false; const records = await recordsIn(dir); if (!records) return false; const mark = await computerMark(); if (!mark) return false; for (const r of records) if (r.provider === 'podman' && r.runOwned && (r.computer ?? '') === mark && !(await ownerIsAlive(r))) return false; return true; }
 /// ```
-pub(crate) fn sweep_is_plain() -> bool {
-    let Some(records_dir) = provider_records_dir() else {
+pub(crate) fn sweep_is_plain(who: &WhoAsked) -> bool {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return false;
     };
     if sweep_line_waits_for(records_dir.as_path(), PODMAN_PROVIDER) != Some(false) {
@@ -247,14 +253,18 @@ pub(crate) fn sweep_is_plain() -> bool {
 /// ```ts
 /// async function plainImageOf(image) { if (image === undefined || image === '' || image === 'ubuntu') { if (!await noLockRoot()) return undefined; info(NO_LOCK_NOTE); return PODMAN_BASE_IMAGE; } if (image === 'ubuntu-plain') return PODMAN_BASE_IMAGE; return undefined; }
 /// ```
-pub(crate) fn plain_image_of(image: Option<&str>) -> Option<&'static str> {
+pub(crate) fn plain_image_of(
+    who: &WhoAsked,
+    image: Option<&str>,
+) -> Option<&'static str> {
     match image {
         Option::None | Some("") | Some("ubuntu") => {
-            match no_lock_root() {
+            match no_lock_root(who) {
                 Some(true) => {}
                 _ => return Option::None,
             }
-            write_info_line(
+            write_info_line_for(
+                who,
                 "[ensureDefaultPodmanImage]",
                 String::from(NO_LOCK_PODMAN_IMAGE_NOTE),
             );

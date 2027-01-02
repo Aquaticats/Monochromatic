@@ -11,7 +11,6 @@
 //! // }
 //! ```
 
-/// Import clap's parsed options of one command.
 /// Import who asked for this command.
 /// What:
 ///     `WhoAsked` holds one caller's words,
@@ -31,6 +30,7 @@
 /// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
+/// Import clap's parsed options of one command.
 use clap::ArgMatches;
 
 /// Import the answer type every command answer returns.
@@ -63,21 +63,21 @@ pub(crate) fn answer(
     command: &str,
     matches: &ArgMatches,
     raw_words: &[String],
-    _who: &WhoAsked,
+    who: &WhoAsked,
 ) -> Option<SizesAnswer> {
     return match command {
         // What: the answer this folder gives for "list" | "ls".
         // Why:  the provider's own module decides the answer or hand-over.
-        "list" | "ls" => Some(podman_list_answer(matches, raw_words)),
+        "list" | "ls" => Some(podman_list_answer(matches, raw_words, who)),
         // What: the same for "destroy" | "rm".
         // Why:  the provider's own module decides the answer or hand-over.
-        "destroy" | "rm" => Some(podman_destroy_answer(matches, raw_words)),
+        "destroy" | "rm" => Some(podman_destroy_answer(matches, raw_words, who)),
         // What: the same for "create".
         // Why:  the provider's own module decides the answer or hand-over.
-        "create" => Some(podman_create_answer(matches, raw_words)),
+        "create" => Some(podman_create_answer(matches, raw_words, who)),
         // What: the same for "exec".
         // Why:  the provider's own module decides the answer or hand-over.
-        "exec" => Some(podman_exec_answer(matches, raw_words)),
+        "exec" => Some(podman_exec_answer(matches, raw_words, who)),
         // What: a command this provider does not name is not answered here.
         // Why:  the dispatcher lets today's program answer every other command.
         _ => None,

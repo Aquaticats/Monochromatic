@@ -93,19 +93,18 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```
 use crate::files_and_records_of_this_computer::spot_machine_log::format_iso_millis;
 
-/// Import the stdout writer and flush call.
+/// Import who asked for a command.
 /// What:
-///     `std::io::Write` gives `write_all` and `flush` to stdout's locked handle.
-///     Its sibling `std::fmt::Write` writes into a `String` instead of a stream.
+///     `WhoAsked` holds the caller's standard output destination.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     Each info line reaches a reader at once,
-/// and a closed output is ignored instead of ending the destroy.
+///     Each info line reaches the output of the command's caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.stdout.write(text).
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::io::Write;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the clock types for logger timestamps.
 /// What:
@@ -143,6 +142,26 @@ pub(crate) fn write_info_line(
     tags: &str,
     message: String,
 ) {
+    return write_info_line_for(&WhoAsked::of_this_process(), tags, message);
+}
+
+/// Write one today's logger info line to the output of who asked and flush it.
+/// What:
+///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
+///     and ignores a failed write or flush.
+///     Its sibling `write_info_line` keeps the process value for providers not moved yet.
+/// Why:
+///     Each info line reaches the output of the caller this command serves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeInfoLineFor(who, tags, message) { ... }
+/// ```
+pub(crate) fn write_info_line_for(
+    who: &WhoAsked,
+    tags: &str,
+    message: String,
+) {
     // What: milliseconds since the Unix epoch now, or zero on a clock before it.
     // Why:  today's logger formats its record's timestamp the same way.
     let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -152,15 +171,9 @@ pub(crate) fn write_info_line(
     // What: the line's text with the moment in `toISOString`'s shape.
     // Why:  every other byte matches today's logged line.
     let line: String = format!("[info] [{}] {tags} {message}\n", format_iso_millis(millis));
-    // What: stdout's locked handle, written and flushed now.
-    // Why:  a line held in a buffer would not reach the person while the delete runs.
-    let mut out = std::io::stdout().lock();
     // What: the write's result, discarded.
     // Why:  a closed output stops no destroy.
-    let _ = out.write_all(line.as_bytes());
-    // What: the flush's result, discarded.
-    // Why:  a closed output stops no destroy.
-    let _ = out.flush();
+    let _ = who.write_output(line.as_bytes());
 }
 
 /// Write one today's logger info line with the `mvm` root tag and a caller's tag.

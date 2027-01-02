@@ -285,10 +285,25 @@ enum EndingState {
     /// Read the signal that ended this process.
     Process,
     /// Read a signal number one caller can set.
-    Own(Arc<AtomicI32>),
+    Own(
+        /// The shared signal number this request reads.
+        Arc<AtomicI32>,
+    ),
 }
 
 /// Make an ending request that nothing has set yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Default construction of the request.
+/// ```
+/// Make the ending request from parts by default.
+/// What:
+///     `Default` builds the same own request as `AskedToEnd::new`.
+///     Its sibling is `AskedToEnd::of_this_process`,
+/// which reads this process's signals.
+/// Why:
+///     A caller can leave an ending request unset and get one nothing has asked to end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,6 +316,18 @@ impl Default for AskedToEnd {
     }
 }
 
+/// One command's request that its asker wants it to end.
+/// What:
+///     `AskedToEnd` answers and records whether a signal asked this command to end.
+///     Its sibling is `EndingState`,
+/// which names where that signal number lives.
+/// Why:
+///     Every wait loop reads its own command's ending request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AskedToEnd { ... }
+/// ```
 impl AskedToEnd {
     /// Make an ending request that nothing has set yet.
     ///
@@ -563,6 +590,17 @@ struct OutputDestination {
     terminal_columns: Option<usize>,
 }
 
+/// Writing one command's stream and knowing its terminal width.
+/// What:
+///     `OutputDestination` writes bytes under its lock and reports its terminal columns.
+///     Its siblings are the output and error destinations `WhoAsked` keeps.
+/// Why:
+///     Two threads may write one command's stream and a listing needs its width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class OutputDestination { ... }
+/// ```
 impl OutputDestination {
     /// Write one run of bytes and flush them.
     ///
@@ -686,6 +724,22 @@ pub struct WhoAsked {
     ending: AskedToEnd,
 }
 
+/// The whole answer to who asked for one command.
+/// What:
+///     `WhoAsked` answers the caller's words,
+/// environment,
+/// folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is `WhoAskedParts`,
+/// the loose pieces a server or test gives.
+/// Why:
+///     Every command reads its caller's facts from this one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WhoAsked { ... }
+/// ```
 impl WhoAsked {
     /// Make who asked from this process.
     /// What:
@@ -929,6 +983,26 @@ impl WhoAsked {
     }
 }
 
+/// Read the column count out of one terminal size.
+/// What:
+///     `columns_of_terminal_size` unpacks the width and height `terminal_size_of` answers.
+///     Its sibling is `terminal_size_of`,
+/// which reads the terminal.
+/// Why:
+///     A closure would only rename the width,
+/// so a named helper does it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const columnsOfTerminalSize = ([width, height]) => width;
+/// ```
+fn columns_of_terminal_size(size: (Width, terminal_size::Height)) -> usize {
+    // What: the width and height of the terminal.
+    // Why:  only the width decides the listing's name column.
+    let (Width(columns), _height) = size;
+    return usize::from(columns);
+}
+
 /// Build who asked from this process's facts.
 /// What:
 ///     `build_who_asked_of_this_process` copies the process's arguments,
@@ -1008,7 +1082,7 @@ fn build_who_asked_of_this_process() -> WhoAsked {
     // const columns = process.stdout.columns;
     // ```
     let output_columns: Option<usize> =
-        terminal_size_of(std::io::stdout()).map(|(Width(columns), _)| return usize::from(columns));
+        terminal_size_of(std::io::stdout()).map(columns_of_terminal_size);
     // What: the command's asker with its two process streams and process signals.
     // Why:  this is the value every process-wide command uses.
     //

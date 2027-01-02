@@ -26,18 +26,21 @@
 /// ```
 use serde_json::Value;
 
-/// Import the environment reader for a configured command.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder and truth of the command.
+///     Its sibling is this process's own value,
+/// which a compatibility path still builds.
 /// Why:
-///     Each listing's command comes from the same variable today's program reads.
+///     A started program gets the caller's environment and working folder,
+/// not this process's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the file type that gives one program standard input from a file.
 /// What:
@@ -249,9 +252,31 @@ pub(crate) fn command_from_variable(
     variable: &str,
     default_executable: &str,
 ) -> Option<(String, Vec<String>)> {
-    // What: the variable's text value, empty when unset.
+    return command_from_variable_for(&WhoAsked::of_this_process(), variable, default_executable);
+}
+
+/// Read a listing's command from the environment of who asked.
+/// What:
+///     `command_from_variable_for` reads one variable from who asked and answers the configured command or the default.
+///     Its sibling `command_from_variable` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server read their own commands from their own environments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function commandFromVariable(who, variable, default_executable) { ... }
+/// ```
+pub(crate) fn command_from_variable_for(
+    who: &WhoAsked,
+    variable: &str,
+    default_executable: &str,
+) -> Option<(String, Vec<String>)> {
+    // What: the variable's text value, empty when unset or not UTF-8.
     // Why:  empty means the bare executable name on PATH.
-    let value: String = env::var(variable).unwrap_or_default();
+    let value: String = who
+        .environment_text(variable)
+        .unwrap_or_default()
+        .to_owned();
     if value.is_empty() {
         return Some((default_executable.to_owned(), Vec::new()));
     }
@@ -347,7 +372,39 @@ pub(crate) fn run_program(
     input: Option<&str>,
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
+    return run_program_for(
+        &WhoAsked::of_this_process(),
+        executable,
+        leading,
+        args,
+        env_entries,
+        input,
+        deadline_ms,
+    );
+}
+
+/// Run one program for who asked.
+/// What:
+///     `run_program_for` starts the program with who asked's environment and working folder.
+///     Its sibling `run_program` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server start their programs with their own environments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramFor(who, executable, leading, args, envEntries, input, deadlineMs) { ... }
+/// ```
+pub(crate) fn run_program_for(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    input: Option<&str>,
+    deadline_ms: Option<u64>,
+) -> Result<ProgramAnswer, std::io::Error> {
     return run_program_with_stop(
+        who,
         executable,
         leading,
         args,
@@ -401,6 +458,7 @@ pub(crate) fn run_program_with_stdin_file(
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
     return run_program_with_stop(
+        &WhoAsked::of_this_process(),
         executable,
         leading,
         args,
@@ -427,13 +485,14 @@ pub(crate) fn run_program_with_stdin_file(
 /// function runProgramThatEndsWhenAsked(executable, leading, args, stop, deadlineMs) { ... }
 /// ```
 pub(crate) fn run_program_that_ends_when_asked(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     args: &[&str],
-    stop: fn() -> bool,
     deadline_ms: Option<u64>,
 ) -> Result<(ProgramAnswer, bool), std::io::Error> {
     return run_program_with_stop(
+        who,
         executable,
         leading,
         args,
@@ -441,7 +500,7 @@ pub(crate) fn run_program_that_ends_when_asked(
         Option::None,
         Option::None,
         deadline_ms,
-        Some(stop),
+        Some(who),
     );
 }
 
@@ -457,6 +516,7 @@ pub(crate) fn run_program_that_ends_when_asked(
 /// function runProgramWithStop(...) { ... }
 /// ```
 fn run_program_with_stop(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     args: &[&str],
@@ -464,13 +524,22 @@ fn run_program_with_stop(
     input: Option<&str>,
     stdin_file: Option<File>,
     deadline_ms: Option<u64>,
-    stop: Option<fn() -> bool>,
+    stop: Option<&WhoAsked>,
 ) -> Result<(ProgramAnswer, bool), std::io::Error> {
     // What: the complete command builder with the executable and leading words.
     // Why:  the caller's own words and environment entries follow it.
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
+    // What: this command's own environment rather than this process's.
+    // Why:  a server starts each command's program with that caller's environment.
+    command.env_clear();
+    command.envs(who.environment_entries().iter());
+    // What: this command's working folder when one is known.
+    // Why:  relative paths passed to the program resolve against the caller's folder.
+    if let Some(folder) = who.working_folder() {
+        command.current_dir(folder);
+    }
     // What: the standard input the program gets, an open file, a pipe for text to write, or nothing.
     // Why:  only a call with text needs a pipe written from this process.
     let stdin: Stdio = match stdin_file {
@@ -516,8 +585,8 @@ fn run_program_with_stop(
         // Why:  neither a deadline nor a finished child can see the signal flag.
         let stop_requested = async move {
             match stop {
-                Some(check) => loop {
-                    if check() {
+                Some(asked_by) => loop {
+                    if asked_by.asked_to_end() {
                         return;
                     }
                     tokio::time::sleep(Duration::from_millis(10)).await;

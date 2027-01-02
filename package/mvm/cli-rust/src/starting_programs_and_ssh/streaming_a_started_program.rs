@@ -26,6 +26,33 @@ use std::process::{
 };
 /// Import the channel that carries reader results.
 use std::sync::mpsc;
+
+/// Import the reference-counted reader that a reader thread owns.
+/// What:
+///     `Arc` shares the standard-error reader between the start call and its reader thread.
+///     Its sibling `Box` owns its value in one place only.
+/// Why:
+///     A reader that writes to who asked's streams is a closure carried into the thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS functions already capture their environment.
+/// ```
+use std::sync::Arc;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder and output streams.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     A streamed child starts with the caller's environment and writes to the caller's streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the clock span used for the pipe-close bound.
 use std::time::Duration;
 
@@ -55,6 +82,11 @@ const PIPE_CLOSE_WAIT_MILLISECONDS: u64 = 2_000;
 pub(crate) enum StdoutSink<'a> {
     /// Forward bytes to this program's standard output and keep a bounded tail.
     Forward,
+    /// Forward bytes to who asked's standard output and keep a bounded tail.
+    ForwardTo(
+        /// The caller whose standard output receives the bytes.
+        WhoAsked,
+    ),
     /// Split bytes into lines and hand each completed line to this callback.
     Lines(
         /// The callback receiving each completed line.
@@ -67,7 +99,7 @@ pub(crate) enum StderrSink {
     /// Let the named Beam or plain reader forward and parse it.
     Parsed(
         /// The reader that forwards and parses standard error.
-        fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
+        Arc<dyn Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync>,
     ),
     /// Collect all of it as text and optionally forward its bytes.
     Collected {
@@ -165,9 +197,41 @@ pub(crate) fn start_streaming_program(
     args: &[String],
     input: Option<&str>,
 ) -> std::io::Result<Child> {
+    return start_streaming_program_for(
+        &WhoAsked::of_this_process(),
+        executable,
+        leading,
+        args,
+        input,
+    );
+}
+
+/// Start one child for who asked with both output pipes and optional standard input.
+/// What:
+///     `start_streaming_program_for` runs the child with the caller's environment and working folder.
+///     Its sibling `start_streaming_program` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server start their programs with their own environments and folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startStreamingProgramFor(who, executable, leading, args, input) { ... }
+/// ```
+pub(crate) fn start_streaming_program_for(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    args: &[String],
+    input: Option<&str>,
+) -> std::io::Result<Child> {
     let mut command = Command::new(executable);
     command.args(leading);
     command.args(args);
+    command.env_clear();
+    command.envs(who.environment_entries().iter());
+    if let Some(folder) = who.working_folder() {
+        command.current_dir(folder);
+    }
     if input.is_some() {
         command.stdin(Stdio::piped());
     } else {

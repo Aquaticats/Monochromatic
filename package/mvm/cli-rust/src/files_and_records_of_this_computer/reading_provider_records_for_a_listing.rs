@@ -29,10 +29,23 @@ use crate::files_and_records_of_this_computer::reading_provider_records::{
     ProviderRecord,
     computer_mark,
     owner_is_alive,
-    provider_records_dir,
+    provider_records_dir_for,
     records_in,
     sweep_line_waits_for,
 };
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The records a listing reads are found from the caller's environment and home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the map from machine name to worktree words.
 /// What:
@@ -98,15 +111,33 @@ fn worktrees_by_machine_name(records: &[ProviderRecord]) -> Option<HashMap<Strin
 /// function worktreesForListing(provider) { const dir = providerRecordsDir(); if (dir === undefined) return undefined; if (await sweepLineWaitsFor(dir, provider) !== false) return undefined; const records = await recordsIn(dir); if (records === undefined) return undefined; const mark = await computerMark(); if (mark === undefined) return undefined; for (const r of records) if (r.provider === provider && r.runOwned && (r.computer ?? '') === mark && !(await ownerIsAlive(r))) return undefined; return worktreesByMachineName(records); }
 /// ```
 pub(crate) fn worktrees_for_listing(provider: &str) -> Option<HashMap<String, String>> {
-    // What: the provider-record folder today's program reads.
+    return worktrees_for_listing_for(&WhoAsked::of_this_process(), provider);
+}
+
+/// Read the records a listing needs for one provider and who asked.
+/// What:
+///     `worktrees_for_listing_for` reads the record folder of who asked and hands over under the same conditions.
+///     Its sibling `worktrees_for_listing` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server read their own provider records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function worktreesForListingFor(who, provider) { ... }
+/// ```
+pub(crate) fn worktrees_for_listing_for(
+    who: &WhoAsked,
+    provider: &str,
+) -> Option<HashMap<String, String>> {
+    // What: the provider-record folder of who asked.
     // Why:  a folder this program cannot locate is handed over for today's program to resolve.
     // Gotcha: `?` here is the Option operator: `None` leaves the whole function at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const dir = providerRecordsDir(); if (dir === undefined) return undefined;
+    // const dir = providerRecordsDir(who); if (dir === undefined) return undefined;
     // ```
-    let records_dir = provider_records_dir()?;
+    let records_dir = provider_records_dir_for(who)?;
     // What: whether a pending sweep line waits for this provider.
     // Why:  today's program prints and claims it, so this program must hand over before printing anything.
     if sweep_line_waits_for(records_dir.as_path(), provider) != Some(false) {

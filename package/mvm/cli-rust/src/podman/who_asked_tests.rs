@@ -134,9 +134,8 @@ fn write_stand_in(
     // ```ts
     // const script = `#!/bin/sh\necho '[{"Names":["${machine}"],"State":"running"}]'\n`;
     // ```
-    let script: String = format!(
-        "#!/bin/sh\necho '[{{\"Names\":[\"{machine}\"],\"State\":\"running\"}}]'\n"
-    );
+    let script: String =
+        format!("#!/bin/sh\necho '[{{\"Names\":[\"{machine}\"],\"State\":\"running\"}}]'\n");
     fs::write(path, script).expect("the stand-in script must be writable");
     // What: the script's full executable permission bits.
     // Why:  the operating system starts a program only when it is executable.
@@ -313,7 +312,8 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
     // ```ts
     // const firstWho = whoForListing(root.path(), firstScript, records);
     // ```
-    let first_who: WhoAsked = who_for_listing(root.path(), first_script.as_path(), records.as_path());
+    let first_who: WhoAsked =
+        who_for_listing(root.path(), first_script.as_path(), records.as_path());
     // What: the second command's caller.
     // Why:  its environment names the second stand-in.
     //

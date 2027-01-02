@@ -11,7 +11,6 @@
 //! // }
 //! ```
 
-/// Import clap's parsed options of one command.
 /// Import who asked for this command.
 /// What:
 ///     `WhoAsked` holds one caller's words,
@@ -31,6 +30,7 @@
 /// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
+/// Import clap's parsed options of one command.
 use clap::ArgMatches;
 
 /// Import the answer type every command answer returns.

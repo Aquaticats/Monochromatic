@@ -28,14 +28,25 @@
 /// import { join } from 'node:path';
 /// ```
 use std::{
-    env,
-    ffi::OsString,
     fs,
     path::{
         Path,
         PathBuf,
     },
 };
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The spot-machine log folder is found from the caller's environment and home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import `serde_json::Value`,
 /// the parsed JSON tree one line is read into.
@@ -166,14 +177,29 @@ pub(crate) struct SpotMachineEnd {
 /// }
 /// ```
 pub(crate) fn spot_machine_log_dir() -> PathBuf {
-    // What: `env::var_os` reads the override without requiring it to be UTF-8 text.
+    return spot_machine_log_dir_for(&WhoAsked::of_this_process());
+}
+
+/// Answer the folder both log files live in for who asked.
+/// What:
+///     `spot_machine_log_dir_for` reads the override from who asked or joins the caller's home and `.local/share/mvm`.
+///     Its sibling `spot_machine_log_dir` keeps the process value for commands not moved yet.
+/// Why:
+///     Two commands in one server read spot logs from their own override and home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spotMachineLogDirFor(who) { ... }
+/// ```
+pub(crate) fn spot_machine_log_dir_for(who: &WhoAsked) -> PathBuf {
+    // What: the override variable's bytes as the caller's environment gave them.
     // Why:  a folder path may hold bytes outside UTF-8, as Node's `process.env` string would not.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const override = process.env[MVM_SPOT_MACHINE_LOG_DIR_ENV];
+    // const override = who.environment.get(MVM_SPOT_MACHINE_LOG_DIR_ENV);
     // ```
-    let override_value: Option<OsString> = env::var_os(SPOT_MACHINE_LOG_DIR_ENV);
+    let override_value = who.environment_variable(SPOT_MACHINE_LOG_DIR_ENV);
     if let Some(value) = override_value
         && !value.is_empty()
     {
@@ -186,18 +212,17 @@ pub(crate) fn spot_machine_log_dir() -> PathBuf {
         // ```
         return PathBuf::from(value);
     }
-    // What: `PathBuf::from(home)` owns the account's home folder for the default.
+    // What: the caller's home folder for the default.
     // Why:  the default log folder sits under the home directory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const home = homedir();
     // ```
-    let home: PathBuf = match env::var_os("HOME") {
-        // `Some(value)` is the home folder the environment names.
-        Some(value) => PathBuf::from(value),
-        // Without HOME, today's `os.homedir()` falls back to the account's passwd entry;
-        // this reader starts at the checkout's current folder instead.
+    let home: PathBuf = match who.home() {
+        // The caller's home folder is the base of the default.
+        Some(value) => value.to_path_buf(),
+        // Without HOME, this reader starts at the caller's folder instead.
         None => PathBuf::from("."),
     };
     // What: `.join` adds one path segment to the owned home folder.

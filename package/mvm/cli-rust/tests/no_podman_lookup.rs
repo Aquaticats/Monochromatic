@@ -129,8 +129,9 @@ fn no_podman_file_reads_this_process() {
     // ```ts
     // for (const entry of readdirSync(folder)) { ... }
     // ```
-    let entries = fs::read_dir(folder.as_path()).expect("the Podman source folder must be readable");
-    for entry in entries {
+    let entries =
+        fs::read_dir(folder.as_path()).expect("the Podman source folder must be readable");
+    for source_entry in entries {
         // What: this directory entry.
         // Why:  its file name decides whether it is Rust source.
         //
@@ -138,7 +139,7 @@ fn no_podman_file_reads_this_process() {
         // ```ts
         // const entry = entries.next().value;
         // ```
-        let entry = entry.expect("the Podman source folder must be readable");
+        let entry = source_entry.expect("the Podman source folder must be readable");
         // What: the entry's path.
         // Why:  only a `.rs` file holds Podman code.
         //
@@ -157,8 +158,8 @@ fn no_podman_file_reads_this_process() {
         // ```ts
         // const source = readFileSync(path, 'utf8');
         // ```
-        let source: String = fs::read_to_string(path.as_path())
-            .expect("a Podman source file must be readable");
+        let source: String =
+            fs::read_to_string(path.as_path()).expect("a Podman source file must be readable");
         // What: the forbidden lookup this file holds, if any.
         // Why:  a hit names the file and the piece to replace with who asked.
         //
@@ -168,7 +169,8 @@ fn no_podman_file_reads_this_process() {
         // ```
         let found: Option<&'static str> = lookup_found_in(source.as_str());
         assert_eq!(
-            found, None,
+            found,
+            None,
             "{} must read who asked instead of {found:?}",
             path.display()
         );

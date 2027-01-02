@@ -59,7 +59,13 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
         stderr,
     } = started;
     let line_mode: bool = matches!(&stdout, StdoutSink::Lines(_));
-    let readers = start_readers(&mut child, input, line_mode, stderr);
+    let forward_who = match &stdout {
+        // A command moved to who asked forwards output to that caller's stream.
+        StdoutSink::ForwardTo(who) => Some(who.clone()),
+        // Providers not moved yet and line streaming keep the process path.
+        _ => Option::None,
+    };
+    let readers = start_readers(&mut child, input, line_mode, forward_who, stderr);
     let stdout_receiver = readers.stdout_receiver;
     let stderr_receiver = readers.stderr_receiver;
     let stdout_progress = readers.stdout_progress;

@@ -42,6 +42,34 @@ pub(crate) use streaming_a_started_program::{
     stream_started_program,
 };
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     A streamed program starts with the caller's environment and writes to the caller's streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the reference-counted reader that a reader thread owns.
+/// What:
+///     `Arc` shares one standard-error reader between the start call and its reader thread.
+///     Its sibling `Box` owns its value in one place only.
+/// Why:
+///     A reader that writes to who asked's streams is a closure carried into the thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS functions already capture their environment.
+/// ```
+use std::sync::Arc;
+
 /// Import the error kind that names a missing program.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,9 +140,50 @@ pub(crate) fn run_streaming(
     deadline_ms: u64,
     read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
 ) -> Result<StreamingAnswer, String> {
+    return run_streaming_for(
+        &WhoAsked::of_this_process(),
+        executable,
+        leading,
+        remedy,
+        args,
+        deadline_ms,
+        move |pipe, progress| return read_stderr(pipe, progress),
+    );
+}
+
+/// Start one streaming program call for who asked.
+/// What:
+///     `run_streaming_for` starts the program with the caller's environment and working folder,
+///     forwards its standard output to the caller's output and reads its error through `read_stderr`.
+///     Its sibling `run_streaming` keeps the process value for providers not moved yet.
+/// Why:
+///     Two commands in one server stream to their own outputs with their own environments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runStreamingFor(who, executable, leading, remedy, args, deadlineMs, readStderr) { ... }
+/// ```
+pub(crate) fn run_streaming_for<F>(
+    who: &WhoAsked,
+    executable: &str,
+    leading: &[String],
+    remedy: &str,
+    args: &[String],
+    deadline_ms: u64,
+    read_stderr: F,
+) -> Result<StreamingAnswer, String>
+where
+    F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
+{
     // What: the started child with both output pipes, or this call's failure sentence.
     // Why:  a missing program gets today's two-line sentence and any other start failure its own reason.
-    let child = match start_streaming_program(executable, leading, args, Option::None) {
+    let child = match streaming_a_started_program::start_streaming_program_for(
+        who,
+        executable,
+        leading,
+        args,
+        Option::None,
+    ) {
         // The program started; its pipes and process number are ready to read and wait on.
         Ok(started) => started,
         // The program could not start.
@@ -133,8 +202,8 @@ pub(crate) fn run_streaming(
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
         abort: Option::None,
-        stdout: StdoutSink::Forward,
-        stderr: StderrSink::Parsed(read_stderr),
+        stdout: StdoutSink::ForwardTo(who.clone()),
+        stderr: StderrSink::Parsed(Arc::new(read_stderr)),
     });
     if let Some(message) = answer.wait_failure {
         return Err(message);

@@ -42,6 +42,7 @@
 /// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
+/// Import clap's parsed options of one command.
 use clap::ArgMatches;
 
 /// Import the two name checks the auto chain makes.

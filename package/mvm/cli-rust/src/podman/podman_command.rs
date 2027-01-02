@@ -10,6 +10,22 @@
 //! // package/mvm/cli/src/backend/podman/runner.ts, config.ts and lifecycle.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Podman calls read their command from who asked and write to who asked's streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the shared program runner and its command reader.
 /// What:
 ///     `run_program` starts one configured program with its words and deadline,
@@ -28,27 +44,11 @@
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    command_from_variable,
+    command_from_variable_for,
     missing_program_sentence,
-    run_program,
+    run_program_for,
     run_program_that_ends_when_asked,
 };
-
-/// Import the shared streaming runner and its plain standard-error reader.
-/// What:
-///     `run_streaming` starts a program with streamed output and a deadline,
-///     `stream_stderr_plain` forwards standard error bytes unchanged,
-///     and `StreamingAnswer` carries its status and stream tails.
-///     Their sibling is the shared capture runner `run_program` above.
-/// Why:
-///     Podman's `exec` shows a command's output while it runs,
-///     and Podman has no end marker in standard error to strip.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnPodmanSending } from './backend/podman/exec.ts';
-/// ```
-use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming;
 
 /// Import the streaming answer type and the plain standard-error reader.
 /// What:
@@ -64,7 +64,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::ru
 /// ```
 use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     StreamingAnswer,
-    stream_stderr_plain,
+    stream_stderr_plain_for,
 };
 
 /// Import the error kind that names a missing program.
@@ -141,10 +141,10 @@ pub(crate) struct PodmanCommand {
 /// ```ts
 /// function parsePodmanCommand(): PodmanCommand | undefined { const [executable, ...leading] = podmanCommand(); return { executable, leading }; }
 /// ```
-pub(crate) fn parse_podman_command() -> Option<PodmanCommand> {
+pub(crate) fn parse_podman_command(who: &WhoAsked) -> Option<PodmanCommand> {
     // What: the configured executable and leading words, or nothing when the variable is malformed.
     // Why:  a malformed variable is handed over to today's precise refusal.
-    let (executable, leading) = command_from_variable(PODMAN_COMMAND_ENV, "podman")?;
+    let (executable, leading) = command_from_variable_for(who, PODMAN_COMMAND_ENV, "podman")?;
     // What: the pair kept as one command for every call of this command line.
     // Why:  the executable and its leading words are passed together to `run_with`.
     //
@@ -172,11 +172,13 @@ pub(crate) fn parse_podman_command() -> Option<PodmanCommand> {
 /// async function runWith(commandWords, args, deadlineMs) { return await runPodman({ args, deadlineMs }); }
 /// ```
 pub(crate) fn run_with(
+    who: &WhoAsked,
     command_words: &PodmanCommand,
     args: &[&str],
     deadline_ms: u64,
 ) -> Result<ProgramAnswer, String> {
-    return match run_program(
+    return match run_program_for(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         args,
@@ -226,16 +228,16 @@ fn start_failure_sentence(
 /// async function runWithStop(commandWords, args, deadlineMs, stop) { return await runPodman({ args, deadlineMs, signal }); }
 /// ```
 pub(crate) fn run_with_stop(
+    who: &WhoAsked,
     command_words: &PodmanCommand,
     args: &[&str],
     deadline_ms: u64,
-    stop: fn() -> bool,
 ) -> Result<(ProgramAnswer, bool), String> {
     return match run_program_that_ends_when_asked(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         args,
-        stop,
         Some(deadline_ms),
     ) {
         // Podman answered or was stopped; its status and streams are ready for today's readers.
@@ -262,19 +264,24 @@ pub(crate) fn run_with_stop(
 /// async function runStreamingWith(commandWords, args, deadlineMs) { return await runPodman({ args, deadlineMs, streaming: true }); }
 /// ```
 pub(crate) fn run_streaming_with(
+    who: &WhoAsked,
     command_words: &PodmanCommand,
     args: &[String],
     deadline_ms: u64,
 ) -> Result<StreamingAnswer, String> {
+    // What: the error stream of who asked, carried into the reader thread.
+    // Why:  the reader forwards standard error to this caller's error stream.
+    let error_who: WhoAsked = who.clone();
     // What: the shared streaming run of the configured Podman executable and its words.
     // Why:  a missing program gets today's missing-program sentence and another start failure its own reason.
-    return run_streaming(
+    return crate::starting_programs_and_ssh::running_a_program_with_streamed_output::run_streaming_for(
+        who,
         command_words.executable.as_str(),
         command_words.leading.as_slice(),
         PODMAN_REMEDY,
         args,
         deadline_ms,
-        stream_stderr_plain,
+        move |pipe, progress| return stream_stderr_plain_for(&error_who, pipe, progress),
     );
 }
 
@@ -291,13 +298,14 @@ pub(crate) fn run_streaming_with(
 /// ```ts
 /// async function podmanList() { const command = podmanCommand(); return runPodman(command, ['ps', '--all', '--filter', 'label=mvm=true', '--format', 'json'], 60_000); }
 /// ```
-pub(crate) fn run_listing() -> Option<ProgramAnswer> {
+pub(crate) fn run_listing(who: &WhoAsked) -> Option<ProgramAnswer> {
     // What: the configured Podman command, or nothing when the variable is malformed.
     // Why:  a malformed command variable is handed over to today's precise refusal.
-    let command_words: PodmanCommand = parse_podman_command()?;
+    let command_words: PodmanCommand = parse_podman_command(who)?;
     // What: the one listing call, with any start failure handed over.
     // Why:  today's program prints the precise refusal.
     return run_with(
+        who,
         &command_words,
         &[
             "ps",
