@@ -579,10 +579,12 @@ class LicensesWiringTest {
         val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
         val blocks = noticeTextBounds()
         assertTrue("the embedded page draws notice blocks", blocks.isNotEmpty())
+        /** The page's place and the text's place in it are each rounded to a whole pixel, so each can miss by one. */
+        val roundingPx = 2f
         for (lineBounds in blocks) {
             assertTrue(
                 "a notice block starts at ${lineBounds.left}, inside the crease clearance ${centrePx + clearancePx}",
-                lineBounds.left >= centrePx + clearancePx - 1f,
+                lineBounds.left >= centrePx + clearancePx - roundingPx,
             )
         }
     }
