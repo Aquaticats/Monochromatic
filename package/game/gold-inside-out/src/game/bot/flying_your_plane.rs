@@ -159,7 +159,7 @@ pub(super) fn steer(
     }
     let list = seen(foes.iter(), scroll.y);
     let danger = bodies(&list);
-    let coming = if bot.dodge { Ahead::see(at, &terrain, shots.iter(), foes.iter().map(|(_, f, b)| return (f, b))) } else { default() };
+    let coming = if bot.dodge { Ahead::see(at, &terrain, shots.iter(), foes.iter().map(|(_, f, body)| return (f, body))) } else { default() };
     if !flight.frame.engine {
         *pilot = glide_home(&flight, &terrain, &taken, &danger, &coming, &list);
         return;
@@ -214,13 +214,13 @@ pub(super) fn steer(
     let pads = || return (0..terrain.sites.len()).filter(|&i| return terrain.sites[i].kind == Built::Pad && !taken.contains(&i));
     let mut pad: Option<usize> = None;
     if goals.met() || bot.home && extra > 0 || park {
-        pad = pads().min_by(|&a, &b| return far(a).total_cmp(&far(b)));
+        pad = pads().min_by(|&pad_one, &pad_two| return far(pad_one).total_cmp(&far(pad_two)));
     } else if extra > 0 {
         let tired = other.is_some_and(|(q, _)| return q.flying() && worn(q, &up));
         // One is not used up for a little gold when nothing is missing.
         let plenty = extra as u32 * PER_PAD > goals.needed - goals.wrecked;
         if wallet.gold >= WORTH_IT && plenty && bot.out > AT_WORK || wallet.gold >= 50 && (worn(p, &up) || tired) {
-            pad = pads().filter(|&i| return (-10.0..260.0).contains(&ahead(i)) && site.is_none_or(|s| return ahead(i) < ahead(s) || ahead(s) < -60.0)).min_by(|&a, &b| return far(a).total_cmp(&far(b)));
+            pad = pads().filter(|&i| return (-10.0..260.0).contains(&ahead(i)) && site.is_none_or(|s| return ahead(i) < ahead(s) || ahead(s) < -60.0)).min_by(|&pad_one, &pad_two| return far(pad_one).total_cmp(&far(pad_two)));
             if tired && !worn(p, &up) && pad.is_some_and(|i| return far(i) < 160.0) {
                 // The other one needs it more.
                 pilot.swap = true;

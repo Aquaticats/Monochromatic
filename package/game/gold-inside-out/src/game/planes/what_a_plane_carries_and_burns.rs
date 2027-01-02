@@ -248,7 +248,7 @@ impl Plane {
     /// Gold to bring the plane to a load.
     pub fn cost(&self, to: &Load) -> u32 {
         let c = self.kind.craft();
-        let more = |to: f32, now: f32| return (to - now).max(0.0);
+        let more = |wanted: f32, have: f32| return (wanted - have).max(0.0);
         let fuel = if to.fuel == self.load().fuel { 0.0 } else { more(to.fuel as f32, self.fuel) };
         let hull = if to.hull == self.load().hull { 0.0 } else { more(to.hull as f32, self.hull) };
         let sum = fuel * t::FUEL_PRICE + hull / c.hull * t::MEND_PRICE + more(to.ammo as f32, self.ammo as f32) * c.shot_price + more(to.bombs as f32, self.bombs as f32) * if self.kind.arm().feed() == super::arms::Feed::Bombs { c.shot_price } else { t::BOMB_PRICE };

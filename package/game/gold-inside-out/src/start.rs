@@ -246,14 +246,14 @@ impl Plugin for OneAfterTheOther {
     /// }
     /// ```
     fn finish(&self, app: &mut App) {
-        let all = |app: &mut SubApp| {
-            for (_, s) in app.world_mut().resource_mut::<Schedules>().iter_mut() {
+        let all = |sub_app: &mut SubApp| {
+            for (_, s) in sub_app.world_mut().resource_mut::<Schedules>().iter_mut() {
                 s.set_executor(SingleThreadedExecutor::new());
             }
         };
         all(app.main_mut());
-        if let Some(r) = app.get_sub_app_mut(RenderApp) {
-            all(r);
+        if let Some(render) = app.get_sub_app_mut(RenderApp) {
+            all(render);
         }
     }
 }

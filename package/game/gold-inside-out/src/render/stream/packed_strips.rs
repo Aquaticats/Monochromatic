@@ -85,7 +85,7 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
             }
         } else {
             // A whole new place: share the work.
-            let terrain = &*terrain;
+            let shared_terrain = &*terrain;
             packed = std::thread::scope(|sc| {
                 let jobs: Vec<_> = need
                     .chunks(need.len().div_ceil(n))
@@ -93,13 +93,13 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
                         return sc.spawn(move || {
                             let mut out = Vec::new();
                             for s in part {
-                                terrain.pack(0, MAP_W, s * STRIP, (s + 1) * STRIP, &mut out);
+                                shared_terrain.pack(0, MAP_W, s * STRIP, (s + 1) * STRIP, &mut out);
                             }
                             return out
                         })
                     })
                     .collect();
-                return jobs.into_iter().map(|j| return j.join().unwrap()).collect()
+                return jobs.into_iter().map(|j| return j.join().expect("no terrain strip worker panicked")).collect()
             });
         }
         for s in need {
@@ -110,17 +110,17 @@ pub(super) fn feed(mut terrain: ResMut<Terrain>, view: Res<View>, mut ring: ResM
         if (view.pos.y - ring.y).abs() > 0.02 {
             ring.ahead = view.pos.y > ring.y;
         }
-        let s = if ring.ahead { Some(hi + 1).filter(|s| return *s <= last) } else { lo.checked_sub(1) };
-        if let Some(s) = s.filter(|s| return ring.slots[s % SLOTS] != Some(*s)) {
-            let done = ring.next.filter(|n| return n.0 == s).map_or(0, |n| return n.1);
+        let next_row = if ring.ahead { Some(hi + 1).filter(|strip| return *strip <= last) } else { lo.checked_sub(1) };
+        if let Some(strip) = next_row.filter(|row| return ring.slots[row % SLOTS] != Some(*row)) {
+            let done = ring.next.filter(|n| return n.0 == strip).map_or(0, |n| return n.1);
             let mut out = Vec::new();
-            terrain.pack(done * MAP_W / PIECES, (done + 1) * MAP_W / PIECES, s * STRIP, (s + 1) * STRIP, &mut out);
+            terrain.pack(done * MAP_W / PIECES, (done + 1) * MAP_W / PIECES, strip * STRIP, (strip + 1) * STRIP, &mut out);
             packed.push(out);
             // What the slot held before lies out of view.
-            ring.slots[s % SLOTS] = None;
-            ring.next = Some((s, done + 1));
+            ring.slots[strip % SLOTS] = None;
+            ring.next = Some((strip, done + 1));
             if done + 1 == PIECES {
-                ring.slots[s % SLOTS] = Some(s);
+                ring.slots[strip % SLOTS] = Some(strip);
                 ring.next = None;
             }
         }

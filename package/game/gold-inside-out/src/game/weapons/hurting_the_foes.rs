@@ -67,7 +67,7 @@ pub fn hurt_foes(
             Hit::Scorch { what: Lit::Foe(who), amount, lead } => deal.push((who, amount, lead, How::Fire)),
             Hit::Blast { at, radius, amount, lead } => {
                 for e in in_order(foes.iter().map(|(e, _, b)| return (e, b))) {
-                    let (_, f, b) = foes.get(e).unwrap();
+                    let (_, f, b) = foes.get(e).expect("every enemy in this blast came from the foes query, so it is still there");
                     let d = (b.pos.distance(at) - f.stats().size * 0.6).max(0.0);
                     if d < radius {
                         deal.push((e, amount * (1.0 - 0.55 * d / radius), lead, How::Blast));
