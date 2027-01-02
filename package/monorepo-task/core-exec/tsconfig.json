@@ -1,8 +1,9 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
-    // The step support lives in its own package, imported by path so a step runs before any install; the project root
-    // has to contain that package's sources.
+    // The step support, the download retry policy, the step test fixture and the Pants task invocation helper live in
+    // packages of their own, imported by path so a step runs before any install; the project root has to contain those
+    // packages' sources.
     "rootDir": "../..",
   },
   "include": [
@@ -10,10 +11,20 @@
     "src/**/*.json",
     "*.config.ts",
     "asset/readme/**/*.ts",
+    "../../download-retry/core/src/download-retry.ts",
+    "../../download-retry/core/src/index.ts",
     "../../github-actions-step/core/src/github-actions-step-support.ts",
     "../../github-actions-step/core/src/github-actions-step-support-program.ts",
     "../../github-actions-step/core/src/github-actions-step-support-windows-program.ts",
     "../../github-actions-step/core/src/github-actions-step-support-windows-quoting.ts",
     "../../github-actions-step/core/src/index.ts",
+    "../../github-actions-step/test-fixture/src/github-actions-step-fixture.ts",
+    "../../github-actions-step/test-fixture/src/github-actions-step-fixture-fake-tools.ts",
+    "../../github-actions-step/test-fixture/src/github-actions-step-fixture-process.ts",
+    "../../github-actions-step/test-fixture/src/github-actions-step-fixture-types.ts",
+    "../../pants-task-invocation/core/src/index.ts",
+    "../../pants-task-invocation/core/src/pants-target-kind-of-build.ts",
+    "../../pants-task-invocation/core/src/pants-task-invocation.ts",
+    "../../github-actions-step/test-fixture/src/recording-stand-in-programs-fixture.ts",
   ]
 }

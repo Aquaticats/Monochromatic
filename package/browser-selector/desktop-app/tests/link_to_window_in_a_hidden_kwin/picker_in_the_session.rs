@@ -4,18 +4,6 @@
 //! a window that holds the keyboard,
 //! and the server that the client starts.
 
-/// The fixture browsers of the nested session's tests.
-/// What:
-///     The module `fixtures`,
-///     which `main.rs` takes from the folder of those tests.
-///     `crate::` starts a path at this test program's own top.
-/// Why:
-///     Both test programs register the same two browsers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fixtures from '../picker_in_a_nested_wayland_session/fixtures.ts';
-/// ```
 use crate::fixtures;
 /// The argument that makes the server program the picker on its own.
 /// What:
@@ -28,6 +16,30 @@ use crate::fixtures;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
+/// The fixture browsers of the nested session's tests.
+/// What:
+///     The module `fixtures`,
+///     which `main.rs` takes from the folder of those tests.
+///     `crate::` starts a path at this test program's own top.
+/// Why:
+///     Both test programs register the same two browsers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtures from '../picker_in_a_nested_wayland_session/fixtures.ts';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
+/// A request.
+/// What:
+///     `Request` of the shared crate.
+/// Why:
+///     A request of another build makes a server leave.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
+/// ```
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The connection between the client and the server.
 /// What:
 ///     A module of the crate the client and the server share,
@@ -40,7 +52,7 @@ use browser_selector_shared_by_client_and_server::command_line_of_the_server_pro
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
+use connection_between_a_client_and_its_server::connection;
 /// Send one message.
 /// What:
 ///     `write_message` of the message format.
@@ -51,18 +63,7 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector-shared/messages';
 /// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
-/// A request.
-/// What:
-///     `Request` of the shared crate.
-/// Why:
-///     A request of another build makes a server leave.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
-/// ```
-use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+use connection_between_a_client_and_its_server::messages::write_message;
 /// The hidden KWin.
 /// What:
 ///     `HiddenKwin` of the crate that starts a program in a hidden KWin for a test.
@@ -503,8 +504,8 @@ impl PickerSession {
         // const connected = tryConnect(address); return connected?.processOfTheOtherEnd();
         // ```
         let address =
-            connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
-        let connected = connection::connect(&address).ok()?;
+            connection::address_for(SERVER_PROGRAM_NAME, self.kwin.runtime()).expect("an address");
+        let connected = connection::connect(&address, std::time::Duration::from_secs(10)).ok()?;
         let process = connected.process_of_the_other_end().ok()?;
         return u32::try_from(process).ok();
     }
@@ -523,7 +524,7 @@ impl PickerSession {
     /// ```
     pub fn end_the_server(&self) {
         let address =
-            connection::address_for_runtime_folder(self.kwin.runtime()).expect("an address");
+            connection::address_for(SERVER_PROGRAM_NAME, self.kwin.runtime()).expect("an address");
         // What:     `let Ok(mut connected) = ... else { return; };` takes the connection or leaves.
         // Why:      No server, nothing to end.
         //
@@ -531,7 +532,8 @@ impl PickerSession {
         // ```ts
         // const connected = tryConnect(address); if (!connected) return;
         // ```
-        let Ok(mut connected) = connection::connect(&address) else {
+        let Ok(mut connected) = connection::connect(&address, std::time::Duration::from_secs(10))
+        else {
             return;
         };
         // What:     A `Request { ... }` record; `b"..."` is a list of bytes written as text, `.to_vec()` makes it
@@ -552,7 +554,7 @@ impl PickerSession {
         // A server that is already leaving may have closed the connection; the wait below judges.
         let _ = write_message(&mut connected, &request.to_fields());
         wait_for("the server to leave", &self.kwin, || {
-            return connection::connect(&address).is_err();
+            return connection::connect(&address, std::time::Duration::from_secs(10)).is_err();
         });
     }
 }

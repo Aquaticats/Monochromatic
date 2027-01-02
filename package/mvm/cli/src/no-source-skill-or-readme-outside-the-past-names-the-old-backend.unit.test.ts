@@ -64,7 +64,7 @@ const REFUSAL_PLACE = 'package/mvm/cli/src/backend/registry.ts';
  The same refusal in the Rust program in front of it, and the test that pins its words.
  */
 const RUST_REFUSAL_PLACES: ReadonlySet<string> = new Set([
-  'package/mvm/cli-rust/src/backend_refusal.rs',
+  'package/mvm/cli-rust/src/answering_commands/backend_refusal.rs',
   'package/mvm/cli-rust/tests/refusal_answering.rs',
 ],);
 

@@ -3,17 +3,6 @@
 //! after its idle time,
 //! and at once when another server runs already.
 
-/// The harness,
-/// from the file beside this one.
-/// What:
-///     `crate::` starts a path at this test program's own top.
-/// Why:
-///     Each test runs one server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as runningServer from './running_server.ts';
-/// ```
 use crate::running_server;
 /// The server program's path.
 /// What:
@@ -48,17 +37,18 @@ use crate::running_server::answer;
 /// import { endedInTime } from './running_server.ts';
 /// ```
 use crate::running_server::ended_in_time;
-/// The connection between the client and the server.
+/// The harness,
+/// from the file beside this one.
 /// What:
-///     The library's module for the socket.
+///     `crate::` starts a path at this test program's own top.
 /// Why:
-///     One test asks whether anybody still listens.
+///     Each test runs one server.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// import * as runningServer from './running_server.ts';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -70,6 +60,17 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
+/// The connection between the client and the server.
+/// What:
+///     The library's module for the socket.
+/// Why:
+///     One test asks whether anybody still listens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
 /// A started process.
 /// What:
 ///     `Command` describes a process before it starts.
@@ -137,9 +138,10 @@ fn a_client_of_another_build_ends_the_server_once_its_windows_are_closed() {
     // ```ts
     // assert.throws(() => connect(addressForRuntimeFolder(runtime)));
     // ```
-    let address = connection::address_for_runtime_folder(&server.runtime).expect("an address");
+    let address =
+        connection::address_for(SERVER_PROGRAM_NAME, &server.runtime).expect("an address");
     assert!(
-        connection::connect(&address).is_err(),
+        connection::connect(&address, std::time::Duration::from_secs(10)).is_err(),
         "the server still listens"
     );
     assert!(

@@ -32,6 +32,9 @@ mvm --backend gcloud run-commit --disk-gib 100 -- pnpm test
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
 
+# Put a local file on the machine before the command starts, and name its guest target
+mvm --backend gcloud run-commit --push results.bin --push local.bin=logs/input.bin -- sha256sum results.bin
+
 # Start the command again elsewhere when a spot machine is taken away
 mvm --backend auto run-commit --again-when-taken-away -- pnpm test
 
@@ -314,6 +317,17 @@ refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries | mvm-uses-shared-ef
 
 The template holds the pinned toolchain and the checkout:
 a run boots from the template when it exists.
+Each run prints one plain line when its machine starts and one when it ends.
+The start line says it starts from what was kept for the template on that provider,
+or that it starts from nothing and why.
+The end line says what it kept for the next run of this name and until when,
+or that it kept nothing and why.
+On Beam the template expires 24 hours after it was made and the next `run-commit` at Beam removes it beside its work,
+or sooner with `mvm --backend beam remove-template <template name>`.
+On Google Cloud the boot disk is kept 24 hours after it was made and removed sooner with `mvm --backend gcloud remove-template <template name>`.
+On Amazon,
+Hyper-V,
+UTM and in a container no template is kept between runs.
 On Beam and Google Cloud the run executes setup as one guest phase and the typed command as the next.
 On Google Cloud,
 when the worktree has no template yet,
@@ -366,13 +380,37 @@ and every other refusal still ends the run.
 The guest command's global Git configuration is an empty file under `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
 not `/dev/null`.
-What the preparation installs follows from the words of the command:
-the packages it names and the tools it calls.
-A command that names neither gets no pinned tool,
-and the run says so in one line:
-a command hidden in an encoded script is not seen,
-so name a tool it needs in the command line too,
-as in `command -v cargo; …`.
+Before a machine is rented,
+`mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
+rust (Rust and a C compiler),
+npm (the repository's npm packages),
+android (the Android SDK and Java),
+java (only the JDK),
+pinned-tools (the repository's pinned build tools),
+windows-target (the Windows Rust target and its linker) and
+qml (the Qt QML runtime),
+with the word of the command,
+the package folder it names,
+or the `--needs` value that asked for each one.
+What the stored image already carries is not listed.
+When no tool name in the command was recognized,
+the line says so first,
+because then something the hidden command needs is probably missing:
+a command hidden in an encoded script is not seen.
+Add a missing need by name,
+without naming a tool in the hidden command itself:
+`--needs android`,
+`--needs java`,
+`--needs rust`,
+`--needs npm`,
+`--needs pinned-tools`,
+`--needs windows-target`,
+`--needs qml`,
+or `--needs <package folder>`,
+such as `--needs package/music-player/android-app`,
+which adds what that package needs.
+An unknown name is refused before a machine is rented,
+with the list of names above.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -456,6 +494,15 @@ the readings and what would change that:
 a kernel with iocost or BFQ and the `io` controller enabled.
 Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
 a relative path starts at the checkout root.
+Each `--push PATH` or `--push LOCAL=TARGET` puts one local file on the machine after the checkout stands and before the command starts,
+at Beam and at Google Cloud,
+with `=` or `\` in a name written `\=` or `\\`;
+a bare path goes to that path below the top of the checkout,
+a relative target starts at the checkout root,
+and a target outside the checkout must lie below `/tmp`,
+`/var/tmp` or `/home/ubuntu`.
+The file is removed after the command and its `--pull` files are read and before the template is kept;
+a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
 When a pull fails because the machine is gone,
@@ -576,7 +623,7 @@ and tries that region once more;
 with no unused kept disk there it moves to the next region as before.
 `mvm --backend gcloud leftovers` names each kept template disk with its zone,
 label and age,
-and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and `mvm --backend gcloud destroy --all --no-enforce-one-round` reports fresh ones as kept templates
 and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
 carries the `mvm=true` and `mvm-template=<template name>` labels and that no running machine has attached;
@@ -588,7 +635,8 @@ A `destroy` given a template's name says it is a template and names that command
 A Google Cloud `run-commit` that receives `SIGINT`,
 `SIGTERM` or `SIGHUP` removes its machine and the disk it made,
 then ends with a failure;
-a disk already saved as the worktree's template stays.
+a disk already saved as the worktree's template is removed with it too,
+because the run boots that disk itself.
 A later signal only says that the removal is still going,
 and a gone reader of its output does not stop it.
 A removal that fails is said so,
@@ -634,7 +682,7 @@ then shut the guest down
 convert the machine's disk into a hidden part file and rename it over the template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
 `mvm --backend libvirt leftovers` names kept local templates,
-and `mvm --backend libvirt destroy --all` reports them as kept templates rather than deleting a warm cache.
+and `mvm --backend libvirt destroy --all --no-enforce-one-round` reports them as kept templates rather than deleting a warm cache.
 `mvm --backend libvirt remove-template <template name>` removes one kept local
 template from `~/.local/share/mvm/run-commit/`;
 it refuses a name that is not a file in that store or that names a machine,

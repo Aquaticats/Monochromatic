@@ -83,10 +83,12 @@ export async function beamRunCommit({
   diskGiB,
   keepNoDisk,
   memoryGiB,
+  addedNeeds,
   name,
   needs,
   prefix,
   pull = [],
+  push = [],
   quietReport,
   quotaWaitSeconds,
   rental,
@@ -99,10 +101,12 @@ export async function beamRunCommit({
   readonly diskGiB?: number;
   readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly rental?: RentalKind;
@@ -130,10 +134,12 @@ export async function beamRunCommit({
       ...(commit === undefined ? {} : { commit, }),
       ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+      ...(addedNeeds === undefined ? {} : { addedNeeds, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
       ...(rental === undefined ? {} : { rental, }),

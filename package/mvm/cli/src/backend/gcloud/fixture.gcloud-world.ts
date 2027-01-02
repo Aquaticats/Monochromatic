@@ -87,6 +87,13 @@ export type WorldMachineType = {
   readonly guestCpus: number;
   readonly memoryMb: number;
   readonly architecture?: string;
+  /**
+   Graphics cards built into the type, as Google Cloud's record names them.
+   */
+  readonly accelerators?: readonly {
+    readonly guestAcceleratorType: string;
+    readonly guestAcceleratorCount: number
+  }[];
 };
 
 /**
@@ -145,6 +152,18 @@ export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
 export type GcloudWorld = {
   readonly project?: string;
   readonly instances?: readonly WorldInstance[];
+  /**
+   Machines whose create operation Google accepted and whose instance is not listed yet; listing operations answers an insert operation for each and makes them listed.
+   */
+  readonly pendingCreates?: readonly WorldInstance[];
+  /**
+   How many more operation listings answer before a pending create's machine is listed; none when left out.
+   */
+  readonly operationListsBeforeListed?: number;
+  /**
+   Whether the operation of a pending create has ended by the time the operation listing that lists its machine answers.
+   */
+  readonly pendingCreatesEndUnseen?: boolean;
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly WorldDisk[];
   readonly images?: readonly WorldImage[];
@@ -156,6 +175,7 @@ export type GcloudWorld = {
   readonly serialReadsBeforeHalted?: number;
   readonly guestNeverHalts?: boolean;
   readonly haltSshExitCode?: number;
+  readonly clearingConnectionFails?: string;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
   readonly sshCommandHeldContains?: string;
@@ -291,6 +311,27 @@ export type GcloudWorld = {
    the pretend guest answers it, once, as Google taking it back before a pull.
    */
   readonly guestVanishesAfterCommand?: boolean;
+  /**
+   Operations the stand-in answers for `compute operations list`, in its own shape.
+   */
+  readonly operations?: readonly {
+    readonly operationType: string;
+    readonly targetLink: string;
+    readonly status?: string;
+    readonly zone?: string;
+  }[];
+  /**
+   Failure words the stand-in answers for `compute operations list`, absent when it answers.
+   */
+  readonly operationsFails?: string;
+  /**
+   How many operation listings answer empty before the world's operations appear.
+   */
+  readonly operationListingsBeforeGoneOperation?: number;
+  /**
+   Which operation a vanished machine leaves: preempted by Google, delete by somebody, or none.
+   */
+  readonly vanishOperationType?: 'preempted' | 'delete' | 'none';
 };
 
 /**

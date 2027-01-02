@@ -37,6 +37,9 @@
 //!   the fcitx input method's options and files.
 //! - `kwin_for_a_test.rs`:
 //!   the hidden KWin session itself.
+//! - `kwin_clipboard.rs`:
+//!   the session's clipboard,
+//!   read through `ext_data_control_manager_v1`.
 //! - `kwin_hidden_input.rs`:
 //!   the click and modifier-held keys on the hidden KWin session.
 
@@ -64,6 +67,9 @@ pub mod fake_input_wayland_proxy;
 pub mod files_and_programs_opened;
 /// The Qt 6 probe and KWin window report script used by the input method test.
 pub mod ime_probe;
+/// The session's clipboard,
+/// read through `ext_data_control_manager_v1`.
+pub mod kwin_clipboard;
 /// Keys through KWin's fake input protocol.
 pub mod kwin_fake_input;
 /// The fcitx input method's options and files.

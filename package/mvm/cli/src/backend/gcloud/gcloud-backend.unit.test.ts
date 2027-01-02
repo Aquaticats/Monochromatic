@@ -495,9 +495,14 @@ await describe({
       },
     },),
     it({
-      name: 'gcloudNetworkRoute defaults to iap-nat, accepts external-ip and refuses anything else',
+      name: 'gcloudNetworkRoute defaults to iap-external-ip, accepts the two others and refuses anything else',
       fn: async () => {
         using _unset = withEnv({ name: GCLOUD_NETWORK_ENV, },);
+        expect(gcloudNetworkRoute(),).toBe('iap-external-ip',);
+        using _nat = withEnv({
+          name: GCLOUD_NETWORK_ENV,
+          value: 'iap-nat',
+        },);
         expect(gcloudNetworkRoute(),).toBe('iap-nat',);
         using _set = withEnv({
           name: GCLOUD_NETWORK_ENV,
@@ -907,6 +912,7 @@ await describe({
           what: 'machine-types list',
         },);
         expect(type,).toEqual({
+          accelerators: [],
           memoryGiB: 8,
           name: 'n4-highcpu-4',
           region: 'northamerica-northeast1',
@@ -1777,6 +1783,45 @@ await describe({
         },),).toHaveLength(2,);
       },
     },),
+    it({
+      name: "deletes nothing for a machine without mvm's ownership label",
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding the named machine without mvm's label.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [{
+              labels: {},
+              machineType: 'n4-highcpu-4',
+              name: 'mvm-dev',
+              status: 'RUNNING',
+              zone: 'northamerica-northeast1-a',
+            },],
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runGcloudCli({
+          args: ['destroy', 'dev',],
+          env: gcloudEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('no mvm-managed Google Cloud machine named dev',);
+        /**
+         Calls the stand-in recorded, with no delete.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.some(function isDelete(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'delete');
+        },),).toBe(false,);
+      },
+    },),
   ],
 },);
 
@@ -2070,6 +2115,7 @@ await describe({
           args: [
             'destroy',
             '--all',
+            '--no-enforce-one-round',
           ],
           env: gcloudEnv({ state, }),
           sandbox,
@@ -2252,6 +2298,51 @@ await describe({
         expect(said,).toContain('PERMISSION_DENIED',);
       },
     },),
+    it({
+      name: 'returns once two reads find no owned machine when the listed name has no label',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose named machine carries no mvm label.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [{
+              labels: {},
+              machineType: 'n4-highcpu-4',
+              name: 'mvm-dev',
+              status: 'RUNNING',
+              zone: 'northamerica-northeast1-a',
+            },],
+            zones: standardZones(),
+          },
+        },);
+        using _command = withEnv({
+          name: GCLOUD_COMMAND_ENV,
+          value: JSON.stringify([
+            STAND_IN_RUNTIME,
+            join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
+          ],),
+        },);
+        using _dir = withEnv({ name: 'MVM_FAKE_GCLOUD_DIR', value: state, },);
+        await waitUntilGcloudGone({
+          name: 'dev',
+          pollMs: 5,
+          project: STAND_IN_PROJECT_RECORD,
+          rl: QUIET_LOG,
+          timeoutMs: HANG_LIMIT_MS,
+          zones: ['northamerica-northeast1-a',],
+        },);
+        /**
+         Calls the stand-in recorded, with at least two listing reads.
+         */
+        const calls = await gcloudCalls({ state, },);
+        expect(calls.filter(function isInstanceList(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'list');
+        },).length,).toBeGreaterThanOrEqual(2,);
+      },
+    },),
   ],
 },);
 
@@ -2301,7 +2392,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a,northamerica-northeast1-b,northamerica-northeast1-c,us-central1-a,us-central1-b',);
-        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
+        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture,accelerators)',);
       },
     },),
     it({

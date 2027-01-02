@@ -36,9 +36,11 @@ use super::support::{
 use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::support_fixture_service::{
-    Fixture,
-    FixtureService,
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::{
+    service_runtime_of,
+    start_the_service,
+    stop_the_service,
 };
 use crate::support_observation::{
     Observed,
@@ -193,7 +195,7 @@ fn world(name: &str) -> World {
     );
     let shell_path: OsString = shell_path(&fixture, stand_in.as_path());
     // The first wrapped command starts the fixture's own service, in the runtime directory it hands that command, and this
-    //  control stops and starts that one (`the_service_lock`).
+    //  control stops and starts that one (`stop_the_service` and `start_the_service`).
     return World {
         fixture,
         repo,
@@ -201,59 +203,6 @@ fn world(name: &str) -> World {
         shell_path,
         stand_in,
     };
-}
-
-/// What:
-///  The registry holding the fixture's own service,
-///  which every wrapped command of this fixture reaches.
-/// Why:
-///   The settings a push needs live in the memory of the service the command spoke to,
-/// so a control that takes them away has to stop that service.
-/// A service the control starts itself sits in a runtime directory of its own,
-/// which no command of this fixture is told about:
-/// it holds none of the settings,
-/// and stopping it proves nothing (issue 6447).
-fn the_service_lock(fixture: &Fixture) -> std::sync::MutexGuard<'_, Option<FixtureService>> {
-    return fixture.service.lock().expect("the fixture's service");
-}
-
-/// The runtime directory the fixture's service listens in,
-/// which every wrapped command of this fixture is told.
-fn service_runtime_of(fixture: &Fixture) -> PathBuf {
-    let service: std::sync::MutexGuard<'_, Option<FixtureService>> = the_service_lock(fixture);
-    let started: &FixtureService = service
-        .as_ref()
-        .expect("a wrapped command started the fixture's service");
-    return started.runtime.clone();
-}
-
-/// What the manager does when the worktree's service has gone:
-/// ends it and everything it started,
-/// and with the process its memory of the settings.
-fn stop_the_service(fixture: &Fixture) {
-    let service: std::sync::MutexGuard<'_, Option<FixtureService>> = the_service_lock(fixture);
-    let started: &FixtureService = service
-        .as_ref()
-        .expect("a wrapped command started the fixture's service");
-    started.stop_all();
-}
-
-/// What:
-///  Starts the worktree's service again,
-///  in the runtime directory the commands of this fixture already look in.
-/// Why:
-///   The manager starts one instance per worktree,
-/// and the fixture has none,
-/// so the control starts the new one where the last one listened and holds nothing of its memory.
-fn serve_the_service(
-    fixture: &Fixture,
-    git_dir: &Path,
-) {
-    let service: std::sync::MutexGuard<'_, Option<FixtureService>> = the_service_lock(fixture);
-    let started: &FixtureService = service
-        .as_ref()
-        .expect("a wrapped command started the fixture's service");
-    started.serve(fixture, git_dir);
 }
 
 /// What:
@@ -594,7 +543,7 @@ fn a_push_a_restarted_service_has_to_try_again_stops_and_names_the_command() {
         "the promoted record no longer waits where no round looks"
     );
     // The manager's next instance of this worktree, which holds nothing of the memory the last one had.
-    serve_the_service(&world.fixture, git_dir(&world).as_path());
+    start_the_service(&world.fixture, git_dir(&world).as_path());
     let notice: PathBuf = git_policy_cli::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_record_text::notice_directory(
         git_dir(&world).as_path(),
     );

@@ -251,7 +251,7 @@ await describe({
         // 503 ended the request here rather than being handed off by its status.
         expect(calls.map(call => labelOf(call.model,),),).toEqual([labelOf(HEAD,),],);
         expect(result.stopReason,).toBe('error',);
-        expect(result.errorMessage,).toContain(`${labelOf(HEAD,)} stopped the request under its content policy:`,);
+        expect(result.errorMessage,).toContain(`${labelOf(HEAD,)} stopped the request under its content policy, so start a fresh run:`,);
         // The advisory is kept, while the retryable status Pi would restart on is not.
         expect(result.errorMessage,).toContain(POLICY_STOP_TEXT,);
         expect(result.errorMessage,).not.toContain(`${UNAVAILABLE_STATUS}:`,);

@@ -16,8 +16,19 @@
 // Why:  the stand-in scripts and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::now_ms;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 
 /// Import the filesystem calls that build the sandbox and its kept file.
 use std::fs;
@@ -32,11 +43,6 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-};
-/// Import the wall clock for the kept file's moment.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
 };
 
 /// Import the timestamp type that formats the kept file's moment.
@@ -88,7 +94,7 @@ struct Scenario {
 }
 
 /// The scenarios both programs answer.
-const SCENARIOS: [Scenario; 15] = [
+const SCENARIOS: [Scenario; 16] = [
     Scenario {
         name: "default floors",
         args: &[],
@@ -128,6 +134,12 @@ const SCENARIOS: [Scenario; 15] = [
     Scenario {
         name: "on-demand rental",
         args: &["--rental", "on-demand"],
+        price_age_ms: Some(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    Scenario {
+        name: "no-spot rental",
+        args: &["--no-spot"],
         price_age_ms: Some(FRESH_AGE_MS),
         expect_handover: false,
     },
@@ -193,29 +205,6 @@ struct Sandbox {
     node_marker: PathBuf,
     /// The file the trap `node` writes its arguments to.
     node_args: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
 }
 
 /// Format a moment a given age before now as an ISO timestamp with milliseconds.
@@ -308,7 +297,9 @@ fn run_program(
     command.env_clear();
     command.env("HOME", sandbox.home.as_os_str());
     command.env("PATH", sandbox.bin.as_os_str());
-    return command.output().expect("the program under test must start");
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Remove the trap `node` markers between runs.
@@ -319,6 +310,53 @@ fn clear_marker(sandbox: &Sandbox) {
     if sandbox.node_args.exists() {
         fs::remove_file(sandbox.node_args.as_path()).expect("the old args must be removable");
     }
+}
+
+/// The Rust program answers `--no-spot` byte for byte as `--rental on-demand` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers --no-spot like --rental on-demand', () => { ... });
+/// ```
+#[test]
+fn no_spot_answers_like_on_demand() {
+    let sandbox: Sandbox = make_sandbox("mvm-beam-no-spot-");
+    write_price_list(sandbox.home.as_path(), FRESH_AGE_MS);
+    let no_spot: Output = run_program(
+        Path::new(BIN),
+        &[],
+        &Scenario {
+            name: "no-spot rental",
+            args: &["--no-spot"],
+            price_age_ms: Some(FRESH_AGE_MS),
+            expect_handover: false,
+        },
+        &sandbox,
+    );
+    let on_demand: Output = run_program(
+        Path::new(BIN),
+        &[],
+        &Scenario {
+            name: "on-demand rental",
+            args: &["--rental", "on-demand"],
+            price_age_ms: Some(FRESH_AGE_MS),
+            expect_handover: false,
+        },
+        &sandbox,
+    );
+    assert_eq!(
+        (
+            no_spot.status.code(),
+            String::from_utf8_lossy(no_spot.stdout.as_slice()),
+            String::from_utf8_lossy(no_spot.stderr.as_slice()),
+        ),
+        (
+            on_demand.status.code(),
+            String::from_utf8_lossy(on_demand.stdout.as_slice()),
+            String::from_utf8_lossy(on_demand.stderr.as_slice()),
+        ),
+        "--no-spot must answer byte for byte like --rental on-demand",
+    );
 }
 
 /// Both programs print the same streams and status for every fresh-list case,

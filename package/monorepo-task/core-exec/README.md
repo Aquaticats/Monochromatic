@@ -1264,7 +1264,8 @@ in `src/repo-tools-setup-cargo-installs.ts` and `src/music-player-notices-action
 Both call `runCargoBinstall` in `src/cargo-binstall-run.ts`.
 
 A failed transfer is asked again under the shared policy of
-[`@monochromatic-dev/download-retry-core`](../../download-retry/core/README.md):
+[`@monochromatic-dev/download-retry-core`](../../download-retry/core/README.md),
+which `src/load-download-retry.ts` passes on by path so the step runs before any install:
 `DOWNLOAD_RETRY_COUNT` retries with pauses that start at `DOWNLOAD_RETRY_DELAY_SECONDS` and double.
 The step warns before each retry,
 echoing `cargo-binstall`'s own output as it arrives,
@@ -1688,7 +1689,9 @@ With `--print-red-early` the command prints each red check's block as soon as th
 after its whole output is written,
 and prints the rest of the report when every check ends;
 a run by hand without the flag prints the same report as before.
-The changed paths are `git diff --name-only <base> HEAD`,
+The changed paths are `git diff --name-only -z <base> HEAD`,
+and a check that reads changed files' text asks for all of them at once,
+which one `git cat-file --batch -Z` reads for the base and the head,
 and the core-exec unit tests that name the workflow or action folder come from `git grep --files-with-matches`.
 The lint row reads the changed files alone,
 also when the change makes the lint check at GitHub read the whole tree,
@@ -1722,7 +1725,13 @@ takes the repository's landing lock,
 which is `flock` on a file in its common Git folder,
 held by a child that ends with the landing process,
 also when that process is killed,
-fetches again and repeats the checks when `main` moved anything outside `doc/`,
+fetches again,
+and repeats the checks only when `main` moved a path in a unit the branch changes too,
+where a unit is the package folder `package/<category>/<name>`,
+the first folder of a path outside `package/`,
+or `root` for a file at the root,
+and otherwise says `main moved in other packages; checks not run again`,
+or `main moved with doc pages only; checks not run again` when it moved only `doc/`,
 then merges the branch into `main` in the main checkout with the message,
 and waits,
 bounded,
@@ -2773,10 +2782,6 @@ so one red shard reddens the check while every other shard still finishes.
 The check fails while any selected package is red;
 its error lines name every red package,
 including those this push did not touch.
-
-The known-red list that used to leave packages out of the failure list was removed from this check.
-`src/known-red-oxlint-packages.ts` is an empty list that no check and no report reads;
-`ci-push-checks-testing.ts` still re-exports it.
 
 `ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`.
 A changed path under a package maps through `folderOfPath` to its package folder;
@@ -4048,6 +4053,7 @@ A crate gets no such run for a system when one of these holds:
   with why.
   The run prints the reason each time it passes the crate over.
 
+`rust-released-mac-programs.unit.test.ts` refuses reached crates' Mac excuses unless a C library cannot be built.
 `package-test-kinds.ts` refuses an entry that no longer leaves anything out,
 and a changed entry lints its crate again.
 

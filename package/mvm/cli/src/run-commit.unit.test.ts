@@ -513,6 +513,15 @@ function toolchainLockTextOf(): string {
         },
         version: '0.1.4-alpha.14',
       },
+      'cargo:monochromatic-git-policy-cli': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'c'.repeat(64,),
+            url: 'https://example.invalid/git-policy-cli.tar.gz',
+          },
+        },
+        version: '0.6.1-alpha.100',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
@@ -525,6 +534,10 @@ function toolchainLockTextOf(): string {
       'cargo:slint-viewer': {
         artifacts: {},
         version: '1.19.1',
+      },
+      'cargo:dylint-link': {
+        artifacts: {},
+        version: '6.8.0',
       },
       'ripgrep': {
         artifacts: {
@@ -1450,8 +1463,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: true,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: true,
+              needsWindowsTarget: false,
               needsWorkspace: false,
+              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate',], windowsTarget: [], },
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
@@ -1461,8 +1478,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: true,
+              needsWindowsTarget: false,
               needsWorkspace: true,
+              reasons: { android: [], java: [], npm: ['package/js-package',], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
             await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
@@ -1478,8 +1499,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: true,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: true,
+              needsWindowsTarget: false,
               needsWorkspace: true,
+              reasons: { android: [], java: [], npm: ['package/rust-crate-with-typescript',], pinnedTools: ['pants',], qml: [], rust: ['package/rust-crate-with-typescript',], windowsTarget: [], },
             },);
             const plainPackageNeeds = await runCommitNeedsOf({
               root,
@@ -1489,8 +1514,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: true,
+              needsWindowsTarget: false,
               needsWorkspace: false,
+              reasons: { android: [], java: [], npm: [], pinnedTools: ['pants',], qml: [], rust: [], windowsTarget: [], },
             },);
             const plain = await runCommitNeedsOf({
               root,
@@ -1500,8 +1529,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: false,
+              needsWindowsTarget: false,
               needsWorkspace: false,
+              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const tsrsNeeds = await runCommitNeedsOf({
               root,
@@ -1511,8 +1544,12 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: true,
+              needsWindowsTarget: false,
               needsWorkspace: true,
+              reasons: { android: [], java: [], npm: ['tsrs',], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
             const noLock = await runCommitNeedsOf({
               root: sandbox.home,
@@ -1521,8 +1558,12 @@ await describe({
             expect(noLock,).toEqual({
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsJava: false,
+              needsQmlRuntime: false,
               needsToolchain: false,
+              needsWindowsTarget: false,
               needsWorkspace: false,
+              reasons: { android: [], java: [], npm: [], pinnedTools: [], qml: [], rust: [], windowsTarget: [], },
             },);
           },
         },),
@@ -1727,6 +1768,74 @@ await describe({
             },);
             expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('changes that are not committed',);
+            expect(await beamCalls({ state, }),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'says on standard error what the machine carries and names an added need',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+              },
+            },);
+            const fixture = await gitFixture({ sandbox, },);
+            await writeFile(join(fixture.work, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            gitIn({ args: ['add', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['push', '--quiet', 'origin', 'main',], sandbox, work: fixture.work, },);
+            const result = await runCli({
+              args: [
+                'run-commit',
+                '--name',
+                'needs-cli-test',
+                '--needs',
+                'android',
+                '--',
+                'printf %s Y2FyZ28gdGVzdA== | base64 --decode | bash',
+              ],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stdout,).toBe('ok',);
+            expect(result.stderr,).toContain('the Android SDK and Java',);
+            expect(result.stderr,).toContain('--needs android',);
+            expect(result.stderr,).not.toContain('no tool name in the command was recognized',);
+          },
+        },),
+        it({
+          name: 'refuses an unknown named need before asking any provider',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const state = await prepareBeamWorld({ machines: {}, sandbox, },);
+            const fixture = await gitFixture({ sandbox, },);
+            await writeFile(join(fixture.work, 'chromapm.lock.json',), toolchainLockTextOf(),);
+            gitIn({ args: ['add', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',], sandbox, work: fixture.work, },);
+            gitIn({ args: ['push', '--quiet', 'origin', 'main',], sandbox, work: fixture.work, },);
+            const result = await runCli({
+              args: ['run-commit', '--needs', 'not-a-need', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('not-a-need',);
+            expect(result.stderr,).toContain('rust',);
+            expect(result.stderr,).toContain('npm',);
+            expect(result.stderr,).toContain('android',);
+            expect(result.stderr,).toContain('pinned-tools',);
             expect(await beamCalls({ state, }),).toEqual([],);
           },
         },),
@@ -2233,10 +2342,8 @@ await describe({
             expect(machineNames.filter(function isPrefixed(name: string,): boolean {
               return isEphemeralMachineName(name, 'mvm-qk-e',);
             },),).toHaveLength(1,);
-            /**
-             Invalid prefix refuses before any Beam call.
-             */
-            const callsBeforeInvalid = calls.length;
+            // An invalid prefix refuses before a machine is made. The cleanup the runs started asks Beam in the background
+            // too, so only the calls that make a machine are counted.
             const invalid = await runCli({
               args: ['run-commit', '--prefix', '!!', '--', 'true',],
               backendWords: ['--backend', 'beam',],
@@ -2246,7 +2353,9 @@ await describe({
             },);
             expect(invalid.exitCode,).toBe(1,);
             expect(invalid.stderr,).toContain('needs words of lowercase letters and digits',);
-            expect(await beamCalls({ state, },),).toHaveLength(callsBeforeInvalid,);
+            expect((await beamCalls({ state, },)).filter(function isNewMachine(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },),).toHaveLength(machineNames.length,);
           },
         },),
         it({
@@ -3452,7 +3561,7 @@ await describe({
           },
         },),
         it({
-          name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
+          name: 'on the route through Cloud NAT takes a slightly dearer option in a region whose NAT pair stands',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
@@ -3486,7 +3595,10 @@ await describe({
             const result = await runCli({
               args: ['run-commit', '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
-              env: await gcloudCliEnv({ sandbox, state, },),
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_NETWORK: 'iap-nat',
+              },
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);

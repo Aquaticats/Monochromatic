@@ -434,6 +434,31 @@ moved rules keep their codes there.
    which a smaller machine would not shorten,
    while a job that waits for a person idles on any size.
    Time times price of the whole job tells them apart.
+- `NDF`:
+   The owner,
+   2027-01-01,
+   on 127 files that only the music player's release uses:
+   "My impression:
+   Even the music player shouldn't need these scripts.
+   Maybe we are overcomplicating the release process too."
+   And:
+   "How can we prevent this from recurring?"
+   All of them were written in December 2026.
+   A linter rule against shell in workflows named only the way out,
+   a TypeScript program,
+   so one commit made 8,254 lines of programs and tests out of 1,298 lines of workflow.
+   Then an agent was about to move them all into a package of their own,
+   after measuring what they import and not whether anybody needs them.
+- `TBG`:
+   The owner,
+   2027-01-02,
+   asked whether big packages should keep choosing single test files:
+   "large packages who wants to run fewer tests should be split apart anyway."
+   And,
+   on a sentence that sounded as if Pants did the splitting:
+   "Packages code and whatever should be split."
+   The programs that picked test files had 3,500 lines
+   ([decision](../decision/pants-decides-which-checks-run-and-remembers-what-passed.md)).
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.
@@ -442,6 +467,21 @@ moved rules keep their codes there.
    Destroy as soon as idle",
    and "Spot's reclaim risk raises with time."
    A machine kept for later costs money and may be gone when it is needed.
+   A machine for a whole task waits between its runs since 2027-01-01,
+   and is not a spot machine for that reason
+   ([decision](../decision/a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md)).
+- `OMT`,
+   `NSP`:
+   The owner,
+   2027-01-01:
+   "Whenever we want some persistent machines to do everything
+   (this wording is vague but you get what you mean now
+   but agents wouldn't get what this means if you keep this exact wording),
+   no spot.
+   Otherwise,
+   auto."
+   Until then an agent rented a machine for every test run and built everything from nothing on it,
+   five times per task at the median.
 - `PVQ`:
    A summary reads as a placeholder left in the draft.
 - `QRX`:

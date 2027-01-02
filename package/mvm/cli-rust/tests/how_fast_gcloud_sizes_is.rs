@@ -14,6 +14,11 @@
 // Why:  the program under test exists on Unix alone.
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::iso_now;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -30,12 +35,8 @@ use std::process::Command;
 use std::time::{
     Duration,
     Instant,
-    SystemTime,
-    UNIX_EPOCH,
 };
 
-/// Import the timestamp type that formats the kept files' moments.
-use jiff::Timestamp;
 /// Import the comparison of two programs that take turns.
 use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
     Rounds,
@@ -91,20 +92,6 @@ const MOST_TIMES_DIRECT: f64 = 1.25;
 /// Most the two control arms may differ before the run says nothing.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
 
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
-}
-
-/// Format the current moment as an ISO timestamp with milliseconds.
-fn iso_now() -> String {
-    let instant = Timestamp::from_millisecond(now_ms()).expect("moment must be in range");
-    return instant.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string();
-}
-
 /// Write the fresh kept files today's program and this program read,
 /// including the kept zone list the listing uses without named zones.
 fn write_fresh_files(home: &Path) {
@@ -118,6 +105,7 @@ fn write_fresh_files(home: &Path) {
     fs::create_dir_all(types_dir.as_path()).expect("the kept types folder must be creatable");
     let mut machine_type = serde_json::Map::new();
     machine_type.insert("name".to_owned(), Value::String("n4-highcpu-4".to_owned()));
+    machine_type.insert("accelerators".to_owned(), Value::Array(Vec::new()));
     machine_type.insert("zone".to_owned(), Value::String(ZONE.to_owned()));
     machine_type.insert("region".to_owned(), Value::String(REGION.to_owned()));
     machine_type.insert("vcpus".to_owned(), Value::from(4));
@@ -134,7 +122,7 @@ fn write_fresh_files(home: &Path) {
     kept_map.insert("zones".to_owned(), Value::Object(zones));
     let kept = Value::Object(kept_map);
     fs::write(
-        types_dir.join(format!("{digest}.shape-1.json")).as_path(),
+        types_dir.join(format!("{digest}.shape-2.json")).as_path(),
         kept.to_string(),
     )
     .expect("the kept types file must be writable");

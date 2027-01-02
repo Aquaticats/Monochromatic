@@ -54,10 +54,12 @@ export async function libvirtRunCommit({
   diskGiB,
   keepNoDisk,
   memoryGiB,
+  addedNeeds,
   name,
   needs,
   prefix,
   pull = [],
+  push = [],
   quietReport,
   vcpus,
   words,
@@ -67,10 +69,12 @@ export async function libvirtRunCommit({
   readonly diskGiB?: number;
   readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly push?: readonly string[];
   readonly quietReport?: boolean;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -88,10 +92,12 @@ export async function libvirtRunCommit({
       ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+      ...(addedNeeds === undefined ? {} : { addedNeeds, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      push,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,

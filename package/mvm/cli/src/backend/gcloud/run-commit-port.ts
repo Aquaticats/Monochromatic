@@ -10,16 +10,17 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
-import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
+import { fullNameOf, } from './full-name-of-a-google-machine.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
+import { pushFileToGcloudRunCommitMachine, } from './gcloud-run-commit-push-file.ts';
+import { gcloudRunCommitScriptFile, } from './gcloud-run-commit-script-file.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -47,15 +48,16 @@ import {
   removeOtherGcloudRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { gcloudRunCommitKeptLines, } from './run-commit-kept-lines.ts';
 import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
 import {
   isGcloudRegionDiskQuotaNear,
   readGcloudRegionDiskQuota,
 } from './run-commit-disk-quota.ts';
-import {
-  guestCommandOutcomeOf,
-  type GuestCommandOutcome,
+import type {
+  GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
+import { gcloudStreamOutcome, } from './gcloud-stream-outcome.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -190,9 +192,8 @@ export function createGcloudRunCommitPort({
         },);
       }
     },
-    fullNameOf(name: string,): string {
-      return `${VM_PREFIX}${name}`;
-    },
+    fullNameOf,
+    ...gcloudRunCommitKeptLines({ machines, }),
     isRecoverableCreateFailure(error: unknown,): boolean {
       /**
        Kind of refusal this Google Cloud create ended with.
@@ -240,10 +241,28 @@ export function createGcloudRunCommitPort({
           ?? '',
       },);
     },
+    async pushFile({
+      guestPath,
+      hostPath,
+      name,
+    },): Promise<string> {
+      return await pushFileToGcloudRunCommitMachine({
+        guestPath,
+        hostPath,
+        machines,
+        name,
+      },);
+    },
+    scriptFile: gcloudRunCommitScriptFile,
     async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
+      /**
+       Recorded state of this machine, when its create recorded it.
+       */
+      const state = machines.get(name,);
       return await gcloudMachineGoneAfterPull({
         name,
         rl,
+        ...((state === undefined) ? {} : { zone: state.zone, }),
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {
@@ -305,9 +324,16 @@ export function createGcloudRunCommitPort({
       words,
     },): Promise<number> {
       /**
+       Recorded state of this machine, when its create recorded it.
+       */
+      const state = machines.get(name,);
+      /**
        Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const resolved = await targetOfGcloudCommandStream(name,);
+      const resolved = await targetOfGcloudCommandStream({
+        name,
+        ...((state === undefined) ? {} : { zone: state.zone, }),
+      },);
       if (resolved.kind === 'gone')
         return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
       return await streamGcloudCommand({
@@ -323,41 +349,13 @@ export function createGcloudRunCommitPort({
       signal,
       words,
     },): Promise<GuestCommandOutcome> {
-      /**
-       Resolved machine and connection facts, or absent when the machine is gone.
-       */
-      const resolved = await targetOfGcloudCommandStream(name,);
-      if (resolved.kind === 'gone') {
-        return {
-          code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-          detail: 'the machine is gone',
-          goneReason: { kind: 'unknown', },
-          kind: 'connection-lost',
-        };
-      }
-      /**
-       Exit status the streamed command reported.
-       */
-      const code = await streamGcloudCommand({
+      return await gcloudStreamOutcome({
         ioWeightAvailable,
+        machines,
         name,
+        rl,
         ...(signal === undefined ? {} : { signal, }),
-        target: resolved.target,
         words,
-      },);
-      // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
-      // a lost one and keeps no template, with the status that says which loss it was.
-      if (runCommitCommandWasLost(code,)) {
-        return {
-          code,
-          detail: `the command stream ended with status ${String(code,)}`,
-          kind: 'connection-lost',
-          ...((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS) ? { goneReason: { kind: 'unknown' as const, }, } : {}),
-        };
-      }
-      return guestCommandOutcomeOf({
-        code,
-        detail: `gcloud compute ssh exited ${String(code,)}`,
       },);
     },
     guestFlushesDiskBeforeTemplateSave: true,

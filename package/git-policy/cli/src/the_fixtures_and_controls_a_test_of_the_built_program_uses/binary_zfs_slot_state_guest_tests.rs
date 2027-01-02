@@ -283,6 +283,7 @@ fn wrapper_git(
         )
         .env("GIT_AUTHOR_NAME", "Fixture")
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("MONOCHROMATIC_VERBOSE", "true")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid");
     // The wrapper is waited for within `A_WRAPPER_ANSWER_CEILING`, which is the window the program itself gives an
@@ -1512,7 +1513,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         said_of(&unforced)
     );
     assert!(
-        said_of(&unforced).contains("is unmounted from its slot"),
+        said_of(&unforced).contains("is not mounted"),
         "the refusal names what it could not read: {}",
         said_of(&unforced)
     );

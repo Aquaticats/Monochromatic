@@ -1194,7 +1194,7 @@ fn a_waiting_removal_that_saw_its_holder_as_a_removal_looks_again_when_the_same_
     }
     let message: String = stop.message();
     assert!(
-        message.contains("another command holds the claim on the slot"),
+        message.contains("another command holds the lock on the worktree"),
         "{message}"
     );
     assert!(
@@ -1227,12 +1227,12 @@ fn a_removal_that_waits_for_a_removal_forever_refuses_at_the_bound_and_names_the
     );
     let message: String = stop.message();
     assert!(
-        message.contains("another command holds the claim on the slot"),
+        message.contains("another command holds the lock on the worktree"),
         "{message}"
     );
     assert!(
         !message.contains("refused rather than queued"),
-        "a removal that waited must not say the slot is refused rather than queued: {message}"
+        "a removal that waited must not say the worktree is refused rather than queued: {message}"
     );
     assert!(
         message.contains("waited 300 ms"),
@@ -1262,11 +1262,11 @@ fn a_removal_meeting_an_adds_claim_refuses_at_once() {
     );
     let message: String = stop.message();
     assert!(
-        message.contains("another command holds the claim on the slot"),
+        message.contains("another command holds the lock on the worktree"),
         "{message}"
     );
     assert!(
-        message.contains("a held slot is refused rather than queued"),
+        message.contains("an unfinished removal is refused rather than queued"),
         "{message}"
     );
     assert!(!message.contains("waited"), "{message}");

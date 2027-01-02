@@ -17,8 +17,18 @@
 // Why:  the trap script, the stand-in server and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helper of this job.
+#[path = "stopping_a_test_server_on_drop/mod.rs"]
+mod stopping_a_test_server_on_drop;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 
 /// Import the JSON value type that builds the stand-in's answers.
 use serde_json::Value;
@@ -122,14 +132,7 @@ struct TestServer {
     requests: Arc<Mutex<Vec<String>>>,
 }
 
-impl Drop for TestServer {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
-}
+stopping_a_test_server_on_drop::stop_the_test_server_on_drop!();
 
 /// Start a local server answering every request through one handler.
 ///
@@ -378,26 +381,6 @@ struct Sandbox {
     node_args: PathBuf,
 }
 
-/// Find Node on this test process's `PATH`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nodeOnPath = () => process.env.PATH.split(':').map(f => join(f, 'node')).find(isExecutable);
-/// ```
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
 /// Build a sandbox with a trap `node`,
 /// a fresh sweep stamp and both record folders.
 ///
@@ -472,7 +455,7 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Run both programs over one sandbox and assert equal bytes and status,
@@ -1037,4 +1020,44 @@ fn asks_each_listing_request_once() {
             "each program must ask {target} once, not {count} times"
         );
     }
+}
+
+/// A file sink probe held open past the logger's deadline turns no comparison red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps a held file sink probe out of the comparison', () => { ... });
+/// ```
+#[test]
+fn a_held_file_sink_probe_turns_no_comparison_red() {
+    let server: TestServer = start_server(|target| {
+        if target.contains("/instances") {
+            let mut broken = serde_json::Map::new();
+            broken.insert("name".to_owned(), Value::from("mvm-yd-02"));
+            return json_reply(&instances_answer(vec![
+                instance("mvm-yd-01", "RUNNING", "e2-medium", ZONE),
+                Value::Object(broken),
+            ]));
+        }
+        if target.contains("/machineTypes") {
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                ZONE,
+                Value::from(2),
+                Value::from(4096),
+            )]));
+        }
+        return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
+    });
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-held-probe-");
+    let hold: PathBuf =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixture.hold-file-sink-probe.ts");
+    let node_options: String = format!("--import {}", hold.display());
+    check_both(
+        "a held file sink probe",
+        &["list"],
+        &sandbox,
+        &server,
+        &[("NODE_OPTIONS", node_options.as_str())],
+    );
 }

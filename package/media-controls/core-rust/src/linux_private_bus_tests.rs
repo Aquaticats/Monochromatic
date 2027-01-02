@@ -478,3 +478,110 @@ fn a_paused_players_threads_do_not_wake() {
     assert_eq!(voluntary_switches(player.id()), still);
     player.end();
 }
+
+/// A panel question waiting for a held interface is answered while another
+/// object is registered on the same bus object server.
+///
+/// This is the order that used to hang:
+/// the question took the object tree read lock and waited for the held interface,
+/// while the registration waited for the tree write lock.
+#[test]
+fn a_question_asked_while_an_interface_is_held_is_answered() {
+    use std::sync::Arc;
+    use std::sync::Mutex;
+    use zbus::connection::Builder;
+    use zbus::interface;
+
+    struct Held {
+        name: Arc<Mutex<String>>,
+    }
+
+    // The allow covers only this block.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "zbus::interface expands to writeln!(..).unwrap() in its generated introspection method"
+    )]
+    const _: () = {
+        #[interface(name = "test.Held")]
+        impl Held {
+            #[zbus(property)]
+            fn name(&self) -> String {
+                return self
+                    .name
+                    .lock()
+                    .expect("the name lock is not poisoned")
+                    .clone();
+            }
+        }
+    };
+
+    struct Other;
+
+    // The allow covers only this block.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "zbus::interface expands to writeln!(..).unwrap() in its generated introspection method"
+    )]
+    const _: () = {
+        #[interface(name = "test.Other")]
+        impl Other {}
+    };
+
+    let bus = PrivateBus::start();
+    let panel = bus
+        .connect(Duration::from_secs(10))
+        .expect("the panel connects");
+    let name: Arc<Mutex<String>> = Arc::new(Mutex::new("first".to_string()));
+    let service = zbus::block_on(
+        Builder::address(bus.address.as_str())
+            .serve_at(
+                "/test",
+                Held {
+                    name: name.clone(),
+                },
+            )
+            .name("test.Held")
+            .build(),
+    )
+    .expect("the service connects");
+    let held = zbus::block_on(service.object_server().interface::<_, Held>("/test"))
+        .expect("the held interface exists");
+    let guard = zbus::block_on(held.get_mut());
+    name.lock().expect("the name lock is not poisoned").clear();
+    name.lock()
+        .expect("the name lock is not poisoned")
+        .push_str("second");
+    let caller = panel.clone();
+    let asker = std::thread::spawn(move || {
+        return zbus::block_on(caller.call_method(
+            Some("test.Held"),
+            "/test",
+            Some("org.freedesktop.DBus.Properties"),
+            "GetAll",
+            &("test.Held",),
+        ))
+        .expect("the service answers the question");
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    let (registered, answer) = mpsc::channel();
+    let adder = std::thread::spawn(move || {
+        zbus::block_on(service.object_server().at::<_, Other>("/other", Other))
+            .expect("the other object is registered");
+        if registered.send(service).is_err() {
+            return;
+        }
+    });
+    let answered_service = answer
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the other object was not registered while the question waited");
+    drop(guard);
+    let reply = asker.join().expect("the asker thread finishes");
+    let properties: HashMap<String, OwnedVariant> =
+        reply.body().deserialize().expect("properties are a map");
+    assert_eq!(
+        format!("{:?}", properties.get("Name").expect("the name property")),
+        text("second")
+    );
+    adder.join().expect("the adder thread finishes");
+    drop(answered_service);
+}

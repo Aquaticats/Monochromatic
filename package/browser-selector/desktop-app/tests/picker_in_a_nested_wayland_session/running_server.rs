@@ -3,17 +3,6 @@
 //! and the client's side of its conversations,
 //! played by the test.
 
-/// The fixtures of a test's home,
-/// from the file beside this one.
-/// What:
-///     `crate::` starts a path at this test program's own top.
-/// Why:
-///     Every server starts in a disposable home.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fixtures from './fixtures.ts';
-/// ```
 use crate::fixtures;
 /// The fixtures' record.
 /// What:
@@ -48,51 +37,18 @@ use browser_selector::identity_of_this_build::BUILD_ID;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
-/// The connection between the client and the server.
+/// The fixtures of a test's home,
+/// from the file beside this one.
 /// What:
-///     `browser_selector::` is this package's library,
-///     the code the server itself uses.
+///     `crate::` starts a path at this test program's own top.
 /// Why:
-///     The test connects as a client does.
+///     Every server starts in a disposable home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// import * as fixtures from './fixtures.ts';
 /// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
-/// One end of a conversation.
-/// What:
-///     `Connection` of the library.
-/// Why:
-///     Each request has one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
-/// Read one message.
-/// What:
-///     `read_message` of the message format.
-/// Why:
-///     Answers arrive as messages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
-/// Write one message.
-/// What:
-///     `write_message` of the message format.
-/// Why:
-///     Requests and reports are written with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
-/// ```
-use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -137,6 +93,51 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The connection between the client and the server.
+/// What:
+///     `browser_selector::` is this package's library,
+///     the code the server itself uses.
+/// Why:
+///     The test connects as a client does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// One end of a conversation.
+/// What:
+///     `Connection` of the library.
+/// Why:
+///     Each request has one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection::Connection;
+/// Read one message.
+/// What:
+///     `read_message` of the message format.
+/// Why:
+///     Answers arrive as messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::read_message;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     Requests and reports are written with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use connection_between_a_client_and_its_server::messages::write_message;
 /// The words that make `strace` record a program's file calls.
 /// What:
 ///     `strace_options` of the hidden KWin session's crate returns the arguments of `strace` that follow
@@ -740,7 +741,8 @@ impl RunningServer {
         // ```ts
         // const address = addressForRuntimeFolder(this.runtime);
         // ```
-        let address = connection::address_for_runtime_folder(&self.runtime).expect("an address");
+        let address =
+            connection::address_for(SERVER_PROGRAM_NAME, &self.runtime).expect("an address");
         // What:     `let mut found = None;` holds the connection once the closure made it; `match` on the
         //           `Result` of each try.
         // Why:      The wait repeats the try.
@@ -751,16 +753,16 @@ impl RunningServer {
         // ```
         let mut found = None;
         self.session
-            .wait_until(
-                "a connection to the server",
-                |_| match connection::connect(&address) {
-                    Ok(connected) => {
-                        found = Some(connected);
-                        return true;
-                    }
-                    Err(_) => return false,
-                },
-            );
+            .wait_until("a connection to the server", |_| match connection::connect(
+                &address,
+                std::time::Duration::from_secs(10),
+            ) {
+                Ok(connected) => {
+                    found = Some(connected);
+                    return true;
+                }
+                Err(_) => return false,
+            });
         let connected = found.expect("the wait ended with a connection");
         connected
             .set_read_limit(ANSWER_LIMIT)
@@ -849,8 +851,9 @@ impl RunningServer {
     /// ```
     pub fn listening_server(&self) -> Option<u32> {
         // `address_for_runtime_folder` names the socket; `connect` answers a connection or an error.
-        let address = connection::address_for_runtime_folder(&self.runtime).expect("an address");
-        let connected = connection::connect(&address).ok()?;
+        let address =
+            connection::address_for(SERVER_PROGRAM_NAME, &self.runtime).expect("an address");
+        let connected = connection::connect(&address, std::time::Duration::from_secs(10)).ok()?;
         // `process_of_the_other_end` reads the server's process number from the connected socket.
         let process = connected.process_of_the_other_end().ok()?;
         // `u32::try_from` turns the signed process number into an unsigned one.

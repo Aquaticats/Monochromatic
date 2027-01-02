@@ -365,6 +365,52 @@ A Pi writer checked the separate peak cache plan against both apps.
 The choice depends on what the handoff lets proceed in parallel,
 the context already available and the cost of checking the work directly.
 
+### Naming the red test and starting with one small piece, 2027-01-01
+
+Measured by the session that works on the music player,
+with one script for all runs:
+
+- Nine agents got briefs with several results each.
+  The branch they began on did not compile for most of them,
+  and no brief asked for a small piece first.
+  They took 1,017 minutes,
+  and two of the nine brought code that had run.
+- Eight agents on the same kind of work were told after 20 to 40 minutes:
+  one small piece,
+  compiled,
+  run,
+  committed,
+  pushed,
+  then the next.
+  They took 804 minutes,
+  and seven of the eight brought code that had run.
+  Part of the difference has other causes:
+  their branch compiled,
+  and the provider hardly failed that time.
+- Twelve agents got one fault each,
+  with its red test named in the brief.
+  All twelve finished.
+  In two briefs the named cause was wrong,
+  and the agent found that out by measuring.
+
+Rules `RDT` and `1PC` come from this.
+
+On 2027-01-01 two landings were refused although each writer had reported its own checks as green:
+the crate for copied functions,
+for missing comments and the length of a file,
+and the service for the hooks of Claude Code,
+for lists a new package has to stand in,
+a loop between folders and built programs that held older shared code.
+Each refusal cost a round back.
+Since then the rules of every brief name the program the landing runs.
+
+No program watches for such runs,
+because the nine were an exception and cheap by the owner's price rules:
+of 913 runs that ended from 2026-12-31 to 2027-01-01,
+869 ended by themselves,
+and all of them together cost about 52 USD in tokens,
+counted at a twentieth of the published price.
+
 ## Writers, reviewers and pools
 
 - The owner,

@@ -2857,7 +2857,8 @@ So a removal copies the push records first,
 keeps a held commit on `refs/cli-git/kept/<batch>` of this repository,
 and the next command shows what the worktree could no longer say:
 the failed push with Git's words,
-and an unfinished push as one that may not have finished.
+and an unfinished push as one that may not have finished,
+except that a claimed push whose process still runs keeps its snapshot and is reported only once that process has ended.
 A worktree an automatic removal is about to take stays when its records could not all be copied,
 and the notice names its Git directory,
 which is where those records still are.
@@ -2895,6 +2896,12 @@ What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
 so the commits an amend or a rebase took off a branch stay named by that branch's reflog for as long as a collection would keep that entry.
+The proof walks against those references first.
+Only a commit or tag that none of them reaches is asked about against the reflogs:
+the expiry is asked of Git then,
+so the ordinary case,
+where every commit the worktree's own state names is reached by a branch or another surviving reference,
+asks no such question and takes no lock on another branch's reference.
 For a landed worktree,
 the lines of `FETCH_HEAD` proven to come from a network remote are filtered out before its object names are asked of,
 because fetching that commit again costs nothing;
@@ -2962,6 +2969,8 @@ A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
 A `git worktree remove` you type without `--force` while programs work in the worktree is refused.
+It waits a bounded time for the wrapper's own commit service and for chromapm's background worker in that folder,
+and a missing chromapm or one too old to print the worker line leaves the removal unchanged.
 The sentence names at most five of them by their process numbers and counts the rest,
 and the `ps --pid` command it prints takes the number of every one,
 so you can end them all or leave the worktree.
@@ -3490,10 +3499,23 @@ If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
 Both forms let Git report the working tree without taking the optional index lock,
 and the wrapper then skips both the full lock walk and its own record write and index-lock lookup.
-An ordinary `git status` no longer walks the Git directory for abandoned locks either:
+An ordinary `git status` or `git diff` no longer walks the Git directory for abandoned locks either:
 it writes its own record and judges only its worktree's `index.lock` when that lock stands,
 then lets Git take its optional lock or skip refreshing the index when the lock is held.
-Other abandoned locks wait for a command that must take a lock.
+Reading commands that take no lock at all,
+such as `log`,
+`show`,
+`grep` and `blame`,
+skip the pass whole and look for no leftover reference lock.
+Other abandoned locks wait for a command that must take a lock,
+which looks only at each Git directory's top level,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply`,
+where its own lock can stand,
+and never at the wrapper's own folders or hidden drawn copies.
 For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
 use an ordinary status call in the original checkout.
 A background poll with the global option can skip the retry.
@@ -3620,14 +3642,20 @@ at an address named by a hash of the worktree's own Git directory (`<hash>.sock`
 The service exits only three hours after its last client,
 so the service of a worktree that was removed would run on;
 while it serves it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
-even when the folder that held the repository was left empty.
+even when the folder that held the repository was left empty,
+unless a push of that worktree is still in flight:
+then it keeps serving until the push ends and ends itself after it.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
 it reads the worktree's registration first,
 and once the removal ended well and the registration is gone it stops that worktree's socket unit and then its service
 unit through the user manager,
-never by killing a process by name.
+never by killing a process by name,
+unless the removal snapshot holds a claimed push whose process still runs:
+then it leaves the service alone,
+the next command keeps the snapshot instead of calling the push lost,
+and the service ends itself once that push ends.
 A removal Git refused leaves the units alone,
 a worktree that never committed costs the removal no question to the manager,
 and a manager that cannot be reached is logged and never fails the removal.
@@ -4323,14 +4351,17 @@ Keep the record.
 Choose a fresh name for a new ZFS clone.
 Reusing a free recorded name takes the reflink or ordinary Git route.
 
-The command says the removal runs before it runs:
-one line naming the slot,
-that a whole managed clone is bound to it and that Git does not run,
-with the slot's state,
-its dataset and the one next safe action beside it,
-is written to standard error before the removal's first step,
+A running removal writes one plain line to standard error before its first step,
+naming the worktree and saying its branch and commits stay in the repository,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
+A finished removal prints no second line;
+a refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on.
+The whole report and the slot's state are kept in
+`monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory,
+and `MONOCHROMATIC_VERBOSE=true` prints all of them on the terminal.
 A terminal that refuses the line does not keep the removal from running,
 and neither does one that stopped reading it.
 [Removal of a ZFS worktree clone](SPEC.md#removal-of-a-zfs-worktree-clone) in `SPEC.md`
@@ -4353,6 +4384,10 @@ sends no snapshot request and prints one line saying the space is freed later an
 With no holder-only stop it sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
+with the marked-origin check and the root unmount scan check before it,
+and the destroy's own `EBUSY` answer,
+asked again under its bound,
+names a holder by the one who-keeps-it-busy search,
 attempts the origin cleanup,
 settles the Git registration and removes its own records.
 A settle with no force of its own,
@@ -4527,8 +4562,12 @@ step by step:
   is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
-  with a fresh all-namespace holder scan and the marked-origin check before each request and before the head,
-  so a clone a namespace still holds refuses and no snapshot of it is destroyed;
+  with a fresh all-namespace holder scan before each snapshot request,
+  and the marked-origin check before each request and before the head,
+  so a clone a namespace still holds refuses before a snapshot of it is destroyed;
+  the head destroy has no fresh holder scan,
+  because `ZFS_IOC_DESTROY` refuses a held dataset with `EBUSY`,
+  and the removal then searches once for who keeps it busy;
 - the names settled by their recorded GUIDs
   and a newly created own snapshot added to the plan,
   and the kept plan a killed,
@@ -5794,10 +5833,21 @@ which is wrong for tools that record where they were installed or built;
 [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
 in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
-the wrapper repairs each tool's own state in the new worktree.
+the add writes one `relink` record naming the new worktree and the source folder whose allowance it may borrow,
+and the commit service calls
+`chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background`
+for it once;
+the add runs no repair itself.
+The add writes that record and prints its `has work queued` line only when the new worktree holds `chromapm.plan.jsonc` in its own folder:
+chromapm refuses a folder without it with status 2,
+so a repository that does not use chromapm gets no record and no line about packages,
+even when it has a `pnpm-lock.yaml`.
+When chromapm fails with status 2,
+the worktree's notice carries chromapm's own words;
+the sentence that chromapm is too old to answer `install --background` appears only when those words name an unknown option,
+such as clap's `unexpected argument '--folder' found`.
 The Git program starts no Cargo for a worktree it creates;
-the two tools that rewrite link layouts in place are the commit service's work whenever a service answers,
-and the add's own when none does:
+the two tools that rewrite link layouts in place are chromapm's work through the commit service:
 
 - pnpm:
   `pnpm install --offline --frozen-lockfile` first,
@@ -5817,12 +5867,12 @@ and the add's own when none does:
   (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
-  The add writes this tool in the `relink` record it hands over,
-  and the service runs it there after the add returns;
+  Chromapm's background worker runs it when the copied links leave the folder;
   the specification's [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
   holds the exact rule,
-  the record fields,
-  the retries and the claim the add makes when no service takes the record.
+  the record fields and the retries.
+  A record written by the previous release names its tools,
+  and the service runs them with this release's library job.
 - Cargo build folders:
   the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
@@ -5835,14 +5885,12 @@ and the add's own when none does:
   a `cargo-shadow` clean or an install through it would delete or rewrite the files of the checkout the link names,
   so the repair does nothing there and your first build recompiles what it needs.
 - Toolchain:
-  `chromapm install --frozen-lockfile`,
-  written into the same `relink` record as pnpm when the worktree's launcher records still name another checkout's lock.
-  The wrapper looks for `chromapm` on PATH,
+  the same one `chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background` call repairs the launcher links too.
+  The service looks for `chromapm` on the add's recorded search path,
   then at `.cache/chromapm-bin/chromapm` in that worktree.
   If the link is missing,
   the worktree's launcher record can still identify the installed program.
   The command repairs links and downloads missing tools at the versions in `chromapm.lock.json`.
-  The success line includes the summary printed by `chromapm install`.
   The install answers only for the launcher names your worktree's lock declares,
    so a launcher record for any other name is a copy of an older release's layout:
   it is removed,
@@ -5854,8 +5902,8 @@ and the add's own when none does:
 
 A successful add says Git created the worktree.
 If the report says `has work queued`,
-the time marked `queued in` measures the hand-over.
-The background tool may still be running or may later fail.
+it names the record that was written.
+Chromapm may still be running or may later fail.
 A clone can contain stale links or lose them during an unsuccessful install.
 Node can then resolve a package in the parent checkout.
 Check the link in the importing workspace before relying on the result.
@@ -5876,12 +5924,11 @@ so the record itself says why after the worktree's notice and the reason beside 
 For a pnpm missing-metadata failure that also failed online,
 `lastFailure` names both install failures.
 The notice for a failed record has the same ID.
-When no service can answer,
+When the record cannot be handed over,
 for instance in a container without a user service manager,
-or a service reads the wake and does not claim the record,
-the add relinks the worktree itself,
-prints one line saying so while it runs unless `--quiet` is given,
-and settles the record it claimed as `done` when the relink finishes.
+the add leaves the worktree made,
+prints one line that names the reason and the command to run,
+and the record stays queued for the next service that starts.
 
 The service retries a failed relink because concurrent installs can interfere with one another.
 Its journal says when the record has reached the retry limit.
@@ -5937,13 +5984,13 @@ why the second telling writes the same bytes,
 and that a command shows a notice once and removes it.
 
 Nothing runs for `--no-worktree-copy` or `--no-checkout`.
-`--quiet` silences the line that says the add relinks the worktree itself and the one line that reports success;
+`--quiet` silences the queued line;
 a failure is always printed.
-When a tool is missing,
-its offline data is incomplete,
-a lock does not match or the run exceeds its limit,
-the add still succeeds and prints one line that names the reason and the command to run,
-such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+When chromapm is missing,
+old or fails,
+the add still succeeds and one notice in the worktree names the reason,
+`pants --no-pantsd run //:chromapm.install` and
+`chromapm install --frozen-lockfile --folder <worktree>`.
 Another process changing files while a worktree is copied or repaired is your risk and is not defended against;
 a `cargo-shadow` clean later keeps the `Cargo.lock` bytes it displaces under the repository's Git directory,
 and its warning line names them.
@@ -7711,18 +7758,34 @@ and how the service's own reclaimer takes a lock carrying the commit service's m
 The pass runs before every wrapped command that must take a lock reaches Git,
 and again in the commit service before its landing waits for the index,
 so a commit is not held behind a lock the wrapper can prove dead.
-It reads the Git directories by their own entries,
-starts no Git and leaves the object store,
-logs,
-rerere cache and holder records alone.
+It reads only where Git writes a lock a person's command can meet:
+each Git directory's own top level (`index.lock`,
+`HEAD.lock`,
+`packed-refs.lock`,
+`config.lock`,
+`shallow.lock`,
+`MERGE_RR.lock`),
+every folder below `refs`,
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
+It starts no Git and never descends the wrapper's own record folders,
+its hidden drawn copies,
+worktree copy records,
+the job queue,
+saved Cargo lock copies,
+`lfs`,
+the logs,
+the object store,
+the rerere cache or another worktree's registration.
 It looks at the locks of the worktree the command runs in and at the shared ones,
 so a lock in another linked worktree is cleared by a command you run there.
 [Where it runs, and what it costs](SPEC.md#where-it-runs-and-what-it-costs) in `SPEC.md`
-gives the worktree registrations the scan leaves unopened,
-and when such a lock is kept even then.
-The pass also skips the Git directory's job queue and saved Cargo lock copies.
-These exclusions do not hide branches such as `logs/example`.
-A lock on that branch is still a Git lock.
+gives the walk and when such a lock is kept even then.
+A branch with a storage folder's name under `refs`,
+such as `logs/example`,
+still gets its lock checked.
 Each pass reads a bounded group of entries from the folder of process records.
 If it finds a Git lock,
 it judges the lock from the beginning of the folder.
@@ -10658,8 +10721,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix <the round's two letters>
+mvm --backend beam destroy <machine>
+mvm --backend beam destroy --all --prefix <the round's two letters>
 pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
@@ -10682,7 +10745,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native.build.release` does the same for `target/release/monochromatic-git-policy-cli`.
   Both refuse a target directory Cargo resolves outside this package's own `target/`,
   because a program built elsewhere would leave the path its tasks name holding an earlier build's.
-- The five `native.rented.*` tasks run the crate's check,
+- The four `native.rented.*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,
   because one build of this crate holds 2.6 to 4.8 GiB
@@ -10741,25 +10804,26 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `sidecar_words_and_action_lines_match_the_flag_terms` and `sidecar_entries_and_manifest_match_the_snapshot_terms` in `package/git-policy/cli.container-tests/tests/remote_prepare_sidecar_terms_tests.rs` fail when the check action stops naming it;
   the machine keeps its build folder,
   so a second call compiles only what changed,
-  a call refuses to make a second machine beside one of the round's prefix,
-  and `native.rented.destroy` takes two forms:
-  with a machine's name it ends that machine and `<machine>-checks` and nothing else,
-  says a named machine never made or already gone counts as done and exits zero,
-  and leaves another round of the prefix alone;
-  with `--all --prefix <the round's two letters>` it says first what it ends and whose round still answers,
-  then ends every machine of that prefix one name at a time,
-  names the machine a failed step left and goes on to the names after it,
-  and reads the listing again before it says nothing of the prefix is left.
-  The call's last line is the one a round acts on,
-  and every way out of a destroy prints one:
-  nothing of the selected machines stands,
-  and only a listing that named none may say so;
-  the machines that still stand,
-  each with the command that ends it;
-  that the listing could not be read,
-  so nothing is known and the same call is run again;
-  or that a step failed on a machine the listing no longer names,
-  in which case that machine is gone and its failure is no reason to run the call again.
+  a call refuses to make a second machine beside one of the round's prefix.
+  A round ends its machine with `mvm`'s own destroy,
+  on the backend the round used:
+  `mvm --backend beam destroy <machine>` ends only that machine
+  and leaves another round of the prefix alone,
+  and its backend returns only once the provider's listing no longer names it;
+  `mvm --backend beam destroy --all --prefix <the round's two letters>`
+  lists the prefix,
+  prints the names it ends,
+  ends every machine of that prefix one name at a time,
+  goes on after a failure,
+  and ends nonzero naming every machine that may still stand.
+  A name no listing holds is refused by the cloud backends,
+  so `done means gone` for a maybe-made machine is read from `mvm --backend beam list --prefix <the round's two letters>` after the destroy.
+  A kept run-commit template of a name is not a machine:
+  a prefix sweep reports it and leaves it,
+  a destroy given its name refuses it and names `remove-template`,
+  and it goes by itself when its day is out.
+  The gate's `destroy` keeps its pair form below,
+  ending a gate machine and its `<machine>-checks` machine.
   The guide's section on one round's rented machine,
   in `doc/how-to-write-this-packages-code-and-tests.md`,
   is the order a round types them in
@@ -12104,7 +12168,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   Its masked output is kept in
   `package/git-policy/cli/target/rented-machine-logs/<kind>-<letters>-<slot>-<action>-<filters>.log`,
   where `<kind>` is the backend the check resolved.
-- After the steps the command destroys both prefixes,
+- After the steps the command destroys both machines,
+  with `mvm <backend words> destroy <machine>` for each slot,
   prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
   lists each prefix with `mvm <backend words> list --prefix <letters>-`,
   prints the masked last part of each listing after `listing after on the <kind> backend:`,

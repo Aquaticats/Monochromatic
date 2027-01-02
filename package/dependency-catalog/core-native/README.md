@@ -53,6 +53,10 @@ then writes (write mode) or diffs (check mode) what comes back.
   keeping `features`,
   `optional` and `default-features`.
 - Writes `version = "=<target package.version>"` on internal path dependencies.
+  A dev-dependency on a crate whose manifest declares `publish = false` keeps the version it has,
+  or none:
+  Cargo drops a dev-dependency without a version when it packs a crate,
+  and that crate goes to no registry.
   A path inside the declaring crate's own folder that names no crate of the repository stays as it is written:
   that crate carries somebody else's.
   A path that resolves to the declaring crate itself is reported as a sync issue instead of being version-stamped,

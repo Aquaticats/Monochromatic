@@ -20,8 +20,16 @@
 // ```
 #![cfg(unix)]
 
+/// Import the shared helpers of this job.
+mod clearing_a_trap_marker;
+/// Import the shared helpers this file uses.
+use clearing_a_trap_marker::clear_marker;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 
 /// Import the filesystem calls that build the trap,
 /// the empty hosts file and read its marker.
@@ -213,18 +221,6 @@ fn make_trap() -> Trap {
         bin,
         hosts,
     };
-}
-
-/// Remove a marker left by one case before the next case runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function clearMarker(marker: string): void { if (fs.existsSync(marker)) fs.rmSync(marker); }
-/// ```
-fn clear_marker(trap: &Trap) {
-    if trap.marker.exists() {
-        fs::remove_file(trap.marker.as_path()).expect("the old marker must be removable");
-    }
 }
 
 /// Run the built program with only the trap on PATH and no backend variable.
@@ -678,6 +674,21 @@ fn right_calls_still_reach_todays_program() {
         &[
             "--backend",
             "libvirt",
+            "destroy",
+            "--all",
+            "--prefix",
+            "yd-",
+        ],
+        &[
+            "--backend",
+            "libvirt",
+            "destroy",
+            "--all",
+            "--no-enforce-one-round",
+        ],
+        &[
+            "--backend",
+            "libvirt",
             "run",
             "--vcpus",
             "1",
@@ -781,7 +792,7 @@ fn both_programs_name_the_same_backends() {
     let trap = make_trap();
     let unknown: &[&str] = &["--backend", "bogus", "list"];
     let ours: Output = run_rust(unknown, &trap);
-    let todays: Output = Command::new("node")
+    let todays: Output = file_sink_off::with_file_sink_off(Command::new("node"))
         .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
         .args(unknown)
         .output()
@@ -815,7 +826,7 @@ fn both_programs_refuse_a_wrong_branch_scan_with_the_same_words() {
     for &args in wrong_scans {
         clear_marker(&trap);
         let ours: Output = run_rust(args, &trap);
-        let todays: Output = Command::new("node")
+        let todays: Output = file_sink_off::with_file_sink_off(Command::new("node"))
             .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
             .args(args)
             .output()
@@ -877,6 +888,37 @@ fn calls_left_to_todays_program_still_reach_node() {
             output.status.code(),
             Some(TRAP_EXIT_STATUS),
             "mvm {args:?} must end with the trap program's status",
+        );
+    }
+}
+
+/// `--no-spot` beside `--rental spot` is refused naming both words without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses --no-spot beside --rental spot naming both words', () => { ... });
+/// ```
+#[test]
+fn no_spot_beside_spot_is_refused_naming_both_words() {
+    let trap = make_trap();
+    let conflicting: &[&[&str]] = &[
+        &["create", "vm", "--no-spot", "--rental", "spot"],
+        &["run", "--no-spot", "--rental", "spot", "--", "true"],
+        &["run-commit", "--no-spot", "--rental", "spot", "--", "true"],
+        &["sizes", "--no-spot", "--rental", "spot"],
+    ];
+    for &args in conflicting {
+        clear_marker(&trap);
+        let output: Output = run_rust(args, &trap);
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(
+            !trap.marker.exists(),
+            "mvm {args:?} must be refused without starting Node: {stderr}",
+        );
+        assert_eq!(output.status.code(), Some(1), "mvm {args:?} must exit one");
+        assert!(
+            stderr.contains("--no-spot") && stderr.contains("--rental spot"),
+            "mvm {args:?} must name both words: {stderr}",
         );
     }
 }

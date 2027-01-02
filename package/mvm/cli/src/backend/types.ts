@@ -291,15 +291,16 @@ export type SizesRequest = {
 //region What a destroy ends
 
 /**
- Which reading of one word a destroy was asked to take: the machine's name, or
- the provider's own identifier for it.
+ Which reading of one word a destroy was asked to take: the machine's name, the
+ provider's own identifier for it, or the name a Google Cloud `run-commit` was
+ given.
 
  @example
  ```ts
  const reading: DestroyReading = 'id';
  ```
  */
-export type DestroyReading = 'id' | 'name';
+export type DestroyReading = 'id' | 'name' | 'run-name';
 
 /**
  The one word a destroy ends a machine by, and which reading of it the caller
@@ -629,6 +630,12 @@ export type Backend = {
      its guest by a route carrying input refuses `forward` rather than ignoring it.
      */
     readonly standardInput?: 'end' | 'forward';
+    /**
+     Whether a person typed this `exec`, or the MCP tool `exec_in_vm` asked it,
+     so a POSIX guest starts where a `run-commit` machine's command worked. MVM's
+     own calls leave it out.
+     */
+    readonly startWhereRunWorked?: boolean;
     readonly words: readonly string[];
   },) => Promise<ExecResult>;
 
@@ -668,8 +675,10 @@ export type Backend = {
     readonly vcpus?: number;
     readonly memoryGiB?: number;
     readonly diskGiB?: number;
+    readonly addedNeeds?: readonly string[];
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
+    readonly push?: readonly string[];
     readonly quietReport?: boolean;
     readonly words: readonly string[];
   },) => Promise<{

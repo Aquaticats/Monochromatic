@@ -16,8 +16,19 @@
 // Why:  the stand-in scripts, permissions and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod the_moment_now;
+/// Import the shared helpers this file uses.
+use the_moment_now::now_ms;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 
 /// Import the filesystem calls that build the sandbox and its kept files.
 use std::fs;
@@ -32,11 +43,6 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-};
-/// Import the wall clock for the kept files' moments.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
 };
 
 /// Import the timestamp type that formats the kept files' moments.
@@ -127,7 +133,7 @@ struct Scenario {
 }
 
 /// The scenarios both programs answer.
-const SCENARIOS: [Scenario; 17] = [
+const SCENARIOS: [Scenario; 18] = [
     Scenario {
         name: "default floors",
         args: &[],
@@ -151,6 +157,16 @@ const SCENARIOS: [Scenario; 17] = [
     Scenario {
         name: "on-demand rental",
         args: &["--rental", "on-demand"],
+        kept_age_ms: Some(FRESH_AGE_MS),
+        price_age_ms: Some(FRESH_AGE_MS),
+        project_from_config: false,
+        zones_from_env: true,
+        stand_in_gcloud: false,
+        expect_handover: false,
+    },
+    Scenario {
+        name: "no-spot rental",
+        args: &["--no-spot"],
         kept_age_ms: Some(FRESH_AGE_MS),
         price_age_ms: Some(FRESH_AGE_MS),
         project_from_config: false,
@@ -439,29 +455,6 @@ struct Sandbox {
     gcloud_command: String,
 }
 
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
-}
-
-/// Milliseconds since 1970 of the current moment.
-fn now_ms() -> i64 {
-    let span = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock must be after 1970");
-    return i64::try_from(span.as_millis()).expect("the clock must fit in milliseconds");
-}
-
 /// Format a moment a given age before now as an ISO timestamp with milliseconds.
 fn iso_ago(age_ms: i64) -> String {
     let instant = Timestamp::from_millisecond(now_ms() - age_ms).expect("moment must be in range");
@@ -551,6 +544,7 @@ fn kept_type(
 ) -> serde_json::Value {
     let mut record = serde_json::Map::new();
     record.insert("name".to_owned(), Value::String(name.to_owned()));
+    record.insert("accelerators".to_owned(), Value::Array(Vec::new()));
     record.insert("zone".to_owned(), Value::String(zone.to_owned()));
     record.insert("region".to_owned(), Value::String(region.to_owned()));
     record.insert("vcpus".to_owned(), Value::from(vcpus));
@@ -682,7 +676,7 @@ fn write_kept_types(
     let file = Value::Object(file_map);
     let dir: PathBuf = home.join(".cache").join("mvm").join("gcloud-machine-types");
     fs::create_dir_all(dir.as_path()).expect("the kept types folder must be creatable");
-    let path: PathBuf = dir.join(format!("{}.shape-1.json", project_digest()));
+    let path: PathBuf = dir.join(format!("{}.shape-2.json", project_digest()));
     fs::write(path.as_path(), file.to_string()).expect("the kept types file must be writable");
 }
 
@@ -789,7 +783,9 @@ fn run_sizes_program(
     if stand_in_gcloud {
         command.env("MVM_GCLOUD_COMMAND", sandbox.gcloud_command.as_str());
     }
-    return command.output().expect("the program under test must start");
+    return file_sink_off::with_file_sink_off(command)
+        .output()
+        .expect("the program under test must start");
 }
 
 /// Run one program with the case's environment.
@@ -847,7 +843,7 @@ fn both_programs_answer_gcloud_sizes_scenarios_byte_for_byte() {
                 .join(".cache")
                 .join("mvm")
                 .join("gcloud-machine-types")
-                .join(format!("{}.shape-1.json", project_digest()));
+                .join(format!("{}.shape-2.json", project_digest()));
             if path.exists() {
                 fs::remove_file(path.as_path()).expect("the kept types file must be removable");
             }
@@ -911,6 +907,50 @@ fn both_programs_answer_gcloud_sizes_scenarios_byte_for_byte() {
             scenario.name
         );
     }
+}
+
+/// The Rust program answers `--no-spot` byte for byte as `--rental on-demand` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers --no-spot like --rental on-demand', () => { ... });
+/// ```
+#[test]
+fn no_spot_answers_like_on_demand() {
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-no-spot-");
+    write_kept_types(sandbox.home.as_path(), FRESH_AGE_MS);
+    write_price_list(sandbox.home.as_path(), FRESH_AGE_MS);
+    let no_spot: Output = run_sizes_program(
+        Path::new(BIN),
+        &[],
+        &["--no-spot"],
+        false,
+        Some(ZONES_TEXT),
+        false,
+        &sandbox,
+    );
+    let on_demand: Output = run_sizes_program(
+        Path::new(BIN),
+        &[],
+        &["--rental", "on-demand"],
+        false,
+        Some(ZONES_TEXT),
+        false,
+        &sandbox,
+    );
+    assert_eq!(
+        (
+            no_spot.status.code(),
+            String::from_utf8_lossy(no_spot.stdout.as_slice()),
+            String::from_utf8_lossy(no_spot.stderr.as_slice()),
+        ),
+        (
+            on_demand.status.code(),
+            String::from_utf8_lossy(on_demand.stdout.as_slice()),
+            String::from_utf8_lossy(on_demand.stderr.as_slice()),
+        ),
+        "--no-spot must answer byte for byte like --rental on-demand",
+    );
 }
 
 /// Both programs print the same streams and status for every kept-zones case,

@@ -168,6 +168,8 @@ await describe({
               '--crate',
               'forbidden-strings',
               '--dry-run',
+              '--ref',
+              'feat/a',
               '--repo',
               'Aquaticats/Monochromatic',
               '--root',
@@ -209,12 +211,20 @@ await describe({
           },
         }),
         it({
+          name: 'refuses --dry-run without --ref, because the release itself stops before anything is public',
+          fn: async () => {
+            expectRefusal({ argv: ['--crate', 'forbidden-strings', '--dry-run', '0.6.0', '0.6.1', 'n'], mention: 'needs no --dry-run' });
+          },
+        }),
+        it({
           name: 'reads --build-and-test-only as a switch of a dry run',
           fn: async () => {
             const options = parse([
               '--crate',
               'forbidden-strings',
               '--dry-run',
+              '--ref',
+              'feat/a',
               '--build-and-test-only',
               '0.6.0',
               '0.6.1',

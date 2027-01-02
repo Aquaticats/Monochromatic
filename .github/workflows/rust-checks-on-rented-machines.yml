@@ -44,6 +44,12 @@ jobs:
     name: on a machine rented at Google
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # Every machine this job rents is made under this name, and its last step ends them by it.
+      MACHINE_NAME: ci-${{ inputs.check }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # Google ends a machine by itself after this time, which is this job's own limit: nothing else would when the GitHub
+      # machine dies. Without it `mvm` asks for a day.
+      MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER: 90m
     permissions:
       contents: read
       id-token: write
@@ -59,6 +65,7 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Sign in to Google for this job
+        id: signin
         env:
           GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
           GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
@@ -71,3 +78,9 @@ jobs:
           PACKAGES: ${{ inputs.packages }}
           SHARD: 1/1
         run: node package/monorepo-task/core-exec/src/ci-rented-check.ts
+      # A cancelled run interrupts only the shell of a step, so `mvm` is ended before it can give its machine back:
+      # six machines of 32 processors stood idle after two cancelled runs (doc/decision/ci-provider.md, "A rented machine
+      # ends with the job that rented it"). A green check has given its machines back already.
+      - name: End the machines this job rented
+        if: ${{ !success() && steps.signin.outcome == 'success' }}
+        run: node package/mvm/cli/src/cli.ts --backend gcloud destroy --by run-name "$MACHINE_NAME"

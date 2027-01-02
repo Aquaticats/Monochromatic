@@ -114,6 +114,7 @@ export {
   podmanDestroy,
   podmanDestroyAll,
   podmanList,
+  podmanListTimeoutMs,
   podmanRun,
   podmanSizes,
 } from './lifecycle.ts';

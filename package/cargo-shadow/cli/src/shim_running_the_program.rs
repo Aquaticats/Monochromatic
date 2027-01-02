@@ -115,6 +115,49 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 }
 
 /// What:
+/// `pub(crate) fn prepared_command(vetted, arguments, guard_value, mode) -> Result<Command, String>`
+/// builds the command that starts a vetted program,
+/// with its arguments,
+/// its loop guard when there is one,
+/// the keyed build folder of the toolchain and workspace,
+/// and the arrival marker.
+/// Why:
+/// The exec and spawn starts need that same command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function preparedCommand(vetted, args, guard, mode): Command { /* build the command */ }
+/// ```
+pub(crate) fn prepared_command(
+    vetted: &crate::shadow_identity::Vetted,
+    arguments: &[OsString],
+    guard_value: Option<&str>,
+    mode: crate::shadow_identity::StartMode,
+) -> Result<Command, String> {
+    let mut command: Command = vetted.command();
+    command.args(arguments);
+    if let Some(value) = guard_value {
+        command.env(GUARD_VARIABLE, value);
+    }
+    // What:     `apply_keyed_build_dir` sets the child's keyed build folder in the command's environment,
+    //           and `?` passes its message to the caller when it refuses.
+    // Why:      Both the child start and the exec start use the same build folder rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // applyKeyedBuildDir(command, arguments, process.cwd(), vetted.spelled());
+    // ```
+    crate::lean_keyed_folder::apply_keyed_build_dir(
+        &mut command,
+        arguments,
+        &env::current_dir().unwrap_or_default(),
+        vetted.spelled(),
+    )?;
+    crate::shadow_identity::mark_start(&mut command, mode, SHADOWED_NAME, crate::own_identity());
+    return Ok(command);
+}
+
+/// What:
 /// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
 /// program ran to the end and `Err(error)` when it could not be started.
 /// Why:
@@ -152,26 +195,18 @@ pub fn run_program(
     let vetted: crate::shadow_identity::Vetted =
         crate::shadow_identity::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
             .map_err(std::io::Error::other)?;
-    let mut command: Command = vetted.command();
-    command.args(arguments);
-    if let Some(value) = guard_value {
-        command.env(GUARD_VARIABLE, value);
-    }
-    // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-    if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
-        &mut command,
+    let mut command: Command = match prepared_command(
+        &vetted,
         arguments,
-        &env::current_dir().unwrap_or_default(),
-        vetted.spelled(),
-    ) {
-        eprintln!("{message}");
-        return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
-    }
-    crate::shadow_identity::mark_start(
-        &mut command,
+        guard_value,
         crate::shadow_identity::StartMode::Spawn,
-        SHADOWED_NAME,
-    );
+    ) {
+        Ok(prepared) => prepared,
+        Err(message) => {
+            eprintln!("{message}");
+            return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
+        }
+    };
     let status: ExitStatus = command.status()?;
     return Ok(exit_code_of(status));
 }

@@ -7,6 +7,7 @@
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { pantsTaskInvocationOf, } from './pants-task-invocation.ts';
 import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
 import { NOT_JUDGED_STATUS, } from './quick-checks-running.ts';
 
@@ -27,7 +28,7 @@ export type Command = readonly string[];
 
  @example
  ```ts
- const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], textAt };
+ const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], textsAt };
  ```
  */
 export type Change = {
@@ -44,9 +45,9 @@ export type Change = {
    */
   readonly paths: readonly string[];
   /**
-   The file's text at the base and at the head, in that order, or an empty string for one side that holds none.
+   Each named file's text at the base and at the head, in that order, or an empty string for one side that holds none.
    */
-  readonly textAt: (path: string) => Promise<readonly string[]>;
+  readonly textsAt: (paths: readonly string[]) => Promise<ReadonlyMap<string, readonly string[]>>;
 };
 
 /**
@@ -73,9 +74,10 @@ export type QuickCheck = {
     | readonly Command[]
       | ((workflowTestFiles: () => Promise<readonly string[]>) => Promise<readonly Command[]>);
   /**
-   Whether the core-exec package is built once before the check starts, for a check that reads its built output.
+   The Pants target that is built before the check starts, for a check that reads what it writes. A build among `runs`
+   would come too late: the `node` commands start at once, beside the Pants commands.
    */
-  readonly buildsCoreExecFirst?: boolean;
+  readonly buildsFirst?: string;
   /**
    The exit status a command ends with to say it could not judge the change and left the question to GitHub.
    */
@@ -190,30 +192,17 @@ function unitTestCommand(file: string,): Command {
  */
 async function namesPodmanOrDocker(change: Change,): Promise<boolean> {
   /**
-   The changed paths.
+   Every changed file's text at the base and at the head.
    */
-  const { paths, } = change;
-  /**
-   Each changed path's answer.
-   */
-  const found = await Promise.all(
-    paths.map(async function namesProgram(path: string,): Promise<boolean> {
-      /**
-       The file's text at the base and at the head.
-       */
-      const texts = await change.textAt(path,);
-      /**
-       Both texts joined.
-       */
-      const joined = texts.join('\n',);
-      /**
-       Both texts lowercased, so a program name written in any case is found.
-       */
-      const lower = joined.toLowerCase();
-      return lower.includes('podman',) || lower.includes('docker',);
-    },),
-  );
-  return found.includes(true,);
+  const texts = await change.textsAt(change.paths,);
+  for (const [before = '', after = '',] of texts.values()) {
+    /**
+     Both texts joined and lowercased, so a program name written in any case is found.
+     */
+    const lower = `${before}\n${after}`.toLowerCase();
+    if (lower.includes('podman',) || lower.includes('docker',)) return true;
+  }
+  return false;
 }
 
 /**
@@ -235,15 +224,12 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
   /**
    The lock text at the base and at the head.
    */
-  const texts = await change.textAt('chromapm.lock.json',);
-  /**
-   The lock text at the base.
-   */
-  const oldText = texts[0] ?? '';
-  /**
-   The lock text at the head.
-   */
-  const newText = texts[1] ?? '';
+  const [
+    oldText = '',
+    newText = '',
+  ] = (await change.textsAt(['chromapm.lock.json',],)).get(
+    'chromapm.lock.json',
+  ) ?? [];
   if (oldText === newText) return false;
   try {
     return rustToolchainChannelFromLock(oldText,) !== rustToolchainChannelFromLock(newText,);
@@ -253,6 +239,77 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
     void String(error,);
     return true;
   }
+}
+
+/**
+ The programs the tasks of a BUILD file ask for: what a task starts, and each program Pants looks for on the computer.
+
+ @param text - the BUILD file's text, empty when there is none
+
+ @returns the quoted names
+
+ @example
+ ```ts
+ programsAskedFor('adhoc_tool(name="lint", runnable="//:oxlint")'); // ['runnable="//:oxlint"']
+ ```
+ */
+function programsAskedFor(text: string,): readonly string[] {
+  return [
+    'runnable="',
+    'binary_name="',
+  ].flatMap(function namesAfter(words,): readonly string[] {
+    return text.split(words,)
+      .slice(1,)
+      .map(function withTheName(rest,): string {
+        return `${words}${rest.slice(
+          0,
+          rest.indexOf('"',),
+        )}"`;
+      },);
+  },);
+}
+
+/**
+ Whether a task asks for a program that its BUILD file did not ask for before.
+
+ @param change - what the change touches and holds
+
+ @returns whether any changed BUILD file names another program now
+
+ @example
+ ```ts
+ await asksForAnotherProgram(change);
+ ```
+ */
+async function asksForAnotherProgram(change: Change,): Promise<boolean> {
+  /**
+   Every changed BUILD file.
+   */
+  const buildFiles = change.paths
+    .filter(function isBuildFile(path: string,): boolean {
+      return (path === 'BUILD') || path.endsWith('/BUILD',);
+    },);
+  /**
+   Each changed BUILD file's text at the base and at the head.
+   */
+  const texts = await change.textsAt(buildFiles,);
+  return buildFiles.some(function namesAnother(path: string,): boolean {
+    /**
+     The file's text at the base and at the head.
+     */
+    const [
+      before = '',
+      after = '',
+    ] = texts.get(path,) ?? [];
+    /**
+     The programs asked for before.
+     */
+    const known = new Set(programsAskedFor(before,),);
+    return programsAskedFor(after,)
+      .some(function isNew(program: string,): boolean {
+        return !known.has(program,);
+      },);
+  },);
 }
 
 /**
@@ -308,6 +365,16 @@ const PACKAGE_SERVER_CONFIG_CHECK_COMMAND: Command = [
 ];
 
 /**
+ Builds what the unit tests of `core-exec` read.
+ */
+const CORE_EXEC_BUILD_TARGET = '//package/monorepo-task/core-exec:build';
+
+/**
+ Builds what the unit tests of `mvm` read.
+ */
+const DEV_TOOLS_RECIPE_BUILD_TARGET = '//package/mvm/dev-tools-recipe:build.js.node';
+
+/**
  The sandboxed fuzz task that loads `package/test-harness/core` sources.
  */
 const SANDBOXED_FUZZ_COMMAND: Command = [
@@ -329,6 +396,42 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
 
 //endregion The commands the two Pants checks and the sandbox manifest check run
 
+//region The root lint tasks of GitHub's quick job
+
+/**
+ What the address of a lint task in the repository's root `BUILD` file begins with.
+ */
+const ROOT_LINT_TASK = '//:lint.';
+
+/**
+ The quick checks that are one lint task of the repository's root, taken from the catalogue GitHub chooses from, so that a
+ check added there runs before a landing as well. A task that reads every file stays with GitHub.
+ */
+const ROOT_LINT_CHECKS: readonly QuickCheck[] = CHECK_CATALOGUE.flatMap(function rowOf({
+  id,
+  job,
+  task,
+  title,
+  wholeTree,
+},): readonly QuickCheck[] {
+  if ((job !== 'quick') || wholeTree) return [];
+  if (!(task?.startsWith(ROOT_LINT_TASK,) ?? false)) return [];
+  /**
+   The words that start the task, by the kind of its target.
+   */
+  const { args, } = pantsTaskInvocationOf({ words: [task ?? '',], },);
+  return [{
+    name: title,
+    calledBy: catalogueReads(id,),
+    runs: [[
+      PANTS,
+      ...args,
+    ],],
+  },];
+},);
+
+//endregion The root lint tasks of GitHub's quick job
+
 //region Every quick check
 
 /**
@@ -340,6 +443,7 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
  ```
  */
 export const QUICK_CHECKS: readonly QuickCheck[] = [
+  ...ROOT_LINT_CHECKS,
   {
     name: 'the Cargo lock files the branch changed hold no release younger than the minimum age',
     calledBy: ['**/Cargo.lock',],
@@ -399,13 +503,13 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       '.github/actions/',
     ],
     runs: workflowFolderTests,
-    buildsCoreExecFirst: true,
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
   },
   {
     name: 'the Dylint toolchain file against the Rust version in chromapm.lock.json',
     calledBy: rustToolchainVersionChanged,
     runs: [unitTestCommand('package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts',),],
-    buildsCoreExecFirst: true,
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
   },
   {
     name: 'the ledger of tracked files that name podman or docker and the limits of every container start',
@@ -435,6 +539,39 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     name: 'the package server configuration against what its generator renders from the workspace',
     calledBy: catalogueReads('pnpr-config-drift',),
     runs: [PACKAGE_SERVER_CONFIG_CHECK_COMMAND,],
+  },
+  {
+    // A change of 256 lint tasks landed on 2027-01-01 with a program no rented machine was known to have.
+    name: 'every program a task asks for is known to be on a rented machine',
+    calledBy: asksForAnotherProgram,
+    runs: [unitTestCommand('package/mvm/dev-tools-recipe/src/dev-tools-recipe-check-programs.unit.test.ts',),],
+    buildsFirst: DEV_TOOLS_RECIPE_BUILD_TARGET,
+  },
+  {
+    name: 'the source folders of each TypeScript package, which use each other in no new loop',
+    calledBy: ['package/**/src/**/*.ts',],
+    runs: [unitTestCommand('package/monorepo-task/core-exec/src/source-folders-of-a-package-use-each-other-in-no-new-loop.unit.test.ts',),],
+    buildsFirst: CORE_EXEC_BUILD_TARGET,
+  },
+  {
+    name: 'the folders a build makes against what Pants leaves out',
+    calledBy: [
+      'pants.toml',
+      'package/config/rolldown/src/',
+    ],
+    runs: [
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts',),
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-takes-no-file-that-a-build-writes.unit.test.ts',),
+    ],
+  },
+  {
+    name: 'every program a BUILD file starts in another package',
+    calledBy: [
+      'BUILD',
+      '**/BUILD',
+      'package/monorepo-task/core-exec/src/',
+    ],
+    runs: [unitTestCommand('package/monorepo-task/pants-build/src/a-program-a-build-file-starts-in-another-package-is-there.unit.test.ts',),],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',

@@ -1228,6 +1228,40 @@
         "path": "package/config/typescript"
       }
     },
+    "package/claude-code-plugin/hooks-answered-by-one-service": {
+      "@monochromatic-dev/claude-code-plugin-hook-type": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/hook-type"
+      },
+      "@monochromatic-dev/claude-code-plugin-source": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/source"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/claude-code-plugin/prompt-time": {
       "@monochromatic-dev/claude-code-plugin-source": {
         "kind": "workspace",
@@ -1370,6 +1404,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/pi-plugin-guardrail": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/guardrail"
       },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
@@ -3274,6 +3312,20 @@
         "version": "26.6.12"
       }
     },
+    "package/github-actions-step/test-fixture": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/gradle/switch-library-sites": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -4011,9 +4063,17 @@
         "kind": "workspace",
         "path": "package/github-actions-step/core"
       },
+      "@monochromatic-dev/github-actions-step-test-fixture": {
+        "kind": "workspace",
+        "path": "package/github-actions-step/test-fixture"
+      },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",
         "path": "package/installing-a-user-unit/core-ts"
+      },
+      "@monochromatic-dev/pants-task-invocation-core": {
+        "kind": "workspace",
+        "path": "package/pants-task-invocation/core"
       },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
@@ -4343,9 +4403,17 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/mvm-dev-tools-recipe": {
+        "kind": "workspace",
+        "path": "package/mvm/dev-tools-recipe"
+      },
       "@monochromatic-dev/mvm-guest-name": {
         "kind": "workspace",
         "path": "package/mvm/guest-name"
+      },
+      "@monochromatic-dev/mvm-machine-traces": {
+        "kind": "workspace",
+        "path": "package/mvm/machine-traces"
       },
       "@monochromatic-dev/named-error-core": {
         "kind": "workspace",
@@ -4408,11 +4476,59 @@
         "version": "8.23.4"
       }
     },
+    "package/mvm/dev-tools-recipe": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/fs-path-core": {
+        "kind": "workspace",
+        "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/mvm-machine-traces": {
+        "kind": "workspace",
+        "path": "package/mvm/machine-traces"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/mvm/guest-name": {
       "@monochromatic-dev/agent-harness-shared-text-scan": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/text-scan"
       },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/mvm/machine-traces": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -4972,6 +5088,24 @@
       "unified": {
         "kind": "store",
         "version": "11.0.6"
+      }
+    },
+    "package/pants-task-invocation/core": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/pi-plugin/agent-settled-notification": {

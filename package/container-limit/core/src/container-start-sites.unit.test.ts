@@ -369,6 +369,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
     // neither runs a command.
     'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    // The service's bundle holds the shell analyzer that names both tools, and starts no container.
+    'package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs',
     'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
@@ -392,28 +394,48 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/ci-rented-machine-keeps-ubuntus-programs.ts',
     // The table of the quick checks looks for the word `podman` in a changed file; it starts nothing.
     'package/monorepo-task/core-exec/src/quick-checks-table.data.ts',
-    'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
-    'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
+    'package/github-actions-step/test-fixture/src/github-actions-step-fixture-fake-tools.ts',
+    'package/github-actions-step/test-fixture/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.
     'package/mvm/cli/src/backend/asks-each-place-in-turn/fixture.run-commit-container-child.ts',
     // The words a full provider answers with, by provider; `podman` is one of the names.
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
-    'package/mvm/cli-rust/src/backend_refusal.rs',
+    'package/mvm/cli-rust/src/answering_commands/backend_refusal.rs',
+    // The words that ask for the pinned build tools; `podman` is one of them.
+    'package/mvm/run-commit-rust/src/what_a_command_needs/tool_words.rs',
     // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
-    'package/mvm/cli-rust/src/command_line_answer.rs',
+    'package/mvm/cli-rust/src/answering_commands/which_backend_answers_a_command.rs',
+    // One row for each provider with what it offers; `podman` is one of them, and it starts no container.
+    'package/mvm/cli-rust/src/which_provider_meets_a_need/provider_offers.rs',
+    // The crate's top file names the folder of each provider; `podman` is one of them, and it starts no container.
+    'package/mvm/cli-rust/src/main.rs',
+    // The Podman folder's own list of its files and what each answers; it starts no container.
+    'package/mvm/cli-rust/src/podman/mod.rs',
+    // The Podman create answer hands the words with their limits to the runner; `podman/words.rs` makes them.
+    'package/mvm/cli-rust/src/podman/podman_create_answer.rs',
+    // Whether a create is answered here or by today's program; `podman` is the provider word of its records.
+    'package/mvm/cli-rust/src/podman/handover_checks.rs',
+    // The Podman create disk-weight probe reads the cgroup hierarchy and builds the shared weight options.
+    'package/mvm/cli-rust/src/podman/podman_create_disk_weight.rs',
     // The Podman destroy answer names the provider word it removes for and its record; it starts no container.
-    'package/mvm/cli-rust/src/podman_destroy_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_destroy_answer.rs',
     // The Podman exec answer names the tool in its deadline sentence and hands one call to the runner; it starts no container.
-    'package/mvm/cli-rust/src/podman_exec_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_exec_answer.rs',
     // The Podman list answer names the provider word it hands over and lists for; it starts no container.
-    'package/mvm/cli-rust/src/podman_list_answer.rs',
+    'package/mvm/cli-rust/src/podman/podman_list_answer.rs',
     // The command runner reads the Podman command variable and its default name; it runs only Podman commands.
-    'package/mvm/cli-rust/src/podman_command.rs',
+    'package/mvm/cli-rust/src/podman/podman_command.rs',
     // The Podman exec tests run a stand-in and start no container.
     'package/mvm/cli-rust/tests/podman_exec.rs',
+    // The two-command test runs two Podman stand-ins and starts no container.
+    'package/mvm/cli-rust/src/podman/who_asked_tests.rs',
+    // The shared caller library's control names Podman commands in its words and starts no container.
+    'package/who-asked-for-a-command/core-rust/src/who_asked_tests.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
-    'package/mvm/cli-rust/src/reading_provider_records.rs',
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/reading_provider_records.rs',
+    // Lists every provider a machine record may name; `podman` is one of them.
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/provider_record.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.
@@ -596,6 +618,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/tests/support/service_manager_container.rs',
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
+    // Answers the plain Podman create and hands the create words with the shared disk-weight options to its runner.
+    'package/mvm/cli-rust/src/podman/words.rs',
     // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
     'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',
@@ -741,11 +765,11 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/dev-tools-recipe-guest-lines.ts',
     'package/mvm/cli/src/dev-tools-recipe-paths.ts',
     'package/mvm/cli/src/dev-tools-recipe-pins.ts',
-    'package/mvm/cli/src/dev-tools-recipe-pins.unit.test.ts',
     'package/mvm/cli/src/dev-tools-recipe-shell-lines.ts',
     'package/mvm/cli/src/dev-tools-recipe-tool-lines.ts',
-    'package/mvm/cli/src/dev-tools-recipe.unit.test.ts',
     'package/mvm/cli/src/dev-tools-template-releases.ts',
+    'package/mvm/dev-tools-recipe/src/dev-tools-recipe-guest-lines.ts',
+    'package/mvm/dev-tools-recipe/src/toolchain-pins.ts',
     'package/mvm/cli/src/fixture.fake-podman.ts',
     'package/mvm/cli/src/image-private-material-scan.ts',
     'package/mvm/cli/src/priority-of-an-image-bake.ts',

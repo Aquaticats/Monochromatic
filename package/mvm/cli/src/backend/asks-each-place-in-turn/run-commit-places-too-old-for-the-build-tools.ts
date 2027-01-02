@@ -26,6 +26,8 @@ const BEAM_CONTAINER_TOO_OLD = 'Beam\'s container was left out, because this job
  The places that cannot run the repository's build tools, when the command needs
  them.
 
+ @param addedNeeds - things named by `--needs`, each a known name or a package folder
+
  @param root - any folder inside the worktree
 
  @param words - the command line words after `--`
@@ -38,9 +40,11 @@ const BEAM_CONTAINER_TOO_OLD = 'Beam\'s container was left out, because this job
  ```
  */
 export async function placesTooOldForTheBuildTools({
+  addedNeeds,
   root,
   words,
 }: {
+  readonly addedNeeds?: readonly string[];
   readonly root: string;
   readonly words: readonly string[];
 },): Promise<ImageExclusions> {
@@ -48,6 +52,7 @@ export async function placesTooOldForTheBuildTools({
    What the command needs prepared.
    */
   const { needsToolchain, } = await runCommitNeedsOf({
+    ...(addedNeeds === undefined ? {} : { addedNeeds, }),
     root,
     words,
   },);

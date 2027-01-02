@@ -340,7 +340,16 @@ type FallbackCase = {
 function cleanupOf(dir: string,): { [Symbol.asyncDispose]: () => Promise<void> } {
   return {
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(dir, { force: true, recursive: true, },);
+      // A question mvm gave up writes its last record after the create has answered, so the folder may fill once more.
+      await rm(
+        dir,
+        {
+          force: true,
+          maxRetries: 10,
+          recursive: true,
+          retryDelay: 50,
+        },
+      );
     },
   };
 }

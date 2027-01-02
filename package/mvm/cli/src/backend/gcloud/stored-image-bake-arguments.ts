@@ -23,6 +23,7 @@ import {
 import {
   bootDiskTypeForMachineType,
   GCLOUD_BOOT_DISK_SIZE_GB,
+  type GcloudNetworkRoute,
 } from './config.ts';
 import {
   gcloudImageArgs,
@@ -89,7 +90,7 @@ export function bakeInstanceCreateArgs({
   readonly fullName: string;
   readonly project: GcloudProject;
   readonly publicKey: string;
-  readonly route: 'external-ip' | 'iap-nat';
+  readonly route: GcloudNetworkRoute;
   readonly zone: string;
 },): readonly string[] {
   return [

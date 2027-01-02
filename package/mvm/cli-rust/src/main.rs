@@ -10,957 +10,128 @@
 //!     On Unix `exec` replaces this process with Node,
 //!     so arguments, streams, working folder, environment, exit status and signals all pass through.
 //!     On every other system the program refuses with one message.
+//!
+//! The source folders,
+//! lowest first:
+//!
+//! - `files_and_records_of_this_computer`
+//! - `reading_words_and_printing`
+//! - `ending_a_started_program`
+//! - `ending_this_process`
+//! - `starting_programs_and_ssh`
+//! - `prices_and_sizes`
+//! - `checking_and_wording_a_destroy`
+//! - `answering_host_commands`
+//! - `aws`
+//! - `beam`
+//! - `gcloud`
+//! - `hyper_v`
+//! - `libvirt`
+//! - `podman`
+//! - `utm`
+//! - `windows_sandbox`
+//! - `answering_commands`
 
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
 
-/// What:
-///     Answers one command line with help,
-///     clap's refusal,
-///     our backend refusal,
-///     or a hand-over.
-/// Why:
-///     Help and every refusal clap can print come from the declaration without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { answer } from './command_line_answer.ts';
-/// ```
-#[cfg(unix)]
-mod command_line_answer;
-
-/// What:
-///     Hands a command line to today's TypeScript program.
-/// Why:
-///     A command this program does not answer runs there unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { run } from './hand-over.ts';
-/// ```
-#[cfg(unix)]
-mod handing_over_to_the_typescript_program;
-
-/// What:
-///     Runs the Git reads `mvm scan-a-branch` makes,
-///     with today's limits and Git's own words when it fails.
-/// Why:
-///     The scan reads what a branch adds and what its tree holds without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as gitReads from './branch-scan-what-a-branch-adds.ts';
-/// ```
-#[cfg(unix)]
-mod scan_a_branch_git_reads;
-
-/// What:
-///     Reads the words `mvm scan-a-branch` was given and prints its usage.
-/// Why:
-///     The command reads its own words with today's strict parser and refusal status two.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseBranchScanArguments, USAGE } from './branch-scan-main.ts';
-/// ```
-#[cfg(unix)]
-mod scan_a_branch_arguments;
-
-/// What:
-///     Runs one program with a deadline and keeps its trimmed standard output.
-/// Why:
-///     Every Git read of the scan starts `git` by name with today's limit and error words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from './spawn.ts';
-/// ```
-#[cfg(unix)]
-mod running_git_with_a_deadline;
-
-/// What:
-///     Answers `mvm scan-a-branch` when a listing file is handed,
-///     or asks for a hand-over when a provider must list the machines.
-/// Why:
-///     The command answers without Node whenever a listing file gives every live name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runBranchScan } from './branch-scan-main.ts';
-/// ```
-#[cfg(unix)]
-mod scan_a_branch_answer;
-
-/// What:
-///     Reads the spot-machine log files today's TypeScript program writes.
-/// Why:
-///     `spot-providers` and later commands answer from the same records without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as spotMachineLog from './backend/run-report/spot-machine-log.ts';
-/// ```
-#[cfg(unix)]
-mod spot_machine_log;
-
-/// What:
-///     Answers `mvm --backend beam sizes` from the kept Beam price list.
-/// Why:
-///     The listing prints today's lines without starting Node while its kept price list is young.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamSizes } from './backend/beam/sizes.ts';
-/// ```
-#[cfg(unix)]
-mod beam_sizes_answer;
-
-/// What:
-///     Masks provider addresses,
-///     identifiers,
-///     links and account names in Beam command output.
-/// Why:
-///     No identifier or address may reach a listing row or an error sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { maskBeamText } from './backend/beam-command-runner.ts';
-/// ```
-#[cfg(unix)]
-mod beam_text_masking;
-
-/// What:
-///     Runs one Beam listing command with today's words,
-///     environment and deadline.
-/// Why:
-///     One listing is one `beam vm list` call with today's limit and stream capture.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { listBeamMachines } from './backend/beam/machine-presence.ts';
-/// ```
-#[cfg(unix)]
-mod beam_list_command;
-
-/// What:
-///     Reads Beam's machine list answer into owned machines and failure kinds.
-/// Why:
-///     The listing prints today's rows and failure sentences from these records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { machinesFromListAnswer } from './backend/beam/records.ts';
-/// ```
-#[cfg(unix)]
-mod beam_list_reading;
-
-/// What:
-///     Prints Beam's listing rows and side lines in today's columns and words.
-/// Why:
-///     A prefix listing names only its round's machines and counts the rest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { showRows } from './list-command.ts';
-/// ```
-#[cfg(unix)]
-mod beam_list_display;
-
-/// What:
-///     Answers `mvm --backend beam list` from one Beam listing call.
-/// Why:
-///     The listing prints today's rows without starting Node while provider records show no ended owner and wait for nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-#[cfg(unix)]
-mod beam_list_answer;
-
-/// What:
-///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
-///     delete and provider-record order.
-/// Why:
-///     The plain destroy prints today's lines and exits with today's status without starting Node,
-///     and every other form is handed over before anything changes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
-/// ```
-#[cfg(unix)]
-mod beam_destroy_answer;
-
-/// What:
-///     Decides whether a destroy call is the plain case this program answers,
-///     and words today's refusal of an invalid Google Cloud machine name.
-/// Why:
-///     Beam's and Podman's destroy calls share these name and logger checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { validateBeamName } from './backend/beam/config.ts';
-/// ```
-#[cfg(unix)]
-mod destroy_checks;
-
-/// What:
-///     Removes the provider record today's wrapper removes after a confirmed destroy.
-/// Why:
-///     A valid record of the destroyed backend goes with its temporary files,
-///     and every other file stays.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createProviderRecordStore } from './backend/provider-records.ts';
-/// ```
-#[cfg(unix)]
-mod provider_record_removal;
-
-/// What:
-///     Builds the lines,
-///     refusals and failure sentences today's destroy commands print.
-/// Why:
-///     Every printed byte outside the clock reading matches today's logger and failure report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
-/// ```
-#[cfg(unix)]
-mod destroy_text;
-
-/// What:
-///     Waits until two listing reads in a row find the Beam machine gone.
-/// Why:
-///     A destroy says the machine is destroyed only after Beam's listing lets it go.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { waitUntilBeamGone } from './backend/beam/machine-presence.ts';
-/// ```
-#[cfg(unix)]
-mod beam_destroy_waiting;
-
-/// What:
-///     Strips the guest script's end marker from one streaming Beam exec's standard error,
-///     forwards the rest of its bytes to the caller,
-///     and keeps the tails that recognise Beam's refusals.
-/// Why:
-///     `exec` forwards the guest command's bytes as they arrive.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
-/// ```
-#[cfg(unix)]
-mod beam_streamed_stderr;
-
-/// What:
-///     Forwards a program's output streams as bytes arrive and holds the shared streaming answer types.
-/// Why:
-///     Beam's and Podman's `exec` read their pipes and word their messages from these types.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
-/// ```
-#[cfg(unix)]
-mod streaming_a_programs_output;
-
-/// What:
-///     Starts one program with streamed output and a deadline,
-///     forwards both streams while it runs,
-///     and answers its bounded tails and status.
-/// Why:
-///     Beam's and Podman's `exec` show a command's output while it runs without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawnBeamSending } from './backend/beam/beam-command-sending.ts';
-/// ```
-#[cfg(unix)]
-mod running_a_program_with_streamed_output;
-
-/// What:
-///     Builds the one shell line a Linux guest's shell reads from a caller's words.
-/// Why:
-///     Beam's and Podman's `exec` quote their command words the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { shellLineFromWords } from './exec-shell.ts';
-/// ```
-#[cfg(unix)]
-mod shell_line_from_exec_words;
-
-/// What:
-///     Answers `mvm --backend beam exec <name> -- <command…>` itself,
-///     keeping today's quoting,
-///     statuses,
-///     gone-machine sentences and output-size refusal,
-///     and hands every other form over before Beam is asked.
-/// Why:
-///     The ordinary Beam exec runs without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { beamExec } from './backend/beam/exec.ts';
-/// ```
-#[cfg(unix)]
-mod beam_exec_answer;
-
-/// What:
-///     Runs Podman commands with today's words,
-///     environment and deadlines.
-/// Why:
-///     Podman's listing and destroy share one configured command and today's limits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanList } from './backend/podman/lifecycle.ts';
-/// ```
-#[cfg(unix)]
-mod podman_command;
-
-/// What:
-///     Answers `mvm --backend podman destroy <name>` from Podman's delete,
-///     confirmation reads and provider-record removal.
-/// Why:
-///     The plain destroy prints today's words and exits with today's status without starting Node,
-///     and every other form is handed over before Podman removes anything.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
-/// ```
-#[cfg(unix)]
-mod podman_destroy_answer;
-
-/// What:
-///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
-///     keeping today's quoting,
-///     deadline sentence and exit status without starting Node.
-/// Why:
-///     The ordinary exec passes the command's bytes through while it runs,
-///     and every other form is handed over before Podman is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanExec } from './backend/podman/exec.ts';
-/// ```
-#[cfg(unix)]
-mod podman_exec_answer;
-
-/// What:
-///     Reads Podman's listing answer into displayed machines and failure sentences.
-/// Why:
-///     The listing prints today's rows and error words from Podman's answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { podmanList } from './backend/podman/lifecycle.ts';
-/// ```
-#[cfg(unix)]
-mod podman_list_reading;
-
-/// What:
-///     Answers `mvm --backend podman list` from one Podman listing call.
-/// Why:
-///     The listing prints today's rows without starting Node while provider records show no ended owner and wait for nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-#[cfg(unix)]
-mod podman_list_answer;
-
-/// What:
-///     Reads a configured tool command and runs one program with its words,
-///     environment and optional deadline.
-/// Why:
-///     Beam's,
-///     Podman's and libvirt's listings share the same program start and answer fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from './spawn.ts';
-/// ```
-#[cfg(unix)]
-mod running_a_program_with_a_deadline;
-
-/// What:
-///     Chooses the virsh command and runs the daemon question and libvirt listing,
-///     with today's words,
-///     environment and deadlines.
-/// Why:
-///     One listing asks whether the daemon answers and then runs `virsh list --all`,
-///     or hands over when today's program must start the daemon.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { virsh } from './virsh.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_tool;
-
-/// What:
-///     Builds today's failure sentences for a failed,
-///     stopped or unreachable libvirt call.
-/// Why:
-///     Every failure quotes the command line and the start advice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LibvirtUnresponsiveError } from './libvirt-errors.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_list_failure_texts;
-
-/// What:
-///     Asks whether the libvirt session daemon answers and runs one listing.
-/// Why:
-///     One listing asks whether the daemon answers and then runs `virsh list --all`,
-///     or hands over when today's program must start the daemon.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { virsh } from './virsh.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_list_command;
-
-/// What:
-///     Reads libvirt's table answer into owned machines and their recorded sizes.
-/// Why:
-///     The listing prints today's rows from virsh's table and each `meta.json`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { list } from './list.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_list_reading;
-
-/// What:
-///     Answers `mvm --backend libvirt list` from one libvirt listing call.
-/// Why:
-///     The listing prints today's rows without starting Node while provider records show no ended owner and the daemon answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_list_answer;
-
-/// What:
-///     Reads the hosts file that names the computers `mvm` reaches over SSH.
-/// Why:
-///     Host backends pick their computer before any host is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hostsForBackend } from './backend/hosts/config.ts';
-/// ```
-#[cfg(unix)]
-mod hosts_file_reading;
-
-/// What:
-///     Runs commands on a host computer over SSH with today's kept connection,
-///     deadlines and failure words.
-/// Why:
-///     `list` at Hyper-V reaches another computer and later host backends share this layer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runOnHost } from './backend/hosts/ssh-command-run.ts';
-/// ```
-#[cfg(unix)]
-mod ssh_to_a_host;
-
-/// What:
-///     Answers `mvm --backend hyper-v list` from the notes and states read over SSH.
-/// Why:
-///     The listing prints today's rows without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hyperVBackend } from './backend/hyper-v/operations.ts';
-/// ```
-#[cfg(unix)]
-mod hyper_v_list_answer;
-
-/// What:
-///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
-/// Why:
-///     Hyper-V and Windows Sandbox share the same listing flow.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
-#[cfg(unix)]
-mod host_list_answering;
-
-/// What:
-///     Reads the notes a host backend keeps and holds the host paths and PowerShell helpers.
-/// Why:
-///     Hyper-V and Windows Sandbox note their machines on the same computer in the same folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readHostNotes } from './backend/hosts/host-note.ts';
-/// ```
-#[cfg(unix)]
-mod notes_on_a_host;
-
-/// What:
-///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
-/// Why:
-///     The listing prints today's rows without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { windowsSandboxBackend } from './backend/windows-sandbox/index.ts';
-/// ```
-#[cfg(unix)]
-mod windows_sandbox_list_answer;
-
-/// What:
-///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
-/// Why:
-///     One named libvirt machine is removed without starting Node,
-///     and every other form is handed over before libvirt changes anything.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { destroy } from './destroy.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_destroy_answer;
-
-/// What:
-///     Reads and removes one libvirt machine's local files and backing links.
-/// Why:
-///     The destroy keeps today's template check,
-///     shared-file count,
-///     folder removal and hidden-link removal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { removeMachineFolder } from './vm-folder.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_destroy_files;
-
-/// What:
-///     Builds today's libvirt destroy refusal and step-failure sentences.
-/// Why:
-///     Every refusal and stopped step prints today's exact words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StopFailedError } from './destroy-errors.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_destroy_texts;
-
-/// What:
-///     Runs one virsh call and asks whether the session daemon answers.
-/// Why:
-///     Listing and ending libvirt's machines use today's words,
-///     environment,
-///     deadline and failure sentences.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { virshAnswer } from './virsh.ts';
-/// ```
-#[cfg(unix)]
-mod running_virsh_for_libvirt;
-
-/// What:
-///     Runs one command in a Linux libvirt guest through the QEMU guest agent and words its failures.
-/// Why:
-///     The guest agent's marker,
-///     status requests and error sentences stay out of the exec answer file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runGuestCommand } from './guest-exec.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_exec_answer;
-
-/// What:
-///     Reads the provider records in the account's folder,
-///     decides whether a record's owner process still lives,
-///     and reads the mark of this computer.
-/// Why:
-///     Commands answer without Node while the records are plain and no recorded owner ended.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createProviderRecordStore } from './backend/provider-records.ts';
-/// ```
-#[cfg(unix)]
-mod reading_provider_records;
-
-/// What:
-///     Reads the provider records and pending sweep lines a listing needs
-///     and answers the worktree words each machine name carries.
-/// Why:
-///     Beam and Podman listings share these checks and differ only in the provider word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createProviderRecordStore } from './backend/provider-records.ts';
-/// ```
-#[cfg(unix)]
-mod reading_provider_records_for_a_listing;
-
-/// What:
-///     Answers `mvm --backend gcloud sizes` from the kept zone list,
-///     machine types and price list.
-/// Why:
-///     The listing prints today's lines without starting Node while those kept files are young.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gcloudSizes } from './backend/gcloud/sizes.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_sizes_answer;
-
-/// What:
-///     Reads the project,
-///     account and auth setting from gcloud's configuration files and environment.
-/// Why:
-///     The Google Cloud listings name their project and detect an auth setting before any request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readGcloudCoreConfiguration } from './backend/gcloud/gcloud-configuration.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_configuration;
-
-/// What:
-///     Masks Google Cloud provider output and rewrites the project id.
-/// Why:
-///     No identifier,
-///     address or whole project id may reach a listing line or error sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { maskGcloudText } from './backend/gcloud-command-masking.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_text_masking;
-
-/// What:
-///     Sends authenticated Compute Engine HTTPS requests with today's refusals and token renewal.
-/// Why:
-///     The Google Cloud listing asks Google directly without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readGcloudOverHttps } from './backend/gcloud/gcloud-https-reads.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_https_client;
-
-/// What:
-///     Holds one HTTPS read context and obtains its bearer token.
-/// Why:
-///     The Google Cloud listing finds the sign-in and keeps every token out of messages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createGcloudAccessTokenProvider } from './backend/gcloud/gcloud-access-token.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_https_token;
-
-/// What:
-///     Turns a Compute Engine refusal into the answer gcloud would have given.
-/// Why:
-///     A refused request keeps today's words and masks the project and every token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { refusalAnswer } from './backend/gcloud/gcloud-https-refusal.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_https_refusal;
-
-/// What:
-///     Reads every page of a Compute Engine list and repeats an unanswered read.
-/// Why:
-///     A listing spans pages and a cut-off answer keeps today's retry and failure words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readAllPages } from './backend/gcloud/gcloud-https-listings.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_https_pages;
-
-/// What:
-///     Reads Google Cloud instance,
-///     machine-type and zone records and selects zones.
-/// Why:
-///     The listing prints these rows and keeps today's record failure sentences.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { machineOfRecord } from './backend/gcloud/records.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_list_reading;
-
-/// What:
-///     Reads Google Cloud zone records and selects the ordered zones from entries.
-/// Why:
-///     A region entry or the default zone set expands through these records in the provider's order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { selectedZones } from './backend/gcloud/zones.ts';
-/// ```
-#[cfg(unix)]
-mod gcloud_zone_selection;
-
-/// What:
-///     Chooses the machine types a listing prints from the kept file when it covers every wanted type.
-/// Why:
-///     The size columns come from the young kept file without asking Google Cloud when it answers every pair.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gcloudMachineTypes } from './backend/gcloud/kept-machine-types.ts';
-/// ```
+/// Holds this computer's files,
+/// clock,
+/// cache folders,
+/// kept records,
+/// hosts file and random bytes.
 #[cfg(unix)]
-mod gcloud_kept_types_choice;
+mod files_and_records_of_this_computer;
 
-/// What:
-///     Reads the zones,
-///     instances and machine types of a Google Cloud listing over HTTPS.
-/// Why:
-///     The listing asks the same paths,
-///     pages and filters as today's program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readGcloudMachines } from './backend/gcloud/machine-presence.ts';
-/// ```
+/// Reads command words,
+/// masks provider text and prints listing rows,
+/// warnings and the answer shape of a command.
 #[cfg(unix)]
-mod gcloud_list_requests;
+mod reading_words_and_printing;
 
-/// What:
-///     Reads one selected zone's pages and asks the zones side by side.
-/// Why:
-///     The listing overlaps every zone's slow answer while each zone is requested once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readZonedList } from './backend/gcloud/gcloud-https-resources.ts';
-/// ```
+/// Ends a started program the one way every command shares,
+/// when a deadline passes or an ending signal came.
 #[cfg(unix)]
-mod gcloud_zone_requests;
+mod ending_a_started_program;
 
-/// What:
-///     Formats one warning line the way today's logger prints it on standard error.
-/// Why:
-///     A zone failure or unreadable sizes warning keeps today's words and stream.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { formatRecord } from '#logger/console';
-/// ```
+/// Names an ending signal and ends this program by the signal that asked it to end.
 #[cfg(unix)]
-mod gcloud_logger_warning;
+mod ending_this_process;
 
-/// What:
-///     Answers `mvm --backend gcloud list` from Compute Engine's HTTPS reads.
-/// Why:
-///     The listing prints today's rows and failures without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
+/// Starts programs with deadlines and streams output,
+/// runs SSH calls and reads the notes of a host.
 #[cfg(unix)]
-mod gcloud_list_answer;
+mod starting_programs_and_ssh;
 
-/// What:
-///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.
-/// Why:
-///     The listing prints today's rows and failures without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printListing } from './list-command.ts';
-/// ```
+/// Holds the shared sizes settings and the floors a size listing reads.
 #[cfg(unix)]
-mod aws_list_answer;
+mod prices_and_sizes;
 
-/// What:
-///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.
-/// Why:
-///     `sizes` prices,
-///     filters and sorts its candidates through these functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as sizesCandidates from './backend/gcloud/sizes-candidates.ts';
-/// ```
+/// Holds the shared destroy checks,
+/// destroy lines and machine-name rules.
 #[cfg(unix)]
-mod gcloud_sizes_candidates;
+mod checking_and_wording_a_destroy;
 
-/// What:
-///     Reads the floors in effect and describes them in today's words.
-/// Why:
-///     `sizes` filters machine types by these floors and prints them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as sizeRequest from './backend/size-request.ts';
-/// ```
+/// Answers the host backends' list and destroy calls from hosts,
+/// notes and SSH.
 #[cfg(unix)]
-mod gcloud_sizes_floors;
+mod answering_host_commands;
 
-/// What:
-///     Finds the folders,
-///     project id and zones the Google Cloud sizes listing reads from.
-/// Why:
-///     `sizes` locates its kept files and selected zones without asking the provider.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as gcloudZones from './backend/gcloud/zones.ts';
-/// ```
+/// Answers the Amazon commands and talks to Amazon EC2 over HTTPS.
 #[cfg(unix)]
-mod gcloud_sizes_folders;
+mod aws;
 
-/// What:
-///     Prices Google Cloud machine types and cards from the dated price list.
-/// Why:
-///     `sizes` prices each candidate and filters types by a job's needs through these functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as gcloudPriceRows from './backend/gcloud/price-rows.ts';
-/// ```
+/// Answers the Beam commands and runs the Beam CLI.
 #[cfg(unix)]
-mod gcloud_sizes_prices;
+mod beam;
 
-/// What:
-///     Prints one Google Cloud sizes row in today's words.
-/// Why:
-///     `sizes` prints every listing line through this function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sizesRow } from './backend/gcloud/sizes.ts';
-/// ```
+/// Answers the Google Cloud commands and talks to Compute Engine over HTTPS and SSH.
 #[cfg(unix)]
-mod gcloud_sizes_row;
+mod gcloud;
 
-/// What:
-///     Holds the fixed numbers,
-///     variable names and value types the Google Cloud sizes listing reads.
-/// Why:
-///     Every sizes module reads the same declarations from here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as gcloudConfig from './backend/gcloud/config.ts';
-/// ```
+/// Answers the Hyper-V commands and runs them on Windows hosts over SSH and PowerShell.
 #[cfg(unix)]
-mod gcloud_sizes_settings;
+mod hyper_v;
 
-/// What:
-///     Reads the kept machine-types list a backend keeps on disk.
-/// Why:
-///     `sizes` answers from that file without starting Node,
-///     and other backends can read theirs too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as keptMachineTypesFile from './backend/gcloud/kept-machine-types-file.ts';
-/// ```
+/// Answers the libvirt commands and runs virsh and the guest agent.
 #[cfg(unix)]
-mod kept_machine_types_file;
+mod libvirt;
 
-/// What:
-///     Reads the kept Google Cloud zone list and selects zones from it.
-/// Why:
-///     `sizes` answers regions and the default zone set from that file without starting Node.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as keptZonesFile from './backend/gcloud/kept-zones-file.ts';
-/// ```
+/// Answers the Podman commands and runs Podman.
 #[cfg(unix)]
-mod kept_zones_file;
+mod podman;
 
-/// What:
-///     Reads a provider's dated price-list copy from disk.
-/// Why:
-///     `sizes` prices its rows from that file without starting Node,
-///     and other backends can read theirs too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as priceListFile from './backend/price-lists/dated-price-copy.ts';
-/// ```
+/// Answers the UTM commands and runs them on a Mac over SSH.
 #[cfg(unix)]
-mod price_list_file;
+mod utm;
 
-/// What:
-///     Answers `mvm spot-providers` from the spot-machine log without starting Node.
-/// Why:
-///     The command prints today's lines and exits with today's status from the shared reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printSpotProviders } from './spot-providers-command.ts';
-/// ```
+/// Answers the Windows Sandbox commands and runs their tasks on a Windows host.
 #[cfg(unix)]
-mod spot_providers_answer;
+mod windows_sandbox;
 
-/// What:
-///     Builds today's sentence for a missing,
-///     retired or unknown backend word.
-/// Why:
-///     Clap does not know backend names,
-///     so this one refusal stays ours.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { backendRefusal } from './backend-refusal.ts';
-/// ```
+/// Reads a command line,
+/// chooses the backend that answers it and hands other calls to today's program.
 #[cfg(unix)]
-mod backend_refusal;
+mod answering_commands;
 
-/// Import the operating-system string that holds one caller argument.
+/// Import who asked for this command.
 /// What:
-///     `OsString` owns one argument as the system gave it.
-///     Its sibling `String` holds only valid UTF-8.
+///     `WhoAsked` owns this process's words,
+/// environment,
+/// working folder,
+/// home,
+/// streams and ending wish.
+///     Its sibling `WhoAskedParts` builds one for a server or a test.
 /// Why:
-///     An argument reaches the answer and the hand-over unchanged.
+///     `main` makes the process's value once and the dispatcher hands it to every provider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.argv holds strings.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
 #[cfg(unix)]
-use std::ffi::OsString;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Hand every argument to today's TypeScript program,
 /// or print one refusal and exit nonzero.
@@ -971,23 +142,23 @@ use std::ffi::OsString;
 /// ```
 #[cfg(unix)]
 fn main() {
-    // What:     read every caller argument as an owned operating-system string.
-    // Why:      the help answer and the hand-over both need the caller's words.
+    // What:     this process's words, environment, folder, home, streams and ending wish.
+    // Why:      every answer reads who asked from this one value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const args = process.argv.slice(2);
+    // const who = WhoAsked.ofThisProcess();
     // ```
-    let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let who: WhoAsked = WhoAsked::of_this_process();
     // What:     ask this program to answer or hand over the command line.
     // Why:      help and refusals must answer without starting Node or reading the checkout's script.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = answerCommandLine(args);
+    // const answer = answerCommandLine(who);
     // ```
-    match command_line_answer::answer(arguments.as_slice()) {
-        command_line_answer::Answer::Help {
+    match answering_commands::command_line_answer::answer(&who) {
+        answering_commands::command_line_answer::Answer::Help {
             error,
         } => {
             // What: `error.print()` writes clap's help to standard output with clap's colour choice.
@@ -999,7 +170,7 @@ fn main() {
             // ```
             let _ = error.print();
         }
-        command_line_answer::Answer::Refusal {
+        answering_commands::command_line_answer::Answer::Refusal {
             error,
         } => {
             // What: `error.print()` writes clap's refusal to standard error with its usage and suggestion.
@@ -1012,7 +183,7 @@ fn main() {
             let _ = error.print();
             std::process::exit(1);
         }
-        command_line_answer::Answer::Answered {
+        answering_commands::command_line_answer::Answer::Answered {
             stdout,
             stderr,
             status,
@@ -1028,7 +199,7 @@ fn main() {
             eprint!("{stderr}");
             std::process::exit(status);
         }
-        command_line_answer::Answer::Backend {
+        answering_commands::command_line_answer::Answer::Backend {
             sentence,
         } => {
             // What: prefix the backend sentence with `mvm: ` as today's program does.
@@ -1041,7 +212,16 @@ fn main() {
             eprintln!("mvm: {sentence}");
             std::process::exit(1);
         }
-        command_line_answer::Answer::HandOver => {
+        answering_commands::command_line_answer::Answer::HandOver => {
+            // What:     the name this program was started under and this executable's path.
+            // Why:      the hand-over finds its checkout from these two facts of this program rather than of the caller.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const startedBy = process.argv[0]; const executable = process.execPath;
+            // ```
+            let started_by: Option<std::ffi::OsString> = std::env::args_os().next();
+            let executable: Result<std::path::PathBuf, std::io::Error> = std::env::current_exe();
             // What:     `if let Err(message) = ...` runs the body only when the call answered an error.
             // Why:      On success `exec` never returns; an error is the one time this program speaks.
             //
@@ -1049,7 +229,11 @@ fn main() {
             // ```ts
             // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
             // ```
-            if let Err(message) = handing_over_to_the_typescript_program::run() {
+            if let Err(message) = answering_commands::handing_over_to_the_typescript_program::run(
+                &who,
+                started_by.as_deref(),
+                executable,
+            ) {
                 // `eprintln!` writes one line to standard error, as `console.error` does.
                 eprintln!("{message}");
                 // `std::process::exit(1)` ends this process with status 1.

@@ -251,7 +251,12 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     {
         eprintln!(
             "{}",
-            crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival, stop)
+            crate::shadow_identity::arrival_line(
+                SHADOWED_NAME,
+                &arrival,
+                stop,
+                crate::own_identity()
+            )
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
     }
@@ -264,7 +269,8 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             crate::shadow_identity::arrival_line(
                 SHADOWED_NAME,
                 &arrival,
-                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess
+                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess,
+                crate::own_identity(),
             )
         );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
@@ -436,23 +442,18 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 // ```
                 Err(refusal) => return refused_by_the_check(&program, &refusal),
             };
-        let mut command: Command = vetted.command();
-        command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
-        // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-        if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
-            &mut command,
+        let mut command: Command = match crate::shim_running_the_program::prepared_command(
+            &vetted,
             &arguments,
-            &env::current_dir().unwrap_or_default(),
-            vetted.spelled(),
-        ) {
-            eprintln!("{message}");
-            return INSTALL_FAILED_EXIT_CODE;
-        }
-        crate::shadow_identity::mark_start(
-            &mut command,
+            Some(&guard_value),
             crate::shadow_identity::StartMode::Exec,
-            SHADOWED_NAME,
-        );
+        ) {
+            Ok(prepared) => prepared,
+            Err(message) => {
+                eprintln!("{message}");
+                return INSTALL_FAILED_EXIT_CODE;
+            }
+        };
         let error: std::io::Error = command.exec();
         return refused_by_the_system(&program, &error);
     }

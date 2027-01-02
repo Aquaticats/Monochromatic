@@ -8,6 +8,24 @@
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheLiveCleanliness as TheLiveCleanlinessForCounts;
+use crate::saving_copies_of_what_a_command_would_throw_away::the_facts_one_worktree_removal_audit_line_carries::worktree_audit::removal_facts;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_the_removal_a_command_serves::a_typed_removal_of_git_work_refused_with_mounts;
+use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    ProgramRunningTheTest,
+    passed,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::{
+    strace_available_or_acknowledged,
+    strace_program,
+};
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -218,6 +236,12 @@ fn walk(
             .expect("the entry is under the root")
             .display()
             .to_string();
+        // The removal log is written by every refusal, so the tree of everything else proves no record changed.
+        if path.file_name().is_some_and(|file| {
+            return file == "monochromatic-git-policy-cli-worktree-removal.log";
+        }) {
+            continue;
+        }
         if path.is_dir() {
             found.push((name, None));
             walk(root, path.as_path(), found);
@@ -473,23 +497,34 @@ fn a_whole_worktree_refuses_its_removal() {
         &facts_of(&bound),
         RemovalReads::Unreadable("this control reads no pool"),
     );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !stderr.contains(word),
+            "the refusal a person reads carries no record word {word:?}: {stderr}"
+        );
+    }
     assert!(
-        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
-        "{stderr}"
+        stderr.contains("could not run") && stderr.contains("this control reads no pool"),
+        "the refusal names what stopped it: {stderr}"
     );
-    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
+    let logged: String = std::fs::read_to_string(
+        bound
+            .common
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the removal's log holds what the command used to print");
+    assert!(logged.contains("state: mounted managed clone"), "{logged}");
     assert!(
-        stderr.contains("next safe action: Stay out of the worktree"),
-        "{stderr}"
-    );
-    assert!(stderr.contains("before the removal attempt"), "{stderr}");
-    assert!(
-        !stderr.contains("run Git in the worktree as usual"),
-        "{stderr}"
-    );
-    assert!(
-        stderr.contains("the removal's lineage proof could not run"),
-        "a record that never reached the clone is reported rather than guessed at: {stderr}"
+        logged.contains("the removal's lineage proof could not run"),
+        "the full proof stands in the log: {logged}"
     );
     assert!(bound.slot.is_dir(), "nothing was removed");
     assert!(bound.registration.is_dir(), "the registration stands");
@@ -570,10 +605,7 @@ fn unmounted_pending_clones_keep_the_registration_until_managed_removal() {
         let ordinary = the_removal_with(&request, &readings)
             .expect("the ordinary folder remover must never see a pending unmounted clone");
         assert_eq!(ordinary.code, REFUSED_EXIT_CODE);
-        assert!(
-            ordinary.stderr.contains("is unmounted from its slot"),
-            "{ordinary:?}"
-        );
+        assert!(ordinary.stderr.contains("is not mounted"), "{ordinary:?}");
         // A force reaches the normal proof. It cannot discard the registration on a pool error.
         let forced = the_removal_with(
             &TheSlotRemoval {
@@ -643,30 +675,28 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
         answer.code, REFUSED_EXIT_CODE,
         "a control's own pool answer reports what a removal would do rather than removing"
     );
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the state page is kept in the removal's log");
+    assert!(logged.contains("state: pending removal"), "{logged}");
     assert!(
-        answer.stderr.contains("state: pending removal"),
-        "{}",
+        logged.contains("next safe action: Stay out of the worktree"),
+        "{logged}"
+    );
+    assert!(
+        answer.stderr.contains("was left unfinished")
+            && answer.stderr.contains("continues from that record"),
+        "the sentence names the unfinished removal and its way on: {}",
         answer.stderr
     );
     assert!(
         answer
             .stderr
-            .contains("next safe action: Stay out of the worktree"),
-        "{}",
-        answer.stderr
-    );
-    assert!(
-        answer
-            .stderr
-            .contains("stands, so this run resumes it: it reads the plan, proves every name the plan records again, sends no request for a name the plan records as destroyed, carries the loss forward and ends the plan with the removal's own records"),
-        "{}",
-        answer.stderr
-    );
-    assert!(
-        answer
-            .stderr
-            .contains(format!("A removal's destruction plan at {}", plan.display()).as_str()),
-        "the sentence names the plan's own file: {}",
+            .contains(format!("its record stands at {}", plan.display()).as_str()),
+        "the sentence names the removal's own file: {}",
         answer.stderr
     );
     assert_eq!(
@@ -720,14 +750,14 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
         )
         .expect("a pending removal whose clone is proved gone goes on to the removal");
         assert!(
-            !answer.stderr.contains("is unmounted from its slot"),
+            !answer.stderr.contains("is not mounted"),
             "the proved-gone plan is not refused as unmounted: {}",
             answer.stderr
         );
         assert!(
             answer
                 .stderr
-                .contains("a whole managed clone is bound to this slot"),
+                .contains("Nothing was removed and Git did not run"),
             "the removal runs rather than refusing at the slot gate: {}",
             answer.stderr
         );
@@ -774,12 +804,12 @@ fn a_pending_removal_whose_pool_does_not_answer_refuses_and_destroys_nothing() {
         assert!(
             refusal
                 .stderr
-                .contains("the storage pool did not answer whether the clone bound to the slot"),
+                .contains("the storage system did not answer whether the worktree"),
             "the refusal names the pool's unanswered question: {}",
             refusal.stderr
         );
         assert!(
-            !refusal.stderr.contains("is unmounted from its slot"),
+            !refusal.stderr.contains("is not mounted"),
             "the refusal does not call the clone unmounted: {}",
             refusal.stderr
         );
@@ -829,13 +859,19 @@ fn every_spelling_of_a_bound_slots_removal_is_refused() {
     facts.remove_plan = None;
     let stderr: String = refusal_of(&facts, RemovalReads::Scripted(&pool));
     assert!(
-        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
+        stderr.contains("Nothing was removed and Git did not run"),
         "{stderr}"
     );
-    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the proof is kept in the removal's log");
+    assert!(logged.contains("state: mounted managed clone"), "{logged}");
     assert!(
-        stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
-        "{stderr}"
+        logged.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
+        "{logged}"
     );
     assert_eq!(
         the_tree(fixture.common()),
@@ -1313,14 +1349,20 @@ fn the_refusal_asks_the_intent_reader_it_was_given() {
         mounts: &mounts,
         intents: &intents,
     };
-    let stderr: String = refusal_of_with(
+    let _stderr: String = refusal_of_with(
         &facts_of_the_fixture(&fixture),
         RemovalReads::Scripted(&pool),
         &sources,
     );
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the report is kept in the removal's log");
     assert!(
-        stderr.contains("this control reads no intent"),
-        "the report names the reader's own answer: {stderr}"
+        logged.contains("this control reads no intent"),
+        "the report names the reader's own answer: {logged}"
     );
     assert_eq!(
         the_tree(fixture.common()),
@@ -1576,14 +1618,40 @@ fn a_settling_worktree_holding_changes_refuses_without_force() {
     .expect("a settling clone holding changes refuses the removal without force");
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("modified or untracked files"),
-        "the cleanliness refusal is the one printed: {}",
+        refusal.stderr.contains("modified or untracked files")
+            && refusal.stderr.contains("`a.txt`: modified"),
+        "the cleanliness refusal names the file in the way: {}",
         refusal.stderr
     );
     assert!(
         refusal.stderr.contains("git worktree remove --force"),
         "the sentence names the way through: {}",
         refusal.stderr
+    );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !refusal.stderr.contains(word),
+            "the refusal carries no record word {word:?}: {}",
+            refusal.stderr
+        );
+    }
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the refusal is written down in the removal's log");
+    assert!(
+        logged.contains("`a.txt`: modified"),
+        "the log holds the refusal's own sentence: {logged}"
     );
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
@@ -1597,34 +1665,44 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
         &facts_of_the_fixture(&fixture),
         RemovalReads::Scripted(&pool),
     );
-    // The refusal a person reads is this whole block, so a log of one run keeps its shape beside the assertions.
+    // The proof a person does not need at the terminal is kept in the removal's log.
     println!("{stderr}");
     assert!(
-        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
-        "{stderr}"
+        stderr.contains("Nothing was removed and Git did not run"),
+        "the refusal says nothing was removed: {stderr}"
     );
-    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
     assert!(
         stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
-        "{stderr}"
+        "the refusal prints the sentence its source wrote: {stderr}"
+    );
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the removal's log holds what the command used to print");
+    assert!(logged.contains("state: mounted managed clone"), "{logged}");
+    assert!(
+        logged.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!(
+        logged.contains(&format!(
             "descends from the origin snapshot `{ORIGIN_SNAPSHOT}`"
         )),
-        "{stderr}"
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!("snapshot {CLONE}@{OWN_SNAPSHOT}")),
-        "{stderr}"
+        logged.contains(&format!("snapshot {CLONE}@{OWN_SNAPSHOT}")),
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!("snapshot {CLONE}@{SANOID_SNAPSHOT}")),
-        "{stderr}"
+        logged.contains(&format!("snapshot {CLONE}@{SANOID_SNAPSHOT}")),
+        "{logged}"
     );
     assert!(
-        stderr.contains("the removal itself did not run here"),
-        "{stderr}"
+        logged.contains("the removal itself did not run here"),
+        "{logged}"
     );
     assert_eq!(
         the_tree(fixture.common()),
@@ -1945,18 +2023,18 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
         "and names none: {stderr}"
     );
     assert!(
-        stderr.contains("Deleting it makes the removal Git's own"),
+        stderr.contains("Deleting it makes `git worktree remove` delete the worktree itself"),
         "the sentence says what deleting the record does: {stderr}"
     );
     assert!(
-        stderr.contains("reachable by nobody"),
+        stderr.contains("leave the saved copy unreachable"),
         "and what a clone bound to the slot then loses: {stderr}"
     );
     // "restore it from a copy": the record reads again, and the refusal is the one a whole clone gets.
     std::fs::copy(copy.as_path(), record.as_path()).expect("the record is restored");
     let restored: String = refusal_of(&facts, RemovalReads::Unreadable(NO_POOL_WAS_ASKED));
     assert!(
-        restored.contains("a whole managed clone is bound to this slot"),
+        restored.contains("Nothing was removed and Git did not run"),
         "the restored record proves the slot again: {restored}"
     );
     // "delete it and run the command again": nothing files under the slot name and nothing is mounted at it,
@@ -2040,7 +2118,7 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
             .contains("git monochromatic-git-policy-cli settle-worktree-clone-record")
             && refusal
                 .stderr
-                .contains("settles nothing from a plan it cannot read"),
+                .contains("cannot settle a record it cannot read"),
         "the sentence names the settling command: {}",
         refusal.stderr
     );
@@ -2122,7 +2200,7 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "one force runs the removal rather than refusing it: {}",
         answer.stderr
     );
@@ -2308,7 +2386,7 @@ fn a_worktree_holding_changes_refuses_without_force_and_one_force_passes() {
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "{}",
         answer.stderr
     );
@@ -2357,7 +2435,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
     .expect("an unmounted clone refuses the removal without force");
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("is unmounted from its slot"),
+        refusal.stderr.contains("is not mounted"),
         "the sentence names what it could not read: {}",
         refusal.stderr
     );
@@ -2385,7 +2463,7 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "one force runs the removal rather than refusing it: {}",
         answer.stderr
     );
@@ -2475,7 +2553,7 @@ fn a_removal_that_resumes_its_own_plan_reads_no_cleanliness_and_goes_on() {
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "the resume runs the removal rather than refusing it: {}",
         answer.stderr
     );
@@ -2586,7 +2664,7 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
     assert!(
         refusal
             .stderr
-            .contains("nothing reads whether its worktree holds modified or untracked files"),
+            .contains("nothing could read whether it holds changes you have not committed"),
         "the refusal says why nothing was removed: {}",
         refusal.stderr
     );
@@ -2631,7 +2709,7 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "the repeat reaches the removal rather than refusing the plan: {}",
         answer.stderr
     );
@@ -2692,7 +2770,7 @@ fn a_standing_unmount_request_of_another_run_refuses_the_unmounted_clone() {
     .expect("another run's unmount request refuses the standing plan");
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("is unmounted from its slot"),
+        refusal.stderr.contains("is not mounted"),
         "the refusal is the unmounted clone's sentence: {}",
         refusal.stderr
     );
@@ -2833,7 +2911,7 @@ fn a_pending_removal_moves_a_file_below_the_mount_aside_and_names_the_folder() {
     assert!(
         answer
             .stderr
-            .contains("a whole managed clone is bound to this slot"),
+            .contains("Nothing was removed and Git did not run"),
         "the removal goes on after the move: {}",
         answer.stderr
     );
@@ -2907,7 +2985,7 @@ fn a_pending_removal_of_a_gone_clone_moves_a_file_below_the_mount_aside() {
         assert!(
             answer
                 .stderr
-                .contains("a whole managed clone is bound to this slot"),
+                .contains("Nothing was removed and Git did not run"),
             "the gone clone's removal goes on: {}",
             answer.stderr
         );
@@ -3042,13 +3120,6 @@ fn a_pending_removals_absence_proof_names_the_compatibility_gate_that_refused() 
         assert!(
             refusal.stderr.contains("it is absent"),
             "the refusal carries the gate's own detail: {}",
-            refusal.stderr
-        );
-        assert!(
-            !refusal
-                .stderr
-                .contains("a whole managed clone is bound to this slot"),
-            "the removal did not go on past the refused gate: {}",
             refusal.stderr
         );
         assert!(plan.exists(), "the plan stands, so nothing was destroyed");
@@ -4060,4 +4131,372 @@ fn a_commit_on_a_detached_head_during_the_claim_wait_is_kept() {
     );
     assert!(the_claim_is_released(&fixture), "the claim is given back");
     remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  One clean linked worktree of a fixture repository and the binding record that makes it a filled bound slot.
+struct ACloneAtItsRecord {
+    root: PathBuf,
+    repository: PathBuf,
+    common: PathBuf,
+    slot: PathBuf,
+}
+
+/// What:
+///  Read the fixture paths a clean clone at its record already has.
+fn clone_paths(root: &Path) -> ACloneAtItsRecord {
+    return ACloneAtItsRecord {
+        root: root.to_path_buf(),
+        repository: std::fs::canonicalize(root.join("repo")).expect("the repository path"),
+        common: std::fs::canonicalize(root.join("repo/.git")).expect("the common directory"),
+        slot: std::fs::canonicalize(root.join("topic")).expect("the slot path"),
+    };
+}
+
+/// What:
+///  Make one clean repository with a linked worktree whose binding record says filled.
+fn a_clone_at_its_record(name: &str) -> ACloneAtItsRecord {
+    let root: PathBuf = fixture(name);
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repository_path.join("counted-one.txt"), b"one\n")
+        .expect("the first tracked file");
+    std::fs::write(repository_path.join("counted-two.txt"), b"two\n")
+        .expect("the second tracked file");
+    git(
+        repository_path.as_path(),
+        &["add", "--", "counted-one.txt", "counted-two.txt"],
+    );
+    git(
+        repository_path.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    git(
+        repository_path.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+    );
+    let clone: ACloneAtItsRecord = clone_paths(root.as_path());
+    let registration: PathBuf = clone.common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(clone.slot.join(".git")).expect("the pointer reads");
+    publish_under(
+        clone.common.as_path(),
+        &record_naming(
+            Phase::Filled,
+            clone.slot.as_path(),
+            registration.as_path(),
+            Some(pointer),
+        ),
+        "topic",
+    );
+    let epoch: std::time::SystemTime = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1);
+    std::fs::File::open(registration.join("index"))
+        .expect("the index opens")
+        .set_modified(epoch)
+        .expect("the index gets an older time");
+    return clone;
+}
+
+/// What:
+///  The seam's answer and the bound route's answer for one mounted clone removal
+///  over the context and mount table given.
+fn mounted_clone_removal_answers(
+    clone: &ACloneAtItsRecord,
+    context: &GitContext,
+) -> (
+    Option<crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_the_name_a_removal_freed::ServedAnswer>,
+    Option<BoundSlotRemovalAnswer>,
+){
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            clone.slot.to_str().expect("a text path"),
+            "zfs",
+            CLONE_DATASET,
+        ),
+    ]);
+    let facts: CopyFacts = CopyFacts {
+        identity: WorktreeIdentity::MainWorktree {
+            common_dir: clone.common.clone(),
+            git_dir: clone.common.clone(),
+            worktree_root: clone.repository.clone(),
+        },
+        common_dir: Some(clone.common.clone()),
+        creates: false,
+        destination: None,
+        add_plan: None,
+        remove_plan: Some(RemovePlan {
+            target: clone.slot.clone(),
+            operand: clone.slot.clone().into_os_string(),
+            force: false,
+        }),
+        removal_target: Some(clone.slot.clone()),
+        removal_force: 0,
+        removal_settings: Vec::new(),
+        quiet: false,
+    };
+    let seam = a_typed_removal_of_git_work_refused_with_mounts(
+        context.real_git.as_path(),
+        context.overlay.as_slice(),
+        &facts,
+        &mounts,
+    );
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let cleanliness = TheLiveCleanlinessForCounts {
+        context,
+    };
+    let bound: Option<BoundSlotRemovalAnswer> = the_removal_with(
+        &TheSlotRemoval {
+            target: clone.slot.as_path(),
+            common_dir: clone.common.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &cleanliness,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    );
+    return (seam, bound);
+}
+
+/// What:
+///  The call lines of one traced file that name one syscall.
+fn traced_calls_on(
+    trace: &str,
+    file_name: &str,
+    syscalls: &[&str],
+) -> usize {
+    return trace
+        .lines()
+        .filter(|line| {
+            return syscalls.iter().any(|call| {
+                return line.contains(format!("{call}(").as_str());
+            }) && line.contains(file_name);
+        })
+        .count();
+}
+
+/// What:
+///  The starts of one Git subcommand in the counting stand-in's log.
+fn git_starts_of(
+    starts: &str,
+    subcommand: &str,
+) -> usize {
+    return starts
+        .lines()
+        .filter(|line| {
+            return line
+                .split_whitespace()
+                .any(|word| return word == subcommand);
+        })
+        .count();
+}
+
+/// What:
+///  How often the proof's own walk states one tracked file by its name:
+///  once on its first pass over the metadata,
+///  twice before it opens the file (that it may be read at all and what it is),
+///  and once after reading,
+///  so a file replaced while it was read is noticed.
+/// Why:
+///  A second walk over the same files raises the number,
+///  which is what `a_mounted_clean_clone_removal_asks_about_its_files_once` counts.
+const STATS_OF_ONE_FILE_IN_THE_PROOF: usize = 4;
+
+/// What:
+///  The most Git programs one removal of a mounted clean clone starts:
+///  its own references,
+///  the objects behind them,
+///  the references of the repository,
+///  the commits none of them reaches,
+///  and the untracked files.
+/// Why:
+///  A start that comes back makes every removal slower,
+///  and one that goes away is an improvement and no fault.
+const MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL: usize = 5;
+
+/// What:
+///  A mounted clean clone's removal asks about each tracked file in one walk of the proof and once for untracked files,
+///  with no audit status and no half-removed status asking again.
+#[test]
+fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
+    const WORKSPACE: &str = "CLI_GIT_BOUND_CLONE_REMOVAL_COUNT_WORKSPACE";
+    const CONTROL: &str = "extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::tests::a_mounted_clean_clone_removal_asks_about_its_files_once";
+    if let Some(root_word) = std::env::var_os(WORKSPACE) {
+        let root: PathBuf = PathBuf::from(root_word);
+        let clone: ACloneAtItsRecord = clone_paths(root.as_path());
+        let shim: PathBuf = root.join("counting-git");
+        let overlay: Vec<(std::ffi::OsString, std::ffi::OsString)> = isolated_overlay()
+            .into_iter()
+            .chain(switch_off())
+            .chain([(
+                std::ffi::OsString::from("GIT_ATTR_NOSYSTEM"),
+                std::ffi::OsString::from("1"),
+            )])
+            .collect();
+        let context: GitContext = GitContext {
+            real_git: shim,
+            overlay,
+            global_prefix: Vec::new(),
+            common_dir: Some(root.clone()),
+            step_record: CurrentStepRecord::nothing(),
+        };
+        let _audit = removal_facts(
+            &context,
+            clone.slot.as_path(),
+            clone.slot.as_os_str(),
+            false,
+            true,
+        );
+        let (seam, bound) = mounted_clone_removal_answers(&clone, &context);
+        let mut outcome: String = format!("seam={}\n", seam.is_some());
+        if let Some(answer) = bound {
+            outcome.push_str(answer.stderr.as_str());
+        }
+        std::fs::write(root.join("outcome.txt"), outcome.as_bytes()).expect("the outcome writes");
+        return;
+    }
+    let clone: ACloneAtItsRecord = a_clone_at_its_record("bound-clone-removal-counts");
+    let starts: PathBuf = clone.root.join("git-starts.log");
+    let shim: PathBuf = clone.root.join("counting-git");
+    let script: String = format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec {} \"$@\"\n", starts.display(), monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+    executable(shim.as_path(), script.as_bytes());
+    if !strace_available_or_acknowledged(CONTROL) {
+        remove(clone.root.as_path());
+        return;
+    }
+    let tracer: PathBuf = strace_program().expect("the tracer the rule above found");
+    let trace: PathBuf = clone.root.join("trace.txt");
+    let words: Vec<String> = vec![
+        String::from("-f"),
+        String::from("-e"),
+        String::from("trace=openat,openat2,newfstatat,statx,readlink,readlinkat"),
+        String::from("-o"),
+        trace.display().to_string(),
+    ];
+    let borrowed: Vec<&str> = words.iter().map(String::as_str).collect();
+    let _ran: std::process::Output = passed(ChildTest {
+        exact_test: CONTROL,
+        environment: &[(WORKSPACE, clone.root.as_os_str())],
+        running_program: Some(ProgramRunningTheTest {
+            program: tracer.to_str().expect("a tracer path that is text"),
+            arguments_before_the_test_binary: borrowed.as_slice(),
+        }),
+        ..Default::default()
+    });
+    let starts_text: String =
+        std::fs::read_to_string(starts.as_path()).expect("the starts log reads");
+    let trace_text: String = std::fs::read_to_string(trace.as_path()).expect("the trace reads");
+    let outcome: String =
+        std::fs::read_to_string(clone.root.join("outcome.txt")).expect("the outcome reads");
+    let status_starts: usize = git_starts_of(starts_text.as_str(), "status");
+    let listing_starts: usize = git_starts_of(starts_text.as_str(), "ls-files");
+    let total_starts: usize = starts_text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .count();
+    let mut wrong: Vec<String> = Vec::new();
+    if !outcome.contains("seam=false") {
+        wrong.push(format!(
+            "the seam asked the half-removed question again: {outcome}"
+        ));
+    }
+    if !outcome.contains("this control reads no pool") {
+        wrong.push(format!(
+            "the removal did not reach its own reads: {outcome}"
+        ));
+    }
+    if status_starts != 0 {
+        wrong.push(format!("the removal started git status {status_starts} times and must not ask it for files:\n{starts_text}"));
+    }
+    if listing_starts != 1 {
+        wrong.push(format!("the proof must start git ls-files once for the untracked question, and started it {listing_starts} times:\n{starts_text}"));
+    }
+    if total_starts > MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL {
+        wrong.push(format!(
+            "the removal started {total_starts} Git programs in all, more than {MOST_GIT_STARTS_OF_ONE_CLEAN_REMOVAL}:\n{starts_text}"
+        ));
+    }
+    for name in ["counted-one.txt", "counted-two.txt"] {
+        let opened: usize = traced_calls_on(trace_text.as_str(), name, &["openat", "openat2"]);
+        let stated: usize = traced_calls_on(trace_text.as_str(), name, &["newfstatat", "statx"]);
+        let link_read: usize =
+            traced_calls_on(trace_text.as_str(), name, &["readlink", "readlinkat"]);
+        if opened != 1 {
+            wrong.push(format!(
+                "{name} was opened {opened} times and must be opened once"
+            ));
+        }
+        if stated != STATS_OF_ONE_FILE_IN_THE_PROOF {
+            wrong.push(format!(
+                "{name} was stated {stated} times and the proof alone states it {STATS_OF_ONE_FILE_IN_THE_PROOF} times"
+            ));
+        }
+        if link_read != 0 {
+            wrong.push(format!(
+                "{name} had its link read {link_read} times and is no link"
+            ));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "one mounted clean clone removal:\n{}\nGit starts: {total_starts}\nstatus: {status_starts}\nls-files: {listing_starts}\nthe trace:\n{trace_text}",
+        wrong.join("\n")
+    );
+    remove(clone.root.as_path());
+}
+
+/// What:
+///  A mounted bound copy whose tracked file is missing is still refused,
+///  by the proof's cleanliness sentence rather than as half removed.
+#[test]
+fn a_mounted_bound_copy_with_a_missing_tracked_file_is_refused_by_its_proof() {
+    let clone: ACloneAtItsRecord = a_clone_at_its_record("bound-clone-missing-tracked");
+    std::fs::remove_file(clone.slot.join("counted-one.txt")).expect("the tracked file goes");
+    let context: GitContext = git_context();
+    let (seam, bound) = mounted_clone_removal_answers(&clone, &context);
+    if let Some(served) = seam {
+        let said: String = match served.run {
+            ForwardedRun::Failed {
+                stderr,
+                ..
+            } => stderr,
+            other => panic!("a refusal carries its words, and it answered {other:?}"),
+        };
+        assert!(
+            !said.contains("half removed"),
+            "a mounted bound copy is no half-removed plain worktree: {said}"
+        );
+    }
+    let answer: BoundSlotRemovalAnswer =
+        bound.expect("a mounted bound copy is the bound route's answer");
+    assert_eq!(
+        answer.code,
+        crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
+        "{}",
+        answer.stderr
+    );
+    assert!(
+        answer.stderr.contains("is missing from the worktree"),
+        "the proof names the missing tracked file: {}",
+        answer.stderr
+    );
+    assert!(
+        !answer.stderr.contains("half removed"),
+        "the refusal is the proof's and not the half-removed report: {}",
+        answer.stderr
+    );
+    assert!(
+        clone.slot.join("counted-two.txt").is_file(),
+        "nothing was removed"
+    );
+    remove(clone.root.as_path());
 }

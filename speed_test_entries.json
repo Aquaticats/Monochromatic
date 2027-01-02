@@ -80,7 +80,13 @@
   "package/browser-selector/shared-by-client-and-server": {
     "covered-by": {
       "package": "package/browser-selector/desktop-app",
-      "reason": "its cost is the picker's: the desktop app's link speed test runs the real client and server through connection_between_client_and_server::address_for_runtime_folder and connect, messages_between_client_and_server::write_message and read_message, and Request::to_fields and from_fields, and its growth test writes and reads a web page's long link through Request::to_fields, write_message, read_message and Request::from_fields."
+      "reason": "its cost is the picker's: the desktop app's link speed test runs the real client and server through Request::to_fields and from_fields, and its growth test writes and reads a web page's long link through Request::to_fields, write_message, read_message and Request::from_fields."
+    }
+  },
+  "package/connection-between-a-client-and-its-server/core-rust": {
+    "covered-by": {
+      "package": "package/browser-selector/desktop-app",
+      "reason": "its cost is the picker's: the desktop app's growth test writes and reads a web page's long link through this crate's write_message and read_message, and its link speed test runs the real client and server through this crate's connection."
     }
   },
   "package/cachyos-image/core": {
@@ -338,10 +344,25 @@
   "package/music-player/theme-roles": {
     "nothing-takes-time": "each derivation converts one root accent and a fixed table of roles, so its work is bounded and grows with no input."
   },
+  "package/mvm/command-and-machine-rust": {
+    "nothing-takes-time": "it compares status numbers and formats one sentence from its arguments in one pass, so its work is bounded by the sentence it writes and grows with no other input."
+  },
   "package/mvm/guest-name": {
     "covered-by": {
       "package": "package/mcp/mvm",
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
+    }
+  },
+  "package/mvm/dev-tools-recipe": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm's built program bakes each recipe it generates, and the speed tests of package/mvm/cli-rust run through mvm."
+    }
+  },
+  "package/mvm/machine-traces": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: mvm seals images with it, and the speed tests of package/mvm/cli-rust run through mvm."
     }
   },
   "package/named-error/core": {
@@ -360,6 +381,12 @@
     "covered-by": {
       "package": "package/pi-plugin/statusline",
       "reason": "its cost is the caller's: the speed test of package/pi-plugin/statusline runs through it."
+    }
+  },
+  "package/no-shadow-starts-a-shadow/core-rust": {
+    "covered-by": {
+      "package": "package/cargo-shadow/cli",
+      "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
     }
   },
   "package/numeric-format/core": {
@@ -500,6 +527,9 @@
       "reason": "its cost is the caller's: the speed test of package/test-harness/core runs through it."
     }
   },
+  "package/test-harness/a-server-always-takes-connections-rust": {
+    "test-still-to-be-written": "its cost is the time it waits out a bound, and its speed test is still to be written."
+  },
   "package/test-harness/empty-home-rust": {
     "test-still-to-be-written": "its cost is the start of a test process, which the crates that take it in own; its speed test is still to be written."
   },
@@ -558,6 +588,15 @@
     "covered-by": {
       "package": "package/git-policy/cli",
       "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
+    }
+  },
+  "package/github-actions-step/test-fixture": {
+    "covered-by": { "package": "package/monorepo-task/core-exec", "reason": "its cost is the caller's: the speed tests of package/monorepo-task/core-exec stand beside the step tests that run through it." }
+  },
+  "package/who-asked-for-a-command/core-rust": {
+    "covered-by": {
+      "package": "package/mvm/cli-rust",
+      "reason": "its cost is the caller's: how_fast_podman_list_is times the built mvm whose dispatcher makes and reads WhoAsked over the Podman listing."
     }
   }
 }

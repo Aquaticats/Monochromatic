@@ -876,27 +876,37 @@ fn the_what_to_do_part_of_a_script_whose_interpreter_is_not_there() -> String {
 }
 
 /// What:
-/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there() -> String` is the second line the shadow
-/// prints for a compiled `cargo` the kernel cannot find the loader of,
+/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(world: &World) -> String` is the second line
+/// the shadow prints for a compiled `cargo` that stands while the loader it was built for is not there,
 /// spelt out here as a person meets it.
 /// Why:
 /// A missing loader and a missing interpreter answer the kernel with the same words,
-/// so the sentence about the loader is the only part that tells a person which of the two files is missing.
+/// so the sentence says the program,
+/// the working folder and the permission stand,
+/// that a loader the program was built for may be missing,
+/// and names `file <program>` as the command that shows that loader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWhatToDoPartOfACompiledProgramWhoseLoaderIsNotThere = (): string => 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, ...';
+/// const theWhatToDoPartOfACompiledProgramWhoseLoaderIsNotThere = (world: World): string => 'cargo-shadow: what to do: the program ..., the working folder ... and the permission ... are there, ...';
 /// ```
-fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there() -> String {
-    // What:     The line is one constant sentence, because it names no path: the cause line above it names the program.
-    // Why:      A person repairs it with a build for this machine or with the loader the program was built against.
+fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(world: &World) -> String {
+    // What:     `format!` puts the program's path into the sentence twice, once for the program that stands and once
+    //           for the `file` command, and the working folder's path once.
+    // Why:      The sentence names the program, the folder that stands, and the permission that stands,
+    //           and `file <program>` is the command that shows the loader the program was built for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again';
+    // return `cargo-shadow: what to do: the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
     // ```
-    return String::from(
-        "cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again",
+    let program: PathBuf = world.fake_directory.join("cargo");
+    let cwd: PathBuf = world.repository.join(CRATE_DIR);
+    return format!(
+        "cargo-shadow: what to do: the program {}, the working folder {} and the permission to run the program are there, so a loader the program was built for may be missing: `file {}` names that loader",
+        program.display(),
+        cwd.display(),
+        program.display()
     );
 }
 
@@ -919,10 +929,10 @@ fn the_what_to_do_part_of_a_program_this_program_may_not_read(program: &Path) ->
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `cargo-shadow: what to do: give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
+    // return `cargo-shadow: what to do: give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
     // ```
     return format!(
-        "cargo-shadow: what to do: give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
+        "cargo-shadow: what to do: give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
         program.display()
     );
 }
@@ -1044,7 +1054,8 @@ fn a_start_the_kernel_refuses_prints_the_cause_what_to_do_and_the_exit_status_on
 /// Why it is worth a control:
 /// `README.md` lists a missing loader as a state of its own,
 /// and the whole point of the repair part is that a person is told which of the two files is missing,
-/// so this state must say the loader and not the interpreter.
+/// so this state must say a loader may be missing and name `file <program>`,
+/// not a missing interpreter.
 #[test]
 fn a_start_whose_loader_is_not_there_says_the_loader_on_both_paths() {
     let world = make_world();
@@ -1081,8 +1092,8 @@ fn a_start_whose_loader_is_not_there_says_the_loader_on_both_paths() {
     );
     assert_eq!(
         printed[1],
-        the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(),
-        "the second line says the loader is what is missing, not the program and not an interpreter: {line}"
+        the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(&world),
+        "the second line says a loader may be missing and names `file <program>`, not a missing interpreter: {line}"
     );
     assert_eq!(
         printed[2],
@@ -1128,7 +1139,7 @@ const RUNNABLE_BUT_UNREADABLE_MODE: u32 = 0o111;
 /// the lookup chooses a compiled `cargo` whose loader is not there and whose file this account may not read,
 /// so the print cannot name the loader and says which mode lets the next line name it.
 /// Why it is worth a control:
-/// a `chmod u+r` is the one repair that makes the next print name the missing loader,
+/// a `chmod u+r` is the one repair that makes the next print say a loader may be missing,
 /// and this control carries that repair out and reads what the shadow says next.
 #[test]
 fn a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change() {
@@ -1206,8 +1217,8 @@ fn a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change() {
     let repaired_parts: Vec<&str> = repaired_line.lines().collect();
     assert_eq!(
         repaired_parts.get(1).copied(),
-        Some(the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there().as_str()),
-        "after the mode is changed the same state names the loader that is missing: {repaired_line}"
+        Some(the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(&world).as_str()),
+        "after the mode is changed the same state says a loader may be missing: {repaired_line}"
     );
 }
 

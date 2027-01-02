@@ -858,14 +858,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     marker: `${MARKER_MASTHEAD}-cargo-shadow-suite-v1`,
     reads: [
       'package/cargo-shadow/cli/',
-      'package/pnpm-shadow/cli/src/shadow_identity/',
-      'package/pnpm-shadow/cli/src/shadow_identity.rs',
-      'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
-      'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
-      'package/search-shadow/cli/src/shadow_identity/',
-      'package/search-shadow/cli/src/shadow_identity.rs',
-      'package/search-shadow/cli/src/shadow_identity_tests.rs',
-      'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      'package/no-shadow-starts-a-shadow/core-rust/',
       // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
       // listed: a change there must not start this suite.
       'package/test-harness/core-expect/src/disk-work.ts',
@@ -1097,8 +1090,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/load-download-retry.ts',
   'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
   'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
+  'package/pants-task-invocation/core/src/**',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
-  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-per-package-shards.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
@@ -1345,8 +1338,8 @@ const MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/apt-get-update-arguments-for-ubuntu-package-lists.ts',
   'package/github-actions-step/core/src/**',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/pants-task-invocation/core/src/**',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
-  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   'package/monorepo-task/core-exec/src/music-player-flatpak-job-background.ts',
   'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   'package/monorepo-task/core-exec/src/rustup-default-toolchain-of-a-runner.ts',

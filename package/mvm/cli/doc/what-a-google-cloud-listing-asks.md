@@ -154,12 +154,12 @@ What `gcloud compute instances create` prints for them was not captured.
 ### A list that arrives cut off
 
 The question asks for the fields mvm reads and no others
-(`--format=json(name,zone,guestCpus,memoryMb,architecture)`).
+(`--format=json(name,zone,guestCpus,memoryMb,architecture,accelerators)`).
 Measured on 2026-12-25 over 130 zones,
 `gcloud` 596.0.1,
 one-minute load average 121 to 127:
 the list with every field took 50.7 s and was 22,479,386 bytes for 38,633 records.
-`gcloud`'s own printer writes 5,099,186 bytes for the five fields of those records,
+`gcloud`'s own printer writes 5,099,186 bytes for the five fields then asked of those records,
 under a quarter;
 a second listing with that `--format` was not run.
 
@@ -201,7 +201,7 @@ and its own zone is not among them.
 A listing that could not be read at all still stops the create.
 
 `gcloud`'s `update` counts the machines of the zones that answered and goes on.
-`remove-template` and `destroy --all` say that they could not see everything.
+`remove-template` and `destroy --all --no-enforce-one-round` say that they could not see everything.
 
 Its questions stand open at once:
 the machine types,

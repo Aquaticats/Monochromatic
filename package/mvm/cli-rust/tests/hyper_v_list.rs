@@ -17,8 +17,25 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
+/// Import the shared helpers of this job.
+mod running_a_host_stand_in_program;
+/// Import the shared helpers this file uses.
+use running_a_host_stand_in_program::check_both;
+use running_a_host_stand_in_program::run_program_paused;
+use running_a_host_stand_in_program::run_rust;
+use running_a_host_stand_in_program::run_typescript;
+use running_a_host_stand_in_program::write_vm;
+use running_a_host_stand_in_program::write_world;
+use running_a_host_stand_in_program::write_world_pause;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
+
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
 /// Import the real home folder helper for a short runtime folder.
 use monochromatic_empty_home::real_home_path;
 
@@ -85,21 +102,6 @@ struct Sandbox {
     node_args: PathBuf,
     /// The `MVM_HOST_SSH_COMMAND` JSON array naming the stand-in command.
     ssh_command: String,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path())
-            && metadata.is_file()
-            && ((metadata.permissions().mode() & 0o111) != 0)
-        {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// Build one sandbox with a trap `node` and a made-up hosts file.
@@ -230,52 +232,6 @@ fn legacy_note(
     return Value::Object(object);
 }
 
-/// Add one Hyper-V machine record to a sandbox's host state.
-fn write_vm(
-    sandbox: &Sandbox,
-    id: &str,
-    folder: &str,
-    state: &str,
-) {
-    let alias_folder: PathBuf = sandbox.state.join(HOST_ALIAS);
-    fs::create_dir_all(alias_folder.as_path()).expect("the alias folder must be creatable");
-    let file: PathBuf = alias_folder.join("hyperv-vms.json");
-    let mut vms: Vec<Value> = match fs::read_to_string(file.as_path()) {
-        Ok(text) => serde_json::from_str::<Value>(text.as_str())
-            .ok()
-            .and_then(|value| return value.as_array().cloned())
-            .unwrap_or_default(),
-        Err(_error) => Vec::new(),
-    };
-    let mut object = serde_json::Map::new();
-    object.insert("id".to_owned(), Value::from(id));
-    object.insert("name".to_owned(), Value::from("made-up-vm"));
-    object.insert("folder".to_owned(), Value::from(folder));
-    object.insert("diskPath".to_owned(), Value::from("C:\\mvm\\disk.vhdx"));
-    object.insert("parentPath".to_owned(), Value::from("C:\\mvm\\base.vhdx"));
-    object.insert("state".to_owned(), Value::from(state));
-    object.insert("computerName".to_owned(), Value::from("made-up-computer"));
-    object.insert("mac".to_owned(), Value::from("00:00:00:00:00:01"));
-    object.insert("networkAdapter".to_owned(), Value::from(true));
-    vms.push(Value::Object(object));
-    fs::write(file.as_path(), Value::Array(vms).to_string())
-        .expect("the vm state file must be writable");
-}
-
-/// Write the stand-in host's world file with an optional mode.
-fn write_world(
-    sandbox: &Sandbox,
-    mode: Option<&str>,
-) {
-    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
-    let mut object = serde_json::Map::new();
-    if let Some(word) = mode {
-        object.insert("mode".to_owned(), Value::from(word));
-    }
-    fs::write(path.as_path(), Value::Object(object).to_string())
-        .expect("the host world file must be writable");
-}
-
 /// Build the command that runs one of the two programs.
 fn program_command(
     program: &Path,
@@ -306,63 +262,40 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
-/// Run the Rust program over one sandbox and assert it started no Node.
-fn run_rust(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let output: Output = program_command(Path::new(BIN), &[], args, sandbox, extra_env)
-        .output()
-        .expect("the Rust program must start");
-    assert!(
-        !sandbox.node_marker.exists(),
-        "the Rust program must answer {args:?} without starting Node; trap args: {}",
-        fs::read_to_string(sandbox.node_args.as_path()).unwrap_or_default()
-    );
-    return output;
-}
-
-/// Run today's TypeScript program over one sandbox.
-fn run_typescript(
-    args: &[&str],
-    sandbox: &Sandbox,
-    extra_env: &[(&str, &str)],
-) -> Output {
-    let node: PathBuf = node_on_path();
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path.to_string_lossy().into_owned();
-    return program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        args,
-        sandbox,
-        extra_env,
-    )
-    .output()
-    .expect("the TypeScript program must start");
-}
-
-/// Compare both programs over two identical fresh sandboxes.
-fn check_both<F: Fn(&Sandbox)>(
+/// Compare both programs over two fresh sandboxes whose stand-in pauses once.
+fn check_both_paused<F: Fn(&Sandbox), G: Fn(&Sandbox)>(
     name: &str,
     prefix: &str,
     args: &[&str],
     setup: F,
+    during_pause: G,
     extra_env: &[(&str, &str)],
 ) -> (Output, Sandbox, Output, Sandbox) {
     let node: PathBuf = node_on_path();
     let rust_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
     setup(&rust_sandbox);
-    let rust_output: Output = run_rust(args, &rust_sandbox, extra_env);
+    let rust_output: Output =
+        run_program_paused(Path::new(BIN), &[], args, &rust_sandbox, extra_env, || {
+            during_pause(&rust_sandbox)
+        });
+    assert!(!rust_sandbox.node_marker.exists());
     let ts_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
     setup(&ts_sandbox);
-    let ts_output: Output = run_typescript(args, &ts_sandbox, extra_env);
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path.to_string_lossy().into_owned();
+    let ts_output: Output = run_program_paused(
+        node.as_path(),
+        &[cli_text.as_str()],
+        args,
+        &ts_sandbox,
+        extra_env,
+        || during_pause(&ts_sandbox),
+    );
     assert_eq!(
         (
             rust_output.status.code(),
@@ -441,6 +374,56 @@ fn answers_notes_and_states() {
     assert!(stdout.contains("made by computer-one"));
     assert!(stdout.contains("yd-02"));
     assert!(stdout.contains("stopped"));
+}
+
+/// A machine the clean-up look finds is left standing with its folder and note.
+#[test]
+fn leaves_a_machine_found_on_the_clean_up_look() {
+    let setup = |sandbox: &Sandbox| {
+        let folder: String = write_note(
+            sandbox,
+            "attempt-1",
+            "yd-01",
+            "computer-one",
+            "ready",
+            Some("id-1"),
+        );
+        fs::create_dir_all(Path::new(folder.as_str()))
+            .expect("the attempt folder must be creatable");
+        write_world_pause(sandbox, "FOLDER_GONE");
+    };
+    let during_pause = |sandbox: &Sandbox| {
+        let folder: String = format!("{}/attempt-1", sandbox.host_root.display());
+        write_vm(sandbox, "id-1", folder.as_str(), "Running");
+    };
+    let (rust_output, rust_sandbox, _ts_output, ts_sandbox) = check_both_paused(
+        "clean-up finds a standing machine",
+        "mvm-hyper-v-list-cleanup-machine-",
+        &["list"],
+        setup,
+        during_pause,
+        &[],
+    );
+    let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert!(stdout.contains("yd-01"));
+    for sandbox in [&rust_sandbox, &ts_sandbox] {
+        assert!(
+            sandbox
+                .host_root
+                .join("notes")
+                .join("attempt-1.json")
+                .is_file()
+        );
+        assert!(sandbox.host_root.join("attempt-1").is_dir());
+        let vms_text: String =
+            fs::read_to_string(sandbox.state.join(HOST_ALIAS).join("hyperv-vms.json"))
+                .unwrap_or_default();
+        assert!(
+            vms_text.contains("id-1"),
+            "the machine must still stand: {vms_text}"
+        );
+    }
 }
 
 /// `--prefix` shows one round's machines and counts the rest,

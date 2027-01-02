@@ -17,6 +17,7 @@ import {
 // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- a socket path must be short, and a scratch folder's is not
 import { tmpdir, } from 'node:os';
 import {
+  delimiter,
   dirname,
   join,
 } from 'node:path';
@@ -168,7 +169,8 @@ async function connectionCase({
      */
     const all = await lines('guest-ran.jsonl',);
     return all.filter(function same(entry,) {
-      return entry === command;
+      // A typed exec sends its line behind a question for the file a run-commit left on its machine.
+      return ((typeof entry) === 'string') && ((entry === command) || entry.endsWith(`; ${command}`,));
     },)
       .length;
   }
@@ -387,7 +389,12 @@ await describe({
           },),
           DBUS_SESSION_BUS_ADDRESS: USER_BUS,
           MVM_GCLOUD_CONNECTION_IDLE_SECONDS: '45',
-          PATH: '/usr/bin:/bin',
+          // A person typing `mvm` also needs Node on PATH, as this service does.
+          PATH: [
+            dirname(process.execPath,),
+            '/usr/bin',
+            '/bin',
+          ].join(delimiter,),
         };
         // The service opens the connection with one call, then stays until the
         // other program's command travels it.
@@ -714,7 +721,7 @@ await describe({
           },
         );
         const ended = thrown(finishedInTime({ running: call, },),);
-        expect(await until(async () => (await box.lines('guest-ran.jsonl',)).includes("'sleep' '5'",),),).toBe(true,);
+        expect(await until(async () => (await box.ran("'sleep' '5'",)) > 0,),).toBe(true,);
         const child = await call.nodeChildProcess;
         child.kill('SIGINT',);
         expect(await ended,).toContain('SIGINT',);
@@ -798,6 +805,7 @@ await describe({
         words: [
           'destroy',
           '--all',
+          '--no-enforce-one-round',
         ],
         gone: false,
         exitCode: 0,

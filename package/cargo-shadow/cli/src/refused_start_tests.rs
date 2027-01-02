@@ -118,7 +118,7 @@ use crate::shadow_identity::vet;
 /// ```ts
 /// import { AFileNothingMayOpen, aFileNothingMayOpen } from './shadow_identity_tests';
 /// ```
-use crate::shadow_identity_tests::{
+use crate::shadow_identity::a_file_nothing_may_open::{
     AFileNothingMayOpen,
     a_file_nothing_may_open,
 };
@@ -763,36 +763,102 @@ fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> St
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
+    // return `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
     // ```
     return format!(
-        "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
+        "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter that is missing, or say that a loader may be missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
         program.display()
     );
 }
 
 /// What:
-/// `fn the_what_to_do_part_of_a_program_that_went() -> String` is the repair for a path the kernel could not find and
-/// the file system no longer describes.
+/// `fn the_what_to_do_part_of_a_program_that_went(program: &Path) -> String` is the repair for a path the kernel could
+/// not find and the file system no longer describes.
 /// Why:
 /// It is the state an install or an upgrade leaves behind,
-/// and both ways to put the program back are named in it.
+/// both ways to put the program back are named in it,
+/// and the sentence names the program that is missing by its path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theWhatToDoPartOfAProgramThatWent = (): string => 'the lookup found this path a moment ago, ...';
+/// const theWhatToDoPartOfAProgramThatWent = (program: string): string => `the lookup found this path a moment ago, so the program ${program} is not there any more: ...`;
 /// ```
-fn the_what_to_do_part_of_a_program_that_went() -> String {
+fn the_what_to_do_part_of_a_program_that_went(program: &Path) -> String {
     // What:     The sentence is the one the check's own open prints for the same state, with the lookup named as the
-    //           search that found the path.
-    // Why:      A person meets one sentence for one state, whichever of the two checks found it.
+    //           search that found the path and the program's own path named in it.
+    // Why:      A person meets one sentence for one state, whichever of the two checks found it,
+    //           and the sentence names the one file that is missing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return 'the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH';
+    // return `the lookup found this path a moment ago, so the program ${program} is not there any more: run the command again, and if this line comes back, install the real \`cargo\` again or put the folder that holds it before this one on PATH`;
     // ```
-    return String::from(
-        "the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH",
+    return format!(
+        "the lookup found this path a moment ago, so the program {} is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH",
+        program.display()
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(program: &Path, cwd: &Path) -> String` is
+/// the repair for a compiled program that stands,
+/// from a working folder that stands,
+/// with permission to run it.
+/// Why:
+/// The sentence says those three stand,
+/// that a loader the program was built for may be missing,
+/// and names `file <program>` as the command that shows that loader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfACompiledProgramWhoseLoaderMayBeMissing = (program: string, cwd: string): string => `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
+/// ```
+fn the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(
+    program: &Path,
+    cwd: &Path,
+) -> String {
+    // What:     `format!` puts the program's path into the sentence twice and the working folder's path once.
+    // Why:      The sentence names the program for `file`, the folder that stands, and the permission that stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the program ${program}, the working folder ${cwd} and the permission to run the program are there, so a loader the program was built for may be missing: \`file ${program}\` names that loader`;
+    // ```
+    return format!(
+        "the program {}, the working folder {} and the permission to run the program are there, so a loader the program was built for may be missing: `file {}` names that loader",
+        program.display(),
+        cwd.display(),
+        program.display()
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_start_whose_things_all_stand(program: &Path, cwd: &Path) -> String` is the repair for a
+/// start whose program,
+/// interpreter and working folder all stand.
+/// Why:
+/// The sentence has to say that all three stand,
+/// instead of naming an interpreter that is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAStartWhoseThingsAllStand = (program: string, cwd: string): string => `the program ${program}, the loader it names, and the working folder ${cwd} all stand: ...`;
+/// ```
+fn the_what_to_do_part_of_a_start_whose_things_all_stand(
+    program: &Path,
+    cwd: &Path,
+) -> String {
+    // What:     `format!` puts the program's path and the working folder's path into the sentence.
+    // Why:      A person reads which two paths stood.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `the program ${program}, the loader it names, and the working folder ${cwd} all stand: read the system's answer in the line above`;
+    // ```
+    return format!(
+        "the program {}, the loader it names, and the working folder {} all stand: read the system's answer in the line above",
+        program.display(),
+        cwd.display()
     );
 }
 
@@ -874,6 +940,102 @@ fn the_what_to_do_part_of_a_fault_no_arm_names() -> String {
 }
 
 /// What:
+/// `a_start_from_a_working_folder_that_is_not_there_names_that_folder` holds a start whose working folder went
+/// between the lookup and the start.
+/// Why:
+/// The kernel answers `No such file or directory` for that state as it does for a program that went,
+/// so the sentence has to name the folder.
+/// The state is held by the child half of this test:
+/// it makes a folder,
+/// stands in it,
+/// removes it,
+/// and prints the refusal for a program that stands with its loader standing,
+/// so the only thing that is not there is the folder.
+/// The outer half reads what the child printed the way a person reads it.
+#[test]
+fn a_start_from_a_working_folder_that_is_not_there_names_that_folder() {
+    if is_the_child() {
+        // What:     `scratch()` is this child's own folder, and `gone` below it is the folder it stands in and removes.
+        // Why:      The removal has to leave the folder empty,
+        //           and a folder below the scratch folder is this child's to remove.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folder = scratch(); const gone = join(folder, 'the-working-folder-that-is-gone'); mkdirSync(gone);
+        // ```
+        let folder: tempfile::TempDir = scratch();
+        let gone: PathBuf = folder.path().join("the-working-folder-that-is-gone");
+        fs::create_dir(&gone).expect("make the folder the child stands in");
+        // What:     `libc::chdir` takes the NUL-terminated bytes of the folder and makes it this child's working
+        //           folder.
+        // Why:      Only a process whose working folder is gone meets this state,
+        //           and this runs in the child process the outer half started for this one test.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.chdir(gone);
+        // ```
+        let gone_bytes: std::ffi::CString =
+            std::ffi::CString::new(gone.as_os_str().as_encoded_bytes())
+                .expect("the folder's path holds no zero byte");
+        let changed: libc::c_int = unsafe { libc::chdir(gone_bytes.as_ptr()) };
+        assert_eq!(changed, 0, "stand in the folder that goes");
+        // What:     `fs::remove_dir(&gone)` removes the empty folder this child stands in.
+        // Why:      After it, the working folder is not there,
+        //           and every path the start enters through it answers the same words.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rmdirSync(gone);
+        // ```
+        fs::remove_dir(&gone).expect("remove the folder the child stands in");
+        // What:     `std::env::current_exe()` is a compiled program that stands here,
+        //           with the loader its entry names standing.
+        // Why:      The program and its loader standing leave the folder as the only thing not there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const program = process.execPath;
+        // ```
+        let program: PathBuf = std::env::current_exe().expect("this test program's own path");
+        // What:     `crate::refused_start::refused_by_the_system(&program, &error)` prints the whole text for this
+        //           start to this child's standard error.
+        // Why:      That text is what a person reads for this state,
+        //           and the outer half reads it back from the child's standard error.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // refusedByTheSystem(program, noSuchFile());
+        // ```
+        let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
+        crate::refused_start::refused_by_the_system(&program, &error);
+        return;
+    }
+    // What:     `the_same_test_in_a_child` is this test again in a child process,
+    //           and the text that child wrote to its standard error.
+    // Why:      A deleted working folder is held by a process of its own,
+    //           and the child's standard error is where a person reads the sentence for this state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const heard = theSameTestInAChild(180_000, []);
+    // ```
+    let heard: String = the_same_test_in_a_child(Duration::from_secs(180), &[]);
+    // What:     The sentence for this state names the folder the child removed.
+    // Why:      The child's standard error has to carry that sentence with the folder's own name in it,
+    //           or the state was answered as another state's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(heard.includes('the-working-folder-that-is-gone'));
+    // ```
+    assert!(
+        heard.contains("the-working-folder-that-is-gone"),
+        "the sentence names the working folder that is not there: {heard}"
+    );
+}
+
+/// What:
 /// `fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part()` holds the states whose repair no single fixture
 /// reaches,
 /// one after another,
@@ -920,7 +1082,7 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
     .printed();
     assert_eq!(
         the_repair_of(&went),
-        the_what_to_do_part_of_a_program_that_went(),
+        the_what_to_do_part_of_a_program_that_went(&gone),
         "the arm for a program that went names the two ways to put it back: {went}"
     );
 
@@ -943,6 +1105,60 @@ fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
         the_repair_of(&by_the_check),
         the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open(),
         "the check's arm for a program that went names the ways to put it back: {by_the_check}"
+    );
+
+    // What:     `std::env::current_exe()` is a compiled program that stands here, executable,
+    //           and this process's working folder stands.
+    // Why:      That is the state where the program, the working folder and the permission stand,
+    //           so a loader the program was built for may be missing,
+    //           and the sentence says so and names `file <program>`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = process.execPath; const cwd = process.cwd();
+    // ```
+    let compiled_program: PathBuf = std::env::current_exe().expect("this test program's own path");
+    let standing_cwd: PathBuf =
+        std::env::current_dir().expect("this test program's working folder");
+    let loader_may_be_missing: String = RefusedStart::RefusedByTheSystem {
+        program: &compiled_program,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&loader_may_be_missing),
+        the_what_to_do_part_of_a_compiled_program_whose_loader_may_be_missing(
+            &compiled_program,
+            &standing_cwd
+        ),
+        "the arm for a compiled program that stands says a loader it was built for may be missing and names `file <program>`: {loader_may_be_missing}"
+    );
+
+    // What:     A script that stands executable, whose first line names an interpreter that stands,
+    //           and this process's working folder standing.
+    // Why:      That is the state where nothing the start needs is missing,
+    //           and the sentence has to say so instead of naming a missing interpreter.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = path.join(folder.path, 'cargo-a-script-whose-interpreter-stands');
+    // writeFileSync(program, '#!/bin/sh\n'); chmodSync(program, 0o755);
+    // ```
+    let standing_program: PathBuf = folder
+        .path()
+        .join("cargo-a-script-whose-interpreter-stands");
+    fs::write(&standing_program, "#!/bin/sh\n").expect("write a script whose interpreter stands");
+    fs::set_permissions(&standing_program, fs::Permissions::from_mode(0o755))
+        .expect("make the script executable");
+    let all_stand: String = RefusedStart::RefusedByTheSystem {
+        program: &standing_program,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&all_stand),
+        the_what_to_do_part_of_a_start_whose_things_all_stand(&standing_program, &standing_cwd),
+        "the arm where everything stands says so: {all_stand}"
     );
 
     // What:     A program behind a folder whose mode denies the search.
@@ -1319,11 +1535,25 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
             && lines[3].ends_with("No such file or directory (os error 2)"),
         "the system's cause names the program and keeps the kernel's words: {heard}"
     );
+    // What:     `program_text` is the path between the cause line's own lead and its closing words.
+    // Why:      The child's scratch folder is its own,
+    //           so the path the second line names is read out of the first line the child printed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = lines[3].slice('cargo-shadow: could not start '.length, -': No such file or directory (os error 2)'.length);
+    // ```
+    let program_text: &str = lines[3]
+        .strip_prefix("cargo-shadow: could not start ")
+        .and_then(|rest| {
+            return rest.strip_suffix(": No such file or directory (os error 2)");
+        })
+        .expect("the cause line names the program it could not start");
     assert_eq!(
         lines[4],
         format!(
             "{WHAT_TO_DO_LEAD}{}",
-            the_what_to_do_part_of_a_program_that_went()
+            the_what_to_do_part_of_a_program_that_went(&PathBuf::from(program_text))
         ),
         "the system's arm prints the repair for a file that went: {heard}"
     );
@@ -1432,7 +1662,7 @@ fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path
 #[test]
 fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both_answers() {
     let folder: tempfile::TempDir = scratch();
-    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(folder.path());
     let fixture: AFileNothingMayOpen = match made {
         Some(present) => present,
         None => {
@@ -1501,5 +1731,33 @@ fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both
         printed.matches("Permission denied").count(),
         2,
         "the print keeps the answer of the open as a file and the answer of the open by path only: {printed}"
+    );
+}
+
+/// What:
+/// `a_start_where_everything_stands_says_so` reads the repair line for a start whose program,
+/// interpreter and working folder all stand.
+/// Why:
+/// The old sentence named a loader that was there;
+/// the repair has to say that all three stand.
+#[test]
+fn a_start_where_everything_stands_says_so() {
+    let folder: tempfile::TempDir = scratch();
+    let program: PathBuf = folder
+        .path()
+        .join("cargo-a-script-whose-interpreter-stands");
+    fs::write(&program, "#!/bin/sh\n").expect("write a script whose interpreter stands");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
+        .expect("make the script executable");
+    let cwd: PathBuf = std::env::current_dir().expect("this test program's working folder");
+    let printed: String = RefusedStart::RefusedByTheSystem {
+        program: &program,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&printed),
+        the_what_to_do_part_of_a_start_whose_things_all_stand(&program, &cwd),
+        "the arm where everything stands says so: {printed}"
     );
 }

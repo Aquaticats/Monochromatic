@@ -7,8 +7,10 @@
  option's machine family in that region asking for at least as many processors
  belong to that full quota and are left out for the rest of the pass. A metric
  naming preemptible CPUs covers spot options only; the metric decides that, not
- a table of machine families. The pass state is new for every pass, so a wait
- asks every option again.
+ a table of machine families. A refusal whose limit is zero leaves out every
+ option of that family and region whatever its size, and stays refused
+ across later passes of the same command, because no wait can free it. Every
+ other refusal is forgotten after a wait, so a wait asks those options again.
 
  @module
  */
@@ -42,6 +44,17 @@ export type GcloudRefusedFamilyQuota = {
    Virtual CPUs the refused option asked for.
    */
   readonly vcpus: number;
+  /**
+   Whether the region has no external address left, which leaves out every
+   option of that region whatever its family and size.
+   */
+  readonly wholeRegion: boolean;
+  /**
+   Whether the refusal named a limit of zero, which leaves out every option of
+   that family in that region whatever its size and lasts for the rest
+   of the command, because no wait can free it.
+   */
+  readonly zeroLimit: boolean;
 };
 
 /**
@@ -51,7 +64,7 @@ export type GcloudFamilyQuotaPass = {
   /**
    Family-and-region quotas refused so far in this pass.
    */
-  readonly refused: GcloudRefusedFamilyQuota[];
+  refused: GcloudRefusedFamilyQuota[];
   /**
    Options this pass left out because their family-and-region quota was full.
    */
@@ -61,6 +74,11 @@ export type GcloudFamilyQuotaPass = {
 //endregion Types
 
 //region Pass state
+
+/**
+ Name of the quota that counts the external addresses in use in one region.
+ */
+const ADDRESS_QUOTA = 'IN_USE_ADDRESSES';
 
 /**
  Starts one new pass with no refused quota and no left-out option.
@@ -131,6 +149,10 @@ function refusedFamilyQuotaOf({
       .toLowerCase()
       .includes('preemptible',),
     vcpus: attempt.vcpus,
+    wholeRegion: quota.metric
+      .toUpperCase()
+      .includes(ADDRESS_QUOTA,),
+    zeroLimit: quota.zeroLimit === true,
   };
 }
 
@@ -193,13 +215,15 @@ export function optionIsLeftOutByGcloudFamilyQuota({
   const { attempt, } = option;
   if (attempt.region !== refused.region)
     return false;
-  if (attempt.vcpus < refused.vcpus)
-    return false;
+  if (refused.wholeRegion)
+    return true;
   if (gcloudMachineFamilyOf(attempt.machineType,) !== refused.family)
     return false;
   if (refused.spotOnly && (option.model !== 'SPOT'))
     return false;
-  return true;
+  if (refused.zeroLimit)
+    return true;
+  return attempt.vcpus >= refused.vcpus;
 }
 
 /**
@@ -290,6 +314,26 @@ export function nextGcloudOptionAfterFamilyQuotaRefusal({
     }
   }
   return {};
+}
+
+/**
+ Clears what a wait may clear from a pass: its left-out count and every refused
+ quota whose limit was above zero or could not be read. A quota whose limit is
+ zero stays refused for the rest of the command, because no wait can free it.
+
+ @param pass - state of the pass that just ended in a wait
+
+ @example
+ ```ts
+ clearGcloudFamilyQuotaPassAfterWait(pass);
+ ```
+ */
+export function clearGcloudFamilyQuotaPassAfterWait(pass: GcloudFamilyQuotaPass,): void {
+  pass.leftOut = 0;
+  pass.refused = pass.refused
+    .filter(function zeroLimit(refused,) {
+      return refused.zeroLimit;
+    },);
 }
 
 //endregion Pass state
