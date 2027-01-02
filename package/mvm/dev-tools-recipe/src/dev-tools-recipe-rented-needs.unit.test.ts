@@ -13,7 +13,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
-import { devToolsRecipeOf, } from '../dist/final/node/index.mjs';
+import {
+  devToolsPackagesForNeedsOf,
+  devToolsRecipeOf,
+} from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
 
 /**
@@ -69,6 +72,16 @@ await describe({
       },
     },),
     it({
+      name: 'installs the repository\'s pinned tools only when the pinned-tools need asks for them',
+      fn: async () => {
+        const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        const withNeed = await devToolsRecipeOf({ needs: ['pinned-tools',], root: REPO_ROOT, },);
+        expect(withNeed.script,).toContain('chromapm.ts install --frozen-lockfile',);
+        expect(withNeed.script,).toContain('BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT',);
+        expect(without.script,).not.toContain('chromapm.ts install --frozen-lockfile',);
+      },
+    },),
+    it({
       name: 'installs the desktop packages only when the desktop need asks for them',
       fn: async () => {
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
@@ -109,7 +122,7 @@ await describe({
          The script of an image carrying every need group.
          */
         const { script, } = await devToolsRecipeOf({
-          needs: ['qml', 'windows-target', 'desktop',],
+          needs: ['qml', 'windows-target', 'desktop', 'pinned-tools',],
           root: REPO_ROOT,
         },);
         /**

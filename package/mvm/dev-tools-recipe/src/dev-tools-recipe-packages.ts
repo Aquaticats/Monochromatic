@@ -198,6 +198,15 @@ export const DEV_TOOLS_WINDOWS_TARGET_PACKAGES: readonly string[] = [
 ];
 
 /**
+ Ubuntu packages the `pinned-tools` need adds: `zstd`, which `tar --zstd` needs
+ to unpack the conda bubblewrap archive the lock names. CachyOS's base package
+ list already holds `zstd`.
+ */
+export const DEV_TOOLS_PINNED_TOOLS_PACKAGES: readonly string[] = [
+  'zstd',
+];
+
+/**
  The same Windows linker tools as {@link DEV_TOOLS_WINDOWS_TARGET_PACKAGES},
  named as pacman names them.
  */

@@ -315,6 +315,8 @@ The distribution packages also carry `cmake` and `libfontconfig-dev` for crates 
 The desktop packages,
 the Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs desktop`,
 `--needs qml` or `--needs windows-target` asks for them.
+The tools of `chromapm.lock.json` that the recipe does not bring stay out too,
+and `--needs pinned-tools` installs them with the repository's `chromapm`.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,
