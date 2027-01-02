@@ -84,6 +84,9 @@ or a client of another build.
 `serve_until_end` takes the listener,
 a `ServerSettings` with the build and every limit,
 a `WorkInFlight` and a handler for each taken connection.
+A `WorkInFlight` that answers `tell_when_running_changes` with true keeps the `WorkNotice` it was handed and calls `WorkNotice::tell` when its work starts or stops,
+so the server sleeps until its idle deadline or a change;
+a work that answers false is looked at every 100 milliseconds.
 It hands the listener to the connection library's `serve`,
 which greets each connection `served`,
 refuses it `full` or `ending` itself,
@@ -153,6 +156,7 @@ use monochromatic_server_life::{
     Build,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
     connect_or_start,
     serve_until_end,
 };
@@ -162,6 +166,10 @@ struct NoWorkOutsideConnections;
 impl WorkInFlight for NoWorkOutsideConnections {
     fn is_running(&self) -> bool {
         return false;
+    }
+
+    fn tell_when_running_changes(&self, _notice: WorkNotice) -> bool {
+        return true;
     }
 }
 
@@ -178,7 +186,6 @@ fn server_main(address: &Address) -> std::io::Result<()> {
     };
     let settings = ServerSettings {
         idle: Duration::from_secs(3_600),
-        look_every: Duration::from_millis(100),
         handshake_limit: Duration::from_secs(10),
         most_connections: 16,
         build: the_build(),
