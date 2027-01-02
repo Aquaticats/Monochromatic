@@ -4,6 +4,42 @@
 //! accepting many clients in turn,
 //! and stopping from another thread.
 
+/// What:
+///     The handler shape and reserve recovery of the listener.
+/// Why:
+///     The listener asks its handler for its longest silent client and waits for a queued one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClosureHandler, ConnectionHandler, waitUntilAClientWaits, winTheReserveBack } from './connection_handler_on_unix.ts';
+/// ```
+use crate::connection_handler_on_unix::{
+    ClosureHandler,
+    ConnectionHandler,
+    wait_until_a_client_waits,
+    win_the_reserve_back,
+};
+/// What:
+///     The handle another thread keeps to stop the listener.
+/// Why:
+///     The listener keeps its stop handle shared with whoever asks it to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Stop } from './connection_stop_on_unix.ts';
+/// ```
+use crate::connection_stop_on_unix::Stop;
+/// What:
+///     One open file kept in reserve for a full file table.
+/// Why:
+///     The shared library keeps the number of an answered client with `dup2`
+///     and wins the reserve back after another open took its freed number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// ```
+use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 /// The standard library's input and output.
 /// What:
 ///     `io` is the module whose `Result` carries a read or write failure.
@@ -15,19 +51,6 @@
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
-/// A value that answers once later.
-/// What:
-///     `Future` is the trait of a value still to be produced;
-///     here it is the reserve library's recovery.
-/// Why:
-///     The reserve library's `win_back` is async,
-/// and the accepting thread polls it once to its answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Promise.
-/// ```
-use std::future::Future;
 /// Make an abstract socket address on Linux.
 /// What:
 ///     `SocketAddrExt` adds `from_abstract_name` to the standard Unix socket address.
@@ -75,19 +98,6 @@ use std::os::unix::net::UnixListener;
 /// import { createConnection } from 'node:net';
 /// ```
 use std::os::unix::net::UnixStream;
-/// The number behind an open descriptor.
-/// What:
-///     `AsRawFd` lends the kernel's number for a file.
-///     Its sibling is `AsFd`,
-/// which lends the descriptor as a handle.
-/// Why:
-///     `poll` watches the listening socket's number until a client waits on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a number from `fs.openSync`.
-/// ```
-use std::os::fd::AsRawFd;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -112,29 +122,6 @@ use std::path::Path;
 /// // Built in, so there is nothing to import: every object is a shared reference.
 /// ```
 use std::sync::Arc;
-/// A value that is set once and can be waited for.
-/// What:
-///     `OnceLock` holds nothing until set,
-/// and `wait` blocks a thread until then.
-/// Why:
-///     Whoever stops the listener waits until its socket is closed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A promise with its resolver: `Promise.withResolvers<void>()`.
-/// ```
-use std::sync::OnceLock;
-/// A true or false that threads can change safely.
-/// What:
-///     `AtomicBool` is a boolean several threads may read and write at once.
-/// Why:
-///     One flag needs no lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `let asked = false`.
-/// ```
-use std::sync::atomic::AtomicBool;
 /// How strongly a change to a shared flag is ordered.
 /// What:
 ///     `Ordering` says what other threads must see together with the change.
@@ -146,35 +133,6 @@ use std::sync::atomic::AtomicBool;
 /// // No 1:1 equivalent: JavaScript runs one thread on a value.
 /// ```
 use std::sync::atomic::Ordering;
-/// What:
-///     `Context` ties a polled future to the waker it would wake;
-///     `Poll` is its answer so far,
-///     ready with a value or pending;
-///     `Waker` is the handle it would wake.
-/// Why:
-///     The accepting thread polls the reserve library's always-ready recovery future once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: the promise executor's resolve and the promise's state.
-/// ```
-use std::task::{
-    Context,
-    Poll,
-    Waker,
-};
-
-/// What:
-///     One open file kept in reserve for a full file table.
-/// Why:
-///     The shared library keeps the number of an answered client with `dup2`
-///     and wins the reserve back after another open took its freed number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
-/// ```
-use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
 
 /// What:
 ///     The address and its inside,
@@ -313,116 +271,6 @@ fn send_answer(
 }
 
 /// What:
-///     Runs one accepted connection and,
-///     when asked,
-///     ends the client that has said nothing longest.
-/// Why:
-///     A server whose file table is full wins a lost reserve back by ending its longest silent client,
-///     and the listener knows no program's protocol to choose that client.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface ConnectionHandler { handle(connection: Connection): void; endLongestSilent(): boolean; }
-/// ```
-pub trait ConnectionHandler: Send + Sync + 'static {
-    /// What:
-    ///     Runs `connection` on this handler's own handler thread.
-    /// Why:
-    ///     Every accepted client is the caller's to serve.
-    fn handle(&self, connection: Connection);
-
-    /// What:
-    ///     Ends the client that has said nothing longest and answers whether one was ended.
-    /// Why:
-    ///     The listener frees a full table's place to win its reserve back,
-    ///     and a handler with no silent client answers false.
-    fn end_longest_silent(&self) -> bool {
-        return false;
-    }
-}
-
-/// What:
-///     Gives a plain closure the handler shape,
-///     with no silent client to end.
-/// Why:
-///     A server that tracks silent connections writes its own handler,
-///     and every other caller still passes one closure.
-impl<F> ConnectionHandler for F
-where
-    F: Fn(Connection) + Send + Sync + 'static,
-{
-    /// Runs the closure on the connection.
-    fn handle(&self, connection: Connection) {
-        self(connection);
-    }
-}
-
-/// What:
-///     Waits until a client is queued on `socket` or `stop` is asked.
-/// Why:
-///     An accept takes an open file even while nobody comes,
-///     so the reserve is given up only once a client waits.
-fn wait_until_a_client_waits(
-    socket: &UnixListener,
-    stop: &Stop,
-) -> io::Result<()> {
-    // `pollfd` tells the kernel which descriptor to watch and which event it should report.
-    let mut descriptor = libc::pollfd {
-        fd: socket.as_raw_fd(),
-        events: libc::POLLIN,
-        revents: 0,
-    };
-    loop {
-        // A stop asked before the wait ends the loop at once.
-        if stop.asked.load(Ordering::SeqCst) {
-            return Ok(());
-        }
-        // SAFETY: `descriptor` names this live listener socket and `poll` reads only its own fields.
-        let ready: libc::c_int = unsafe { libc::poll(&raw mut descriptor, 1, -1) };
-        if ready > 0 {
-            return Ok(());
-        }
-        if ready < 0 {
-            // What: `last_os_error` turns the kernel's refusal into an `io::Error`.
-            // Why:  a signal that interrupted the wait must ask again.
-            let problem: io::Error = io::Error::last_os_error();
-            if problem.raw_os_error() == Some(libc::EINTR) {
-                continue;
-            }
-            return Err(problem);
-        }
-    }
-}
-
-/// What:
-///     Wins a lost reserve back,
-///     ending the handler's longest silent connection while the table stays full.
-/// Why:
-///     A lost reserve must stand again before the next client is taken.
-fn win_the_reserve_back(
-    reserve: &OpenFileInReserve,
-    handler: &dyn ConnectionHandler,
-) -> bool {
-    // What: `win_back` is an async call whose callback is already ready, so one poll finishes it.
-    // Why:  the accepting thread is synchronous and waits for the library's recovery once.
-    let mut winning =
-        std::pin::pin!(reserve.win_back(|| return std::future::ready(handler.end_longest_silent())));
-    // `Context` carries the waker the future would use; an always-ready future never wakes.
-    let mut context: Context<'_> = Context::from_waker(Waker::noop());
-    return match winning.as_mut().poll(&mut context) {
-        // `Ok(won)` says whether a reserve is held now.
-        Poll::Ready(Ok(won)) => won,
-        // A failure other than a full table is a line the caller must read.
-        Poll::Ready(Err(problem)) => {
-            write_line(&format!("the reserve could not be won back: {problem}"));
-            false
-        }
-        // Every future this closure makes is already ready, so a pending wait never happens.
-        Poll::Pending => unreachable!("the reserve callback answers without waiting"),
-    };
-}
-
-/// What:
 ///     The server's listening socket,
 ///     with the handle that stops it
 ///     and one open file kept in reserve for a moment with no open file left.
@@ -442,54 +290,6 @@ pub struct Listener {
     stop: Stop,
     /// One open file kept in reserve for the moment an accept finds no open file left.
     reserve: Option<OpenFileInReserve>,
-}
-
-/// What:
-///     A handle another thread keeps to stop the accepting.
-///     Each field is shared (`Arc`) with the listener.
-/// Why:
-///     The accepting thread is blocked in the kernel and has to be woken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type Stop = { asked: { value: boolean }; closed: PromiseWithResolvers<void>; address: Address };
-/// ```
-#[derive(Clone)]
-pub struct Stop {
-    /// Set when somebody wants no more connections accepted.
-    asked: Arc<AtomicBool>,
-    /// Set once the listening socket is closed.
-    closed: Arc<OnceLock<()>>,
-    /// Where to connect to wake the accepting thread.
-    address: Address,
-}
-
-/// Stopping the listener.
-impl Stop {
-    /// What:
-    ///     Asks the listener to close its socket and returns once it is closed.
-    /// Why:
-    ///     A server of a newer build can take the address as soon as this returns.
-    /// Gotcha:
-    ///     The listener must be serving on another thread,
-    ///     or this waits for good.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// async stopAndWait(): Promise<void>
-    /// ```
-    pub fn stop_and_wait(&self) {
-        // `.get()` answers `Some` once set; a second stop finds the work done.
-        if self.closed.get().is_some() {
-            return;
-        }
-        // `store(true, SeqCst)` sets the shared flag the accepting thread reads.
-        self.asked.store(true, Ordering::SeqCst);
-        // A connection to the listener's own address wakes the accepting thread; its answer is discarded.
-        let _ = crate::connection_on_unix::connect_raw(&self.address);
-        // `.wait()` blocks this thread until the value is set.
-        self.closed.wait();
-    }
 }
 
 /// What:
@@ -686,6 +486,38 @@ impl Listener {
     pub fn serve(
         self,
         most_handlers: usize,
+        handle: impl Fn(Connection) + Send + Sync + 'static,
+    ) -> io::Result<()> {
+        // What: `ClosureHandler` gives the closure the handler shape and ends no silent client.
+        // Why:  a caller with no silent client keeps the closure's parameter type inferred.
+        return self.serve_with_handler(
+            most_handlers,
+            ClosureHandler {
+                handle,
+            },
+        );
+    }
+
+    /// What:
+    ///     Takes each connection from this user on the accepting thread,
+    ///     answers it served,
+    ///     full or ending,
+    ///     hands it to `handle` on a thread of its own,
+    ///     at most `most_handlers` handlers at once,
+    ///     and asks `handle` for its longest silent client when a lost reserve is won back,
+    ///     until a stop is asked;
+    ///     then closes the socket first and waits for the running handlers afterwards.
+    /// Why:
+    ///     A server whose handler tracks silent clients wins a lost reserve back,
+    ///     and accepting still waits for no handler.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async serveWithHandler(mostHandlers: number, handle: ConnectionHandler): Promise<void>
+    /// ```
+    pub fn serve_with_handler(
+        self,
+        most_handlers: usize,
         handle: impl ConnectionHandler,
     ) -> io::Result<()> {
         // Destructuring takes the socket, the stop handle and the reserve out of `self`.
@@ -750,7 +582,9 @@ impl Listener {
                         };
                         // What: Win the reserve back if another open took its freed number.
                         // Why:  a client must not be taken while no reserve is held.
-                        if !reserve.is_held() && !win_the_reserve_back(reserve, shared_handle.as_ref()) {
+                        if !reserve.is_held()
+                            && !win_the_reserve_back(reserve, shared_handle.as_ref())
+                        {
                             std::thread::sleep(RETRY_WITHOUT_A_DESCRIPTOR);
                             continue;
                         }

@@ -969,7 +969,12 @@ fn a_work_that_stops_and_tells_wakes_the_watcher() -> std::io::Result<()> {
     let outcome = std::thread::scope(|scope| -> std::io::Result<ServerEnd> {
         let work_reference: &WorkThatTells = &work;
         let running = scope.spawn(move || {
-            return serve_until_end(listener, settings, work_reference, |_connection, _server| {});
+            return serve_until_end(
+                listener,
+                settings,
+                work_reference,
+                |_connection, _server| {},
+            );
         });
         let deadline: Instant = Instant::now() + WAIT_LIMIT;
         let mut looked: bool = false;

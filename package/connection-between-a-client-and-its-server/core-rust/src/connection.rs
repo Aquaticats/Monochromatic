@@ -18,13 +18,13 @@ pub use crate::connection_address_on_unix::{
     address_of_this_login,
     runtime_folder,
 };
-/// The listening socket,
-/// its stop handle and the handler of its clients on Unix.
+/// The handler shape of a Unix listener's clients.
+#[cfg(unix)]
+pub use crate::connection_handler_on_unix::ConnectionHandler;
+/// The listening socket of a Unix listener.
 #[cfg(unix)]
 pub use crate::connection_listener_on_unix::{
-    ConnectionHandler,
     Listener,
-    Stop,
     listen,
 };
 /// One end of a conversation and the client's connect on Unix.
@@ -58,3 +58,6 @@ pub use crate::connection_on_windows::{
     listen,
     runtime_folder,
 };
+/// The stop handle of a Unix listener.
+#[cfg(unix)]
+pub use crate::connection_stop_on_unix::Stop;

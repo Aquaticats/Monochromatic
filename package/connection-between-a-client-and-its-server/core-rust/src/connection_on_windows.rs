@@ -345,26 +345,14 @@ pub struct Listener;
 /// ```
 pub trait ConnectionHandler: Send + Sync + 'static {
     /// Runs `connection` on this handler's own handler thread.
-    fn handle(&self, connection: Connection);
+    fn handle(
+        &self,
+        connection: Connection,
+    );
 
     /// Ends the client that has said nothing longest and answers whether one was ended.
     fn end_longest_silent(&self) -> bool {
         return false;
-    }
-}
-
-/// What:
-///     Gives a plain closure the handler shape,
-///     with no silent client to end.
-/// Why:
-///     Every caller that passes one closure still compiles on Windows.
-impl<F> ConnectionHandler for F
-where
-    F: Fn(Connection) + Send + Sync + 'static,
-{
-    /// Runs the closure on the connection.
-    fn handle(&self, connection: Connection) {
-        self(connection);
     }
 }
 
@@ -433,6 +421,24 @@ impl Listener {
     /// async serve(mostHandlers: number, handle: (connection: Connection) => void): Promise<void>
     /// ```
     pub fn serve(
+        self,
+        _most_handlers: usize,
+        _handle: impl Fn(Connection) + Send + Sync + 'static,
+    ) -> io::Result<()> {
+        return Err(not_built());
+    }
+
+    /// What:
+    ///     Hands each connection from this user to a handler that can also end its longest silent client.
+    /// Why:
+    ///     The Unix listener serves this shape,
+    ///     and Windows answers it before its listener is built.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async serveWithHandler(mostHandlers: number, handle: ConnectionHandler): Promise<void>
+    /// ```
+    pub fn serve_with_handler(
         self,
         _most_handlers: usize,
         _handle: impl ConnectionHandler,

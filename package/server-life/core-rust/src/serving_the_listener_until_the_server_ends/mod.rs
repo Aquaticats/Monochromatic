@@ -47,6 +47,9 @@
 //!   the notice work keeps to tell the server it changed,
 //!   the end a server reached,
 //!   and the handle that asks a running server to stop or give way.
+//! - `serving_each_client_and_ending_the_longest_silent.rs`:
+//!   one client's first message and answer,
+//!   and ending the longest silent client when a lost reserve is won back.
 //! - `the_server_that_answers_clients_until_it_ends.rs`:
 //!   the one call that serves a listener until it ends,
 //!   bounding how many connections are handled at once and how long a first message may take.
@@ -59,6 +62,9 @@
 /// The settings a caller gives,
 /// the work in flight and the handle it keeps while the server runs.
 pub mod the_settings_the_running_server_and_the_end;
+
+/// One client's handler and the longest silent client's end.
+mod serving_each_client_and_ending_the_longest_silent;
 
 /// The call that serves a listener until the server ends.
 pub mod the_server_that_answers_clients_until_it_ends;

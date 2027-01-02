@@ -37,6 +37,11 @@
 //!   one connection,
 //!   passing open files,
 //!   who is on the other end and connecting.
+//! - `connection_stop_on_unix.rs`:
+//!   the handle another thread keeps to stop the listener.
+//! - `connection_handler_on_unix.rs`:
+//!   the handler shape,
+//!   waiting for a client and winning a lost reserve back.
 //! - `connection_listener_on_unix.rs`:
 //!   the listening socket,
 //!   taking over a dead server's socket file and accepting clients.
@@ -77,6 +82,10 @@ mod connection_address_on_unix;
 #[cfg(unix)]
 #[path = "connection_connect_within_a_bound_on_unix.rs"]
 mod connection_connect_within_a_bound_on_unix;
+/// The handler shape and reserve recovery of a Unix listener.
+#[cfg(unix)]
+#[path = "connection_handler_on_unix.rs"]
+mod connection_handler_on_unix;
 /// The listening side on Unix.
 #[cfg(unix)]
 #[path = "connection_listener_on_unix.rs"]
@@ -90,6 +99,10 @@ mod connection_on_unix;
 #[cfg(windows)]
 #[path = "connection_on_windows.rs"]
 mod connection_on_windows;
+/// The stop handle of a Unix listener.
+#[cfg(unix)]
+#[path = "connection_stop_on_unix.rs"]
+mod connection_stop_on_unix;
 
 /// The connection between a client and its server.
 /// What:
