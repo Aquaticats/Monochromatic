@@ -1073,8 +1073,8 @@ fn answers_beside_a_waiting_sweep_line_of_another_provider() {
     check_both("a waiting Beam sweep line", &["list"], &sandbox, &[]);
 }
 
-/// Wait for one started program,
-/// ending it when the test's own bound passes.
+/// Wait for one started program and end it at the test's own bound.
+///
 /// What:
 ///     `wait_bounded` waits for `child` until `bound_millis` passes,
 ///     kills it and panics if it is still running,

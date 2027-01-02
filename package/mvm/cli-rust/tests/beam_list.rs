@@ -1250,8 +1250,8 @@ fn hands_over_before_beam_when_the_records_folder_cannot_be_read() {
     expect_handover_before_beam("an unreadable record folder", &sandbox, node.as_path());
 }
 
-/// Wait for one started program,
-/// ending it when the test's own bound passes.
+/// Wait for one started program and end it at the test's own bound.
+///
 /// What:
 ///     `wait_bounded` waits for `child` until `bound_millis` passes,
 ///     kills it and panics if it is still running,

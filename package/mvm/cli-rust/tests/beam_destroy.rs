@@ -1154,8 +1154,8 @@ fn reports_a_missing_beam_program_in_todays_words() {
 /// Full name of the machine the streaming case destroys.
 const MACHINE_NAME_DEV: &str = "mvm-dev";
 
-/// Wait for one started program,
-/// ending it when the test's own bound passes.
+/// Wait for one started program and end it at the test's own bound.
+///
 /// What:
 ///     `wait_bounded` waits for `child` until `bound_millis` passes,
 ///     kills it and panics if it is still running,
