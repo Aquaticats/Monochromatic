@@ -150,7 +150,7 @@ class FileDetailsCaptureTest {
             payload.writeLittleEndianInt(bytes.size)
             payload.write(bytes)
         }
-        out.write(payload)
+        out.write(payload.toByteArray())
         val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)
         var crc: Int = 0
         for (byte in frame) {
@@ -206,7 +206,7 @@ class FileDetailsCaptureTest {
     private fun firstExisting(candidates: List<SemanticsNodeInteraction>): SemanticsNodeInteraction {
         for (candidate in candidates) {
             try {
-                if (candidate.fetchSemanticsNodes().isNotEmpty()) {
+                if (candidate.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()) {
                     return candidate
                 }
             } catch (error: AssertionError) {
@@ -251,7 +251,7 @@ class FileDetailsCaptureTest {
         detailsRow.performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText("Close") or hasContentDescription("Close file details"))
-                .fetchSemanticsNodes().isNotEmpty()
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
         repeat(times = 5) {
             composeTestRule.mainClock.advanceTimeByFrame()
