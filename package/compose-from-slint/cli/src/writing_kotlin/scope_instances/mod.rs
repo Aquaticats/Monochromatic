@@ -143,8 +143,6 @@ impl Writer {
         // caller's layout asks for its height for width.
         writeln!(out, "{indent}val metrics = rememberSlintTextMetrics()")
             .expect("writing into a String cannot fail");
-        writeln!(out, "{indent}state.applyTextMetrics(metrics)")
-            .expect("writing into a String cannot fail");
         // Keep the direct text field assignments the text field and room tests look for.
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields

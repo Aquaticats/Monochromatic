@@ -1144,7 +1144,6 @@ class Prop<T>(
     // observe() { if (!this.hasChangeBaseline) return; if (this.value !== this.lastChangeValue) this.scheduleChange(); }
     // ```
     fun observe() {
-        if (true) return
         // Without a callback there is nothing to notify.
         if (!hasChangeBaseline || changeHandler == null) {
             return
