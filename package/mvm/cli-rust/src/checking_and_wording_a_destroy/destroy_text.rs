@@ -127,8 +127,7 @@ use std::time::{
 /// What:
 ///     `write_info_line_for` writes one line with the ISO moment and the tags to the caller's output,
 ///     and ignores a failed write or flush.
-///     Its siblings are `say_info_line` and `say_mvm_info_line_for`,
-/// which build the tags.
+///     Its sibling `say_info_line_for` builds the tags for a command-tagged line.
 /// Why:
 ///     Each info line reaches the output of the caller this command serves.
 ///
@@ -173,7 +172,11 @@ pub(crate) fn say_info_line(
     tag: &str,
     message: String,
 ) {
-    return say_info_line_for(&WhoAsked::of_this_process(), tag, message);
+    return say_info_line_for(
+        &monochromatic_mvm::who_asked_for_this_process(),
+        tag,
+        message,
+    );
 }
 
 /// Write one today's logger info line with the `mvm` root tag for who asked.
