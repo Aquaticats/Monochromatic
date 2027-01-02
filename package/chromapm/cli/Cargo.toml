@@ -160,7 +160,7 @@ http-body-util = ">=0.1.5"
 hyper = ">=1.13.1"
 hyper-rustls = ">=0.27.11"
 hyper-util = ">=0.1.23"
-jiff = { version = ">=1.1.1", default-features = false }
+jiff = { version = ">=1.2.0", default-features = false }
 regex = ">=1.13.2"
 rustix = ">=1.1.7"
 rustls = { version = ">=0.23.49", default-features = false }

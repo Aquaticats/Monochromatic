@@ -90,5 +90,5 @@ objc2-foundation = { version = ">=0.3.2", default-features = false }
 tracing = ">=0.1.45"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
-zbus = ">=6.11.1"
+zbus = ">=6.12.0"
 zruntime = { version = ">=0.3.1", default-features = false }

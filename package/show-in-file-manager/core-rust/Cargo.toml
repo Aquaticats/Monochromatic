@@ -53,7 +53,7 @@ monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-inp
 [workspace.dependencies]
 futures-util = { version = ">=0.3.34", default-features = false }
 tracing = ">=0.1.45"
-zbus = ">=6.11.1"
+zbus = ">=6.12.0"
 zruntime = { version = ">=0.3.1", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
