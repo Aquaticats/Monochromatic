@@ -284,11 +284,13 @@ export async function failureDecision({
      OpenAI's sentence inside another refusal.
      */
     const movesOn = ownOpening || (!hasOpenAiPolicyOpeningAnywhere(event.error,));
-    if (movesOn
-      && (!afterOutput)
+    /**
+     Whether nothing of this answer was shown yet and no other member stopped the request before.
+     */
+    const isFirstStopBeforeOutput = (!afterOutput)
       && (terminalItems === 0)
-      && (firstStop === undefined))
-    {
+      && (firstStop === undefined);
+    if (movesOn && isFirstStopBeforeOutput) {
       // Pi has seen no output, so the same transcript may still be answered further along. The
       // member that stopped it is not asked again this session.
       /**
