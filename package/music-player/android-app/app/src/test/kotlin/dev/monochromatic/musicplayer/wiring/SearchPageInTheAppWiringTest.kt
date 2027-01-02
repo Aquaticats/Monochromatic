@@ -117,14 +117,26 @@ private const val LONG_RESULT_NAME: String =
 private const val LONG_RESULT_FOLDER: String =
     "An invented folder name that keeps going across the pane and needs more than two lines to show all of it"
 
+/** Height of one title line at 100 percent text: the Material 3 body-large line. */
+private const val TITLE_LINE_100_DP: Float = 24f
+
+/** Height of one folder line at 100 percent text: the Material 3 body-medium line. */
+private const val FOLDER_LINE_100_DP: Float = 20f
+
+/** Height of one grown title line at 200 percent text. */
+private const val TITLE_LINE_200_DP: Float = 42f
+
+/** Height of one grown folder line at 200 percent text. */
+private const val FOLDER_LINE_200_DP: Float = 37.5f
+
 /** Height of a result row at 100 percent text when its name and folder each take two lines: two title lines and two folder lines. */
-private const val LONG_ROW_HEIGHT_100_DP: Float = 88f
+private const val LONG_ROW_HEIGHT_100_DP: Float = 2f * TITLE_LINE_100_DP + 2f * FOLDER_LINE_100_DP
 
 /** Height of a one-line track row at 200 percent text: one grown title line over one grown folder line, no row padding. */
-private const val TRACK_ROW_HEIGHT_200_DP: Float = 79.5f
+private const val TRACK_ROW_HEIGHT_200_DP: Float = TITLE_LINE_200_DP + FOLDER_LINE_200_DP
 
 /** Height of a two-line-each result row at 200 percent text: twice each grown line of the one-line track row. */
-private const val LONG_ROW_HEIGHT_200_DP: Float = 159f
+private const val LONG_ROW_HEIGHT_200_DP: Float = 2f * TRACK_ROW_HEIGHT_200_DP
 
 /** Tolerance in dp of a grown row height, for the text curve rounding of each line. */
 private const val GROWN_ROW_SLACK_DP: Float = 1.5f
@@ -538,6 +550,20 @@ class SearchPageInTheAppWiringTest {
             "the one-line track row keeps the old grown height at 200 percent text",
             TRACK_ROW_HEIGHT_200_DP,
             height,
+            GROWN_ROW_SLACK_DP,
+        )
+        /** Drawn text layout results the field's text action fills. */
+        val layoutResults: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        val layoutAction = composeTestRule
+            .onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
+            .fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+        assertTrue("the query field reports its drawn text", layoutAction != null && layoutAction.invoke(layoutResults))
+        /** The field's drawn line height in dp at 200 percent text: the grown body-large line. */
+        val drawnLineDp: Float = layoutResults.single().size.height.toFloat() / composeTestRule.density.density
+        assertEquals(
+            "the drawn query line at 200 percent text",
+            TITLE_LINE_200_DP,
+            drawnLineDp,
             GROWN_ROW_SLACK_DP,
         )
     }
