@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -67,8 +66,6 @@ class DeckCardPressProbeTest {
             info.append("deck ").append(i).append(" placed=").append(node.layoutInfo.isPlaced)
                 .append(" bounds=").append(node.boundsInRoot).append("\n")
         }
-        val root = rule.onAllNodes(hasContentDescription("", substring = true)).fetchSemanticsNodes()
-        info.append("root candidates=").append(root.size).append("\n")
         error(info.toString())
     }
 }
