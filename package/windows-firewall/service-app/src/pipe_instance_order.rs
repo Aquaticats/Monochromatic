@@ -25,6 +25,148 @@ use crate::trouble::{
     TroubleAction,
     Troubles,
 };
+/// What:
+///     `AtomicU8` holds the one state a queued request has:
+///     queued,
+///     taken or withdrawn.
+/// Why:
+///     The runtime and its worker decide without a lock whether a request may still run or is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Atomics on a shared byte.
+/// ```
+use std::sync::atomic::{
+    AtomicU8,
+    Ordering,
+};
+
+/// What:
+///     `REQUEST_QUEUED` is a request waiting for the runtime loop to take it.
+/// Why:
+///     A request withdrawn before it is taken can never run later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REQUEST_QUEUED = 0;
+/// ```
+pub const REQUEST_QUEUED: u8 = 0;
+/// What:
+///     `REQUEST_TAKEN` is a request the runtime loop has started to handle.
+/// Why:
+///     A taken request runs to its end although its client has gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REQUEST_TAKEN = 1;
+/// ```
+pub const REQUEST_TAKEN: u8 = 1;
+/// What:
+///     `REQUEST_WITHDRAWN` is a request the worker refused before the loop took it.
+/// Why:
+///     The runtime skips a withdrawn request,
+///     so nothing happens behind the client's back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REQUEST_WITHDRAWN = 2;
+/// ```
+pub const REQUEST_WITHDRAWN: u8 = 2;
+
+/// What:
+///     `TAKING_REQUEST_LIMIT_SECONDS` is how long the worker waits for the runtime loop to take a request.
+/// Why:
+///     The measured service answers within 0.8 s after start and applies a folder block or its undo in 1.2 to 1.7 s,
+///     while a client reads each reply within 10 s,
+///     so 5 s leaves room for the loop and the client's own bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TAKING_REQUEST_LIMIT_SECONDS = 5;
+/// ```
+pub const TAKING_REQUEST_LIMIT_SECONDS: u64 = 5;
+/// What:
+///     `STILL_WORKING_QUIET_SECONDS` is how long a taken request stays quiet before the worker says it is still worked on again.
+/// Why:
+///     The raised copy sends heartbeats every 2 s and a client reads each reply within 10 s,
+///     so a still-working word every 2 s keeps the real answer coming however long the work takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STILL_WORKING_QUIET_SECONDS = 2;
+/// ```
+pub const STILL_WORKING_QUIET_SECONDS: u64 = 2;
+
+/// What:
+///     `take_request` marks a queued request taken by the runtime loop.
+/// Why:
+///     Only one side moves a request out of queued,
+///     so a withdrawn request never runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeRequest(state: AtomicU8): boolean
+/// ```
+pub fn take_request(state: &AtomicU8) -> bool {
+    return state
+        .compare_exchange(
+            REQUEST_QUEUED,
+            REQUEST_TAKEN,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        )
+        .is_ok();
+}
+
+/// What:
+///     `withdraw_request` marks a queued request withdrawn before the runtime loop took it.
+/// Why:
+///     A refusal for a request never taken must stand:
+///     the runtime later skips it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withdrawRequest(state: AtomicU8): boolean
+/// ```
+pub fn withdraw_request(state: &AtomicU8) -> bool {
+    return state
+        .compare_exchange(
+            REQUEST_QUEUED,
+            REQUEST_WITHDRAWN,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        )
+        .is_ok();
+}
+
+/// What:
+///     `request_is_taken` tells whether the runtime loop took the request.
+/// Why:
+///     The worker chooses between saying it was not taken and saying it is still being worked on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requestIsTaken(state: AtomicU8): boolean
+/// ```
+pub fn request_is_taken(state: &AtomicU8) -> bool {
+    return state.load(Ordering::SeqCst) == REQUEST_TAKEN;
+}
+
+/// What:
+///     `request_not_taken_refusal` is the plain sentence a client hears when the loop never took its request.
+/// Why:
+///     The request was withdrawn,
+///     so the client learns that nothing was done and how to mend a stuck service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requestNotTakenRefusal(): string
+/// ```
+pub fn request_not_taken_refusal() -> String {
+    return format!(
+        "the service did not take your request within {TAKING_REQUEST_LIMIT_SECONDS} seconds, so nothing was done and the request was withdrawn; type wfwc to repair a stuck service"
+    );
+}
 
 /// What:
 ///     `replace_before_action` creates the next value before handing the current one over or closing it.

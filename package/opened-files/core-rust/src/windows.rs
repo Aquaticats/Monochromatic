@@ -27,6 +27,10 @@
 /// import { DeliveryState } from '../delivery';
 /// ```
 use crate::delivery::DeliveryState;
+/// The one way this package takes a lock,
+/// also after a thread died holding it;
+/// the modules below this one take it from here.
+pub(crate) use crate::delivery::lock_recovering;
 /// Imports what one received open says and what became of a start.
 /// What:
 ///     `Opened` holds the paths and activation token;
@@ -119,8 +123,8 @@ use windows::Win32::System::Threading::SetEvent;
 ///     `client` connects and sends;
 ///     `pipe_identity` computes the pipe name and DACL;
 ///     `pipe_io` owns handles and events;
-///     `server` creates the pipe,
-/// serves and gathers;
+///     `pipe_instances` creates pipe instances and hands connected ones to workers;
+///     `server` serves and gathers;
 ///     `wire` encodes and orders paths.
 /// Why:
 ///     Each role lives in a file of its own under this Windows module.
@@ -142,12 +146,12 @@ mod drop_target_paths;
 mod drop_target_server;
 /// What a -Embedding COM start does while it waits for its first drop.
 mod embedding_start;
-/// The pending path gather of one burst.
-mod gather;
 /// Starting the running holder's drop target class beside its start.
 mod holder_drop_target;
 /// The pipe name and its per-person permission list.
 mod pipe_identity;
+/// Creating waiting pipe instances and handing connected ones to workers.
+mod pipe_instances;
 /// Overlapped pipe I/O,
 /// handles and events.
 mod pipe_io;
@@ -156,6 +160,12 @@ mod serve_client;
 /// The owner's listening pipe,
 /// its clients and path gathering.
 mod server;
+/// Waiting for pipe events:
+/// a read,
+/// a write,
+/// a connection,
+/// the quit and the gather wake.
+mod waiting_on_pipe_events;
 /// The UTF-16 request format and the gathered path order.
 mod wire;
 
@@ -196,13 +206,13 @@ pub struct Holder {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HolderState = { delivery: DeliveryState; stopEvent: OwnedEvent; join: Mutex<JoinHandle<()> | null>; released: Mutex<boolean> };
+/// type HolderState = { delivery: DeliveryState; stopEvent: Shared<OwnedEvent>; join: Mutex<JoinHandle<()> | null>; released: Mutex<boolean> };
 /// ```
 pub(crate) struct HolderState {
     /// The queue and callback every gathered open goes to.
     pub(crate) delivery: Arc<DeliveryState>,
-    /// The manual-reset event that asks the server thread to end.
-    stop_event: pipe_io::OwnedEvent,
+    /// The manual-reset event that asks the server and its workers to end.
+    stop_event: Arc<pipe_io::OwnedEvent>,
     /// The server thread,
     /// taken and joined once on release.
     join: Mutex<Option<JoinHandle<()>>>,
@@ -212,32 +222,6 @@ pub(crate) struct HolderState {
     /// The COM drop target class server for the running player,
     /// absent until the player asks for it or when this holder had none.
     pub(crate) drop_target: Mutex<holder_drop_target::DropTargetSlot>,
-}
-
-/// What:
-///     `lock_recovering` takes a mutex guard and recovers the value after a panic poisoned the lock.
-///     `T` is the guarded type.
-/// Why:
-///     A panicking callback must not make the holder leak its pipe thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lockLock<T>(mutex: Mutex<T>): T {
-///   try { return mutex.lock(); } catch (e) { return e.inner; }
-/// }
-/// ```
-fn lock_recovering<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    // What:     `match mutex.lock()` takes the guard on success or the poisoned guard's inner state.
-    // Why:      Every holder guard stays usable after a panic.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return mutex.lock();
-    // ```
-    return match mutex.lock() {
-        Ok(guard) => guard,
-        Err(poisoned) => poisoned.into_inner(),
-    };
 }
 
 /// Methods of `Holder`.
@@ -522,6 +506,7 @@ pub fn install_macos_open_handler() {
 /// What:
 ///     `holder_from_pipe` starts the named pipe server thread around `delivery`
 ///     and wraps it in a `Holder`.
+///     `address` is the pipe name and permission list the server replaces instances under;
 ///     `pipe` is the created listening pipe;
 ///     `delivery` is the queue and callback shared with the program;
 ///     `initial` is the first start's own paths for the gather;
@@ -532,23 +517,24 @@ pub fn install_macos_open_handler() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function holderFromPipe(pipe: OwnedHandle, delivery: DeliveryState, initial: string[], startPlaying: boolean, bound: Duration): Holder
+/// function holderFromPipe(address: PipeAddress, pipe: OwnedHandle, delivery: DeliveryState, initial: string[], startPlaying: boolean, bound: Duration): Holder
 /// ```
 pub(crate) fn holder_from_pipe(
+    address: &pipe_identity::PipeAddress,
     pipe: pipe_io::OwnedHandle,
     delivery: Arc<DeliveryState>,
     initial: Vec<PathBuf>,
     start_playing: bool,
     bound: Duration,
 ) -> Result<Holder, String> {
-    // What:     `stop_event` is the manual-reset event that ends the server thread on quit.
+    // What:     `owned_stop_event` is the manual-reset event that ends the server thread on quit.
     // Why:      Releasing the name signals it and joins the thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const stopEvent = createStopEvent();
     // ```
-    let stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
+    let owned_stop_event: pipe_io::OwnedEvent = match pipe_io::create_stop_event() {
         Ok(created) => created,
         Err(reason) => {
             // What:     Returns the stop-event creation failure.
@@ -585,15 +571,59 @@ pub(crate) fn holder_from_pipe(
             ));
         }
     };
-    // What:     `stop_raw` is the stop-event handle as an integer the server thread can carry.
-    // Why:      The event stays owned here while the thread uses its handle, and a raw Win32
-    //           pointer cannot cross the thread boundary by itself.
+    // What:     `gather_event` is the auto-reset event a worker signals after it adds paths to the gather.
+    // Why:      The listener waits on it beside the connect event and the stop event,
+    //           so the last later start's paths are delivered without another connection.
+    let gather_event: pipe_io::OwnedEvent = match pipe_io::create_event() {
+        Ok(created) => created,
+        Err(reason) => {
+            // What:     Returns the gather-wake creation failure.
+            // Why:      Without it the listener could never wake for a quiet-time delivery.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error(`the Windows pipe gather wake event could not be created: ${reason}`);
+            // ```
+            return Err(format!(
+                "the Windows pipe gather wake event could not be created: {reason}"
+            ));
+        }
+    };
+    // What:     `stop_event` is shared by the holder, the listener and every worker.
+    // Why:      A worker may outlive the listener briefly, and the event must stay open for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stopRaw = stopEvent.raw().value;
+    // stopEvent = shared(stopEvent);
     // ```
-    let stop_raw: usize = stop_event.raw().0 as usize;
+    let stop_event: Arc<pipe_io::OwnedEvent> = Arc::new(owned_stop_event);
+    // What:     `thread_stop_event` is the second shared owner of the stop event for the server thread.
+    // Why:      The holder keeps one owner while the thread holds its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadStopEvent = stopEvent;
+    // ```
+    let thread_stop_event: Arc<pipe_io::OwnedEvent> = Arc::clone(&stop_event);
+    // What:     `thread_gather_event` is the server thread's shared owner of the gather wake.
+    // Why:      The listener waits on it while the workers signal it through the gather.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadGatherEvent = gatherEvent;
+    // ```
+    let thread_gather_event: Arc<pipe_io::OwnedEvent> = Arc::new(gather_event);
+    // What:     `thread_address` is the owned pipe name and permission list the thread replaces instances under.
+    // Why:      The server thread outlives this function and needs its own copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const threadAddress = { ...address };
+    // ```
+    let thread_address: pipe_identity::PipeAddress = pipe_identity::PipeAddress {
+        name: address.name.clone(),
+        sddl: address.sddl.clone(),
+    };
     // What:     `thread_delivery` is the second shared owner of the queue given to the server thread.
     // Why:      The holder and the thread both reach the same delivery state.
     //
@@ -607,7 +637,7 @@ pub(crate) fn holder_from_pipe(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw));
+    // const spawned = spawnThread('opened-files-pipe', () => serve(pipe, event, initial, threadDelivery, bound, stopRaw, gatherEvent, threadAddress));
     // ```
     let spawned = thread::Builder::new()
         .name("opened-files-pipe".to_string())
@@ -619,7 +649,9 @@ pub(crate) fn holder_from_pipe(
                 start_playing,
                 thread_delivery,
                 bound,
-                windows::Win32::Foundation::HANDLE(stop_raw as _),
+                thread_stop_event,
+                thread_gather_event,
+                thread_address,
             );
         });
     // What:     `thread` is the join handle or the spawn failure reason.
@@ -771,6 +803,7 @@ pub(crate) fn hand_over_or_serve(
             // const holder = holderFromPipe(pipe, delivery, paths, startPlaying, bound);
             // ```
             let holder: Holder = match holder_from_pipe(
+                &address,
                 pipe,
                 delivery,
                 paths.to_vec(),
