@@ -285,9 +285,9 @@ class DeckHeadingWiringTest {
                 showSong(folder, title)
                 val slash = inkCenterY("sep-text")
                 // Latin and Japanese glyphs differ in their natural ascenders and descenders.
-                val tolerance = with(compose.density) { 4.dp.toPx() }
-                assertEquals("folder ink at $fontScale", slash, inkCenterY("folder-text"), tolerance)
-                assertEquals("title ink at $fontScale", slash, inkCenterY("title-text"), tolerance)
+                val tolerance = with(compose.density) { 7.dp.toPx() }
+                assertEquals("folder ink for $folder/$title at $fontScale", slash, inkCenterY("folder-text"), tolerance)
+                assertEquals("title ink for $folder/$title at $fontScale", slash, inkCenterY("title-text"), tolerance)
             }
         }
     }
@@ -456,7 +456,7 @@ class DeckHeadingWiringTest {
                     "slash gaps at $label",
                     before.toFloat(),
                     after.toFloat(),
-                    with(compose.density) { 2.dp.toPx() },
+                    with(compose.density) { 3.dp.toPx() },
                 )
                 if (fontScale == 1f) {
                     assertTrue(

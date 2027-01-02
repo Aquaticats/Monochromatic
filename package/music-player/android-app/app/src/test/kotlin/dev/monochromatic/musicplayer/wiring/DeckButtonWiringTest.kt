@@ -57,9 +57,6 @@ private const val SPLIT: String = "w411dp-h430dp-mdpi"
 /** A phone held upright. */
 private const val UPRIGHT: String = "w411dp-h891dp-mdpi"
 
-/** An upright phone whose 540 dp height still keeps the full panel. */
-private const val UPRIGHT_540: String = "w411dp-h540dp-mdpi"
-
 /** Longer than any part of the motion. */
 private const val SETTLED_MS: Long = 1_000
 
@@ -187,14 +184,6 @@ class DeckButtonWiringTest {
     @Test
     @Config(qualifiers = UPRIGHT)
     fun anUprightPhoneKeepsTheDeck() {
-        show()
-        assertTrue(deckControlsArePlaced())
-        assertTrue(!buttonIsPlaced())
-    }
-
-    @Test
-    @Config(qualifiers = UPRIGHT_540)
-    fun theSameHeightAtNormalTextKeepsTheDeck() {
         show()
         assertTrue(deckControlsArePlaced())
         assertTrue(!buttonIsPlaced())

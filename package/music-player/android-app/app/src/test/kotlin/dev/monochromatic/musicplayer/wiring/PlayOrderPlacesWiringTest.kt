@@ -105,6 +105,7 @@ private fun showDeck(
         listOf(
             Track(uri = "content://invented/play-order/0", displayPath = "Album One/Title.mp3"),
             Track(uri = "content://invented/play-order/1", displayPath = "Album One/Other.mp3"),
+            Track(uri = "content://invented/play-order/elsewhere", displayPath = "Elsewhere/Dummy.mp3"),
         ),
     )
     controller.selectIndex(0)
