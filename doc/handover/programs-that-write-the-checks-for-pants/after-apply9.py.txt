@@ -4,3 +4,7 @@ m = '# What the checks of this package read, and the checks'
 src = open('@HOME@/temp/agent/waste-which-topic-first-2026-12-31/apply1.sh.txt').read(); i = src.index("b = b.replace(m, '''") + len("b = b.replace(m, '''"); block = src[i:src.index("''' + m, 1)")]
 assert m in b; open(p, 'w').write(b.replace(m, block + m, 1))
 print('the block is in')
+p = 'package/game/gold-inside-out/BUILD'; t = open(p).read(); line = 'check_clippy(needs=[":generate.art"])\n'
+assert t.count(line) == 1
+open(p, 'w').write(t.replace(line, line + 'check("check.clippy.bake", "nice cargo clippy --manifest-path bake/Cargo.toml --locked --all-targets -- --deny warnings")\n'))
+print('the clippy check of the picture generator is in')

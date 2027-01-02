@@ -357,6 +357,7 @@ try {
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads()
 check_clippy(needs=[":generate.art"])
+check("check.clippy.bake", "nice cargo clippy --manifest-path bake/Cargo.toml --locked --all-targets -- --deny warnings")
 check_nextest(needs=[":generate.art"])
 check("check.test.bake", "cargo nextest run --manifest-path bake/Cargo.toml --locked")
 check("check.test.graphics", "cargo nextest run --locked --test bars --run-ignored ignored-only", needs=[":generate.art"])
