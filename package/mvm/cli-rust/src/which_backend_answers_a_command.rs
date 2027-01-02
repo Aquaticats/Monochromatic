@@ -452,9 +452,6 @@ pub(crate) fn answer_of_the_backend(
             return None;
         }
     } else if command == "exec" {
-        // What: a machine this computer's record says `run-commit` made is handed over.
-        // Why:  its command starts as that run's account in its checkout, which today's program arranges.
-        crate::run_commit_exec_record::no_run_commit_record(matches)?;
         if backend_word == "beam" {
             beam_exec_answer(matches, raw_words)
         } else if backend_word == "gcloud" {

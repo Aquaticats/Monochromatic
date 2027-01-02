@@ -304,47 +304,6 @@ fn make_sandbox(
     };
 }
 
-/// Write a provider record naming a run-commit command account.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const writeCommandUserRecord = (sandbox) => writeFileSync(join(sandbox.records, 'dev.json'), JSON.stringify({ version: 1, name: 'dev', provider: 'libvirt', state: 'ready', attempt: 'attempt-1', createdAt: '2027-01-01T00:00:00.000Z', pid: 1, processStart: '0', commandUser: 'root' }));
-/// ```
-fn write_command_user_record(sandbox: &Sandbox) {
-    // What: the provider-record folder both programs read.
-    // Why:  the record tells exec this machine ran its run-commit command as root.
-    fs::create_dir_all(sandbox.records.as_path())
-        .expect("the provider-record folder must be creatable");
-    // What: one valid record naming the machine and its command account.
-    // Why:  today's program wraps the command with this account and checkout.
-    let record: &str = "{\"version\":1,\"name\":\"dev\",\"provider\":\"libvirt\",\"state\":\"ready\",\"attempt\":\"attempt-1\",\"createdAt\":\"2027-01-01T00:00:00.000Z\",\"pid\":1,\"processStart\":\"0\",\"commandUser\":\"root\"}";
-    fs::write(sandbox.records.join("dev.json").as_path(), record)
-        .expect("the provider record must be writable");
-}
-
-/// Put a marker-writing wrapper around the real Node on the test's PATH.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const installNodeWrapper = (sandbox, node) => writeFileSync(join(sandbox.bin, 'node'), `#!/bin/sh\nprintf 'started\\n' >> "${sandbox.nodeMarker}"\nexec "${node}" "$@"\n`);
-/// ```
-fn install_node_wrapper(
-    sandbox: &Sandbox,
-    node: &Path,
-) {
-    // What: a stand-in `node` that records the hand-over and then runs the real Node.
-    // Why:  the Rust program must hand over and its answer must match today's program's.
-    let script: String = format!(
-        "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nexec \"{}\" \"$@\"\n",
-        sandbox.node_marker.display(),
-        node.display(),
-    );
-    let path: PathBuf = sandbox.bin.join("node");
-    fs::write(path.as_path(), script).expect("the node wrapper must be writable");
-    fs::set_permissions(path.as_path(), fs::Permissions::from_mode(0o700))
-        .expect("the node wrapper must be executable");
-}
-
 /// Build the command that runs one of the two programs.
 ///
 /// In TS you'd write (pseudocode):
@@ -583,74 +542,6 @@ fn expect_handover(
     return output;
 }
 
-/// A machine whose record names a run-commit command user is handed to today's program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('hands a command-user machine to today\'s program', () => { ... });
-/// ```
-#[test]
-fn hands_a_command_user_machine_to_todays_program() {
-    // What: the node path both programs' stand-ins already use.
-    // Why:  the Rust program's hand-over must run the same real Node.
-    let node: PathBuf = node_on_path();
-    // What: today's TypeScript program path.
-    // Why:  the control runs it directly.
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
-    let scenario: &str =
-        "{\"stdout\":\"out-line\\n\",\"stderr\":\"err-line\\n\",\"exitCode\":0,\"runningPolls\":1}";
-    let args: [&str; 4] = ["exec", "dev", "--", "uname -a"];
-    // What: the sandbox the Rust program runs over.
-    // Why:  its wrapper proves the hand-over and the real Node answers the call.
-    let rust_sandbox: Sandbox = make_sandbox("mvm-libvirt-exec-user-", scenario);
-    write_command_user_record(&rust_sandbox);
-    install_node_wrapper(&rust_sandbox, node.as_path());
-    // What: an identical sandbox for today's program.
-    // Why:  both runs must see the same stand-in and record.
-    let ts_sandbox: Sandbox = make_sandbox("mvm-libvirt-exec-user-ts-", scenario);
-    write_command_user_record(&ts_sandbox);
-    let rust_output: Output = program_command(Path::new(BIN), &[], &args, &rust_sandbox, &[])
-        .output()
-        .expect("the Rust program must start");
-    assert!(
-        rust_sandbox.node_marker.exists(),
-        "the Rust program must hand a command-user machine over to Node"
-    );
-    let ts_output: Output = program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        &args,
-        &ts_sandbox,
-        &[],
-    )
-    .output()
-    .expect("the TypeScript program must start");
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            reported(rust_output.stdout.as_slice(), &rust_sandbox),
-            reported(rust_output.stderr.as_slice(), &rust_sandbox),
-        ),
-        (
-            ts_output.status.code(),
-            reported(ts_output.stdout.as_slice(), &ts_sandbox),
-            reported(ts_output.stderr.as_slice(), &ts_sandbox),
-        ),
-        "the two programs must answer the command-user machine alike"
-    );
-    assert_eq!(
-        normalized_calls(rust_sandbox.state.as_path()),
-        normalized_calls(ts_sandbox.state.as_path()),
-        "both programs must make the same virsh calls for a command-user machine"
-    );
-}
-
 /// The guest's captured standard output,
 /// error and status come back apart and unchanged.
 ///
@@ -696,7 +587,7 @@ fn runs_the_command_and_keeps_its_streams_and_status() {
     );
     assert_eq!(launch.get(5), Some(&String::from("mvm-dev")));
     assert!(launch[6].contains(&format!(
-        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nuname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
+        "{{\"execute\":\"guest-exec\",\"arguments\":{{\"arg\":[\"-c\",\"printf '%s\\\\n' 'mvm-exec-marker-<marker>'\\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \\\"$f\\\" ] && exec \\\"$f\\\" 'uname -a'; uname -a\"],\"capture-output\":true,\"path\":\"{SHELL}\"}}}}"
     )));
 }
 
@@ -744,9 +635,14 @@ fn quotes_several_words_for_the_guest_shell() {
     let script: &str = request["arguments"]["arg"][1]
         .as_str()
         .expect("the launch carries the guest's shell words");
+    let caller_line: &str = "'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'";
+    let quoted_line: String = format!("'{}'", caller_line.replace('\'', "'\\''"));
     assert_eq!(
         script,
-        "printf '%s\\n' 'mvm-exec-marker-<marker>'\n'printf' '%s\\n' 'a b' 'it'\\''s' '' '-n' 'line\nbreak' '\"dq\"'",
+        format!(
+            "printf '%s\\n' 'mvm-exec-marker-<marker>'\nf=/usr/local/lib/mvm-start-where-the-run-works; [ -x \"$f\" ] && exec \"$f\" {}; {}",
+            quoted_line, caller_line
+        ),
         "the caller's words must reach the guest quoted"
     );
 }

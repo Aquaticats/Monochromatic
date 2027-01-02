@@ -56,7 +56,7 @@ use crate::libvirt_tool::VirshTool;
 
 /// Import the shell-line builder shared with Beam's and Podman's exec.
 /// What:
-///     `shell_line_from_words` turns the caller's words into one line a Linux guest's POSIX shell reads.
+///     `typed_exec_shell_line_from_words` turns the caller's words into one line a Linux guest's POSIX shell reads.
 ///     Its sibling is today's `shellLineFromWords` with its Windows join.
 /// Why:
 ///     One word stays the whole shell line and several are quoted into words of their own.
@@ -65,7 +65,7 @@ use crate::libvirt_tool::VirshTool;
 /// ```ts
 /// import { shellLineFromWords } from './exec-shell.ts';
 /// ```
-use crate::shell_line_from_exec_words::shell_line_from_words;
+use crate::shell_line_from_exec_words::typed_exec_shell_line_from_words;
 
 /// Import the guest agent request and the helpers its answers need.
 /// What:
@@ -203,7 +203,7 @@ pub(crate) fn run_guest_command(
     let marker: String = fresh_marker();
     // What: the line the guest's shell reads, built from the caller's words.
     // Why:  one word stays a whole shell line and several are quoted into words.
-    let command: String = shell_line_from_words(words);
+    let command: String = typed_exec_shell_line_from_words(words);
     // What: the marked command the guest's shell runs.
     // Why:  the marker runs before the command, even one with a syntax error.
     let marked: String = format!("printf '%s\\n' '{marker}'\n{command}");

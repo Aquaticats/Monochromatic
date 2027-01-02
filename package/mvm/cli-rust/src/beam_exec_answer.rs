@@ -180,7 +180,7 @@ use crate::streaming_a_programs_output::{
 
 /// Import the shell-line builder shared with Podman's exec.
 /// What:
-///     `shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
+///     `typed_exec_shell_line_from_words` turns the caller's words into one line a POSIX shell reads.
 ///     Its sibling is the Beam wrapper that gives that line its end marker.
 /// Why:
 ///     Beam and Podman quote their words the same way.
@@ -189,7 +189,7 @@ use crate::streaming_a_programs_output::{
 /// ```ts
 /// import { shellLineFromWords } from './exec-shell.ts';
 /// ```
-use crate::shell_line_from_exec_words::shell_line_from_words;
+use crate::shell_line_from_exec_words::typed_exec_shell_line_from_words;
 
 /// Import the end marker and Beam's output-too-large words.
 /// What:
@@ -573,7 +573,7 @@ pub(crate) fn answer(
     let Some(command_words) = parse_beam_command() else {
         return SizesAnswer::HandOver;
     };
-    let command_line: String = shell_line_from_words(words.as_slice());
+    let command_line: String = typed_exec_shell_line_from_words(words.as_slice());
     let wrapped_words: Vec<String> = vec![
         String::from("sh"),
         String::from("-c"),

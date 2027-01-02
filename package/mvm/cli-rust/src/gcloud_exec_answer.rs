@@ -44,7 +44,7 @@ use crate::gcloud_text_masking::mask_gcloud_text;
 use monochromatic_javascript_text::trim_javascript;
 
 /// Import the shell-line builder shared with Beam's and Podman's exec.
-use crate::shell_line_from_exec_words::shell_line_from_words;
+use crate::shell_line_from_exec_words::typed_exec_shell_line_from_words;
 /// Import the socket test shared with host calls.
 use crate::ssh_to_a_host::host_connection_stands;
 
@@ -139,7 +139,7 @@ pub(crate) fn answer(
     if !kept_connection_answers(&program, socket.as_str(), folder.as_path()) {
         return SizesAnswer::HandOver;
     }
-    let command: String = shell_line_from_words(words.as_slice());
+    let command: String = typed_exec_shell_line_from_words(words.as_slice());
     let sent: Result<SshAnswer, String> = send_over_kept(
         &program,
         socket.as_str(),

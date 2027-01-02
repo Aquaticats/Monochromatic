@@ -347,14 +347,6 @@ mod running_a_program_with_streamed_output;
 mod shell_line_from_exec_words;
 
 /// What:
-///     Reads a machine's provider record for a run-commit command account.
-/// Why:
-///     Such a machine is handed to today's TypeScript program,
-///     which starts `exec` as the same user in the same checkout.
-#[cfg(unix)]
-mod run_commit_exec_record;
-
-/// What:
 ///     Answers `mvm --backend beam exec <name> -- <command…>` itself,
 ///     keeping today's quoting,
 ///     statuses,
