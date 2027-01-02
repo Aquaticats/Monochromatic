@@ -774,11 +774,21 @@ fn the_search_results_reach_the_deck_s_next_with_a_click_a_listener_can_also_use
     rendered.app.on_next(move || {
         report_next.set(report_next.get() + 1);
     });
+    for (at, touch) in ElementHandle::find_by_element_id(&rendered.app, "TransportButton::button-touch").enumerate() {
+        println!("PROBE button-touch {at}: {:?}", box_of(&touch));
+    }
+    for (at, deck) in ElementHandle::find_by_element_type_name(&rendered.app, "TransportDeck").enumerate() {
+        println!("PROBE deck {at}: {:?}", box_of(&deck));
+    }
+    for (at, stop) in ElementHandle::find_by_accessible_label(&rendered.app, "Next track").enumerate() {
+        println!("PROBE next-label {at}: id={:?} role={:?} box={:?}", stop.id(), stop.accessible_role(), box_of(&stop));
+    }
     let next: ElementHandle =
         ElementHandle::find_by_element_id(&rendered.app, "TransportButton::button-touch")
             .filter(|element| return box_of(element).2 > 0.0)
             .max_by(|left, right| return box_of(left).0.total_cmp(&box_of(right).0))
             .expect("the deck draws its Next target");
+    println!("PROBE chosen next: {:?}", box_of(&next));
     // A listener finds one Next button for the deck shown beside Search.
     assert_eq!(
         ElementQuery::from_root(&rendered.app)
