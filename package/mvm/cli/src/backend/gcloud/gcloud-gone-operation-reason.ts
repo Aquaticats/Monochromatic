@@ -121,9 +121,9 @@ export async function gcloudGoneOperationReason({
    */
   const deadline = Date.now() + gcloudGoneOperationWaitMs();
   /**
-   Whether a failed question has already been said at info level.
+   Failed questions already said at info level: the first one is enough.
    */
-  let failureSaid = false;
+  const saidFailures = new Set<string>();
   for (;;) {
     /**
      Time left in the bound.
@@ -169,13 +169,13 @@ export async function gcloudGoneOperationReason({
       operations = parsed;
     }
     catch (error: unknown) {
-      if (!failureSaid) {
+      if (saidFailures.size === 0) {
         tagged({
           l,
           tag: gcloudGoneOperationReason.name,
         },)
           .info(`could not ask Google Cloud's operations why the machine is gone: ${caughtValueText(error,)}`,);
-        failureSaid = true;
+        saidFailures.add(caughtValueText(error,),);
       }
     }
     /**
