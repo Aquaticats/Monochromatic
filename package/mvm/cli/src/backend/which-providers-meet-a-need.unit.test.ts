@@ -110,10 +110,12 @@ await describe({
         expect(message,).toContain('--backend gcloud',);
         expect(message,).toContain('--backend libvirt',);
         expect(message,).toContain('--backend auto',);
+        expect(message,).toContain('--backend hetzner',);
+        expect(message,).toContain('--backend gcloud-run',);
       },
     },),
     it({
-      name: 'leaves out only a provider whose known image is older than the need, and asks podman for the image of this run',
+      name: 'leaves out a provider only when its default image is known older than the need',
       fn: async () => {
         expect(providersWithoutTheNeed({
           needs: ['desktop',],
@@ -127,21 +129,6 @@ await describe({
           needs: ['qml',],
           providers: ['beam-container',],
         },).has('beam-container',),).toBe(true,);
-        expect(providersWithoutTheNeed({
-          image: 'docker.io/library/ubuntu:22.04',
-          needs: ['qml',],
-          providers: ['podman',],
-        },).get('podman',) ?? '',).toContain('Ubuntu 22.04',);
-        expect(providersWithoutTheNeed({
-          image: 'docker.io/library/ubuntu:26.04',
-          needs: ['qml',],
-          providers: ['podman',],
-        },).size,).toBe(0,);
-        expect(providersWithoutTheNeed({
-          image: 'a-custom-template',
-          needs: ['desktop',],
-          providers: ['libvirt',],
-        },).size,).toBe(0,);
       },
     },),
     ...[{ provider: 'beam', system: 'Ubuntu 24.04', }, { provider: 'beam-container', system: 'Ubuntu 22.04', },].map(function refusedDesktopBackend({

@@ -73,7 +73,6 @@ export async function runCommitInAMachine({
     }
   }
   refuseANeedTheProviderLacks({
-    ...(args.image === undefined ? {} : { image: args.image, }),
     needs: await providerNeedsOfRunCommit({
       ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
       ...(args.needs === undefined ? {} : { needs: args.needs, }),

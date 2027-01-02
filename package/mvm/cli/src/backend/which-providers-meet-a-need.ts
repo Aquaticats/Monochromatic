@@ -135,8 +135,6 @@ const PROVIDERS_THAT_MEET_A_NEED: ReadonlyMap<VirtualMachineNeed, string> = new 
  Those of some providers whose machines cannot meet every need of a job, each with
  a sentence saying why.
 
- @param image - image word this call names, empty for each provider's default
-
  @param needs - needs the job declared, empty when none
 
  @param providers - providers the job may go to
@@ -149,11 +147,9 @@ const PROVIDERS_THAT_MEET_A_NEED: ReadonlyMap<VirtualMachineNeed, string> = new 
  ```
  */
 export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
-  image = '',
   needs,
   providers,
 }: {
-  readonly image?: string;
   readonly needs: readonly ProviderNeed[];
   readonly providers: readonly TProvider[];
 },): ReadonlyMap<TProvider, string> {
@@ -168,7 +164,6 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
        */
       const reason = isSystemNeed(need,)
         ? systemNeedReason({
-          image,
           need,
           provider,
         },)
@@ -189,8 +184,6 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
  Refuses a job sent to one provider by name when its machines cannot meet a need
  the job declares, before anything is rented.
 
- @param image - image word this call names, empty for the provider's default
-
  @param needs - needs the job declared, or omitted
 
  @param provider - provider the caller named
@@ -203,11 +196,9 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
  ```
  */
 export function refuseANeedTheProviderLacks({
-  image = '',
   needs = [],
   provider,
 }: {
-  readonly image?: string;
   readonly needs?: readonly ProviderNeed[];
   readonly provider: BackendKind;
 },): void {
@@ -215,7 +206,6 @@ export function refuseANeedTheProviderLacks({
    Why this provider cannot run the job, or undefined.
    */
   const reason = providersWithoutTheNeed({
-    image,
     needs,
     providers: [provider,],
   },)
@@ -227,10 +217,7 @@ export function refuseANeedTheProviderLacks({
     const canMeet = needs
       .map(function providersFor(need,) {
         return isSystemNeed(need,)
-          ? providersMeetingSystemNeed({
-            image,
-            need,
-          },)
+          ? providersMeetingSystemNeed({ need, },)
           : (PROVIDERS_THAT_MEET_A_NEED.get(need,) ?? '');
       },)
       .find(function nonEmpty(text,) {

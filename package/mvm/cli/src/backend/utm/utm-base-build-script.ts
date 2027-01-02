@@ -13,11 +13,6 @@ import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 //region Tunables
 
 /**
- Image file name Canonical publishes for Ubuntu 26.04 arm64.
- */
-export const UTM_BASE_IMAGE_NAME = 'resolute-server-cloudimg-arm64.img';
-
-/**
  Framework folder inside UTM's app bundle that holds the `qemu-img` framework and
  the dylibs its rpath names. Without this rpath the compiled helper dies in
  `dlopen` with `@rpath/zstd.1.framework` not found, so it is linked in.

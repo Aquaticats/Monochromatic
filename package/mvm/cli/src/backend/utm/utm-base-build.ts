@@ -22,7 +22,6 @@ import {
 } from '../hosts/index.ts';
 import {
   basePrepareCommand,
-  UTM_BASE_IMAGE_NAME,
   utmBaseBuildScript,
 } from './utm-base-build-script.ts';
 import {
@@ -196,7 +195,7 @@ package_update: false
     /**
      Image file name Canonical publishes for Ubuntu 26.04 arm64.
      */
-    const imageName = UTM_BASE_IMAGE_NAME;
+    const imageName = 'resolute-server-cloudimg-arm64.img';
     /**
      Download, checksum, build helpers once with source hashes, convert and make the bundle data.
      */
