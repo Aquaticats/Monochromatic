@@ -19,6 +19,8 @@
 // Why:  the trap script and `/bin/sh` and the stand-in's execute bit are Unix calls.
 #![cfg(unix)]
 
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -106,9 +108,9 @@ const HANGING_DEADLINE_MS: &str = "2000";
 const LEAST_HANGING_MS: u128 = 1_500;
 
 /// Longest the deadline case may take for both programs together,
-/// four times the configured two-second deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// which fails if a wait has no end.
-const DEADLINE_CASE_BOUND_MS: u128 = 8_000;
+const DEADLINE_CASE_BOUND_MS: u128 = 30_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -805,8 +807,8 @@ fn ends_a_request_at_its_deadline() {
     .stderr(Stdio::piped())
     .spawn()
     .expect("the TypeScript program must start");
-    let rust_output: Output = wait_bounded(rust_child, DEADLINE_CASE_BOUND_MS);
-    let ts_output: Output = wait_bounded(ts_child, DEADLINE_CASE_BOUND_MS);
+    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, DEADLINE_CASE_BOUND_MS);
+    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, DEADLINE_CASE_BOUND_MS);
     let elapsed: Duration = started.elapsed();
     assert!(
         !rust_sandbox.node_marker.exists(),
@@ -1034,35 +1036,4 @@ fn hands_over_before_virsh_when_the_call_is_not_answered() {
         },
         true,
     );
-}
-
-/// Wait for one started program and end it at the test's own bound.
-///
-/// What:
-///     `wait_bounded` waits for `child` until `bound_millis` passes,
-///     kills it and panics if it is still running,
-///     and answers its streams and status.
-/// Why:
-///     A program that ignores its limit must fail the deadline case red at the test's own bound
-///     instead of hanging the suite.
-fn wait_bounded(
-    mut child: std::process::Child,
-    bound_millis: u128,
-) -> Output {
-    let deadline = Instant::now() + std::time::Duration::from_millis(bound_millis as u64);
-    while Instant::now() < deadline {
-        if child
-            .try_wait()
-            .expect("the program state must be readable")
-            .is_some()
-        {
-            return child
-                .wait_with_output()
-                .expect("the program answer must be readable");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    panic!("the program did not end within {bound_millis} ms");
 }

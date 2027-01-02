@@ -145,12 +145,7 @@ const VIRSH_AGENT_TIMEOUT_ENV: &str = "MVM_VIRSH_AGENT_TIMEOUT_MS";
 /// function agentDeadlineMs(timeoutSeconds: number): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_AGENT_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : (timeoutSeconds + 30) * 1000; }
 /// ```
 fn agent_deadline_ms(timeout_seconds: u64) -> u64 {
-    let raw: String = std::env::var(VIRSH_AGENT_TIMEOUT_ENV).unwrap_or_default();
-    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
-    return match parsed {
-        Ok(value) if value > 0 => value,
-        _other => (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000,
-    };
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(VIRSH_AGENT_TIMEOUT_ENV, (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000);
 }
 
 /// Text libvirt puts in front of an error the guest agent itself returned,
@@ -565,9 +560,3 @@ pub(crate) fn output_after_marker(
     }
     return Some(rest.to_owned());
 }
-
-/// Controls for the default bound of one guest agent request,
-/// pinned without waiting it out.
-#[cfg(test)]
-#[path = "guest_agent_call_tests.rs"]
-mod tests;

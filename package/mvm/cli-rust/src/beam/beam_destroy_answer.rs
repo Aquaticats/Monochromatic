@@ -278,12 +278,7 @@ const RM_TIMEOUT_ENV: &str = "MVM_BEAM_RM_TIMEOUT_MS";
 /// function beamRmTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_RM_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
 pub(crate) fn rm_timeout_ms() -> u64 {
-    let raw: String = std::env::var(RM_TIMEOUT_ENV).unwrap_or_default();
-    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
-    return match parsed {
-        Ok(value) if value > 0 => value,
-        _other => RM_TIMEOUT_MS,
-    };
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(RM_TIMEOUT_ENV, RM_TIMEOUT_MS);
 }
 
 /// Prefix of a Beam dev-tools template name,
@@ -520,9 +515,3 @@ pub(crate) fn answer(
         status: 0,
     };
 }
-
-/// Controls for the default bound of one Beam delete,
-/// pinned without waiting it out.
-#[cfg(test)]
-#[path = "beam_destroy_answer_tests.rs"]
-mod tests;

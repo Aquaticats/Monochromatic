@@ -293,26 +293,7 @@ const DESTROY_TIMEOUT_ENV: &str = "MVM_PODMAN_DESTROY_TIMEOUT_MS";
 /// function destroyTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
 fn destroy_timeout_ms() -> u64 {
-    // What: the variable's value as text, empty when unset.
-    // Why:  an empty value parses to zero and keeps the default.
-    let raw: String = std::env::var(DESTROY_TIMEOUT_ENV).unwrap_or_default();
-    // What: the value with JavaScript's whitespace trimmed.
-    // Why:  Number ignores that same whitespace around a number.
-    let trimmed: &str = trim_javascript(raw.as_str());
-    // What: the parsed number, or NaN when the text is not one.
-    // Why:  a non-number keeps today's default.
-    let parsed: f64 = if trimmed.is_empty() {
-        0.0
-    } else {
-        trimmed.parse::<f64>().unwrap_or(f64::NAN)
-    };
-    // What: the number cut toward zero as `Math.trunc` does.
-    // Why:  today's function truncates before testing positivity.
-    let truncated: f64 = parsed.trunc();
-    if truncated.is_finite() && truncated > 0.0 {
-        return truncated as u64;
-    }
-    return DESTROY_TIMEOUT_MS;
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(DESTROY_TIMEOUT_ENV, DESTROY_TIMEOUT_MS);
 }
 
 /// Provider word whose record today's wrapper removes after a Podman destroy,

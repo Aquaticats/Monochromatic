@@ -23,6 +23,9 @@
 //!   Masks provider addresses,
 //!   identifiers,
 //!   links and account names in Beam command output,
+//! - `positive_milliseconds_from_the_environment.rs`:
+//!   Reads one limit in milliseconds from an environment variable,
+//!   or answers the limit the caller names.
 //! - `rental_options.rs`:
 //!   Reads the --no-spot and --rental words a parsed command asked for,
 //!   and refuses the two words that...
@@ -61,6 +64,9 @@ pub(crate) mod masking_addresses_and_identifiers;
 pub(crate) mod masking_cloud_output;
 /// Prints Beam's listing rows and side lines in today's columns and words.
 pub(crate) mod printing_machine_listing_rows;
+/// Reads one limit in milliseconds from an environment variable,
+/// or answers the limit the caller names.
+pub(crate) mod positive_milliseconds_from_the_environment;
 /// Reads the --no-spot and --rental words a parsed command asked for,
 /// and refuses the two words that...
 pub(crate) mod rental_options;

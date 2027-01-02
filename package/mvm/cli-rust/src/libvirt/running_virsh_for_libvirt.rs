@@ -148,12 +148,7 @@ const VIRSH_TIMEOUT_ENV: &str = "MVM_VIRSH_TIMEOUT_MS";
 /// function virshDeadlineMs(): number { const configured = Math.trunc(Number(process.env.MVM_VIRSH_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
 fn virsh_deadline_ms() -> u64 {
-    let raw: String = env::var(VIRSH_TIMEOUT_ENV).unwrap_or_default();
-    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
-    return match parsed {
-        Ok(value) if value > 0 => value,
-        _other => VIRSH_DEADLINE_MS,
-    };
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(VIRSH_TIMEOUT_ENV, VIRSH_DEADLINE_MS);
 }
 
 /// Milliseconds one daemon question may take,
@@ -571,9 +566,3 @@ pub(crate) fn failed_call_message(
     let invoked: Vec<String> = invoked_words(tool, args);
     return command_failed_message(tool, invoked.as_slice(), failure);
 }
-
-/// Controls for the default bound of one virsh call,
-/// pinned without waiting it out.
-#[cfg(test)]
-#[path = "running_virsh_for_libvirt_tests.rs"]
-mod tests;

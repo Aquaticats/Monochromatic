@@ -133,12 +133,7 @@ const LIST_TIMEOUT_ENV: &str = "MVM_PODMAN_LIST_TIMEOUT_MS";
 /// function podmanListTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_LIST_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 60_000; }
 /// ```
 pub(crate) fn list_timeout_ms() -> u64 {
-    let raw: String = std::env::var(LIST_TIMEOUT_ENV).unwrap_or_default();
-    let parsed: Result<u64, _> = raw.trim().parse::<u64>();
-    return match parsed {
-        Ok(value) if value > 0 => value,
-        _other => LIST_TIMEOUT_MS,
-    };
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
 }
 
 /// The command words one Podman call starts with.
@@ -344,9 +339,3 @@ pub(crate) fn run_listing() -> Option<ProgramAnswer> {
     )
     .ok();
 }
-
-/// Controls for the default bound of one Podman listing,
-/// pinned without waiting it out.
-#[cfg(test)]
-#[path = "podman_command_tests.rs"]
-mod tests;

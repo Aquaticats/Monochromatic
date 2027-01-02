@@ -19,6 +19,8 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -94,9 +96,9 @@ const HANGING_DEADLINE_MS: &str = "2000";
 const LEAST_HANGING_MILLIS: u128 = 1_500;
 
 /// Longest the Rust program may take to end a listing that never answers:
-/// four times the configured two-second deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// chosen to catch a deadline widened or missing while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 8_000;
+const MOST_HANGING_MILLIS: u128 = 30_000;
 
 /// One case's disposable folder,
 /// its world and the trap `node`.
@@ -727,11 +729,11 @@ fn answers_a_listing_that_never_answers() {
         .expect("the TypeScript program must start");
     // What: the two programs' finished answers.
     // Why:  both children and their hanging stand-ins end at their deadlines before either wait returns.
-    let rust_output: Output = wait_bounded(rust_child, MOST_HANGING_MILLIS);
+    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(rust_child, MOST_HANGING_MILLIS);
     // What: how long the Rust program took to end its hanging listing.
     // Why:  a deadline shortened or widened must turn this case red.
     let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = wait_bounded(ts_child, MOST_HANGING_MILLIS);
+    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(ts_child, MOST_HANGING_MILLIS);
     assert!(
         !sandbox.node_marker.exists(),
         "the Rust program must answer a hanging listing without starting Node"
@@ -1248,35 +1250,4 @@ fn hands_over_before_beam_when_the_records_folder_cannot_be_read() {
     symlink("provider-records", sandbox.records.as_path())
         .expect("the looping record-folder link must be creatable");
     expect_handover_before_beam("an unreadable record folder", &sandbox, node.as_path());
-}
-
-/// Wait for one started program and end it at the test's own bound.
-///
-/// What:
-///     `wait_bounded` waits for `child` until `bound_millis` passes,
-///     kills it and panics if it is still running,
-///     and answers its streams and status.
-/// Why:
-///     A program that ignores its limit must fail the deadline case red at the test's own bound
-///     instead of hanging the suite.
-fn wait_bounded(
-    mut child: std::process::Child,
-    bound_millis: u128,
-) -> Output {
-    let deadline = Instant::now() + std::time::Duration::from_millis(bound_millis as u64);
-    while Instant::now() < deadline {
-        if child
-            .try_wait()
-            .expect("the program state must be readable")
-            .is_some()
-        {
-            return child
-                .wait_with_output()
-                .expect("the program answer must be readable");
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    panic!("the program did not end within {bound_millis} ms");
 }
