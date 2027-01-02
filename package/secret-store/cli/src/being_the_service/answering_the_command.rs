@@ -399,3 +399,17 @@ fn caller_on(connection: &UnixStream) -> io::Result<Caller> {
         group: who.gid(),
     });
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // answering_the_command.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "answering_the_command_tests.rs"]
+mod tests;

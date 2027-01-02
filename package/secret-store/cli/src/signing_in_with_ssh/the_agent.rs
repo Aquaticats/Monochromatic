@@ -67,7 +67,10 @@ use crate::telling_the_person::lines_for_a_person::remark;
 /// ```ts
 /// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
 /// ```
-use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+use crate::passing_requests_on::how_busy_it_is::{
+    REFUSED_REQUEST_LIMIT,
+    WAITING_LIMIT,
+};
 
 /// What:
 ///  The list of silent connections and the wait for an SSH program's first byte.
@@ -192,11 +195,7 @@ async fn answer_all(
         drop(registration);
         match first {
             FirstByte::Evicted(ack) => {
-                let mut answer: Vec<u8> = Vec::new();
-                answer.extend_from_slice(&length_of(NOT_POSSIBLE.len()));
-                answer.extend_from_slice(&NOT_POSSIBLE);
-                let _ = connection.write_all(&answer).await;
-                let _ = connection.shutdown().await;
+                refuse_an_ssh_program(&mut connection).await;
                 drop(connection);
                 if let Some(done) = ack {
                     let _ = done.send(());
@@ -276,6 +275,31 @@ async fn refuse_for_silence(connection: &mut UnixStream) -> io::Result<()> {
 }
 
 /// What:
+/// Answers an SSH program that the service cannot serve with the agent's refusal message.
+/// Why:
+/// An SSH program understands that one message and goes on with another key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function refuseAnSshProgram(connection: Socket): Promise<void>
+/// ```
+pub async fn refuse_an_ssh_program(connection: &mut UnixStream) {
+    let mut answer: Vec<u8> = Vec::new();
+    answer.extend_from_slice(&length_of(NOT_POSSIBLE.len()));
+    answer.extend_from_slice(&NOT_POSSIBLE);
+    if let Err(problem) = connection.write_all(&answer).await {
+        remark(&format!(
+            "a full-service answer could not be sent: {problem}"
+        ));
+    }
+    if let Err(problem) = connection.shutdown().await {
+        remark(&format!(
+            "a full-service answer could not close the connection: {problem}"
+        ));
+    }
+}
+
+/// What:
 /// Answers one request.
 /// Why:
 /// With a mistake in the rules there are no keys,
@@ -319,3 +343,16 @@ fn answer(
         Request::SomethingElse => return NOT_POSSIBLE.to_vec(),
     }
 }
+
+///  The controls of this file,
+///  which are built only for testing.
+/// Why:
+///  They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the_agent.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "the_agent_tests.rs"]
+mod tests;

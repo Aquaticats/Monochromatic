@@ -146,12 +146,9 @@ use crate::passing_requests_on::{
 /// import { answerSsh } from '../signing_in_with_ssh/the_agent.ts';
 /// import { lengthOf, NOT_POSSIBLE } from '../signing_in_with_ssh/messages_of_an_agent.ts';
 /// ```
-use crate::signing_in_with_ssh::{
-    messages_of_an_agent::{
-        NOT_POSSIBLE,
-        length_of,
-    },
-    the_agent::answer_ssh,
+use crate::signing_in_with_ssh::the_agent::{
+    answer_ssh,
+    refuse_an_ssh_program,
 };
 
 /// What:
@@ -280,7 +277,7 @@ pub(super) async fn take_every_door(doors: DoorsToServe<'_>) {
                             };
                         });
                         if let Some(mut connection) = waiting.await {
-                            refuse_full_ssh(&mut connection).await;
+                            refuse_an_ssh_program(&mut connection).await;
                             keep_the_connection_number(reserve, connection.into_std());
                         }
                     } else {
@@ -413,34 +410,6 @@ fn keep_the_connection_number<T: IntoRawFd>(
 /// ```
 fn no_open_file_is_left(problem: &io::Error) -> bool {
     return matches!(problem.raw_os_error(), Some(libc::EMFILE | libc::ENFILE));
-}
-
-/// What:
-/// Answers an SSH program that the service has no open file left,
-/// with the agent's refusal message.
-/// Why:
-/// An SSH program understands that one message and goes on with another key.
-/// It is written without reading its request,
-/// so a silent client cannot hold the one free descriptor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function refuseFullSsh(socket: Socket): Promise<void>
-/// ```
-async fn refuse_full_ssh(connection: &mut UnixStream) {
-    let mut answer: Vec<u8> = Vec::new();
-    answer.extend_from_slice(&length_of(NOT_POSSIBLE.len()));
-    answer.extend_from_slice(&NOT_POSSIBLE);
-    if let Err(problem) = connection.write_all(&answer).await {
-        remark(&format!(
-            "a full-service answer could not be sent: {problem}"
-        ));
-    }
-    if let Err(problem) = connection.shutdown().await {
-        remark(&format!(
-            "a full-service answer could not close the connection: {problem}"
-        ));
-    }
 }
 
 /// What:
