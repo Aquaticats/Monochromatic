@@ -43,6 +43,20 @@
 //!   the command that lets pacman run hooks in a rootless container.
 //! - `pacman_keyring.rs`:
 //!   the lines that clear pacman's keyring from a bake.
+//! - `cargo_shadow_lines.rs`:
+//!   the locked `cargo-shadow` release,
+//!   its install lines,
+//!   its ready checks,
+//!   its main build lines
+//!   and its main-use link lines.
+//! - `compiled_program_key.rs`:
+//!   the compiled-program key,
+//!   its cache folder,
+//!   its base words
+//!   and its delivery names.
+//!
+//! It also replaces `dev-tools-recipe-cargo-shadow.ts` and
+//! `dev-tools-compiled-program-key.ts` from `package/mvm/cli/src/`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -134,6 +148,32 @@ mod pacman_hooks_in_a_container;
 /// import * as pacmanKeyring from './pacman-keyring.ts';
 /// ```
 mod pacman_keyring;
+
+/// What:
+///     The `cargo-shadow` release and lines module,
+///     declared after the paths and systems it reads.
+/// Why:
+///     The recipe script calls its lines and the pins read its lock row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as cargoShadow from './dev-tools-recipe-cargo-shadow.ts';
+/// ```
+mod cargo_shadow_lines;
+
+/// What:
+///     The compiled-program key module,
+///     declared after the systems and
+///     the crate's shared sha256 helper it reads.
+/// Why:
+///     The recipe and the image bakers name compiled-program keys,
+///     folders and delivery files here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as compiledProgramKey from './dev-tools-compiled-program-key.ts';
+/// ```
+mod compiled_program_key;
 
 /// What:
 ///     The package lists re-exported at the folder's face.
@@ -271,4 +311,53 @@ pub use pacman_hooks_in_a_container::PACMAN_HOOKS_IN_A_CONTAINER_COMMAND;
 pub use pacman_keyring::{
     PacmanKeyringMaker,
     pacman_keyring_removal_lines_of,
+};
+
+/// What:
+///     The `cargo-shadow` release row,
+///     source folders and lines re-exported at the folder's face.
+/// Why:
+///     The recipe script reads the lines and the pins read the lock row
+///     without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CARGO_SHADOW_ROW, CARGO_SHADOW_SOURCE_FOLDERS, cargoShadowBuildFromMainLinesOf, cargoShadowInstallLinesOf, cargoShadowReadyLinesOf, cargoShadowReleaseInLock, cargoShadowUseMainLinesOf } from './dev-tools-recipe-cargo-shadow.ts';
+/// ```
+pub use cargo_shadow_lines::{
+    CARGO_SHADOW_ROW,
+    CARGO_SHADOW_SOURCE_FOLDERS,
+    cargo_shadow_build_from_main_lines_of,
+    cargo_shadow_install_lines_of,
+    cargo_shadow_ready_lines_of,
+    cargo_shadow_release_in_lock,
+    cargo_shadow_use_main_lines_of,
+};
+
+/// What:
+///     The compiled-program key and delivery names re-exported at the
+///     folder's face.
+/// Why:
+///     The recipe and the image bakers read the key,
+///     folder and delivery rows without naming the file that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { COMPILED_PROGRAM_BUILDER_ENV, COMPILED_PROGRAM_BUILD_VERSION, COMPILED_PROGRAM_DELIVERY_FILES, COMPILED_PROGRAM_GUEST_DIR, CompiledProgramDeliveryFile, CompiledProgramName, DevToolsCompiledProgramInput, compiledBaseOfCachyosFileName, compiledBaseOfCachyosImage, compiledProgramFolderOf, compiledProgramKey, compiledProgramsRoot, compiledSystemOfBase, devToolsCompiledBaseOf } from './dev-tools-compiled-program-key.ts';
+/// ```
+pub use compiled_program_key::{
+    COMPILED_PROGRAM_BUILD_VERSION,
+    COMPILED_PROGRAM_BUILDER_ENV,
+    COMPILED_PROGRAM_DELIVERY_FILES,
+    COMPILED_PROGRAM_GUEST_DIR,
+    CompiledProgramDeliveryFile,
+    CompiledProgramName,
+    DevToolsCompiledProgramInput,
+    compiled_base_of_cachyos_file_name,
+    compiled_base_of_cachyos_image,
+    compiled_program_folder_of,
+    compiled_program_key,
+    compiled_programs_root,
+    compiled_system_of_base,
+    dev_tools_compiled_base_of,
 };
