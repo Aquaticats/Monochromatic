@@ -775,7 +775,7 @@ await describe({
         const lines = profile.split('\n',);
         const allowHome = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/home"))`,),);
         const allowWork = lines.findIndex((line,) => line.includes(`(allow file-write* (subpath "${base}/work"))`,),);
-        const denyFolders = lines.findIndex((line,) => line === `(deny file-write-unlink file-write-create (literal "${base}/home") (literal "${base}/work"))`,);
+        const denyFolders = lines.indexOf(`(deny file-write-unlink file-write-create (literal "${base}/home") (literal "${base}/work"))`,);
         expect(allowHome,).toBeGreaterThan(-1,);
         expect(allowWork,).toBeGreaterThan(-1,);
         expect(denyFolders,).toBeGreaterThan(allowHome,);
