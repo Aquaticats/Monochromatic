@@ -83,11 +83,7 @@ pub(crate) const ANDROID_MARKERS: [&str; 7] = [
 /// ```ts
 /// const ANDROID_NDK_MARKERS = ['ANDROID_NDK_HOME', 'cargo-ndk', 'ndk-build'];
 /// ```
-pub(crate) const ANDROID_NDK_MARKERS: [&str; 3] = [
-    "ANDROID_NDK_HOME",
-    "cargo-ndk",
-    "ndk-build",
-];
+pub(crate) const ANDROID_NDK_MARKERS: [&str; 3] = ["ANDROID_NDK_HOME", "cargo-ndk", "ndk-build"];
 
 /// What:
 ///     How a package's `BUILD` file names a program that comes from the workspace's JavaScript dependencies.
