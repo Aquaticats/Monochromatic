@@ -306,10 +306,11 @@ fn still_waiting(socket: &Mutex<Handoff>) -> bool {
 ///
 /// What:
 ///  `fn take_handed_off_client(event: Event<HandedOffClient>, _metadata: &mut (), state: &mut Compositor)`.
-///  A failure registering the client goes to `state.fail`,
-///  like the event-loop accept callback it replaces.
+///  A failure registering the client is logged and the client is refused with a Wayland error,
+///  so an error about one client leaves the session running.
 /// Why:
-///  The display's handle is reached through the compositor state on the loop thread.
+///  The display's handle is reached through the compositor state on the loop thread,
+///  and the client still holds its socket when registration fails.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,14 +330,25 @@ pub(super) fn take_handed_off_client(
         let Some(stream) = take_waiting_client(&client.socket, Handoff::Taken) else {
             return;
         };
+        // What:     Keep the client's descriptor number before `insert_client` consumes the stream.
+        // Why:      If registration fails, that descriptor is still the open client socket.
+        let raw_fd: RawFd = stream.as_raw_fd();
         let inserted = state
             .display_handle
             .insert_client(stream, Arc::new(ClientState::default()));
         if let Err(error) = inserted {
-            state.fail(
-                anyhow::Error::new(error).context(
-                    "registering a connecting Wayland client with the nested display failed",
-                ),
+            // What:     Log and refuse the one client instead of ending the session.
+            // Why:      A client Wayland cannot take must hear a Wayland error while others go on.
+            warn!("registering a connecting Wayland client with the nested display failed: {error}; refusing it");
+            // What:     `UnixStream::from_raw_fd(raw_fd)` takes the descriptor back into a stream we own.
+            // Why:      libwayland's `wl_client_create` returns NULL without closing the descriptor it was
+            //           given (its own caller closes it), so this is still the open client socket.
+            // SAFETY:   `raw_fd` was open and owned by `stream`; `insert_client` failed after consuming it
+            //           and left it open, and nothing else owns that number.
+            let stream = unsafe { UnixStream::from_raw_fd(raw_fd) };
+            refuse_wayland_client(
+                &stream,
+                &format!("the nested compositor could not take this Wayland client: {error}"),
             );
         }
     }
