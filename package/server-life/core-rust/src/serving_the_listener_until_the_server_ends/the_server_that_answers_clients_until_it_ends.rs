@@ -123,6 +123,7 @@ use super::the_build_the_settings_and_the_end_of_a_server::{
     WorkInFlight,
     receive_build,
     send_answer,
+    wake_handshakes,
 };
 
 /// What:
@@ -153,8 +154,10 @@ pub fn serve_until_end(
     let stop = listener.stop_handle();
     // The longest wait before the dispatch thread looks at its shutdown flag.
     let look_every = settings.look_every;
+    // The connection library serves this many connections at once and answers the rest full.
+    let most_handlers = settings.most_connections.max(1);
     // The queue holds at most this many taken connections while the handler is busy.
-    let queue_length = settings.most_connections.max(1);
+    let queue_length = most_handlers;
     // What: `Arc::new` shares one set of records among every thread the call starts.
     // Why:  the end request, the idle clock and the counts must be the same for all of them.
     //
@@ -167,17 +170,17 @@ pub fn serve_until_end(
         idle: settings.idle,
         look_every: settings.look_every,
         handshake_limit: settings.handshake_limit,
-        most_connections: settings.most_connections,
         state: std::sync::Mutex::new(TheStateOfAServer {
             ending: None,
             last_activity: Instant::now(),
             taken: 0,
-            handshakes: 0,
+            handshakes: Vec::new(),
+            next_handshake: 0,
             closing: false,
         }),
         stop,
     });
-    // What: `sync_channel` is the bounded queue from handshake threads to the dispatch thread.
+    // What: `sync_channel` is the bounded queue from the library's handlers to the dispatch thread.
     // Why:  the dispatch thread is the one caller of `handle`, so no lock is held while the caller's code runs.
     //
     // In TS you'd write (pseudocode):
@@ -231,16 +234,15 @@ pub fn serve_until_end(
             .name(String::from("server idle"))
             .spawn_scoped(scope, move || watch_for_the_end(&watchdog_shared, work))?;
         let accept_shared = Arc::clone(&shared);
-        let accept_sender = ready_sender.clone();
-        // What: `listener.serve(closure)` accepts until a stop handle closes the socket and hands each connection to the closure.
-        // Why:  accepting only starts handshake threads, so a silent client never blocks it.
+        // What: `listener.serve(most_handlers, closure)` greets each client, runs the closure on a thread of its own and answers full or ending itself.
+        // Why:  accepting and greeting come from the connection library, and a silent client holds only its own bounded handler thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const accepted = listener.serve((connection) => admitConnection(connection, acceptShared, acceptSender));
+        // const accepted = listener.serve(mostHandlers, (connection) => handleOneClient(connection, acceptShared, readySender));
         // ```
-        let accepted = listener.serve(move |connection| {
-            admit_a_connection(connection, &accept_shared, &accept_sender);
+        let accepted = listener.serve(most_handlers, move |connection| {
+            handle_one_client(connection, Arc::clone(&accept_shared), &ready_sender);
         });
         wait_until_no_work_runs(&shared, work);
         let reason = {
@@ -308,104 +310,20 @@ impl Drop for ATakenConnection {
 }
 
 /// What:
-///     The lowered count of one first message being read:
-///     dropping it lowers `handshakes` on the way out,
-///     also when the read ends in an error.
-/// Why:
-///     The bound on threads reading first messages must be given back on every way out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class HandshakingConnection { constructor(private shared: Shared) {} drop() { shared.handshakes--; } }
-/// ```
-struct AConnectionBeingHandshaked {
-    /// The records whose handshake count this read still holds.
-    shared: Arc<Shared>,
-}
-
-/// What:
-///     Lowers the handshake count when a first-message read ends.
-/// Why:
-///     Every path out of the read must give its slot back for a later connection.
-impl Drop for AConnectionBeingHandshaked {
-    /// What:
-    ///     Lowers the number of first messages being read by one under the short state lock.
-    /// Why:
-    ///     A later connection may be read only after this thread's slot is free.
-    fn drop(&mut self) {
-        let mut state = self.shared.state.lock().expect("the server state lock");
-        state.handshakes -= 1;
-    }
-}
-
-/// What:
-///     Takes one connection accepted by the listener:
-///     starts a thread to read its first message when fewer than `most_connections` are being read,
-///     and closes it otherwise without blocking the accepting thread.
-/// Why:
-///     The bound is the number of threads reading first messages at once,
-///     so a flood of silent clients costs a bounded number of threads and accepts none of them into the handler.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (handshakes >= mostConnections) { connection.finish(); return; }
-/// handshakes++; new Worker(() => { handshaking++; handleOneClient(...); });
-/// ```
-fn admit_a_connection(
-    connection: Connection,
-    shared: &Arc<Shared>,
-    sender: &SyncSender<Connection>,
-) {
-    // What: the lock is held only to test and take one handshake slot.
-    // Why:  the accepting thread must not wait while a new thread starts or a client reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let admitted = false; { const s = lock(); if (!s.closing && s.handshakes < mostConnections) { s.handshakes++; admitted = true; } }
-    // ```
-    let admitted = {
-        let mut state = shared.state.lock().expect("the server state lock");
-        if state.closing || state.handshakes >= shared.most_connections {
-            false
-        } else {
-            state.handshakes += 1;
-            true
-        }
-    };
-    if !admitted {
-        connection.finish();
-        return;
-    }
-    let thread_shared = Arc::clone(shared);
-    let thread_sender = sender.clone();
-    let spawned = thread::Builder::new()
-        .name(String::from("server handshake"))
-        .spawn(move || {
-            let _reading = AConnectionBeingHandshaked {
-                shared: Arc::clone(&thread_shared),
-            };
-            handle_one_client(connection, thread_shared, &thread_sender);
-        });
-    if spawned.is_err() {
-        let mut state = shared.state.lock().expect("the server state lock");
-        state.handshakes -= 1;
-    }
-}
-
-/// What:
 ///     Reads one client's first message within `handshake_limit`,
 ///     answers it,
 ///     and either hands it to the dispatch thread or closes it.
 /// Why:
 ///     One client's build decides whether the server takes it,
 ///     gives way,
-///     or is already ending and tells it to go elsewhere.
+///     or is already ending and tells it to go elsewhere,
+///     and the connection library runs this on a thread of its own for each connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// connection.setReadLimit(handshakeLimit);
 /// const build = receiveBuild(connection);
-/// if (build !== ours) { ending = 'gave-way'; sendAnswer('give-way'); stop(); return; }
+/// if (build !== ours) { ending = 'gave-way'; sendAnswer('give-way'); wakeHandshakes(); stop(); return; }
 /// taken++; sendAnswer('same'); sender.send(connection);
 /// ```
 fn handle_one_client(
@@ -417,8 +335,53 @@ fn handle_one_client(
         connection.finish();
         return;
     }
+    // What: `try_clone` keeps a second handle to this same connection so an end can wake its blocked read.
+    // Why:  the connection library joins this thread when it stops, and a silent client would otherwise hold it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wakeHandle = connection.tryClone();
+    // ```
+    let wake_handle = match connection.try_clone() {
+        Ok(clone) => clone,
+        Err(_) => {
+            connection.finish();
+            return;
+        }
+    };
+    // What: the lock stores the wake handle under the next number and says whether an end was already decided.
+    // Why:  a connection whose end was decided before it registered must be woken at once rather than wait its limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [handshakeId, alreadyEnding] = lock(() => { const id = state.nextHandshake++; state.handshakes.push([id, wakeHandle]); return [id, state.closing || state.ending !== undefined]; });
+    // ```
+    let (handshake_id, already_ending) = {
+        let mut state = shared.state.lock().expect("the server state lock");
+        let number = state.next_handshake;
+        state.next_handshake += 1;
+        state.handshakes.push((number, wake_handle));
+        (number, state.closing || state.ending.is_some())
+    };
+    if already_ending {
+        wake_handshakes(&shared);
+    }
     // `receive_build` answers `None` when the client closed before its first message, and a failure on a cut-off one.
-    let build = match receive_build(&mut connection) {
+    let read_build = receive_build(&mut connection);
+    // What: the lock drops this connection's wake handle now that its first read is over.
+    // Why:  a later end must not cut a connection that is already handed to the caller's handler.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lock(() => { state.handshakes = state.handshakes.filter(([id]) => id !== handshakeId); });
+    // ```
+    {
+        let mut state = shared.state.lock().expect("the server state lock");
+        state
+            .handshakes
+            .retain(|(number, _connection)| *number != handshake_id);
+    }
+    let build = match read_build {
         Ok(Some(build)) => build,
         Ok(None) => return,
         Err(_) => {
@@ -469,6 +432,7 @@ fn handle_one_client(
             let _sent = send_answer(&mut connection, BuildAnswer::GiveWay);
             connection.finish();
             if stops_listener {
+                wake_handshakes(&shared);
                 shared.stop.stop_and_wait();
             }
         }
@@ -519,6 +483,7 @@ fn watch_for_the_end(
         if state.last_activity.elapsed() >= shared.idle {
             state.ending = Some(ServerEnd::Idle);
             drop(state);
+            wake_handshakes(shared);
             shared.stop.stop_and_wait();
             return;
         }

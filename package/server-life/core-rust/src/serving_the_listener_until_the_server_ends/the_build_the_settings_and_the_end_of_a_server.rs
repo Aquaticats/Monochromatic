@@ -13,17 +13,21 @@
 //! // types.ts: Build, BuildAnswer, ServerSettings, WorkInFlight, ServerEnd, RunningServer, and the codec functions.
 //! ```
 
-/// The connection library's handle that closes a listening socket.
+/// The connection library's handle that closes a listening socket and one connection to wake a blocked handshake.
 /// What:
-///     `Stop` is a cloneable handle whose `stop_and_wait` closes the listener from another thread.
+///     `Stop` is a cloneable handle whose `stop_and_wait` closes the listener from another thread,
+///     and `Connection` is one accepted connection whose `finish` wakes a read that is waiting.
 /// Why:
-///     Asking a running server to end must wake the thread blocked in accepting.
+///     Ending must wake the accepting thread and every thread still reading a first message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Stop } from 'connection-between-a-client-and-its-server/connection';
+/// import type { Connection, Stop } from 'connection-between-a-client-and-its-server/connection';
 /// ```
-use connection_between_a_client_and_its_server::connection::Stop;
+use connection_between_a_client_and_its_server::connection::{
+    Connection,
+    Stop,
+};
 /// The bounded message format of the connection library.
 /// What:
 ///     `read_message` reads one list of byte fields and `write_message` writes one.
@@ -434,7 +438,7 @@ pub enum ServerEnd {
 ///     why it is ending,
 ///     when a client last came or work last ran,
 ///     how many clients were taken and not yet finished,
-///     how many first messages are being read,
+///     which connections are still reading their first message,
 ///     and whether serving is over.
 /// Why:
 ///     One short lock holds the facts that decide the idle end and the wait for work,
@@ -442,7 +446,7 @@ pub enum ServerEnd {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheStateOfAServer = { ending: ServerEnd | undefined; lastActivity: number; taken: number; handshakes: number; closing: boolean };
+/// type TheStateOfAServer = { ending: ServerEnd | undefined; lastActivity: number; taken: number; handshakes: [number, Connection][]; nextHandshake: number; closing: boolean };
 /// ```
 pub(crate) struct TheStateOfAServer {
     /// The reason the server is ending,
@@ -453,8 +457,11 @@ pub(crate) struct TheStateOfAServer {
     pub(crate) last_activity: Instant,
     /// The connections answered "the same" that the handler has not finished yet.
     pub(crate) taken: usize,
-    /// The threads reading first messages right now.
-    pub(crate) handshakes: usize,
+    /// The cloned handles of connections still reading their first message,
+    /// each under the number that tells it from the others.
+    pub(crate) handshakes: Vec<(usize, Connection)>,
+    /// The number the next connection reading its first message gets.
+    pub(crate) next_handshake: usize,
     /// Whether serving has ended,
     /// so the watchdog and the dispatch thread leave.
     pub(crate) closing: bool,
@@ -470,7 +477,7 @@ pub(crate) struct TheStateOfAServer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Shared = { build: Build; idle: number; lookEvery: number; handshakeLimit: number; mostConnections: number; state: Mutex<TheStateOfAServer>; stop: Stop };
+/// type Shared = { build: Build; idle: number; lookEvery: number; handshakeLimit: number; state: Mutex<TheStateOfAServer>; stop: Stop };
 /// ```
 pub(crate) struct Shared {
     /// The build this server answers as the same.
@@ -481,8 +488,6 @@ pub(crate) struct Shared {
     pub(crate) look_every: Duration,
     /// How long one client's first message may take.
     pub(crate) handshake_limit: Duration,
-    /// How many first messages may be read at once.
-    pub(crate) most_connections: usize,
     /// The state the threads change,
     /// under one short lock.
     pub(crate) state: Mutex<TheStateOfAServer>,
@@ -562,15 +567,54 @@ impl RunningServer {
 }
 
 /// What:
-///     Records the first reason for the end and closes the listening socket once.
+///     Ends every connection still reading its first message,
+///     so no silent or half-spoken client keeps the server from ending.
+/// Why:
+///     The connection library waits for its handler threads when it stops,
+///     and a read of a first message would otherwise wait out its whole limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wakeHandshakes(shared: Shared): void {
+///   const held = shared.state.handshakes; shared.state.handshakes = [];
+///   for (const [, connection] of held) connection.finish();
+/// }
+/// ```
+fn wake_handshakes(shared: &Arc<Shared>) {
+    // What: `drain(..)` takes every stored handle out under the short lock.
+    // Why:  `finish` is a syscall and must not run while another thread waits for the lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = [];
+    // { const s = lock(); held.push(...s.handshakes); s.handshakes = []; }
+    // ```
+    let held: Vec<Connection> = {
+        let mut state = shared.state.lock().expect("the server state lock");
+        state
+            .handshakes
+            .drain(..)
+            .map(|(_number, connection)| connection)
+            .collect()
+    };
+    for connection in held {
+        connection.finish();
+    }
+}
+
+/// What:
+///     Records the first reason for the end,
+///     wakes every handshake still reading,
+///     and closes the listening socket once.
 /// Why:
 ///     No end may be taken back,
+///     no silent first-message client keeps the end waiting,
 ///     and a server of a newer build takes the address as soon as the socket is closed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ours = lock(() => { if (state.ending) return false; state.ending = reason; return true; });
-/// if (ours) stop.stopAndWait();
+/// if (ours) { wakeHandshakes(shared); stop.stopAndWait(); }
 /// ```
 fn ask_end(
     shared: &Arc<Shared>,
@@ -593,6 +637,7 @@ fn ask_end(
         }
     };
     if ours {
+        wake_handshakes(shared);
         shared.stop.stop_and_wait();
     }
 }

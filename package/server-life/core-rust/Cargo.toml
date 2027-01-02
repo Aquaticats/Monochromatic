@@ -29,6 +29,8 @@ libc = { workspace = true }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
+# The shared check that a server takes a new client and says something in each of six states.
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust", version = "=0.1.0-alpha.1" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The fixture folders and child processes the controls throw away.

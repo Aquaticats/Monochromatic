@@ -426,13 +426,13 @@ fn assert_the_server_still_runs(child: &mut Child) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const connection = connect(addressFor(SERVER_PROGRAM_NAME, folder));
+/// const connection = connect(addressFor(SERVER_PROGRAM_NAME, folder), WAIT_LIMIT);
 /// connection.setReadLimit(WAIT_LIMIT);
 /// return connection;
 /// ```
 fn connect_to(folder: &Path) -> std::io::Result<Connection> {
     let address = address_for(SERVER_PROGRAM_NAME, folder)?;
-    let connection = connect(&address)?;
+    let connection = connect(&address, WAIT_LIMIT)?;
     connection.set_read_limit(WAIT_LIMIT)?;
     return Ok(connection);
 }
