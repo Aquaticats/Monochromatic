@@ -32,11 +32,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -65,8 +67,7 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.trackListPane
@@ -165,6 +166,9 @@ class TwoLineNamesWiringTest {
         return (root.root as ViewRootForTest).view
     }
 
+    /** Matches a node inside either copy of the folder picker in the generated window. */
+    private fun inPicker(): SemanticsMatcher = hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
+
     /** Returns the drawn bounds of the clickable row whose one spoken name holds [title]. */
     private fun rowBounds(title: String) =
         composeTestRule.onNode(hasClickAction() and hasContentDescription(title, substring = true) and inTrackList())
@@ -197,6 +201,12 @@ class TwoLineNamesWiringTest {
             title == LONG_HEADING -> composeTestRule.drawnTextLayout("header-text")
             composeTestRule.rowsTitled(title) > 0 -> composeTestRule.drawnTextLayout("title-text", title)
             title == LONG_LINE -> composeTestRule.drawnTextLayout("supporting-text", LONG_LINE)
+            title == LONG_FOLDER -> {
+                /** The placed folder name node inside the picker. */
+                val node = composeTestRule.onAllNodes(hasText(title) and inPicker(), useUnmergedTree = true)
+                    .fetchSemanticsNodes().first { candidate -> candidate.layoutInfo.isPlaced }
+                layoutOf(node)
+            }
             else -> {
                 val node = composeTestRule.onAllNodes(hasText(title), useUnmergedTree = true)
                     .fetchSemanticsNodes().first { candidate ->
@@ -298,16 +308,40 @@ class TwoLineNamesWiringTest {
     /** A long folder name in the picker takes two lines, ends in an ellipsis and reaches TalkBack whole once. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLongFolderNameTakesTwoLinesThenEllipsis() {
+        SessionStore.saveTemplate(context = context, kind = TemplateKind.TRACK_ROWS, text = "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+        /** Controller over a fake engine with two invented folders. */
+        val controller = PlayerController(ReportingAudioEngine())
+        controller.openLibrary(
+            listOf(
+                Track(
+                    uri = "content://invented/tree/long/document/0",
+                    displayPath = "$LONG_FOLDER/${titleOf(0)}.mp3",
+                ),
+                Track(
+                    uri = "content://invented/tree/another/document/1",
+                    displayPath = "Another folder/${titleOf(1)}.mp3",
+                ),
+            ),
+        )
+        controller.selectPage(controller.uiState.pageLabels.indexOf(LONG_FOLDER))
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.size(411.dp, 640.dp)) {
-                    folderPickerPane(
-                        sections = railFor(listOf(LONG_FOLDER, "Another folder")),
-                        currentFolder = LONG_FOLDER,
-                        onSelectFolder = { },
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
                     )
                 }
             }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(LONG_FOLDER)).performClick()
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(hasText(LONG_FOLDER) and inPicker(), useUnmergedTree = true)
+                .fetchSemanticsNodes().any { node -> node.layoutInfo.isPlaced }
         }
         composeTestRule.waitForIdle()
         /** Layout of the long folder name. */
@@ -315,7 +349,8 @@ class TwoLineNamesWiringTest {
         assertEquals("long folder name lines", 2, layout.lineCount)
         assertTrue("long folder name ends in an ellipsis", endsInEllipsis(layout))
         /** Drawn bounds of the name's target, which its visible text sizes. */
-        val target = composeTestRule.onNode(hasText(LONG_FOLDER)).getUnclippedBoundsInRoot()
+        val target = composeTestRule.onNode(hasText(LONG_FOLDER) and inPicker(), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
         /** Height in dp of the two lines the visible text occupies. */
         val twoLineHeightDp: Float = layout.size.height / composeTestRule.density.density
         assertEquals(
