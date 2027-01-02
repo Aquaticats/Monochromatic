@@ -1189,7 +1189,9 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_install_command_too() {
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
-    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    let service: crate::support_fixture_service::FixtureService =
+        crate::support_fixture_service_start::start_fixture_service(&fixture);
+    let runtime: PathBuf = service.runtime.clone();
     let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path());
     let mut command: Command = wrapped(&fixture);
     command

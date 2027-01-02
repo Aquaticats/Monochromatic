@@ -364,6 +364,29 @@ fn open_descriptors_of(pid: u32) -> usize {
         .count();
 }
 
+/// The smallest descriptor number the process `pid` does not hold.
+/// Why:
+///  `RLIMIT_NOFILE` bounds descriptor numbers,
+/// not the count of open ones,
+///  so a limit made from the count leaves a gap below it free and an accept succeeds beside the limit.
+fn lowest_free_descriptor(pid: u32) -> usize {
+    let mut held: Vec<usize> = std::fs::read_dir(format!("/proc/{pid}/fd"))
+        .expect("the service's descriptors")
+        .flatten()
+        .filter_map(|entry| return entry.file_name().to_string_lossy().parse().ok())
+        .collect();
+    held.sort_unstable();
+    let mut next: usize = 0;
+    for number in held {
+        if number == next {
+            next += 1;
+        } else if number > next {
+            break;
+        }
+    }
+    return next;
+}
+
 /// Waits until the service's open descriptor count stays one number for `STARTUP_SETTLED_FOR`,
 /// and answers that number.
 fn settled_open_descriptors(pid: u32) -> usize {
@@ -537,7 +560,8 @@ fn a_client_hears_the_service_when_it_has_no_open_file_left() {
         held.push(stream);
     }
     let full: usize = settled_open_descriptors(pid);
-    let limit: u64 = u64::try_from(full).expect("a small descriptor count");
+    let first_free: usize = lowest_free_descriptor(pid);
+    let limit: u64 = u64::try_from(first_free + 1).expect("a small descriptor count");
     LimitKind::OpenFiles
         .lift_for(pid, limit, limit)
         .expect("the control lowers the service's open-file limit to what it holds");
