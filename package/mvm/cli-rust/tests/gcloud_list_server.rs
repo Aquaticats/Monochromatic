@@ -577,14 +577,14 @@ fn a_client_that_ends_by_a_signal_leaves_the_server_and_another_command_alone() 
     );
     let group = rustix::process::Pid::from_raw(interrupted.id() as i32)
         .expect("the client's process number must fit the process group type");
-    rustix::process::kill_process_group(group, rustix::process::Signal::Int)
+    rustix::process::kill_process_group(group, rustix::process::Signal::INT)
         .expect("the signal must reach the client's own group");
     let ended = interrupted
         .wait()
         .expect("the interrupted client must be waited for");
     assert_eq!(
         ended.signal(),
-        Some(rustix::process::Signal::Int.as_raw()),
+        Some(rustix::process::Signal::INT.as_raw()),
         "the client must end by the interrupt it was sent"
     );
     thread::sleep(Duration::from_millis(700));
