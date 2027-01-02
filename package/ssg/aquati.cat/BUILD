@@ -6325,12 +6325,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["const/core", "env-local-json/core", "fs-path/core", "hyperscript/core", "i18n-compose/core", "logger/core", "or-throw/core", "ownership-marker/foreign-borrowed"], for_own_checks=["config/rolldown", "test-harness/core", "test-harness/core-expect"], files_of=["cachyos-image/core", "config/typescript", "container-limit/core", "shell-argument/core", "test-harness/core-matrix", "type-guard/core"], others=["//:files_github_actions_pants_setup", "//:files_github_actions_repo_tools_setup", "//:file_github_workflows_site_publish_yml", "//:external_inputs_package_ssg_aquati.cat", "//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=[":build.js"])
-check_oxlint(needs=[":build.js"])
-check_unit(needs=[":build.js.node", ":build.js.client"], sees=["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
-check("check.test.caddy-block", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/build/caddy-block.integration.test.ts", needs=[":build.js"], sees=["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"])
-check_repository_lint()

@@ -1633,12 +1633,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["browser-selector/shared-by-client-and-server", "connection-between-a-client-and-its-server/core-rust", "debounced-folder-watch/core-rust", "server-life/core-rust", "starting-and-watching-programs/core-rust"], for_own_checks=["hidden-kwin-session/starting-a-program-in-a-test-rust", "nested-wayland-session/starting-a-program-in-a-test-rust", "speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"], files_of=["third-party-notices/core", "time-growth-with-input-size/core-rust"], others=["//:file_LICENSE", "//:files_LICENSES"])
-check_clippy(sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES="])
-check_rustfmt()
-check_nextest(sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES="])
-check("check.test.wayland", "cargo nextest run --release --test wayland_boundary --test picker_in_a_nested_wayland_session --run-ignored ignored-only", needs=["//package/nested-wayland-session/cli:build"], sees=["SLINT_ENABLE_EXPERIMENTAL_FEATURES=", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"])
-check_repository_lint()

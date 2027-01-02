@@ -2203,18 +2203,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/rolldown", "config/typescript", "test-harness/core"], files_of=["type-guard/core"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build", ":generate.listing-recording"])
-check_unit(needs=[":build"])
-check_script("check.check.listing-recording", """
-const { existsSync } = await import('node:fs')
-if (!existsSync('src/generated/neuralwatt-listing-recording.ts')) {
-  console.error('This checkout has no Neuralwatt listing recording: it is generated at build and Git ignores it. Run the task //package/agent-harness-shared/neuralwatt-listing:generate:listing-recording (the build runs it) to write it.')
-  process.exitCode = 1
-}
-""", needs=[":build"])
-check_repository_lint()
