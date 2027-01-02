@@ -70,7 +70,10 @@ class ProbeIdleFirstRunTest {
     @Test
     fun probe() {
         RuntimeEnvironment.setFontScale(2f)
+        var container = ""
         composeTestRule.setContent {
+            val info = androidx.compose.ui.platform.LocalWindowInfo.current
+            container = info.containerDpSize.toString() + " density=" + androidx.compose.ui.platform.LocalDensity.current.density
             playerTheme {
                 playerHost(
                     controller = controller,
@@ -82,7 +85,7 @@ class ProbeIdleFirstRunTest {
                 )
             }
         }
-        out.appendLine("after show")
+        out.appendLine("after show container=$container")
         composeTestRule.waitForIdle()
         out.appendLine("show idle done")
         composeTestRule.runOnUiThread {
