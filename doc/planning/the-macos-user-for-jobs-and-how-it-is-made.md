@@ -1,210 +1,254 @@
 # The macOS user for jobs and how it is made
 
 **Unapproved and non-final**,
-written by Claude on 2027-01-02.
-Measured in one fresh virtual Mac (macOS 27.3.1 build 26C91,
-arm64,
-4 vCPUs,
-4 GiB) made by `mvm --backend utm`,
-named below only as the trial machine.
-No setting of the real Mac was changed,
+written by Claude on 2027-01-02,
+restructured by Claude on 2027-01-02 from the code and the trial records below.
+Who decided and checked what:
+Claude wrote the scripts and ran the trials on one fresh virtual Mac;
+no setting of the real Mac was changed,
 no user was created there and no `sudo` was used there.
-The trial machine was destroyed when the trial ended;
-`mvm --backend utm list` printed `no VMs found`,
-and `gh api repos/Aquaticat/mac-job-ways-trial/actions/runners` gave `total_count: 0`.
+The decision is
+[jobs on the Mac run as a macOS user of their own](../decision/jobs-on-the-mac-run-as-a-macos-user-of-their-own.md).
 
-## Steps in plain words
+## What is made
 
-1. Inside the guest only,
-   the script created a hidden macOS user in a group of its own,
-   outside `staff` and `admin`,
-   with a random password handed to `sysadminctl` only on standard input,
-   an SSH key outside its home,
-   its home and work folder below `/Volumes/MacData`,
-   a small sandbox profile and a marker.
-2. The user signed in over SSH with that key.
-   Without the sandbox profile it wrote files,
-   ran `hdiutil create` (a 16,875-byte image),
-   attached and detached it,
-   ad-hoc signed `/usr/bin/true` with `codesign --sign -`,
-   and ran two concurrent shell jobs.
-   The guest has no Xcode or Command Line Tools:
-   `xcode-select -p` printed `Unable to get active developer directory`,
-   and the compiler failed in both arms,
-   so nothing was compiled.
-3. As the job user under the original profile,
-   writing to its own folder worked,
-   but `hdiutil create` failed with `Operation not permitted`,
-   `hdiutil attach` failed with `Permission denied`,
-   `codesign` failed with `Operation not permitted`,
-   and the runner failed with `Permission to read the directory contents is required ... Access to the path ... is denied`.
-   A profile variant with `(allow file-read-metadata ...)` fixed `codesign` but not `hdiutil`;
-   allowing reads on each ancestor directory (`literal` lines) made `hdiutil create`,
-   `attach`/`detach`,
-   `codesign` and the runner work while reading and writing the other folder stayed refused (`Operation not permitted`).
-   The script now emits those ancestor lines.
-4. The base folder was mode `711`,
-   which also stopped the runner from resolving its own path.
-   It is now `755`,
-   so the job user can list names under its base while its key folder stays mode `700`.
-5. GitHub's runner 2.339.1,
-   run as the job user in its own folder,
-   took two queued `job-on-a-mac` jobs of the private trial repository at once.
-   Both runs completed `success`;
-   the logs show `user-name-length 5, home-entries 2, ... ssh-entry-count 1`,
-   `seed absent`,
-   `trial-folder not writable`,
-   the compiler absent with `compile-exit 1`,
-   and `hdiutil create` creating `trial.dmg` (17,000 bytes) in the job workspace.
-6. Must-nots,
-   measured once as the job user and once as the first user who can:
-   - first user's `.zshrc`,
-     `.gitconfig`,
-     `.config` and `.ssh` files:
-     the first user read each marker;
-     the job user got `Permission denied` (the first user's home is `drwxr-x---+` with a group the job user is not in);
-   - the other folder on the big disk:
-     with the script's original profile and with the ancestor profile the job user read and wrote nothing there (`Operation not permitted`);
-     before the final profile change,
-     without the sandbox it could read the file while the first user could;
-   - first user's keychain:
-     the first user listed its login keychain and `security list-keychains`;
-     the job user got `Permission denied` on the keychain file and saw only the system keychain;
-   - signals to and memory of first user's processes:
-     the first user signalled and inspected its own process;
-     the job user's `kill -0`,
-     `kill` and `vmmap` all reported `Operation not permitted` / no privileges;
-   - `sudo`:
-     the first user answered;
-     the job user got `sudo: a password is required` (exit 1);
-   - a login item or launch agent for somebody else:
-     writing into the first user's `Library/LaunchAgents` gave `Permission denied` and `launchctl bootstrap gui/<uid>` exited 5.
-7. Ending all job-user processes:
-   `launchctl bootout user/<uid>` exited 0 but left the SSH session and its two `sleep` children running.
-   `pkill -U <uid>` exited 0 and `ps -u <uid>` then showed no process,
-   including the detached and session sleepers.
-   `endMacosJobUserProcesses` now runs that command beside the scripts.
-8. Removal:
-   the second script deleted the user,
-   group,
-   key,
-   folder and marker while the first user's four marker files and the other folder's file stayed readable and unchanged.
-   Creating the same user again worked.
-   A create killed after it started its user took back its user and group and a second create succeeded;
-   a second create that ran while the new account had not yet answered `dscl` failed with `created user ... has no UniqueID` and took back,
-   and a later create succeeded.
-   The scripts now name how to clear a leftover from an interrupted create.
-9. Node v26.15.1 for the guest was fetched from `https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz` into a folder below `/Volumes/MacData`.
+`package/mvm/cli/src/backend/hosts/create-macos-job-user.ts` runs on the Mac as root,
+`sudo node create-macos-job-user.ts <name> [root]`,
+with Node and the files it imports from its folder beside it,
+and makes a hidden macOS user GitHub jobs run as:
 
-## Commands for the real Mac
+- a group of its own with the first free group id at or above 600
+  (`make-macos-job-user-account.ts`);
+- a hidden user outside `staff` and `admin`,
+  with a random password made in the script and handed to `sysadminctl` only on standard input,
+  and membership of `com.apple.access_ssh` when that group exists;
+- its home and work folders below `/Volumes/MacData/job-users/<name>` by default,
+  the base folder mode 755,
+  home and work mode 700 (`make-macos-job-user-folders.ts`);
+- an ed25519 SSH key pair in `<base>/ssh` mode 700 owned by the administrator,
+  and its public key in the account's `authorized_keys` mode 600;
+- a small sandbox profile at `<base>/job-user.sb` mode 644 owned by the administrator
+  (`macos-job-user-sandbox-profile.ts`);
+- a creation marker `/var/db/macos-job-users/<name>.json` mode 600 holding the name,
+  user id,
+  group id,
+  root and base folder (`macos-job-user-marker.ts`).
 
-Inside a root shell on the Mac,
-with Node and these two scripts beside each other:
+A name is a lower-case letter then lower-case letters or digits,
+at most 31 characters.
+A fresh user or group record is awaited for 30 s at most,
+read every 500 ms (`macos-job-user-directory-record.ts`).
+A fresh user's membership of `staff` is checked up to 10 times,
+1 s apart.
+A second create changes nothing and prints `already exists` for each thing it found.
+A failed step takes back the marker,
+the SSH group membership,
+the base folder,
+the user and the group,
+and a create refused for a leftover user or group names the commands that clear it.
 
-- create:
-  `sudo node create-macos-job-user.ts <name>`
-- check:
-  `dscl /Local/Default -read /Users/<name>` and `id <name>`;
-  `id` must list neither `staff` nor `admin`,
-  and the profile is at `/Volumes/MacData/job-users/<name>/job-user.sb`
-- remove:
-  `sudo node remove-macos-job-user.ts <name>`
-- end the job user's processes:
-  `sudo pkill -U <uid>`
+Unit tests over these paths:
+`package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`.
+What rests on the trial machine rather than on those tests is in the last section.
 
-## What remains open
+## How a job is locked in
 
-- A runner job was run as the job user without the sandbox profile;
-  the runner itself was started under the ancestor profile only for `run.sh --version` (it printed `2.339.1`) and not for a full job.
+`macosJobUserRunnerCommand` in `package/mvm/cli/src/backend/hosts/macos-job-runner-command.ts`
+builds the shell line that starts one runner under the profile,
+from inside its runner folder:
+
+```sh
+# file: package/mvm/cli/src/backend/hosts/macos-job-runner-command.ts
+cd '<runner folder>' && /usr/bin/sandbox-exec -f '<base>/job-user.sb' ./run.sh
+```
+
+Each path is quoted as one shell word by `posixQuote` from `package/mvm/cli/src/backend/hosts/host-files.ts`.
+Every process a job starts inherits the profile.
+
+`jobUserSandboxProfile` builds the profile.
+It keeps the default policy,
+denies reads and writes under `/Volumes/MacData`,
+allows read of each ancestor folder of the job user's folder on that disk,
+allows read and write below `<base>`,
+and then adds these refusals in this order:
+
+- write below `<base>/home/.ssh`,
+  so a job cannot change its authorized keys;
+- read below `<base>/ssh`,
+  so a job cannot read the private key;
+- starting `/usr/bin/crontab`,
+  `/usr/bin/at`,
+  `/bin/launchctl`,
+  `/usr/bin/open` or `/usr/bin/osascript`;
+- creating a job (`(deny job-creation)`) and sending Apple events (`(deny appleevent-send)`);
+- looking up LaunchServices (`com.apple.coreservices.launchservicesd`,
+  names matching `^com\.apple\.lsd\.` and names matching `^com\.apple\.coreservices\.launch`);
+- connecting out to this computer on port 22.
+
+The ancestor read allowance exists because tools that resolve their own path walk the folders above it;
+the earlier profile without it stopped `hdiutil create`,
+`hdiutil attach`,
+`codesign` and the runner.
+The base folder stays mode 755 so the job user can list names under it while its key folder stays mode 700.
+
+## How one job ends
+
+A job runs in its own folder below the job user's work folder,
+for example `<base>/work/runner-one`.
+`endMacosJobAndRemoveFolder` in `package/mvm/cli/src/backend/hosts/one-macos-job-folder.ts`
+reads the process table with `ps -axo pid=,ppid=,uid=` and open files with
+`lsof -a -u <uid> -Fn` (`one-macos-jobs-processes.ts`),
+both through the command runner (`run-a-macos-job-user-command.ts`).
+
+A process belongs to the job when it is a process of the job user whose working folder or an open file lies at or below the job's folder,
+or when it descends from such a process.
+Another job of the user stands when a process outside that set has its working folder or an open file at or below the parent job folder,
+the folder holding the job folders.
+Then:
+
+- when another job stands,
+  the job's process numbers are sent `kill -TERM` and the job's folder is removed,
+  so the sibling job keeps running;
+- when no other job stands,
+  `endMacosJobUserProcesses` in
+  `package/mvm/cli/src/backend/hosts/end-macos-job-user-processes.ts` runs `pkill -U <uid>`,
+  which also ends a process that left its working folder and every detached process of the user,
+  and then the job's folder is removed.
+
+Only the unit tests have checked this;
+the trial machine did not run this code with two jobs.
+
+## How everything is removed
+
+`package/mvm/cli/src/backend/hosts/remove-macos-job-user.ts` runs as root,
+`sudo node remove-macos-job-user.ts <name>`,
+with Node and the files it imports from its folder beside it,
+and removes the user,
+its group,
+its key folder,
+its home and work folder and its creation marker,
+and nothing else.
+It refuses a name with no creation marker,
+and a marker whose name or user id does not match the user record.
+When it does remove the user it:
+
+- ends every process of the job user with `pkill -U <uid>` before touching the user record;
+- removes the user from `com.apple.access_ssh` when it is a member;
+- deletes the user record with `sysadminctl -deleteUser`,
+  the group record with `dseditgroup -o delete` when that record still stands,
+  the base folder and the marker file.
+
+## What was tried in a virtual Mac and what was not
+
+All trials used one fresh virtual Mac each time,
+macOS 27.3.1 build 26C91 on arm64,
+4 vCPUs and 4 GiB,
+made and destroyed with `mvm --backend utm` and named here only as the trial machine.
+No setting of the real Mac was changed and no `sudo` was used there.
+
+### Trial of the user and its scripts, 2027-01-01T18:09:40-05:00
+
+What was tried as root inside the guest and as the job user over SSH with its key:
+
+- the script created the group,
+  user,
+  key,
+  folders,
+  profile and marker;
+  the job user signed in over SSH with the key;
+- without the sandbox profile the job user wrote files,
+  ran `hdiutil create` (a 16,875-byte image),
+  attached and detached it,
+  ad-hoc signed `/usr/bin/true` with `codesign --sign -`,
+  and ran two concurrent shell jobs;
+  the guest had no Xcode or Command Line Tools,
+  so nothing was compiled;
+- under the original profile writing to its own folder worked,
+  but `hdiutil create` failed with `Operation not permitted`,
+  `hdiutil attach` with `Permission denied`,
+  `codesign` with `Operation not permitted`,
+  and the runner with a directory-read refusal;
+  an ancestor read allowance fixed `codesign` but not `hdiutil`,
+  and allowing read of each ancestor folder made `hdiutil create`,
+  attach,
+  detach,
+  `codesign` and the runner work while reading and writing the other folder stayed refused;
+- the base folder mode 711 stopped the runner from resolving its own path;
+  mode 755 fixed it;
+- GitHub's runner 2.339.1,
+  run as the job user under the original profile for `run.sh --version`,
+  printed `2.339.1`;
+  a full job under the sandbox profile was not run in this trial;
+- must-not checks,
+  each measured once as the job user and once as the first user who can:
+  the first user read its own `.zshrc`,
+  `.gitconfig`,
+  `.config` and `.ssh` markers while the job user got `Permission denied`;
+  the job user read and wrote nothing of the other folder on the big disk (`Operation not permitted`);
+  the job user got `Permission denied` on the first user's keychain and saw only the system keychain;
+  `kill -0`,
+  `kill` and `vmmap` on the first user's processes reported `Operation not permitted`;
+  `sudo` answered `sudo: a password is required` (exit 1);
+  writing into the first user's `Library/LaunchAgents` gave `Permission denied` and
+  `launchctl bootstrap gui/<uid>` exited 5;
+- ending every job-user process:
+  `launchctl bootout user/<uid>` exited 0 but left the SSH session and two `sleep` children running;
+  `pkill -U <uid>` exited 0 and `ps -u <uid>` showed no process,
+  detached sleepers included;
+- removal deleted the user,
+  group,
+  key,
+  folder and marker while the first user's four marker files and the other folder's file stayed readable and unchanged;
+  creating the same user again worked;
+  a create killed after it started its user took back its user and group and a second create succeeded;
+  a second create while the new account had not yet answered `dscl` failed with `created user ... has no UniqueID` and took back,
+  and a later create succeeded.
+
+Node v26.15.1 for the guest came from
+`https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz` into a folder below `/Volumes/MacData`.
+After destroy,
+`mvm --backend utm list` printed `no VMs found` and
+`gh api repos/Aquaticat/mac-job-ways-trial/actions/runners` answered `total_count: 0`.
+
+### Trial of ending one job beside another, 2027-01-01T21:56:25-05:00
+
+The trial machine ran Node v26.15.1 and GitHub's runner 2.339.1
+(`actions-runner-osx-arm64-2.339.1.tar.gz`,
+whose `shasum -a 256` matched the release digest).
+Two ephemeral runners ran as the user `ghjob` (uid 502) in `runner-one` and `runner-two`
+below `/Volumes/MacData/job-users/ghjob/work`,
+and two runs started from the private trial repository.
+
+The first run left a detached `/bin/sleep 600` (process 1549) with parent process 1 and its own process group,
+so the runner's process tree no longer reached it.
+`lsof -a -u 502 -d cwd -Fn` printed `p1549` with
+`n/Volumes/MacData/job-users/ghjob/work/runner-one/_work/mac-job-ways-trial/mac-job-ways-trial`,
+and the same command printed the sibling runner's processes under `runner-two`.
+`ps eww` and `ps -Eww` printed no environment for a live child of the same user,
+for root or for the same script.
+The runner printed `Cleaning up orphan processes`,
+but the detached sleep had already ended by itself,
+so this did not measure what the runner's own cleanup would leave.
+
+The fake Mac in `create-macos-job-user.unit.test.ts` copies its `lsof -a -u 502 -Fn` output shape from this run.
+The profile refusals for `authorized_keys`,
+the key folder,
+system-service programs,
+LaunchServices and port 22 were added after this trial and are proven by unit tests only.
+
+### What was not tried
+
+- A full runner job under the sandbox profile was not run;
+  only `run.sh --version` ran under the ancestor profile.
 - The guest has no compiler,
-  so a compile inside the profile was not measured.
+  so nothing was compiled inside the profile.
+- A longer detached process left for the runner's own cleanup to end was not measured.
+- The two-job end and removal with the current code were not run in a virtual Mac,
+  because the run reached its wall clock time;
+  only unit tests cover them.
 - The killed-create race where a fresh account answers no `dscl` record for several seconds still needs a longer settle or a retry inside the script;
   only the error path was observed.
 - The first user's home being closed relies on its group and mode on the real Mac;
   only the guest's shipped home mode was measured.
-- A real-Mac run with `sudo` was deliberately not done.
-
-## Ending one job while another runs, 2027-01-02
-
-**Unapproved and non-final**,
-added by Claude on 2027-01-02.
-What was checked:
-unit tests and one process measurement in a fresh virtual Mac,
-named the trial machine only.
-No setting,
-user or `sudo` was used on the real Mac.
-
-The trial machine was macOS 27.3.1 build 26C91 on arm64,
-4 vCPUs and 4 GiB,
-made and ended with `mvm --backend utm`;
-`mvm --backend utm list` printed `no VMs found` after `destroy`.
-It ran Node v26.15.1 and GitHub's runner 2.339.1
-(`actions-runner-osx-arm64-2.339.1.tar.gz`,
-`shasum -a 256` matched the release digest `7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962`).
-Two ephemeral runners ran as the user `ghjob` (uid 502),
-in `runner-one` and `runner-two` below `/Volumes/MacData/job-users/ghjob/work`.
-Both printed `Listening for Jobs` at 02:27:13Z.
-Runs `53235858507` (`leave-detached`) and `53235861436` (`stay-green`)
-started at 02:28:04Z and 02:28:06Z in the private trial repository.
-The job log showed `tracking-var set` in both,
-`detached-pid 1549` in the first,
-and the second run completed `success` at 02:30:12Z.
-
-The detached `/bin/sleep 600` (pid 1549) started at 02:28:08Z
-with parent pid 1 and its own process group,
-so the runner's process tree no longer reached it.
-`lsof -a -u 502 -d cwd -Fn` printed
-`p1549` with `n/Volumes/MacData/job-users/ghjob/work/runner-one/_work/mac-job-ways-trial/mac-job-ways-trial`,
-and the same command printed the sibling runner's processes under `runner-two`.
-`ps eww -p 1549 -o command=` and `ps -Eww -p 1549 -o command=`
-printed no environment on this guest,
-for a live child of the same user,
-for root and for a process of the same script;
-a marker variable set with `export` was absent from `ps -E` output,
-so this macOS did not show another process's environment here.
-The job log of run `53235858507` printed `Cleaning up orphan processes` at 02:38:08Z
-and the run completed `success` at 02:38:11Z,
-but the detached `sleep 600` had already ended by itself at about 02:38:08Z,
-so this measurement did not prove what the runner's own cleanup would have left.
-A later job on a fresh runner that leaves a longer detached process
-is still needed to measure that.
-
-What ends with a job and what may stay:
-when a job is ended,
-every process of the job user whose working folder or open files lie below that job's folder is ended,
-together with its descendants and any detached process that kept that folder,
-and then the job's folder is removed.
-A process that moved its working folder,
-closed every file under the job folder and has no tie to it may stay while another job of the user stands,
-and is ended only by `pkill -U` when no other job of the user stands,
-or when the user is removed,
-which ends all its processes before deleting the user.
-
-Changes proven by unit tests only:
-`remove-macos-job-user.ts` now reads `ps -axo pid=,ppid=,uid=` and
-`lsof -a -u <uid> -Fn`,
-kills only the job folder's processes when a sibling job stands,
-falls back to `pkill -U <uid>` only when no other job stands,
-and `removeMacosJobUser` runs `pkill -U <uid>` before `sysadminctl -deleteUser`
-and removes the folder with `rm`.
-The fake Mac in `create-macos-job-user.unit.test.ts` gained simulated processes
-whose `lsof` shape was copied from the raw `lsof -a -u 502 -Fn` output above.
-
-Tests:
-`pants --no-pantsd run //:buildAndTest -- package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`
-was red before the change:
-`ending one job ends its processes and its detached process without ending the other job`
-failed `expected false to equal true` on `mac.processes.has(otherRunner)`,
-and `remove ends the job user processes before deleting its user`
-failed `expected [ 1 ] to deeply equal [ +0 ]` on `processesAliveAtDelete`.
-After the change the same command printed
-`[PASS] create-macos-job-user.unit.test.ts: 16 tests`.
-`pants --no-pantsd export-codegen //package/mvm/cli:lint.types` exited 0.
-`pants --no-pantsd export-codegen //package/mvm/cli:lint.oxlint` exited 1
-with pre-existing findings in the branch's macOS job user files
-and remaining findings on lines added by this change;
-`quick-checks-before-main.ts` was not run.
-The two-job end and removal of the user while a job runs were not yet run
-in the virtual Mac with the new code,
-because the run reached its wall clock time;
-they stay open.
+- A real-Mac run with `sudo` was deliberately not done,
+  and the real Mac was not touched.

@@ -33,7 +33,7 @@ const OPENING_LINES = [
 ];
 
 /**
- Profile mode: readable by the job user and the administrator only.
+ Mode of the sandbox profile file, which the administrator owns.
  */
 const PROFILE_MODE = 0o644;
 
