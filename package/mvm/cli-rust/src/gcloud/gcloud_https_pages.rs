@@ -11,6 +11,19 @@
 //! // package/mvm/cli/src/backend/gcloud/gcloud-https-listings.ts, gcloud-answer-json.ts and a-gcloud-call-that-got-no-answer.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The listing deadline and retry waits come from the caller's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the JSON value type the answers parse into.
 use serde_json::Value;
 
@@ -169,8 +182,9 @@ pub(crate) struct GcloudReadError {
 /// ```ts
 /// function gcloudListTimeoutMs(): number { ... }
 /// ```
-pub(crate) fn list_timeout_ms() -> u64 {
+pub(crate) fn list_timeout_ms(who: &WhoAsked) -> u64 {
     return crate::gcloud::gcloud_https_token::positive_milliseconds(
+        who,
         LIST_TIMEOUT_ENV,
         LIST_TIMEOUT_MS,
     );
@@ -428,6 +442,7 @@ pub(crate) fn parse_gcloud_json(
 /// async function askGcloudUntilItAnswers({ ask, what }) { ... }
 /// ```
 pub(crate) fn ask_until_answers<ValueRead, F>(
+    who: &WhoAsked,
     what: &str,
     mut ask: F,
 ) -> Result<ValueRead, GcloudReadError>
@@ -437,6 +452,7 @@ where
     // What: milliseconds the tries are given together.
     // Why:  the wait ends at this bound even when every try fails.
     let wait_ms: u64 = crate::gcloud::gcloud_https_token::positive_milliseconds(
+        who,
         GCLOUD_ANSWER_WAIT_ENV,
         GCLOUD_ANSWER_WAIT_MS,
     );
@@ -448,6 +464,7 @@ where
     // What: pause between two tries, doubled after each one up to the cap.
     // Why:  early recovery is noticed sooner than spending the whole wait in one pause.
     let mut pause_ms: u64 = crate::gcloud::gcloud_https_token::positive_milliseconds(
+        who,
         GCLOUD_ANSWER_PAUSE_ENV,
         GCLOUD_ANSWER_PAUSE_MS,
     );

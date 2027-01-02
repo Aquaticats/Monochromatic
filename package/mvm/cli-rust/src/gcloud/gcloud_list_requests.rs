@@ -11,6 +11,20 @@
 //! // package/mvm/cli/src/backend/gcloud/{zones,machine-presence,list-machine-types,kept-machine-types}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The zone list,
+/// deadline and warnings come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the JSON value type the listing records are read from.
 use serde_json::Value;
 
@@ -89,7 +103,7 @@ use crate::gcloud::gcloud_zone_selection::{
 };
 
 /// Import the warning formatter and the machine-types warning tag.
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
+use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
 
 /// Longest one zone listing may take,
 /// in milliseconds.
@@ -248,6 +262,7 @@ fn read_instances_attempt(
 /// async function readGcloudMachines({ project, zones }): Promise<GcloudMachineListRead> { ... }
 /// ```
 pub(crate) fn read_instances(
+    who: &WhoAsked,
     project: &str,
     zones: &[String],
     base: &GcloudReadContext,
@@ -255,15 +270,14 @@ pub(crate) fn read_instances(
     // What: the zone entries the environment names.
     // Why:  the aggregated request is kept for the unnamed every-zone listing that measured sixteen connections.
     let entries: Vec<String> = crate::gcloud::gcloud_sizes_folders::parse_zone_list(
-        std::env::var(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
-            .unwrap_or_default()
-            .as_str(),
+        who.environment_text(crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default(),
     );
     // What: whether this call asks Google for every zone at once.
     // Why:  a named zone set keeps today's per-zone calls and warnings.
     let use_aggregated: bool = entries.is_empty() && zones.len() > 1;
-    return ask_until_answers("the instances list", || {
-        let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
+    return ask_until_answers(who, "the instances list", || {
+        let context: GcloudReadContext = base.for_deadline(list_timeout_ms(who));
         return read_instances_attempt(project, zones, &context, use_aggregated);
     })
     .map_err(|error| {
@@ -329,6 +343,7 @@ fn read_machine_types_attempt(
 /// async function askGcloudMachineTypes({ names, project, zones }) { ... }
 /// ```
 pub(crate) fn read_machine_types(
+    who: &WhoAsked,
     project: &str,
     zones: &[String],
     names: &[String],
@@ -343,7 +358,8 @@ pub(crate) fn read_machine_types(
     if !error.not_whole {
         return Err(error);
     }
-    if let Some(line) = warning_line(
+    if let Some(line) = warning_line_for(
+        who,
         "[mvm]",
         format!("{}; asking for the machine types once more", error.message).as_str(),
     ) {
@@ -358,8 +374,8 @@ pub(crate) fn read_machine_types(
 /// ```ts
 /// const context = readContext(listTimeoutMs());
 /// ```
-pub(crate) fn listing_context() -> Option<GcloudReadContext> {
-    return read_context(list_timeout_ms());
+pub(crate) fn listing_context(who: &WhoAsked) -> Option<GcloudReadContext> {
+    return read_context(list_timeout_ms(who), who);
 }
 
 /// Import the JSON answer readers moved to their own file.

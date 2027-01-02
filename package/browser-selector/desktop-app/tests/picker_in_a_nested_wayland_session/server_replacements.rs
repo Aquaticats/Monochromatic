@@ -334,7 +334,7 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
         connection::address_for(SERVER_PROGRAM_NAME, &desk.hosting.runtime).expect("an address");
     let open = std::cell::RefCell::new(None);
     wait_without_a_session("the older server", || {
-        open.replace(connection::connect(&address).ok());
+        open.replace(connection::connect(&address, std::time::Duration::from_secs(10)).ok());
         return open.borrow().is_some();
     });
     let mut connected = open.into_inner().expect("a connection");

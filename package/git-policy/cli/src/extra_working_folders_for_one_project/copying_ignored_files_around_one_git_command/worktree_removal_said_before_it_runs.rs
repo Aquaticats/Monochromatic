@@ -107,7 +107,7 @@ pub(crate) struct TheRemovalsOpeningLine<'a> {
 /// ```ts
 /// const said = theOpeningLine({ target, resuming, forces, arm });
 /// ```
-pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
+pub(crate) fn the_reported_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
     // A plan that stands is the record of what an earlier run destroyed, so the line says that this run resumes it
     //  rather than writing a second plan beside it.
     let resuming: String = match line.plan {
@@ -146,6 +146,31 @@ pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
             line.target.display(),
             THE_REMOVALS_WORDS,
             resuming
+        ),
+    };
+}
+
+/// What:
+///  The one plain line a running removal says on the terminal,
+///  or the one plain line the refused arm says,
+///  in words of `git commit` and `git push`.
+/// Why:
+///  a person removing a worktree needs only to know what runs and that commits stay,
+///  while the full proof and every record word go to the removal log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = arm === 'live' ? `Removing the worktree at ${target}; its branch and commits stay in the repository.\n` : `The removal of ${target} did not run here; nothing was removed and Git did not run.\n`;
+/// ```
+pub(crate) fn the_opening_line(line: &TheRemovalsOpeningLine<'_>) -> String {
+    return match line.arm {
+        TheOpeningLinesArm::Live => format!(
+            "Removing the worktree at `{}`; its branch and commits stay in the repository.\n",
+            line.target.display()
+        ),
+        TheOpeningLinesArm::Refused => format!(
+            "The removal of `{}` did not run here; nothing was removed and Git did not run.\n",
+            line.target.display()
         ),
     };
 }

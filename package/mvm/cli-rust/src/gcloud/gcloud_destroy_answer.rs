@@ -13,6 +13,22 @@
 //! // package/mvm/cli/src/backend/gcloud/{destroy-and-list,machine-presence,run-commit-templates}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home folder and streams.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The zone list,
+/// project,
+/// home and printed lines come from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `destroy` command.
 use clap::ArgMatches;
 
@@ -43,8 +59,8 @@ use crate::reading_words_and_printing::command_argument_flags::{
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     folder_stands,
     gcloud_name_error,
-    home_folder,
-    logging_differs_from_plain,
+    home_folder_for,
+    logging_differs_from_plain_for,
     machine_folder,
 };
 
@@ -65,7 +81,7 @@ use crate::files_and_records_of_this_computer::provider_record_removal::{
 };
 
 /// Import the provider-record folder finder.
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 
 /// Import the gcloud configuration readers.
 /// What:
@@ -189,7 +205,7 @@ use crate::gcloud::gcloud_destroy_waiting_and_kept_connections::{
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::{
     refused,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import the gcloud destroy failure sentences.
@@ -199,7 +215,7 @@ use crate::gcloud::gcloud_destroy_text::{
 };
 
 /// Import the warning formatter for unreadable records beside readable ones.
-use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
+use crate::reading_words_and_printing::warning_line_of_logger::warning_line_for;
 
 /// Safe words naming an incomplete machine listing without any machine name,
 /// copied from `INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE` in `package/mvm/cli/src/backend/gcloud/machine-presence.ts:63`.
@@ -240,6 +256,7 @@ pub(crate) fn refused_with_warnings(
 /// function requireWholeGcloudListing({ machines, problems }): readonly GcloudMachine[] { if (problems.length === 0) return machines; if (machines.length === 0) throw problems[0]; for (const p of problems) sayGcloudZoneFailure({ failure: p, rl: l }); throw new IncompleteListingError({ machines, unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE }); }
 /// ```
 pub(crate) fn require_whole(
+    who: &WhoAsked,
     read: &MachinesRead,
     warnings: &mut Vec<String>,
 ) -> Result<Vec<GcloudMachine>, String> {
@@ -250,7 +267,7 @@ pub(crate) fn require_whole(
         return Err(read.problems[0].clone());
     }
     for problem in &read.problems {
-        if let Some(line) = warning_line("[mvm]", problem.as_str()) {
+        if let Some(line) = warning_line_for(who, "[mvm]", problem.as_str()) {
             warnings.push(line);
         }
     }
@@ -307,6 +324,7 @@ pub(crate) fn is_kept_template(disk: &crate::gcloud::gcloud_disk_reading::Gcloud
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: whether the sweep over every machine was asked.
     // Why:  today's destroyAll sweeps folders and names every failure differently.
@@ -319,7 +337,7 @@ pub(crate) fn answer(
     if names_verbose(raw_words) || names_host(raw_words) {
         return SizesAnswer::HandOver;
     }
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: the `--by` reading, when one was written.
@@ -340,31 +358,31 @@ pub(crate) fn answer(
     }
     // What: whether the configured gcloud command is a stand-in.
     // Why:  today's program sends every call through that command instead of HTTPS.
-    if gcloud_command_is_stand_in() {
+    if gcloud_command_is_stand_in(who) {
         return SizesAnswer::HandOver;
     }
-    let Some(configuration) = read_gcloud_core_configuration() else {
+    let Some(configuration) = read_gcloud_core_configuration(who) else {
         return SizesAnswer::HandOver;
     };
     if !configuration.auth_setting.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let override_text: String = gcloud_project_override();
+    let override_text: String = gcloud_project_override(who);
     let project: String = if !override_text.is_empty() {
         if !looks_like_project_id(override_text.as_str()) {
             return SizesAnswer::HandOver;
         }
         override_text
     } else {
-        let Some(configured) = project_id() else {
+        let Some(configured) = project_id(who) else {
             return SizesAnswer::HandOver;
         };
         configured
     };
-    let Some(base): Option<GcloudReadContext> = listing_context() else {
+    let Some(base): Option<GcloudReadContext> = listing_context(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the host folder this machine's name has under the vms directory.
@@ -373,16 +391,16 @@ pub(crate) fn answer(
     if folder_stands(folder.as_path()) != Some(false) {
         return SizesAnswer::HandOver;
     }
-    if no_kept_connection_for(name.as_str()) != Some(true) {
+    if no_kept_connection_for(who, name.as_str()) != Some(true) {
         return SizesAnswer::HandOver;
     }
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the zone entries the environment names, in order.
     // Why:  zone-only entries need no zone list request; a region or none reads the zone list.
     let entries: Vec<String> =
-        parse_zone_list(std::env::var(GCLOUD_ZONES_ENV).unwrap_or_default().as_str());
+        parse_zone_list(who.environment_text(GCLOUD_ZONES_ENV).unwrap_or_default());
     let needs_zone_list: bool = entries.is_empty()
         || entries.iter().any(|entry| {
             return !crate::gcloud::kept_zones_file::is_zone_name(entry.as_str());
@@ -401,11 +419,11 @@ pub(crate) fn answer(
     };
     let full_name: String = format!("mvm-{name}");
     let mut warnings: Vec<String> = Vec::new();
-    let read: MachinesRead = match read_instances(project.as_str(), zones.as_slice(), &base) {
+    let read: MachinesRead = match read_instances(who, project.as_str(), zones.as_slice(), &base) {
         Ok(found) => found,
         Err(message) => return refused(message),
     };
-    let machines: Vec<GcloudMachine> = match require_whole(&read, &mut warnings) {
+    let machines: Vec<GcloudMachine> = match require_whole(who, &read, &mut warnings) {
         Ok(found) => found,
         Err(message) => return refused_with_warnings(&warnings, message),
     };
@@ -421,7 +439,7 @@ pub(crate) fn answer(
     if owned.is_empty() {
         // What: every disk in the selected zones, for today's kept-template refusal.
         // Why:  a template disk named by the word must not be mistaken for a machine.
-        let disks = match read_disks(project.as_str(), zones.as_slice(), &base) {
+        let disks = match read_disks(who, project.as_str(), zones.as_slice(), &base) {
             Ok(found) => found,
             Err(message) => return refused_with_warnings(&warnings, message),
         };
@@ -432,7 +450,8 @@ pub(crate) fn answer(
         }) {
             return SizesAnswer::HandOver;
         }
-        say_info_line(
+        say_info_line_for(
+            who,
             "gcloudDestroy",
             format!("no Google Cloud machine is named {full_name} any more"),
         );
@@ -452,11 +471,13 @@ pub(crate) fn answer(
         return SizesAnswer::HandOver;
     }
     for machine in &owned {
-        say_info_line(
+        say_info_line_for(
+            who,
             "gcloudDestroy",
             format!("destroying {full_name} in {}", machine.zone),
         );
         let answer = delete_instance(
+            who,
             &base,
             project.as_str(),
             machine.zone.as_str(),
@@ -471,6 +492,7 @@ pub(crate) fn answer(
         }
     }
     if let Err(message) = wait_until_gone(
+        who,
         name.as_str(),
         project.as_str(),
         zones.as_slice(),
@@ -479,7 +501,8 @@ pub(crate) fn answer(
     ) {
         return refused_with_warnings(&warnings, message);
     }
-    say_info_line(
+    say_info_line_for(
+        who,
         "gcloudDestroy",
         format!(
             "ended {} Google Cloud instance{} named {full_name}",
@@ -487,7 +510,8 @@ pub(crate) fn answer(
             if owned.len() == 1 { "" } else { "s" }
         ),
     );
-    say_info_line(
+    say_info_line_for(
+        who,
         "gcloudDestroy",
         format!("VM {name} destroyed: Google Cloud's listing no longer names {full_name}"),
     );

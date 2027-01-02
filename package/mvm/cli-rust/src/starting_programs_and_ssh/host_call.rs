@@ -59,8 +59,8 @@ use super::direct_call::{
 use super::settings::{
     SocketFolder,
     kept_only_options,
-    socket_folder,
-    socket_path,
+    socket_folder_for,
+    socket_path_for,
 };
 
 /// Import the reach probe and the connection opener.
@@ -209,7 +209,7 @@ pub(crate) fn run_on_host(
     input: Option<&str>,
     deadline_ms: u64,
 ) -> Result<HostCommandAnswer, HostError> {
-    let folder = match socket_folder() {
+    let folder = match socket_folder_for(&host.who) {
         SocketFolder::Ready {
             folder,
         } => folder,
@@ -228,7 +228,7 @@ pub(crate) fn run_on_host(
             });
         }
     };
-    let socket_file = socket_path(alias, folder.as_path());
+    let socket_file = socket_path_for(&host.who, alias, folder.as_path());
     let socket: String = socket_file.to_string_lossy().into_owned();
     let options: Vec<String> = kept_only_options(socket.as_str());
     let mut answered: Option<String> = Option::None;

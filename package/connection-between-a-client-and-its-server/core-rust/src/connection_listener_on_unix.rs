@@ -1,6 +1,6 @@
 //! The server's listening side on Unix:
 //! binding the address,
-//! replacing a dead server's socket file on macOS,
+//! replacing a dead server's socket file on every Unix,
 //! accepting many clients in turn,
 //! and stopping from another thread.
 
@@ -15,6 +15,18 @@
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
+/// Make an abstract socket address on Linux.
+/// What:
+///     `SocketAddrExt` adds `from_abstract_name` to the standard Unix socket address.
+/// Why:
+///     Binding an abstract name on Linux needs that address shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // In Node an abstract name is a path that starts with a zero byte: `\0name`.
+/// ```
+#[cfg(target_os = "linux")]
+use std::os::linux::net::SocketAddrExt;
 /// Test whether a file is a socket.
 /// What:
 ///     `FileTypeExt` adds `is_socket` to a file's type on Unix.
@@ -25,7 +37,7 @@ use std::io;
 /// ```ts
 /// // Built in: statSync(path).isSocket().
 /// ```
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 use std::os::unix::fs::FileTypeExt;
 /// A socket that waits for connections.
 /// What:
@@ -49,7 +61,7 @@ use std::os::unix::net::UnixListener;
 /// ```ts
 /// import { createConnection } from 'node:net';
 /// ```
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 use std::os::unix::net::UnixStream;
 /// A borrowed path.
 /// What:
@@ -61,20 +73,8 @@ use std::os::unix::net::UnixStream;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 use std::path::Path;
-/// An owned path.
-/// What:
-///     `PathBuf` is a path this value owns.
-/// Why:
-///     A takeover claim remembers the lock file it made.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-#[cfg(target_os = "macos")]
-use std::path::PathBuf;
 /// Share a value between threads.
 /// What:
 ///     `Arc` is a counted reference,
@@ -232,29 +232,59 @@ impl Stop {
 /// Why:
 ///     Two servers meeting one stale file could both remove and bind,
 ///     leaving one on a name no path holds.
+///     The kernel holds the lock and gives it back when this file closes or its process dies,
+///     so a file left behind by a killed taker locks nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Claim = { path: string }; // removed on drop
+/// type Claim = { file: File }; // flock held until close
 /// ```
-#[cfg(target_os = "macos")]
-struct TakeoverClaim(
-    /// The lock file this claim made;
-    /// the file is removed when the claim drops.
-    PathBuf,
-);
+#[cfg(any(target_os = "macos", test))]
+struct TakeoverClaim {
+    /// The lock file whose open descriptor holds the kernel's lock;
+    /// closing it releases the lock.
+    _file: std::fs::File,
+}
 
-/// Releases the claim when it goes out of scope.
-#[cfg(target_os = "macos")]
-impl Drop for TakeoverClaim {
-    /// What:
-    ///     Removes the lock file this claim made.
-    /// Why:
-    ///     The next takeover of the address must find no lock left behind.
-    fn drop(&mut self) {
-        // The lock file's path is removed; a failure leaves a lock a later claim can inspect.
-        let _ = std::fs::remove_file(&self.0);
-    }
+/// What:
+///     Takes the takeover lock beside `path`,
+///     or says another process holds it.
+/// Why:
+///     The lock is the kernel's on an open file,
+///     never the file's mere existence,
+///     so a killed holder leaves no lock held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimTakeover = (path: string) => { const f = openSync(lockPath, 'a+'); return tryFlock(f) ? { held: f } : undefined; };
+/// ```
+#[cfg(any(target_os = "macos", test))]
+fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
+    // `with_extension` names the lock file beside the socket file.
+    let lock_path = path.with_extension("sock.taking-over");
+    // `OpenOptions::new()` opens the lock file whether it already exists or not; `?` returns its refusal.
+    // The file is never written, so `.truncate(false)` keeps an old taker's empty file as it was.
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(&lock_path)?;
+    // `flock` takes the kernel's exclusive lock without waiting; a held lock answers `WOULDBLOCK`.
+    return match rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
+        // `Ok(())` means this process holds the takeover lock now.
+        Ok(()) => Ok(Some(TakeoverClaim {
+            _file: file,
+        })),
+        // A held lock means another process is taking over now.
+        Err(error)
+            if error == rustix::io::Errno::WOULDBLOCK || error == rustix::io::Errno::AGAIN =>
+        {
+            Ok(None)
+        }
+        // Any other refusal is the caller's to read.
+        Err(error) => Err(error.into()),
+    };
 }
 
 /// What:
@@ -268,29 +298,21 @@ impl Drop for TakeoverClaim {
 /// ```ts
 /// function bind_path(path: string): Listener | undefined;
 /// ```
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 fn bind_path(path: &Path) -> io::Result<Option<UnixListener>> {
     // First try the plain bind; a free path returns at once.
-    let listener = match UnixListener::bind(path) {
+    match UnixListener::bind(path) {
         Ok(listener) => return Ok(Some(listener)),
-        Err(error) if error.kind() == io::ErrorKind::AddrInUse => error,
+        Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
         Err(error) => return Err(error),
-    };
-    // What: Another process taking the address over owns a lock file beside it; this one leaves it alone.
+    }
+    // What: Another process taking the address over holds the kernel's lock; this one leaves it alone.
     // Why:  Unlinking now would remove the socket the other process is binding.
-    let lock_path = path.with_extension("sock.taking-over");
-    let claim = match std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&lock_path)
-    {
-        Ok(file) => {
-            drop(file);
-            TakeoverClaim(lock_path)
-        }
-        // An existing lock means another process is taking over now.
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(None),
-        Err(error) => return Err(error),
+    let claim = match claim_takeover(path)? {
+        // `Some(claim)` is this process's right to take the stale file over.
+        Some(claim) => claim,
+        // `None` means another process is taking the address over now.
+        None => return Ok(None),
     };
     // Only a socket file is taken over, and any other file is the person's.
     let is_socket = match std::fs::symlink_metadata(path) {
@@ -330,12 +352,17 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
     // Each system's bind takes its own address shape.
     let bound_socket = match &address.0 {
         #[cfg(target_os = "linux")]
-        Bind::Abstract(address_name) => match UnixListener::bind_addr(address_name) {
-            Ok(bound) => bound,
-            Err(error) if error.kind() == io::ErrorKind::AddrInUse => return Ok(None),
-            Err(error) => return Err(error),
-        },
-        #[cfg(target_os = "macos")]
+        Bind::Abstract(address_name) => {
+            // `from_abstract_name` builds the standard address shape the listener binds to.
+            let socket_address =
+                std::os::unix::net::SocketAddr::from_abstract_name(address_name.as_bytes())?;
+            match UnixListener::bind_addr(&socket_address) {
+                Ok(bound) => bound,
+                Err(error) if error.kind() == io::ErrorKind::AddrInUse => return Ok(None),
+                Err(error) => return Err(error),
+            }
+        }
+        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => match bind_path(path)? {
             Some(bound) => bound,
             None => return Ok(None),
@@ -402,13 +429,19 @@ impl Listener {
                 )),
             }
         };
+        // What: Remove the socket file while this listener still owns it, before closing the socket.
+        // Why:  A new server that takes the path over between the two calls must not lose its own file.
+        match &self.stop.address.0 {
+            #[cfg(any(target_os = "macos", test))]
+            Bind::Path(path) => {
+                // A path socket leaves its file behind on close, so the server removes its own.
+                let _ = std::fs::remove_file(path);
+            }
+            #[cfg(target_os = "linux")]
+            Bind::Abstract(_name) => {}
+        }
         // `drop` frees the socket now; `.set(())` tells whoever waits that it is closed.
         drop(self.socket);
-        #[cfg(target_os = "macos")]
-        if let Bind::Path(path) = &self.stop.address.0 {
-            // A path socket leaves its file behind on close, so the server removes its own.
-            let _ = std::fs::remove_file(path);
-        }
         let _ = self.stop.closed.set(());
         return outcome;
     }

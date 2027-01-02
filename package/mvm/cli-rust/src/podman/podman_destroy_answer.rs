@@ -30,6 +30,19 @@
 //! // backend/end-with-process.ts and backend/provider-records.ts
 //! ```
 
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
+/// Why:
+///     Today's timeout override is read after JavaScript trimmed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
 /// Import clap's parsed option values of the `destroy` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -77,6 +90,22 @@ use crate::podman::podman_command::{
     run_with,
 };
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     A Podman destroy reads settings and records from who asked and prints failures to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import one Podman call's streams and status.
 /// What:
 ///     `ProgramAnswer` carries a call's exit status,
@@ -106,7 +135,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     gcloud_name_error,
-    logging_differs_from_plain,
+    logging_differs_from_plain_for,
 };
 
 /// Import the two hand-over checks shared with every backend's listing and destroy.
@@ -188,7 +217,7 @@ use crate::podman::podman_list_reading::{
 /// ```ts
 /// import { providerRecordsDir } from './backend/provider-record-types.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 
 /// Import the deliberate pause between two confirmation reads.
 /// What:
@@ -279,8 +308,29 @@ const DESTROY_TIMEOUT_ENV: &str = "MVM_PODMAN_DESTROY_TIMEOUT_MS";
 /// ```ts
 /// function destroyTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
-fn destroy_timeout_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(DESTROY_TIMEOUT_ENV, DESTROY_TIMEOUT_MS);
+fn destroy_timeout_ms(who: &WhoAsked) -> u64 {
+    // What: the variable's value as text, empty when unset.
+    // Why:  an empty value parses to zero and keeps the default.
+    let raw: &str = who
+        .environment_text(DESTROY_TIMEOUT_ENV)
+        .unwrap_or_default();
+    // What: the value with JavaScript's whitespace trimmed.
+    // Why:  Number ignores that same whitespace around a number.
+    let trimmed: &str = trim_javascript(raw);
+    // What: the parsed number, or NaN when the text is not one.
+    // Why:  a non-number keeps today's default.
+    let parsed: f64 = if trimmed.is_empty() {
+        0.0
+    } else {
+        trimmed.parse::<f64>().unwrap_or(f64::NAN)
+    };
+    // What: the number cut toward zero as `Math.trunc` does.
+    // Why:  today's function truncates before testing positivity.
+    let truncated: f64 = parsed.trunc();
+    if truncated.is_finite() && truncated > 0.0 {
+        return truncated as u64;
+    }
+    return DESTROY_TIMEOUT_MS;
 }
 
 /// Provider word whose record today's wrapper removes after a Podman destroy,
@@ -313,6 +363,7 @@ const PODMAN_PROVIDER: &str = "podman";
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every container is not this module's plain case.
@@ -331,7 +382,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  that logger belongs to today's program rather than this module.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: the `--by` reading, when one was written.
@@ -354,12 +405,12 @@ pub(crate) fn answer(
     }
     // What: the parsed Podman command words, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's config refusal, handed over before Podman starts.
-    let Some(command) = parse_podman_command() else {
+    let Some(command) = parse_podman_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the provider-record folder today's wrapper reads after the destroy.
     // Why:  an unresolvable folder is handed over before anything changes.
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the full container name Podman knows this machine by.
@@ -368,6 +419,7 @@ pub(crate) fn answer(
     // What: what `podman rm --force` answered, or the missing-program sentence.
     // Why:  a failed removal is reported with today's sentence and status one.
     let removed: ProgramAnswer = match run_with(
+        who,
         &command,
         // What: a stop time of zero seconds.
         // Why:  nothing in a machine answers the stop signal Podman would wait ten seconds for.
@@ -396,7 +448,7 @@ pub(crate) fn answer(
     }
     // What: how long this confirmation wait may keep reading the listing.
     // Why:  today's bound ends a wait that never sees the container gone.
-    let timeout_ms: u64 = destroy_timeout_ms();
+    let timeout_ms: u64 = destroy_timeout_ms(who);
     // What: when this wait gives up.
     // Why:  the bound is monotonic so a clock step neither shortens nor lengthens it.
     let deadline: Instant = Instant::now() + Duration::from_millis(timeout_ms);
@@ -413,6 +465,7 @@ pub(crate) fn answer(
         // What: what this confirmation `podman ps` answered, or the missing-program sentence.
         // Why:  a failure or timeout of the listing is today's refusal.
         let standing_answer: ProgramAnswer = match run_with(
+            who,
             &command,
             &["ps", "--all", "--format", "json"],
             list_timeout_ms(),
