@@ -536,24 +536,28 @@ private fun SlintFlickableSurface(
                 // });
                 // ```
                 val contentModifier = Modifier.layout { measurable, constraints ->
-                    val liveWidth = element.contentWidth.value
-                    val liveHeight = element.contentHeight.value
-                    val widthPx = if (liveWidth > 0f) (liveWidth * density.density).roundToInt() else -1
-                    val heightPx = if (liveHeight > 0f) (liveHeight * density.density).roundToInt() else -1
-                    val contentConstraints = Constraints(
-                        minWidth = if (widthPx >= 0) widthPx else constraints.minWidth,
-                        maxWidth = if (widthPx >= 0) widthPx else constraints.maxWidth,
-                        minHeight = if (heightPx >= 0) heightPx else constraints.minHeight,
-                        // Unbounded above: a child taller than the written height keeps its laid-out height as the
-                        // content box height (see the contentModifier note above), never a smaller one.
-                        maxHeight = Constraints.Infinity,
-                    )
-                    val placeable = measurable.measure(contentConstraints)
-                    layout(
-                        placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
-                        placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
-                    ) {
-                        placeable.place(0, 0)
+                    // The content takes its own sizes while it is measured, so a content height read before that is read
+                    // again afterwards: the Settings list kept one without its last row, which nobody could scroll to.
+                    readSizesThenMeasure(
+                        read = { element.contentWidth.value to element.contentHeight.value },
+                    ) { (liveWidth, liveHeight) ->
+                        val widthPx = if (liveWidth > 0f) (liveWidth * density.density).roundToInt() else -1
+                        val heightPx = if (liveHeight > 0f) (liveHeight * density.density).roundToInt() else -1
+                        val contentConstraints = Constraints(
+                            minWidth = if (widthPx >= 0) widthPx else constraints.minWidth,
+                            maxWidth = if (widthPx >= 0) widthPx else constraints.maxWidth,
+                            minHeight = if (heightPx >= 0) heightPx else constraints.minHeight,
+                            // Unbounded above: a child taller than the written height keeps its laid-out height as the
+                            // content box height (see the contentModifier note above), never a smaller one.
+                            maxHeight = Constraints.Infinity,
+                        )
+                        val placeable = measurable.measure(contentConstraints)
+                        layout(
+                            placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                            placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+                        ) {
+                            placeable.place(0, 0)
+                        }
                     }
                 }.onSizeChanged { size ->
                     runtime.recordContent(size.width / density.density, size.height / density.density)
