@@ -323,6 +323,7 @@ class FolderPickerRowsBehaviourWiringTest {
         scrollDown()
         scrollDown()
         val top: String = firstNameSeen()
+        ShadowLog.clear()
         width.value = WIDE_WIDTH_DP
         restoration.emulateSavedInstanceStateRestore()
         composeTestRule.waitForIdle()
@@ -331,7 +332,7 @@ class FolderPickerRowsBehaviourWiringTest {
         }
         try {
             composeTestRule.waitUntil(SHOW_WAIT_MS) {
-                wholeRowsLaidOut() && placedNodes(hasText("folder", substring = true) and inPicker()).isNotEmpty()
+                wholeRowsLaidOut()
             }
         } catch (timeout: Throwable) {
             /** Names the restored picker shows. */
@@ -340,7 +341,12 @@ class FolderPickerRowsBehaviourWiringTest {
             }
             throw AssertionError("after restore top=$top laidOut=${wholeRowsLaidOut()} names=$restoredNames", timeout)
         }
-        awaitName(top)
+        composeTestRule.waitForIdle()
+        /** Names the restored picker shows. */
+        val restoredNames = placedNodes(hasText("folder", substring = true) and inPicker()).map { node ->
+            node.config[SemanticsProperties.Text].first().text
+        }
+        assertTrue("after restore top=$top names=$restoredNames", top in restoredNames)
         assertSeen(top)
     }
 
