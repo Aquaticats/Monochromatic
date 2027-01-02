@@ -47,7 +47,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 ///  which is the program's own name for the switch.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
 /// The refusal of a command this wrapper is itself running as Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::refusal_when_started_as_git;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::refusal_when_started_as_git;
 /// Which locks one invocation may take of its repository,
 /// read from its words and environment before Git starts.
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
@@ -197,12 +197,12 @@ pub(crate) fn run_an_invocation(
         // The switch is read here, in the program, and the probe is asked for by the value it holds
         //  (`foundation/runtime_probe.rs` names no variable of this program's).
         let probe_asked: Option<OsString> =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
+            monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
         if runtime_probe::is_requested(probe_asked) {
             return Ending::Done(runtime_probe::run());
         }
         // From here on every real-Git start of this process runs with traditional hooks off.
-        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
+        monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
         // What: The locks a killed command of this repository left are met here, before this command reaches Git, unless
         //  the invocation's whole answer takes no lock of the repository.
         // Why:  A lock whose holder the wrapper's own record proves gone protects nothing, and waiting a minute for that

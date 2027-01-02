@@ -18911,8 +18911,6 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   and which the client's timing record states under the same name.
   `index` holds the milliseconds of each part of the index update,
   in the order they run:
-  `beforeLock` (the stat refresh,
-  which no commit waits for),
   `cleanup`,
   `copy`,
   `reset`,
@@ -24474,6 +24472,29 @@ and `Refs #N` as the form that names it without closing it.
 One warning is emitted for each closing word found,
 on the command's standard error.
 
+For a commit that brings a function whose body stands word for word somewhere else in the repository,
+`code` is `commit/copied-functions`.
+Each `message` names both places and asks the person to use the function that is there or to move it into a package both use:
+`` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+A function counts from five code lines on,
+in `.rs` and `.ts` files outside any `doc/` folder,
+and only when its body checksum was not already in that file's parent version.
+A commit prints at most ten such lines,
+then one line `{n} more copied functions are in this commit.` counting the rest.
+A merge commit,
+a commit another policy refuses,
+and a commit with no changed `.rs` or `.ts` file outside `doc/` say nothing.
+The commit service writes the index of the functions on `main` at
+`<common Git directory>/monochromatic-git-policy-cli/functions-index`,
+through `functions_index_path` in `monochromatic-waits-logs-and-checksums`.
+The commit preparation reads only that one file,
+checks every indexed place in the committer's tree before printing it,
+and compares the changed files with each other too,
+so a missing or unreadable index still names two copies within one commit.
+A missing index is quiet;
+a damaged or unreadable one writes why it was skipped to the service log and contributes no place.
+The warning never stops a commit and never changes its exit status.
+
 ### Stream and exit contract
 
 Wrapper policy events use stderr.
@@ -24748,6 +24769,12 @@ Each commit passes through three phases:
     capture the invocation facts,
     build a private index for the selection,
     refresh the stat data of that private index when it no longer describes the worktree
+    (an explicit-path commit marks every entry the base shares unchanged assume-unchanged in its private copy,
+    unless its command line may open an editor;
+    so that refresh and the scratch `git commit` ask about the named changed files and never about every tracked file,
+    and a commit that may open an editor writes no mark,
+    so its status template stays as it is today,
+    and the bit never reaches the real index or the index a landing installs),
     (by the fields Git compares,
     which do not include the device number:
     a Git compiled without `USE_STDEV` leaves it as recorded,
@@ -28695,6 +28722,38 @@ For injected commit-only semantics:
     and a lock held across the copy would stop them to protect a path nothing named.
     The stat refresh of the private index runs after it,
     on that index alone (`commit_index_stat_refresh.rs`).
+    After the staging of step 3,
+    when the command line gives a message and opens no editor,
+    every private index entry whose path the private index does not hold differently from the base tree
+    (its mode and its object equal the base's) carries the assume-unchanged bit,
+    written in process by `commit_index_unchanged_marks.rs`.
+    A command line that may open an editor writes no mark,
+    because its status template reads this private index and the mark would hide worktree changes from it.
+    Git's `refresh_cache_ent` returns before its `lstat` for that bit (`read-cache.c`),
+    and the wrapper's staleness walk skips the same entries (`commit_index_stat_staleness_left_to_git.rs`),
+    so a commit that names files asks the file system about the files it names and never about every tracked file.
+    The paths that differ are read from Git's own `diff --cached --name-only -z <base>` request,
+    so a directory,
+    a pattern and a pathspec mode name exactly the entries Git stages.
+    The bit is written only in the private index,
+    with the times that index already had:
+    the real index is never written by a preparation,
+    and the landing reads the staging index only for path,
+    object,
+    mode and stat data (`index_reset_worktree_stat_carried.rs`) and installs its own copy of the live index.
+    Every reader of the private index answers the same with the bit:
+    `git add` and `read-tree`,
+    `git update-index`,
+    the `diff-index --cached` and `diff --cached` listings,
+    `ls-files --stage` and `ls-files --unmerged`,
+    `git check-attr` and `git write-tree` read entries and objects and not the worktree;
+    the scratch `git commit` skips the marked entries and still writes every entry into its tree;
+    a policy correction through `git update-index --index-info` keeps the flags of entries it does not write
+    and clears the flag on the path it writes.
+    A commit that names no files (`--all`,
+    a plain commit of what is staged,
+    a merge) keeps the earlier behavior and writes no mark,
+    and a rebuild after the branch moved (`initialize_retry_index`) keeps its own stat refresh.
 2.  Carry into that index every selected entry that the real index stages as an addition
     (`git diff-index --cached --diff-filter=A` against the base,
     with the same pathspecs;
@@ -31360,8 +31419,6 @@ its parts `index_cleanup_ms`,
 `index_stat_ms`,
 `index_carry_ms`,
 `index_install_ms` and `index_owed_ms`,
-`index_before_lock_ms` (the stat refresh made before the lock was taken,
-which is a phase of the landing and no part of `index_update_ms`),
 `lock_hold_ms` (how long the landing held the index,
 not a phase),
 `queued_behind` (how many requests were still waiting for their answer when the landing finished,

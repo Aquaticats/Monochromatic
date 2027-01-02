@@ -40,7 +40,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
     unchanged,
     workspace,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// The incumbent's two-space manifest with the given fields.
 fn manifest(fields: &str) -> String {

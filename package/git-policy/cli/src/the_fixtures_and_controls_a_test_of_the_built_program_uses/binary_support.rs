@@ -58,7 +58,7 @@ pub fn hermetic(
         // No run reaches the host's journal: the entries the wrapper sends go to an abstract name nobody listens at, unless a
         //  control binds the name it passes itself.
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             "@cli-git-test-journal-nobody-hermetic",
         )
         .current_dir(&fixture.root);
@@ -210,7 +210,7 @@ fn bounded_for_with_group(
     // The place a waiting commit is told is a line a healthy commit must not print, so it is set past the bound that
     //  ends this command: a control that checks the line itself sets its own.
     command.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
         seconds,
     );
     return command;
@@ -493,7 +493,7 @@ pub fn registered_transaction(repo: &Path) -> PathBuf {
 /// ```ts
 /// const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 /// ```
-pub fn dead_copy_owner() -> git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
+pub fn dead_copy_owner() -> monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
     let mut command: Command = Command::new("sleep");
     command
         .arg("60")
@@ -513,9 +513,9 @@ pub fn dead_copy_owner() -> git_policy_cli::waits_logs_names_and_checksums_used_
         crate::support_observation_bound::REAPING,
     )
     .expect("child is reaped");
-    return git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    return monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
-        pid_namespace: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
+        pid_namespace: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
 }

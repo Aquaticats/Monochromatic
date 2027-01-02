@@ -61,7 +61,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 /// Import the repository location's worktree top level.
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// Import the environment's one variable lookup.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// Import the repair tool run with standard input.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::run_tool_with_input;
 /// Import the command's bounds and run result.

@@ -20,8 +20,8 @@
 //! const source = await mergeAttributeSource(tree, conflicts, probe); // 'invocation' | 'unknown' | { tree }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::GitRunner;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::{
@@ -359,7 +359,7 @@ pub fn attribute_tree_variables_on_the_runtime(
     )) {
         Ok(found) => found,
         Err(refusal) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!("the attribute tree could not be read, so none is named: {refusal}")
                     .as_str(),

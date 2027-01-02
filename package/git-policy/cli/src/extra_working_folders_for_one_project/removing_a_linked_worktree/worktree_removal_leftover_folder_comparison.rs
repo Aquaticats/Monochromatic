@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the Git setup and its request/answer types.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the bounded process walk that says whether anything works in the folder.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;
 /// Import the read-only boundary look that refuses mounts and subvolumes.

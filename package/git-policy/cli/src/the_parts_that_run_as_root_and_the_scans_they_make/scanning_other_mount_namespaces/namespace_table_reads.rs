@@ -35,7 +35,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     MountFacts,
     parse_mount_table,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     read_plain_file,
     read_plain_file_at,
 };
@@ -46,7 +46,7 @@ use std::path::{
 
 /// The bound one representative mount table is read within,
 /// the wrapper's own bound for a table another namespace holds.
-pub const MOUNT_TABLE_LIMIT: u64 = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT;
+pub const MOUNT_TABLE_LIMIT: u64 = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT;
 
 /// The file a thread's mount table is read from.
 pub const MOUNT_TABLE_FILE: &str = "mountinfo";

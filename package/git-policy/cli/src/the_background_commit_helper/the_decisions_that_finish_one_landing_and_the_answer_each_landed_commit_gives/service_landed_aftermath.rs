@@ -28,7 +28,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 };
 /// The events the result carries.
 /// A diagnostics line.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// The record of a held commit.
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
@@ -59,7 +59,7 @@ pub struct ServiceCommit {
 }
 
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -98,9 +98,9 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     NativeInputs,
     Ready,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{
@@ -235,7 +235,7 @@ pub(crate) fn after_a_silent_or_failed_service(
                 cwd: placed.invocation.cwd,
                 journal: placed.journal,
                 id: placed.request_id,
-                wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOKING_FOR_A_LANDED_COMMIT,
+                wait: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOKING_FOR_A_LANDED_COMMIT,
             })
         }
         _ => None,
@@ -366,7 +366,7 @@ pub(crate) fn the_held_ending(
     let _written = writeln!(
         notes,
         "{}: {words}",
-        crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
+        monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM.current
     );
     return ServiceCommit {
         result: TransactionResult {

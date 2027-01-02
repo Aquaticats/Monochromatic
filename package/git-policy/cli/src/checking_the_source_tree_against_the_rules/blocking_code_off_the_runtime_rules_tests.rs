@@ -258,29 +258,29 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the waiting notice writes from a thread of its own until the commit ends; the notice's own task replaces it when the commit path is a task",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/log_generations_kept_to_a_bound.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/log_generations_kept_to_a_bound.rs",
         rule: "thread-start",
         why: "one thread trims the log generations; a job of the blocking pool replaces it",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs",
         rule: "thread-start",
         why: "the writer of the notice stream, which a reader must never hold",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the writer of the diagnostic lines, which a reader must never hold: the wait belongs to a thread because the \
               line is said wherever the code reaches it, and the process waits for it once and bounded at its end; \
               a bounded write without a thread removes it",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the one thread that writes the service's log lines, and it exists because a caller must never wait for the stream: a landing was held 7.35 s by a full FIFO, and the journal's own disk held commits for 56 to 199 s (the audit of 0.6.1-alpha.14). Its job never returns while the process runs, which a job of the blocking pool cannot be, so nothing of that pool replaces it; the entry goes when the process's log is a stream a write cannot wait on, where a caller writes its own line",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/scratch_entry_removal.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file/scratch_entry_removal.rs",
         rule: "thread-start",
         why: "the removal of a scratch entry on a thread it starts, awaited under a ceiling",
     },
@@ -306,17 +306,25 @@ pub(super) const ALLOWED: &[Allowed] = &[
               the blocking pool",
     },
     Allowed {
+        file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_functions_index.rs",
+        rule: "thread-start",
+        why: "the update of the functions index of main starts Git through `run_on_runtime`, whose `Handle::try_current` also \
+              holds on a thread of the blocking pool, so that job would be told the runtime was asked for from inside itself; the \
+              upkeep awaits the job under `AFTER_COMMIT_STATE_CEILING`, so no worker of the runtime is held. The entry goes when \
+              the Git steps of the index are awaited",
+    },
+    Allowed {
         file: "running_every_check_in_order/fixing_markdown_in_process/markdown_linter_guard.rs",
         rule: "thread-start",
         why: "the guarded Markdown linter; its thread is also what the no-progress watcher reads",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
         rule: "thread-start",
         why: "the line a long `git worktree add` prints while it runs, on a thread of its own so a stream nobody drains never holds the add; the add's own task replaces it when the add path is a task",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/recording_where_worktree_add_spent_its_time/add_standing_notice.rs",
         rule: "blocking-sleep",
         why: "the cadence of that line, a pause of a thread that holds nothing else; `tokio::time::sleep` replaces it when the add path is a task",
     },
@@ -345,7 +353,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
     },
     // The pauses of a synchronous face, each waiting for the step that owns its conversion.
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/name_held_while_one_thread_publishes_it.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file/name_held_while_one_thread_publishes_it.rs",
         rule: "blocking-sleep",
         why: "the macOS and Windows fallback of the name wait; on Linux the same wait is a futex",
     },
@@ -526,7 +534,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks for a control's release file while the warm request's look at the processes is parked, and only the control variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_WARM_SCAN_PARK`) arms it: a request without it passes at once. The pause runs inside the job `work_within` wraps, not on a worker of the runtime, and it ends at the control's release file or at `CONTROL_PARK_CEILING` (60 s), so a control that ended leaves no thread parked. The entry goes when the park is replaced by a signal the control sends rather than a file the request polls",
     },
     Allowed {
-        file: "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
+        file: "package/waits-logs-and-checksums/core-rust/src/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a phase's release, on the synchronous face",
     },

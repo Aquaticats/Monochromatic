@@ -124,7 +124,8 @@ async function pathStands(path: string,): Promise<boolean> {
  */
 async function writeStandInPrograms(bin: string,): Promise<void> {
   /**
-   The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode.
+   The utmctl stand-in: reads state/utm.json, logs calls, honours silent mode,
+   world-level failDelete and a row's own failDelete.
    */
   const utmctl = `#!/usr/bin/env node
 const fs = require('node:fs')
@@ -159,7 +160,8 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
   } else if (cmd === 'stop') {
     if (!setStatus('stopped')) noSuchMachine()
   } else if (cmd === 'delete') {
-    if (world.failDelete) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (!changeTheMachineList((now) => {
+    const failingRow = rows.find((r) => (r.uuid === uuid) && r.failDelete)
+    if (world.failDelete || failingRow) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (!changeTheMachineList((now) => {
       const at = now.rows.findIndex((r) => r.uuid === uuid)
       if (at !== -1) now.rows.splice(at, 1)
       return at !== -1

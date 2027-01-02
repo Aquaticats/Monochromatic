@@ -40,9 +40,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 
 /// The version of the record of what Git's update left.
 pub const LANDED_RECORD_SCHEMA_VERSION: i64 = 1;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::ObjectWriter;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::ObjectWriter;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::string_field;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_directory;
 use std::path::{
     Path,
@@ -235,7 +235,7 @@ fn encode_one(landed: &LandedFile) -> String {
         .string("pathHex", hex_of(landed.path.as_slice()).as_str())
         .string(
             "path",
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(landed.path.as_slice()).as_str(),
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(landed.path.as_slice()).as_str(),
         )
         .string(
             "holds",
@@ -325,10 +325,10 @@ pub fn encode_landed_record(
 /// function parseLandedRecord(bytes: Uint8Array): LandedFile[] | undefined;
 /// ```
 pub fn parse_landed_record(bytes: &[u8]) -> Option<Vec<LandedFile>> {
-    let text: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes)?;
+    let text: &str = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::decode_fatal(bytes)?;
     let map: serde_json::Map<String, serde_json::Value> =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text)?;
-    if !crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::number_equals(
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::parse_object(text)?;
+    if !monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::number_equals(
         &map,
         "schemaVersion",
         LANDED_RECORD_SCHEMA_VERSION,
@@ -405,7 +405,7 @@ pub fn write_landed_record(
     let partial: PathBuf = partial_landed_record_path(git_dir, transaction_id);
     // A kill inside an earlier write of this same record leaves its private name; it holds no reading this command wants.
     let _stale = std::fs::remove_file(partial.as_path());
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced(
+    if let Err(error) = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced(
         partial.as_path(),
         bytes.as_bytes(),
     ) {
@@ -464,9 +464,9 @@ pub fn read_landed_record(
     git_dir: &Path,
     transaction_id: &str,
 ) -> Vec<LandedFile> {
-    let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let Ok(bytes) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         landed_record_path(git_dir, transaction_id).as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     ) else {
         return Vec::new();
     };

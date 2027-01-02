@@ -100,7 +100,7 @@ impl std::fmt::Display for SingleFlightError {
                  not run for ever, so the merge it was computing is not made. Nothing was changed: the commit is kept, no reference \
                  moved and the worktree was not touched. Hint: a merge driver that keeps working without returning does this; make \
                  it return, or set {} higher",
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::MERGE_CEILING_VARIABLE
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::MERGE_CEILING_VARIABLE
             ),
         };
     }

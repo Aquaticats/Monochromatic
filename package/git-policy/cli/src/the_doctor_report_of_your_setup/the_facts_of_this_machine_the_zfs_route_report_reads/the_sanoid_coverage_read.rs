@@ -36,12 +36,12 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
 /// The filesystem type the checkout's own mount check reads.
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
 /// A bounded read that refuses links and non-files.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Where a command starts,
 /// so the question runs in that directory rather than reading the process's.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// The one chromapm cache-folder question and its answer reader.
-use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::cache_folder_question::{
+use monochromatic_waits_logs_and_checksums::asking_chromapm_for_cache_folders::cache_folder_question::{
     CacheFolder,
     cache_folders,
 };

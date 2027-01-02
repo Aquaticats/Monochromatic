@@ -20,10 +20,10 @@
 //! ```
 
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::{
     GitRunFailure,
     exit_code,
@@ -32,7 +32,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 };
 /// Who a real-Git start runs for:
 /// this step reruns the command the person typed.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::waiting_for_the_services_hold::{
     Waited,
     foreign_holds,
@@ -44,7 +44,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SERVICE_HOLD_CEILING;
 use std::ffi::OsString;
 use std::io::{
     Read,
@@ -176,7 +176,7 @@ pub(crate) fn run_once(
         .spawn_retrying()
         .map_err(GitRunFailure::BeforeStart)?;
     // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
+    monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(child.id());
     let status: std::process::ExitStatus = child.wait().map_err(GitRunFailure::AfterStart)?;
     return Ok(outcome_of(status));
 }
@@ -217,7 +217,7 @@ pub(crate) fn run_plainly(
         Some(Err(error)) => {
             return ForwardedRun::Failed {
                 stderr: error.line(real_git),
-                code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
         None => {}
@@ -227,7 +227,7 @@ pub(crate) fn run_plainly(
         Ok(ChildOutcome::Signaled(signal)) => ForwardedRun::Killed(signal),
         Err(error) => ForwardedRun::Failed {
             stderr: error.line(real_git),
-            code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+            code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         },
     };
 }
@@ -293,7 +293,7 @@ pub fn run_again_within(
             Err(error) => {
                 return ForwardedRun::Failed {
                     stderr: error.line(real_git),
-                    code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                    code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
         };
@@ -319,7 +319,7 @@ pub fn run_again_within(
                 name,
                 ceiling.saturating_sub(began.elapsed()),
                 Cadence::from_environment(
-                    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
+                    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::NOTICE_INTERVAL_VARIABLE,
                 ),
                 &mut std::io::stderr(),
             );

@@ -83,7 +83,7 @@ pub(crate) fn take_the_window() -> std::sync::MutexGuard<'static, ()> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     CEILING.store(-1, Ordering::SeqCst);
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::clear_the_stall_ceiling();
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::clear_the_stall_ceiling();
     LOOKS_THAT_FOUND_THE_STEP.store(0, Ordering::SeqCst);
     *A_DELAY_BETWEEN_LOOKS
         .lock()

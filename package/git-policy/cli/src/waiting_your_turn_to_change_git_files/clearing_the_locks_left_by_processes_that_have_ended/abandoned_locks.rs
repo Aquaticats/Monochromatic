@@ -55,7 +55,7 @@
 //! ```
 
 /// The common Git directory that holds the records of the processes started here.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// The proof and the removal of one lock.
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_lock_proving as proving;
 /// The words for what a clearance proved and what a standing lock is.
@@ -65,11 +65,11 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
 };
 /// The read of the records,
 /// for the judgement of every lock and the sweep that keeps only the ones that explain a lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
 /// The records themselves:
 /// the repository this command works in,
 /// and the account of this process.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     record_this_process,
     remember_repository,
     the_self_record_is_this_processs,

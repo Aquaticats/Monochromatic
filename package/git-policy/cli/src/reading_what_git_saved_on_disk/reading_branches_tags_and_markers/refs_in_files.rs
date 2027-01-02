@@ -20,7 +20,7 @@
 
 #![cfg(unix)]
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use std::path::{
     Path,
     PathBuf,
@@ -233,7 +233,7 @@ impl Refs {
         let bytes: Vec<u8> =
             match read_regular_file(self.directory.join("packed-refs").as_path(), PACKED_LIMIT) {
                 Ok(bytes) => bytes,
-                Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Some(0),
+                Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Some(0),
                 Err(_) => return None,
             };
         let text: &str = std::str::from_utf8(bytes.as_slice()).ok()?;
@@ -273,7 +273,7 @@ impl Refs {
         let bytes: Vec<u8> =
             match read_regular_file(self.directory.join("packed-refs").as_path(), PACKED_LIMIT) {
                 Ok(bytes) => bytes,
-                Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
+                Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
                     return Some(Vec::new());
                 }
                 Err(_) => return None,

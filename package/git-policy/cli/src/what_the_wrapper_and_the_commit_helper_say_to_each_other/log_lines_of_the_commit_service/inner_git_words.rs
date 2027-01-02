@@ -20,20 +20,20 @@
 
 /// Masks the userinfo of any URL in Git's words,
 /// as every journal entry of the service is masked.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The entry from a wrapper a person ran,
 /// which only Linux writes.
 #[cfg(target_os = "linux")]
-use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry;
+use monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry;
 /// The priority an entry carries,
 /// and the service's way to write one.
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::{
     in_service,
     log_entry,
 };
 /// The captured output of one Git start.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 
 /// The field a reader filters the journal on to find the entries of this module.
 pub const COMMAND_FIELD: &str = "CLI_GIT_INNER_COMMAND";

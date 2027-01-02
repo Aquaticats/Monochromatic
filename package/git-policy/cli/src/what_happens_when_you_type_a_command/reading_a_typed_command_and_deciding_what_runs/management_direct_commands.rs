@@ -24,13 +24,13 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     legacy_warning_events,
     load_identity_config,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import the sibling modules the decision combines.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
     Action,
     failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::{
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::{
     child_environment_overlay,
     environment_value,
 };
@@ -49,7 +49,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::Controls;
 /// A scope that cannot be projected is a `transaction-failed` engine failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// The direct fix:
 ///  converge corrections in memory,
 ///  then install them.
@@ -75,7 +75,7 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::o
     run_policy_pass,
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::work_not_ported_yet::{
     unported_from_unavailable,
     unported_notice,

@@ -91,6 +91,7 @@ fn selected(
         repo.join(".git").join("index").as_path(),
         indexes,
         &choice,
+        false,
     )?;
     return Ok(list_changed_index_paths(
         &git_context(),
@@ -891,6 +892,7 @@ fn a_carried_addition_whose_name_holds_a_glob_character_stages_under_literal_pat
         repo.join(".git").join("index").as_path(),
         &indexes,
         &choice,
+        false,
     )
     .expect("the literal path stages");
     assert!(

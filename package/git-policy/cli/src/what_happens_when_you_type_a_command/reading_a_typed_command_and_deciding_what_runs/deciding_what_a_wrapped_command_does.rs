@@ -36,7 +36,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     stage_ending,
 };
 /// Import the status a failure or a refusal ends with.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::GlobalOutcome;
 /// The preparation of a command that loads configuration,
 ///  the real commit that runs through the transaction,
@@ -81,7 +81,7 @@ use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_
     command_region,
     command_word,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::hints_after_a_finding::manual_push_failure_hint;
 /// Import the shipped checks and the facts provider they ask.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
@@ -98,7 +98,7 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::o
     run_policy_pass,
 };
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.

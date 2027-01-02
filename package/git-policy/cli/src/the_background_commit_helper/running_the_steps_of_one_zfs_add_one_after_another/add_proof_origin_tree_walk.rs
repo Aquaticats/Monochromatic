@@ -35,7 +35,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// import { giveWayIfAsked } from './unfinished_add_attempt_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_slash;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
@@ -125,7 +125,7 @@ pub(super) fn entries_of(root: &Path) -> Result<BTreeMap<Vec<u8>, TreeEntry>, St
                 ));
             }
         }
-        let mut names: Vec<OsString> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(folder) {
+        let mut names: Vec<OsString> = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(folder) {
             Ok(found) => found,
             Err(error) => {
                 return Err(format!(

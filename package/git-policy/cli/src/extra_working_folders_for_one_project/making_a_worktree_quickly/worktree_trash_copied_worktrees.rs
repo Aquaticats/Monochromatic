@@ -10,7 +10,7 @@
 //! await setAsideNested(aside, copies);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use super::set_aside_entries::{Aside, CheckedCopy};
 use std::path::{Path, PathBuf};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{

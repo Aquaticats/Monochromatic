@@ -102,7 +102,7 @@ pub enum Base {
 pub enum SymbolicHead {
     /// `HEAD` is symbolic to this ref,
     /// by the bytes Git printed for its name.
-    Branch(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName),
+    Branch(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName),
     /// `HEAD` is detached.
     Detached,
 }
@@ -227,7 +227,7 @@ pub(crate) const CORRECTIONS_FILE_NAME: &str = "worktree-corrections.json";
 
 /// The JSON text of correction debts.
 pub(crate) fn correction_debts_json(records: &[CorrectionDebt]) -> String {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
+    use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
     let mut items: Vec<serde_json::Value> = Vec::new();
     for record in records {
         let mut item: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
@@ -255,7 +255,7 @@ pub(crate) fn correction_debts_json(records: &[CorrectionDebt]) -> String {
 /// Reads correction debts from their JSON text,
 /// or none when damaged.
 pub(crate) fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
+    use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as pb;
     let Ok(serde_json::Value::Array(items)) = serde_json::from_str(text) else {
         return Vec::new();
     };
@@ -307,7 +307,7 @@ pub(crate) fn write_correction_debts(
                 record.intended.as_ref(),
                 format,
             );
-        let after_oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(after_digest.as_slice());
+        let after_oid: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(after_digest.as_slice());
         debts.push(CorrectionDebt {
             path: record.path.clone(),
             git_mode: record.git_mode.clone(),
@@ -317,7 +317,7 @@ pub(crate) fn write_correction_debts(
     }
     let text: String = correction_debts_json(debts.as_slice());
     if let Err(error) = std::fs::write(scratch.join(CORRECTIONS_FILE_NAME), text.as_bytes()) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "corrections",
             format!(
                 "the corrections of this commit could not be recorded in {}: {error}",
@@ -332,6 +332,6 @@ pub(crate) fn write_correction_debts(
 /// or none when it carried none.
 pub(crate) fn read_correction_debts(scratch: &std::path::Path) -> Vec<CorrectionDebt> {
     let text: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(scratch.join(CORRECTIONS_FILE_NAME).as_path()).unwrap_or_default();
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(scratch.join(CORRECTIONS_FILE_NAME).as_path()).unwrap_or_default();
     return correction_debts_of_json(text.as_str());
 }

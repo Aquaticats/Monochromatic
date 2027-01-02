@@ -38,7 +38,7 @@ use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_an
     GitStatus,
     GitStep,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

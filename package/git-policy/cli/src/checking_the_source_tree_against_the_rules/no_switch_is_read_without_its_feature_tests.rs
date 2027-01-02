@@ -49,11 +49,11 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::lock
     BirthTimes,
     times_in_force,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
@@ -66,7 +66,7 @@ use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_se
     PARK_VARIABLE,
     the_answer_waits_where_a_control_says,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::TestSwitch;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_probe::probe_test_switch::{
     KEEP_DESCRIPTOR_VARIABLE,
@@ -74,7 +74,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_start_pr
     keep_descriptor_from_environment,
     test_switch_from_environment,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
     PHASE_SIGNAL_VARIABLE,
     Phase,
     reach_transaction_phase,
@@ -196,7 +196,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     // The address an entry goes to: a released run reaches nothing here, because a unit-test build that was given no
     // switch names no socket at all, and a build that read the switch would name the one this run was given.
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::target(),
+        monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::target(),
         None,
         "a release build read {TEST_SOCKET_VARIABLE}"
     );
@@ -225,7 +225,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     let probe_environment: Vec<(OsString, OsString)> =
         vec![(OsString::from(RUNTIME_PROBE_VARIABLE), OsString::from("1"))];
     assert!(
-        !is_requested(crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(
+        !is_requested(monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value_in(
             probe_environment.as_slice(),
             RUNTIME_PROBE_VARIABLE
         )),
@@ -265,7 +265,7 @@ fn the_answers_a_build_without_the_feature_gives() {
 
     asking(PHASE_SIGNAL_VARIABLE);
     // The marker would end this process; returning at all is the answer.
-    let reached: Result<(), crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError> =
+    let reached: Result<(), monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PhaseMarkerError> =
         reach_transaction_phase(Phase::MergeIntent, None);
     assert!(
         reached.is_ok(),

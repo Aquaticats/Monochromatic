@@ -34,7 +34,7 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
     StatFields,
     StatLookup,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin_step,
     end_step,
 };
@@ -45,7 +45,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     ContentTarget,
     tree_fields_by_content,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashSet;
 use std::ffi::OsStr;
@@ -226,7 +226,7 @@ pub(crate) fn install_index(
     );
     end_step(install_index_file_entered);
     let report: String = install_index_file_outcome?;
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("takeSnapshot", report.as_str());
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("takeSnapshot", report.as_str());
     return Ok(state);
 }
 

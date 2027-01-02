@@ -224,7 +224,7 @@ pub(crate) fn client(
         serving,
         answer_ceiling,
         withdraw_ceiling,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
     );
 }
 
@@ -569,7 +569,7 @@ fn a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_it
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     // What: The steps this control's own fixture takes, recorded so a red reads what the test did beside what its request did.
@@ -699,7 +699,7 @@ fn a_commit_whose_record_folder_was_taken_away_after_the_service_started_still_l
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let serving: Serving = serve_on_a_thread(context, "record-folder");
     // What: the control waits until the service has made its folder, so the removal below is the removal of a live
@@ -774,7 +774,7 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: Some(hold),
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let serving: Serving = serve_on_a_thread_with_settings(context, "place", settings);
     let config: ClientConfig = ClientConfig {
@@ -850,7 +850,7 @@ fn the_commit_inside_a_branch_write_that_does_not_return_is_reported_as_not_know
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_step_instants::step(world.root.as_path(), "fixture/service-started");
@@ -921,8 +921,8 @@ fn the_error_for_a_commit_behind_a_hung_write_names_the_way_out() {
     let text: String = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render(&failure);
     assert!(
         text.contains("21 minutes")
-            && text.contains(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND)
-            && text.contains(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LOG_COMMAND),
+            && text.contains(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND)
+            && text.contains(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::LOG_COMMAND),
         "{text}"
     );
 }
@@ -953,8 +953,8 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
         // ```ts
         // const steps = CurrentStepRecord.inTheLandingAt(board.directory);
         // ```
-        let steps: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord =
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
+        let steps: monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord =
+            monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::in_the_landing_at(
                 board.directory.clone(),
             );
         assert_eq!(
@@ -999,7 +999,7 @@ fn a_client_is_told_it_is_inside_the_write_when_the_write_starts() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     let serving: Serving =
@@ -1062,7 +1062,7 @@ fn a_commit_inside_a_write_says_nothing_of_it_before_its_wait_has_mattered() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.context.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     context.git.real_git = hanging;
     let serving: Serving = serve_on_a_thread(context, "says-nothing");

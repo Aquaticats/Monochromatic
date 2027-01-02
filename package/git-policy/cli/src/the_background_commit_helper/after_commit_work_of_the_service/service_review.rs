@@ -22,10 +22,10 @@
 //! const outcome = await reviewLanded(names, sha, subject, read, options);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::{
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::{
     KEY_VARIABLES,
     ReviewKey,
 };
@@ -56,7 +56,7 @@ use crate::reviewing_landed_commits_against_standards::git_reads_of_a_review::{
     read_names,
 };
 use crate::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::commit_subject;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -260,7 +260,7 @@ pub fn review_item(
         context,
         item,
         options,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
 }
 
@@ -341,7 +341,7 @@ pub async fn review_item_awaiting(
         context,
         item,
         options,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     )
     .await;
 }

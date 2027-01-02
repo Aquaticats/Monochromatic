@@ -16,7 +16,7 @@ use super::super::commit::{
 };
 use crate::support::shorten_reference_lock_wait;
 use crate::support_running_a_command_and_reading_the_answer::git;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use super::super::dead_index_lock::run_in_the_first_process_namespace;
 use super::diverged_with_remote;
 use crate::support_fixture_directories::fixture;
@@ -82,7 +82,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
         &["pull", "--no-rebase", "--no-edit"],
     );
     command.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
         format!("merge-intent:pause:{}", markers.display()),
     );
     command
@@ -419,7 +419,7 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
         MergeIntent,
         write_merge_intent,
     };
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
         TransactionOwner,
         current_transaction_owner,
     };
@@ -1047,7 +1047,7 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
         &["pull", "--no-rebase", "--no-edit"],
     );
     pull.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
         format!("merge-intent:pause:{}", markers.display()),
     );
     pull.stdin(std::process::Stdio::null())
@@ -1095,9 +1095,9 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
         &["update-ref", "refs/heads/main", held_commit.as_str()],
     );
     let index_lock: PathBuf = repo.join(".git/index.lock");
-    let marked: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+    let marked: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
         0,
-        &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+        &monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
     )
     .expect("this process has a marker identity");
     std::fs::write(index_lock.as_path(), marked.as_bytes())
@@ -1194,7 +1194,7 @@ fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
         &["pull", "--no-rebase", "--no-edit"],
     );
     pull.env(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
+        monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE,
         format!("merge-intent:pause:{}", markers.display()),
     );
     pull.stdin(std::process::Stdio::null())
@@ -1233,9 +1233,9 @@ fn a_saved_pull_lands_while_the_service_finishes_its_own_hold_on_the_index() {
         let _removed = std::fs::remove_file(path);
     }
     let index_lock: PathBuf = repo.join(".git/index.lock");
-    let marked: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
+    let marked: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text(
         0,
-        &git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
+        &monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity,
     )
     .expect("this process has a marker identity");
     std::fs::write(index_lock.as_path(), marked.as_bytes())
@@ -1377,7 +1377,7 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
         MergeIntent,
         write_merge_intent,
     };
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
     let fixture: Fixture = fixture("pull-held-foreign-index-lock");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     shorten_reference_lock_wait(&fixture);

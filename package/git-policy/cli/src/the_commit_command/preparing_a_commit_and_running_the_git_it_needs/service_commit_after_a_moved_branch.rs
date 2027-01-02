@@ -20,7 +20,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     CommitInvocation,
     TransactionStop,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::amended_fields;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::the_background_commit_helper::landing_commits::service_branch_shows::branch_moved;
@@ -35,7 +35,7 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
     Captured,
     retry_of,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::Base;
 use std::ffi::OsString;
 use std::path::PathBuf;

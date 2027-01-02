@@ -17,7 +17,7 @@
 //! ```
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     ServiceMessage,
 };
@@ -78,7 +78,7 @@ pub(crate) async fn is_foreign(
         #[cfg(test)]
         {
             let held_point: String = instance_read_point(git_dir.as_path());
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::run_on_any_thread(held_point.as_str());
+            monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::run_on_any_thread(held_point.as_str());
         }
         return instance_of(git_dir.as_path()) != mine;
     })
@@ -118,7 +118,9 @@ pub(crate) async fn refuse_a_message_for(
 }
 
 /// Tells a client that the service cannot take its request now.
-pub(crate) async fn tell_unavailable(write_half: &mut OwnedWriteHalf) {
+pub(crate) async fn tell_unavailable<Stream: tokio::io::AsyncWrite + Unpin>(
+    write_half: &mut Stream
+) {
     send(
         write_half,
         &ServiceMessage::Failed {

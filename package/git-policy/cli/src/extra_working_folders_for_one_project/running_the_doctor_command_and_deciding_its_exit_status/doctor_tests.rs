@@ -24,7 +24,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     WorkItem,
     work_directory,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     FAILED,
@@ -749,17 +749,17 @@ fn the_doctor_changes_nothing_and_still_reports_an_earlier_releases_folder() {
     // A save and a log line an earlier release wrote under the earlier spelling, and a log line of the current spelling
     //  beside it, which settling would have folded into the earlier one.
     let save: PathBuf = common
-        .join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER.earlier)
+        .join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER.earlier)
         .join("discarded")
         .join("2026-11-01T00-00-00");
     std::fs::create_dir_all(save.as_path()).expect("the earlier save directory");
     std::fs::write(save.join("f.txt"), b"a saved copy\n").expect("the copy");
     let earlier_log: PathBuf =
-        common.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
+        common.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.earlier);
     std::fs::write(earlier_log.as_path(), b"a line an earlier release wrote\n")
         .expect("the earlier log");
     let current_log: PathBuf =
-        common.join(crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
+        common.join(monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DISCARD_AUDIT_LOG.current);
     std::fs::write(current_log.as_path(), b"a line this release wrote\n").expect("the current log");
     // The window the whole gate met once, met every time (issue 6351):
     // a maintenance run holds this file while it works and removes it as it ends.

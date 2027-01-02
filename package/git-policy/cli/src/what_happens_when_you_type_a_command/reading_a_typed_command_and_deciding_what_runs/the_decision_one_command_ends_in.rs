@@ -472,7 +472,7 @@ pub(crate) fn failure_after(
     message: &str,
 ) -> Action {
     return Action::Exit {
-        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         // `String::new()` is empty owned text: nothing goes to standard output.
         stdout: String::new(),
         // `format!` builds the owned, line-terminated text.

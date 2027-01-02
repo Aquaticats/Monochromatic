@@ -27,9 +27,9 @@
 //! ```
 
 /// The span between two renewals.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// The call that sets an entry's modification time to now.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// A path.
 use std::path::{
     Path,
@@ -66,7 +66,7 @@ pub struct ScratchRenewal {
     /// holding it is the whole of the claim,
     ///  and it ends with this value or with the process.
     _held: Option<
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
     >,
     /// The message that ends the waiting thread,
     /// which no one needs to receive:
@@ -118,7 +118,7 @@ impl ScratchRenewal {
         every: Duration,
         mark: fn(&Path),
         held: Option<
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
         >,
     ) -> Self {
         // The tree is somebody's from this moment, whatever age it arrived with.
@@ -135,7 +135,7 @@ impl ScratchRenewal {
                 }
             });
         if let Err(error) = started {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "monochromatic-git-policy-cli",
                 format!(
                     "the scratch tree {} is not renewed while this command lives: {error}",
@@ -163,12 +163,12 @@ impl ScratchRenewal {
     /// ```
     pub fn of_a_commit(path: &Path) -> Self {
         let held: Option<
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
-        > = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(path.to_path_buf()) {
+            monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        > = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(path.to_path_buf()) {
             // A tree a sweep is emptying cannot be kept alive, so this renewal carries no claim and the tree goes.
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => None,
-            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(_tree)) => None,
-            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed)) => {
+            Err(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => None,
+            Ok(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(_tree)) => None,
+            Ok(monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed)) => {
                 let (_tree, claim) = claimed.into_parts();
                 Some(claim)
             }

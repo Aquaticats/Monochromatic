@@ -12,7 +12,7 @@ use super::*;
 // ```ts
 // import { releaseSourcesIn, sourceText, sourceRoot, realRoots } from './source_guard'
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::checking_the_source_tree_against_the_rules::release_sources_in;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     real_roots,

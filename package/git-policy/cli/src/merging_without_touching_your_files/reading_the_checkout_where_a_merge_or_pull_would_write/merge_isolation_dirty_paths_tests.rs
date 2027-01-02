@@ -117,7 +117,7 @@ fn recording_session(
     parent: &Path,
     repo: &Path,
 ) -> (Session, PathBuf) {
-    let (mut context, log): (crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, PathBuf) =
+    let (mut context, log): (monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, PathBuf) =
         recording_context(parent);
     context.global_prefix = vec![std::ffi::OsString::from("-C"), repo.as_os_str().to_owned()];
     return (

@@ -551,8 +551,8 @@ fn child_scans_past_the_budget() {
     assert!(found.is_some());
     assert!(ran_past_budget);
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING
         ),
         "the over-budget line reached the stream"
     );
@@ -592,7 +592,7 @@ fn a_scan_past_its_budget_says_the_plain_sentence_once() {
 /// Slow one scan down when a control armed `LFS_SCAN_MILLISECONDS_SWITCH`,
 /// marking the window for the ticker.
 pub(super) fn slow_down_for_a_control() {
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+    let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
         super::LFS_SCAN_MILLISECONDS_SWITCH,
     ) else {
         return;

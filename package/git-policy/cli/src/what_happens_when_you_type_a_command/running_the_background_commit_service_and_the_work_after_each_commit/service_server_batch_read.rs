@@ -20,7 +20,7 @@
 //! answerTheWithdrawals(jobs, landed, withdrawn); const batch = groupTheBatch(jobs, withdrawn);
 //! ```
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::DONE_RETAINED;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::{
     GroupKey,
     Job,
@@ -133,7 +133,7 @@ pub(super) fn group_the_batch(
             Job::Commit(request, _dropped, _arrival) if withdrawn.contains(&request.id) => {
                 // The client took its request back, so nothing lands on the tree it named and its tree goes back
                 //  to the age rule with it (`service_scratch_trees_of_queued_requests.rs`).
-                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release(
+                monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::release(
                     request.id.as_str(),
                 );
                 log(format!(

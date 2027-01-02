@@ -1144,7 +1144,7 @@ fn the_ceiling_stands_aside_for_a_step_the_kernel_holds() {
         std::sync::MutexGuard<'static, ()>,
         std::sync::MutexGuard<'static, ()>,
     ) = take_the_windows_a_notice_control_reads();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     let mut step: std::process::Child = sleeping_step();
     let sink: Buffer = Buffer::default();
     let cadence: Cadence = Cadence {
@@ -1214,7 +1214,7 @@ fn the_ceiling_that_stood_aside_prints_no_line_of_its_own() {
         std::sync::MutexGuard<'static, ()>,
         std::sync::MutexGuard<'static, ()>,
     ) = take_the_windows_a_notice_control_reads();
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling(A_STALL_BOUND);
     let mut step: std::process::Child = sleeping_step();
     let sink: Buffer = Buffer::default();
     let cadence: Cadence = Cadence {
@@ -1290,7 +1290,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     TheLinesAboutAStep,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,

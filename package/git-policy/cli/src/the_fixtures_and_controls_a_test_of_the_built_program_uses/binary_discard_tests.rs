@@ -43,7 +43,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use git_policy_cli::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guarded_commands::GuardedCommand;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
@@ -3962,7 +3962,7 @@ fn a_deletion_of_a_branch_name_that_is_not_utf8_records_its_commit() {
     reference_bytes.extend_from_slice(name.as_encoded_bytes());
     let exact: String = format!(
         "\"referenceHex\":\"{}\"",
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
     );
     assert!(line.contains(exact.as_str()), "{exact} missing from {line}");
     // The text field beside it is the display name, which holds replacement characters and restores nothing.

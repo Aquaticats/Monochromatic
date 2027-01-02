@@ -20,7 +20,7 @@
 
 /// The steps a fold reports through,
 /// and the ones a command that stops for nothing uses.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::{
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::{
     FoldSteps,
     NeverStopped,
 };
@@ -32,7 +32,7 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 };
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::earlier_names_folded_into_current::fold_kept_names_and_tell;
 /// The rename that never replaces.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 /// The fold of a name that exists under both spellings,
 /// and the surroundings its look reads.
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::{
@@ -41,7 +41,7 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
     KeptName,
 };
 /// The pairs of names.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     DISCARD_AUDIT_LOG,
