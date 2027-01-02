@@ -39,6 +39,10 @@ import {
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
 import { lockComponentLinesOf, } from './dev-tools-recipe-lock-component-lines.ts';
+import {
+  pinnedToolsLinesOf,
+  type PinnedToolsBinSourcedTool,
+} from './dev-tools-recipe-pinned-tools-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -73,6 +77,8 @@ import {
 
  @param needs - large tools the recipe was asked to install
 
+ @param pinnedToolsBinSourced - bin-sourced lock rows the recipe installs from their own archives
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
@@ -83,11 +89,13 @@ import {
 export function devToolsRecipeTemplateOf({
   compiledPrograms,
   needs = [],
+  pinnedToolsBinSourced = [],
   pins,
   system = 'ubuntu',
 }: {
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly needs?: readonly DevToolsRecipeNeed[];
+  readonly pinnedToolsBinSourced?: readonly PinnedToolsBinSourcedTool[];
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -272,6 +280,7 @@ export function devToolsRecipeTemplateOf({
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
+    ...(needs.includes('pinned-tools',) ? pinnedToolsLinesOf(pinnedToolsBinSourced,) : []),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({

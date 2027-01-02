@@ -27,6 +27,7 @@ export const RUN_COMMIT_NEED_NAMES = [
   'java',
   'windows-target',
   'qml',
+  'desktop',
 ] as const;
 
 /**
@@ -64,6 +65,7 @@ export type PackageKind = {
  */
 export type RunCommitNeedReasons = {
   readonly android: readonly string[];
+  readonly desktop: readonly string[];
   readonly java: readonly string[];
   readonly npm: readonly string[];
   readonly pinnedTools: readonly string[];
@@ -77,6 +79,7 @@ export type RunCommitNeedReasons = {
  */
 export type MutableNeedReasons = {
   readonly android: Set<string>;
+  readonly desktop: Set<string>;
   readonly java: Set<string>;
   readonly npm: Set<string>;
   readonly pinnedTools: Set<string>;

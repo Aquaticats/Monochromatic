@@ -1167,30 +1167,50 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 Package:
 `package/nested-wayland-session/cli`.
 It starts its own `dbus-daemon` for options that need one
-(`src/private_bus.rs:1-14`;
-`package/nested-wayland-session/cli/src/app.rs:232-250`),
+(`src/private_bus.rs`,
+`PrivateBus::start`;
+`src/app.rs`,
+`run`),
 and serves names on it:
-`org.freedesktop.portal.Settings` (`src/appearance_portal.rs:447-450`),
-`org.freedesktop.Notifications`
+`org.freedesktop.portal.Desktop` with interface `org.freedesktop.portal.Settings`
+(`src/appearance_portal.rs`,
+`AppearancePortal::serve`),
+`org.freedesktop.Notifications`,
 and in `kde` mode `org.kde.JobViewServer` and `org.kde.kuiserver`
-(`src/plasma_services.rs:99-113`),
-`org.a11y.Bus` and `org.a11y.Status` (`src/a11y_service.rs:260-269`),
-and `org.freedesktop.a11y.KeyboardMonitor` (`src/orca_keyboard_monitor.rs:352-359`).
-Its launcher listener owns no name and only matches signals (`src/launcher_listen.rs:78-81`).
+(`src/plasma_services.rs`,
+`PlasmaServices::start`),
+`org.a11y.Bus` and `org.a11y.Status`
+(`src/a11y_service.rs`,
+`A11yService::start`),
+and `org.freedesktop.a11y.Manager` with interface `org.freedesktop.a11y.KeyboardMonitor`
+(`src/orca_keyboard_monitor.rs`,
+`OrcaKeyboardMonitor::start`).
+Its launcher listener owns no name and only matches signals
+(`src/launcher_listen.rs`,
+`LauncherLog::start`).
 Users:
 the hosted app and other programs in that private session,
 including the recording test that uses the notification name.
 Package state:
 active (`package/nested-wayland-session/cli/README.md:1-6`).
+Mended 2027-01-02 by Claude;
+the functions and behavior below are that change's.
 
 - All work stuck:
   each connection is built with `build_bounded`,
-  and between calls it is served by zbus's helper thread
-  (`src/bus_step_bound.rs:164-183`,
-  `:1-19`).
-  With the compositor loop stuck the helper thread still answers the bus methods;
-  a method that needs a lock the loop holds waits there,
-  and there is no greeting on a bus connection.
+  and between calls it is served by zruntime's helper thread
+  (`src/bus_step_bound.rs`,
+  `block_on_answered` and `build_bounded`).
+  With the compositor loop stuck the helper thread still answers the bus methods.
+  Our methods take their store lock only to record or read,
+  and release it before emitting a bus signal
+  (`Notifications::notify`,
+  `Notifications::close_notification`,
+  `control_notification::invoke_action`,
+  `OrcaKeyboardMonitor::handle_key`),
+  so a stuck loop holds no lock a bus method waits for.
+  A bus connection has no unsolicited greeting;
+  the client's own `Hello` is the first message on it.
 - Silent or partial clients:
   the `dbus-daemon` accepts and frames bus clients before a name is reached;
   our program has one connection and holds no client slots.
@@ -1198,32 +1218,51 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
 - No open file left:
   the daemon opens the client connections.
   Our program opens a descriptor when it starts the bus or connects
-  (`package/nested-wayland-session/cli/src/app.rs:232-269`,
-  `:447-450`);
+  (`src/private_bus.rs`,
+  `PrivateBus::start`;
+  `src/app.rs`,
+  `run`);
   a failure there fails the session start with its error.
   No line of ours opens a descriptor per method call.
 - No further thread:
-  the helper thread is zruntime's and its start is an `.expect`
-  (`zruntime-0.2.1/src/driver.rs:540-543` in the installed registry source),
-  which panics inside `build_bounded`'s `block_on` (`src/bus_step_bound.rs:178-183`).
-  A refused launcher-listener thread fails the start with its error
-  (`src/launcher_listen.rs:173-176`);
-  no handler catches a refused zbus helper thread.
+  zruntime starts its helper thread with an `.expect` inside `zbus::block_on`,
+  so a refused thread panics there.
+  `block_on_answered` catches that panic in `block_on_within` and `build_bounded`
+  (`src/bus_step_bound.rs`),
+  and `run_listener` uses it too
+  (`src/launcher_listen.rs`,
+  `LauncherLog::start`);
+  a refused helper thread becomes an error naming the step
+  and the system's refusal within the bound.
+  A service start therefore fails the session start with that error,
+  and a caller of each served name gets an error within its method bound.
+  The tests
+  `the_session_says_why_it_cannot_start_when_the_system_gives_no_further_thread`
+  and
+  `each_service_start_says_why_not_and_each_name_errors_within_the_bound_when_the_system_gives_no_further_thread`
+  hold these with the built session and real private buses
+  (`tests/private_bus_services_answer_every_caller.rs`).
+  A refused launcher-listener thread itself still fails the start with its error
+  (`src/launcher_listen.rs`,
+  `LauncherLog::start`).
 - Just started:
   the bus and its names come up after the control socket and before the child
-  (`package/nested-wayland-session/cli/src/app.rs:232-316`,
-  `:421`).
+  (`src/app.rs`,
+  `run`).
   A client that asks the daemon for a name before it is registered gets the daemon's refusal;
   after registration the object is already served.
 - Ending while waiting:
   the event loop ends when the child exits
-  (`package/nested-wayland-session/cli/src/app.rs:442-454`),
+  (`src/app.rs`,
+  `run`),
   and the process exits without waiting for a bus call;
   the daemon and the connection close with it.
 - Smallest change:
-  the shared check needs its bus form,
-  as for the opened-files bus name;
-  these services then use the same check for their connection start and helper thread.
+  done in this package:
+  `block_on_answered` turns a refused runtime helper thread into an error naming the step,
+  for every connection start and bounded step and the launcher listener.
+  What remains:
+  the shared check still needs a bus form that holds these states for every bus server.
 
 ## Pi ask-user-question answer channel
 
@@ -1473,8 +1512,10 @@ Pi helper and relay are reached only on their own platforms or rare events.
     wrap its zbus connection in the shared check's bus form,
     including the helper-thread start and the bound.
 10. `monochromatic-nested-wayland-session` private-bus services:
-    use the same bus form for the names the private bus serves,
-    including the helper-thread start and the bound.
+    done:
+    `block_on_answered` catches a refused zruntime helper thread as an error naming the step,
+    for connection starts and bounded steps and the launcher listener;
+    the shared check still needs its bus form.
 11. `monochromatic-nested-wayland-session` Wayland socket:
     bring the display socket into the shared check,
     with a Wayland-shaped greeting or a recorded exception.

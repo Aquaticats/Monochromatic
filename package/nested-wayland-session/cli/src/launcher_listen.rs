@@ -64,6 +64,7 @@ use futures_util::StreamExt;
 use crate::{
     bus_step_bound::{
         BUS_STEP_BOUND,
+        block_on_answered,
         connect_within_bound,
         within,
     },
@@ -226,18 +227,23 @@ fn run_listener(
     start_time: Instant,
     ready: &mpsc::SyncSender<Result<(), String>>,
 ) {
-    zbus::block_on(async {
+    let outcome: Result<()> = block_on_answered("running the launcher listener", async {
         let stream = match subscribe(address).await {
             Ok(stream) => stream,
             Err(error) => {
                 warn!(error = %format!("{error:#}"), "launcher listener could not subscribe on the private bus");
                 let _ = ready.send(Err(format!("{error:#}")));
-                return;
+                return Ok(());
             }
         };
         let _ = ready.send(Ok(()));
         listen(stream, history, start_time).await;
+        return Ok(());
     });
+    if let Err(error) = outcome {
+        warn!(error = %format!("{error:#}"), "launcher listener could not subscribe on the private bus");
+        let _ = ready.send(Err(format!("{error:#}")));
+    }
 }
 
 /// Opens a client connection to the private bus and registers the launcher match rule on it.

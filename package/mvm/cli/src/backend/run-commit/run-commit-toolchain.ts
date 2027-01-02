@@ -93,7 +93,7 @@ function workspaceLinesOf({
 
  @param needsAndroidSdk - whether the Android SDK and JDK must be installed
 
- @param needsPinnedTools - whether the command asked for the repository's pinned tools and so our Git program first on PATH
+ @param needsPinnedTools - whether the command asked for the repository's pinned tools, so every locked tool is installed and our Git program stands first on PATH
 
  @param needsWorkspace - whether the workspace dependencies must be installed
 
@@ -115,6 +115,7 @@ export async function runCommitPreparationScriptOf({
   architecture = 'x64',
   javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsDesktop = false,
   needsJava = false,
   needsQmlRuntime = false,
   needsWindowsTarget = false,
@@ -128,6 +129,7 @@ export async function runCommitPreparationScriptOf({
   readonly architecture?: DevToolsArchitecture;
   readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsDesktop?: boolean;
   readonly needsJava?: boolean;
   readonly needsQmlRuntime?: boolean;
   readonly needsWindowsTarget?: boolean;
@@ -143,6 +145,8 @@ export async function runCommitPreparationScriptOf({
   const recipe = await devToolsRecipeOf({
     architecture,
     needs: [
+      ...((needsDesktop) ? ['desktop',] as const : []),
+      ...((needsPinnedTools) ? ['pinned-tools',] as const : []),
       ...((needsQmlRuntime) ? ['qml',] as const : []),
       ...((needsWindowsTarget) ? ['windows-target',] as const : []),
     ],
