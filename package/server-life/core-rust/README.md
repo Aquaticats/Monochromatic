@@ -64,8 +64,7 @@ a caller hands in every word of its own.
 
 The connection package is now beside this crate,
 and `connect_or_start` stands in `connecting_to_or_starting_the_server/`.
-The call that serves until the server ends (`serve_until_end`)
-and the idle end wait still move here later.
+The call that serves until the server ends (`serve_until_end`) and the idle end wait still move here later.
 
 ## What it does not do
 

@@ -140,6 +140,19 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 /// ```
 #[cfg(unix)]
 use std::time::Instant;
+/// A value that can be changed through a shared reference.
+/// What:
+///     `Cell` is a box whose value can be changed through a shared reference (sibling `Mutex`,
+/// which locks).
+/// Why:
+///     The start-and-wait calls `answers` through `&self` and the connection it finds is kept in this `Cell`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let connected: Connection | undefined = undefined;
+/// ```
+#[cfg(unix)]
+use std::cell::Cell;
 /// What:
 ///     What one attempt to reach a server found.
 ///     An enum is exactly one of these cases (TS's union of strings).
@@ -157,7 +170,10 @@ use std::time::Instant;
 #[cfg(unix)]
 enum Reached {
     /// A server of this build answered the build message.
-    Ready(Connection),
+    Ready(
+        /// The connection of this build to keep.
+        Connection,
+    ),
     /// A server of another build answered and is giving way.
     AnotherBuild,
     /// A server is there but has no place or no answer yet.
