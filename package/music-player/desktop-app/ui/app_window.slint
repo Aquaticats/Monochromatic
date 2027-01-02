@@ -1211,7 +1211,8 @@ export component AppWindow inherits Window {
         height: root.unfolded ? root.height - root.keyboard-height : root.height;
         compact: !root.unfolded;
         top-inset: root.safe-top;
-        bottom-inset: root.unfolded ? root.safe-bottom : root.keyboard-bottom;
+        // In the wide form the keyboard is already taken off the height, and it covers the bars at the window's foot.
+        bottom-inset: root.unfolded ? max(0px, root.safe-bottom - root.keyboard-height) : root.keyboard-bottom;
         content-start-x: root.unfolded ? max(16px, root.pane-clearance) : 16px;
         rows: root.search-rows;
         query: root.search-query;
@@ -1351,7 +1352,7 @@ export component AppWindow inherits Window {
             opacity: root.unfolded ? 1 : root.page-enter;
             end-clearance: root.unfolded ? root.pane-clearance : 0px;
             top-inset: root.safe-top;
-            bottom-inset: root.keyboard-height + root.safe-bottom;
+            bottom-inset: root.keyboard-bottom;
             rows: root.settings-rows;
             wants-focus: root.focus-request == 3;
             focus-tick: root.focus-tick;
@@ -1474,7 +1475,8 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
             top-inset: root.safe-top;
-            bottom-inset: root.safe-bottom;
+            // A number can be typed here, so the page ends above the keyboard.
+            bottom-inset: root.keyboard-bottom;
             text-sizes-default: root.text-sizes-default;
             back-spoken-name: root.page-back-spoken-name;
             number-editing <=> root.number-editing;
@@ -1498,7 +1500,7 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
             top-inset: root.safe-top;
-            bottom-inset: root.keyboard-height + root.safe-bottom;
+            bottom-inset: root.keyboard-bottom;
             label: root.memory-label;
             value: root.memory-value;
             minimum: root.memory-minimum;
