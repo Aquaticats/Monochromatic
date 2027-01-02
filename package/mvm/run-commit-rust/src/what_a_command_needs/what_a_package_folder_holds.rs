@@ -133,25 +133,48 @@ pub(crate) fn package_needs_android_sdk(
     // const segments = packagePath.toLowerCase().split('/');
     // ```
     let lowercase = package_path.to_lowercase();
-    if lowercase
-        .split('/')
-        .any(|segment| return segment.contains("android"))
-    {
-        return true;
+    for segment in lowercase.split('/') {
+        if segment.contains("android") {
+            return true;
+        }
     }
     let gradlew = joined_path(&[lock_root, package_path, "gradlew"]);
     if answers.exists(gradlew.as_str()) {
         return true;
     }
-    return ANDROID_PACKAGE_FILE_NAMES.iter().any(|file_name| {
-        let path = joined_path(&[lock_root, package_path, file_name]);
-        return match answers.file_text(path.as_str()) {
-            None => false,
-            Some(text) => ANDROID_MARKERS
-                .iter()
-                .any(|marker| return text.contains(marker)),
-        };
-    });
+    for file_name in ANDROID_PACKAGE_FILE_NAMES {
+        if file_mentions_android(lock_root, package_path, file_name, answers) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     Whether one package-root file mentions an Android marker in the text the caller read.
+/// Why:
+///     Any one of these files naming a marker makes the package need the SDK and Java.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await fileMentionsAndroid(join(root, packagePath, fileName));
+/// ```
+fn file_mentions_android(
+    lock_root: &str,
+    package_path: &str,
+    file_name: &str,
+    answers: &WhatTheDiskAnswered,
+) -> bool {
+    let path = joined_path(&[lock_root, package_path, file_name]);
+    let Some(text) = answers.file_text(path.as_str()) else {
+        return false;
+    };
+    for marker in ANDROID_MARKERS {
+        if text.contains(marker) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -181,9 +204,12 @@ fn has_tasks_of_the_workspace(
     let Some(text) = answers.file_text(build_file.as_str()) else {
         return false;
     };
-    return WORKSPACE_PROGRAM_TARGETS
-        .iter()
-        .any(|target| return text.contains(target));
+    for target in WORKSPACE_PROGRAM_TARGETS {
+        if text.contains(target) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

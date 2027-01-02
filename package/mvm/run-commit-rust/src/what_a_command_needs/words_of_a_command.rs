@@ -153,10 +153,13 @@ pub(crate) fn package_paths_of(text: &str) -> Vec<String> {
         // ```ts
         // const raw = segment.slice(0, firstNonPackagePathCharacter);
         // ```
-        let raw: String = segment
-            .chars()
-            .take_while(|character| return is_package_path_character(*character))
-            .collect();
+        let mut raw = String::new();
+        for character in segment.chars() {
+            if !is_package_path_character(character) {
+                break;
+            }
+            raw.push(character);
+        }
         // What: the path before a task suffix: the text before the first colon.
         // Why: `//package/logger/core:build` names the package folder `package/logger/core`.
         //

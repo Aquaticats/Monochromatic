@@ -283,9 +283,14 @@ pub(crate) fn reasons_of_words(
 ) -> Vec<String> {
     let mut reasons: Vec<String> = Vec::new();
     for token in tokens {
-        let matches = words.iter().any(|word| {
-            return token == word || token.ends_with(format!("/{word}").as_str());
-        });
+        // Whether this token names one of the tool words,
+        // alone or as a path's program.
+        let mut matches = false;
+        for word in words {
+            if token == word || token.ends_with(format!("/{word}").as_str()) {
+                matches = true;
+            }
+        }
         if matches {
             push_once(&mut reasons, token.clone());
         }
@@ -308,10 +313,14 @@ pub(crate) fn android_marker_reasons(
     text: &str,
     tokens: &[String],
 ) -> Vec<String> {
-    let mentioned_marker = ANDROID_MARKERS
-        .iter()
-        .copied()
-        .find(|marker| return text.contains(*marker));
+    // The first marker the command line mentions, when it mentions one.
+    let mut mentioned_marker: Option<&str> = None;
+    for marker in ANDROID_MARKERS {
+        if text.contains(marker) {
+            mentioned_marker = Some(marker);
+            break;
+        }
+    }
     // What: stop when the command line mentions no marker at all.
     // Why: a marker ran across punctuation that the tokens dropped is still a mention of the marker.
     //
@@ -322,15 +331,19 @@ pub(crate) fn android_marker_reasons(
     let Some(mentioned) = mentioned_marker else {
         return Vec::new();
     };
-    let marker_reasons: Vec<String> = tokens
-        .iter()
-        .filter(|token| {
-            return ANDROID_MARKERS
-                .iter()
-                .any(|marker| return token.contains(marker));
-        })
-        .cloned()
-        .collect();
+    // The tokens that mention a marker, in command order.
+    let mut marker_reasons: Vec<String> = Vec::new();
+    for token in tokens {
+        let mut mentions_marker = false;
+        for marker in ANDROID_MARKERS {
+            if token.contains(marker) {
+                mentions_marker = true;
+            }
+        }
+        if mentions_marker {
+            marker_reasons.push(token.clone());
+        }
+    }
     if marker_reasons.is_empty() {
         return vec![String::from(mentioned)];
     }

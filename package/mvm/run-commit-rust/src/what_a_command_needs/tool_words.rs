@@ -60,8 +60,7 @@ pub(crate) const JAVASCRIPT_TOOL_WORDS: [&str; 8] = [
 /// What:
 ///     Tool names that need the pinned toolchain even without a package manifest.
 ///     The sibling would be putting them in the C or JavaScript lists,
-///     which would also
-///     install a compiler or the workspace dependencies for them.
+///     which would also install a compiler or the workspace dependencies for them.
 /// Why:
 ///     `pants`,
 ///     `podman` and `monochromatic-lint` are themselves pinned by the repository lock.

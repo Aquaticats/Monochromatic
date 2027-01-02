@@ -160,11 +160,12 @@ pub(crate) fn apply_added_needs(
     // ```ts
     // const packageValues = addedNeeds.filter((value) => value.startsWith('package/'));
     // ```
-    let package_values: Vec<&str> = added_needs
-        .iter()
-        .filter(|value| return value.starts_with("package/"))
-        .map(|value| return value.as_str())
-        .collect();
+    let mut package_values: Vec<&str> = Vec::new();
+    for value in added_needs {
+        if value.starts_with("package/") {
+            package_values.push(value.as_str());
+        }
+    }
     let mut packages: Vec<AddedPackage> = Vec::new();
     for value in package_values {
         packages.push(added_package_of(lock_root, value, answers)?);
