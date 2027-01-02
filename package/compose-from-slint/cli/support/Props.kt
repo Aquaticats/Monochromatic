@@ -1019,8 +1019,11 @@ class Prop<T>(
                 if (bound != null) {
                     if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
                     // A cached binding reads through one derived state, so its reader follows that state.
-                    val derived = owner.bindingDerived ?: keptDerivedState(bound).also { owner.bindingDerived = it }
-                    return derived.value
+                    if (owner.cachedBinding) {
+                        val derived = owner.bindingDerived ?: keptDerivedState(bound).also { owner.bindingDerived = it }
+                        return derived.value
+                    }
+                    return bound.invoke()
                 }
             }
             return owner.readStored()
