@@ -411,6 +411,31 @@ fn descriptors_below_limit(
     return count;
 }
 
+/// Lists every descriptor number below `limit` with the path its open file names.
+///
+/// What:
+///  Reads the symbolic link at `/proc/<pid>/fd/<number>` for each number below `limit`,
+///  and says `free` where the link does not exist.
+/// Why:
+///  A failed count names which places are occupied and which one is free.
+fn describe_descriptors_below_limit(
+    pid: u32,
+    limit: u64,
+) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    for number in 0..limit {
+        let link: PathBuf = PathBuf::from(format!("/proc/{pid}/fd/{number}"));
+        let described: String = match fs::read_link(&link) {
+            Ok(target) => format!("{number}: {}", target.display()),
+            Err(_error) => format!("{number}: free"),
+        };
+        // What:     `described` is the one line of this descriptor number.
+        // Why:      The failure message joins them in number order.
+        lines.push(described);
+    }
+    return lines.join("\n");
+}
+
 /// A started session killed with its process group when the test ends.
 struct ChildGuard {
     /// The running session process.
@@ -455,10 +480,13 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
         .arg(&path)
         .arg("--")
         .args(HOSTED_PROGRAM);
+    let stderr_path: PathBuf = scratch.directory.join("stderr.log");
+    let stderr_file: fs::File =
+        fs::File::create(&stderr_path).expect("creating the session's standard error file");
     command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::from(stderr_file))
         .env_remove("DISPLAY")
         .env_remove("XAUTHORITY")
         .env_remove("WAYLAND_DISPLAY")
@@ -477,13 +505,16 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let pid = guard.child.id();
     let open = open_descriptor_numbers(pid);
     let limit = limit_leaving_one_free_place(&open);
+    let before_descriptors: String = describe_descriptors_below_limit(pid, limit);
     set_open_file_limit(pid, limit);
     let _client = UnixStream::connect(&path).expect("connecting the one client the free place takes");
     std::thread::sleep(Duration::from_millis(300));
     let below = descriptors_below_limit(pid, limit);
+    let after_descriptors: String = describe_descriptors_below_limit(pid, limit);
+    let session_errors: String = fs::read_to_string(&stderr_path).unwrap_or_default();
     assert_eq!(
         below,
         usize::try_from(limit).expect("the limit is a machine count"),
-        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places"
+        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nstderr:\n{session_errors}"
     );
 }
