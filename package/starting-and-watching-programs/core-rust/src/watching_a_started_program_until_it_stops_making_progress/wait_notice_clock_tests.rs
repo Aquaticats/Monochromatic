@@ -6,10 +6,6 @@
 
 use super::*;
 
-/// How long a control waits for a notice that must come,
-/// so a reporter that never prints fails it instead of holding it.
-const PATIENCE: Duration = Duration::from_secs(20);
-
 /// The variable a control states the interval through:
 /// a name of the control's own,
 /// because `Cadence::from_value` is the library's reading and names no variable a program sets.
@@ -296,47 +292,32 @@ fn a_notice_of_a_step_left_running_names_the_bound_the_wait_ends_at() {
 }
 
 /// The reporter reports no notice due and prints nothing before the grace,
-/// and its first line comes once the grace has passed:
-///  the grace here is short enough to watch pass,
-/// so neither half rests on a duration no control can outlive.
-///  The polls inside the grace are timed from after the reporter started,
-/// so every one of them is inside a grace of half of it on any host.
+/// and its first line comes once the grace has passed.
+///  The moments asked are the control's own instants,
+/// so no host's clock decides the answer.
 #[test]
 fn the_reporter_prints_nothing_inside_the_grace() {
     let grace: Duration = Duration::from_millis(500);
+    let base: Instant = Instant::now();
     let mut sink: Vec<u8> = Vec::new();
     {
-        let mut reporter: WaitReporter<'_> = WaitReporter::start(
-            Cadence {
-                grace,
-                interval: grace,
-            },
-            &mut sink,
-        );
-        let started: Instant = Instant::now();
-        while started.elapsed() < grace / 2 {
+        let mut reporter: WaitReporter<'_> =
+            WaitReporter::start_at(Cadence { grace, interval: grace }, base, &mut sink);
+        for inside in [0_u64, 100, 250, 499] {
             assert!(
-                reporter.notice_due().is_none(),
-                "a notice was due {:?} into a grace of {:?}",
-                started.elapsed(),
-                grace
+                reporter
+                    .notice_due_at(base + Duration::from_millis(inside))
+                    .is_none(),
+                "a notice was due {inside} ms into a grace of {grace:?}"
             );
-            std::thread::sleep(Duration::from_millis(2));
         }
-        // The other direction, so the polls above are a grace that had not passed rather than a reporter that never prints.
-        let waited: Instant = Instant::now();
-        let mut due: bool = false;
-        while !due {
-            assert!(
-                waited.elapsed() < PATIENCE,
-                "the reporter printed no first line once the grace of {grace:?} had passed"
-            );
-            due = reporter.notice_due().is_some();
-            if due {
-                reporter.print_notice("line");
-            }
-            std::thread::sleep(Duration::from_millis(2));
-        }
+        // The other direction, so the calls above are a grace that had not passed rather than a reporter that never prints.
+        let due = reporter
+            .notice_due_at(base + grace)
+            .expect("the first line comes once the grace has passed");
+        assert_eq!(due.waited, grace, "the notice names the grace it waited");
+        assert!(!due.repeat, "the first notice is no repeat");
+        reporter.print_notice("line");
     }
     assert_eq!(
         String::from_utf8(sink).expect("text"),
@@ -347,28 +328,34 @@ fn the_reporter_prints_nothing_inside_the_grace() {
 
 /// The reporter prints a line at the grace and at every interval after it,
 /// and the line builder runs only for a printed line and learns whether it is a repeat.
-///  It polls until three lines are out,
-/// so the count does not depend on how fast the host runs the loop.
+///  The moments asked are the control's own instants,
+/// so the count decides and not a host's clock.
 #[test]
 fn the_reporter_prints_at_the_pace_of_its_ticker() {
     let mut sink: Vec<u8> = Vec::new();
     let mut built: u32 = 0;
+    let base: Instant = Instant::now();
     {
-        let mut reporter: WaitReporter<'_> = WaitReporter::start(
+        let mut reporter: WaitReporter<'_> = WaitReporter::start_at(
             Cadence {
                 grace: Duration::from_millis(20),
                 interval: Duration::from_millis(20),
             },
+            base,
             &mut sink,
         );
-        let mut printed: u32 = 0;
-        while printed < 3 {
-            if let Some(due) = reporter.notice_due() {
-                built += 1;
-                reporter.print_notice(format!("line repeat={}", due.repeat).as_str());
-                printed += 1;
-            }
-            std::thread::sleep(Duration::from_millis(2));
+        for due_after in [20_u64, 40, 60] {
+            let due = reporter
+                .notice_due_at(base + Duration::from_millis(due_after))
+                .expect("a notice is due at its interval");
+            built += 1;
+            reporter.print_notice(format!("line repeat={}", due.repeat).as_str());
+            assert!(
+                reporter
+                    .notice_due_at(base + Duration::from_millis(due_after + 1))
+                    .is_none(),
+                "one notice is printed for each interval"
+            );
         }
     }
     assert_eq!(built, 3, "the builder runs only when a line is printed");

@@ -128,9 +128,18 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
     let step: Child = spawn_for_this_control(&["sh", "-c", "exec true"]);
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let owned: OwnedChild = adopt(step);
-    // The child ends on its own, and this control leaves it unreaped as its own wait would:
+    // The child ends on its own, and this control waits for that end without reaping it:
     //  the number still names that child, and the stop's own reap is the one that collects it.
-    std::thread::sleep(Duration::from_millis(200));
+    let ending: Instant = Instant::now();
+    while !std::fs::read_to_string(format!("/proc/{number}/stat"))
+        .is_ok_and(|text| return text.contains(") Z "))
+    {
+        assert!(
+            ending.elapsed() < monochromatic_waiting_in_tests::A_HANG,
+            "the child never ended by itself"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let after: Arc<CountedAfterTheStop> = Arc::new(CountedAfterTheStop {
         runs: AtomicU32::new(0),
     });
@@ -141,8 +150,9 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
     })
     .expect("the runtime runs the stop");
     let waited: Duration = began.elapsed();
+    // The grace is 5 s, the bound is 1 s, and the slowest stop seen on the four-suite runs is far below it.
     assert!(
-        waited < STOP_GRACE,
+        waited < Duration::from_secs(1),
         "the stop waited a grace out over a child that had already ended: {waited:?}"
     );
     assert!(
@@ -189,24 +199,21 @@ fn a_stop_of_a_child_that_ended_by_itself_ends_at_once_and_runs_the_value_once()
 #[cfg(target_os = "linux")]
 #[test]
 fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
-    // What: The child of this control, which ends when it is asked politely and ignores nothing.
-    // Why:  A stop that sends the polite signal ends it inside the grace; one that sends nothing must wait the grace and kill it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const step = sh('-c', 'exec sleep 600');
-    // ```
-    let step: Child = spawn_for_this_control(&["sh", "-c", "exec sleep 600"]);
+    let root: std::path::PathBuf =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("record-stops-answering");
+    let told: std::path::PathBuf = root.join("told");
+    // What: The child of this control, which records the polite signal and ends when it gets one.
+    // Why:  A stop that sends the polite signal leaves the record; one that sends nothing only kills it.
+    let script: String = format!(
+        "trap 'touch \"{}\"; exit 0' TERM; while :; do sleep 0.05; done",
+        told.display()
+    );
+    let step: Child = spawn_for_this_control(&["sh", "-c", script.as_str()]);
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let owned: OwnedChild = adopt(step);
     // What: The system's refusal of this child's record, armed for every read after the first.
     // Why:  A record that stops answering is what a stop meets on a child that ended a moment ago,
     //       and the polite request must not depend on it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // unreadableAfterTheNextReads(number, 1);
-    // ```
     crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::unreadable_after_the_next_reads(number, 1);
     let began: Instant = Instant::now();
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
@@ -214,12 +221,20 @@ fn a_child_whose_record_stops_answering_is_still_asked_to_end() {
     })
     .expect("the runtime runs the stop");
     let waited: Duration = began.elapsed();
+    let asked: bool = told.exists();
+    let gone: bool = !std::path::Path::new(&format!("/proc/{number}")).exists();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    // The grace is 5 s, the bound is 1 s, and the slowest stop seen on the four-suite runs is far below it.
     assert!(
-        waited < STOP_GRACE,
+        waited < Duration::from_secs(1),
         "the child was not asked to end: the stop paid the grace and killed it after {waited:?}"
     );
     assert!(
-        !std::path::Path::new(&format!("/proc/{number}")).exists(),
+        asked,
+        "the child was killed without being asked to end politely"
+    );
+    assert!(
+        gone,
         "the child the stop was given is still in the kernel's own table after it answered"
     );
 }

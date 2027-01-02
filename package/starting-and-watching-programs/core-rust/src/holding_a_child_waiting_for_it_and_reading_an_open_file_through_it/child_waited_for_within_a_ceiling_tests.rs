@@ -12,8 +12,11 @@ use std::time::{
     Instant,
 };
 
-/// How long a control lets its own steps run before it reports that something was not ended.
-const CONTROL_BOUND: Duration = Duration::from_secs(10);
+/// How long a control lets a wait run past the bound the program owes.
+/// A wait on a child that never ends has 600 s to spare,
+/// and a ceiling of 200 or 300 ms
+/// leaves far more than the slowest wait seen on the four-suite runs.
+const CONTROL_BOUND: Duration = Duration::from_secs(30);
 
 /// A child of a shell command line whose streams go nowhere,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
@@ -52,7 +55,9 @@ fn a_child_that_ends_within_its_ceiling_gives_its_status() {
 ///  and the reap is what leaves no zombie behind.
 #[test]
 fn a_child_that_never_ends_is_ended_and_reaped_at_its_ceiling() {
-    let child: Child = quiet("sleep 30");
+    // The child lives 600 s, and this wait's ceiling is 300 ms: the bound below is far above the
+    // ceiling and far below the child's life.
+    let child: Child = quiet("sleep 600");
     let pid: u32 = child.id();
     let began: Instant = Instant::now();
     let failure: std::io::Error =
@@ -87,14 +92,33 @@ fn a_child_that_never_ends_is_ended_and_reaped_at_its_ceiling() {
 /// because the child is the reaper's from the moment it is handed over.
 #[test]
 fn a_child_that_cannot_be_ended_is_left_running_and_says_so() {
-    // The child lives a little past the grace and then ends by itself, so the reaper collects a child no control had to kill.
-    let child: Child = quiet("sleep 6");
+    let root: std::path::PathBuf =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-left-running");
+    let gate: std::path::PathBuf = root.join("gate");
+    // The child waits behind a gate this control opens only after the wait returned, so it cannot end
+    // while the wait is supposed to hand it to a reaper.
+    let child: Child = quiet(
+        format!("while [ ! -e '{}' ]; do sleep 0.05; done", gate.display()).as_str(),
+    );
     let pid: u32 = child.id();
-    a_control_refuses_the_next_kill();
-    let began: Instant = Instant::now();
-    let failure: std::io::Error =
-        wait_within(child, Duration::from_millis(200)).expect_err("the ceiling ends the wait");
-    let waited: Duration = began.elapsed();
+    let (answered, answer_waited): (
+        std::sync::mpsc::Sender<(std::io::Error, Duration)>,
+        std::sync::mpsc::Receiver<(std::io::Error, Duration)>,
+    ) = std::sync::mpsc::channel();
+    let waiting: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        a_control_refuses_the_next_kill();
+        let began: Instant = Instant::now();
+        let failure: std::io::Error =
+            wait_within(child, Duration::from_millis(200)).expect_err("the ceiling ends the wait");
+        let _sent = answered.send((failure, began.elapsed()));
+    });
+    let answer = answer_waited.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
+    if answer.is_err() {
+        let _opened = std::fs::write(gate.as_path(), b"");
+        let _joined = waiting.join();
+        panic!("the wait did not return while the child was still behind its gate");
+    }
+    let (failure, waited): (std::io::Error, Duration) = answer.expect("the answer arrived");
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut, "{failure}");
     assert!(
         left_running_when_the_ceiling_was_reached(&failure),
@@ -109,12 +133,16 @@ fn a_child_that_cannot_be_ended_is_left_running_and_says_so() {
         waited < STOP_GRACE + CONTROL_BOUND,
         "the wait outlasted the grace: {waited:?}"
     );
+    // The gate is still closed, so the child still runs: the wait returned without waiting for it.
     assert!(recorded(pid), "the premise: the child could not be ended");
-    // The child ends by itself, and the thread it was handed to collects it: no zombie of that number is left.
+    // The child ends when the control opens the gate, and the thread it was handed to collects it: no zombie of that number is left.
+    std::fs::write(gate.as_path(), b"").expect("let the child end");
+    waiting.join().expect("the waiting thread ends");
     let reaping: Instant = Instant::now();
-    while recorded(pid) && reaping.elapsed() < CONTROL_BOUND {
+    while recorded(pid) && reaping.elapsed() < monochromatic_waiting_in_tests::A_HANG {
         std::thread::sleep(Duration::from_millis(10));
     }
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(
         !recorded(pid),
         "the child the wait left running was collected by the thread that watches it"

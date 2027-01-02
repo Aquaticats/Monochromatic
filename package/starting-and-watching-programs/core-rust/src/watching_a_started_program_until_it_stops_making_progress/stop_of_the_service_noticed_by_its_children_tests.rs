@@ -21,8 +21,9 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 const SIGNAL: libc::c_int = libc::SIGTERM;
 
 /// A bound far beyond what a control needs,
-/// so only a defect reaches it.
-const PATIENCE: Duration = Duration::from_secs(30);
+/// so only a defect reaches it:
+/// the hang limit every test of this crate waits under.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A bound short enough for a control that expects to reach it.
 const SHORT_BOUND: Duration = Duration::from_millis(100);

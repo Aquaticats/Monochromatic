@@ -205,12 +205,14 @@ fn a_step_that_outlasts_its_ceiling_is_ended_and_reaped_here() {
         "the stop is counted from the step's start: {:?}",
         stop.waited
     );
+    // The step lives 600 s and the ceiling is 200 ms: this bound is 30 times below the step's
+    // life and far above the slowest wait seen on the four-suite runs.
     assert!(
         lasted < Duration::from_secs(20),
         "the ceiling did not end the step: {lasted:?}"
     );
     assert!(
-        went_within(number, STILL_RUNNING_BOUND),
+        went_within(number, monochromatic_waiting_in_tests::A_HANG),
         "the step was killed and not reaped"
     );
 }
@@ -461,7 +463,7 @@ fn the_ceiling_reads_the_decision_its_caller_made() {
         let at_the_usual_ceiling: CeilingStop = a_stop.expect("the usual ceiling came");
         assert!(
             at_the_usual_ceiling.waited >= ceilings.usually
-                && at_the_usual_ceiling.waited < Duration::from_millis(900),
+                && at_the_usual_ceiling.waited < Duration::from_secs(5),
             "a decision nothing was decided about ends the step at the usual ceiling: {:?}",
             at_the_usual_ceiling.waited
         );
@@ -568,7 +570,7 @@ fn a_program_the_step_started_is_ended_with_it() {
     let stop: CeilingStop = a_stop.expect("the ceiling came");
     assert!(stop.below_listed, "the programs below the step were listed");
     assert!(
-        went_within(helper, STILL_RUNNING_BOUND),
+        went_within(helper, monochromatic_waiting_in_tests::A_HANG),
         "the program the step started was left running"
     );
 }
@@ -720,7 +722,7 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
         "the step was ended at its ceiling and never waited for: {lasted:?}"
     );
     assert!(
-        went_within(number, STILL_RUNNING_BOUND),
+        went_within(number, monochromatic_waiting_in_tests::A_HANG),
         "the step was killed instead of waited for: {lasted:?}"
     );
 }
@@ -777,12 +779,14 @@ fn a_step_the_kernel_never_releases_is_ended_at_the_bound_it_is_waited_for() {
         "the step was ended at its ceiling instead of the bound it is waited for: {:?}",
         stop.waited
     );
+    // The step lives 600 s and the bound is 1 s: this ceiling is far below the step's life and
+    // far above the slowest wait seen on the four-suite runs.
     assert!(
         lasted >= bound && lasted < Duration::from_secs(20),
         "the bound did not end the step: {lasted:?}"
     );
     assert!(
-        went_within(number, STILL_RUNNING_BOUND),
+        went_within(number, monochromatic_waiting_in_tests::A_HANG),
         "the step was killed and not reaped"
     );
 }

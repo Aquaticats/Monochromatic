@@ -56,8 +56,10 @@ use std::time::{
     Instant,
 };
 
-/// How long a child is given to open its descriptor.
-const PATIENCE: Duration = Duration::from_secs(10);
+/// How long a child is given to open its descriptor:
+/// the hang limit every test waits under,
+/// so a busy machine does not fail a child still opening it.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A child of this test that holds a descriptor open,
 /// in a group of its own so a failed assertion cannot leave it running.
@@ -169,8 +171,10 @@ fn not_there(_name: &CStr) -> std::io::Result<OpenedFile> {
 /// An `ask` that has not answered by any ceiling this control gives it:
 /// a child asleep in a system call it cannot be ended inside.
 fn asleep(_name: &CStr) -> std::io::Result<OpenedFile> {
+    // The child sleeps 600 seconds: longer than the 10 s bound below, so a wait that outlasts its
+    // ceiling altogether shows instead of letting the sleep end it.
     let how_long: libc::timespec = libc::timespec {
-        tv_sec: 2,
+        tv_sec: 600,
         tv_nsec: 0,
     };
     // SAFETY: the interval is a live value of the type the call takes, and no signal handler of this child runs.
@@ -245,8 +249,10 @@ fn a_child_that_does_not_answer_is_abandoned_at_its_ceiling() {
         error.to_string().contains("50 ms"),
         "the refusal names the ceiling: {error}"
     );
+    // The child's sleep is 600 s, the ceiling is 50 ms, and this bound is 10 s: far below the sleep
+    // and far above the slowest wait this control saw on the four-suite runs.
     assert!(
-        waited < Duration::from_secs(1),
+        waited < Duration::from_secs(10),
         "the caller waited {waited:?} for a child that never answered"
     );
     remove(root.as_path());

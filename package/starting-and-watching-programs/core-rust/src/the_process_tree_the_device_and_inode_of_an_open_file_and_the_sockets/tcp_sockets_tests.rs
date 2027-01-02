@@ -38,8 +38,10 @@ const SERVER_BYTES: usize = 1024;
 
 /// How long a control waits for the kernel to catch up (an acknowledgement,
 /// a close),
-/// so a broken report fails and never holds.
-const PATIENCE: Duration = Duration::from_secs(20);
+/// so a broken report fails and never holds;
+/// this is the hang limit every test waits under,
+/// so a busy machine does not fail an answer still coming.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// The pause between two looks at the report.
 const LOOK: Duration = Duration::from_millis(20);

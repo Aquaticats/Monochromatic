@@ -59,10 +59,10 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for a process to end before it reports that the process was not stopped.
-///  Generous,
-/// since only a function that signals nothing ever uses all of it.
-const ENDING_BOUND: Duration = Duration::from_secs(10);
+/// How long a test waits for a process to end before it reports that the process was not stopped:
+/// the hang limit every test of this crate waits under,
+/// since only a function that signals nothing uses all of it.
+const ENDING_BOUND: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A shell,
 /// in a process group of its own,
@@ -357,7 +357,7 @@ fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not
     let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
     assert_eq!(made, 0, "mkfifo {}", stalled.display());
     let answered: Option<std::io::Result<String>> =
-        finished_within_at(std::time::Duration::from_secs(10), move || {
+        finished_within_at(monochromatic_waiting_in_tests::A_HANG, move || {
             return read_proc_text_at(stalled.as_path(), 4096);
         });
     assert!(

@@ -471,8 +471,18 @@ impl<'sink> WaitReporter<'sink> {
         cadence: Cadence,
         sink: &'sink mut dyn Write,
     ) -> Self {
+        return Self::start_at(cadence, Instant::now(), sink);
+    }
+
+    /// A reporter whose clock starts at `started`,
+    /// so a control can ask what is due at chosen moments instead of waiting for a machine's clock.
+    pub(crate) fn start_at(
+        cadence: Cadence,
+        started: Instant,
+        sink: &'sink mut dyn Write,
+    ) -> Self {
         return Self {
-            started: Instant::now(),
+            started,
             ticker: Ticker::new(cadence),
             sink,
             printed: 0,
@@ -485,7 +495,17 @@ impl<'sink> WaitReporter<'sink> {
     ///  A due notice is answered once;
     /// the caller then hands the line to `print_notice`.
     pub fn notice_due(&mut self) -> Option<DueNotice> {
-        let waited: Duration = self.started.elapsed();
+        return self.notice_due_at(Instant::now());
+    }
+
+    /// Say whether a notice is due at `now`,
+    /// the place that decides a notice from the moment it is asked at,
+    /// so a control drives it with chosen moments and no clock.
+    pub(crate) fn notice_due_at(
+        &mut self,
+        now: Instant,
+    ) -> Option<DueNotice> {
+        let waited: Duration = now.saturating_duration_since(self.started);
         if !self.ticker.due(waited) {
             return None;
         }

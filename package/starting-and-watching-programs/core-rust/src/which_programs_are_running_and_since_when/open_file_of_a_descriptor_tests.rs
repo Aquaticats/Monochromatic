@@ -74,8 +74,10 @@ use std::time::{
     Instant,
 };
 
-/// How long a child is given to open its descriptor.
-const PATIENCE: Duration = Duration::from_secs(10);
+/// How long a child is given to open its descriptor:
+/// the hang limit every test waits under,
+/// so a busy machine does not fail a child still opening it.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// A child of this test that holds a descriptor open,
 /// in a group of its own so a failed assertion cannot leave it running.

@@ -332,7 +332,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(
-            began.elapsed() < std::time::Duration::from_secs(60),
+            began.elapsed() < monochromatic_waiting_in_tests::A_HANG,
             "the child never wrote its first line"
         );
         std::thread::sleep(std::time::Duration::from_millis(5));

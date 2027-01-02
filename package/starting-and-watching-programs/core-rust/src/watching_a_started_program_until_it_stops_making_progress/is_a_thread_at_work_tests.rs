@@ -13,16 +13,15 @@ use std::path::PathBuf;
 use std::sync::mpsc::channel;
 
 /// A window past the sampling interval,
-/// so a thread that works shows its work at a sample before the window runs out.
-const WINDOW: Duration = Duration::from_millis(1200);
+/// so a thread that works shows its work at a sample before the window runs out;
+/// twenty times the pause between two writes of the writer control,
+/// so a busy machine's delay
+/// does not read as a quiet window.
+const WINDOW: Duration = Duration::from_secs(4);
 
-/// How long the quiet fixture sleeps:
-/// far past the window,
-/// and ended early by the control when it has its answer.
-const QUIET_FIXTURE: Duration = Duration::from_secs(4);
-
-/// How long a control waits for a verdict before it fails.
-const PATIENCE: Duration = Duration::from_secs(20);
+/// How long a control waits for a verdict before it fails:
+/// the hang limit every test of this crate waits under.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// The thread's own number is a number the kernel knows.
 #[test]
@@ -36,11 +35,14 @@ fn the_calling_thread_has_a_number() {
 #[test]
 fn a_sleeping_thread_is_judged_quiet_after_the_window() {
     let (sender, receiver) = channel::<i32>();
+    let (release, released) = channel::<()>();
     let sleeper = std::thread::spawn(move || {
         sender
             .send(current_thread_id().expect("a thread number"))
             .expect("tell the control");
-        std::thread::sleep(QUIET_FIXTURE);
+        // The sleeper stays alive until the control has its verdict, so a starved host cannot
+        // let the thread end before the verdict is read.
+        let _let_go = released.recv();
     });
     let tid: i32 = receiver.recv().expect("the sleeper's number");
     let mut clock: ThreadClock = ThreadClock::start(tid, WINDOW, false);
@@ -57,6 +59,7 @@ fn a_sleeping_thread_is_judged_quiet_after_the_window() {
         "{:?}",
         clock.longest_quiet()
     );
+    release.send(()).expect("let the sleeper end");
     sleeper.join().expect("the sleeper ends");
 }
 
@@ -67,7 +70,7 @@ fn a_writing_thread_is_never_judged_quiet() {
     let root: PathBuf = fixture("thread-quiet-writer");
     let target: PathBuf = root.join("progress");
     let (sender, receiver) = channel::<i32>();
-    let rounds: u32 = 15;
+    let rounds: u32 = 20;
     let writer = std::thread::spawn(move || {
         sender
             .send(current_thread_id().expect("a thread number"))
@@ -107,9 +110,11 @@ fn an_unreadable_thread_is_never_judged_quiet() {
 fn a_measured_job_leaves_its_gap_in_the_ledger() {
     crate::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain();
     let pause: Duration = Duration::from_millis(900);
+    let whole_started: Instant = Instant::now();
     let measurement: QuietMeasurement = QuietMeasurement::begin("measured fixture");
     std::thread::sleep(pause);
     measurement.finish();
+    let whole: Duration = whole_started.elapsed();
     let figures =
         crate::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain(
         );
@@ -119,5 +124,8 @@ fn a_measured_job_leaves_its_gap_in_the_ledger() {
             return step == "measured fixture";
         })
         .expect("the step is in the ledger");
-    assert!(kept.1 >= pause / 2 && kept.1 <= pause * 4, "{kept:?}");
+    assert!(
+        kept.1 >= pause / 2 && kept.1 <= whole,
+        "{kept:?} in a whole of {whole:?}"
+    );
 }

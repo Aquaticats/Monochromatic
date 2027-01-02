@@ -603,26 +603,51 @@ fn a_command_past_the_bound_is_stopped_and_reported() {
     assert!(sink.text().lines().count() >= 1, "{}", sink.text());
 }
 
-/// Whether `pid` is still the `sleep` of `seconds` that a control started:
-/// the number may have been given to another process
-/// since,
-/// and only the helper is signalled.
-fn is_the_helper(
+/// Whether `pid` still names the holder this control started,
+/// named by a path its command line holds:
+/// the number may have been given to another process since,
+/// and only the holder is signalled.
+fn is_the_holder(
     pid: i32,
-    seconds: u64,
+    held: &std::path::Path,
 ) -> bool {
     let Ok(line) = std::fs::read(format!("/proc/{pid}/cmdline")) else {
         return false;
     };
-    let words: Vec<&[u8]> = line
-        .split(|byte| {
-            return *byte == 0;
-        })
-        .filter(|word| {
-            return !word.is_empty();
-        })
-        .collect();
-    return words == [b"sleep".as_slice(), seconds.to_string().as_bytes()];
+    let words: String = String::from_utf8_lossy(line.as_slice()).into_owned();
+    return words.contains(held.to_string_lossy().as_ref());
+}
+
+/// Answers a wait while a holder stays held behind `release`,
+/// and opens `release` after the wait answered.
+/// The guard opens it at the hang limit instead and answers `false`,
+/// so a wait that waits for the holder fails there rather than passing on a holder that ended first.
+fn answered_while_holder_held<T>(
+    release: &std::path::Path,
+    answer: impl FnOnce() -> T,
+) -> (T, bool) {
+    let (finished, finished_waiting) = std::sync::mpsc::channel::<()>();
+    let released_at_the_hang: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let released_flag: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::clone(&released_at_the_hang);
+    let release_for_guard: PathBuf = release.to_path_buf();
+    let guard = std::thread::spawn(move || {
+        if finished_waiting
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+            .is_err()
+        {
+            released_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            let _opened = std::fs::write(release_for_guard, b"");
+        }
+    });
+    let value: T = answer();
+    let still_held: bool = !release.exists()
+        && !released_at_the_hang.load(std::sync::atomic::Ordering::SeqCst);
+    let _sent = finished.send(());
+    guard.join().expect("the release guard ends");
+    let _let_the_holder_go = std::fs::write(release, b"");
+    return (value, still_held);
 }
 
 /// Whether the process `pid` still runs.
@@ -908,45 +933,56 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
 /// so a program that inherited the step's streams and outlived it kept the read open for as long as it lived,
 /// past the step's ceiling,
 /// with the command holding its locks and its transaction meanwhile.
-/// The holder lives longer than the window the control gives the wait
-/// (`THE_HOLDERS_LIFE` against `A_CONTROLS_WINDOW`),
-///  so a wait that outlasts the step shows.
+/// The holder stays behind a gate the control opens only after the wait answered,
+///  so a wait that waited for the holder shows.
 #[test]
 fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
     let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-held-output");
     let holder_file: PathBuf = root.join("holder-pid");
+    let release: PathBuf = root.join("release");
     let sink: ASharedSink = ASharedSink::default();
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg(format!(
-            "sleep {} & echo $! > '{}'",
-            THE_HOLDERS_LIFE.as_secs(),
+            "sh -c 'while [ ! -e \"$1\" ]; do sleep 0.05; done' sh '{}' & echo $! > '{}'",
+            release.display(),
             holder_file.display()
         ))
         .stdin(Stdio::null());
-    let began: Instant = Instant::now();
-    let failure: std::io::Error = output_watched_within(
-        &mut command,
-        "a step with a holder",
-        "a step with a holder",
-        terms(Duration::from_secs(3600), &sink),
-        true,
-        StepBound::EndAt(Duration::from_secs(60)),
-        None,
-    )
-    .expect_err("the output a program held open is not the step's answer");
-    let waited: Duration = began.elapsed();
+    let (result, still_held): (std::io::Result<Output>, bool) =
+        answered_while_holder_held(release.as_path(), || {
+            return output_watched_within(
+                &mut command,
+                "a step with a holder",
+                "a step with a holder",
+                terms(Duration::from_secs(3600), &sink),
+                true,
+                StepBound::EndAt(Duration::from_secs(60)),
+                None,
+            );
+        });
+    let failure: std::io::Error =
+        result.expect_err("the output a program held open is not the step's answer");
     let holder: i32 = std::fs::read_to_string(&holder_file)
         .expect("the holder's process ID")
         .trim()
         .parse()
         .expect("a process ID");
-    // The assertions come after the cleanup, so a failure leaves nothing running. Only the helper the step started is signalled.
-    if helper_is_running(holder) && is_the_helper(holder, THE_HOLDERS_LIFE.as_secs()) {
+    // The assertions come after the cleanup, so a failure leaves nothing running. Only the holder the step started is signalled.
+    let ending: Instant = Instant::now();
+    while helper_is_running(holder) && ending.elapsed() < monochromatic_waiting_in_tests::A_HANG {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    if helper_is_running(holder) && is_the_holder(holder, release.as_path()) {
         // SAFETY: `kill` takes two integers and touches no memory of this process.
         unsafe { libc::kill(holder, libc::SIGKILL) };
     }
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    assert!(
+        still_held,
+        "the wait answered only after the holder behind its gate was let go"
+    );
     assert!(
         crate::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::is_output_held_open(
             &failure
@@ -965,16 +1001,6 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
             .contains(format!("process {holder}").as_str()),
         "the holder is named by its number: {failure}"
     );
-    assert!(
-        waited < A_CONTROLS_WINDOW,
-        "the wait for a step whose output a program it started held open did not answer inside the window this control \
-         gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
-         {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
-    );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -986,34 +1012,41 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
 ///  decide that the step failed and take the answer away with it.
 /// A program that holds the standard output open still yields no answer at all,
 /// which the control above this one checks.
-/// The holder ends by itself (`sleep THE_HOLDERS_LIFE`),
-/// so nothing here is signalled,
-/// and it outlives the window the control gives the wait,
-/// so an answer inside that window is one the drain gave and not the holder's end.
+/// The holder stays behind a gate the control opens only after the wait answered,
+/// so nothing here is signalled and an answer is one the drain gave and not the holder's end.
 #[test]
 fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
     let sink: ASharedSink = ASharedSink::default();
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-held-error");
+    let release: PathBuf = root.join("release");
     let mut command: Command = Command::new("sh");
     // The helper inherits the step's standard error alone: its standard output is the step's answer and closes with the step.
     command
         .arg("-c")
         .arg(format!(
-            "sleep {} >/dev/null & printf 'answer\\n'; printf 'warned\\n' >&2",
-            THE_HOLDERS_LIFE.as_secs()
+            "sh -c 'while [ ! -e \"$1\" ]; do sleep 0.05; done' sh '{}' >/dev/null & printf 'answer\\n'; printf 'warned\\n' >&2",
+            release.display()
         ))
         .stdin(Stdio::null());
-    let began: Instant = Instant::now();
-    let output: std::process::Output = output_watched_within(
-        &mut command,
-        "a step with a helper on its standard error",
-        "a step with a helper on its standard error",
-        terms(Duration::from_secs(3600), &sink),
-        true,
-        StepBound::EndAt(Duration::from_secs(60)),
-        None,
-    )
-    .expect("the step's exit status and standard output are its answer");
-    let waited: Duration = began.elapsed();
+    let (result, still_held): (std::io::Result<Output>, bool) =
+        answered_while_holder_held(release.as_path(), || {
+            return output_watched_within(
+                &mut command,
+                "a step with a helper on its standard error",
+                "a step with a helper on its standard error",
+                terms(Duration::from_secs(3600), &sink),
+                true,
+                StepBound::EndAt(Duration::from_secs(60)),
+                None,
+            );
+        });
+    let output: std::process::Output =
+        result.expect("the step's exit status and standard output are its answer");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    assert!(
+        still_held,
+        "the wait answered only after the holder behind its gate was let go"
+    );
     assert!(
         output.status.success(),
         "the step succeeded: {:?}",
@@ -1028,15 +1061,6 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
         output.stderr,
         b"warned\n".to_vec(),
         "what the step printed to standard error before the drain ended comes back"
-    );
-    assert!(
-        waited < A_CONTROLS_WINDOW,
-        "the wait for a step whose output a program it started held open did not answer inside the window this control \
-         gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
-         {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::starting_programs_catching_signals_and_keeping_their_output::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
 }
 

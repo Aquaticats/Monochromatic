@@ -28,8 +28,10 @@ fn number_of(child: &Child) -> libc::pid_t {
     return libc::pid_t::try_from(child.id()).expect("a number this host can name");
 }
 
-/// How long a collected child is given to leave the process table.
-const COLLECTION_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
+/// How long a collected child is given to leave the process table:
+/// the hang limit every test of this crate waits under,
+/// so a busy machine does not fail a collection still on its way.
+const COLLECTION_PATIENCE: std::time::Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// The wait between two looks at one number's process table entry.
 const LOOK_AGAIN: std::time::Duration = std::time::Duration::from_millis(10);
@@ -47,21 +49,41 @@ fn still_listed(pid: libc::pid_t) -> bool {
 /// so the command stops waiting and a thread of its own collects the end whenever the kernel releases it.
 #[test]
 fn a_child_kept_for_a_reaper_is_collected_when_it_ends() {
-    let child: Child = quiet("sleep 0.2");
-    let pid: libc::pid_t = number_of(&child);
-    let began = std::time::Instant::now();
-    reap_soon(child);
-    // The call returns at once: the command never waits for the child here.
-    assert!(
-        began.elapsed() < std::time::Duration::from_millis(100),
-        "reap_soon waited for the child: {:?}",
-        began.elapsed()
+    let root: std::path::PathBuf =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reaper-child");
+    let gate: std::path::PathBuf = root.join("gate");
+    let child: Child = quiet(
+        format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str(),
     );
+    let pid: libc::pid_t = number_of(&child);
+    let (returned, return_waited): (
+        std::sync::mpsc::Sender<()>,
+        std::sync::mpsc::Receiver<()>,
+    ) = std::sync::mpsc::channel();
+    let reaping: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        reap_soon(child);
+        let _sent = returned.send(());
+    });
+    // The gate stays closed until the call returned, so a call that waited for the child hangs
+    // rather than passing on a child that happened to end first.
+    let answered = return_waited.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
+    if answered.is_err() {
+        let _opened = std::fs::write(gate.as_path(), b"");
+        let _joined = reaping.join();
+        panic!("reap_soon waited for the child instead of handing it to a reaper");
+    }
+    assert!(
+        still_listed(pid),
+        "reap_soon returned only after the child had ended"
+    );
+    std::fs::write(gate.as_path(), b"").expect("let the child end");
+    reaping.join().expect("the reaper thread ends");
     // The record is gone once the reaper has collected the child, and no zombie of that number is left.
     let deadline = std::time::Instant::now() + COLLECTION_PATIENCE;
     while still_listed(pid) && std::time::Instant::now() < deadline {
         std::thread::sleep(LOOK_AGAIN);
     }
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(
         !still_listed(pid),
         "the child handed to a reaper was never collected"
@@ -80,21 +102,40 @@ fn a_child_kept_for_a_reaper_is_collected_when_it_ends() {
 /// so the number is the handle this half of the reaper must be held to.
 #[test]
 fn a_number_handed_to_a_reaper_is_collected_when_it_ends() {
-    let child: Child = quiet("sleep 0.2");
+    let root: std::path::PathBuf =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("reaper-number");
+    let gate: std::path::PathBuf = root.join("gate");
+    let child: Child = quiet(
+        format!("while [ ! -e '{}' ]; do sleep 0.01; done", gate.display()).as_str(),
+    );
     let pid: libc::pid_t = number_of(&child);
     // The starter keeps no handle, which is exactly what a raw `fork` leaves behind.
     drop(child);
-    let began = std::time::Instant::now();
-    reap_soon_pid(pid);
+    let (returned, return_waited): (
+        std::sync::mpsc::Sender<()>,
+        std::sync::mpsc::Receiver<()>,
+    ) = std::sync::mpsc::channel();
+    let reaping: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        reap_soon_pid(pid);
+        let _sent = returned.send(());
+    });
+    let answered = return_waited.recv_timeout(monochromatic_waiting_in_tests::A_HANG);
+    if answered.is_err() {
+        let _opened = std::fs::write(gate.as_path(), b"");
+        let _joined = reaping.join();
+        panic!("reap_soon_pid waited for the child instead of handing it to a reaper");
+    }
     assert!(
-        began.elapsed() < std::time::Duration::from_millis(100),
-        "reap_soon_pid waited for the child: {:?}",
-        began.elapsed()
+        still_listed(pid),
+        "reap_soon_pid returned only after the child had ended"
     );
+    std::fs::write(gate.as_path(), b"").expect("let the child end");
+    reaping.join().expect("the reaper thread ends");
     let deadline = std::time::Instant::now() + COLLECTION_PATIENCE;
     while still_listed(pid) && std::time::Instant::now() < deadline {
         std::thread::sleep(LOOK_AGAIN);
     }
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(
         !still_listed(pid),
         "the child whose number was handed to a reaper was never collected"

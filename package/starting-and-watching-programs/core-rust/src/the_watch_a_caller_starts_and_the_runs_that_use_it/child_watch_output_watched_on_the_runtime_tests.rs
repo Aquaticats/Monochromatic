@@ -13,6 +13,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::time::Instant;
 
 /// More bytes than the captured steps keep (`STEP_OUTPUT_LIMIT` is the tail they keep),
 /// so a run that kept only a tail would show.
@@ -297,10 +298,13 @@ async fn a_step_left_running_released_and_collected(
     .await
     .expect_err("the command stopped waiting for the step");
     // The step was started before the command stopped waiting, and it writes its number as it begins.
-    let mut waited: u32 = 0;
-    while !pid_file.exists() && waited < 250 {
+    let recording: Instant = Instant::now();
+    while !pid_file.exists() {
+        assert!(
+            recording.elapsed() < monochromatic_waiting_in_tests::A_HANG,
+            "the step never recorded its process"
+        );
         tokio::time::sleep(Duration::from_millis(20)).await;
-        waited = waited.saturating_add(1);
     }
     let pid: i32 = std::fs::read_to_string(&pid_file)
         .expect("the step recorded its process")
@@ -314,8 +318,8 @@ async fn a_step_left_running_released_and_collected(
     // The step ends now, and whoever was given it must collect that end.
     std::fs::write(&release, b"").expect("let the step end");
     let mut collected: bool = false;
-    let mut looked: u32 = 0;
-    while !collected && looked < 500 {
+    let looking: Instant = Instant::now();
+    while !collected && looking.elapsed() < monochromatic_waiting_in_tests::A_HANG {
         match crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::use_of(pid) {
             // The step is gone, or its number names a process that started later: this one's end was collected.
             None => collected = true,
@@ -323,7 +327,6 @@ async fn a_step_left_running_released_and_collected(
             // A process that is still there is the step, waiting as a zombie for a wait that never comes.
             Some(_still_there) => tokio::time::sleep(Duration::from_millis(20)).await,
         }
-        looked = looked.saturating_add(1);
     }
     // The cleanup runs before the answers are used, so a failing control leaves nothing running.
     if !collected {

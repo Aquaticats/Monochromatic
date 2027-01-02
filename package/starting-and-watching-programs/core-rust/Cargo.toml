@@ -93,6 +93,10 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Standing alone"), and this crate names it too, because a
 # sidecar that makes a fixture child needs it whenever the switch that compiles the sidecar is on.
 [dev-dependencies]
+# The hang limit every test of this crate waits under and the waits that give up at it: a test that waits for
+# another thread or a started program gives up only at `A_HANG`, so a busy computer does not fail work that would
+# still finish (D184 in `package/music-player/design/decisions.md`).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }

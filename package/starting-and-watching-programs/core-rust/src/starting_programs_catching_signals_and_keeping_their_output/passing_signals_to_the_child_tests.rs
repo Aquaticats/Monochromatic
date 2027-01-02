@@ -90,8 +90,10 @@ const MODE_VAR: &str = "CLI_GIT_SIGNAL_GUARD_TEST_MODE";
 /// Environment variable naming the helper's scratch directory.
 const DIR_VAR: &str = "CLI_GIT_SIGNAL_GUARD_TEST_DIR";
 
-/// How long a test waits for a helper step before it fails.
-const STEP_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a test waits for a helper step before it fails:
+/// the hang limit every test of this crate waits under,
+/// so a busy machine does not fail a helper still on its way.
+const STEP_TIMEOUT: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// Helper entry for every guard scenario.
 /// Outside the helper environment this test does nothing.

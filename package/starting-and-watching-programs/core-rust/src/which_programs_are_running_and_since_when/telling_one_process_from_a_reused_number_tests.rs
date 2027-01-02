@@ -271,13 +271,13 @@ fn children_lose_their_identity_when_they_exit() {
     running.kill().expect("kill");
     // Until `wait`, the killed child is a zombie: it keeps its PID but has no identity.
     let mut zombie: bool = false;
-    for _ in 0..200 {
+    let waiting: std::time::Instant = std::time::Instant::now();
+    while !zombie && waiting.elapsed() < monochromatic_waiting_in_tests::A_HANG {
         let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
-        if stat.contains(") Z ") {
-            zombie = true;
-            break;
+        zombie = stat.contains(") Z ");
+        if !zombie {
+            std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert!(zombie, "the killed child became a zombie");
     assert_eq!(process_birth_identity(pid).expect("probe zombie"), None);

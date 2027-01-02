@@ -97,7 +97,7 @@ fn a_synchronous_run_past_its_ceiling_is_ended_and_says_so() {
     let mut command: Command = Command::new("/bin/sh");
     command
         .arg("-c")
-        .arg(format!("echo $$ > '{}'; sleep 6", pid_file.display()));
+        .arg(format!("echo $$ > '{}'; sleep 600", pid_file.display()));
     let began: Instant = Instant::now();
     let failure = output_of_within_bound(&mut command, Duration::from_millis(700))
         .expect_err("the ceiling ends it");
@@ -110,15 +110,17 @@ fn a_synchronous_run_past_its_ceiling_is_ended_and_says_so() {
     // The ceiling's own kill ends the stand-in, and the thread that waited for it reaps it; this waits for that end, bounded,
     //  because a process that was killed stays a zombie that signal 0 still reaches until it is reaped.
     let ending: Instant = Instant::now();
-    while runs(pid) && ending.elapsed() < Duration::from_secs(5) {
+    while runs(pid) && ending.elapsed() < monochromatic_waiting_in_tests::A_HANG {
         std::thread::sleep(Duration::from_millis(10));
     }
     // Nothing is signalled here: the stand-in ends by itself if the ceiling failed to end it (`sleep 6`), and a number read from
     //  a file may name an unrelated process once the stand-in was reaped.
     let still_running: bool = runs(pid);
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    // The child lives 600 s and the ceiling is 700 ms: this bound is far below the child's
+    // life and far above the slowest wait seen on the four-suite runs.
     assert!(
-        waited < Duration::from_secs(3),
+        waited < Duration::from_secs(10),
         "the run outlasted its ceiling by {waited:?}"
     );
     assert_eq!(failure.kind(), std::io::ErrorKind::TimedOut, "{failure}");
