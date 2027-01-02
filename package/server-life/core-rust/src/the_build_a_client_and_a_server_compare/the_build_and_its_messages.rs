@@ -133,10 +133,16 @@ const ASK_TO_END_WORD: &[u8] = b"ask-to-end";
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FirstMessage {
     /// The client asks the server to serve its build's work.
-    Build(Build),
+    Build(
+        /// The build the client asks the server to serve.
+        Build,
+    ),
     /// The client asks the server to end,
     /// heard even when every place is taken.
-    AskToEnd(Build),
+    AskToEnd(
+        /// The build the client asks the server to end as its own.
+        Build,
+    ),
 }
 
 /// What:
