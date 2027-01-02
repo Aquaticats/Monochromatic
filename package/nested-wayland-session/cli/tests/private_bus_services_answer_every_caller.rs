@@ -117,6 +117,23 @@ fn write_no_thread_daemon(directory: &Path) -> Result<()> {
     return Ok(());
 }
 
+/// Writes an executable stand-in named `name` into `directory`.
+///
+/// What:
+///  The accessibility child's connection start fails before the registry helper runs.
+/// Why:
+///  `find_registryd` must find a file before that start is reached.
+fn write_executable_stub(
+    directory: &Path,
+    name: &str,
+) -> Result<()> {
+    let path = directory.join(name);
+    fs::write(&path, "#!/bin/sh\nexit 1\n").context("writing the stand-in")?;
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755))
+        .context("making the stand-in executable")?;
+    return Ok(());
+}
+
 /// Removes a folder made by this test when it ends.
 struct Scratch(PathBuf);
 
@@ -422,6 +439,7 @@ fn each_service_start_says_why_not_and_each_name_errors_within_the_bound_when_th
     let scratch = Scratch(wrapper_root.clone());
     let wrapper_directory = wrapper_root.join("bin");
     write_no_thread_daemon(&wrapper_directory)?;
+    write_executable_stub(&wrapper_directory, "at-spi2-registryd")?;
     let original_path = std::env::var_os("PATH").context("PATH is not set")?;
     let mut search_path = std::ffi::OsString::from(format!("{}:", wrapper_directory.display()));
     search_path.push(original_path);
