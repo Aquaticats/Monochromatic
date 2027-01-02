@@ -26,7 +26,7 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
     identity_of,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::AttributeFile;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use std::ffi::OsStr;
 use std::os::unix::fs::{
     MetadataExt,

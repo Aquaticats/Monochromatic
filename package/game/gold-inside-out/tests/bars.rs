@@ -26,33 +26,33 @@ trait Near {
 }
 impl Near for UVec2 {
     fn abs_diff_eq(self, o: Self, by: u32) -> bool {
-        self.x.abs_diff(o.x) <= by && self.y.abs_diff(o.y) <= by
+        return self.x.abs_diff(o.x) <= by && self.y.abs_diff(o.y) <= by
     }
 }
 
 /// One moment of the title's flight,
 /// in a window of this size.
-fn shot(w: u32, h: u32) -> image::RgbImage {
-    let dir = std::env::temp_dir().join(format!("bars-{}-{w}x{h}", std::process::id()));
+fn shot(w: u32, h: u32) -> Result<image::RgbImage, Box<dyn std::error::Error>> {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("bars-{}-{w}x{h}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_gold-inside-out")).args(["--size", &format!("{w}x{h}"), "--scale", "1", "--all", "--film", dir.to_str().unwrap(), "160", "160", "1"]).output().unwrap();
-    let file = std::fs::read_dir(&dir).unwrap().flatten().map(|f| f.path()).find(|p| p.extension().is_some_and(|e| e == "png")).unwrap_or_else(|| panic!("no picture: {}", String::from_utf8_lossy(&out.stderr)));
-    let img = image::open(file).unwrap().to_rgb8();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_gold-inside-out")).args(["--size", &format!("{w}x{h}"), "--scale", "1", "--all", "--film", dir.to_str().unwrap(), "160", "160", "1"]).output()?;
+    let file = std::fs::read_dir(&dir)?.flatten().map(|f| return f.path()).find(|p| return p.extension().is_some_and(|e| return e == "png")).unwrap_or_else(|| panic!("no picture: {}", String::from_utf8_lossy(&out.stderr)));
+    let img = image::open(file)?.to_rgb8();
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(img.dimensions(), (w, h));
     // By then the card has its programs. Before that everything is black, and any two pictures are the same.
-    let light = img.pixels().map(|p| p.0.iter().map(|c| *c as f32).sum::<f32>() / 3.0).sum::<f32>() / (w * h) as f32;
+    let light = img.pixels().map(|p| return p.0.iter().map(|c| return *c as f32).sum::<f32>() / 3.0).sum::<f32>() / (w * h) as f32;
     assert!(light > 12.0, "{w}x{h} is black");
-    img
+    return Ok(img)
 }
 
 #[test]
 #[ignore = "needs a screen and a graphics card"]
-fn bars_are_black_and_the_picture_between_them_is_the_same_as_without() {
+fn bars_are_black_and_the_picture_between_them_is_the_same_as_without() -> Result<(), Box<dyn std::error::Error>> {
     // Upright, and very wide.
     for (w, h) in [(360, 640), (800, 240)] {
         let (corner, size) = between_bars(UVec2::new(w, h));
-        let (with, without) = (shot(w, h), shot(size.x, size.y));
+        let (with, without) = (shot(w, h)?, shot(size.x, size.y)?);
         let (mut off, mut far) = (0.0, 0);
         for (x, y, p) in with.enumerate_pixels() {
             let inside = x >= corner.x && y >= corner.y && x < corner.x + size.x && y < corner.y + size.y;
@@ -61,7 +61,7 @@ fn bars_are_black_and_the_picture_between_them_is_the_same_as_without() {
                 continue;
             }
             let q = without.get_pixel(x - corner.x, y - corner.y);
-            let d = (0..3).map(|k| p.0[k].abs_diff(q.0[k])).max().unwrap();
+            let d = (0..3).map(|k| return p.0[k].abs_diff(q.0[k])).max().unwrap();
             off += d as f32;
             far += (d > 24) as u32;
         }
@@ -69,4 +69,5 @@ fn bars_are_black_and_the_picture_between_them_is_the_same_as_without() {
         println!("{w}x{h}: {:.2} steps of brightness apart on average, {:.3}% of the pixels more than 24", off / n, far as f32 / n * 100.0);
         assert!(off / n < 2.0 && far as f32 / n < 0.01, "{w}x{h}");
     }
+    return Ok(())
 }

@@ -3,7 +3,6 @@
 //!     the versions,
 //!     addresses and sha256 digests of Git,
 //!     git-lfs,
-//!     OpenSSH,
 //!     the static podman archive and the rustup installer,
 //!     plus the Rust target triple of each architecture.
 //! Why:
@@ -110,29 +109,6 @@ const GIT_LFS_TARBALL_SHA256: &str =
 /// ```
 const GIT_LFS_ARM64_TARBALL_SHA256: &str =
     "67895dd77b63329796bc5efdd47b57f218e1f7b98717ebaf936a8238dbcaec0f";
-
-/// What:
-///     The OpenSSH release the image builds from source.
-/// Why:
-///     Its archive address carries this version word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OPENSSH_RELEASE = '10.6p2';
-/// ```
-const OPENSSH_RELEASE: &str = "10.6p2";
-
-/// What:
-///     The sha256 of the OpenSSH source archive.
-/// Why:
-///     The recipe checks the downloaded archive against this digest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OPENSSH_TARBALL_SHA256 = '9ae4...';
-/// ```
-const OPENSSH_TARBALL_SHA256: &str =
-    "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b";
 
 /// What:
 ///     The sha256 of the arm64 static podman archive.
@@ -252,8 +228,6 @@ pub struct DevToolsRecipePins {
     pub git_manpages: DownloadedRelease,
     /// The git-lfs row this file pins for the architecture.
     pub git_lfs: DownloadedRelease,
-    /// The OpenSSH source row this file pins.
-    pub openssh: DownloadedRelease,
     /// The PowerShell 7 row of the lock.
     pub pwsh: DownloadedRelease,
     /// The age row of the lock.
@@ -268,6 +242,9 @@ pub struct DevToolsRecipePins {
     /// The dylint-link version word of the lock.
     /// The lock names no archive for it.
     pub dylint_link: String,
+    /// The cargo-ndk version word of the lock.
+    /// The lock names no archive for it.
+    pub cargo_ndk: String,
     /// The ripgrep row of the lock.
     pub ripgrep: DownloadedRelease,
     /// The sops row of the lock.
@@ -359,22 +336,6 @@ pub(super) fn git_lfs_release(architecture: DevToolsArchitecture) -> DownloadedR
         "https://github.com/git-lfs/git-lfs/releases/download/v{GIT_LFS_RELEASE}/git-lfs-linux-{name}-v{GIT_LFS_RELEASE}.tar.gz"
     );
     return release_of(GIT_LFS_RELEASE, url, sha256);
-}
-
-/// What:
-///     The OpenSSH source row with the address built from its release word.
-/// Why:
-///     The recipe downloads OpenSSH from that one address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { release: OPENSSH_RELEASE, url: `https://cdn.openbsd.org/.../openssh-${OPENSSH_RELEASE}.tar.gz`, sha256: OPENSSH_TARBALL_SHA256 }
-/// ```
-pub(super) fn openssh_release() -> DownloadedRelease {
-    let url = format!(
-        "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-{OPENSSH_RELEASE}.tar.gz"
-    );
-    return release_of(OPENSSH_RELEASE, url, OPENSSH_TARBALL_SHA256);
 }
 
 /// What:

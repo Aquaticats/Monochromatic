@@ -115,7 +115,7 @@ use crate::telling_the_person::lines_for_a_person::remark;
 /// ```ts
 /// const LONGEST_FIRST_HEAD = 16 * 1024;
 /// ```
-const LONGEST_FIRST_HEAD: usize = 16 * 1024;
+pub(super) const LONGEST_FIRST_HEAD: usize = 16 * 1024;
 
 /// What:
 /// Bytes that were already read from a connection before `hyper` reads the rest.

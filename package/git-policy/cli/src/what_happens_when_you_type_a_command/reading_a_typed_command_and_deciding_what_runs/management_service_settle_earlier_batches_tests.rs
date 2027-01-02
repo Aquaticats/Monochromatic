@@ -15,8 +15,8 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::Hold;
 use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_unsure_program::UnsureProgram;
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Holding,
     hold,
@@ -152,7 +152,7 @@ fn held_batch_in(
         seq: 1,
         repository: repo.to_path_buf(),
         common_dir: git_dir.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: base,
         new: held_commit.clone(),
         ids: vec![String::from("request-1")],
@@ -236,7 +236,7 @@ impl Setup {
             seq,
             repository: self.root.join("repo-that-is-not-there"),
             common_dir: git_dir.to_path_buf(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: "a".repeat(40),
             new: "b".repeat(40),
             ids: vec![format!("id-{seq}")],

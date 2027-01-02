@@ -1,12 +1,12 @@
 //! Tests of the stage claim and the cleanup of stages an interrupted copy left behind.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::understanding_the_git_command_you_typed::spellings_that_switch_the_wrapper_off::escape_hatch_spellings::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a shell that never answers fails this control instead of holding the run.
@@ -23,7 +23,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::{
     Recorded,
@@ -43,7 +43,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     journal_root,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_names_and_shapes::JOURNAL_PARENT_NAME;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::stage_ignored_snapshot;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
@@ -455,7 +455,7 @@ fn a_claim_that_names_other_bytes_inside_a_path_removes_nothing_it_names() {
         hex_of_path(target.as_path()),
         dead_copy_owner().token()
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
         .expect("claim");
     assert_eq!(
         read_claim(claim.as_path()).expect("read"),
@@ -498,7 +498,7 @@ fn a_claim_whose_text_and_bytes_name_different_paths_names_no_folder() {
         hex_of_path(target.as_path()),
         dead_copy_owner().token()
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(claim.as_path(), text.as_bytes())
         .expect("claim");
     assert_eq!(
         read_claim(claim.as_path()).expect("read"),
@@ -702,7 +702,7 @@ fn a_container_that_cannot_be_examined_keeps_its_claim() {
     std::fs::write(blocker.as_path(), b"a file").expect("blocker");
     let claim: PathBuf = journals.join(format!("blocked{CLAIM_SUFFIX}"));
     let container: PathBuf = blocker.join(format!("{STAGE_PREFIX}blocked"));
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         claim.as_path(),
         container.to_string_lossy().as_bytes(),
     )
@@ -1340,7 +1340,7 @@ fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
         None
     );
     let malformed: PathBuf = journals.join("malformed.stage");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(malformed.as_path(), b"relative/path\n")
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(malformed.as_path(), b"relative/path\n")
         .expect("claim");
     assert_eq!(
         read_claim(malformed.as_path()).expect("read"),
@@ -1349,7 +1349,7 @@ fn a_claim_that_vanished_is_skipped_and_a_malformed_one_names_no_folder() {
     );
     let owned: PathBuf = journals.join("owned.stage");
     let container: String = format!("/parent/{STAGE_PREFIX}owned");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         owned.as_path(),
         format!("{container}\nowner=7~linux:1~\n").as_bytes(),
     )
@@ -1578,8 +1578,8 @@ fn an_absent_destination_record_costs_no_flush_and_loses_no_bytes() {
 
 /// An owner of another PID namespace,
 /// and the age that makes its item expired.
-fn foreign_owner() -> crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+fn foreign_owner() -> monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner{
+    return monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: 31337,
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
@@ -1594,7 +1594,7 @@ fn age_past_the_patience(path: &Path) {
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -1606,7 +1606,7 @@ fn claim_file(
     common: &Path,
     name: &str,
     container: &Path,
-    owner: &crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner,
+    owner: &monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner,
 ) -> PathBuf {
     let root: PathBuf = ensure_journal_root(common).expect("root");
     let path: PathBuf = root.join(format!("{name}{CLAIM_SUFFIX}"));
@@ -2178,7 +2178,7 @@ fn a_claim_keeps_the_bytes_of_a_container_path_that_is_not_text() {
         return;
     }
     let (root, common, destination) = scene_with_bytes("claim-bytes", b"par\xffnt");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner = dead_copy_owner();
     let claim: StageClaim =
         claim_stage_for(common.as_path(), destination.as_path(), &owner).expect("claim");
     assert_eq!(
@@ -2574,7 +2574,7 @@ fn made_record_by_hand(
         .expect("after the epoch");
     let text: String = format!(
         "stage={}\nobject={}\nwritten={}.{}\n",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container),
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container),
         object.encode(),
         since.as_secs(),
         since.subsec_nanos()
@@ -2720,7 +2720,7 @@ fn the_stage_of_a_gone_maker_is_removed_without_a_record_of_its_object() {
 #[test]
 fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
     let (root, common, destination) = scene("claim-add-maker-lives");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -2757,7 +2757,7 @@ fn the_stage_of_a_live_maker_is_kept_and_its_add_finishes() {
 #[test]
 fn a_claim_whose_owner_line_is_gone_keeps_its_stage_while_its_maker_runs() {
     let (root, common, destination) = scene("claim-add-owner-line-gone");
-    let owner: crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
+    let owner: monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner =
         current_copy_owner().expect("owner");
     let claim: StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &owner).expect("claim");
@@ -2896,7 +2896,7 @@ fn a_stage_another_object_took_the_name_of_is_left_alone() {
     let elsewhere: PathBuf = container.parent().expect("parent").join("moved-away");
     std::fs::rename(container.as_path(), elsewhere.as_path())
         .expect("the wrapper's object moved away");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("another directory at the name");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
@@ -2950,7 +2950,7 @@ fn a_stage_holding_a_persons_file_below_the_document_folder_is_kept() {
         killed_add_with_its_object_recorded("claim-add-person-below-claude");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let notes: PathBuf = container.join(".claude/notes");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(notes.as_path())
         .expect("a person's directory beside the trash");
     std::fs::write(notes.join("mine.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
@@ -2977,7 +2977,7 @@ fn a_stage_the_wrapper_wrote_later_is_still_accounted_for() {
         killed_add_with_its_object_recorded("claim-add-wrappers-own");
     std::thread::sleep(std::time::Duration::from_millis(20));
     let trash: PathBuf = container.join(".claude/cli-git-trash").join("0".repeat(40));
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(trash.as_path())
         .expect("the trash the leave-out makes");
     std::fs::write(trash.join("set-aside"), b"a directory the leave-out moved")
         .expect("a set-aside entry");
@@ -3874,7 +3874,7 @@ fn a_record_with_a_repeated_or_unknown_line_proves_nothing() {
     let record: PathBuf = made_record_beside_claim(claim.path.as_path());
     let stage_line: String = format!(
         "stage={}\n",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container.as_path())
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container.as_path())
     );
     for text in [
         format!("{stage_line}{stage_line}written=1.0\n"),
@@ -4180,7 +4180,7 @@ fn recorded_instant_of(
 ) -> String {
     // What: the hex of the container's path, which is how the record spells the container it names.
     // Why:  the record is one file per stage among the journal's others, and this is what identifies it.
-    let spelled: String = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container);
+    let spelled: String = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(container);
     // The journal folder this repository keeps its stage records in.
     let journal: PathBuf = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::journal_root(common_dir);
     let listing: std::fs::ReadDir = match std::fs::read_dir(journal.as_path()) {
@@ -4217,7 +4217,7 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     // Another party's own directory at the name the record holds.
     crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_destroy_at(container.as_path())
         .expect("the snapshot goes");
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");

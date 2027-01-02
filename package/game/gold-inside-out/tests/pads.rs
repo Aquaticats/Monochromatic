@@ -13,10 +13,10 @@ use common::Game;
 
 fn open(g: &mut Game) -> usize {
     let land = g.w().resource::<Terrain>().clone();
-    g.w().resource::<Sites>().open_pads(&land)
+    return g.w().resource::<Sites>().open_pads(&land)
 }
 fn used(g: &mut Game, pad: usize) -> bool {
-    g.w().resource::<Sites>().list[pad].used
+    return g.w().resource::<Sites>().list[pad].used
 }
 /// Only these pads are still open.
 fn leave_open(g: &mut Game, keep: &[usize]) {
@@ -57,7 +57,7 @@ fn a_pad_stays_open_while_its_plane_stands_there_and_shuts_when_it_leaves() {
     let p = g.plane(e);
     assert!(p.flying() && p.hull > 0.0, "{p:?}");
     // Without fuel nothing holds it: it comes down on a shut pad like anywhere else.
-    g.with(e, |p| (p.fuel, p.safe) = (0.0, 0.0));
+    g.with(e, |plane| (plane.fuel, plane.safe) = (0.0, 0.0));
     g.run(4.0);
     assert_eq!(g.w().resource::<Goals>().planes_lost, 1);
     assert_eq!(g.w().resource::<Goals>().last, Some((Kind::Kestrel, Cause::Fuel)));
@@ -100,11 +100,11 @@ fn no_open_pad_loses_the_game_and_one_is_enough_to_go_on() {
     assert_eq!(g.mode(), Mode::Lost);
     assert_eq!(g.w().resource::<Goals>().last.unwrap().1, Cause::NoPad);
     // The same for a single plane, wherever it is.
-    let mut g = Game::new();
-    g.put(0.0, 230.0, 50.0, 40.0);
-    leave_open(&mut g, &[]);
-    g.run(0.1);
-    assert_eq!((g.mode(), g.w().resource::<Goals>().last), (Mode::Lost, Some((Kind::Kestrel, Cause::NoPad))));
+    let mut single = Game::new();
+    single.put(0.0, 230.0, 50.0, 40.0);
+    leave_open(&mut single, &[]);
+    single.run(0.1);
+    assert_eq!((single.mode(), single.w().resource::<Goals>().last), (Mode::Lost, Some((Kind::Kestrel, Cause::NoPad))));
 }
 
 #[test]
@@ -136,20 +136,20 @@ fn a_spare_still_takes_off_from_the_last_pad_when_nobody_is_in_the_air() {
     let who = g.lead();
     g.lose(who);
     g.run(planes::GONE_TIME + 0.2);
-    let who = g.lead();
-    assert_eq!((g.mode(), g.plane(who).status), (Mode::Shop, Status::Parked(pads[1])));
+    let next_lead = g.lead();
+    assert_eq!((g.mode(), g.plane(next_lead).status), (Mode::Shop, Status::Parked(pads[1])));
     g.go();
     g.run(0.5);
-    assert_eq!((g.mode(), g.plane(who).flying()), (Mode::Fly, true));
+    assert_eq!((g.mode(), g.plane(next_lead).flying()), (Mode::Fly, true));
     // But not when there is no pad left to come down on.
-    let mut g = Game::new();
-    g.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Cinder, &up));
-    leave_open(&mut g, &pads[2..3]);
-    let who = g.put(0.0, 230.0, 50.0, 0.0);
-    g.lose(who);
-    leave_open(&mut g, &[]);
-    g.run(planes::GONE_TIME + 0.2);
-    assert_eq!((g.mode(), g.w().resource::<Goals>().last.unwrap().1), (Mode::Lost, Cause::NoPad));
+    let mut no_pad = Game::new();
+    no_pad.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Cinder, &up));
+    leave_open(&mut no_pad, &pads[2..3]);
+    let new_lead = no_pad.put(0.0, 230.0, 50.0, 0.0);
+    no_pad.lose(new_lead);
+    leave_open(&mut no_pad, &[]);
+    no_pad.run(planes::GONE_TIME + 0.2);
+    assert_eq!((no_pad.mode(), no_pad.w().resource::<Goals>().last.unwrap().1), (Mode::Lost, Cause::NoPad));
 }
 
 #[test]
@@ -158,11 +158,11 @@ fn whoever_looks_for_a_pad_passes_over_the_shut_ones() {
     let pads = g.pads();
     let land = g.w().resource::<Terrain>().clone();
     let y = land.sites[pads[1]].pos.y - 60.0;
-    let closed = |g: &mut Game| {
-        let w = g.w();
-        let list: Vec<(Plane, u32)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| (p.clone(), b.id)).collect();
+    let closed = |game: &mut Game| {
+        let w = game.w();
+        let list: Vec<(Plane, u32)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| return (p.clone(), b.id)).collect();
         assert_eq!(list.len(), 1);
-        closed_to(list[0].1, w.resource::<Sites>(), &land, std::iter::empty())
+        return closed_to(list[0].1, w.resource::<Sites>(), &land, std::iter::empty())
     };
     let before = closed(&mut g);
     let near = fuel_to_pad(&land, &before, y, 0.0);

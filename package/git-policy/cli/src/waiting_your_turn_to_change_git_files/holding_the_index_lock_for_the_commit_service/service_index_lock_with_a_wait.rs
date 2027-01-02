@@ -28,15 +28,15 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Placing,
     wait_and_place,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::{
     Placed,
     Platform,
     log_placement_failure,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::Prestaged;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::Prestaged;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::{
     remove_dead_staging,
     stage_marker_synced,
@@ -47,7 +47,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     LockFailure,
     lock_path_of,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::{
     Path,
     PathBuf,

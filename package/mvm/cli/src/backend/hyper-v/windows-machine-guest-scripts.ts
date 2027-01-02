@@ -5,7 +5,7 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 import {
   sessionCloseStatement,
@@ -51,7 +51,7 @@ export function windowsMachineDirectScript({
     `# mvm-windows-machine-direct ${name}`,
     '$ErrorActionPreference = \'Stop\'',
     ...windowsCredentialStatements({ machineId, },),
-    `$mvmPicture = ${powerShellSingleQuoted(picturePath,)}`,
+    `$mvmPicture = ${powerShellQuote(picturePath,)}`,
     `$mvmDeadline = (Get-Date).AddSeconds(${String(waitSeconds,)})`,
     'while ((Get-Date) -lt $mvmDeadline) {',
     '  $mvmVm = Get-VM -Id $mvmId -ErrorAction SilentlyContinue',
@@ -133,7 +133,7 @@ export function windowsMachineRenameScript({
     '$ErrorActionPreference = \'Stop\'',
     ...windowsSessionOpenStatements({ machineId, },),
     'try {',
-    `  Invoke-Command -Session $mvmSession -ScriptBlock { param($mvmNewName) Rename-Computer -NewName $mvmNewName -Force -ErrorAction Stop; Restart-Computer -Force -ErrorAction SilentlyContinue } -ArgumentList ${powerShellSingleQuoted(newName,)} -ErrorAction Stop`,
+    `  Invoke-Command -Session $mvmSession -ScriptBlock { param($mvmNewName) Rename-Computer -NewName $mvmNewName -Force -ErrorAction Stop; Restart-Computer -Force -ErrorAction SilentlyContinue } -ArgumentList ${powerShellQuote(newName,)} -ErrorAction Stop`,
     '} catch {',
     '}',
     sessionCloseStatement(),
@@ -185,7 +185,7 @@ export function windowsMachineExecScript({
     '$ErrorActionPreference = \'Stop\'',
     ...windowsSessionOpenStatements({ machineId, },),
     '$mvmForwarded = [Console]::In.ReadToEnd().Trim()',
-    `$mvmBody = ${powerShellSingleQuoted(encodedBody,)}`,
+    `$mvmBody = ${powerShellQuote(encodedBody,)}`,
     'try {',
     '  Invoke-Command -Session $mvmSession -ArgumentList $mvmBody, $mvmForwarded -ScriptBlock {',
     '    param($EncodedBody, $InputBase64)',

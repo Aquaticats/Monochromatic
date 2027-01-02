@@ -15,7 +15,9 @@ import { join, } from 'node:path';
 
 import {
   readToolchainPins,
+  type AndroidSdkPins,
   type DownloadedRelease,
+  type JavaPins,
 } from './toolchain-pins.ts';
 import {
   downloadInLock,
@@ -102,22 +104,6 @@ export const GIT_LFS_TARBALL_SHA256 = 'e72cf723a4a660438862282e8aecf3885fc8123e8
  Git-lfs Arm Linux archive sha256: hashed from the release asset named beside it.
  */
 export const GIT_LFS_ARM64_TARBALL_SHA256 = '67895dd77b63329796bc5efdd47b57f218e1f7b98717ebaf936a8238dbcaec0f';
-
-/**
- OpenSSH release the image builds from source, as the rented machine builds it.
- */
-export const OPENSSH_RELEASE = '10.6p2';
-
-/**
- OpenSSH archive address, recorded from the same Rust constants file.
- */
-export const OPENSSH_TARBALL_URL: string =
-  `https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-${OPENSSH_RELEASE}.tar.gz`;
-
-/**
- OpenSSH archive sha256, recorded from the same Rust constants file.
- */
-export const OPENSSH_TARBALL_SHA256 = '9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b';
 
 /**
  Static podman release the image installs, as the rented machine installs it.
@@ -218,6 +204,8 @@ export type DevToolsReleaseVersion = {
  */
 export type DevToolsRecipePins = {
   readonly architecture: DevToolsArchitecture;
+  readonly androidSdk: AndroidSdkPins;
+  readonly java: JavaPins;
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
   readonly pants: DownloadedRelease;
@@ -230,11 +218,11 @@ export type DevToolsRecipePins = {
   readonly git: DevToolsRelease;
   readonly gitManpages: DevToolsRelease;
   readonly gitLfs: DevToolsRelease;
-  readonly openssh: DevToolsRelease;
   readonly pwsh: DevToolsRelease;
   readonly age: DevToolsRelease;
   readonly fileEnforcer: DevToolsRelease;
   readonly cargoBinstall: DevToolsRelease;
+  readonly cargoNdk: DevToolsReleaseVersion;
   readonly slintViewer: DevToolsReleaseVersion;
   readonly dylintLink: DevToolsReleaseVersion;
   readonly ripgrep: DevToolsRelease;
@@ -400,6 +388,21 @@ export async function devToolsPinsOf({
     },),
   };
   /**
+   cargo-ndk release word from the lock's `cargo:cargo-ndk` row, whose
+   cargo-binstall route names no archive of its own.
+   */
+  const cargoNdk: DevToolsReleaseVersion = {
+    release: textInLock({
+      lock,
+      names: [
+        'tools',
+        'cargo:cargo-ndk',
+        'version',
+      ],
+      what: 'the cargo:cargo-ndk version',
+    },),
+  };
+  /**
    ripgrep release and archive of the chosen architecture, from the lock's
    `ripgrep` row, whose archive holds the `rg` program.
    */
@@ -411,8 +414,10 @@ export async function devToolsPinsOf({
   const sops = lockReleaseOf('sops',);
   return {
     age,
+    androidSdk: pins.androidSdk,
     architecture,
     cargoBinstall,
+    cargoNdk,
     cargoShadow,
     dylintLink,
     fileEnforcer,
@@ -432,14 +437,10 @@ export async function devToolsPinsOf({
       sha256: GIT_MANPAGES_TARBALL_SHA256,
       url: GIT_MANPAGES_TARBALL_URL,
     },
+    java: pins.java,
     linter,
     nextest,
     node,
-    openssh: {
-      release: OPENSSH_RELEASE,
-      sha256: OPENSSH_TARBALL_SHA256,
-      url: OPENSSH_TARBALL_URL,
-    },
     pants,
     podman: {
       release: PODMAN_RELEASE,

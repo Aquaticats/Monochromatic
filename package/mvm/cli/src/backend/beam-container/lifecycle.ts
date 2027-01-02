@@ -25,6 +25,10 @@ import {
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { PREFERRED_TIER, } from '../beam-configuration.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { rentalOfBeamTier, } from '../rental-kind.ts';
 import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
@@ -325,6 +329,36 @@ export async function beamContainerDestroy(target: DestroyTarget,): Promise<void
 }
 
 /**
+ Ends one recorded Beam container sandbox.
+
+ @param record - route record the sandbox's name lives in
+
+ @example
+ ```ts
+ await endRecordedSandbox({ name: 'dev-01' });
+ ```
+ */
+async function endRecordedSandbox(record: { readonly name: string; },): Promise<void> {
+  await beamContainerDestroy({ word: record.name, },);
+}
+
+/**
+ Names one recorded Beam container sandbox for a sweep failure.
+
+ @param record - route record the sandbox's name lives in
+
+ @returns the recorded machine name
+
+ @example
+ ```ts
+ recordedSandboxName({ name: 'dev-01' }); // 'dev-01'
+ ```
+ */
+function recordedSandboxName(record: { readonly name: string; },): string {
+  return record.name;
+}
+
+/**
  Destroys every Beam container sandbox this host recorded.
 
  @throws Error when any removal fails
@@ -339,10 +373,11 @@ export async function beamContainerDestroyAll(): Promise<void> {
    Records this host wrote for Beam sandbox jobs.
    */
   const records = await listContainerRouteRecords({ route: 'beam-container', },);
-  for (const record of records) {
-    // oxlint-disable-next-line no-await-in-loop -- one sandbox at a time, each ending its own
-    await beamContainerDestroy({ word: record.name, },);
-  }
+  throwForStandingMachines(await endEveryMachine({
+    end: endRecordedSandbox,
+    machines: records,
+    nameOf: recordedSandboxName,
+  },),);
 }
 
 //endregion Destroy

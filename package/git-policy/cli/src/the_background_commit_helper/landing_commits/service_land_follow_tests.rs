@@ -24,7 +24,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
@@ -74,7 +74,7 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
         b"line\nbreak.txt".to_vec(),
     ];
     files.extend(
-        (0..crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_CHANGES + 50).map(
+        (0..monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::MAX_CHANGES + 50).map(
             |number| {
                 return format!("many/file-{number}.txt").into_bytes();
             },
@@ -237,7 +237,7 @@ fn a_holder_proven_alive_is_waited_for_past_all_the_tries() {
     std::fs::write(&lock, b"").expect("a lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -1583,7 +1583,7 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
         let _sent = sender.send(answered);
     });
     let ended: Result<
-        Result<(), crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode>,
+        Result<(), monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode>,
         _,
     > = receiver.recv_timeout(std::time::Duration::from_secs(20));
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1593,7 +1593,7 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
     let answered = ended.expect("the update ended rather than waiting through every handoff");
     assert!(
         answered.is_ok()
-            || answered == Err(crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::IndexInUse),
+            || answered == Err(monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode::IndexInUse),
         "{answered:?}"
     );
     remove(root.as_path());

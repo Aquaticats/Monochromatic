@@ -40,7 +40,7 @@ use crate::the_commit_command::reading_the_line_a_client_sent_as_a_message::serv
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
 /// The line a service greets with,
 /// and the reading of a line a service's client sent.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,

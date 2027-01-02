@@ -29,7 +29,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_context::
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
 use crate::the_background_commit_helper::landing_commits::service_busy::LandingBoard;
 use crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::GroupAdmission;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     ServiceMessage,
 };

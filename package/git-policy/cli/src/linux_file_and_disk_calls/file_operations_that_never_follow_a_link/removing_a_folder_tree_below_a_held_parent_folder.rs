@@ -78,7 +78,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     Describe,
     failed_at,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::path_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::path_failure;
 use std::ffi::{
     OsStr,
     OsString,
@@ -211,9 +211,9 @@ fn remove_tree_of_one_owner(
     // ```ts
     // const refused = testOnlyText('CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY');
     // ```
-    let refused: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY");
+    let refused: Option<String> = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_REFUSES_ENTRY");
     // The second name is one at which a test ends the process, as a kill in the middle of a deletion does.
-    let dies_at: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_DIES_AT_ENTRY");
+    let dies_at: Option<String> = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text("CLI_GIT_TEST_ONLY_REMOVAL_DIES_AT_ENTRY");
     let top: PathBuf = label.join(name);
     let device: u64 = failed_at(
         device_of(parent),

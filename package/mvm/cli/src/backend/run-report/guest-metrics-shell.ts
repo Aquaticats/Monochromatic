@@ -5,6 +5,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { memoryKillCountShellLines, } from './guest-metrics-memory-kill-count-shell.ts';
 
 /**
@@ -13,26 +14,6 @@ import { memoryKillCountShellLines, } from './guest-metrics-memory-kill-count-sh
 export const GUEST_METRICS_SAMPLE_SECONDS = 5;
 
 //region Quoting
-
-/**
- Quotes one word so a POSIX shell reads it back as that word alone.
-
- @param word - shell word
-
- @returns single-quoted word
-
- @example
- ```ts
- posixQuotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-export function posixQuotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 //endregion Quoting
 
 //region Shell

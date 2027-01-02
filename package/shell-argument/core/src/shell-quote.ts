@@ -86,8 +86,13 @@ export function shellQuote(value: string): string {
  @returns the quoted word for PowerShell 7
 
  @throws ShellArgumentError when the value holds a NUL character, which no shell argument can hold
+
+ @example
+ ```ts
+ powerShellQuote("it's");
+ ```
  */
-function powershellQuotedWord(value: string): string {
+export function powerShellQuote(value: string): string {
   refuseNul(value,);
   /**
    The value with each PowerShell single-quote character doubled.
@@ -165,7 +170,7 @@ export function shellQuoteForShell(
   },
 ): string {
   if (shell === 'pwsh')
-    return powershellQuotedWord(value,);
+    return powerShellQuote(value,);
   if (shell === 'fish')
     return fishQuotedWord(value,);
   return shellQuote(value,);

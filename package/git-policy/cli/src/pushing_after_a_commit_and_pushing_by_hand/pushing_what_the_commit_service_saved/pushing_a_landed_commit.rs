@@ -20,7 +20,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The reconcile of a push that a moved remote branch rejected,
 /// and the lines it adds to the output.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::{

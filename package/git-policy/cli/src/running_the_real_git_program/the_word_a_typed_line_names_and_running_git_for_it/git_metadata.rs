@@ -15,7 +15,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 /// Who a real-Git start runs for:
 /// the wrapper's own work,
 /// not the person's command.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 /// The read of a step's output through pipes,
 /// which carries a step's ceiling when nothing else ends it.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::step_output_ceiling_carried_by_the_wait::{
@@ -30,7 +30,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 };
 /// The ceiling every read carries,
 ///  and the watch that ends a read which reaches it.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::output_watched_within_for_a_stop;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
@@ -39,7 +39,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::try_metadata;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 /// The longest a read of a check runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
@@ -400,9 +400,9 @@ fn run_a_metadata_read(
     // The wrapper reads the repository itself here, with the output captured and the input closed, so nothing of the
     //  person's runs under this start and a wrapper that arrives as its Git came from the file that Git is
     //  (`started_as_git.rs`).
-    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
+    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git::mark_real_git_start(
         &mut command,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMode::Query,
     );
     command.stdin(Stdio::null());
     // What: The clock of the child this read starts, kept as the step the commit's timing record lists.
@@ -467,7 +467,7 @@ fn run_a_metadata_read(
     // if (error.code === 'ETIMEDOUT') throw new Error(`${subject} showed no sign of work for ${quiet}s, or ran ${ceiling}s, and was ended; nothing changed; run the command again`);
     // ```
     crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::note_step(
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments).as_str(),
+        monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::git_step_label(arguments).as_str(),
         began,
         began.elapsed(),
     );

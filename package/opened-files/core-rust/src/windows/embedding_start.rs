@@ -586,7 +586,7 @@ pub fn run_embedding_start(
             // ```ts
             // const holder = holderFromPipe(pipe, delivery, [], false, bound);
             // ```
-            match holder_from_pipe(pipe, delivery, Vec::new(), false, bound) {
+            match holder_from_pipe(&address, pipe, delivery, Vec::new(), false, bound) {
                 Ok(holder) => {
                     // What:     Attaches the already-running class server to the holder.
                     // Why:      Quitting gives the class object up together with the pipe name.

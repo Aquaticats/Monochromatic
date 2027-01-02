@@ -29,12 +29,12 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     refused,
 };
 /// The failure rendering for a state that cannot be read.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure_with_hint,
 };
 /// The bound on waiting for the index lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// The watch on the lock folder and its fallback pause.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::{
     POLL_PAUSE,

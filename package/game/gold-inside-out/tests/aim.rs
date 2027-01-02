@@ -19,7 +19,7 @@ use common::Game;
 const HIGH: f32 = t::CEILING - 12.0;
 
 fn own(s: &Shot) -> bool {
-    !s.foe && matches!(s.sort, Sort::Bolt { .. } | Sort::Flame { .. } | Sort::Slug { .. } | Sort::Ball { .. } | Sort::Missile { .. })
+    return !s.foe && matches!(s.sort, Sort::Bolt { .. } | Sort::Flame { .. } | Sort::Slug { .. } | Sort::Ball { .. } | Sort::Missile { .. })
 }
 
 /// Shoot once at these angles,
@@ -36,7 +36,7 @@ fn volley(kind: Kind, aim: Option<Vec2>, speed: f32) -> Vec<Vec3> {
     g.run(1.0 / 60.0);
     let vel = g.plane(e).air.vel;
     let w = g.w();
-    w.query::<&Shot>().iter(w).filter(|s| own(s)).map(|s| (s.vel - vel).normalize()).collect()
+    return w.query::<&Shot>().iter(w).filter(|s| return own(s)).map(|s| return (s.vel - vel).normalize()).collect()
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn strikes(deg: Vec2, far: f32, reach: usize) -> bool {
     *g.w().resource_mut::<Pilot>() = Pilot { guns: true, aim: Some(deg), ..default() };
     g.run(1.0 / 60.0);
     g.run(1.0 / 60.0);
-    g.w().get::<Foe>(f).is_none_or(|f| f.hull < before)
+    return g.w().get::<Foe>(f).is_none_or(|foe| return foe.hull < before)
 }
 
 #[test]
@@ -92,12 +92,12 @@ fn lightning_starts_short_and_narrow_and_grows_with_upgrades() {
 #[test]
 fn cones_differ_as_agreed() {
     let (new, full) = (Upgrades::default(), Upgrades { arms: [[3; 3]; MOST_KINDS], ..default() });
-    let c = |k: Kind, up: &Upgrades| k.arm().cone(up);
+    let c = |k: Kind, up: &Upgrades| return k.arm().cone(up);
     assert!(c(Kind::Tempest, &new) < c(Kind::Kestrel, &new));
     // Straight ahead, Tempest and Falcon end up the widest; side guns and bombs have cones of their own.
-    let ahead = |k: &Kind| !k.arm().both() && *k != Kind::Anvil;
+    let ahead = |k: &Kind| return !k.arm().both() && *k != Kind::Anvil;
     let least = c(Kind::Tempest, &full).min(c(Kind::Falcon, &full));
-    assert!(KINDS.into_iter().filter(ahead).all(|k| matches!(k, Kind::Tempest | Kind::Falcon) || c(k, &full) < least));
+    assert!(KINDS.into_iter().filter(ahead).all(|k| return matches!(k, Kind::Tempest | Kind::Falcon) || c(k, &full) < least));
 }
 
 /// Whole games flown by the computer:
@@ -119,11 +119,11 @@ fn everyone_keeps_to_the_cone(late: f32, second: Kind) {
         let w = g.w();
         let up = *w.resource::<Upgrades>();
         let (pilot, wing) = (*w.resource::<Pilot>(), w.resource::<Wingman>().stick);
-        let planes: Vec<(Plane, Vec3)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| (p.clone(), b.pos)).collect();
-        let foes: Vec<(FoeKind, Vec3, Vec3, Vec3)> = w.query::<(&Foe, &Body)>().iter(w).map(|(f, b)| (f.kind, b.pos, f.vel, f.nose())).collect();
-        let all: Vec<(Entity, Shot, Vec3)> = w.query::<(Entity, &Shot, &Body)>().iter(w).map(|(e, s, b)| (e, *s, b.prev)).collect();
+        let planes: Vec<(Plane, Vec3)> = w.query::<(&Plane, &Body)>().iter(w).map(|(p, b)| return (p.clone(), b.pos)).collect();
+        let foes: Vec<(FoeKind, Vec3, Vec3, Vec3)> = w.query::<(&Foe, &Body)>().iter(w).map(|(f, b)| return (f.kind, b.pos, f.vel, f.nose())).collect();
+        let all: Vec<(Entity, Shot, Vec3)> = w.query::<(Entity, &Shot, &Body)>().iter(w).map(|(e, s, b)| return (e, *s, b.prev)).collect();
         // The step in which the planes change places does not say who fired.
-        let first = w.query::<(Entity, &Plane)>().iter(w).find(|(_, p)| p.lead).map(|x| x.0);
+        let first = w.query::<(Entity, &Plane)>().iter(w).find(|(_, p)| return p.lead).map(|x| return x.0);
         let swapped = std::mem::replace(&mut lead, first) != first;
         for (e, s, from) in &all {
             if !known.insert(*e) || swapped {
@@ -133,7 +133,7 @@ fn everyone_keeps_to_the_cone(late: f32, second: Kind) {
                 continue; // It has glanced off something in the very step that fired it.
             }
             if own(s) {
-                let Some((p, _)) = planes.iter().find(|(p, _)| p.lead == s.lead) else { continue };
+                let Some((p, _)) = planes.iter().find(|(p, _)| return p.lead == s.lead) else { continue };
                 let cone = p.kind.arm().cone(&up);
                 // A shot moves in the same step that fires it, so its fall counts a little.
                 let way = s.vel - p.air.vel;
@@ -146,12 +146,12 @@ fn everyone_keeps_to_the_cone(late: f32, second: Kind) {
                 };
                 assert!(between(way, mid) <= cone + give, "{:?} fired {} degrees off", p.kind, between(way, mid));
                 let stick = if s.lead { pilot } else { wing };
-                turned += stick.aim.is_some_and(|a| a.length() > 1.0) as u32;
+                turned += stick.aim.is_some_and(|a| return a.length() > 1.0) as u32;
                 mine += 1;
             } else if s.foe && matches!(s.sort, Sort::Flame { .. } | Sort::Slug { .. } | Sort::Ball { .. } | Sort::Missile { .. }) {
                 // The enemy's copies of our planes.
                 let by = |k: &FoeKind| matches!((s.sort, k), (Sort::Flame { .. }, FoeKind::Rival(Kind::Cinder)) | (Sort::Slug { .. }, FoeKind::Rival(Kind::Longbow)) | (Sort::Ball { .. }, FoeKind::Rival(Kind::Broadside)) | (Sort::Missile { .. }, FoeKind::Rival(Kind::Falcon)));
-                let Some(f) = foes.iter().filter(|f| by(&f.0)).min_by(|a, b| a.1.distance(*from).total_cmp(&b.1.distance(*from))) else { continue };
+                let Some(f) = foes.iter().filter(|f| return by(&f.0)).min_by(|a, b| return a.1.distance(*from).total_cmp(&b.1.distance(*from))) else { continue };
                 let (FoeKind::Rival(kind), true) = (f.0, f.1.distance(*from) < t::PLANE_SIZE * 1.4) else { continue };
                 let way = s.vel - f.2;
                 let mid = kind.arm().mid(&Stance { terrain: &land, at: *from, vel: f.2, nose: f.3, to: Some(way) });
@@ -167,12 +167,12 @@ fn everyone_keeps_to_the_cone(late: f32, second: Kind) {
                 let fan = if kind == FoeKind::Scarab { t::FAN * 2.0 } else { 0.0 };
                 // Several can fly close together: one of them must be able to fire like that. With none
                 // near, it was shot down in the same step.
-                let Some(off) = foes.iter().filter(|f| f.0 == kind && f.1.distance(*from) < st.size + 3.0).map(|f| between(s.vel - f.2, f.3)).min_by(f32::total_cmp) else { continue };
+                let Some(off) = foes.iter().filter(|f| return f.0 == kind && f.1.distance(*from) < st.size + 3.0).map(|f| return between(s.vel - f.2, f.3)).min_by(f32::total_cmp) else { continue };
                 assert!(off <= st.cone + fan + 3.0, "{by:?} fired {off} degrees off");
                 theirs += 1;
             }
         }
-        known.retain(|e| all.iter().any(|a| a.0 == *e));
+        known.retain(|e| return all.iter().any(|a| return a.0 == *e));
     }
     assert!(mine > 200 && turned > 100, "{mine} shots, {turned} of them turned");
     println!("{mine} shots of ours, {turned} turned, {theirs} by their flyers, {copies} by their copies of our planes");
@@ -203,7 +203,7 @@ fn gone_in_ten(part: f32) -> f32 {
     g.with(e, |p| p.hull *= part);
     let before = g.plane(e).fuel;
     g.run(10.0);
-    before - g.plane(e).fuel
+    return before - g.plane(e).fuel
 }
 
 #[test]
@@ -258,7 +258,7 @@ fn a_leak_is_said_once_and_the_low_fuel_warning_comes_earlier() {
                 break;
             }
         }
-        (leaks, at.expect("no warning"))
+        return (leaks, at.expect("no warning"))
     };
     let (none, early) = (warned(1.0), warned(0.3));
     assert_eq!((none.0, early.0), (0, 1));
@@ -269,10 +269,10 @@ fn a_leak_is_said_once_and_the_low_fuel_warning_comes_earlier() {
 fn the_other_plane_stops_fighting_and_lines_up_with_a_pad_when_it_runs_dry() {
     let mut g = Game::new();
     let land = common::land();
-    let mut pads: Vec<_> = land.sites.iter().filter(|s| s.kind == Built::Pad).copied().collect();
-    pads.sort_by(|a, b| a.pos.y.total_cmp(&b.pos.y));
+    let mut pads: Vec<_> = land.sites.iter().filter(|s| return s.kind == Built::Pad).copied().collect();
+    pads.sort_by(|a, b| return a.pos.y.total_cmp(&b.pos.y));
     // The pad farthest to one side, with no other one just before it.
-    let s = *pads.windows(2).filter(|w| w[1].pos.y - w[0].pos.y > 290.0).map(|w| &w[1]).max_by(|a, b| a.pos.x.abs().total_cmp(&b.pos.x.abs())).unwrap();
+    let s = *pads.windows(2).filter(|w| return w[1].pos.y - w[0].pos.y > 290.0).map(|w| return &w[1]).max_by(|a, b| return a.pos.x.abs().total_cmp(&b.pos.x.abs())).unwrap();
     g.put(0.0, s.pos.y - 280.0, 50.0, 20.0);
     let e = g.second(Kind::Tempest);
     g.run(1.0);

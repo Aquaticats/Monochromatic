@@ -106,7 +106,7 @@ fn a_lock_that_cannot_be_created_names_the_path() {
 fn whole_index_bytes() -> Vec<u8> {
     let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
     let checksum: [u8; 20] =
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
             bytes.as_slice(),
         );
     bytes.extend_from_slice(&checksum);

@@ -17,8 +17,8 @@
 //! const object = (entries) => JSON.stringify(Object.fromEntries(entries));
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     Change,
     Cleanup,
     LandedCapture,
@@ -195,7 +195,7 @@ pub(crate) fn object(entries: Vec<(&str, Value)>) -> String {
 /// const programsJson = (programs) => programs === null ? null : ({ transport: programs.transport, variables: programs.variables, notText: programs.notText });
 /// ```
 pub(crate) fn programs_json(
-    programs: Option<&crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>
+    programs: Option<&monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>
 ) -> Value {
     let Some(carried) = programs else {
         return Value::Null;

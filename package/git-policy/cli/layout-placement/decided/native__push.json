@@ -18,7 +18,7 @@
     "why": "The test file controls a push whose server says nothing for longer than the stall window and is still not stuck, which is the stop on no sign of work this folder runs a push under."
   },
   "native/push/push_wait_tests.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "how_long_the_program_waits_for_git_steps",
     "file": "push_wait_tests",
     "why": "The test file controls the push clock's wait on a slow remote, which is the longest waits and the push deadline setting this folder names."

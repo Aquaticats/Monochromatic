@@ -1,6 +1,6 @@
 {
   "native/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/add_timing_overlapping_steps_tests.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "recording_where_worktree_add_spent_its_time",
     "file": "add_timing_overlapping_steps_tests",
     "why": "It holds the controls of two overlapping steps keeping their own times, beside the steps they drive."

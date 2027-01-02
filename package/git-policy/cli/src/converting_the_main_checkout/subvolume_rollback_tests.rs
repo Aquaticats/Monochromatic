@@ -1456,9 +1456,9 @@ fn the_lock_holder_record_of_the_migration_holds_no_deletion_back() {
     let (parent, root) = migrated("remove-old-lock-holder-record", &platform);
     let layout = layout_of(root.as_path()).expect("layout");
     let folder: PathBuf =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(&layout.old_path.join(".git"));
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(&layout.old_path.join(".git"));
     std::fs::create_dir_all(folder.as_path()).expect("the record folder");
-    let identity: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:4242");
+    let identity: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:4242");
     // The name the writer gives a record: its process number and a digest, which this control writes out
     //  rather than computing, because nothing reads it.
     let record: PathBuf = folder.join(format!(
@@ -1467,8 +1467,8 @@ fn the_lock_holder_record_of_the_migration_holds_no_deletion_back() {
     ));
     std::fs::write(
         record.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::record_text(&[(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::SELF_KIND,
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::record_text(&[(
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::SELF_KIND,
             4242,
             identity,
         )]),

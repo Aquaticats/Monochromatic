@@ -58,7 +58,7 @@ fn no_clause_names_how_the_service_works() {
         RequestedStart::Nothing,
     ));
     for clause in clauses {
-        for forbidden in crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::DENYLIST {
+        for forbidden in monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::DENYLIST {
             assert!(
                 !clause.to_lowercase().contains(forbidden),
                 "{forbidden:?} is a word the person is never told: {clause}"

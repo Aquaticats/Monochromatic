@@ -140,6 +140,10 @@ export type BeamWorld = {
    */
   readonly containerStopFails?: boolean;
   /**
+   Container identifiers whose `beam container stop` refuses with exit 1.
+   */
+  readonly containerStopFailsFor?: readonly string[];
+  /**
    Files `beam container cp` copies out, keyed by guest path.
    */
   readonly containerFileContents?: Readonly<Record<string, string>>;
@@ -221,6 +225,17 @@ export type BeamWorld = {
     readonly exit_code: number;
     readonly stdout: string;
     readonly stderr: string;
+  };
+  /**
+   Byte answer for a streaming exec, optionally held after its first stdout or stderr line.
+   */
+  readonly execBytes?: {
+    readonly contains?: string;
+    readonly exit_code: number;
+    readonly holdAfterFirstStderrLine?: boolean;
+    readonly holdAfterFirstStdoutLine?: boolean;
+    readonly stderrBase64: string;
+    readonly stdoutBase64: string;
   };
   /**
    Guest command body the stand-in refuses with exit 1.

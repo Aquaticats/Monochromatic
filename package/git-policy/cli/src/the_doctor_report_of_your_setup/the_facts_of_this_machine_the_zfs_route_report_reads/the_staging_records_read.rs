@@ -24,7 +24,7 @@ use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::staging_claim_observations::{CacheRecordNames,StagedClaimEntry,StagedRecordEvidence};
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names,
     open_folder,
 };

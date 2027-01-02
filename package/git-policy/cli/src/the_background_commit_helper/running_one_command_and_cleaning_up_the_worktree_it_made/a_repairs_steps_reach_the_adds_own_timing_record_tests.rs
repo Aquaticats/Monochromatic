@@ -9,7 +9,7 @@
 
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::WhatTheRepairDid;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::Scene;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::a_repository_at;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::the_repairs_a_new_worktree_gets_tests::fake_pnpm;
@@ -71,7 +71,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
+            monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.
@@ -91,14 +91,14 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
                 did,
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
+            monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
             assert!(
                 !measured.is_empty(),
                 "the repair measured no step at all, so this control would hold nothing: {}",
                 sink.text()
             );
             let text: String =
-                std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
+                std::fs::read_to_string(common.join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
                     .expect("the add's timing record");
             let line: &str = text.lines().last().expect("a line the recording wrote");
             // What: `serde_json::Value` is the record's line as a tree of JSON values.

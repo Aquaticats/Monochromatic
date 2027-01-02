@@ -128,6 +128,11 @@ export const DEV_TOOLS_SLINT_VIEWER_DIR: string = `${DEV_TOOLS_ROOT}/slint-viewe
 export const DEV_TOOLS_DYLINT_LINK_DIR: string = `${DEV_TOOLS_ROOT}/dylint-link`;
 
 /**
+ Folder holding the cargo-ndk release installed through cargo-binstall.
+ */
+export const DEV_TOOLS_CARGO_NDK_DIR: string = `${DEV_TOOLS_ROOT}/cargo-ndk`;
+
+/**
  Folder holding the ripgrep archive contents, with the `rg` program.
  */
 export const DEV_TOOLS_RIPGREP_DIR: string = `${DEV_TOOLS_ROOT}/ripgrep`;
@@ -142,11 +147,6 @@ export const DEV_TOOLS_SOPS_DIR: string = `${DEV_TOOLS_ROOT}/sops`;
  slint-viewer is installed.
  */
 export const DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR: string = '/root/mvm-dev-tools-cargo-binstall';
-
-/**
- Prefix OpenSSH is built and installed into.
- */
-export const DEV_TOOLS_OPENSSH_PREFIX: string = `${DEV_TOOLS_ROOT}/openssh`;
 
 /**
  Shared rustup home holding the Rust toolchain.

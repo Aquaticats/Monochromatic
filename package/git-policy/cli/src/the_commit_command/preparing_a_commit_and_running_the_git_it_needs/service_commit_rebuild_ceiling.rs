@@ -15,12 +15,12 @@
 //! ```
 
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::rebuild_notice;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MOVED_BRANCH_REBUILD_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MOVED_BRANCH_REBUILD_CEILING;
 
 /// The environment variable that sets the ceiling of the rebuilding in whole seconds,
 /// for a control that must watch the ceiling end a branch that never stops moving without waiting the measured twenty minutes.
@@ -138,7 +138,7 @@ pub(crate) fn after_a_prepare_again(
     amend: bool,
     ready: &crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Ready,
     invocation: &crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::CommitInvocation<'_>,
-    landed: Vec<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture>,
+    landed: Vec<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
 ) -> AfterAPrepareAgain {

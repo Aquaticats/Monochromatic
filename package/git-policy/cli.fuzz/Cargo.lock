@@ -344,6 +344,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -683,6 +692,7 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "rustix",
  "serde",
  "serde_json",
@@ -703,6 +713,7 @@ dependencies = [
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "rustix",
  "serde",
  "serde_json",
@@ -727,6 +738,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
 ]
 
 [[package]]
@@ -1522,6 +1534,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-copied-functions"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustc-stable-hash",
+]
+
+[[package]]
 name = "monochromatic-dependent-version-bump-check"
 version = "0.1.0"
 dependencies = [
@@ -1567,15 +1586,18 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-cargo-build-folder-copy",
+ "monochromatic-copied-functions",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
+ "monochromatic-open-file-kept-in-reserve",
  "monochromatic-parallel-work-within-a-budget",
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-server-life",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
  "rustls",
@@ -1601,7 +1623,7 @@ version = "0.2.1"
 
 [[package]]
 name = "monochromatic-lint"
-version = "0.5.2-alpha.38"
+version = "0.5.2-alpha.39"
 dependencies = [
  "clap",
  "globset",
@@ -1637,6 +1659,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-open-file-kept-in-reserve"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -1655,6 +1684,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-server-life"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "libc",
  "monochromatic-starting-and-watching-programs",
 ]
@@ -1674,6 +1704,28 @@ dependencies = [
 [[package]]
 name = "monochromatic-tool-folders"
 version = "0.1.0"
+
+[[package]]
+name = "monochromatic-waits-logs-and-checksums"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "getrandom 0.4.4",
+ "jiff",
+ "libc",
+ "monochromatic-fix-packages-after-copying-a-folder",
+ "monochromatic-javascript-text",
+ "monochromatic-jsonc-edit",
+ "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
+ "monochromatic-starting-and-watching-programs",
+ "rustix",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "monochromatic-zfs-request-to-openzfs-kernel-device"
@@ -2349,6 +2401,12 @@ name = "rustc-literal-escaper"
 version = "0.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8be87abb9e40db7466e0681dc8ecd9dcfd40360cb10b4c8fe24a7c4c3669b198"
+
+[[package]]
+name = "rustc-stable-hash"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "781442f29170c5c93b7185ad559492601acdc71d5bb0706f5868094f45cfcd08"
 
 [[package]]
 name = "rustix"

@@ -296,6 +296,8 @@ impl Case {
         };
         return NeedReasons {
             android: one("android"),
+            android_ndk: one("android-ndk"),
+            desktop: one("desktop"),
             java: one("java"),
             npm: one("npm"),
             pinned_tools: one("pinned-tools"),
@@ -482,7 +484,7 @@ const reasonOf = (c) => {
 };
 const needsOf = (c) => {
   const has = (n) => c.la.includes(n);
-  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsCCompiler: has('rust'), needsJava: has('java'), needsQmlRuntime: has('qml'), needsToolchain: true, needsWindowsTarget: has('windows-target'), needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], java: has('java') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], qml: has('qml') ? ['x'] : [], rust: has('rust') ? ['x'] : [], windowsTarget: has('windows-target') ? ['x'] : [] } };
+  return { lockRoot: '/work', needsAndroidSdk: has('android'), needsAndroidNdk: has('android-ndk'), needsCCompiler: has('rust'), needsDesktop: has('desktop'), needsJava: has('java'), needsQmlRuntime: has('qml'), needsToolchain: true, needsWindowsTarget: has('windows-target'), needsWorkspace: has('npm'), reasons: { android: has('android') ? ['x'] : [], androidNdk: has('android-ndk') ? ['x'] : [], desktop: has('desktop') ? ['x'] : [], java: has('java') ? ['x'] : [], npm: has('npm') ? ['x'] : [], pinnedTools: has('pinned-tools') ? ['x'] : [], qml: has('qml') ? ['x'] : [], rust: has('rust') ? ['x'] : [], windowsTarget: has('windows-target') ? ['x'] : [] } };
 };
 const portOf = (c) => ({ kind: c.a, keptTemplateLifetimeOf: (c.p & 1) ? () => c.c : undefined, noKeptTemplateReason: (c.p & 2) ? c.d : undefined });
 const lines = [];
@@ -761,6 +763,7 @@ fn the_kept_machine_ask_matches() {
     full.n1 = 2.0;
     full.la = vec![
         String::from("android"),
+        String::from("desktop"),
         String::from("npm"),
         String::from("pinned-tools"),
         String::from("rust"),

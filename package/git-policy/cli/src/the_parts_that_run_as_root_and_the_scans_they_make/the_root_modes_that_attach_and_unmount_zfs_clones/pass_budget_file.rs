@@ -15,8 +15,8 @@
 
 use super::pass_budget_record::{Window,maximum_line_bytes};
 use super::sweeps_folder::SweepsFolder;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     create_new_entry, fill_entry_and_sync, remove_entry, rename_entry_replacing,
 };
 use std::ffi::OsStr;

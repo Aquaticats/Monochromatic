@@ -1,6 +1,6 @@
 /**
- Checking and keeping the finished archives of the two programs the dev-tools
- recipe compiles (Git and OpenSSH).
+ Checking and keeping the finished archive of the program the dev-tools recipe
+ compiles (Git).
 
  A cache hit verifies the recorded sha256 before use. A miss calls the builder
  (a rented machine by default) and stores the archive and its sha256 under the
@@ -22,7 +22,7 @@ import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { builderOfEnvironment, } from './dev-tools-compiled-program-build.ts';
+import { builderOfEnvironment, } from './dev-tools-compiled-program-build-entry.ts';
 import { pruneOlderKeysOf, } from './dev-tools-compiled-program-prune.ts';
 import {
   COMPILED_PROGRAMS,
@@ -64,12 +64,15 @@ export {
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
 export {
-  buildOnRentedMachine,
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
   compiledProgramArchivePathOf,
+  compiledProgramBuildTimeoutMs,
   compiledProgramBuildImageOf,
   remoteBuildScriptOf,
   type CompiledProgramBuildProvider,
 } from './dev-tools-compiled-program-build.ts';
+export { buildOnRentedMachine, } from './dev-tools-compiled-program-build-entry.ts';
 export {
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   pruneOlderKeysOf,
@@ -367,27 +370,55 @@ export async function ensureDevToolsCompiledPrograms({
    Archives collected so far.
    */
   const ensured = new Map<CompiledProgramName, DevToolsCompiledProgram>();
+  /**
+   Programs whose build failed, each with what it threw.
+   */
+  const failures: unknown[] = [];
   for (const program of programs) {
     /**
      Archive of one program.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
-    const kept = await ensureCompiledProgram({
-      ...(builder === undefined ? {} : { builder, }),
-      ...(cacheDir === undefined ? {} : { cacheDir, }),
-      program,
-    },);
-    ensured.set(
-      program.name,
-      kept,
+    try {
+      /**
+       Archive of one program, when its build succeeded.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
+      const kept = await ensureCompiledProgram({
+        ...(builder === undefined ? {} : { builder, }),
+        ...(cacheDir === undefined ? {} : { cacheDir, }),
+        program,
+      },);
+      ensured.set(
+        program.name,
+        kept,
+      );
+      // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
+      await pruneOlderKeysOf({
+        base: program.base,
+        name: program.name,
+        newestKey: kept.key,
+        root,
+      },);
+    }
+    catch (error: unknown) {
+      // Another program does not need this one, so it still gets its turn.
+      failures.push(error,);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(
+      failures
+        .map(function reason(error,) {
+          return caughtValueText(error,);
+        },)
+        .join('; ',),
+      {
+        cause: new AggregateError(
+          failures,
+          'compiled programs that could not be built',
+        ),
+      },
     );
-    // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
-    await pruneOlderKeysOf({
-      base: program.base,
-      name: program.name,
-      newestKey: kept.key,
-      root,
-    },);
   }
   return ensured;
 }
@@ -398,14 +429,13 @@ export async function ensureDevToolsCompiledPrograms({
 //region Program sources and recipe entries
 
 /**
- The two programs the recipe compiles, with their pinned sources and target
- base.
+ The program the recipe compiles, with its pinned source and target base.
 
  @param pins - recipe pins
 
- @param system - dev-tools system whose base the archives are for
+ @param system - dev-tools system whose base the archive is for
 
- @returns Git and OpenSSH sources
+ @returns Git source
 
  @example
  ```ts
@@ -426,36 +456,20 @@ export function devToolsCompiledProgramInputsOf({
    */
   const chosenBase = base ?? devToolsCompiledBaseOf({ system, },);
   /**
-   Pinned Git and OpenSSH sources.
+   Pinned Git source.
    */
-  const {
-    git,
-    openssh,
-  } = pins;
+  const { git, } = pins;
   return [
     {
       base: chosenBase,
       buildLines: compiledProgramBuildLinesOf({
         pins,
-        program: 'git',
         system,
       },),
       name: 'git',
       release: git.release,
       sha256: git.sha256,
       url: git.url,
-    },
-    {
-      base: chosenBase,
-      buildLines: compiledProgramBuildLinesOf({
-        pins,
-        program: 'openssh',
-        system,
-      },),
-      name: 'openssh',
-      release: openssh.release,
-      sha256: openssh.sha256,
-      url: openssh.url,
     },
   ];
 }
@@ -479,14 +493,7 @@ export function compiledProgramRecipeEntriesOf(
    Git entry when its archive was ensured.
    */
   const gitProgram = ensured.get('git',);
-  /**
-   OpenSSH entry when its archive was ensured.
-   */
-  const opensshProgram = ensured.get('openssh',);
-  return {
-    ...((gitProgram === undefined) ? {} : { git: { sha256: gitProgram.sha256, }, }),
-    ...((opensshProgram === undefined) ? {} : { openssh: { sha256: opensshProgram.sha256, }, }),
-  };
+  return (gitProgram === undefined) ? {} : { git: { sha256: gitProgram.sha256, }, };
 }
 
 //endregion Program sources and recipe entries

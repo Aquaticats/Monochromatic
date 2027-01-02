@@ -105,6 +105,14 @@ export async function applyAddedNeeds({
       reasons
         .android
         .add(`--needs ${value}`,);
+    else if (value === 'android-ndk') {
+      reasons
+        .android
+        .add(`--needs ${value}`,);
+      reasons
+        .androidNdk
+        .add(`--needs ${value}`,);
+    }
     else if (value === 'pinned-tools')
       reasons
         .pinnedTools
@@ -120,6 +128,10 @@ export async function applyAddedNeeds({
     else if (value === 'qml')
       reasons
         .qml
+        .add(`--needs ${value}`,);
+    else if (value === 'desktop')
+      reasons
+        .desktop
         .add(`--needs ${value}`,);
     else if ((!value.startsWith('package/',)) && (!isKnownNeedName(value,)))
       throw unknownNeedError(value,);

@@ -16,8 +16,17 @@ export {
   type CargoShadowRelease,
 } from './dev-tools-recipe-cargo-shadow.ts';
 export {
+  androidBuildToolsVersionOf,
+  type DevToolsAndroidPins,
+  androidCommandLineToolsBinOf,
+  androidEnvironmentLinesOf,
+  androidHomeOf,
+  androidSdkRootOf,
+  devToolsAndroidLinesOf,
+  javaHomeOf,
+} from './dev-tools-recipe-android.ts';
+export {
   gitCompiledLinesOf,
-  opensshCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
 export { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
 export {
@@ -32,10 +41,12 @@ export {
 } from './dev-tools-recipe-guest-lines.ts';
 export { lockComponentLinesOf, } from './dev-tools-recipe-lock-component-lines.ts';
 export {
+  DEV_TOOLS_CACHYOS_DESKTOP_PACKAGES,
   DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_CACHYOS_QML_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
   DEV_TOOLS_CACHYOS_WINDOWS_TARGET_PACKAGES,
+  DEV_TOOLS_DESKTOP_PACKAGES,
   DEV_TOOLS_PACKAGES,
   DEV_TOOLS_QML_PACKAGES,
   DEV_TOOLS_VIRTUALIZATION_PACKAGES,
@@ -45,6 +56,7 @@ export {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
+  DEV_TOOLS_CARGO_NDK_DIR,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_CARGO_SHADOW_DIR,
@@ -61,7 +73,6 @@ export {
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
-  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_ARCHIVE,
@@ -76,6 +87,9 @@ export {
   DEV_TOOLS_SOPS_DIR,
   devToolsPodmanArchiveOf,
 } from './dev-tools-recipe-paths.ts';
+export {
+  pinnedToolsLinesOf,
+} from './dev-tools-recipe-pinned-tools-lines.ts';
 export {
   devToolsPinsOf,
   type DevToolsRecipePins,
@@ -101,8 +115,6 @@ export {
   gitBuildLinesOf,
   gitLfsLinesOf,
   linksLinesOf,
-  opensshBuildLinesOf,
-  quotedWord,
   releaseFolderOf,
   rustLinesOf,
   systemGitCleanupLinesOf,
@@ -112,6 +124,13 @@ export {
   devToolsRecipeOf,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export {
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_MAJOR,
+  ORCA_RELEASE,
+} from './orca-release.ts';
 export {
   COMPILED_PROGRAM_BUILD_VERSION,
   COMPILED_PROGRAM_GUEST_DIR,
@@ -169,7 +188,6 @@ export {
 } from './windows-dev-tools-pins.ts';
 export {
   doneStepLineOf,
-  psQuoted,
   publishedChecksumDownloadLinesOf,
   publishedGitHubAssetDigestDownloadLinesOf,
   startStepLineOf,

@@ -34,13 +34,13 @@
 //! the counters are that child's alone.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::acquire_noting_wait;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::sync_file;
 #[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::{
     MadeAhead,
     Prestaged,
     WrittenMarker,
@@ -195,7 +195,7 @@ fn a_marker_made_ahead_is_placed_without_a_flush_at_the_commit() {
                     "the flush ran while the service was idle"
                 );
                 FLUSHES.store(0, Ordering::SeqCst);
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 7, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(
                     FLUSHES.load(Ordering::SeqCst),
@@ -377,7 +377,7 @@ fn a_commit_that_comes_during_the_flush_takes_the_lock_without_waiting_for_it() 
                     !GATED_FLUSH_DONE.load(Ordering::SeqCst),
                     "the premise: the flush is still held when the commit comes"
                 );
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 8, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(
                     notes.stage_kind, "cold",
@@ -574,7 +574,7 @@ fn a_marker_for_another_batch_is_removed_and_the_commit_stages_its_own() {
                 let (root, index) = index_in("prestage-other-batch");
                 start_with(sync_file, &index, 10);
                 until_made();
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 11, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(notes.stage_kind, "cold");
                 assert_eq!(
@@ -608,7 +608,7 @@ fn a_marker_for_another_index_is_removed() {
                 let other_index: PathBuf = other.join("index");
                 start_with(sync_file, &other_index, 12);
                 until_made();
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 12, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(notes.stage_kind, "cold");
                 assert!(
@@ -644,7 +644,7 @@ fn a_marker_whose_file_is_gone_is_staged_again_cold() {
                     std::fs::remove_file(index.parent().expect("directory").join(name))
                         .expect("the file goes");
                 }
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 13, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -691,7 +691,7 @@ fn the_marker_made_ahead_names_this_process_and_the_batch() {
             start_with(sync_file, &index, 16);
             until_staged(&index);
             let name: String = leftovers(&index).remove(0);
-            let scope: &str = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope()
+            let scope: &str = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope()
                 .expect("a PID namespace");
             assert!(
                 name.contains(
@@ -770,7 +770,7 @@ fn a_pathname_that_names_another_file_is_left_alone_by_the_commit() {
                     !still_there(&marker_with_that_inode),
                     "a file with the marker's inode and another size is another file"
                 );
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 20, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -886,7 +886,7 @@ fn a_link_in_the_place_of_the_flushed_file_is_not_placed() {
                 let moved: PathBuf = root.join("moved-marker");
                 std::fs::rename(&staged, &moved).expect("the file moves");
                 std::os::unix::fs::symlink(&moved, &staged).expect("a link takes its place");
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 23, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -939,7 +939,7 @@ fn a_commit_that_comes_to_a_failing_flush_stages_its_own_without_joining_it() {
                 FLUSH_MAY_FINISH.store(false, Ordering::SeqCst);
                 start_with(held_failing_flush, &index, 24);
                 until_staged(&index);
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 24, &|_| {}, &mut notes)
                     .expect("taken cold beside the flush");
                 assert_eq!(notes.stage_kind, "cold");
@@ -997,7 +997,7 @@ fn a_marker_of_another_batch_that_is_still_flushing_is_left_to_finish() {
                 FLUSH_MAY_FINISH.store(false, Ordering::SeqCst);
                 start_with(held_flush, &index, 25);
                 until_staged(&index);
-                let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+                let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 26, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -1065,7 +1065,7 @@ fn measure_the_lock_path_with_and_without_the_marker_made_ahead() {
             std::thread::sleep(Duration::from_millis(60));
         }
         let began: Instant = Instant::now();
-        let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
+        let mut notes = monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
         let lock = acquire_noting_wait(&index, seq, &|_| {}, &mut notes).expect("taken");
         times.push(began.elapsed().as_secs_f64() * 1000.0);
         if kind == "pre" {
@@ -1138,8 +1138,8 @@ fn a_file_left_under_a_reused_process_number_is_removed_by_its_marker() {
                 &reused,
                 format!(
                     "{}{}1 {alive} linux:1#{}#1{}\n",
-                    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
-                    crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION,
+                    monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
+                    monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION,
                     "0".repeat(32),
                     Some(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_machine_id())
                         .filter(|id| {

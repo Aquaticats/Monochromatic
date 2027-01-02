@@ -186,8 +186,8 @@ What happens to a hanging guest depends on whether its disk may be booted again.
   because its guest did not stop with its work written out.
 - A ReactOS install shuts itself down,
   so no request is sent.
-  It is given up after 20 minutes without those writes,
-  or after an hour however much it writes.
+  It has its own two-minute quiet window at the bake rate,
+  and is given up after an hour however much it writes.
 
 A guest that goes on writing and never powers off is not given up by these rules.
 Two bounds outside the wait end it where they stand:
@@ -309,10 +309,14 @@ Rust through rustup,
 static Podman,
 PowerShell 7,
 git-lfs,
-Git and OpenSSH,
+Git,
 and `desktop-file-validate` from the distribution's `desktop-file-utils` package.
 The distribution packages also carry `cmake` and `libfontconfig-dev` for crates whose build scripts ask for them.
-The Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs qml` or `--needs windows-target` asks for them.
+The desktop packages,
+the Qt 6 QML runtime and the Windows Rust target with its MinGW linker stay out of every image and are installed in a `run-commit` machine only when `--needs desktop`,
+`--needs qml` or `--needs windows-target` asks for them.
+The tools of `chromapm.lock.json` that the recipe does not bring stay out too,
+and `--needs pinned-tools` installs them with the repository's `chromapm`.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,
@@ -349,7 +353,7 @@ and if any step fails it prints the step's output and ends with one line naming 
 while the released program stays linked.
 The recipe's digest covers these lines,
 so a second run with the same digest exits before installing or building anything.
-Git and OpenSSH are built from source in the pinned releases,
+Git is built from source in the pinned release,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
 
@@ -417,10 +421,10 @@ and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-
 The daily update renews the CachyOS templates that stand
 (see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
-### Where Git and OpenSSH are compiled
+### Where Git is compiled
 
-A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles neither program on this computer.
-Each one is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
+A bake of the Podman dev-tools image or of a libvirt dev-tools template compiles Git not on this computer.
+It is built in a container of the image's own base on a rented machine with 8 processors and 8 GiB of memory,
 packed into an archive,
 brought here and installed by the recipe.
 mvm asks Google Cloud first,
@@ -597,8 +601,7 @@ which names the recipe,
 pins and package list the image was built from.
 The following lines name each release,
 such as `node=`,
-`rust=`,
-`git=` and `openssh=`,
+`rust=` and `git=`,
 and the last line lists the packages of the system the template prepares.
 The same marker is inside the local Podman images,
 `localhost/mvm-dev-tools:<digest>` for Ubuntu and `localhost/mvm-dev-tools-cachyos:<digest>` for CachyOS.
@@ -617,8 +620,13 @@ An Ubuntu template carrying the dev tools has a dated name with the digest,
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
 a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands,
-else the newest dev-tools template of any recipe at once.
-It starts a dev-tools bake in a user unit of its own beside it only when this checkout's lock names the recipe on `main`;
+else the newest dev-tools template of any recipe,
+and only when none stands uses the plain template and starts a dev-tools bake.
+When the chosen template is older than a day,
+the create still uses it,
+says in one line how old it is,
+and starts a dev-tools bake beside it for the next create when this checkout's lock names the recipe on `main`.
+When the chosen template carries another recipe,
 its line names the template used,
 that another recipe made it,
 and that a new one is being made.
@@ -627,9 +635,11 @@ When no template of its own recipe stands,
 its line says no image is baked for this worktree's recipe and gives `mvm --backend libvirt update --only-what-changed` to bake one by hand.
 A checkout where `main` cannot be asked behaves as if its own lock were `main`'s.
 A recipe whose bake failed is not baked again by a create until the lock changes or an update bakes it.
-A local Podman create uses the newest Podman image of its system that stands,
-whatever digest it carries,
+A local Podman create uses the newest Podman image of its system,
+whatever digest it carries and however old it is,
 and logs one line naming the releases that differ from the caller's `chromapm.lock.json`.
+When that image is older than a day,
+the create says how old it is in one line and starts a dev-tools build beside it for the next create.
 When none stands,
 the create uses the plain template or plain Podman image at once,
 logs one line saying so,
@@ -653,6 +663,11 @@ mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
 
+A local template or Podman image may be older than a day and still be used,
+because keeping it costs nothing.
+A stored image at Google Cloud,
+Beam or AWS is never used once it reaches a day old,
+because the provider charges for every hour it is kept.
 Stored cloud images at Google Cloud,
 Beam and AWS follow the same recipe-digest rule as each other:
 a create or `run-commit` boots the newest fresh stored image of this checkout's recipe when one stands,
@@ -861,9 +876,9 @@ A build whose install or proof fails is recorded as `reactos-build-failed-<build
 with a picture of the machine's screen beside it as `.png`,
 and the create tries the build before it.
 When that fails too,
-the create stops and makes no guest,
-even when an older template is here.
-Later creates skip a build with a record;
+the create uses the newest working template already here and says so;
+with none here it stops and makes no guest.
+Later creates and updates skip a build with a record;
 remove the record to have it tried again.
 
 When GitHub or the build service cannot be reached or answers something unreadable,

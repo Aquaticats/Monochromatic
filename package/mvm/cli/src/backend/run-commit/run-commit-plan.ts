@@ -44,13 +44,11 @@ import {
   pushTargetsOf,
   type RunCommitPushTarget,
 } from './run-commit-pushes.ts';
-import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import { folderGitReadsRunIn, } from '../../folder-git-reads-run-in.ts';
 import { pinnedToolsAskedForByName, } from './run-commit-need-reasons.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfMachineCarries, } from './what-a-run-commit-machine-carries.ts';
-import { readToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { RentalKind, } from '../rental-kind.ts';
 
@@ -342,22 +340,25 @@ export async function prepareRunCommitPlan({
     if (needs.lockRoot === undefined)
       return [];
     /**
-     Pins and digest read from the worktree's lock file.
+     Toolchain preparation, loaded only for a command that needs a toolchain.
      */
-    const {
-      androidDigest,
-      javaDigest,
-      pins,
-    } = await readToolchainPins({ root: needs.lockRoot, },);
+    const [{ readToolchainPins, }, { runCommitPreparationScriptOf, },] = await Promise.all([
+      import('@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts'),
+      import('./run-commit-toolchain.ts'),
+    ],);
+    /**
+     Pins read from the worktree's lock file.
+     */
+    const { pins, } = await readToolchainPins({ root: needs.lockRoot, },);
     /**
      What the command asked for in the repository's pinned tools.
      */
     const { pinnedTools, } = needs.reasons;
     return await runCommitPreparationScriptOf({
-      androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
-      javaDigest,
+      needsAndroidNdk: needs.needsAndroidNdk,
       needsAndroidSdk: needs.needsAndroidSdk,
+      needsDesktop: needs.needsDesktop,
       needsJava: needs.needsJava,
       needsQmlRuntime: needs.needsQmlRuntime,
       needsWindowsTarget: needs.needsWindowsTarget,
@@ -371,15 +372,6 @@ export async function prepareRunCommitPlan({
    Whether the caller's command runs as the normal account instead of root.
    */
   const asNormalUser = args.asNormalUser === true;
-  /**
-   Guest script checking out that commit, preparing the toolchain and running the command line.
-   */
-  const script = runCommitScriptOf({
-    asNormalUser,
-    preparation: preparationLines,
-    source,
-    words: args.words,
-  },);
   return {
     asNormalUser,
     commandScript: runCommitCommandScriptOf({
@@ -394,7 +386,12 @@ export async function prepareRunCommitPlan({
     pushes,
     results,
     root,
-    script,
+    script: runCommitScriptOf({
+      asNormalUser,
+      preparation: preparationLines,
+      source,
+      words: args.words,
+    },),
     setupScript: runCommitSetupScriptOf({
       asNormalUser,
       preparation: preparationLines,

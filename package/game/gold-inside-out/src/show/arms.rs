@@ -2,54 +2,188 @@
 //! shells,
 //! missiles,
 //! bombs and the blade.
+/// Import everything the effects module shares.
+/// What:
+///     This brings the shared types of the show module into scope,
+///     such as `Bits`,
+///     `Bit`,
+///     `Look`,
+///     `Fx`,
+///     `Sprites`,
+///     `Lamps`,
+///     `Terrain`,
+///     `Shot`,
+///     `Sort`,
+///     `Swing`,
+///     `Vec3`,
+///     `Kind`,
+///     `FoeKind`,
+///     `REDDISH`,
+///     `RED`,
+///     `GOLD`,
+///     `EMBER`,
+///     `t` and `*`.
+/// Why:
+///     Shells,
+/// missiles and bombs are drawn as `Sprites`,
+///     light their surroundings through `Lamps` and leave `Bits` behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as show from './mod';
+/// ```
 use super::*;
+/// Import the state of one swing of the Scythe's blade.
+/// What:
+///     `Swing` holds how long ago the swing began,
+///     which way it goes and how it is tilted and sized.
+/// Why:
+///     `blade` draws the Scythe's arm from the plane's swing state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Swing } from '../game/arms';
+/// ```
 use crate::game::arms::Swing;
 
 /// Colour of a shell burst or a side gun for each step of "Bursting shells".
 const BRASS: [Vec3; 4] = [Vec3::new(1.75, 1.10, 0.35), Vec3::new(1.95, 0.95, 0.30), Vec3::new(2.15, 0.78, 0.28), Vec3::new(2.4, 0.62, 0.36)];
+/// The pink of your own Scythe's blade and the light it leaves.
+/// What:
+///     A three-number colour in the game's linear light scale,
+///     where each of red,
+///     green and blue may be brighter than one.
+/// Why:
+///     The blade and its sparks use the same pink,
+///     which stands apart from the red of the enemy's copy.
 const PINK: Vec3 = Vec3::new(1.5, 0.45, 1.15);
 
 /// Where a plane's engines burn,
 /// as shares of its size,
 /// and their colour.
+/// What:
+///     `fn engines` returns the list of engine places on a plane of kind `k`,
+///     in the plane's own axes as shares of `PLANE_SIZE`,
+///     and the colour of their light.
+/// Why:
+///     Each kind of plane has a different number and place of engines,
+///     and the display draws them at the back of its picture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function engines(k: Kind): [Vec3[], Vec3]
+/// ```
 pub fn engines(k: Kind) -> (&'static [Vec3], Vec3) {
+    /// The engine flame of a plane with one engine at its tail.
+    /// What:
+    ///     `ONE` is a list of one position,
+    ///     on the plane's middle line just before its tail.
+    /// Why:
+    ///     The Kestrel and the Cinder share this one engine.
     const ONE: [Vec3; 1] = [Vec3::new(0.0, -0.965, 0.02)];
+    /// The two engines of the Tempest.
     const TEMPEST: [Vec3; 2] = [Vec3::new(0.085, -0.86, 0.0), Vec3::new(-0.085, -0.86, 0.0)];
+    /// The four engines of the Anvil,
+    /// two under each wing.
     const ANVIL: [Vec3; 4] = [Vec3::new(0.33, -0.20, 0.075), Vec3::new(-0.33, -0.20, 0.075), Vec3::new(0.62, -0.20, 0.075), Vec3::new(-0.62, -0.20, 0.075)];
+    /// The two engines of the Longbow.
     const LONGBOW: [Vec3; 2] = [Vec3::new(0.075, -0.92, 0.01), Vec3::new(-0.075, -0.92, 0.01)];
+    /// The two engines of the Scythe.
     const SCYTHE: [Vec3; 2] = [Vec3::new(0.115, -0.75, 0.0), Vec3::new(-0.115, -0.75, 0.0)];
+    /// The two engines of the Broadside,
+    /// out on its wings.
     const BROADSIDE: [Vec3; 2] = [Vec3::new(0.60, -0.15, 0.19), Vec3::new(-0.60, -0.15, 0.19)];
+    /// The two engines of the Falcon.
     const FALCON: [Vec3; 2] = [Vec3::new(0.072, -0.92, 0.0), Vec3::new(-0.072, -0.92, 0.0)];
     match k {
-        Kind::Kestrel => (&ONE, Vec3::new(0.35, 1.1, 1.5)),
-        Kind::Tempest => (&TEMPEST, Vec3::new(0.45, 0.8, 1.9)),
-        Kind::Cinder => (&ONE, Vec3::new(1.7, 0.75, 0.2)),
-        Kind::Anvil => (&ANVIL, Vec3::new(1.5, 1.05, 0.45)),
-        Kind::Longbow => (&LONGBOW, Vec3::new(0.30, 0.95, 1.8)),
-        Kind::Scythe => (&SCYTHE, Vec3::new(1.6, 0.35, 1.2)),
-        Kind::Broadside => (&BROADSIDE, Vec3::new(1.4, 1.15, 0.6)),
-        Kind::Falcon => (&FALCON, Vec3::new(0.35, 1.6, 0.95)),
+        Kind::Kestrel => return (&ONE, Vec3::new(0.35, 1.1, 1.5)),
+        Kind::Tempest => return (&TEMPEST, Vec3::new(0.45, 0.8, 1.9)),
+        Kind::Cinder => return (&ONE, Vec3::new(1.7, 0.75, 0.2)),
+        Kind::Anvil => return (&ANVIL, Vec3::new(1.5, 1.05, 0.45)),
+        Kind::Longbow => return (&LONGBOW, Vec3::new(0.30, 0.95, 1.8)),
+        Kind::Scythe => return (&SCYTHE, Vec3::new(1.6, 0.35, 1.2)),
+        Kind::Broadside => return (&BROADSIDE, Vec3::new(1.4, 1.15, 0.6)),
+        Kind::Falcon => return (&FALCON, Vec3::new(0.35, 1.6, 0.95)),
     }
 }
 /// Where a copy of a plane glows before its weapon lets go.
+/// What:
+///     `fn muzzles` returns the places on a plane of kind `k`,
+///     in its own axes as shares of its size,
+///     where its weapon's glow shows when an enemy copy is about to fire.
+/// Why:
+///     The player can see a copy's glow before the shot comes,
+///     which is the warning the game's rules promise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function muzzles(k: Kind): Vec3[]
+/// ```
 pub fn muzzles(k: Kind) -> &'static [Vec3] {
+    /// The two pots of the Cinder's flamethrower,
+    /// one under each wing.
     const POTS: [Vec3; 2] = [Vec3::new(0.34, 0.53, -0.02), Vec3::new(-0.34, 0.53, -0.02)];
+    /// The muzzle brake of the Longbow's gun,
+    /// just below its nose.
     const BRAKE: [Vec3; 1] = [Vec3::new(0.0, 0.99, -0.065)];
+    /// The hinge of the Scythe's arm,
+    /// on its back.
     const HINGE: [Vec3; 1] = [Vec3::new(0.0, -0.04, 0.20)];
+    /// The rows of the Broadside's side guns.
     const ROWS: [Vec3; 4] = [Vec3::new(0.42, 0.35, -0.06), Vec3::new(-0.42, 0.35, -0.06), Vec3::new(0.42, -0.38, -0.06), Vec3::new(-0.42, -0.38, -0.06)];
+    /// The rails of the Falcon's missiles.
     const RAILS: [Vec3; 2] = [Vec3::new(0.44, 0.10, -0.08), Vec3::new(-0.44, 0.10, -0.08)];
+    /// The nose glow of the planes whose weapon has no glow of its own.
     const NOSE: [Vec3; 1] = [Vec3::new(0.0, 0.92, 0.0)];
     match k {
-        Kind::Cinder => &POTS,
-        Kind::Longbow => &BRAKE,
-        Kind::Scythe => &HINGE,
-        Kind::Broadside => &ROWS,
-        Kind::Falcon => &RAILS,
-        _ => &NOSE,
+        Kind::Cinder => return &POTS,
+        Kind::Longbow => return &BRAKE,
+        Kind::Scythe => return &HINGE,
+        Kind::Broadside => return &ROWS,
+        Kind::Falcon => return &RAILS,
+        _ => return &NOSE,
     }
 }
 
+/// Turns what a weapon did into the bits and flashes that show it.
+/// What:
+///     `fn receive` switches on the effects of the heavier weapons:
+///     a cannon's shot,
+///     its shell piercing something,
+///     a missile launch,
+///     a blade's cut and a shell bursting,
+///     and adds smoke,
+///     sparks,
+///     glow and rings to the `Bits` value `b`.
+///     Every other kind of effect is left for the other handlers in this module.
+/// Why:
+///     The rules send effects as plain messages,
+///     and this is where the shells and blades of the heavier weapons become pictures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function receive(b: Bits, m: Fx): void {
+///   switch (m.kind) {
+///     case 'Cannon': { ... break; }
+///     case 'Pierce': { ... break; }
+///     case 'Launch': { ... break; }
+///     case 'Cut': { ... break; }
+///     case 'Pop': { ... break; }
+///     default: break;
+///   }
+/// }
+/// ```
 pub fn receive(b: &mut Bits, m: &Fx) {
+    // What: `match m` switches on the shape of the `Fx` value,
+    //       and each arm names the fields this effect carries.
+    //       `&mut Bits` lends the list of bits read-write,
+    //       so the arm can add to it without moving it.
+    // Why:  One message of the rules may add many bits and a flash.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (m.kind) { case 'Cannon': ... }
+    // ```
     match m {
         Fx::Cannon { at, way, vel, big, foe } => {
             let col = if *foe { REDDISH * 1.9 } else { Vec3::new(1.9, 1.35, 0.62) };
@@ -140,17 +274,30 @@ pub fn receive(b: &mut Bits, m: &Fx) {
 /// or stretched out in a swing,
 /// with a trail of light.
 /// `at` and `q` are the plane's.
+/// What:
+///     `fn blade` draws the Scythe's picture of an arm at the plane's pose,
+///     and adds the light and the trail its swing leaves.
+///     `early` is how many seconds ahead of the current step the swing is drawn,
+///     which keeps the picture in step with the rules.
+/// Why:
+///     The blade needs no shot to draw it,
+///     so its arm and its trail must be drawn from the swing's own state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blade(out: Sprites, lamps: Lamps, s: Swing, early: number, long: number, at: Vec3, q: Quat, foe: boolean, number: number): void
+/// ```
 #[allow(clippy::too_many_arguments)]
 pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: f32, at: Vec3, q: Quat, foe: bool, number: u32) {
     let hinge = at + q * (Vec3::new(0.0, -0.04, 0.17) * t::PLANE_SIZE);
     let nose = q * Vec3::Y;
     let flat = Vec3::new(nose.x, nose.y, 0.0).normalize_or(Vec3::Y);
-    let mut put = |way: Vec3, long: f32| {
+    let mut put = |way: Vec3, length: f32| {
         // The picture has its arm along +x. It was drawn from above, so its top stays up.
         let x = way;
         let z = (Vec3::Z - x * x.z).normalize_or(Vec3::Z);
         let turn = Quat::from_mat3(&Mat3::from_cols(x, z.cross(x), z));
-        let r = long * 0.515;
+        let r = length * 0.515;
         let mid = hinge + way * (r * 0.93);
         if foe {
             out.rival(number, Pic::Blade, mid, r, turn, Vec4::ONE, 0.0, 1.2);
@@ -167,7 +314,7 @@ pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: 
     let col = if foe { REDDISH * 1.7 } else { PINK };
     // It unfolds in the first moment, and folds again in the last.
     let f = age / t::SWING_TIME;
-    let grown = |f: f32| 0.5 + 0.5 * (f * 7.0).min((1.0 - f) * 7.0).clamp(0.0, 1.0);
+    let grown = |part: f32| return 0.5 + 0.5 * (part * 7.0).min((1.0 - part) * 7.0).clamp(0.0, 1.0);
     put(s.arm(flat, s.angle(age)), s.long * grown(f));
     // The light it leaves behind, for the last moment of its way.
     let right = flat.cross(Vec3::Z);
@@ -185,6 +332,23 @@ pub fn blade(out: &mut Sprites, lamps: &mut Lamps, s: &Swing, early: f32, long: 
 /// Shells,
 /// side guns,
 /// missiles and the heavy bombs in the air.
+/// What:
+///     `fn shot` draws one shot of the heavier kinds at its place `pos`:
+///     a Longbow's shell,
+///     a Broadside's ball,
+///     a missile and a big bomb,
+///     each with its trail and its light.
+///     `near` is how near the shot is to the viewpoint,
+///     `live` says whether it is still flying,
+///     and `dt` and `now` are the step's time.
+/// Why:
+///     These kinds of shot have shapes and trails of their own,
+///     unlike the plain bullets drawn elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shot(out: Sprites, bits: Bits, lamps: Lamps, terrain: Terrain, s: Shot, id: number, pos: Vec3, near: number, live: boolean, dt: number, now: number): void
+/// ```
 #[allow(clippy::too_many_arguments)]
 pub fn shot(out: &mut Sprites, bits: &mut Bits, lamps: &mut Lamps, terrain: &Terrain, s: &Shot, id: u32, pos: Vec3, near: f32, live: bool, dt: f32, now: f32) {
     let dir = s.vel.normalize_or(Vec3::Y);

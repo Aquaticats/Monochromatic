@@ -49,7 +49,10 @@ use std::{
 /// ```ts
 /// import { createServer } from 'node:net';
 /// ```
-use std::os::unix::net::UnixListener;
+use std::os::unix::net::{
+    UnixListener,
+    UnixStream,
+};
 
 /// What:
 /// A function that makes a folder for one test,
@@ -77,6 +80,7 @@ use super::{
     LONGEST_QUESTION,
     as_line,
     ask,
+    ask_on,
     from_line,
     read_question,
 };
@@ -207,4 +211,21 @@ fn an_unreadable_message_is_not_repeated() {
         problem.to_string().contains("sudo secret install"),
         "{problem}"
     );
+}
+
+/// An answer that already arrived is read although the question can no longer be sent.
+#[test]
+fn an_answer_already_there_is_read_when_the_question_cannot_be_sent() {
+    let (mut service, client): (UnixStream, UnixStream) =
+        UnixStream::pair().expect("a pair can be made");
+    let answer = Answer::Refused {
+        why: String::from("the service has no open file left"),
+    };
+    service
+        .write_all(&as_line(&answer).expect("the answer can be written"))
+        .expect("the answer can be sent");
+    drop(service);
+    let received: Answer =
+        ask_on(client, &Question::Status {}).expect("the answer already there is read");
+    assert_eq!(received, answer);
 }

@@ -77,7 +77,6 @@ export type LeftoverKind =
   | 'aws-kept'
     | 'aws-left-by-create'
     | 'host-leftover'
-    | 'iap-nat-pair'
     | 'machine-folder'
     | 'run-commit-template'
     | 'stored-image';
@@ -680,6 +679,7 @@ export type Backend = {
     readonly pull?: readonly string[];
     readonly push?: readonly string[];
     readonly quietReport?: boolean;
+    readonly writeMachineName?: string;
     readonly words: readonly string[];
   },) => Promise<{
     readonly exitCode: number;

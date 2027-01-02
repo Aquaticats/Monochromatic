@@ -151,24 +151,25 @@ const UNUSABLE_PATH_CHARACTERS: [char; 7] = ['%', ' ', '\t', '\n', '"', '\'', '\
 
 /// Read the network route today's program uses.
 /// What:
-///     `fn network_route` answers `iap-nat` when the variable is empty after JavaScript's trim,
+///     `fn network_route` answers `iap-external-ip` when the variable is empty after JavaScript's trim,
 ///     either route the variable names,
-/// or nothing when it names anything else.
+/// or nothing when it names anything else,
+/// including the removed `iap-nat` route.
 ///     Its sibling is today's `gcloudNetworkRoute`.
 /// Why:
-///     The route is part of the socket's reach hash and a malformed one hands the call over.
+///     The route is part of the socket's reach hash and a malformed or removed one hands the call over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gcloudNetworkRoute(): 'iap-nat' | 'external-ip' { ... }
+/// function gcloudNetworkRoute(): 'iap-external-ip' | 'external-ip' { ... }
 /// ```
-fn network_route(who: &WhoAsked) -> Option<String> {
+pub(crate) fn network_route(who: &WhoAsked) -> Option<String> {
     let raw: &str = who.environment_text(GCLOUD_NETWORK_ENV).unwrap_or_default();
     let trimmed: &str = trim_javascript(raw);
     if trimmed.is_empty() {
         return Some(String::from(DEFAULT_NETWORK_ROUTE));
     }
-    if trimmed == "iap-external-ip" || trimmed == "iap-nat" || trimmed == "external-ip" {
+    if trimmed == "iap-external-ip" || trimmed == "external-ip" {
         return Some(trimmed.to_owned());
     }
     return None;

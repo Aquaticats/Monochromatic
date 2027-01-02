@@ -94,7 +94,7 @@
 //! const answer = board.withdrawEarly(id);                                      // a connection thread
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::GroupAdmission;
 use crate::the_background_commit_helper::landing_commits::service_busy_answers_and_name_checks::{
     CANCELLED_EXTENSION,
@@ -179,7 +179,7 @@ pub struct LandingBoard {
 /// ```
 pub(crate) fn record_text(path: &std::path::Path) -> Option<String> {
     let mut file: std::fs::File =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path)
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path)
             .ok()?;
     let mut text: String = String::new();
     std::io::Read::read_to_string(&mut file, &mut text).ok()?;

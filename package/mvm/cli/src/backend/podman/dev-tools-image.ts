@@ -93,7 +93,7 @@ export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
  Memory one step of the image build may use.
 
  The steps of a whole build reached 1,573 MiB at most, on a workstation with 30 processors on 2026-12-23
- (`doc/ubuntu-dev-tools-bake-measurements.md`). Git and OpenSSH are compiled with one job for each processor, so a larger
+ (`doc/ubuntu-dev-tools-bake-measurements.md`). Git is compiled with one job for each processor, so a larger
  machine needs more, and the limit leaves room for more than twice the measured peak. The build keeps every processor,
  because its weight already puts it behind all other work.
  */
@@ -278,6 +278,8 @@ export function containerfileOf({
  already built for the same recipe is reused without a build, and a lock change
  builds a new image beside it.
 
+ @param rebuild - build the image again even when the reference already exists
+
  @param root - folder holding the repository's `chromapm.lock.json`
 
  @param system - system the image prepares, Ubuntu when omitted
@@ -301,9 +303,11 @@ export async function ensurePodmanDevToolsImage({
   arch,
   l,
   readLoader,
+  rebuild = false,
   root,
   system = 'ubuntu',
 }: {
+  readonly rebuild?: boolean;
   readonly root: string;
   readonly system?: DevToolsSystem;
 } & PodmanCachyosImageOptions,): Promise<PodmanDevToolsImage> {
@@ -330,7 +334,7 @@ export async function ensurePodmanDevToolsImage({
     ],
     deadlineMs: INSPECT_TIMEOUT_MS,
   },);
-  if (existing.status === 0) {
+  if ((existing.status === 0) && (!rebuild)) {
     await writeDevToolsReleasesFile({
       path: podmanDevToolsReleasesPathOf(recipe.digest,),
       root,

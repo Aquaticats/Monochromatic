@@ -19,7 +19,7 @@ use common::{Game, land};
 const HIGH: f32 = t::CEILING - 12.0;
 
 fn bullet(g: &mut Game, at: Vec3, vel: Vec3, left: u8, keep: f32) -> Entity {
-    g.w().spawn((Shot { sort: Sort::Bolt { left, done: 0, keep, last: 0 }, vel, damage: 10.0, life: 0.9, drop: 0.0, lead: true, foe: false }, Body::at(at))).id()
+    return g.w().spawn((Shot { sort: Sort::Bolt { left, done: 0, keep, last: 0 }, vel, damage: 10.0, life: 0.9, drop: 0.0, lead: true, foe: false }, Body::at(at))).id()
 }
 /// Nothing but enemies to shoot at.
 fn no_buildings(g: &mut Game) {
@@ -35,9 +35,9 @@ fn arms(g: &mut Game, kind: Kind, steps: [usize; 3]) {
 fn bullets_glance_off_water_and_land_and_lose_force() {
     let land = land();
     // Open water, and a meadow without walls.
-    let spots: Vec<Vec2> = (0..600).map(|i| Vec2::new(((i * 7) % 90) as f32 - 45.0, 200.0 + i as f32 * 3.0)).filter(|p| land.site_at(*p).is_none()).collect();
-    let wet = *spots.iter().find(|p| (0..20).all(|k| land.surface(**p + Vec2::Y * k as f32 * 3.0) <= WATER)).unwrap();
-    let dry = *spots.iter().find(|p| (0..20).all(|k| { let q = **p + Vec2::Y * k as f32 * 3.0; land.surface(q) > WATER + 0.5 && (land.surface(q) - land.surface(**p)).abs() < 1.5 && land.site_at(q).is_none() })).unwrap();
+    let spots: Vec<Vec2> = (0..600).map(|i| return Vec2::new(((i * 7) % 90) as f32 - 45.0, 200.0 + i as f32 * 3.0)).filter(|p| return land.site_at(*p).is_none()).collect();
+    let wet = *spots.iter().find(|p| return (0..20).all(|k| return land.surface(**p + Vec2::Y * k as f32 * 3.0) <= WATER)).unwrap();
+    let dry = *spots.iter().find(|p| return (0..20).all(|k| { let q = **p + Vec2::Y * k as f32 * 3.0; return land.surface(q) > WATER + 0.5 && (land.surface(q) - land.surface(**p)).abs() < 1.5 && land.site_at(q).is_none() })).unwrap();
     for p in [wet, dry] {
         let mut g = Game::new();
         g.put(0.0, p.y - 60.0, HIGH, 0.0);
@@ -48,11 +48,11 @@ fn bullets_glance_off_water_and_land_and_lose_force() {
         assert_eq!(s.damage, 5.0);
         assert!(s.vel.z > -10.0 && s.vel.y > 100.0, "{}", s.vel);
         // The second time it is spent.
-        let mut g = Game::new();
-        g.put(0.0, p.y - 60.0, HIGH, 0.0);
-        let e = bullet(&mut g, p.extend(land.surface(p) + 6.0), vec3(0.0, 180.0, -60.0), 0, 0.5);
-        g.run(0.25);
-        assert!(g.w().get_entity(e).is_err());
+        let mut bounced = Game::new();
+        bounced.put(0.0, p.y - 60.0, HIGH, 0.0);
+        let bounced_shot = bullet(&mut bounced, p.extend(land.surface(p) + 6.0), vec3(0.0, 180.0, -60.0), 0, 0.5);
+        bounced.run(0.25);
+        assert!(bounced.w().get_entity(bounced_shot).is_err());
     }
     // Straight down into the water there is nothing to glance off.
     let mut g = Game::new();
@@ -67,7 +67,7 @@ fn a_bullet_hits_one_enemy_and_goes_on_to_the_next() {
     let mut g = Game::new();
     g.put(-40.0, 600.0, HIGH, 0.0);
     let a = g.foe(FoeKind::Scarab, vec3(0.0, 660.0, HIGH));
-    let hull = |g: &mut Game, e: Entity| g.w().get::<Foe>(e).unwrap().hull;
+    let hull = |game: &mut Game, e: Entity| return game.w().get::<Foe>(e).unwrap().hull;
     let before = hull(&mut g, a);
     // A little left of the middle: it leaves to the left.
     let e = bullet(&mut g, vec3(-4.0, 640.0, HIGH), vec3(0.0, 200.0, 0.0), 2, 0.8);
@@ -77,9 +77,9 @@ fn a_bullet_hits_one_enemy_and_goes_on_to_the_next() {
     assert!(s.vel.x < -20.0, "{}", s.vel);
     let at = g.pos(e);
     let b = g.foe(FoeKind::Scarab, at + s.vel * 0.12);
-    let before = hull(&mut g, b);
+    let second_before = hull(&mut g, b);
     g.run(0.25);
-    assert!((before - hull(&mut g, b) - 8.0).abs() < 0.01, "the second hit has the force that was left");
+    assert!((second_before - hull(&mut g, b) - 8.0).abs() < 0.01, "the second hit has the force that was left");
 }
 
 #[test]
@@ -111,9 +111,9 @@ fn every_step_changes_what_the_weapon_does() {
         *g.w().resource_mut::<Pilot>() = Pilot { guns: true, ..default() };
         g.run(1.0 / 60.0);
         let w = g.w();
-        w.query::<&Shot>().iter(w).copied().collect::<Vec<_>>()
+        return w.query::<&Shot>().iter(w).copied().collect::<Vec<_>>()
     };
-    let bounces = |s: &Shot| if let Sort::Bolt { left, .. } = s.sort { left } else { 0 };
+    let bounces = |s: &Shot| if let Sort::Bolt { left, .. } = s.sort { return left } else { return 0 };
     for k in 1..4 {
         assert_eq!(volley([k, 0, 0]).len(), volley([k - 1, 0, 0]).len() + 1);
         assert!(bounces(&volley([0, k, 0])[0]) > bounces(&volley([0, k - 1, 0])[0]));
@@ -126,10 +126,10 @@ fn every_step_changes_what_the_weapon_does() {
         g.with(e, |p| p.kind = Kind::Tempest);
         no_buildings(&mut g);
         arms(&mut g, Kind::Tempest, steps);
-        let row: Vec<Entity> = (0..7).map(|i| g.foe(FoeKind::Scarab, vec3(0.0, 645.0 + i as f32 * apart, HIGH))).collect();
+        let row: Vec<Entity> = (0..7).map(|i| return g.foe(FoeKind::Scarab, vec3(0.0, 645.0 + i as f32 * apart, HIGH))).collect();
         *g.w().resource_mut::<Pilot>() = Pilot { guns: true, ..default() };
         g.run(2.0 / 60.0);
-        row.into_iter().filter(|e| g.w().get::<Foe>(*e).unwrap().hull < t::SCARAB.hull).count()
+        return row.into_iter().filter(|each| return g.w().get::<Foe>(*each).unwrap().hull < t::SCARAB.hull).count()
     };
     for k in 0..4 {
         assert_eq!(struck([k, 0, 0], 20.0), t::ARC_JUMPS[k] as usize);
@@ -146,7 +146,7 @@ fn every_step_changes_what_the_weapon_does() {
             *g.w().resource_mut::<Pilot>() = Pilot { guns: true, ..default() };
             g.run(1.0 / 60.0);
         }
-        was - g.plane(e).ammo
+        return was - g.plane(e).ammo
     };
     for k in 1..4 {
         assert!(strikes(k) > strikes(k - 1), "step {k}");
@@ -156,10 +156,10 @@ fn every_step_changes_what_the_weapon_does() {
 /// Where the pilot would point the guns now.
 fn choice(g: &mut Game) -> Option<Vec3> {
     let w = g.w();
-    let (p, at) = w.query::<(&planes::Plane, &Body)>().iter(w).find(|(p, _)| p.lead).map(|(p, b)| (p.clone(), b.pos)).unwrap();
+    let (p, at) = w.query::<(&planes::Plane, &Body)>().iter(w).find(|(p, _)| return p.lead).map(|(p, b)| return (p.clone(), b.pos)).unwrap();
     let list = seen(w.query::<(Entity, &Foe, &Body)>().iter(w), w.resource::<Scroll>().y);
     let look = Look { p: &p, at, up: w.resource::<Upgrades>(), terrain: w.resource::<Terrain>(), sites: w.resource::<Sites>(), foes: &list, flying: Vec::new(), falling: Vec::new(), chased: Vec::new(), thrifty: false, spare: true, prime: None, grip: None, mate: None };
-    p.kind.arm().pick(&look)
+    return p.kind.arm().pick(&look)
 }
 
 #[test]
@@ -182,13 +182,13 @@ fn pilots_shoot_around_cover_with_bullets_that_bounce() {
         let f = g.foe(FoeKind::Crystal { site: 0 }, foe);
         let Some(way) = choice(&mut g) else { continue };
         found += 1;
-        let before = g.w().get::<Foe>(f).map(|f| f.hull);
+        let before = g.w().get::<Foe>(f).map(|target| return target.hull);
         for _ in 0..30 {
             *g.w().resource_mut::<Pilot>() = Pilot { guns: true, aim: Some(angles_of(way)), ..default() };
             g.run(1.0 / 60.0);
         }
         g.run(0.6);
-        hurt += (g.w().get::<Foe>(f).map(|f| f.hull) < before) as u32;
+        hurt += (g.w().get::<Foe>(f).map(|target| return target.hull) < before) as u32;
     }
     println!("{found} shots around cover, {hurt} of them hit");
     assert!(found >= 5 && hurt * 10 >= found * 6, "{hurt} of {found}");

@@ -42,6 +42,30 @@ use super::{
     records_from_messages,
 };
 
+/// Answers whether an error chain reached a failure from running out of file descriptors.
+///
+/// What:
+///      `fn too_many_open_files(error: &anyhow::Error) -> bool`.
+///  Checks each cause for an `io::Error` with `EMFILE`.
+/// Why:
+///      The child-exit poll keeps checking helpers while every descriptor may be taken,
+///  and the session must stay up so its servers can still answer clients.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tooManyOpenFiles = (error) => error.cause?.code === 'EMFILE';
+/// ```
+fn too_many_open_files(error: &anyhow::Error) -> bool {
+    for cause in error.chain() {
+        if let Some(io_error) = cause.downcast_ref::<std::io::Error>()
+            && io_error.raw_os_error() == Some(libc::EMFILE)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Returns the current wall-clock time in Unix milliseconds.
 ///
 /// What:
@@ -75,7 +99,11 @@ impl SpeechCapture {
     /// Fails with a recorded forwarding error naming the user's speech service,
     ///  or with the exited helper's name and status.
     pub fn ensure_running(&mut self) -> Result<()> {
-        let events = read_log_events(&self.record_file)?;
+        let events = match read_log_events(&self.record_file) {
+            Ok(events) => events,
+            Err(error) if too_many_open_files(&error) => Vec::new(),
+            Err(error) => return Err(error),
+        };
         if let Some(message) = error_message_from_events(&events) {
             bail!("{message}");
         }

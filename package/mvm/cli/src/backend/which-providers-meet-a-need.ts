@@ -1,18 +1,53 @@
 /**
  Which providers have machines that cannot meet a need a job declares.
 
- A job says what it needs with `--needs-vm` (`machine-kind.ts`). Every virtual
- machine has its own kernel, but not every one lets a virtual machine run inside
- it, so a provider without that is left out before it is asked. A new need gets
- its row here when some provider cannot meet it.
+ A job says what it needs with `--needs-vm` (`machine-kind.ts`), and a
+ `run-commit` job also asks for the desktop packages, QML runtime or pinned
+ tools. Every virtual machine has its own kernel, but not every one lets a
+ virtual machine run inside it, and a provider image's Ubuntu release decides
+ which packages it has. A provider without a need is left out before it is
+ asked. A new need gets its row here when some provider cannot meet it.
 
  @module
  */
 
 import type { VirtualMachineNeed, } from './machine-kind.ts';
+import {
+  providersMeetingSystemNeed,
+  SYSTEM_NEED,
+  systemNeedReason,
+  type SystemNeed,
+} from './provider-systems.ts';
 import type { BackendKind, } from './types.ts';
 
+export type { SystemNeed, } from './provider-systems.ts';
+
 //region What providers lack
+
+/**
+ Any need the provider rules answer, a virtual-machine need or a system need.
+ */
+export type ProviderNeed = SystemNeed | VirtualMachineNeed;
+
+/**
+ Whether a word names a package-system need.
+
+ @param need - candidate need word
+
+ @returns whether the need asks for packages a system release supplies
+
+ @example
+ ```ts
+ isSystemNeed('desktop'); // true
+ ```
+ */
+function isSystemNeed(need: ProviderNeed,): need is SystemNeed {
+  /**
+   The same map, typed so any need word can be looked up in it.
+   */
+  const known: ReadonlyMap<string, string> = SYSTEM_NEED;
+  return known.has(need,);
+}
 
 /**
  Why a provider cannot meet a need, by need and provider. A pair that is absent
@@ -115,7 +150,7 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
   needs,
   providers,
 }: {
-  readonly needs: readonly VirtualMachineNeed[];
+  readonly needs: readonly ProviderNeed[];
   readonly providers: readonly TProvider[];
 },): ReadonlyMap<TProvider, string> {
   /**
@@ -125,11 +160,16 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
   for (const provider of providers) {
     for (const need of needs) {
       /**
-       Why this provider cannot meet this need, or undefined.
+       Why this provider cannot meet this need, or the absent sentinel.
        */
-      const reason = WHY_A_PROVIDER_LACKS_A_NEED.get(need,)
-        ?.get(provider,);
-      if (reason !== undefined) {
+      const reason = isSystemNeed(need,)
+        ? systemNeedReason({
+          need,
+          provider,
+        },)
+        : WHY_A_PROVIDER_LACKS_A_NEED.get(need,)
+          ?.get(provider,);
+      if ((typeof reason) === 'string') {
         lacking.set(
           provider,
           reason,
@@ -159,7 +199,7 @@ export function refuseANeedTheProviderLacks({
   needs = [],
   provider,
 }: {
-  readonly needs?: readonly VirtualMachineNeed[];
+  readonly needs?: readonly ProviderNeed[];
   readonly provider: BackendKind;
 },): void {
   /**
@@ -176,7 +216,9 @@ export function refuseANeedTheProviderLacks({
      */
     const canMeet = needs
       .map(function providersFor(need,) {
-        return PROVIDERS_THAT_MEET_A_NEED.get(need,) ?? '';
+        return isSystemNeed(need,)
+          ? providersMeetingSystemNeed({ need, },)
+          : (PROVIDERS_THAT_MEET_A_NEED.get(need,) ?? '');
       },)
       .find(function nonEmpty(text,) {
         return text !== '';

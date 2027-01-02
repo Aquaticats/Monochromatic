@@ -66,6 +66,9 @@
     "rust-windows-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!",
     "rust-macos-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!"
   },
+  "package/server-life/core-rust": {
+    "rust-windows-clippy": "used on Linux only: it depends on starting-and-watching-programs, and its tests on disposable-test-folders, which do not compile for Windows"
+  },
   "package/starting-and-watching-programs/core-rust": {
     "rust-windows-clippy": "no program for Windows uses it; it depends on parallel-work-within-a-budget, and its tests on disposable-test-folders, which do not compile for Windows",
     "rust-macos-clippy": "no program for macOS uses it; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
@@ -73,5 +76,9 @@
   "package/test-harness/empty-home-rust": {
     "rust-windows-clippy": "test support whose Windows code is one static in .CRT$XCU; no Windows runner lints this crate",
     "rust-macos-clippy": "test support whose macOS code is one static in __DATA,__mod_init_func; no macOS runner lints this crate"
+  },
+  "package/waits-logs-and-checksums/core-rust": {
+    "rust-windows-clippy": "no program for Windows uses it; its code calls Unix and Linux socket interfaces, and its test-only-switches feature and tests use disposable-test-folders, which does not compile for Windows",
+    "rust-macos-clippy": "no program for macOS uses it; its code calls Linux abstract sockets, and its tests use disposable-test-folders, which does not compile for macOS"
   }
 }

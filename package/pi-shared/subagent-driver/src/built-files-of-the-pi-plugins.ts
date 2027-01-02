@@ -415,7 +415,7 @@ export function lineOfACommitThatCouldNotBeRead({
 
  @param mainCheckout - the checkout whose working tree holds the changes
 
- @param changedPaths - how many paths the checkout reports as changed under the folders a bundle is made from
+ @param changedPaths - how many of the paths the checkout reports as changed a build of the plugins would read
 
  @param recorded - the commit the record names, which is what the files this start loads were built for, when the record names one
 
@@ -435,8 +435,8 @@ export function lineOfAWorkingTreeWithChanges({
   readonly changedPaths: number;
   readonly recorded?: string;
 },): string {
-  return `pi plugins: the working tree of ${mainCheckout} holds ${String(changedPaths,)} changed path(s) under package,`
-    + ` ${LOCK_FILE_NAME} or ${WORKSPACE_FILE_NAME}, so nothing was rebuilt and this start loads the files built for`
+  return `pi plugins: the working tree of ${mainCheckout} holds ${String(changedPaths,)} changed path(s) that the plugins`
+    + ` due for a build are made from, so nothing was rebuilt and this start loads the files built for`
     + ` ${recorded === undefined ? 'no commit this refresh knows' : `main at ${recorded}`};`
     + ' commit or discard those changes, and the next start builds them in';
 }

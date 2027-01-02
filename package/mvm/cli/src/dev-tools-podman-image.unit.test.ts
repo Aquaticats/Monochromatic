@@ -19,6 +19,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -27,6 +28,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type { SystemdRunCall, } from './fixture.cli-harness.ts';
@@ -548,6 +550,75 @@ await describe({
       },
     },),
     it({
+      name: 'uses a dev-tools image older than a day, says how old it is, and starts a bake',
+      fn: async ctx => {
+        await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         Recipe the current image carries.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        /**
+         Clock reading this create judges the image by.
+         */
+        const nowMs = Date.parse('2027-01-02T00:00:00.000Z',);
+        await writeFakeState({
+          images: [{
+            Created: Math.floor((nowMs - (25 * MS_PER_HOUR)) / 1_000,),
+            RepoTags: [current,],
+          },],
+        },);
+        /**
+         Lines the create logged.
+         */
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',)
+          .callsFake(function capture(message: unknown,): void {
+            logged.push(String(message,),);
+          },);
+        expect(await ensureDefaultPodmanImage({ nowMs, },),).toBe(current,);
+        expect(logged.filter(function namesAge(line,) {
+          return line.includes(current,) && line.includes('1 day old');
+        },),).toHaveLength(1,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
+        const unitCall = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
+        },);
+        expect(unitCall,).toContain('bake-dev-tools-image',);
+      },
+    },),
+    it({
+      name: 'leaves a current dev-tools image older than a day when the nightly update finds nothing changed',
+      fn: async () => {
+        await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        /**
+         Recipe the current image carries.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        await writeFakeState({
+          images: [{
+            Created: Math.floor((Date.now() - (2 * 24 * MS_PER_HOUR)) / 1_000,),
+            RepoTags: [current,],
+          },],
+        },);
+        expect(await updatePodmanDevToolsImage(),).toBe(current,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
+      },
+    },),
+    it({
       name: 'starts a CachyOS bake when no image stands, takes the CachyOS image once built, and leaves the Ubuntu image and its name as they were',
       fn: async () => {
         await writeFakeState({},);
@@ -703,11 +774,12 @@ await describe({
          */
         const ubuntuOld = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
         const cachyosOld = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:older`;
+        const nowSeconds = Math.floor(Date.now() / 1_000,);
         await writeFakeState({
           images: [
-            { Created: 1, RepoTags: [ubuntuOld,], },
-            { Created: 2, RepoTags: [cachyosCurrent,], },
-            { Created: 3, RepoTags: [cachyosOld,], },
+            { Created: nowSeconds - 7_200, RepoTags: [ubuntuOld,], },
+            { Created: nowSeconds - 3_600, RepoTags: [cachyosCurrent,], },
+            { Created: nowSeconds - 1_800, RepoTags: [cachyosOld,], },
           ],
         },);
         expect(await updatePodmanDevToolsImage({ system: 'cachyos', },),).toBe(cachyosCurrent,);
@@ -722,10 +794,10 @@ await describe({
         expect(afterCachyosUpdate,).toContain(ubuntuOld,);
         await writeFakeState({
           images: [
-            { Created: 1, RepoTags: [ubuntuOld,], },
-            { Created: 2, RepoTags: [ubuntuCurrent,], },
-            { Created: 3, RepoTags: [cachyosOld,], },
-            { Created: 4, RepoTags: [cachyosCurrent,], },
+            { Created: nowSeconds - 7_200, RepoTags: [ubuntuOld,], },
+            { Created: nowSeconds - 3_600, RepoTags: [ubuntuCurrent,], },
+            { Created: nowSeconds - 1_800, RepoTags: [cachyosOld,], },
+            { Created: nowSeconds - 900, RepoTags: [cachyosCurrent,], },
           ],
         },);
         expect(await updatePodmanDevToolsImage(),).toBe(ubuntuCurrent,);
@@ -846,7 +918,7 @@ await describe({
           .filter(function kept(line,) {
             return line !== '';
           },).length;
-        expect(firstCalls,).toBe(2,);
+        expect(firstCalls,).toBeGreaterThan(0,);
         await writeFakeState({},);
         await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
         /**

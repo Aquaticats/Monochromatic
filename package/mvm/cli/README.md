@@ -163,6 +163,10 @@ including a create Google already accepted that the listing does not show yet,
 and leaves every other machine standing;
 when none stands it says so in one line and succeeds,
 and a machine that could not be ended is named and the command fails.
+When one of the two lists it reads cannot be read,
+it still ends the machines the other list named,
+then fails naming the list it could not read and saying a machine may still be on its way;
+when both lists cannot be read it ends nothing and says so.
 Other backends refuse `--by run-name` in one sentence.
 
 `mvm destroy --all` needs `--prefix <words>` to end only the machines whose name begins that round's prefix,
@@ -204,8 +208,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -217,7 +221,8 @@ Add a missing need by name with `--needs rust`,
 `--needs java`,
 `--needs pinned-tools`,
 `--needs windows-target`,
-`--needs qml`
+`--needs qml`,
+`--needs desktop`
 or `--needs <package folder>`,
 once for each need:
 a second word without its own `--needs` is refused.
@@ -249,6 +254,13 @@ an unwritable outside target and the same target twice are refused before anythi
 and other providers refuse `--push` in one sentence.
 The file is removed after the command and its `--pull` files are read and before the template is kept;
 a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
+
+`run-commit --write-machine-name FILE` writes the ephemeral machine's name to `FILE`,
+as `mvm exec` takes it and nothing else,
+once `mvm exec` can reach the machine.
+An older file is removed before anything is rented and the folder checked then,
+the file follows a replacement machine,
+and it is removed when the machine is destroyed or stays when the machine is kept.
 
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least

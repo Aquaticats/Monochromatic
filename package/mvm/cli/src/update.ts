@@ -453,12 +453,13 @@ function isFixedEntry(entry: readonly [
  its failures.
 
  It renews the way a create does: the newest build of `master` is baked when its
- template is not here, the build before it is tried when it fails, and a build
- list that cannot be read keeps the template here and is no failure.
+ template is not here, the build before it is tried when it fails, the newest
+ working template here is used when both fail, and a build list that cannot be
+ read keeps the template here and is no failure.
 
  @param spec - the ReactOS image
 
- @throws Error when both of the newest builds failed; every other image is already renewed
+ @throws Error when both newest builds failed and no template is here; every other image is already renewed
 
  @example
  ```ts

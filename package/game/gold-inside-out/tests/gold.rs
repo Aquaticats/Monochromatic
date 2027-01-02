@@ -21,7 +21,7 @@ fn shop(gold: u32) -> Game {
     g.land_on(pad);
     g.w().resource_mut::<Hangar>().0.push(Plane::full(Kind::Tempest, &Upgrades::default()));
     g.w().resource_mut::<Wallet>().gold = gold;
-    g
+    return g
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn gold_paint_is_sold_for_one_plane_at_a_time_and_goes_with_it() {
     g.run(0.2);
     let who = g.lead();
     assert_eq!((g.plane(who).kind, g.plane(who).gold), (Kind::Tempest, true));
-    assert_eq!(g.w().resource::<Hangar>().0.iter().map(|p| (p.kind, p.gold)).collect::<Vec<_>>(), [(Kind::Kestrel, true), (Kind::Scythe, false)]);
+    assert_eq!(g.w().resource::<Hangar>().0.iter().map(|p| return (p.kind, p.gold)).collect::<Vec<_>>(), [(Kind::Kestrel, true), (Kind::Scythe, false)]);
     // Lost with the plane.
     g.lose(who);
     g.run(planes::GONE_TIME + 0.2);
@@ -76,7 +76,7 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
     let mut g = Game::new();
     let a = g.put(-16.0, 1690.0, HIGH, 0.0);
     let b = g.second(Kind::Kestrel);
-    let id = |g: &mut Game, e: Entity| g.w().get::<Body>(e).unwrap().id;
+    let id = |game: &mut Game, e: Entity| return game.w().get::<Body>(e).unwrap().id;
     let ids = [id(&mut g, a), id(&mut g, b)];
     let from = if kind.flies() { vec3(0.0, 1760.0, HIGH) } else { vec3(0.0, 1745.0, 0.0) };
     let at = if kind.flies() { from } else { from.with_z(common::land().surface(from.truncate())) };
@@ -85,24 +85,24 @@ fn fight(kind: FoeKind, gold: [bool; 2], seconds: f32) -> ([u32; 2], u64) {
     let mut n = [0; 2];
     let mut out = 0u64;
     for _ in 0..(seconds * 60.0) as u32 {
-        for (e, x, gold) in [(a, -16.0, gold[0]), (b, 16.0, gold[1])] {
-            g.with(e, |p| (p.hull, p.gold, p.fuel, p.ammo, p.bombs, p.air) = (9000.0, gold, 90.0, 0, 0, default()));
+        for (e, x, gilded) in [(a, -16.0, gold[0]), (b, 16.0, gold[1])] {
+            g.with(e, |p| (p.hull, p.gold, p.fuel, p.ammo, p.bombs, p.air) = (9000.0, gilded, 90.0, 0, 0, default()));
             g.w().get_mut::<Body>(e).unwrap().jump(vec3(x, 1690.0, HIGH));
         }
         g.0.update();
         let w = g.w();
-        for (f, b) in w.query::<(&Foe, &Body)>().iter(w) {
+        for (f, body) in w.query::<(&Foe, &Body)>().iter(w) {
             if f.kind == kind && f.age > 1.0 {
                 for i in 0..2 {
                     n[i] += (f.mark == ids[i]) as u32;
                 }
             }
-            for v in [b.pos.x, b.pos.y, b.pos.z] {
+            for v in [body.pos.x, body.pos.y, body.pos.z] {
                 out = (out ^ v.to_bits() as u64).wrapping_mul(0x100_0000_01b3);
             }
         }
     }
-    (n, out)
+    return (n, out)
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn enemies_go_for_the_golden_plane_first() {
         for kind in kinds {
             s.spawn(move || {
                 let ((left, _), (right, _)) = (fight(kind, [true, false], 8.0), fight(kind, [false, true], 8.0));
-                let share = |n: [u32; 2], i: usize| n[i] as f32 / (n[0] + n[1]).max(1) as f32;
+                let share = |n: [u32; 2], i: usize| return n[i] as f32 / (n[0] + n[1]).max(1) as f32;
                 println!("{kind:?}: {left:?} with gold on the left, {right:?} with gold on the right");
                 assert!(left[0] + left[1] > 60, "{kind:?} went for nobody: {left:?}");
                 assert!(share(left, 0) > 0.7 && share(right, 1) > 0.7, "{kind:?}: {left:?} {right:?}");

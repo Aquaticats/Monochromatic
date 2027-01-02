@@ -117,7 +117,7 @@ const THE_LOG_LINE_QUEUE: Requirement = Requirement {
     required: WHAT_A_CONTROL_MUST_DO,
     files: &[
         (
-            "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/diagnostic_lines_off_the_calling_thread_tests.rs",
+            "package/waits-logs-and-checksums/core-rust/src/lines_printed_for_the_person/diagnostic_lines_off_the_calling_thread_tests.rs",
             "the controls that ask how the one queue of the process takes, drops and waits for lines",
         ),
         (

@@ -125,7 +125,7 @@ start-probe-raised-deadline = []
 # The measurements and the ceiling are in doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md.
 # A build without default features is the comparison that retires answered attempts without asking for another sweep.
 default = ["zfs-lost-event-nudge"]
-zfs-lost-event-nudge = []
+zfs-lost-event-nudge = ["monochromatic-waits-logs-and-checksums/zfs-lost-event-nudge"]
 # Every `CLI_GIT_TEST_ONLY_*` variable the release code reads is compiled out of the release, because a variable that arms
 # a fault can kill or stall the commit service and a unit's `Environment=` line can set one. Every read goes through
 # `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
@@ -140,6 +140,9 @@ test-only-switches = []
 # exactly because a published manifest keeps the version; the handler's modes that make requests arrive in steps 6 to 9,
 # and the two modes this step wires refuse first.
 monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
+# Keeps one open file in reserve so the commit service still answers a client when no descriptor is left,
+# and keeps the refused connection's number as the next reserve with `dup2` of a file that always stands open.
+monochromatic-open-file-kept-in-reserve = { path = "../../open-file-kept-in-reserve/core-rust", version = "=0.1.0-alpha.1" }
 # The native tool uses the already adopted comment-preserving JSONC foundation.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # The job budget library: the parallel runner, the process's one runtime and its bound on blocking jobs, which round
@@ -153,6 +156,9 @@ monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-with
 # the program's release files start children and read their end, so it is a dependency of the program and not a
 # test-only one.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# The bottom shelf of the program: waits, log lines, journal entries, release names, times, byte questions,
+# checksums, durable file saving, lock marker, protocol values and small shared records.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1" }
 # The server life library: the start of the commit service and its wait for the greeting moved out of the program watch
 # library into a crate of its own, so both this program and the browser selector use it.
 monochromatic-server-life = { path = "../../server-life/core-rust", version = "=0.1.0-alpha.1" }
@@ -171,6 +177,8 @@ monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/
 # The one spelling of a word inside every printed shell command, and the sentence a line gets where pwsh reads it
 # differently.
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+# The copied-functions scanner and index: the service writes the functions index of main and a commit reads it for the places holding the same body.
+monochromatic-copied-functions = { path = "../../copied-functions/core-rust", version = "=0.1.0-alpha.1" }
 # The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
 # and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
@@ -184,7 +192,7 @@ forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.8.0" }
 # `monochromatic_lint::run_embedded::fix_source`, the executable's own `--stdin --fix` code, on a guarded thread.
 # Without its default `semantic` feature: the rust-analyzer backend is not used by Markdown, and linking it made
 # every start of this executable slower (doc/planning/cli-git-rust-implementation.md, "Markdown policy in process").
-monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.38", default-features = false }
+monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.39", default-features = false }
 # Lock, journal and work records are JSON read and written with `serde_json`.
 # The scanner already links this exact version, so it adds no package to the lockfile.
 serde_json = { workspace = true }
@@ -282,6 +290,8 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 monochromatic-git-policy-test-fixtures = { path = "../../git-policy-test-fixtures/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# The shared check that a real server takes a new connection and says a word in each of the six states.
+a-server-always-takes-connections = { path = "../../test-harness/a-server-always-takes-connections-rust", version = "=0.1.0-alpha.1" }
 
 # The two test-only switches the library carries: a control's stated answer for a job, the process-wide count of jobs
 # waiting for a place, the room a control gives the process, and the two modules that start a test body in a child of
@@ -304,6 +314,9 @@ monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # The quoting library's one real-shell ceiling, which a control of this crate gives the shells it starts.
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The waits library's own test hooks: the seams and fixtures a control of this crate calls, which compile only when
+# its switch is on because a `#[cfg(test)]` module of a dependency is not compiled in this crate's test build.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

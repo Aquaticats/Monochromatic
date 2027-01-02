@@ -25,7 +25,7 @@ use super::merge_second_pass_worktree_watch::conflicts_of_index;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::IndexEntry;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -72,7 +72,7 @@ pub(crate) type Held = Option<Vec<u8>>;
 /// (`open_plain_file`),
 /// which cannot be swapped for a different file between a check and the open.
 pub(crate) fn worktree_state(path: &Path) -> Held {
-    let file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path).ok()?;
+    let file: std::fs::File = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(path).ok()?;
     let mut bytes: Vec<u8> = Vec::new();
     let kept: std::io::Result<usize> = file
         .take(LARGEST_RECORDED_BYTES + 1)

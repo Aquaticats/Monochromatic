@@ -35,7 +35,6 @@ use super::dev_tools_release_pins::{
     git_lfs_release,
     git_manpages_release,
     git_release,
-    openssh_release,
     podman_release,
     rust_target_of,
     rustup_init_release,
@@ -259,6 +258,19 @@ pub fn dev_tools_pins_of(
         &["tools", "cargo:dylint-link", "version"],
         "the cargo:dylint-link version",
     )?;
+    // What:     `text_in_lock` reads the cargo-ndk version word.
+    // Why:      The row names no archive of its own,
+    //           so only its release word is pinned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cargoNdk = { release: textInLock({ lock, names: ['tools', 'cargo:cargo-ndk', 'version'], what: 'the cargo:cargo-ndk version' }) };
+    // ```
+    let cargo_ndk = text_in_lock(
+        &lock,
+        &["tools", "cargo:cargo-ndk", "version"],
+        "the cargo:cargo-ndk version",
+    )?;
     // What:     `download_in_lock` reads the ripgrep row of the lock.
     // Why:      The archive holds the `rg` program the recipe installs.
     //
@@ -298,13 +310,13 @@ pub fn dev_tools_pins_of(
         git: git_release(),
         git_manpages: git_manpages_release(),
         git_lfs: git_lfs_release(architecture),
-        openssh: openssh_release(),
         pwsh,
         age,
         file_enforcer,
         cargo_binstall,
         slint_viewer,
         dylint_link,
+        cargo_ndk,
         ripgrep,
         sops,
         rust: DevToolsRustPins {

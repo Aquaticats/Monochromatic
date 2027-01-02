@@ -89,6 +89,7 @@ const {
   devToolsPlainFallbackLine,
   devToolsRecipeOf,
   ensureTemplate,
+  ensureTemplateAt,
   IMAGES,
   removeOldFixedImageTemplates,
   resolveRegistryImage,
@@ -423,6 +424,10 @@ await describe({
           system: 'cachyos',
         },);
         /**
+         Clock reading the standing template is judged at.
+         */
+        const nowMs = Date.parse('2026-12-23T12:00:00.000Z',);
+        /**
          Standing dev-tools template named by its recipe digest.
          */
         const standing = join(
@@ -430,13 +435,13 @@ await describe({
           datedTemplateFileName({
             digest: recipe.digest,
             spec,
-            when: new Date('2026-12-23T12:00:00.000Z',),
+            when: new Date(nowMs,),
           },),
         );
         await writeFile(standing, WHOLE_TEMPLATE,);
         await rm(SYSTEMD_RUN_LOG, { force: true, },);
         await rm(QEMU_LOG, { force: true, },);
-        expect(await ensureTemplate(spec,),).toBe(standing,);
+        expect(await ensureTemplateAt({ nowMs, spec, },),).toBe(standing,);
         expect(await qemuConversions(),).toEqual([],);
         expect(await systemdRunCalls(),).toEqual([],);
       },

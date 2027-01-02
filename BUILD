@@ -2601,6 +2601,7 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+        "package/waits-logs-and-checksums/core-rust/**",
         "package/zfs/request-to-openzfs-kernel-device/**",
     ],
 )
@@ -2650,6 +2651,7 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+        "package/waits-logs-and-checksums/core-rust/**",
         "package/zfs/request-to-openzfs-kernel-device/**",
     ],
 )
@@ -3510,6 +3512,7 @@ files(
         "package/mvm/machine-traces/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
@@ -5798,6 +5801,21 @@ files(
 )
 
 files(
+    name="workspace_sources_package_waits-logs-and-checksums_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/fix-packages-after-copying-a-folder/core-rust/**",
+        "package/git-policy-test-fixtures/core-rust/**",
+        "package/javascript-text/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+        "package/test-harness/empty-home-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_wc_app",
     sources=[
         "package/async-time/core/**",
@@ -6774,6 +6792,15 @@ files(
 )
 
 files(
+    name="external_inputs_package_test-harness_a-server-always-takes-connections-rust",
+    sources=[
+        "package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs",
+        "package/claude-code-plugin/hooks-answered-by-one-service/src/worker-pool-types.ts",
+        "package/claude-code-plugin/source/src/runtime/handler-runtime.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_test-harness_core-matrix",
     sources=[".github/actions/repo-tools-setup/action.yml"],
 )
@@ -7211,6 +7238,7 @@ adhoc_tool(
         "//package/cargo-build-folder-copy/core-rust:build",
         "//package/git-policy-test-fixtures/core-rust:build",
         "//package/quoting-a-word-for-every-shell/core-rust:build",
+        "//package/waits-logs-and-checksums/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
         "//package/caught-value/core:build",
@@ -7932,6 +7960,7 @@ adhoc_tool(
         "//package/cargo-build-folder-copy/core-rust:test",
         "//package/git-policy-test-fixtures/core-rust:test",
         "//package/quoting-a-word-for-every-shell/core-rust:test",
+        "//package/waits-logs-and-checksums/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
@@ -8470,6 +8499,7 @@ adhoc_tool(
         "//package/cargo-build-folder-copy/core-rust:lint",
         "//package/git-policy-test-fixtures/core-rust:lint",
         "//package/quoting-a-word-for-every-shell/core-rust:lint",
+        "//package/waits-logs-and-checksums/core-rust:lint",
         "//package/cargo-shadow/cli:lint",
         "//package/catalog-specifier/core-rust:lint",
         "//package/caught-value/core:lint",

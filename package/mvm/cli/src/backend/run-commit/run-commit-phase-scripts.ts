@@ -9,6 +9,7 @@
 
 import { dirname, } from 'node:path';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { DEV_TOOLS_RUSTUP_HOME, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { startFileLinesOf, } from './start-file.ts';
@@ -90,26 +91,6 @@ export const RUN_COMMIT_FRESH_TEMPORARY_FOLDER: FreshTemporaryFolder = {
 //endregion Shapes
 
 //region Helpers
-
-/**
- Quotes one word so a POSIX shell reads it back as that word alone.
-
- @param word - one shell word
-
- @returns the quoted word
-
- @example
- ```ts
- posixQuotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-export function phaseQuotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
-
 /**
  The environment lines both phases export: home, Rust folders, toolchain path
  and a run-local empty global Git configuration file.
@@ -137,11 +118,11 @@ export function runCommitEnvironmentLinesOf({
   readonly repositoryDir?: string;
 } = {},): readonly string[] {
   return [
-    `export HOME=${phaseQuotedWord(home,)}`,
-    `export CARGO_HOME=${phaseQuotedWord(`${home}/.cargo`,)}`,
+    `export HOME=${shellQuote(home,)}`,
+    `export CARGO_HOME=${shellQuote(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
-    `export PATH=${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
+    `export PATH=${shellQuote(`${home}/.local/bin`,)}:${shellQuote(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export GIT_CONFIG_GLOBAL=${shellQuote(gitConfigPath,)}`,
     'export GIT_CONFIG_NOSYSTEM=1',
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_LFS_SKIP_SMUDGE=1',
@@ -203,15 +184,15 @@ export function runCommitSetupScriptOf({
   /**
    Quoted repository folder.
    */
-  const dir = phaseQuotedWord(repositoryDir,);
+  const dir = shellQuote(repositoryDir,);
   /**
    Quoted lock file path beside the repository.
    */
-  const lockPath = phaseQuotedWord(`${repositoryDir}.lock`,);
+  const lockPath = shellQuote(`${repositoryDir}.lock`,);
   /**
    Quoted parent folder of the checkout.
    */
-  const lockDirectory = phaseQuotedWord(dirname(repositoryDir,),);
+  const lockDirectory = shellQuote(dirname(repositoryDir,),);
   /**
    Folder holding the command status file beside the run's Git configuration.
    */
@@ -220,15 +201,15 @@ export function runCommitSetupScriptOf({
    Quoted path of the command status file, cleared before this run's snapshot
    so an earlier run's status cannot be read for this one.
    */
-  const statusPath = phaseQuotedWord(commandStatusPathIn(markerDirectory,),);
+  const statusPath = shellQuote(commandStatusPathIn(markerDirectory,),);
   /**
    Quoted full commit hash.
    */
-  const commit = phaseQuotedWord(source.commit,);
+  const commit = shellQuote(source.commit,);
   /**
    Quoted anonymous remote URL.
    */
-  const url = phaseQuotedWord(source.remoteUrl,);
+  const url = shellQuote(source.remoteUrl,);
   /**
    Lines giving this run an empty temporary folder and hiding earlier files in
    the path the command reads, or none when the template boots afresh.
@@ -236,11 +217,11 @@ export function runCommitSetupScriptOf({
   const freshTemporaryLines: readonly string[] = (freshTemporary === undefined)
     ? []
     : [
-      `rm --recursive --force ${phaseQuotedWord(freshTemporary.directory,)}`,
-      `mkdir --parents ${phaseQuotedWord(freshTemporary.directory,)}`,
-      `chmod 1777 ${phaseQuotedWord(freshTemporary.directory,)}`,
-      `if ! mount --bind ${phaseQuotedWord(freshTemporary.directory,)} ${phaseQuotedWord(freshTemporary.mountPoint,)} 2>/dev/null; then`,
-      `  printf '%s\\n' ${phaseQuotedWord(`mvm run-commit: could not mount a fresh ${freshTemporary.mountPoint} for this run, so it may hold files from the template`,)} >&2`,
+      `rm --recursive --force ${shellQuote(freshTemporary.directory,)}`,
+      `mkdir --parents ${shellQuote(freshTemporary.directory,)}`,
+      `chmod 1777 ${shellQuote(freshTemporary.directory,)}`,
+      `if ! mount --bind ${shellQuote(freshTemporary.directory,)} ${shellQuote(freshTemporary.mountPoint,)} 2>/dev/null; then`,
+      `  printf '%s\\n' ${shellQuote(`mvm run-commit: could not mount a fresh ${freshTemporary.mountPoint} for this run, so it may hold files from the template`,)} >&2`,
       'fi',
     ];
   return [
@@ -261,14 +242,14 @@ export function runCommitSetupScriptOf({
     `  printf '%s\\n' 'mvm run-commit: another command is running in this checkout; wait for it to finish, or run this command with another --name' >&2`,
     '  exit 75',
     'fi',
-    `export GIT_ASKPASS=${phaseQuotedWord('',)}`,
+    `export GIT_ASKPASS=${shellQuote('',)}`,
     ...runCommitEnvironmentLinesOf({
       gitConfigPath,
       home,
       repositoryDir,
     },),
-    `mkdir --parents ${phaseQuotedWord(dirname(gitConfigPath,),)}`,
-    `: > ${phaseQuotedWord(gitConfigPath,)}`,
+    `mkdir --parents ${shellQuote(dirname(gitConfigPath,),)}`,
+    `: > ${shellQuote(gitConfigPath,)}`,
     `rm --force ${statusPath}`,
     ...((asNormalUser)
       ? []
@@ -311,7 +292,7 @@ export function runCommitSetupScriptOf({
     },),
     ...recordExportedValuesLinesOf({
       names: exportedNamesOf(preparation,),
-      path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+      path: shellQuote(exportedValuesPathOf(gitConfigPath,),),
     },),
     '',
   ].join('\n',);
@@ -358,7 +339,7 @@ export function runCommitCommandScriptOf({
   /**
    Quoted repository folder.
    */
-  const dir = phaseQuotedWord(repositoryDir,);
+  const dir = shellQuote(repositoryDir,);
   /**
    Path the command phase leaves the caller's command exit status in.
    */
@@ -366,11 +347,11 @@ export function runCommitCommandScriptOf({
   /**
    Quoted command status file path.
    */
-  const quotedStatusPath = phaseQuotedWord(statusPath,);
+  const quotedStatusPath = shellQuote(statusPath,);
   /**
    Quoted folder holding the command status file.
    */
-  const statusDirectory = phaseQuotedWord(dirname(statusPath,),);
+  const statusDirectory = shellQuote(dirname(statusPath,),);
   /**
    The command line the guest's shell reads.
    */
@@ -386,7 +367,7 @@ export function runCommitCommandScriptOf({
       repositoryDir,
     },),
     readExportedValuesLineOf(
-      phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+      shellQuote(exportedValuesPathOf(gitConfigPath,),),
     ),
     `cd ${dir}`,
     'mvm_command_end_path=""',

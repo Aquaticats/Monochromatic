@@ -56,7 +56,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// ```ts
 /// import type { PushTimes } from './push_step_clock';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::PushTimes;
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::PushTimes;
 /// What:
 ///     Writes an information line to the journal.
 /// Why:

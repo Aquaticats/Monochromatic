@@ -251,13 +251,17 @@ fn format_needs(needs: &RunCommitNeeds) -> String {
     };
     let lines = lines_of_machine_carries(needs);
     return format!(
-        "{{\"ok\":{{\"lockRoot\":{},\"needsCCompiler\":{},\"needsWorkspace\":{},\"needsAndroidSdk\":{},\"needsToolchain\":{},\"reasons\":{{\"android\":{},\"npm\":{},\"pinnedTools\":{},\"rust\":{}}},\"lines\":{}}}}}",
+        "{{\"ok\":{{\"lockRoot\":{},\"needsCCompiler\":{},\"needsWorkspace\":{},\"needsAndroidSdk\":{},\"needsAndroidNdk\":{},\"needsDesktop\":{},\"needsToolchain\":{},\"reasons\":{{\"android\":{},\"androidNdk\":{},\"desktop\":{},\"npm\":{},\"pinnedTools\":{},\"rust\":{}}},\"lines\":{}}}}}",
         lock_root,
         needs.needs_c_compiler,
         needs.needs_workspace,
         needs.needs_android_sdk,
+        needs.needs_android_ndk,
+        needs.needs_desktop,
         needs.needs_toolchain,
         json_list(needs.reasons.android.as_slice()),
+        json_list(needs.reasons.android_ndk.as_slice()),
+        json_list(needs.reasons.desktop.as_slice()),
         json_list(needs.reasons.npm.as_slice()),
         json_list(needs.reasons.pinned_tools.as_slice()),
         json_list(needs.reasons.rust.as_slice()),
@@ -474,8 +478,9 @@ fn all_cases() -> (Vec<NeedsCase>, Vec<String>) {
     cases.push(NeedsCase::new(
         lock_root.as_str(),
         &[],
-        &["rust", "npm", "android", "pinned-tools"],
+        &["rust", "npm", "android", "android-ndk", "pinned-tools"],
     ));
+    cases.push(NeedsCase::new(lock_root.as_str(), &[], &["desktop"]));
     cases.push(NeedsCase::new(
         lock_root.as_str(),
         &[],
@@ -603,7 +608,7 @@ fn typescript_answers(
         "  try {\n",
         "    const needs = await work.runCommitNeedsOf({ root: c.root, words: c.words, addedNeeds: c.addedNeeds });\n",
         "    const lines = carries.linesOfMachineCarries(needs);\n",
-        "    out.push(JSON.stringify({ ok: { lockRoot: needs.lockRoot ?? null, needsCCompiler: needs.needsCCompiler, needsWorkspace: needs.needsWorkspace, needsAndroidSdk: needs.needsAndroidSdk, needsToolchain: needs.needsToolchain, reasons: { android: needs.reasons.android, npm: needs.reasons.npm, pinnedTools: needs.reasons.pinnedTools, rust: needs.reasons.rust }, lines } }));\n",
+        "    out.push(JSON.stringify({ ok: { lockRoot: needs.lockRoot ?? null, needsCCompiler: needs.needsCCompiler, needsWorkspace: needs.needsWorkspace, needsAndroidSdk: needs.needsAndroidSdk, needsAndroidNdk: needs.needsAndroidNdk, needsDesktop: needs.needsDesktop, needsToolchain: needs.needsToolchain, reasons: { android: needs.reasons.android, androidNdk: needs.reasons.androidNdk, desktop: needs.reasons.desktop, npm: needs.reasons.npm, pinnedTools: needs.reasons.pinnedTools, rust: needs.reasons.rust }, lines } }));\n",
         "  } catch (error) {\n",
         "    out.push(JSON.stringify({ error: error.message }));\n",
         "  }\n",

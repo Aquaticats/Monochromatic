@@ -27,6 +27,12 @@
 pub struct NeedReasons {
     /// Reasons the command asked for the Android SDK.
     pub android: Vec<String>,
+    /// Reasons the command asked for the Android NDK.
+    pub android_ndk: Vec<String>,
+    /// Reasons the command asked for the desktop,
+    /// font,
+    /// media and accessibility packages.
+    pub desktop: Vec<String>,
     /// Reasons the command asked for only the JDK.
     pub java: Vec<String>,
     /// Reasons the command asked for the workspace's JavaScript dependencies.
@@ -165,6 +171,12 @@ pub fn keep_machine_ask_of(
     let mut need_names: Vec<String> = Vec::new();
     if !call.needs.android.is_empty() {
         need_names.push(String::from("android"));
+    }
+    if !call.needs.android_ndk.is_empty() {
+        need_names.push(String::from("android-ndk"));
+    }
+    if !call.needs.desktop.is_empty() {
+        need_names.push(String::from("desktop"));
     }
     if !call.needs.java.is_empty() {
         need_names.push(String::from("java"));

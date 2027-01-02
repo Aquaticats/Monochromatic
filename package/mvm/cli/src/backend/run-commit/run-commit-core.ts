@@ -13,11 +13,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 
-import { isRecordProviderName, } from '../provider-records.ts';
-import { ownedRunRecordPort, } from '../run-owned-machines.ts';
-import { startRunCommitLocks, } from './run-commit-locks.ts';
-import { chooseAttempt, } from './run-commit-choose-attempt.ts';
-import { keepingNoNewDisk, } from './port-that-keeps-no-disk.ts';
 import {
   commandScriptForPortOf,
   passoverReasonOf,
@@ -26,24 +21,10 @@ import {
   setupScriptForPortOf,
   type Passover,
 } from './run-commit-plan.ts';
-import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { attemptsThatCanTakeJob, } from './run-commit-attempts.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
-import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
-import {
-  runCommitGuestScript,
-} from '../run-report/guest-metrics.ts';
-import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
-import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
-import { RunCommitNoMachineError, } from './no-machine-error.ts';
-import {
-  LOSSES_BEFORE_NO_SPOT,
-  type LostMachine,
-  providerTookTheMachine,
-  startsAgainAfterALoss,
-} from './starting-again-after-a-machine-was-lost.ts';
+import type { LostMachine, } from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
-import { runCommitStartLine, } from './run-commit-kept-template-line.ts';
+import { prepareMachineNameFile, } from './machine-name-file.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -98,6 +79,16 @@ export async function runCommitWithPorts({
   },);
   if ((typeof validateName) !== 'function') throw new TypeError('run-commit needs a name validator',);
   /**
+   Absolute path of the machine-name file, checked and cleared before anything is rented.
+   */
+  const machineNameFile: { path?: string; } = {};
+  if (args.writeMachineName !== undefined) {
+    machineNameFile.path = await prepareMachineNameFile({
+      file: args.writeMachineName,
+      root,
+    },);
+  }
+  /**
    Local preflight, names, result targets and guest script.
    */
   const plan = await prepareRunCommitPlan({
@@ -106,6 +97,42 @@ export async function runCommitWithPorts({
     ...(guestOs === undefined ? {} : { guestOs, }),
     root,
   },);
+  /**
+   Work after the preflight plan, loaded only once the plan printed its first line.
+   */
+  const [
+    { isRecordProviderName, },
+    { ownedRunRecordPort, },
+    { startRunCommitLocks, },
+    { chooseAttempt, },
+    { keepingNoNewDisk, },
+    { runCommitNoOfferMessage, },
+    { attemptsThatCanTakeJob, },
+    { runOnChosenPort, },
+    { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, },
+    { RunCommitNoMachineError, },
+    {
+      LOSSES_BEFORE_NO_SPOT,
+      providerTookTheMachine,
+      startsAgainAfterALoss,
+    },
+    { runCommitStartLine, },
+    { runCommitJobAndArgs, },
+  ] = await Promise.all([
+    import('../provider-records.ts'),
+    import('../run-owned-machines.ts'),
+    import('./run-commit-locks.ts'),
+    import('./run-commit-choose-attempt.ts'),
+    import('./port-that-keeps-no-disk.ts'),
+    import('./run-commit-refusal-message.ts'),
+    import('./run-commit-attempts.ts'),
+    import('./run-commit-on-chosen-port.ts'),
+    import('./machine-gone.ts'),
+    import('./no-machine-error.ts'),
+    import('./starting-again-after-a-machine-was-lost.ts'),
+    import('./run-commit-kept-template-line.ts'),
+    import('./run-commit-recorded-size.ts'),
+  ],);
   /**
    Lock holder moved to the chosen place's template name and released when this run ends.
    */
@@ -336,6 +363,17 @@ export async function runCommitWithPorts({
       port,
     },);
     /**
+     Guest metrics wrapper module, loaded after the first line when a start reaches its run.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- the guest metrics module loads after the first line, when a start reaches its run
+    const { runCommitGuestScript, } = await import('../run-report/guest-metrics.ts');
+    /**
+     Command phase script, wrapped with the guest metric markers only when this run reports them.
+     */
+    const script = ((args.quietReport === true) || (ownScripts !== undefined))
+      ? oneShotScript
+      : runCommitGuestScript({ script: oneShotScript, },);
+    /**
      Outcome of this start.
      */
     // oxlint-disable-next-line no-await-in-loop -- one machine runs a command at a time, the next starting only after it ends
@@ -346,13 +384,12 @@ export async function runCommitWithPorts({
       commandScript,
       machineCreateMilliseconds: performance.now() - createStartedAt,
       machineName: chosen.machineName,
+      ...(machineNameFile.path === undefined ? {} : { machineNameFile: machineNameFile.path, }),
       pushes: plan.pushes,
       quietReport: args.quietReport === true,
       results: plan.results,
       rl,
-      script: ((args.quietReport === true) || (ownScripts !== undefined))
-        ? oneShotScript
-        : runCommitGuestScript({ script: oneShotScript, },),
+      script,
       setupScript,
       templateName: chosen.templateName,
       worktree: plan.words,

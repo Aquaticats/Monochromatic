@@ -30,7 +30,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// The fail-closed recovery failure.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -246,7 +246,7 @@ pub async fn judge_changes_awaiting(
             // A walk the pool never made proves nothing about these directories, so each stays foreign and the command refuses it
             //  rather than replace a path nothing judged.
             Err(refused) => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "judgeChanges",
                     format!("the directories standing where the merge adds a path could not be judged: {refused}").as_str(),
                 );

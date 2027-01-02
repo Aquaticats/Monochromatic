@@ -12,7 +12,7 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::earlier_service_journal_adopted::{
     EarlierJournals,
     RequestedSettlement,
@@ -468,10 +468,10 @@ fn a_command_line_that_cannot_be_read_in_time_counts_as_may_be_running() {
 #[test]
 fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
     let (world, _state) = world_with_earlier_journal("adopt-quiet-landing", "state");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     let landed: CommitRequest = request(&world, "quiet", "quiet.txt", "quiet\n");
     land_with_failed_index(&world, 1, &[landed]);
-    let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     let waited: Vec<&String> = events
         .iter()
         .filter(|event| {

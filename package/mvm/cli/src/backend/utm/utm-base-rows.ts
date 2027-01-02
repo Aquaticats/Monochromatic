@@ -4,11 +4,11 @@
  replacement.
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { utmBaseFolder, } from './config.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import { utmList, } from './utm-list.ts';
 import {
-  posixQuote,
   runUtmctl,
 } from './utmctl.ts';
 
@@ -76,7 +76,7 @@ export async function deleteBaseRows({ alias, }: { readonly alias: string; },): 
     // UTM's delete refuses a row whose bundle folder was removed, so stand the folder back up first.
     await runMacScript({
       alias,
-      script: `mkdir -p ${posixQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
+      script: `mkdir -p ${shellQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
     },);
     /**
      Answer UTM gave to the delete.

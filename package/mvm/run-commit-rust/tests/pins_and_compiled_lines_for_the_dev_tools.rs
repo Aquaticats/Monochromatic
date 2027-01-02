@@ -24,7 +24,6 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     DevToolsRecipePins,
     dev_tools_pins_of,
     git_compiled_lines_of,
-    openssh_compiled_lines_of,
 };
 
 /// Import the pipe writer used to send the JSON input to Node.
@@ -67,18 +66,17 @@ struct Comparable {
     git: Row,
     git_manpages: Row,
     git_lfs: Row,
-    openssh: Row,
     pwsh: Row,
     age: Row,
     file_enforcer: Row,
     cargo_binstall: Row,
     slint_viewer_release: String,
     dylint_link_release: String,
+    cargo_ndk_release: String,
     ripgrep: Row,
     sops: Row,
     rust: RustRow,
     git_lines: Vec<Vec<String>>,
-    openssh_lines: Vec<Vec<String>>,
 }
 
 /// What one reading answers:
@@ -120,13 +118,13 @@ fn comparable_of(
         git: row_of(&pins.git),
         git_manpages: row_of(&pins.git_manpages),
         git_lfs: row_of(&pins.git_lfs),
-        openssh: row_of(&pins.openssh),
         pwsh: row_of(&pins.pwsh),
         age: row_of(&pins.age),
         file_enforcer: row_of(&pins.file_enforcer),
         cargo_binstall: row_of(&pins.cargo_binstall),
         slint_viewer_release: pins.slint_viewer.clone(),
         dylint_link_release: pins.dylint_link.clone(),
+        cargo_ndk_release: pins.cargo_ndk.clone(),
         ripgrep: row_of(&pins.ripgrep),
         sops: row_of(&pins.sops),
         rust: RustRow {
@@ -137,10 +135,6 @@ fn comparable_of(
         git_lines: shas
             .iter()
             .map(|sha| return git_compiled_lines_of(pins, sha.as_str()))
-            .collect(),
-        openssh_lines: shas
-            .iter()
-            .map(|sha| return openssh_compiled_lines_of(pins, sha.as_str()))
             .collect(),
     };
 }
@@ -158,7 +152,7 @@ fn download_row(
 /// A small lock naming every row the pins reading reads.
 fn made_lock() -> String {
     return format!(
-        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-git-policy-cli":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"cargo:dylint-link":{{"version":"6.99.0"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
+        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-git-policy-cli":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"cargo:dylint-link":{{"version":"6.99.0"}},"cargo:cargo-ndk":{{"version":"4.99.1"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
         download_row("26.99.0", "node"),
         download_row("12.99.0", "pnpm"),
         download_row("2.99.0", "pants"),
@@ -179,7 +173,7 @@ fn made_lock() -> String {
 /// whole list of locks and digests as JSON.
 const NODE_READER: &str = r#"
 import { devToolsPinsOf } from './../dev-tools-recipe/src/dev-tools-recipe-pins.ts';
-import { gitCompiledLinesOf, opensshCompiledLinesOf } from './../dev-tools-recipe/src/dev-tools-recipe-compiled-lines.ts';
+import { gitCompiledLinesOf } from './../dev-tools-recipe/src/dev-tools-recipe-compiled-lines.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
@@ -193,15 +187,15 @@ function comparable(pins, shas) {
     cargo_shadow: row(pins.cargoShadow), podman: row(pins.podman),
     rustup_init: row(pins.rustupInit), git: row(pins.git),
     git_manpages: row(pins.gitManpages), git_lfs: row(pins.gitLfs),
-    openssh: row(pins.openssh), pwsh: row(pins.pwsh), age: row(pins.age),
+    pwsh: row(pins.pwsh), age: row(pins.age),
     file_enforcer: row(pins.fileEnforcer), cargo_binstall: row(pins.cargoBinstall),
     slint_viewer_release: pins.slintViewer.release,
     dylint_link_release: pins.dylintLink.release,
+    cargo_ndk_release: pins.cargoNdk.release,
     ripgrep: row(pins.ripgrep),
     sops: row(pins.sops),
     rust: { release: pins.rust.release, components: pins.rust.components, target: pins.rust.target },
     git_lines: shas.map((sha) => gitCompiledLinesOf({ pins, sha256: sha })),
-    openssh_lines: shas.map((sha) => opensshCompiledLinesOf({ pins, sha256: sha })),
   };
 }
 const out = [];
@@ -390,6 +384,12 @@ fn broken_locks_refuse_with_the_same_words() {
         .expect("tools object")
         .remove("cargo:slint-viewer");
     let no_slint_text = no_slint.to_string();
+    let mut no_cargo_ndk = made.clone();
+    no_cargo_ndk["tools"]
+        .as_object_mut()
+        .expect("tools object")
+        .remove("cargo:cargo-ndk");
+    let no_cargo_ndk_text = no_cargo_ndk.to_string();
     let shas = digests();
     let texts: Vec<&str> = vec![
         no_pwsh_text.as_str(),
@@ -397,6 +397,7 @@ fn broken_locks_refuse_with_the_same_words() {
         unknown_arch_text.as_str(),
         no_shadow_text.as_str(),
         no_slint_text.as_str(),
+        no_cargo_ndk_text.as_str(),
     ];
     compare_all(
         texts.as_slice(),

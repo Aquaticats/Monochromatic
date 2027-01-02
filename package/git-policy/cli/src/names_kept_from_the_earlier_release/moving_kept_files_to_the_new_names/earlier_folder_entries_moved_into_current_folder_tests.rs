@@ -2,8 +2,8 @@
 //! each in its own disposable folder.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::NeverStopped;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use std::path::PathBuf;
 
 /// One empty fixture folder for a control.

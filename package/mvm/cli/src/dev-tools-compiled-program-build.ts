@@ -3,8 +3,8 @@
  target image's own base: Beam's container sandbox first, and a Google Cloud
  machine running Podman when Beam refuses.
 
- The build steps are the recipe's own package install and Git or OpenSSH build
- lines, then an archive of the installed prefix. The machine or container is
+ The build steps are the recipe's own package install and Git build lines, then
+ an archive of the installed prefix. The machine or container is
  removed on success, on failure and on SIGINT or SIGTERM.
 
  @module
@@ -18,14 +18,11 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 
+import { TimeoutError, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import nanoSpawn from 'nano-spawn';
 
 import type { BackendKind, } from './backend/types.ts';
 import { machineMayStillStandSentence, } from './machine-may-still-stand.ts';
@@ -35,11 +32,23 @@ import {
   remoteBuildScriptOf,
 } from './dev-tools-compiled-program-build-script.ts';
 import {
-  COMPILED_PROGRAM_BUILDER_ENV,
-  compiledProgramsRoot,
-  type CompiledProgramBuilder,
-  type DevToolsCompiledProgramInput,
-} from './dev-tools-compiled-program-key.ts';
+  compiledProgramBuildTimeoutMs,
+  withinBuildBound,
+} from './dev-tools-compiled-program-build-bound.ts';
+import type { DevToolsCompiledProgramInput, } from './dev-tools-compiled-program-key.ts';
+
+export {
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
+  compiledProgramArchivePathOf,
+  compiledProgramBuildImageOf,
+  compiledProgramRecipeScriptOf,
+  remoteBuildScriptOf,
+} from './dev-tools-compiled-program-build-script.ts';
+export {
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
+  compiledProgramBuildTimeoutMs,
+} from './dev-tools-compiled-program-build-bound.ts';
+export type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program-build-providers.ts';
 
 //region Constants
 
@@ -52,16 +61,6 @@ const l = tagged({ tag: 'mvm', },);
  Random bytes in a build machine name suffix.
  */
 const NAME_RANDOM_BYTES = 4;
-
-//endregion Constants
-
-export {
-  compiledProgramArchivePathOf,
-  compiledProgramBuildImageOf,
-  compiledProgramRecipeScriptOf,
-  remoteBuildScriptOf,
-} from './dev-tools-compiled-program-build-script.ts';
-export type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program-build-providers.ts';
 
 //region Rented machine
 
@@ -88,7 +87,7 @@ export type { CompiledProgramBuildProvider, } from './dev-tools-compiled-program
  await buildWithProviders({ baseDir: '/cache', destinationPath: '/cache/git.tar.gz', key, program, providers });
  ```
  */
-async function buildWithProviders({
+export async function buildWithProviders({
   baseDir,
   destinationPath,
   key,
@@ -177,8 +176,13 @@ async function buildWithProviders({
     failure?: unknown;
   } = {};
   /**
+   Signal that asked this build to stop, absent until one arrives.
+   */
+  const stopping: { signal?: NodeJS.Signals; } = {};
+  /**
    Removes the build container or machine, saying on standard error when it
-   could not be confirmed gone, and never re-throwing.
+   could not be confirmed gone, and never re-throwing. A destroy the provider
+   refused once is asked for once more.
    */
   async function cleanup(): Promise<void> {
     if (state.active === undefined)
@@ -188,7 +192,13 @@ async function buildWithProviders({
      */
     const { active, } = state;
     try {
-      await active.destroy({ name, },);
+      try {
+        await active.destroy({ name, },);
+      }
+      catch (first: unknown) {
+        rl.debug(`the destroy of ${name} was refused once, asking again: ${caughtValueText(first,)}`,);
+        await active.destroy({ name, },);
+      }
     }
     catch (error: unknown) {
       rl.info(`cleanup failed for ${name}: ${caughtValueText(error,)}`,);
@@ -214,10 +224,13 @@ async function buildWithProviders({
    @param signal - signal name (`SIGINT` or `SIGTERM`)
    */
   function onSignal(signal: NodeJS.Signals,): void {
+    if (stopping.signal !== undefined)
+      return;
+    stopping.signal = signal;
     rl.info(`received ${signal}, cleaning up...`,);
-    detachSignals(onSignal,);
     void (async function cleanUpThenReraise(): Promise<void> {
       await teardownOnce();
+      detachSignals(onSignal,);
       process.kill(
         process.pid,
         signal,
@@ -246,14 +259,29 @@ async function buildWithProviders({
    Failures each provider gave, in the order tried.
    */
   const failures: string[] = [];
+  /**
+   Bound of each provider's attempt on this program.
+   */
+  const timeoutMs = compiledProgramBuildTimeoutMs();
   try {
     for (const provider of providers) {
+      /**
+       Moment this provider's attempt passes its bound.
+       */
+      const deadlineAt = Date.now() + timeoutMs;
+      state.active = provider;
       try {
         // oxlint-disable-next-line no-await-in-loop -- Beam's container is tried first, then the next provider
-        await provider.create({
-          baseImage,
-          name,
+        await withinBuildBound({
+          deadlineAt,
           program,
+          promise: provider.create({
+            baseImage,
+            name,
+            program,
+          },),
+          provider,
+          timeoutMs,
         },);
       }
       catch (error: unknown) {
@@ -263,25 +291,42 @@ async function buildWithProviders({
         const reason = `${provider.name}: ${caughtValueText(error,)}`;
         rl.debug(reason,);
         failures.push(reason,);
+        if ((stopping.signal !== undefined) || (error instanceof TimeoutError)) {
+          // oxlint-disable-next-line no-await-in-loop -- destroy whatever the interrupted create made
+          await teardownOnce();
+          throw error;
+        }
+        delete state.active;
         continue;
       }
-      state.active = provider;
       try {
         // oxlint-disable-next-line no-await-in-loop -- one provider's build at a time
-        await provider.build({
-          baseImage,
-          name,
+        await withinBuildBound({
+          deadlineAt,
           program,
-          script,
-          scriptPath,
+          promise: provider.build({
+            baseImage,
+            name,
+            program,
+            script,
+            scriptPath,
+          },),
+          provider,
+          timeoutMs,
         },);
         /**
          Bytes of the finished archive.
          */
         // oxlint-disable-next-line no-await-in-loop -- the same provider's fetch
-        const bytes = await provider.fetch({
-          name,
+        const bytes = await withinBuildBound({
+          deadlineAt,
           program,
+          promise: provider.fetch({
+            name,
+            program,
+          },),
+          provider,
+          timeoutMs,
         },);
         // oxlint-disable-next-line no-await-in-loop -- write the archive before tearing down
         await writeFile(
@@ -309,6 +354,9 @@ async function buildWithProviders({
         await teardownOnce();
         if (teardown.failure !== undefined) {
           failures.push(`${provider.name} cleanup: ${caughtValueText(teardown.failure,)}`,);
+        }
+        if ((stopping.signal !== undefined) || (error instanceof TimeoutError)) {
+          throw error;
         }
         delete state.active;
         delete teardown.started;
@@ -342,119 +390,5 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
   );
 }
 
-/**
- Builds one program in a container of the target base: Beam's container
- sandbox first, a Google Cloud machine with Podman when Beam refuses, writing
- the finished archive to `destinationPath`.
-
- @param baseDir - folder temporary build files live under
-
- @param destinationPath - path the finished archive is written to
-
- @param key - cache key of the program
-
- @param program - source and build steps the archive is made from
-
- @param providers - providers to try, Beam's container first by default
-
- @throws Error when both providers refuse or the archive cannot be fetched
-
- @example
- ```ts
- await buildOnRentedMachine({ destinationPath: '/cache/git.tar.gz', key, program });
- ```
- */
-export async function buildOnRentedMachine({
-  baseDir = compiledProgramsRoot(),
-  destinationPath,
-  key,
-  program,
-  providers,
-}: {
-  readonly baseDir?: string;
-  readonly destinationPath: string;
-  readonly key: string;
-  readonly program: DevToolsCompiledProgramInput;
-  readonly providers?: readonly CompiledProgramBuildProvider[];
-},): Promise<void> {
-  await mkdir(
-    dirname(destinationPath,),
-    { recursive: true, },
-  );
-  /**
-   Providers this build tries, the environment's stand-ins when the caller injected none.
-   */
-  const chosenProviders = providers ?? (await import('./dev-tools-compiled-program-build-providers.ts')).compiledProgramBuildProviders();
-  await buildWithProviders({
-    baseDir,
-    destinationPath,
-    key,
-    program,
-    providers: chosenProviders,
-  },);
-}
-
-/**
- Builds one archive through the test stand-in named in the environment, when
- one stands, or in a rented container otherwise.
-
- @returns builder function for the cache check
-
- @example
- ```ts
- const builder = builderOfEnvironment();
- ```
- */
-export function builderOfEnvironment(): CompiledProgramBuilder {
-  /**
-   Stand-in command words from the environment, empty when unset.
-   */
-  const configured = process.env[COMPILED_PROGRAM_BUILDER_ENV] ?? '';
-  if (configured !== '') {
-    /**
-     Parsed command words, checked to be a non-empty string array.
-     */
-    const parsed: unknown = JSON.parse(configured,);
-    if ((!Array.isArray(parsed,)) || (parsed.length === 0)
-      || (!parsed.every(function isText(word,) {
-        return (typeof word) === 'string';
-      },))) {
-      throw new Error(`${COMPILED_PROGRAM_BUILDER_ENV} must name a JSON array of non-empty command strings`,);
-    }
-    /**
-     Checked command words.
-     */
-    const words: readonly string[] = parsed;
-    return async function runStandIn({
-      destinationPath,
-      key,
-      program,
-    },): Promise<void> {
-      await nanoSpawn(
-        words[0] ?? '',
-        [
-          ...words.slice(1,),
-          program.name,
-          key,
-          program.release,
-          program.url,
-          program.sha256,
-          destinationPath,
-        ],
-      );
-    };
-  }
-  return async function runRemote({
-    destinationPath,
-    key,
-    program,
-  },): Promise<void> {
-    await buildOnRentedMachine({
-      destinationPath,
-      key,
-      program,
-    },);
-  };
-}
 
 //endregion Rented machine

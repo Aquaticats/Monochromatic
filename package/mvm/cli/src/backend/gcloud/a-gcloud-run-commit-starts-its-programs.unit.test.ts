@@ -40,6 +40,7 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WebSocketServer,
   type WebSocket,
@@ -870,32 +871,6 @@ async function runWhole({
      */
     const path = url.pathname.replace('/compute/v1', '',);
     if (method === 'GET') {
-      if (path.endsWith('/aggregated/routers',)) {
-        answerJson({
-          body: {
-            items: {
-              [`regions/${REGION}`]: {
-                routers: [{
-                  name: `mvm-iap-router-${REGION}`,
-                  nats: [{
-                    autoNetworkTier: 'PREMIUM',
-                    enableEndpointIndependentMapping: false,
-                    endpointTypes: ['ENDPOINT_TYPE_VM',],
-                    name: `mvm-iap-nat-${REGION}`,
-                    natIpAllocateOption: 'AUTO_ONLY',
-                    sourceSubnetworkIpRangesToNat: 'ALL_SUBNETWORKS_ALL_IP_RANGES',
-                    type: 'PUBLIC',
-                  },],
-                  network: `https://example.invalid/compute/v1/projects/${PROJECT}/global/networks/default`,
-                  region: `https://example.invalid/compute/v1/projects/${PROJECT}/regions/${REGION}`,
-                },],
-              },
-            },
-          },
-          response,
-        },);
-        return;
-      }
       if (path.endsWith('/zones',)) {
         answerJson({
           body: { items: [{
@@ -1116,12 +1091,6 @@ async function runWhole({
     ].join('\n',),
   );
   /**
-   Quotes one shell word for a POSIX shell.
-   */
-  function shellQuoted(word: string,): string {
-    return `'${word.replaceAll("'", `'\\''`,)}'`;
-  }
-  /**
    Writes a wrapper shell script that logs its program name and execs a target.
    */
   async function writeWrapper({
@@ -1141,8 +1110,8 @@ async function runWhole({
       path,
       [
         '#!/bin/sh',
-        `printf '%s\\0' 'exec' ${shellQuoted(name,)} "$@" '' > "$MVM_PROGRAM_LEDGER_DIR/exec-$$.bin"`,
-        `${extraEnv}exec ${shellQuoted(target,)} "$@"`,
+        `printf '%s\\0' 'exec' ${shellQuote(name,)} "$@" '' > "$MVM_PROGRAM_LEDGER_DIR/exec-$$.bin"`,
+        `${extraEnv}exec ${shellQuote(target,)} "$@"`,
         '',
       ].join('\n',),
     );

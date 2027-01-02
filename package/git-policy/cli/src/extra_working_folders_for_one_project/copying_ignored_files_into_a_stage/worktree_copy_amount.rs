@@ -34,9 +34,9 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     the_roots_a_copy_walks,
 };
 /// Import the context a Git question is asked in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import the error of the copy.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 /// What:
 ///  `Path` and `PathBuf` are a borrowed and an owned filesystem path of raw bytes
 ///  (the siblings `&str` and `String` carry text that must be UTF-8).

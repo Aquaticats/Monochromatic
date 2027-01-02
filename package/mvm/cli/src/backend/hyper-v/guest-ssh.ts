@@ -4,6 +4,8 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { hostReach, } from '../hosts/host-address-that-answers.ts';
@@ -102,10 +104,7 @@ export function guestSshOptions({
     alias,
   ]
     .map(function quoted(word,) {
-      return `'${word.replaceAll(
-        "'",
-        `'\\''`,
-      )}'`;
+      return shellQuote(word,);
     },)
     .join(' ',);
   return [

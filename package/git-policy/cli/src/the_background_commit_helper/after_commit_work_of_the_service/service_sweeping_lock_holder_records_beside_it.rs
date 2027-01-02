@@ -32,7 +32,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// ```ts
 /// import { commonDirectoryOf } from './common-directory-of-a-git-directory';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// Import the sweep.
 /// What:
 ///  `WholeFolderSweep` begins when a sweep is due and no other one runs,
@@ -71,7 +71,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
 /// Import the one read of a test-only switch.
 /// What:
 ///  `test_only_switches` reads a variable only in a build made for tests.
@@ -82,7 +82,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// ```ts
 /// import * as testOnlySwitches from './test-only-switches';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the two writers of the service's log.
 /// What:
 ///  `log` for what happened,

@@ -20,8 +20,8 @@
 //! export const promote = (workDir, id): boolean => rename(held/id, pending/id);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::{
     replace_private_file,
     replace_private_file_unsynced,
 };
@@ -36,7 +36,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 };
 /// The record field naming the command that will decide the commit's checks,
 /// and the two beside it.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     HOLDER_FIELD,
     Holding,
     REASON_FIELD,
@@ -191,7 +191,7 @@ fn write_verdict(
 ) -> bool {
     let path: PathBuf = state_directory(work_dir, HELD).join(id);
     // A named pipe at a held record's name is a record this pass cannot read, answered at once rather than waited on.
-    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+    let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
         return false;
     };
     let Some(record) = with_holding(text.as_str(), holding) else {

@@ -2,7 +2,8 @@
 
 Unapproved and non-final;
 written by Claude on 2027-01-01T21:24:04-05:00;
-no code written or tested.
+the connection library and both halves of `server-life` (`connect_or_start` and `serve_until_end`) are written and their controls stand;
+the idle end wait is not built here yet.
 
 `doc/decision/mvm-has-one-server-for-each-account-like-bazel.md:30-44` puts shared code in libraries;
 `:48-77` settles one program per side,
@@ -29,62 +30,63 @@ Paths:
 
 ## Connection
 
-`package/client-server-connection/core-rust`:
-account/instance address,
+`package/connection-between-a-client-and-its-server/core-rust`:
+account address,
 bounded connect,
 one-binder listener,
 peer checks,
 length-prefixed fields and Unix passed files.
 
 ```rust monochromatic-lint-skip-rustdoc
-// package/client-server-connection/core-rust/src/lib.rs
+// package/connection-between-a-client-and-its-server/core-rust/src/connection.rs, lib.rs and messages.rs
 pub struct Address(/* private */);
-pub fn address_for(namespace: &str, instance: &str, runtime_folder: Option<&Path>) -> io::Result<Address>;
+pub fn address_for(program_name: &str, folder: &Path) -> io::Result<Address>;
+pub fn address_of_this_login(program_name: &str) -> io::Result<Address>;
+pub fn runtime_folder() -> io::Result<PathBuf>;
 pub struct Connection(/* private */);
 pub fn connect(address: &Address, within: Duration) -> io::Result<Connection>;
 pub struct Listener(/* private */);
 pub fn listen(address: &Address) -> io::Result<Option<Listener>>;
 pub struct Stop(/* private */);
-impl Listener { pub fn stop_handle(&self) -> Stop; pub fn serve(self, handle: impl FnMut(Connection) + Send + 'static) -> io::Result<()>; }
+impl Listener { pub fn stop_handle(&self) -> Stop; pub fn serve(self, most_handlers: usize, handle: impl Fn(Connection) + Send + Sync + 'static) -> io::Result<()>; }
 impl Stop { pub fn stop_and_wait(&self); }
-pub struct Peer { pub user: Option<u32>, pub group: Option<u32>, pub process: Option<u32> }
-impl Connection { pub fn peer(&self) -> io::Result<Peer>; pub fn has_left(&self) -> io::Result<bool>; }
-pub fn write_message(writer: &mut impl Write, fields: &[&[u8]]) -> io::Result<()>;
-pub fn read_message(reader: &mut impl Read, max_bytes: usize) -> io::Result<Option<Vec<Vec<u8>>>>;
-#[cfg(unix)]
 impl Connection {
-    pub fn send_with_files(&mut self, fields: &[&[u8]], files: &[BorrowedFd<'_>]) -> io::Result<()>;
-    pub fn receive_with_files(&mut self, max_bytes: usize) -> io::Result<Option<(Vec<Vec<u8>>, Vec<OwnedFd>)>>;
+    pub fn try_clone(&self) -> io::Result<Connection>;
+    pub fn finish(&self);
+    pub fn process_of_the_other_end(&self) -> io::Result<i32>;
+    pub fn has_left(&self) -> io::Result<bool>;
+    pub fn set_read_limit(&self, limit: Duration) -> io::Result<()>;
+    #[cfg(unix)]
+    pub fn send_open_files(&self, files: &[BorrowedFd<'_>]) -> io::Result<()>;
+    #[cfg(unix)]
+    pub fn receive_open_files(&self) -> io::Result<Vec<OwnedFd>>;
 }
+pub fn write_message(writer: &mut impl Write, fields: &[&[u8]]) -> io::Result<()>;
+pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>>;
 ```
 
-An empty `instance` is the one account server;
-`connect`/`serve` check peer;
-`read_message` bounds bytes/fields;
-macOS uses `SCM_RIGHTS` and Windows pumps bytes.
-Today:
-Browser (`K/`) has `connection_between_client_and_server_on_linux.rs:270,581,611,736,801,688,470,514` and unbounded `messages_between_client_and_server.rs:86,173`;
-Git has `F/service_server_socket_binding.rs:39,167`/`F/service_client_connect_within_a_bound.rs:279`/`S/service_client_listen_and_ask_to_retire.rs:86,126`;
-File Enforcer has `E/runtime_dir.rs:63,76`/`E/server.rs:239,254` without peer check;
-Secret has `C/being_the_service/from_start_to_end.rs:506`/`C/being_the_service/answering_the_command.rs:220`/`C/speaking_with_the_service/one_message_at_a_time.rs:108`;
-Windows DACL is `package/opened-files/core-rust/src/windows/server.rs:339`.
-Better:
-Git bounds connect,
-claims stale paths and tells a living listener (`F/service_server_socket_who_listens.rs:67`);
-Browser binds atomically;
-Secret has the richest peer/cap;
-File Enforcer locks;
-Browser's unbounded connect (:611)/reader (:173) yield.
-Failures:
-abstract names let any user connect or take first (:571);
-a full queue hangs connect so Git bounds it (`R/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs:611`);
-byte-wise read hangs `read_line` so Git chunks against a clock (`S/service_client_listen_and_ask_to_retire.rs:235`);
-stale takeover race gave two live services (`F/service_server_socket_binding.rs:167`);
-no fd passing exists yet and Node cannot pass descriptors (`doc/troubleshooting/node-cannot-pass-on-a-calls-bytes-or-descriptors.md:1`).
+The address is built from the program's name and the account's folder:
+an abstract name on Linux,
+and a socket file in the private folder on macOS,
+replaced under a kernel lock when its owner died.
+There is no `Peer` record and no `peer` call:
+`connect` and `serve` check the other side's user themselves,
+and the server answers every accepted connection with one field,
+`served`,
+`full` or `ending`.
+`connect` waits within its caller's bound for that answer and returns a connection only for `served`;
+a full server gives `WouldBlock`,
+an ending or refused one gives `ConnectionRefused`,
+and a silent one gives `TimedOut`.
+`read_message` has no byte argument:
+it bounds bytes and fields itself.
+The listener takes a maximum handler count,
+reserves one descriptor for an accept that finds none left,
+retries accept errors,
+and closes its socket before waiting for its running handlers.
+`send_open_files` and `receive_open_files` pass descriptors on Unix;
+Windows has nothing built yet and every call answers that it is not built (`core-rust/README.md:24-25`).
 The library knows no program/repository/browser/machine/profile/secret/unit word.
-In `feat/client-and-server-connection-a-package-of-its-own` I would drop Browser's prefix (:238),
-picker types and command-line constants and take namespace/instance with `Peer`,
-bounded connect/frames and hidden pipes/`SCM_RIGHTS`.
 
 ## Life of a server
 
@@ -97,8 +99,8 @@ giving way while work finishes,
 server lost mid-request.
 
 ```rust monochromatic-lint-skip-rustdoc
-// package/server-life/core-rust/src/lib.rs
-pub struct ServerToStart { pub program: PathBuf, pub arguments: Vec<OsString>, pub log: PathBuf, pub manager: Option<PathBuf> }
+// package/server-life/core-rust/src/lib.rs and connecting_to_or_starting_the_server/
+pub struct BackgroundServer { pub program: PathBuf, pub arguments: Vec<OsString>, pub log: PathBuf, pub manager: Option<PathBuf> }
 pub trait ServerTheCallerKnows { fn answers(&self) -> bool; fn end_the_server_that_never_answered(&self); }
 pub enum HowTheWaitEnded { Answered, ServerEnded, TimeRanOut }
 pub struct Build { pub protocol: u32, pub identity: Vec<u8> }
@@ -106,21 +108,32 @@ pub struct ServerSettings { pub idle: Duration, pub build: Build }
 pub trait WorkInFlight { fn is_running(&self) -> bool; }
 pub enum ServerEnd { Idle, GaveWay, AskedToStop }
 pub fn manager_of_this_session(named: Option<&Path>, runtime: &Path, bus: Option<&str>) -> Option<PathBuf>;
-pub fn start_as_a_process_of_its_own(server: &ServerToStart) -> io::Result<Option<i32>>;
-pub fn start_and_wait_until_it_answers(server: &ServerToStart, wait: Duration, caller: &dyn ServerTheCallerKnows) -> io::Result<HowTheWaitEnded>;
-pub fn connect_or_start(address: &Address, server: &ServerToStart, build: &Build, wait: Duration) -> io::Result<Connection>;
+pub fn start_as_a_process_of_its_own(server: &BackgroundServer) -> io::Result<Option<i32>>;
+pub fn start_and_wait_until_it_answers(server: &BackgroundServer, wait: Duration, caller: &dyn ServerTheCallerKnows) -> io::Result<HowTheWaitEnded>;
+pub fn connect_or_start(address: &Address, server: &BackgroundServer, build: &Build, wait: Duration) -> io::Result<Connection>;
 pub struct RunningServer(/* private */);
 impl RunningServer { pub fn give_way(&self); pub fn stop(&self); }
-pub fn serve_until_end(listener: Listener, settings: ServerSettings, work: &dyn WorkInFlight, handle: impl FnMut(Connection, &RunningServer) + Send + 'static) -> io::Result<ServerEnd>;
+pub fn serve_until_end(listener: Listener, settings: ServerSettings, work: &dyn WorkInFlight, handle: impl Fn(Connection, &RunningServer) + Send + Sync + 'static) -> io::Result<ServerEnd>;
 ```
 
-`connect_or_start` connects bounded,
-checks peer,
-takes one starter claim,
-tries manager then plain start and waits on answer;
-`Build` is the first message;
-another build closes its listener,
-answers so and finishes work while the client starts new;
+`connect_or_start` stands in `connecting_to_or_starting_the_server/` today,
+`Build` and its codecs stand in `the_build_a_client_and_a_server_compare/`,
+and `serve_until_end` stands in `serving_the_listener_until_the_server_ends/`.
+The call connects bounded through the connection library,
+which checks the peer user,
+sends `Build` as the first message and reads the server's one-message answer within the caller's bound.
+It waits out a full server and another build's giving-way answer,
+takes one starter claim on a kernel lock on a file beside the server's log,
+lets the other callers wait for the server the holder starts,
+and tries the manager then a plain start and waits on answer,
+with its message naming the log when a start ended or never answered within the bound.
+A server of another build closes its listener,
+answers that it has another build and finishes its running work while the client waits for and starts the new one;
+a server that is just ending has its door closed and is not taken for a running one.
+On Windows the call answers as the connection library does today.
+`serve_until_end` runs the caller's handler on each connection's own thread,
+counts a client as taken while the handler runs,
+and shares the one `Build` and its codecs with `connect_or_start`;
 a lost server gives `ServerLost` and only the caller decides by request id whether to resend.
 Today:
 `G/` has start/manager/wait (:236,246,447,693,298) with `PROBE_WAIT` (:201)/`SCOPE_START_EXTRA` (:227)/`PLAIN_STARTS_PER_CALL` (:186);
