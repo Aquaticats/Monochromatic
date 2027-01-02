@@ -754,7 +754,9 @@ fn the_test_server() -> std::io::Result<()> {
     }
     let _fillers = fill_descriptor_holes()?;
     let ready = std::env::var(TEST_SERVER_READY_VARIABLE).expect("the test server's ready file");
-    std::fs::write(&ready, b"ready")?;
+    let writing = ready.with_extension("writing");
+    std::fs::write(&writing, b"ready")?;
+    std::fs::rename(&writing, &ready)?;
     return listener.serve(usize::MAX, |mut connection| {
         let _ = connection.write_all(b"answer");
         connection.finish();
@@ -852,12 +854,12 @@ fn set_open_file_limit_of_process(
 /// const lowerServerLimitToOpenCount = (server: TestServer) => { const saved = limitOf(server.child.pid); setLimit(server.child.pid, count(server.child.pid), saved.max); return saved; };
 /// ```
 #[cfg(target_os = "linux")]
-fn lower_open_file_limit_to_open_count(server: &TestServer) -> std::io::Result<libc::rlimit> {
+fn lower_open_file_limit_to_open_count(server: &TestServer) -> std::io::Result<(libc::rlimit, usize)> {
     let saved = open_file_limit_of_process(server.child.id())?;
     let count = open_file_count_of_process(server.child.id())?;
     let current = u64::try_from(count).expect("a descriptor count fits in u64");
     set_open_file_limit_of_process(server.child.id(), current, saved.rlim_max)?;
-    return Ok(saved);
+    return Ok((saved, count));
 }
 
 /// What:
@@ -1137,10 +1139,18 @@ fn a_client_that_connects_before_serving_waits_for_the_server() -> std::io::Resu
 #[test]
 fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::Result<()> {
     let server = start_test_server("emfile", false)?;
-    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let (saved, count) = lower_open_file_limit_to_open_count(&server)?;
     let turned_away = connect(&server.address, PATIENCE);
     restore_open_file_limit(&server, saved)?;
-    let mut next = connect(&server.address, PATIENCE)?;
+    let mut next = match connect(&server.address, PATIENCE) {
+        Ok(connection) => connection,
+        Err(error) => {
+            return Err(std::io::Error::other(format!(
+                "after restoring the limit from {count} to {}/{}, the next client got: {error}",
+                saved.rlim_cur, saved.rlim_max
+            )));
+        }
+    };
     next.set_read_limit(WAIT)?;
     let mut answer = Vec::new();
     next.read_to_end(&mut answer)?;
@@ -1166,7 +1176,7 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
 #[test]
 fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()> {
     let server = start_test_server("emfile-two", false)?;
-    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let (saved, _count) = lower_open_file_limit_to_open_count(&server)?;
     let first_address = server.address.clone();
     let second_address = server.address.clone();
     let first = std::thread::spawn(move || return connect(&first_address, PATIENCE));
@@ -1174,8 +1184,14 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
     let first = first.join().expect("the first connecting thread ran");
     let second = second.join().expect("the second connecting thread ran");
     restore_open_file_limit(&server, saved)?;
-    let first = first.err().expect("the first client is turned away");
-    let second = second.err().expect("the second client is turned away");
+    let first = match first {
+        Ok(_connection) => return Err(std::io::Error::other("the first client was served with no descriptor left")),
+        Err(error) => error,
+    };
+    let second = match second {
+        Ok(_connection) => return Err(std::io::Error::other("the second client was served with no descriptor left")),
+        Err(error) => error,
+    };
     assert_eq!(first.kind(), ErrorKind::WouldBlock, "the first client hears full: {first}");
     assert_eq!(second.kind(), ErrorKind::WouldBlock, "the second client hears full: {second}");
     return Ok(());
@@ -1195,13 +1211,13 @@ fn two_clients_while_no_open_file_is_left_both_hear_full() -> std::io::Result<()
 #[test]
 fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> std::io::Result<()> {
     let mut server = start_test_server("emfile-no-reserve", true)?;
-    let saved = lower_open_file_limit_to_open_count(&server)?;
+    let (saved, _count) = lower_open_file_limit_to_open_count(&server)?;
     let address = server.address.clone();
     let connecting = std::thread::spawn(move || return connect(&address, PATIENCE));
     // The server meets the queued client with no descriptor left and no reserve; it must wait, not end.
     std::thread::sleep(WAIT);
     let ended = server.child.try_wait()?;
-    restore_open_file_limit(&server, saved)?;
+    let restored = restore_open_file_limit(&server, saved);
     let outcome = connecting.join().expect("the connecting thread ran");
     if let Some(status) = ended {
         let client = match outcome {
@@ -1212,6 +1228,7 @@ fn a_server_without_its_reserve_keeps_serving_after_no_open_file_is_left() -> st
             "the server ended when no descriptor was left and no reserve was held: {status}; the client got {client}"
         )));
     }
+    restored?;
     let mut next = outcome?;
     next.set_read_limit(WAIT)?;
     let mut answer = Vec::new();
