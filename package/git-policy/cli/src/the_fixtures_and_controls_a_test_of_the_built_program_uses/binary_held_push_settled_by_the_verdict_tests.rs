@@ -352,6 +352,9 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
         "one\n",
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
+    // What: The next command of the worktree releases the passed record, as the command that landed it would have.
+    // Why:  The running service is left alone so it can finish the push it releases, instead of being stopped mid-push.
+    let _said: Observed = run_wrapped(&setup.fixture, setup.repo.as_path(), &["status", "--short"]);
     wait_until("the service pushed the cleared commit", &|| {
         return remote_has(&setup, commit.as_str());
     });
