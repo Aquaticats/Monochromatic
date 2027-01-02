@@ -2,21 +2,123 @@
 //! better gear,
 //! more planes,
 //! and everything a plane carries.
-//! Nothing is
-//! free,
+//! Nothing is free,
 //! and there is only one plane of every kind.
 //! The planes that stand here are the one on the pad and all spares;
 //! each is loaded by itself.
+//!
+//! What:
+//!     The shop rules:
+//!     the offers and their prices,
+//!     the orders the player or the computer sends,
+//!     and the code that applies each order to the planes on the pad.
+//! Why:
+//!     Gold is spent only on a pad,
+//!     so buying,
+//!     loading,
+//!     painting,
+//!     taking off and swapping planes all live here behind `Mode::Shop`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type Offer = { kind: 'Arm'; plane: Kind; step: number } | { kind: 'Bombs' } | ...;
+//! type Order = { kind: 'Buy'; offer: Offer } | { kind: 'Load'; slot: number; load: Load } | ...;
+//! function priceOf(up: Upgrades, o: Offer): number | null;
+//! ```
+/// What:
+///     Ten names from `src/game/planes.rs`:
+///     `KINDS` is the array of all eight plane kinds in shop order,
+///     `Kind` is the enum of plane kinds,
+///     `Load` is a record of whole hull,
+///     fuel,
+///     shots and bombs,
+///     `Plane` is the component holding one plane's state,
+///     `Status` says flying,
+///     parked or lost,
+///     `bury` removes lost plane entities,
+///     `fly_parked` makes a parked plane the one you fly,
+///     `join` brings a second plane into the air,
+///     `launch` takes the lead plane off the pad and closes the pad,
+///     and `stranded` says no plane can fly and gold cannot buy fuel.
+/// Why:
+///     The shop changes the planes on the pad and checks whether a purchase would strand the player,
+///     so it needs all of these operations and types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KINDS, Kind, Load, Plane, Status, bury, flyParked, join, launch, stranded } from '../planes';
+/// ```
 use super::planes::{KINDS, Kind, Load, Plane, Status, bury, fly_parked, join, launch, stranded};
+/// What:
+///     `use super::*;` brings the names of the parent module `game` (`src/game/mod.rs`) into this module:
+///     the rule resources `Upgrades`,
+///     `Stock`,
+///     `Wallet`,
+///     `Hangar`,
+///     `Mode` and `Scroll`,
+///     the helper `in_order`,
+///     and the Bevy names the parent imported,
+///     such as `App`,
+///     `Plugin`,
+///     `Update`,
+///     `State`,
+///     `NextState` and `Messages`.
+/// Why:
+///     This file is part of the rules and uses the same resources and Bevy system types without a long import list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from './index';
+/// ```
 use super::*;
+/// What:
+///     `t` is the game's tuning module `src/tuning.rs`,
+///     renamed to a short alias.
+///     It holds every number worth changing and the price tables for upgrades and gold paint.
+/// Why:
+///     `price_of` reads `PRICE_ARM`,
+///     `PRICE_BOMBS`,
+///     `PRICE_HULL`,
+///     `PRICE_WINGS` and `PRICE_STORES`,
+///     while `serve` and `gild` use `SAFE_START` and `GOLD_PAINT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../../tuning';
+/// ```
 use crate::tuning as t;
 
+/// What:
+///     `Offer` is one thing for sale on a pad:
+///     one of a plane kind's three weapon upgrades,
+///     a global upgrade of bombs,
+///     hull,
+///     wings or stores,
+///     or another plane.
+///     It is a Rust enum whose variants carry different fields,
+///     like a TypeScript discriminated union.
+/// Why:
+///     Prices,
+///     shop buttons and the computer's buying plan all name a thing the same way,
+///     and `price_of` answers `None` when it is no longer for sale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Offer =
+///   | { kind: 'Arm'; plane: Kind; step: number }
+///   | { kind: 'Bombs' } | { kind: 'Hull' } | { kind: 'Wings' } | { kind: 'Stores' }
+///   | { kind: 'Plane'; plane: Kind };
+/// ```
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Offer {
     /// One of the three upgrades of a kind of plane.
-    Arm(Kind, u8),
+    Arm(/** The plane kind whose weapon this upgrade belongs to. */ Kind, /** Which of its three upgrades as a number from 0 to 2. */ u8),
+    /// A bigger bomb rack for every plane.
     Bombs,
+    /// Thicker hull plates for every plane.
     Hull,
+    /// Better wings for every plane:
+    /// quicker steering and climbing.
     Wings,
     /// Room for more fuel,
     /// shots and bombs.
@@ -25,7 +127,7 @@ pub enum Offer {
     /// Another plane,
     /// undamaged and with nothing on board.
     /// It waits with the spares.
-    Plane(Kind),
+    Plane(/** The kind of plane to buy. */ Kind),
 }
 /// Gear that every plane has.
 pub const GEAR: [Offer; 4] = [Offer::Bombs, Offer::Hull, Offer::Wings, Offer::Stores];
@@ -33,21 +135,46 @@ pub const GEAR: [Offer; 4] = [Offer::Bombs, Offer::Hull, Offer::Wings, Offer::St
 /// Choices made in the shop.
 /// Planes that stand here have numbers:
 /// 0 is the plane on the pad,
-/// the
-/// spares come after it.
+/// the spares come after it.
+///
+/// What:
+///     `Order` is one choice made in the shop,
+///     sent as a Bevy message:
+///     buy an offer,
+///     load a plane,
+///     paint a plane gold,
+///     take off in one or two planes,
+///     or swap to the other plane.
+///     It is an enum whose variants carry the choice's numbers and load,
+///     like a TypeScript discriminated union.
+/// Why:
+///     The shop menu,
+///     the computer pilot and recorded tapes all send these messages,
+///     and `serve` applies them only while the shop is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Order =
+///   | { kind: 'Buy'; offer: Offer }
+///   | { kind: 'Load'; slot: number; load: Load }
+///   | { kind: 'Gild'; slot: number }
+///   | { kind: 'TakeOff'; first: number; second: number | null }
+///   | { kind: 'FlyOther' };
+/// ```
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Order {
-    Buy(Offer),
+    /// Buy one offer.
+    Buy(/** The offer to buy. */ Offer),
     /// Give one of the planes this load.
     /// What is missing is bought,
     /// what is too much stays behind
     /// and pays nothing.
-    Load { slot: u8, load: Load },
+    Load { /** The plane's number among those standing here. */ slot: u8, /** The load to give that plane. */ load: Load },
     /// Paint one of the planes gold.
-    Gild { slot: u8 },
+    Gild { /** The plane's number among those standing here. */ slot: u8 },
     /// Leave in the plane `first`.
     /// `second` flies along if no other plane is out.
-    TakeOff { first: u8, second: Option<u8> },
+    TakeOff { /** The plane's number to leave in. */ first: u8, /** The plane's number that flies along or nothing for alone. */ second: Option<u8> },
     /// Leave this plane parked and fly the other one.
     FlyOther,
 }
@@ -70,10 +197,46 @@ pub fn price_of(up: &Upgrades, o: Offer) -> Option<u32> {
 /// but for the one on the pad.
 pub const MOST_SPARES: usize = KINDS.len() - 1;
 
+/// What:
+///     `plug` registers the shop with a Bevy app.
+///     It adds the `Order` message type and the `serve` system in `Update`,
+///     running only while in `Mode::Shop`.
+/// Why:
+///     Orders come from many places as messages,
+///     and the shop rules must apply them only while the shop is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plug(app: App): void {
+///   app.addMessage(Order);
+///   app.update(serve, { runIf: inState(Mode.Shop) });
+/// }
+/// ```
 pub fn plug(app: &mut App) {
     app.add_message::<Order>().add_systems(Update, serve.run_if(in_state(Mode::Shop)));
 }
 
+/// What:
+///     `all` returns every spawned plane entity in arrival order,
+///     with a copy of its `Plane` state,
+///     skipping planes whose status is `Lost`.
+///     An entity is Bevy's numbered handle to one object in the world;
+///     `Entity` pairs with the plane here so the shop can change it later.
+/// Why:
+///     `here`,
+///     `serve`,
+///     `buy`,
+///     `gild` and `take_off` need the current plane entities to count them,
+///     swap the lead flag or replace a plane's state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function all(world: World): Array<[Entity, Plane]> {
+///   return inOrder(world.query([Entity, Body], With(Plane)))
+///     .map((e) => [e, world.get(Plane, e).clone()])
+///     .filter(([, p]) => p.status !== Status.Lost);
+/// }
+/// ```
 fn all(world: &mut World) -> Vec<(Entity, Plane)> {
     let list = in_order(world.query_filtered::<(Entity, &Body), With<Plane>>().iter(world));
     list.into_iter().map(|e| (e, world.get::<Plane>(e).unwrap().clone())).filter(|x| x.1.status != Status::Lost).collect()
@@ -86,6 +249,33 @@ pub fn here(world: &mut World) -> Vec<Plane> {
     v
 }
 
+/// What:
+///     `serve` applies the shop orders of this frame.
+///     It drains the `Order` messages and runs each in turn:
+///     `Buy`,
+///     `Load`,
+///     `Gild`,
+///     `TakeOff` and `FlyOther`.
+///     A successful take-off asks for `Mode::Fly`.
+///     It stops when the mode is no longer `Shop` or a state change is still pending,
+///     dropping the orders not yet applied.
+/// Why:
+///     Every choice goes through one system that may fail for lack of gold or a full pad,
+///     and recording each order to the tape happens here in the same place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serve(world: World): void {
+///   for (const o of world.drainMessages(Order)) {
+///     if (world.mode !== Mode.Shop || world.nextStatePending()) return;
+///     noteOrder(world, o);
+///     switch (o.kind) {
+///       case 'Buy': buy(world, o.offer); break;
+///       // ...and the other four orders
+///     }
+///   }
+/// }
+/// ```
 pub fn serve(world: &mut World) {
     let orders: Vec<Order> = world.resource_mut::<Messages<Order>>().drain().collect();
     for o in orders {
@@ -238,8 +428,7 @@ pub fn take_off(world: &mut World, first: usize, second: Option<usize>) -> bool 
 /// fuel first,
 /// then what the weapon uses up,
 /// repairs and bombs,
-/// `share` of
-/// a full load at most.
+/// `share` of a full load at most.
 /// Gives a load for every plane that stands here.
 /// The others stay as they are.
 pub fn fill(planes: &[Plane], fly: &[usize], up: &Upgrades, gold: u32, share: f32) -> Vec<Load> {
