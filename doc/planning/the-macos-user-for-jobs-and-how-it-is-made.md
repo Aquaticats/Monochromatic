@@ -580,6 +580,61 @@ so the ended runner was already absent and the sibling runner stood.
 After the sibling job ended the same call answered
 `{"runners":[],"total_count":0}`.
 
+#### 4. Removing the user while a job runs
+
+A fresh runner with label `mac-job-user-h` listened at 2027-01-02T05:11:10Z in `runner-one`.
+Workflow `job-on-a-mac.yml` with `probe-mode=slow` was dispatched at 05:11:22Z
+(run 53252524287 created 05:11:23Z);
+the runner log printed
+`2027-01-02 05:11:26Z: Running job: job`.
+As root the trial then ran the branch's removal script:
+
+```text
+# in the guest, as root
+node remove-macos-job-user.ts ghjob
+```
+
+at 05:11:42Z.
+It printed and the checks printed:
+
+```text
+step: remove ghjob from com.apple.access_ssh
+step: delete user ghjob
+step: group ghjob is already absent
+step: remove folder /Volumes/MacData/job-users/ghjob
+step: remove folder /var/db/macos-job-users/ghjob
+step: remove creation marker /var/db/macos-job-users/ghjob.json
+remove-exit 0
+folder absent
+internal absent
+marker absent
+id: ghjob: no such user
+<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)
+<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)
+uid502-process-count 0
+```
+
+The dscl lines were `dscl /Local/Default -read /Users/ghjob` and
+`dscl /Local/Default -read /Groups/ghjob`.
+GitHub's job record printed
+`53252524287 completed failure 2027-01-02T05:11:26Z 2027-01-02T05:11:44Z trial-job-h`.
+The second create started at 05:11:53Z and exited 0:
+
+```text
+step: create group ghjob with GID 600
+step: create user ghjob with home /Volumes/MacData/job-users/ghjob/home and work folder /Volumes/MacData/job-users/ghjob/work
+step: ensure ghjob is not in staff
+step: create home, work, key and profile folders under /Volumes/MacData/job-users/ghjob and /var/db/macos-job-users/ghjob
+step: generate SSH key /var/db/macos-job-users/ghjob/ssh/id_ed25519
+step: install SSH public key in /Volumes/MacData/job-users/ghjob/home/.ssh/authorized_keys
+step: write sandbox profile /var/db/macos-job-users/ghjob/job-user.sb
+step: allow SSH sign-in through com.apple.access_ssh for ghjob
+step: write creation marker /var/db/macos-job-users/ghjob.json
+recreate-exit 0
+uid=502(ghjob) gid=600(ghjob) groups=600(ghjob),12(everyone),61(localaccounts),399(com.apple.access_ssh),100(_lpoperator),701(com.apple.sharepoint.group.1)
+marker-present
+```
+
 ### What was not tried
 
 - A full runner job under the sandbox profile was not run;
