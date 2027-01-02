@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.generated.SettingsPage
+import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow
 import dev.monochromatic.musicplayer.generated.SettingsPageState
 import dev.monochromatic.musicplayer.generated.support.SlintPropEvaluations
 import dev.monochromatic.musicplayer.generatedScreenHost
@@ -38,6 +39,8 @@ class SettingsLastRowProbeTest {
     /** Renders the generated page in a box [widthDp] wide and [heightDp] tall at [fontScale], then reports values. */
     private fun probe(widthDp: Float, heightDp: Float, fontScale: Float) {
         val state = SettingsPageState()
+        state.wide.set(true)
+        state.rows.set(listOf(S_SettingsTemplateRow(icon = "queue_music", label = "Track rows", line = "flac"), S_SettingsTemplateRow(icon = "play_circle", label = "Playing track", line = "1 of 16, peak -1.0 dBTP")))
         composeTestRule.setContent {
             val inherited = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(inherited.density, fontScale)) {
