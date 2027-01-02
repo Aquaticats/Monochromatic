@@ -45,7 +45,7 @@ fn places_and_pictures_agree() {
     let mut n = 7u32;
     let mut dice = |k: usize| {
         n = n.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-        (n >> 16) as usize % k
+        return (n >> 16) as usize % k
     };
     for _ in 0..4000 {
         let v = dice(90);
@@ -60,22 +60,22 @@ fn places_and_pictures_agree() {
         let Some(at) = c.spot(side, c.views[v].want) else {
             // Nothing there shows less than half as much, unless it is seen.
             let want = c.views[v].want * 0.5;
-            let less = |v: &Option<usize>| v.is_none_or(|v| !c.views[v].seen && c.views[v].want < want);
+            let less = |v: &Option<usize>| return v.is_none_or(|v| return !c.views[v].seen && c.views[v].want < want);
             assert!(c.layers.iter().all(|l| match l {
-                Sheet::Whole(v) => !less(v),
-                Sheet::Four(four) => if side == SIDE { !four.iter().all(less) } else { !four.iter().any(less) },
+                Sheet::Whole(v) => return !less(v),
+                Sheet::Four(four) => if side == SIDE { return !four.iter().all(less) } else { return !four.iter().any(less) },
             }));
             continue;
         };
         assert_eq!(at.quarter.is_some(), side < SIDE);
-        let seen: Vec<usize> = (0..c.views.len()).filter(|&o| o != v && c.views[o].seen && c.views[o].at.is_some()).collect();
+        let seen: Vec<usize> = (0..c.views.len()).filter(|&o| return o != v && c.views[o].seen && c.views[o].at.is_some()).collect();
         c.put(v, side, at);
-        assert!(seen.iter().all(|&o| c.views[o].at.is_some()), "a picture that is seen was thrown out");
+        assert!(seen.iter().all(|&o| return c.views[o].at.is_some()), "a picture that is seen was thrown out");
         let mut there = 0;
         for (l, sheet) in c.layers.iter().enumerate() {
             let list: Vec<(Option<usize>, Option<usize>)> = match *sheet {
                 Sheet::Whole(v) => vec![(v, None)],
-                Sheet::Four(four) => (0..4).map(|q| (four[q], Some(q))).collect(),
+                Sheet::Four(four) => (0..4).map(|q| return (four[q], Some(q))).collect(),
             };
             for (v, quarter) in list {
                 if let Some(v) = v {
@@ -85,9 +85,9 @@ fn places_and_pictures_agree() {
                 }
             }
         }
-        assert_eq!(there, c.views.iter().filter(|v| v.at.is_some()).count());
+        assert_eq!(there, c.views.iter().filter(|v| return v.at.is_some()).count());
     }
-    assert!(c.views.iter().filter(|v| v.at.is_some()).count() > 12);
+    assert!(c.views.iter().filter(|v| return v.at.is_some()).count() > 12);
 }
 
 /// What:

@@ -11,6 +11,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,
@@ -24,7 +25,6 @@ import {
 } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-cargo-shadow.ts';
 import {
   androidSdkInstallLinesOf,
-  quotedWord,
 } from './run-commit-android-toolchain.ts';
 import type { ToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
 import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
@@ -93,7 +93,7 @@ function workspaceLinesOf({
 
  @param needsAndroidSdk - whether the Android SDK and JDK must be installed
 
- @param needsPinnedTools - whether the command asked for the repository's pinned tools and so our Git program first on PATH
+ @param needsPinnedTools - whether the command asked for the repository's pinned tools, so every locked tool is installed and our Git program stands first on PATH
 
  @param needsWorkspace - whether the workspace dependencies must be installed
 
@@ -115,6 +115,7 @@ export async function runCommitPreparationScriptOf({
   architecture = 'x64',
   javaDigest = androidDigest,
   needsAndroidSdk = false,
+  needsDesktop = false,
   needsJava = false,
   needsQmlRuntime = false,
   needsWindowsTarget = false,
@@ -128,6 +129,7 @@ export async function runCommitPreparationScriptOf({
   readonly architecture?: DevToolsArchitecture;
   readonly javaDigest?: string;
   readonly needsAndroidSdk?: boolean;
+  readonly needsDesktop?: boolean;
   readonly needsJava?: boolean;
   readonly needsQmlRuntime?: boolean;
   readonly needsWindowsTarget?: boolean;
@@ -143,6 +145,8 @@ export async function runCommitPreparationScriptOf({
   const recipe = await devToolsRecipeOf({
     architecture,
     needs: [
+      ...((needsDesktop) ? ['desktop',] as const : []),
+      ...((needsPinnedTools) ? ['pinned-tools',] as const : []),
       ...((needsQmlRuntime) ? ['qml',] as const : []),
       ...((needsWindowsTarget) ? ['windows-target',] as const : []),
     ],
@@ -153,14 +157,14 @@ export async function runCommitPreparationScriptOf({
    */
   const recipeScriptPath = `${home}/mvm-dev-tools-recipe.sh`;
   return [
-    `export HOME=${quotedWord(home,)}`,
-    `export CARGO_HOME=${quotedWord(`${home}/.cargo`,)}`,
+    `export HOME=${shellQuote(home,)}`,
+    `export CARGO_HOME=${shellQuote(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
     // A machine that lives for one job keeps no shared Cargo build cache and takes no private Cargo namespace.
     'unset CARGO_SHADOW_PRIVATE_CARGO_STATE',
     'export CARGO_BUILD_BUILD_DIR=target',
-    `export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:/usr/local/sbin:/usr/local/bin:/opt/mvm-dev-tools/bin:${quotedWord(`${home}/.local/bin`,)}:${quotedWord(`${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin`,)}:/usr/bin:/sbin:/bin`,
-    `echo ${quotedWord(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
+    `export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:/usr/local/sbin:/usr/local/bin:/opt/mvm-dev-tools/bin:${shellQuote(`${home}/.local/bin`,)}:${shellQuote(`${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin`,)}:/usr/bin:/sbin:/bin`,
+    `echo ${shellQuote(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
     `cat > ${recipeScriptPath} <<'${RECIPE_HEREDOC_END}'`,
     ...recipe.script
       .trimEnd()
@@ -186,7 +190,7 @@ export async function runCommitPreparationScriptOf({
       },)
       : []),
     ...(needsPinnedTools
-      ? [`export PATH=${quotedWord(DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,)}:$PATH`,]
+      ? [`export PATH=${shellQuote(DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,)}:$PATH`,]
       : []),
   ];
 }

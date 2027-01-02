@@ -1,16 +1,30 @@
 //! What:
 //!     Where a ray meets the shape one picture shows,
 //!     in the way of the larger pictures the game draws while you fly.
-//!     This file is included into `main.rs` beside it with `include!`,
-//!     so it is compiled as part of the `leaves` example.
+//!     It is a module of the `leaves` example,
+//!     beside its `main.rs`.
 //! Why:
 //!     The `leaves` example compares this way of reading a picture with the simpler `guess`,
 //!     and `meet` in `sprites.wgsl` on the graphics card does the same.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // meet(pic, ro, rd): [t, state, uv], spliced into the leaves example when it is compiled.
+//! export function meet(pic: Pic, ro: Vec3, rd: Vec3): [t: number, state: number, uv: Vec2];
 //! ```
+
+/// What:
+///     `Pic` is one picture of the shape with its depths,
+///     and `Vec2`,
+///     `Vec3` and `vec2` are the points and directions `main.rs` imports from `glam`.
+/// Why:
+///     `meet` reads a `Pic` along a ray,
+///     which is a point and a direction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Pic, Vec2, Vec3, vec2 } from './main';
+/// ```
+use super::*;
 
 /// What:
 ///     `meet` walks along one picture `l` to find where a ray from `ro` in direction `rd` meets the shape,
@@ -36,7 +50,7 @@
 ///   // walk from the picture's front to its back, looking for where the stored depth crosses the ray
 /// }
 /// ```
-fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
+pub(super) fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
     let mut o = (0.0, 0.0, Vec2::ZERO);
     let b = ro.dot(rd);
     let q = b * b - ro.dot(ro) + var("B", 1.1);
@@ -54,7 +68,7 @@ fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
     let run = l.uv(ro + rd * far) - start;
     let n = (run.length() / var("D", 0.017)).ceil().clamp(2.0, var("N", 24.0));
     let e = (run + vec2(1e-6, 0.0)).normalize() * 1.2 / (l.side as f32 / 2.0);
-    let z = |s: f32| off + rf * (near + (far - near) * s) - l.depth(start + run * s);
+    let z = |s: f32| return off + rf * (near + (far - near) * s) - l.depth(start + run * s);
     let (mut lo, mut d_lo) = (0.0, z(0.0).max(0.001));
     for i in 1..=n as u32 {
         let hi = i as f32 / n;
@@ -103,7 +117,7 @@ fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
         }
         (lo, d_lo) = (hi, d_hi);
     }
-    o
+    return o
 }
 
 /// What:
@@ -129,7 +143,7 @@ fn meet(l: &Pic, ro: Vec3, rd: Vec3) -> (f32, f32, Vec2) {
 ///   return numericEnvironmentVariable(name) ?? fallback;
 /// }
 /// ```
-fn var(name: &str, or: f32) -> f32 {
+pub(super) fn var(name: &str, or: f32) -> f32 {
     /// What:
     ///     `std::sync::OnceLock` is Rust's standard cell that is set once and read many times.
     ///     The first call that asks for a value runs a function to make it,
@@ -160,5 +174,5 @@ fn var(name: &str, or: f32) -> f32 {
     /// const ALL: Map<string, number> = new Map(process.env entries whose value is a number);
     /// ```
     static ALL: OnceLock<HashMap<String, f32>> = OnceLock::new();
-    *ALL.get_or_init(|| std::env::vars().filter_map(|(k, v)| Some((k, v.parse().ok()?))).collect()).get(name).unwrap_or(&or)
+    return *ALL.get_or_init(|| return std::env::vars().filter_map(|(k, v)| return Some((k, v.parse().ok()?))).collect()).get(name).unwrap_or(&or)
 }

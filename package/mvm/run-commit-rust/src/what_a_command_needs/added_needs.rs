@@ -142,6 +142,7 @@ pub(crate) fn apply_added_needs(
             "java" => reasons.add_java(format!("--needs {value}")),
             "windows-target" => reasons.add_windows_target(format!("--needs {value}")),
             "qml" => reasons.add_qml(format!("--needs {value}")),
+            "desktop" => reasons.add_desktop(format!("--needs {value}")),
             _ => {
                 // What: refuse any other value that is not a `package/` folder path.
                 // Why: the four known names were taken above, so only a package folder is left to accept.

@@ -31,7 +31,7 @@ fn alone(kind: Kind, steps: [usize; 3], speed: f32) -> (Game, Entity) {
         s.fall = Some(1.0);
     }
     g.w().resource_mut::<Upgrades>().arms[kind as usize] = steps;
-    (g, e)
+    return (g, e)
 }
 /// Hold the guns down for so many steps,
 /// pointing there.
@@ -47,24 +47,24 @@ fn hold(g: &mut Game, steps: usize, aim: Option<Vec3>) {
 fn dummy(g: &mut Game, at: Vec3) -> Entity {
     let e = g.foe(FoeKind::Mine, at);
     g.w().get_mut::<Foe>(e).unwrap().hull = 10_000.0;
-    e
+    return e
 }
 fn harm(g: &mut Game, e: Entity) -> f32 {
-    10_000.0 - g.w().get::<Foe>(e).map_or(0.0, |f| f.hull)
+    return 10_000.0 - g.w().get::<Foe>(e).map_or(0.0, |f| return f.hull)
 }
 fn shots(g: &mut Game) -> Vec<Shot> {
     let w = g.w();
-    w.query::<&Shot>().iter(w).copied().collect()
+    return w.query::<&Shot>().iter(w).copied().collect()
 }
 
 #[test]
 fn a_longbow_shell_goes_through_a_row_and_loses_force_each_time() {
     let (mut g, _) = alone(Kind::Longbow, [0; 3], 0.0);
     // The first one close by: there is no shortest distance.
-    let row: Vec<Entity> = [16.0, 44.0, 72.0, 100.0].iter().map(|d| dummy(&mut g, vec3(0.0, 600.0 + d, HIGH))).collect();
+    let row: Vec<Entity> = [16.0, 44.0, 72.0, 100.0].iter().map(|d| return dummy(&mut g, vec3(0.0, 600.0 + d, HIGH))).collect();
     hold(&mut g, 1, None);
     g.run(0.8);
-    let got: Vec<f32> = row.iter().map(|e| harm(&mut g, *e)).collect();
+    let got: Vec<f32> = row.iter().map(|e| return harm(&mut g, *e)).collect();
     assert_eq!(got[0], t::SLUG_DAMAGE[0]);
     for w in got.windows(2) {
         assert!(w[1] > 0.0 && w[1] < w[0], "{got:?}");
@@ -88,7 +88,7 @@ fn the_kick_of_a_longbow_takes_speed_off_and_more_so_when_it_is_light() {
         });
         hold(&mut g, 1, None);
         still.run(1.0 / 60.0);
-        still.plane(s).air.vel.y - g.plane(e).air.vel.y
+        return still.plane(s).air.vel.y - g.plane(e).air.vel.y
     };
     let (full, light) = (slowed(false), slowed(true));
     assert!(full > 4.0 && light > full * 1.1, "{full} and {light}");
@@ -97,8 +97,8 @@ fn the_kick_of_a_longbow_takes_speed_off_and_more_so_when_it_is_light() {
 #[test]
 fn a_blade_cuts_what_is_close_and_as_high_and_stops_no_shots() {
     let (mut g, e) = alone(Kind::Scythe, [0; 3], 0.0);
-    let near = [vec3(0.0, 18.0, 0.0), vec3(16.0, 6.0, 0.0), vec3(-16.0, 6.0, 0.0)].map(|d| dummy(&mut g, vec3(0.0, 600.0, HIGH) + d));
-    let not = [vec3(0.0, 40.0, 0.0), vec3(12.0, 12.0, -16.0), vec3(0.0, -20.0, 0.0)].map(|d| dummy(&mut g, vec3(0.0, 600.0, HIGH) + d));
+    let near = [vec3(0.0, 18.0, 0.0), vec3(16.0, 6.0, 0.0), vec3(-16.0, 6.0, 0.0)].map(|d| return dummy(&mut g, vec3(0.0, 600.0, HIGH) + d));
+    let not = [vec3(0.0, 40.0, 0.0), vec3(12.0, 12.0, -16.0), vec3(0.0, -20.0, 0.0)].map(|d| return dummy(&mut g, vec3(0.0, 600.0, HIGH) + d));
     let shot = g.w().spawn((Shot { sort: Sort::Foe { by: Gun::Wraith }, vel: vec3(-30.0, 0.0, 0.0), damage: 1.0, life: 3.0, drop: 0.0, lead: false, foe: true }, Body::at(vec3(14.0, 614.0, HIGH)))).id();
     hold(&mut g, 1, None);
     let pushed = g.plane(e).air.vel.x;
@@ -186,7 +186,7 @@ fn an_anvil_has_no_gun_and_steers_its_bombs_to_where_you_point() {
     let spot = |aim: f32| {
         let (mut g, e) = alone(Kind::Anvil, [0, 0, 3], 20.0);
         let at = g.pos(e);
-        let y = (0..400).map(|i| 200.0 + i as f32 * 5.0).find(|y| (-12..=12).all(|k| land.site_at(vec2(k as f32 * 3.0, y + 20.0)).is_none())).unwrap();
+        let y = (0..400).map(|i| return 200.0 + i as f32 * 5.0).find(|y| return (-12..=12).all(|k| return land.site_at(vec2(k as f32 * 3.0, y + 20.0)).is_none())).unwrap();
         g.w().get_mut::<Body>(e).unwrap().jump(at.with_y(y));
         g.w().resource_mut::<Scroll>().y = y;
         hold(&mut g, 1, Some(vec3(aim, 0.55, -1.0)));
@@ -197,7 +197,7 @@ fn an_anvil_has_no_gun_and_steers_its_bombs_to_where_you_point() {
             last = b.pos;
             g.run(1.0 / 60.0);
         }
-        last.x
+        return last.x
     };
     let (left, mid, right) = (spot(-0.5), spot(0.0), spot(0.5));
     assert!(mid.abs() < 3.0 && left < -8.0 && right > 8.0, "{left} {mid} {right}");
@@ -209,7 +209,7 @@ fn an_anvil_has_no_gun_and_steers_its_bombs_to_where_you_point() {
             *g.w().resource_mut::<Pilot>() = Pilot { throttle: 1.0, ..default() };
             g.run(1.0 / 60.0);
         }
-        g.plane(e).air.vel.y - 20.0
+        return g.plane(e).air.vel.y - 20.0
     };
     let (heavy, light) = (gain(full.bombs), gain(0));
     assert!(light > heavy * 1.25, "{light} and {heavy}");
@@ -220,7 +220,7 @@ fn every_step_of_the_new_planes_changes_what_they_do() {
     // What a second and a half of fire does: shots, their force, their way and speed, what is hit and how hard.
     let look = |kind: Kind, steps: [usize; 3]| {
         let (mut g, e) = alone(kind, steps, 0.0);
-        let ring: Vec<Entity> = (0..36).map(|i| Quat::from_rotation_z(i as f32 * 0.5236) * Vec3::Y).enumerate().map(|(i, d)| dummy(&mut g, vec3(0.0, 600.0, HIGH) + d * (22.0 + (i / 12) as f32 * 8.0) * if kind == Kind::Falcon { 3.0 } else { 1.0 })).collect();
+        let ring: Vec<Entity> = (0..36).map(|i| return Quat::from_rotation_z(i as f32 * 0.5236) * Vec3::Y).enumerate().map(|(i, d)| return dummy(&mut g, vec3(0.0, 600.0, HIGH) + d * (22.0 + (i / 12) as f32 * 8.0) * if kind == Kind::Falcon { 3.0 } else { 1.0 })).collect();
         let mut said = String::new();
         for i in 0..90 {
             if i % 12 == 8 {
@@ -243,7 +243,7 @@ fn every_step_of_the_new_planes_changes_what_they_do() {
             said += &format!("{:.0} ", harm(&mut g, r));
         }
         let p = g.plane(e);
-        format!("{said}{} {} {:.2}", p.ammo, p.bombs, p.cool)
+        return format!("{said}{} {} {:.2}", p.ammo, p.bombs, p.cool)
     };
     for kind in [Kind::Anvil, Kind::Longbow, Kind::Scythe, Kind::Broadside, Kind::Falcon] {
         for step in 0..3 {
@@ -259,10 +259,10 @@ fn every_step_of_the_new_planes_changes_what_they_do() {
 #[test]
 fn cones_of_the_whole_squadron_are_as_agreed() {
     let new = Upgrades::default();
-    let c = |k: Kind| k.arm().cone(&new);
+    let c = |k: Kind| return k.arm().cone(&new);
     // Longbow almost none, Falcon the widest of those that point ahead.
-    assert!(KINDS.into_iter().all(|k| k == Kind::Longbow || c(k) > c(Kind::Longbow)));
+    assert!(KINDS.into_iter().all(|k| return k == Kind::Longbow || c(k) > c(Kind::Longbow)));
     assert!(c(Kind::Longbow) <= 8.0);
-    assert!(KINDS.into_iter().filter(|k| !k.arm().both()).all(|k| c(k) <= c(Kind::Falcon)));
+    assert!(KINDS.into_iter().filter(|k| return !k.arm().both()).all(|k| return c(k) <= c(Kind::Falcon)));
     assert!(between(Vec3::Y, Vec3::X) > 89.0);
 }

@@ -7,11 +7,11 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
   WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
 } from '../../windows-guest-paths.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { windowsMachineCommandBody, } from './windows-machine-scripts.ts';
 import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import type { CommitSource, } from '../run-commit/commit-source.ts';
@@ -96,27 +96,27 @@ export function windowsRunCommitSetupScript({
   /**
    Quoted checkout folder.
    */
-  const directory = powerShellSingleQuoted(WINDOWS_RUN_COMMIT_REPOSITORY_DIR,);
+  const directory = powerShellQuote(WINDOWS_RUN_COMMIT_REPOSITORY_DIR,);
   /**
    Quoted path of the global Git configuration this script writes.
    */
-  const gitConfig = powerShellSingleQuoted(WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,);
+  const gitConfig = powerShellQuote(WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,);
   /**
    Quoted commit hash.
    */
-  const commit = powerShellSingleQuoted(source.commit,);
+  const commit = powerShellQuote(source.commit,);
   /**
    Quoted anonymous remote URL.
    */
-  const url = powerShellSingleQuoted(source.remoteUrl,);
+  const url = powerShellQuote(source.remoteUrl,);
   /**
    Quoted bare repository path the base stores objects in.
    */
-  const store = powerShellSingleQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,);
+  const store = powerShellQuote(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,);
   /**
    Quoted path of the base file naming the remote address of its stored objects.
    */
-  const storeUrl = powerShellSingleQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,);
+  const storeUrl = powerShellQuote(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,);
   return [
     '# mvm-windows-run-commit-setup',
     "$ErrorActionPreference='Stop'",
@@ -238,11 +238,11 @@ export function windowsRunCommitCommand({
   /**
    Quoted checkout folder.
    */
-  const directory = powerShellSingleQuoted(WINDOWS_RUN_COMMIT_REPOSITORY_DIR,);
+  const directory = powerShellQuote(WINDOWS_RUN_COMMIT_REPOSITORY_DIR,);
   /**
    Quoted path of the global Git configuration the setup wrote.
    */
-  const gitConfig = powerShellSingleQuoted(WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,);
+  const gitConfig = powerShellQuote(WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,);
   return [
     '# mvm-windows-run-commit-command',
     `Set-Location -LiteralPath ${directory}`,

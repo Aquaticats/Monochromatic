@@ -198,8 +198,8 @@ fn library_build_inputs(library: &Path) -> Result<Vec<(String, PathBuf)>, String
             }
         };
         let mut children: Vec<(String, PathBuf, bool)> = Vec::<(String, PathBuf, bool)>::new();
-        for entry in entries {
-            let entry = match entry {
+        for listed in entries {
+            let entry = match listed {
                 Ok(entry) => entry,
                 Err(error) => {
                     return Err(format!("{} cannot be read ({error})", directory.display()));

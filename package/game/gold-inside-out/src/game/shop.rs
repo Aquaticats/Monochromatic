@@ -184,12 +184,12 @@ pub enum Order {
 pub fn price_of(up: &Upgrades, o: Offer) -> Option<u32> {
     match o {
         // For a plane that is yours. One that is lost needs no better gun.
-        Offer::Arm(k, i) => t::PRICE_ARM.get(*up.of(k).get(i as usize)?).copied().filter(|_| up.has(k)),
-        Offer::Bombs => t::PRICE_BOMBS.get(up.bombs).copied(),
-        Offer::Hull => t::PRICE_HULL.get(up.hull).copied(),
-        Offer::Wings => t::PRICE_WINGS.get(up.wings).copied(),
-        Offer::Stores => t::PRICE_STORES.get(up.stores).copied(),
-        Offer::Plane(k) => Some(k.craft().price).filter(|_| up.planes[k.number()] == Stock::ForSale),
+        Offer::Arm(k, i) => return t::PRICE_ARM.get(*up.of(k).get(i as usize)?).copied().filter(|_| return up.has(k)),
+        Offer::Bombs => return t::PRICE_BOMBS.get(up.bombs).copied(),
+        Offer::Hull => return t::PRICE_HULL.get(up.hull).copied(),
+        Offer::Wings => return t::PRICE_WINGS.get(up.wings).copied(),
+        Offer::Stores => return t::PRICE_STORES.get(up.stores).copied(),
+        Offer::Plane(k) => return Some(k.craft().price).filter(|_| return up.planes[k.number()] == Stock::ForSale),
     }
 }
 /// Most planes that can wait on the ground:
@@ -239,14 +239,14 @@ pub fn plug(app: &mut App) {
 /// ```
 fn all(world: &mut World) -> Vec<(Entity, Plane)> {
     let list = in_order(world.query_filtered::<(Entity, &Body), With<Plane>>().iter(world));
-    list.into_iter().map(|e| (e, world.get::<Plane>(e).unwrap().clone())).filter(|x| x.1.status != Status::Lost).collect()
+    return list.into_iter().map(|e| return (e, world.get::<Plane>(e).unwrap().clone())).filter(|x| return x.1.status != Status::Lost).collect()
 }
 /// The planes that stand here,
 /// by number.
 pub fn here(world: &mut World) -> Vec<Plane> {
-    let mut v: Vec<Plane> = all(world).into_iter().map(|x| x.1).filter(|p| p.lead && matches!(p.status, Status::Parked(_))).collect();
+    let mut v: Vec<Plane> = all(world).into_iter().map(|x| return x.1).filter(|p| return p.lead && matches!(p.status, Status::Parked(_))).collect();
     v.extend(world.resource::<Hangar>().0.iter().cloned());
-    v
+    return v
 }
 
 /// What:
@@ -294,13 +294,13 @@ pub fn serve(world: &mut World) {
                 gild(world, slot as usize);
             }
             Order::TakeOff { first, second } => {
-                if take_off(world, first as usize, second.map(|s| s as usize)) {
+                if take_off(world, first as usize, second.map(|s| return s as usize)) {
                     world.resource_mut::<NextState<Mode>>().set(Mode::Fly);
                 }
             }
             Order::FlyOther => {
                 let planes = all(world);
-                let Some((other, p)) = planes.iter().find(|(_, p)| !p.lead && (p.flying() || p.fuel > 0.0)) else { continue };
+                let Some((other, p)) = planes.iter().find(|(_, p)| return !p.lead && (p.flying() || p.fuel > 0.0)) else { continue };
                 if p.flying() {
                     let y = world.resource::<Scroll>().y;
                     for (e, _) in &planes {
@@ -322,7 +322,7 @@ pub fn serve(world: &mut World) {
 /// Would this leave you on the ground with a dry tank and no gold?
 fn stuck(world: &mut World, gold: u32) -> bool {
     let planes = all(world);
-    stranded(planes.iter().map(|x| &x.1), world.resource::<Hangar>(), &Wallet { gold, earned: 0 })
+    return stranded(planes.iter().map(|x| return &x.1), world.resource::<Hangar>(), &Wallet { gold, earned: 0 })
 }
 
 /// Buy one thing.
@@ -360,7 +360,7 @@ pub fn buy(world: &mut World, offer: Offer) -> bool {
             world.resource_mut::<Hangar>().0.push(p);
         }
     }
-    true
+    return true
 }
 
 /// Load one plane,
@@ -376,29 +376,29 @@ pub fn load(world: &mut World, slot: usize, want: Load) -> bool {
     }
     world.resource_mut::<Wallet>().gold -= cost;
     if slot == 0 {
-        let e = all(world).into_iter().find(|x| x.1.lead).unwrap().0;
+        let e = all(world).into_iter().find(|x| return x.1.lead).unwrap().0;
         world.get_mut::<Plane>(e).unwrap().change(&want);
     } else {
         world.resource_mut::<Hangar>().0[slot - 1].change(&want);
     }
-    true
+    return true
 }
 
 /// Paint one plane gold.
 /// Says whether there was gold for it.
 pub fn gild(world: &mut World, slot: usize) -> bool {
     let gold = world.resource::<Wallet>().gold;
-    if gold < t::GOLD_PAINT || here(world).get(slot).is_none_or(|p| p.gold) || stuck(world, gold - t::GOLD_PAINT) {
+    if gold < t::GOLD_PAINT || here(world).get(slot).is_none_or(|p| return p.gold) || stuck(world, gold - t::GOLD_PAINT) {
         return false;
     }
     world.resource_mut::<Wallet>().gold -= t::GOLD_PAINT;
     if slot == 0 {
-        let e = all(world).into_iter().find(|x| x.1.lead).unwrap().0;
+        let e = all(world).into_iter().find(|x| return x.1.lead).unwrap().0;
         world.get_mut::<Plane>(e).unwrap().gold = true;
     } else {
         world.resource_mut::<Hangar>().0[slot - 1].gold = true;
     }
-    true
+    return true
 }
 
 /// Leave the pad.
@@ -406,22 +406,22 @@ pub fn gild(world: &mut World, slot: usize) -> bool {
 pub fn take_off(world: &mut World, first: usize, second: Option<usize>) -> bool {
     bury(world);
     let list = here(world);
-    let dry = |i: usize| list.get(i).is_none_or(|p| p.fuel <= 0.0);
+    let dry = |i: usize| return list.get(i).is_none_or(|p| return p.fuel <= 0.0);
     let out = all(world).len() > 1;
-    if dry(first) || second.is_some_and(|s| s == first || dry(s) || out) {
+    if dry(first) || second.is_some_and(|s| return s == first || dry(s) || out) {
         return false;
     }
-    let e = all(world).into_iter().find(|x| x.1.lead).unwrap().0;
+    let e = all(world).into_iter().find(|x| return x.1.lead).unwrap().0;
     let mut now = world.get_mut::<Plane>(e).unwrap();
     let (status, safe) = (now.status, now.safe);
     *now = Plane { status, safe, lead: true, ..list[first].clone() };
-    let rest: Vec<Plane> = list.iter().enumerate().filter(|(i, _)| *i != first && Some(*i) != second).map(|(_, p)| Plane { status: Status::Parked(0), lead: false, bank: 0.0, nose: 0.0, ..p.clone() }).collect();
+    let rest: Vec<Plane> = list.iter().enumerate().filter(|(i, _)| return *i != first && Some(*i) != second).map(|(_, p)| return Plane { status: Status::Parked(0), lead: false, bank: 0.0, nose: 0.0, ..p.clone() }).collect();
     world.resource_mut::<Hangar>().0 = rest;
     if let Some(s) = second {
         join(world, list[s].clone());
     }
     launch(world);
-    true
+    return true
 }
 
 /// Share out gold over the planes `fly`:
@@ -432,15 +432,15 @@ pub fn take_off(world: &mut World, first: usize, second: Option<usize>) -> bool 
 /// Gives a load for every plane that stands here.
 /// The others stay as they are.
 pub fn fill(planes: &[Plane], fly: &[usize], up: &Upgrades, gold: u32, share: f32) -> Vec<Load> {
-    let mut out: Vec<Load> = planes.iter().map(|p| p.load()).collect();
-    let spent = |out: &[Load]| planes.iter().zip(out).map(|(p, l)| p.cost(l)).sum::<u32>();
+    let mut out: Vec<Load> = planes.iter().map(|p| return p.load()).collect();
+    let spent = |out: &[Load]| return planes.iter().zip(out).map(|(p, l)| return p.cost(l)).sum::<u32>();
     for k in [0.6f32, 1.0] {
         let k = k * share;
         for part in 0..4 {
             for &i in fly {
                 let Some(p) = planes.get(i) else { continue };
                 let m = Load::most(p.kind, up);
-                let most = |n: u32| (n as f32 * k).ceil() as u32;
+                let most = |n: u32| return (n as f32 * k).ceil() as u32;
                 // As much as there is gold for: halve the step until it fits.
                 // A bomber's bombs are its shots.
                 let part = if p.kind.arm().feed() == super::arms::Feed::Bombs { [0, 3, 2, 1][part] } else { part };
@@ -466,10 +466,10 @@ pub fn fill(planes: &[Plane], fly: &[usize], up: &Upgrades, gold: u32, share: f3
             }
         }
     }
-    out
+    return out
 }
 
 /// Every plane kind as an offer.
 pub fn planes_for_sale() -> impl Iterator<Item = Offer> {
-    KINDS.into_iter().map(Offer::Plane)
+    return KINDS.into_iter().map(Offer::Plane)
 }

@@ -9,13 +9,16 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import {
+  powerShellQuote,
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import type { HostOs, } from './config.ts';
 import {
   hostCommandFailureDetail,
   hostFileReadFailureDetail,
 } from './host-command-failure-detail.ts';
 import { runHostPowerShell, } from './host-powershell.ts';
-import { posixQuote, } from './posix-quote.ts';
 import {
   type HostCommandAnswer,
   runOnHost,
@@ -165,26 +168,7 @@ export function hostTempFilePath(os: HostOs,): string {
 
 //endregion Paths
 
-//region Shell quoting
-
-/**
- Quotes text as one PowerShell single-quoted string.
-
- @param text - text to quote
-
- @returns the quoted string
-
- @example
- ```ts
- powerShellQuote('a b'); // "'a b'"
- ```
- */
-export function powerShellQuote(text: string,): string {
-  return `'${text.replaceAll(
-    "'",
-    "''",
-  )}'`;
-}
+//region Folders and script words
 
 /**
  Folder part of a path, for making a directory before a write.
@@ -237,7 +221,7 @@ export function scriptWords({
     return [
       'sh',
       '-c',
-      posixQuote(macScript,),
+      shellQuote(macScript,),
     ];
   }
   /**
@@ -257,7 +241,7 @@ export function scriptWords({
   ];
 }
 
-//endregion Shell quoting
+//endregion Folders and script words
 
 //region Files
 
@@ -340,7 +324,7 @@ export async function readHostBytes({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `if [ -f ${posixQuote(path,)} ]; then base64 < ${posixQuote(path,)} | tr -d '\\n\\r'; fi`,
+    macScript: `if [ -f ${shellQuote(path,)} ]; then base64 < ${shellQuote(path,)} | tr -d '\\n\\r'; fi`,
     os,
     windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { [Console]::Out.Write([Convert]::ToBase64String([IO.File]::ReadAllBytes(${powerShellQuote(path,)}))) }`,
   },);
@@ -430,7 +414,7 @@ export async function writeHostText({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(path,)}`,
+    macScript: `mkdir -p ${shellQuote(folder,)} && printf %s ${shellQuote(encoded,)} | base64 -d > ${shellQuote(path,)}`,
     os,
     windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(path,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)}))`,
   },);
@@ -489,7 +473,7 @@ export async function createHostFileExclusively({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `mkdir -p ${posixQuote(folder,)} && printf %s ${posixQuote(encoded,)} | base64 -d > ${posixQuote(temp,)} && if ln -- ${posixQuote(temp,)} ${posixQuote(path,)} 2>/dev/null; then printf CREATED; else printf EXISTS; fi; rm -f -- ${posixQuote(temp,)}`,
+    macScript: `mkdir -p ${shellQuote(folder,)} && printf %s ${shellQuote(encoded,)} | base64 -d > ${shellQuote(temp,)} && if ln -- ${shellQuote(temp,)} ${shellQuote(path,)} 2>/dev/null; then printf CREATED; else printf EXISTS; fi; rm -f -- ${shellQuote(temp,)}`,
     os,
     windowsScript: `New-Item -ItemType Directory -Force -Path ${powerShellQuote(folder,)} | Out-Null; [System.IO.File]::WriteAllBytes(${powerShellQuote(temp,)}, [Convert]::FromBase64String(${powerShellQuote(encoded,)})); try { [IO.File]::Move(${powerShellQuote(temp,)}, ${powerShellQuote(path,)}); Write-Output 'CREATED' } catch { Write-Output 'EXISTS' }; if (Test-Path -LiteralPath ${powerShellQuote(temp,)}) { Remove-Item -LiteralPath ${powerShellQuote(temp,)} -Force }`,
   },);
@@ -544,7 +528,7 @@ export async function removeHostFileIfMatches({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `if [ -f ${posixQuote(path,)} ] && [ "$(cat -- ${posixQuote(path,)})" = "$(printf %s ${posixQuote(encoded,)} | base64 -d)" ]; then rm -f -- ${posixQuote(path,)}; printf REMOVED; else printf KEPT; fi`,
+    macScript: `if [ -f ${shellQuote(path,)} ] && [ "$(cat -- ${shellQuote(path,)})" = "$(printf %s ${shellQuote(encoded,)} | base64 -d)" ]; then rm -f -- ${shellQuote(path,)}; printf REMOVED; else printf KEPT; fi`,
     os,
     windowsScript: `$expected = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(${powerShellQuote(encoded,)})); if ((Test-Path -LiteralPath ${powerShellQuote(path,)}) -and ([IO.File]::ReadAllText(${powerShellQuote(path,)}) -eq $expected)) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force; Write-Output 'REMOVED' } else { Write-Output 'KEPT' }`,
   },);
@@ -584,7 +568,7 @@ export async function removeHostFile({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `rm -f -- ${posixQuote(path,)}`,
+    macScript: `rm -f -- ${shellQuote(path,)}`,
     os,
     windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { Remove-Item -LiteralPath ${powerShellQuote(path,)} -Force }`,
   },);
@@ -624,7 +608,7 @@ export async function listHostFolder({
    */
   const answer = await runFileScript({
     alias,
-    macScript: `if [ -d ${posixQuote(path,)} ]; then ls -1A -- ${posixQuote(path,)}; fi`,
+    macScript: `if [ -d ${shellQuote(path,)} ]; then ls -1A -- ${shellQuote(path,)}; fi`,
     os,
     windowsScript: `if (Test-Path -LiteralPath ${powerShellQuote(path,)}) { Get-ChildItem -LiteralPath ${powerShellQuote(path,)} -Name }`,
   },);

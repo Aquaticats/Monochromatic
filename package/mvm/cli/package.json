@@ -90,6 +90,7 @@
     "@monochromatic-dev/numeric-format-core": "workspace:*",
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/scratch-parent": "workspace:*",
+    "@monochromatic-dev/shell-argument-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
     "nano-spawn": "catalog:",
     "@optique/core": "catalog:",
@@ -100,7 +101,7 @@
     "ws": "catalog:",
     "@monochromatic-dev/computer-load-core": "workspace:*"
   },
-  "version": "0.0.510",
+  "version": "0.0.513",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

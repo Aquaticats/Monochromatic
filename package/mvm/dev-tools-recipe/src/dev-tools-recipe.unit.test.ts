@@ -641,7 +641,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitManpages, pins.gitLfs, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -660,7 +660,6 @@ await describe({
           `podman=${pins.podman.release}`,
           `git=${pins.git.release}`,
           `git-lfs=${pins.gitLfs.release}`,
-          `openssh=${pins.openssh.release}`,
           `pwsh=${pins.pwsh.release}`,
           `age=${pins.age.release}`,
           `file-enforcer=${pins.fileEnforcer.release}`,
@@ -684,7 +683,7 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.gitPolicyCli, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.age, pins.fileEnforcer, pins.cargoBinstall, pins.sops, pins.ripgrep, pins.git, pins.gitLfs, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
       },
@@ -702,7 +701,6 @@ await describe({
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
         expect(script,).toContain(`cd /root/git-${pins.git.release} &&`,);
         expect(script,).toContain(`install --mode=0755 /root/git-lfs-${pins.gitLfs.release}/git-lfs `,);
-        expect(script,).toContain(`cd /root/openssh-${pins.openssh.release} &&`,);
         expect(script,).toContain('--output /root/rustup-init ',);
         expect(script,).toContain(' /root/rustup-init --yes ',);
         expect(script,).not.toContain('/root/git/2.',);
@@ -733,7 +731,6 @@ await describe({
           `podman=${pins.podman.release}:`,
           `git=${pins.git.release}:`,
           `git-lfs=${pins.gitLfs.release}:`,
-          `openssh=${pins.openssh.release}:`,
           `pwsh=${pins.pwsh.release}:`,
           `age=${pins.age.release}:`,
           `file-enforcer=${pins.fileEnforcer.release}:`,
@@ -777,7 +774,6 @@ await describe({
           `dev_tools_has 'podman' '${pins.podman.release}:`,
           `dev_tools_has 'git' '${pins.git.release}:`,
           `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
-          `dev_tools_has 'openssh' '${pins.openssh.release}:`,
           `dev_tools_has 'pwsh' '${pins.pwsh.release}:`,
           `dev_tools_has 'age' '${pins.age.release}:`,
           `dev_tools_has 'file-enforcer' '${pins.fileEnforcer.release}:`,
@@ -823,6 +819,37 @@ await describe({
         expect(gitGuardOf(source.script,),).not.toBe('',);
         expect(gitGuardOf(compiled.script,),).not.toBe('',);
         expect(gitGuardOf(compiled.script,),).not.toBe(gitGuardOf(source.script,),);
+      },
+    },),
+    it({
+      name: 'builds no OpenSSH and installs zstd on Ubuntu',
+      fn: async () => {
+        /**
+         Recipe script checked for the missing OpenSSH build and the zstd package.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(DEV_TOOLS_PACKAGES,).toContain('zstd',);
+        expect(script,).not.toContain('building OpenSSH',);
+        expect(script,).not.toContain('/opt/mvm-dev-tools/openssh',);
+        expect(script,).not.toContain('openssh=',);
+      },
+    },),
+    it({
+      name: 'links Node where a PATH of the system folders alone finds it, on Ubuntu only',
+      fn: async () => {
+        /**
+         Recipe script whose links are made.
+         */
+        const { script, } = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Lines that link something into the system's own folder of programs.
+         */
+        const systemLinks = script.split('\n',).filter(function intoTheSystemFolder(line,) {
+          return line.includes(' /usr/bin/node',);
+        },);
+        expect(systemLinks,).toHaveLength(1,);
+        expect(systemLinks.join('',),).toContain('if test -d /etc/apt; then link_tool ',);
+        expect(systemLinks.join('',),).toContain('/bin/node /usr/bin/node; fi',);
       },
     },),
     it({

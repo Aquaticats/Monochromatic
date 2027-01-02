@@ -168,7 +168,7 @@ pub struct Squad {
 /// }
 /// ```
 pub fn kind(n: &str) -> Option<Kind> {
-    KINDS.into_iter().find(|k| k.name().eq_ignore_ascii_case(n))
+    return KINDS.into_iter().find(|k| return k.name().eq_ignore_ascii_case(n))
 }
 /// What:
 ///     `impl Squad` is an inherent implementation block:
@@ -204,25 +204,25 @@ impl Squad {
                 n => fleet.push(kind(n)?),
             }
         }
-        Some(Squad { name: s.into(), first, fleet, own: rest.is_empty(), mixed })
+        return Some(Squad { name: s.into(), first, fleet, own: rest.is_empty(), mixed })
     }
     /// Who flies game number `n`,
     /// and buys planes for it.
     pub fn bot(&self, n: u32) -> Bot {
-        if self.own { Bot::new() } else { Bot::with(&self.buys(n)) }
+        if self.own { return Bot::new() } else { return Bot::with(&self.buys(n)) }
     }
     /// What game number `n` buys.
     pub fn buys(&self, n: u32) -> Vec<Kind> {
         let mut v = self.fleet.clone();
         if self.mixed {
-            let mut rest: Vec<Kind> = KINDS.into_iter().filter(|&k| k != self.first && !v.contains(&k)).collect();
+            let mut rest: Vec<Kind> = KINDS.into_iter().filter(|&k| return k != self.first && !v.contains(&k)).collect();
             let mut dice = 0x9e37_79b9_7f4a_7c15u64.wrapping_mul(n as u64 + 1);
             while !rest.is_empty() {
                 dice = dice.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
                 v.push(rest.swap_remove((dice >> 33) as usize % rest.len()));
             }
         }
-        v
+        return v
     }
 }
 /// What planes of one kind did in a game.
@@ -337,16 +337,16 @@ pub const SOURCES: [&str; 10] = ["crystal", "tank", "prism", "seeker", "8 (wrait
 /// by what it does to a hull.
 fn source(a: f32, cause: Cause) -> usize {
     match a {
-        a if a.is_infinite() => 7,
-        _ if matches!(cause, Cause::Fire | Cause::Skid) => 9,
-        a if a == t::CRYSTAL.shot_damage => 0,
-        a if a == t::TANK.shot_damage => 1,
-        a if a == t::PRISM.shot_damage => 2,
-        a if a == t::SEEKER.shot_damage => 3,
-        a if a == t::WRAITH.shot_damage => 4,
-        a if [t::RIVAL_CINDER, t::RIVAL_SCYTHE, t::RIVAL_BROADSIDE, t::RIVAL_FALCON].iter().any(|r| (a - r.shot_damage).abs() < 0.3) => 8,
-        a if a <= t::GOLEM.shot_damage => 5,
-        _ => 6,
+        a if a.is_infinite() => return 7,
+        _ if matches!(cause, Cause::Fire | Cause::Skid) => return 9,
+        a if a == t::CRYSTAL.shot_damage => return 0,
+        a if a == t::TANK.shot_damage => return 1,
+        a if a == t::PRISM.shot_damage => return 2,
+        a if a == t::SEEKER.shot_damage => return 3,
+        a if a == t::WRAITH.shot_damage => return 4,
+        a if [t::RIVAL_CINDER, t::RIVAL_SCYTHE, t::RIVAL_BROADSIDE, t::RIVAL_FALCON].iter().any(|r| return (a - r.shot_damage).abs() < 0.3) => return 8,
+        a if a <= t::GOLEM.shot_damage => return 5,
+        _ => return 6,
     }
 }
 
@@ -474,7 +474,7 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
         if mode == Mode::Fly {
             kinds = [None; 2];
             let mut now_in = [None; 2];
-            for p in w.query::<&Plane>().iter(w).filter(|p| p.flying()) {
+            for p in w.query::<&Plane>().iter(w).filter(|p| return p.flying()) {
                 kinds[if p.lead { 0 } else { 1 }] = Some(p.kind);
                 let d = &mut did[p.kind.number()];
                 let v = p.air.vel.y;
@@ -483,7 +483,7 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
                 }
                 // Only what is less than a moment ago: after a swap or a visit to a pad it is another tank.
                 let k = if p.lead { 0 } else { 1 };
-                d.burnt += tanks[k].map_or(0.0, |was| was - p.fuel).clamp(0.0, 0.5);
+                d.burnt += tanks[k].map_or(0.0, |was| return was - p.fuel).clamp(0.0, 0.5);
                 now_in[k] = Some(p.fuel);
             }
             tanks = now_in;
@@ -530,7 +530,7 @@ pub fn play(land: &Terrain, s: &Squad, styles: &Styles, late: f32, up: usize, go
                 /// ```
                 use std::fmt::Write;
                 let g = w.resource::<Goals>();
-                let _ = write!(log, " [{:.0}s w{} H{}B{}W{}S{} {} left {}]", g.seconds, g.wrecked, ups.hull, ups.bombs, ups.wings, ups.stores, KINDS.iter().filter(|k| ups.has(**k)).map(|&k| format!("{}{:?}", &k.name()[..2], ups.of(k))).collect::<Vec<_>>().join(" "), w.resource::<Wallet>().gold);
+                let _ = write!(log, " [{:.0}s w{} H{}B{}W{}S{} {} left {}]", g.seconds, g.wrecked, ups.hull, ups.bombs, ups.wings, ups.stores, KINDS.iter().filter(|k| return ups.has(**k)).map(|&k| format!("{}{:?}", &k.name()[..2], ups.of(k))).collect::<Vec<_>>().join(" "), w.resource::<Wallet>().gold);
                 said = ups;
             }
         }
@@ -562,14 +562,14 @@ impl Game {
     /// and something on top for a win.
     /// Finer than `score` for planes that fly alone and seldom win.
     pub fn done(&self) -> f32 {
-        self.wrecked as f32 / 18.0 + if self.won { 0.35 + 0.15 * (1.0 - self.time / 300.0).clamp(-1.0, 1.0) } else { 0.0 }
+        return self.wrecked as f32 / 18.0 + if self.won { 0.35 + 0.15 * (1.0 - self.time / 300.0).clamp(-1.0, 1.0) } else { 0.0 }
     }
     /// One number for how it went:
     /// 1 for a win and a little more for a quick one that lost few planes,
     /// and less than half for a loss,
     /// by how much was in ruins.
     pub fn score(&self) -> f32 {
-        if self.won { 1.0 + 0.25 * (1.0 - self.time / 300.0).clamp(-1.0, 1.0) - 0.02 * self.lost as f32 } else { 0.45 * self.wrecked as f32 / 18.0 }
+        if self.won { return 1.0 + 0.25 * (1.0 - self.time / 300.0).clamp(-1.0, 1.0) - 0.02 * self.lost as f32 } else { return 0.45 * self.wrecked as f32 / 18.0 }
     }
 }
 /// What:
@@ -588,7 +588,7 @@ impl Game {
 /// }
 /// ```
 pub fn average(v: &[f32]) -> f32 {
-    v.iter().sum::<f32>() / v.len().max(1) as f32
+    return v.iter().sum::<f32>() / v.len().max(1) as f32
 }
 /// Play these games on all cores:
 /// a number to know it by,
@@ -601,7 +601,7 @@ pub fn many<T: Sync>(land: &Terrain, jobs: &[(T, Squad, [Style; MOST_KINDS], f32
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, Game)>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
-        for _ in 0..std::thread::available_parallelism().map_or(4, |x| x.get()) {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |x| return x.get()) {
             s.spawn(|| {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);
@@ -613,6 +613,6 @@ pub fn many<T: Sync>(land: &Terrain, jobs: &[(T, Squad, [Style; MOST_KINDS], f32
         }
     });
     let mut v = done.into_inner().unwrap();
-    v.sort_by_key(|x| x.0);
-    v.into_iter().map(|x| x.1).collect()
+    v.sort_by_key(|x| return x.0);
+    return v.into_iter().map(|x| return x.1).collect()
 }

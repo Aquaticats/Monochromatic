@@ -35,6 +35,9 @@ mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export
 # Put a local file on the machine before the command starts, and name its guest target
 mvm --backend gcloud run-commit --push results.bin --push local.bin=logs/input.bin -- sha256sum results.bin
 
+# Write the machine's name to a file once mvm exec can reach it
+mvm --backend gcloud run-commit --write-machine-name machine-name.txt -- pnpm test
+
 # Start the command again elsewhere when a spot machine is taken away
 mvm --backend auto run-commit --again-when-taken-away -- pnpm test
 
@@ -387,8 +390,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -406,11 +409,14 @@ without naming a tool in the hidden command itself:
 `--needs pinned-tools`,
 `--needs windows-target`,
 `--needs qml`,
+`--needs desktop`,
 or `--needs <package folder>`,
 such as `--needs package/music-player/android-app`,
 which adds what that package needs.
 An unknown name is refused before a machine is rented,
 with the list of names above.
+`--needs pinned-tools` also runs the repository's `chromapm` in the checkout and installs every tool of `chromapm.lock.json` for Linux x86-64,
+linking each program into `/usr/local/bin` where that name has no link.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -503,6 +509,19 @@ and a target outside the checkout must lie below `/tmp`,
 `/var/tmp` or `/home/ubuntu`.
 The file is removed after the command and its `--pull` files are read and before the template is kept;
 a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
+`--write-machine-name FILE` writes the ephemeral machine's name to `FILE`,
+as `mvm exec` takes it and nothing else (no trailing newline).
+A file an earlier run left at `FILE` is removed before anything is rented,
+so a script may wait for the file to appear;
+its folder must exist and be writable before a machine is rented,
+and a missing or unwritable folder is an error before anything is rented.
+The file is written beside its path and renamed into place once `mvm exec` can reach the machine,
+so a reader never sees half of it.
+When the run replaces the machine,
+through `--again-when-taken-away` or another provider of `auto`,
+the file is replaced with the new machine's name.
+The file is removed once the run's machine is destroyed,
+and it stays when the machine is kept.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
 When a pull fails because the machine is gone,
