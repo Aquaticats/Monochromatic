@@ -769,7 +769,7 @@ export component AppWindow inherits Window {
                     Focus.label = "";
                 }
             }
-            track-list := TrackListPane {
+            folded-track-list := TrackListPane {
             width: parent.width;
             height: parent.height;
             bottom-inset: root.under-button;
@@ -932,7 +932,7 @@ export component AppWindow inherits Window {
             width: root.width - root.pane-split-x;
             // The track pane takes the height the track header leaves in the right column, down to the window foot.
             height: max(0px, root.player-height - unfolded-track-header.height);
-            track-list := TrackListPane {
+            wide-track-list := TrackListPane {
             width: parent.width;
             height: parent.height;
             start-clearance: root.pane-clearance;
