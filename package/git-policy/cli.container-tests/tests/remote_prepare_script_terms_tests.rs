@@ -279,16 +279,11 @@ fn prepare_script_covers_the_machine_unit_terms() {
     assert!(script.contains(&format!(
         "ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"
     )));
-    assert!(script.contains(RENTED_OPENSSH_TARBALL_URL));
-    assert!(script.contains(&format!(
-        "--with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH}"
-    )));
-    assert!(script.contains("make install-nokeys"));
     let naming_sshd: Vec<&str> = script
         .split('\n')
         .filter(|line| return line.contains("/usr/sbin/sshd"))
         .collect();
-    assert_eq!(naming_sshd, vec!["/usr/sbin/sshd -V"]);
+    assert!(naming_sshd.is_empty());
     assert!(!script.contains("/etc/ssh"));
     assert!(!script.contains("ssh-keygen"));
     assert!(!script.contains("ssh.socket"));

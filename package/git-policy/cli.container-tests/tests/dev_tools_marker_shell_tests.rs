@@ -134,7 +134,6 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     for (link, target) in [
         (world.root.join("opt/git"), image.join("git")),
         (world.root.join("opt/git-lfs"), image.join("git-lfs")),
-        (world.root.join("opt/openssh"), image.join("openssh")),
         (
             world.root.join("home/ubuntu/git-policy-cli-rented/pnpm"),
             image.join("pnpm"),
@@ -166,7 +165,7 @@ fn prepare_script_with_matching_marker_uses_image_and_installs_nothing() {
     );
     assert!(
         stdout.contains(
-            "used from image: packages git git-lfs pnpm pants pwsh openssh rust cargo-nextest"
+            "used from image: packages git git-lfs pnpm pants pwsh rust cargo-nextest"
         ),
         "{stdout}"
     );
@@ -206,7 +205,7 @@ fn prepare_script_installs_only_missing_packages() {
     );
     assert!(!calls.contains("curl "), "no tool download ran: {calls}");
     assert!(
-        stdout.contains("used from image: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
+        stdout.contains("used from image: git git-lfs pnpm pants pwsh rust cargo-nextest"),
         "{stdout}"
     );
     assert!(
@@ -257,7 +256,6 @@ fn prepare_script_without_marker_installs_every_tool() {
     for needle in [
         "git-2.56.1.tar.xz",
         "git-lfs-linux-amd64",
-        "openssh-10.6p2.tar.gz",
         &world.pins.pnpm.tarball_url,
         &world.pins.pants.tarball_url,
         "rustup-init",
@@ -271,17 +269,16 @@ fn prepare_script_without_marker_installs_every_tool() {
     assert!(stdout.contains("found none"), "{stdout}");
     assert!(stdout.contains("used from image: packages"), "{stdout}");
     assert!(
-        stdout.contains("installed: git git-lfs pnpm pants pwsh openssh rust cargo-nextest"),
+        stdout.contains("installed: git git-lfs pnpm pants pwsh rust cargo-nextest"),
         "{stdout}"
     );
 }
 
 #[test]
 fn prepare_script_installs_each_tool_when_marker_names_another_release() {
-    let tool_cases: [(&str, &str); 7] = [
+    let tool_cases: [(&str, &str); 6] = [
         ("git", "git-2.56.1.tar.xz"),
         ("git-lfs", "git-lfs-linux-amd64"),
-        ("openssh", "openssh-10.6p2.tar.gz"),
         ("pnpm", "pnpm-"),
         ("pants", "pants."),
         ("rust", "rustup-init"),
@@ -314,7 +311,6 @@ fn prepare_script_installs_each_tool_when_marker_names_another_release() {
             "pants" => world.pins.pants.tarball_url.clone(),
             "cargo-nextest" => format!("{NEXTEST_DOWNLOAD_URL}/{}/linux", world.pins.nextest),
             "git-lfs" => String::from(needle),
-            "openssh" => String::from(needle),
             "git" => String::from(needle),
             _ => String::from(needle),
         };
