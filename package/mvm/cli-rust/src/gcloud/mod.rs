@@ -169,6 +169,10 @@ pub(crate) mod gcloud_remove_template_refusals;
 /// Removes every matched disk,
 /// waiting until Google's listing omits each one.
 pub(crate) mod gcloud_remove_template_removing;
+/// Shares one listing still under way between clients asking the same thing.
+pub(crate) mod gcloud_shared_listings;
+/// Keeps each sign-in's token shared across listings.
+pub(crate) mod gcloud_shared_sign_ins;
 /// Answers mvm --backend gcloud sizes from the zone list,
 /// machine types and price list the program k...
 pub(crate) mod gcloud_sizes_answer;

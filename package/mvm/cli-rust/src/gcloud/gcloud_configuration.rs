@@ -402,7 +402,7 @@ pub(crate) fn gcloud_configuration_folder(who: &WhoAsked) -> Option<PathBuf> {
 /// ```ts
 /// async function activeConfigurationName(folder: string): Promise<string> { ... }
 /// ```
-fn active_configuration_name(
+pub(crate) fn active_configuration_name(
     folder: &Path,
     who: &WhoAsked,
 ) -> Option<String> {

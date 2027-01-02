@@ -25,6 +25,9 @@
 /// ```ts
 /// type SizesAnswer = { kind: 'handOver' } | { kind: 'answered'; stdout: string; stderr: string; status: number };
 /// ```
+// What: `#[derive(Clone)]` lets one shared listing answer be copied to every waiting caller.
+// Why:  each caller's handler writes its own copy to that caller's open output and error.
+#[derive(Clone)]
 pub(crate) enum SizesAnswer {
     /// The call needs today's program,
     /// such as when a kept file is missing or too old.

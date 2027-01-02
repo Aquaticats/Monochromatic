@@ -41,6 +41,30 @@ use std::sync::{
     Mutex,
 };
 
+/// Import the map that maps one sign-in identity to its shared token record.
+/// What:
+///     `HashMap` looks up a token record by its sign-in identity in constant expected time.
+///     Its sibling `BTreeMap` keeps identities sorted instead of hashed.
+/// Why:
+///     The server finds one caller's token record by account and credential files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tokenPool = new Map<string, TokenState>();
+/// ```
+
+/// Import the owned path type of a gcloud configuration folder.
+/// What:
+///     `PathBuf` owns a filesystem path that may be joined with a file name.
+///     Its sibling `Path` borrows a path and cannot outlive its source.
+/// Why:
+///     A sign-in identity keeps the credential folder past the request that read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
+
 /// Import the zero length used as SQLite's busy timeout.
 /// What:
 ///     `Duration::ZERO` is a span of zero milliseconds.
@@ -126,8 +150,16 @@ use crate::gcloud::gcloud_http_agent::shared_http_agent;
 /// import { readGcloudCoreConfiguration } from './gcloud-configuration.ts';
 /// ```
 use crate::gcloud::gcloud_configuration::{
+    GcloudCoreConfiguration,
     gcloud_configuration_folder,
     read_gcloud_core_configuration,
+};
+
+/// Import the shared token pool and gcloud token command.
+use crate::gcloud::gcloud_shared_sign_ins::{
+    TokenState,
+    gcloud_print_access_token,
+    shared_token_state,
 };
 
 /// Import the shared bounded program runner for who asked.
@@ -186,58 +218,6 @@ const COMPUTE_API_URL: &str = "https://compute.googleapis.com/compute/v1";
 /// ```
 const GCLOUD_LOCAL_TEST_TOKEN: &str = "made-up-token-for-the-local-test-server";
 
-/// Longest the token command may run,
-/// in milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LIST_TIMEOUT_MS = 60_000;
-/// ```
-const LIST_TIMEOUT_MS: u64 = 60_000;
-
-/// How long a cached token must stay valid beyond now,
-/// in milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GCLOUD_TOKEN_MIN_VALID_MS = 5 * 60 * 1_000;
-/// ```
-const GCLOUD_TOKEN_MIN_VALID_MS: i64 = 5 * 60 * 1_000;
-
-/// Number below which a stored expiry is in seconds rather than milliseconds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const EPOCH_SECONDS_LIMIT = 1_000_000_000_000;
-/// ```
-const EPOCH_SECONDS_LIMIT: f64 = 1_000_000_000_000.0;
-
-/// Milliseconds in one second.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ONE_SECOND_MS = 1_000;
-/// ```
-const ONE_SECOND_MS: f64 = 1_000.0;
-
-/// The token one read holds and every token it has used.
-/// What:
-///     `TokenState` holds the current bearer token and every token used so none reaches a message.
-///     Its sibling is today's token provider closure.
-/// Why:
-///     Concurrent requests share one token and one redaction list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TokenState = { token?: string; tokens: Set<string> };
-/// ```
-struct TokenState {
-    /// Token sent with each request.
-    token: Option<String>,
-    /// Every token this read has used.
-    used: Vec<String>,
-}
-
 /// The HTTPS read setup shared by every request of one listing.
 /// What:
 ///     `GcloudReadContext` holds the API root,
@@ -266,8 +246,6 @@ pub(crate) struct GcloudReadContext {
     pub(crate) deadline_ms: u64,
     /// Wall-clock milliseconds when the read's deadline passes.
     pub(crate) deadline_at_ms: i64,
-    /// Whether requests go to a local test server.
-    pub(crate) local: bool,
     /// The asker whose environment and folder the token command runs with.
     who: WhoAsked,
     /// The current token and every token used by this read.
@@ -300,7 +278,6 @@ impl GcloudReadContext {
             agent: self.agent.clone(),
             deadline_ms,
             deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
-            local: self.local,
             who: self.who.clone(),
             state: Arc::clone(&self.state),
         };
@@ -369,13 +346,15 @@ impl GcloudReadContext {
             return Some(current.clone());
         }
         // What: the new token, or nothing when gcloud printed none.
-        // Why:  today's provider starts gcloud once for a rejected token.
-        let token: String = if self.local {
+        // Why:  today's provider starts gcloud once for a rejected token,
+        // and a local test server keeps its made-up token.
+        let token: String = if state.local_test {
             GCLOUD_LOCAL_TEST_TOKEN.to_owned()
         } else {
             gcloud_print_access_token(&self.who)?
         };
         state.token = Some(token.clone());
+        state.expires_at_ms = Option::None;
         if !state.used.iter().any(|used| return used == &token) {
             state.used.push(token.clone());
         }
@@ -449,6 +428,21 @@ fn is_local_compute_api_url(value: &str) -> bool {
 /// ```ts
 /// function readContext(deadlineMs: number): ReadContext | undefined { ... }
 /// ```
+/// Read the context of one listing,
+/// or ask for a hand-over when the address or token cannot be read.
+/// What:
+///     `pub(crate) fn read_context(deadline_ms: u64, who) -> Option<GcloudReadContext>` reads `MVM_GCLOUD_COMPUTE_API_URL`,
+///     uses a local test token when no configured account stands,
+///     uses a shared sign-in token when one does,
+///     and otherwise obtains a token from gcloud's token database or `gcloud auth print-access-token`.
+///     Its sibling is today's `readGcloudOverHttps` context construction.
+/// Why:
+///     A malformed local address or a token this program cannot get is handed over before any request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readContext(deadlineMs, who): ReadContext | undefined { ... }
+/// ```
 pub(crate) fn read_context(
     deadline_ms: u64,
     who: &WhoAsked,
@@ -460,214 +454,47 @@ pub(crate) fn read_context(
         .unwrap_or_default()
         .trim()
         .to_owned();
-    // What: the API root, local-server mark and first token.
-    // Why:  both the real and test addresses fill these three values.
-    let (base_url, local, token): (String, bool, String) = if !api_url.is_empty() {
+    // What: the caller's gcloud configuration when it can be read.
+    // Why:  a configured account names the sign-in whose token is shared.
+    let configuration: Option<GcloudCoreConfiguration> = read_gcloud_core_configuration(who);
+    // What: the API root and token record of this read.
+    // Why:  both the real and local addresses fill these two values.
+    let (base_url, state): (String, Arc<Mutex<TokenState>>) = if !api_url.is_empty() {
         if !is_local_compute_api_url(api_url.as_str()) {
             return None;
         }
-        (api_url, true, GCLOUD_LOCAL_TEST_TOKEN.to_owned())
+        // What: whether the caller has a configured account beside its local test server.
+        // Why:  a configured caller keeps its sign-in, while an empty one keeps the local test token.
+        let configured_account: bool = match configuration.as_ref() {
+            Some(settings) => !settings.account.is_empty(),
+            None => false,
+        };
+        if configured_account {
+            (api_url, shared_token_state(who, configuration.as_ref())?)
+        } else {
+            // What: the made-up token of a local test server.
+            // Why:  a test server asks no gcloud for a token unless its caller configures one.
+            let token: String = GCLOUD_LOCAL_TEST_TOKEN.to_owned();
+            let local_state: Arc<Mutex<TokenState>> = Arc::new(Mutex::new(TokenState {
+                token: Some(token.clone()),
+                expires_at_ms: Option::None,
+                used: vec![token],
+                local_test: true,
+            }));
+            (api_url, local_state)
+        }
     } else {
         (
             String::from(COMPUTE_API_URL),
-            false,
-            initial_access_token(who)?,
+            shared_token_state(who, configuration.as_ref())?,
         )
     };
-    // What: the token record with its first token remembered for redaction.
-    // Why:  no message may print the token this read sends.
-    let state: Arc<Mutex<TokenState>> = Arc::new(Mutex::new(TokenState {
-        token: Some(token.clone()),
-        used: vec![token],
-    }));
     return Some(GcloudReadContext {
         base_url,
         agent: shared_http_agent(),
         deadline_ms,
         deadline_at_ms: system_clock_ms() + i64::try_from(deadline_ms).unwrap_or(i64::MAX),
-        local,
         who: who.clone(),
         state,
     });
-}
-
-/// Obtain the first token from gcloud's database or command.
-/// What:
-///     `fn initial_access_token() -> Option<String>` reads the configured account's cached token from
-///     `access_tokens.db` when it stays valid for five more minutes,
-///     and otherwise runs `gcloud auth print-access-token`.
-///     Its sibling is today's `createGcloudAccessTokenProvider().get()`.
-/// Why:
-///     Reading the database first saves the second that starting gcloud costs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function firstToken() { const { account } = await readGcloudCoreConfiguration(); return readGcloudCachedAccessToken({ account }).token ?? await runGcloudPrintAccessToken(); }
-/// ```
-fn initial_access_token(who: &WhoAsked) -> Option<String> {
-    // What: the account gcloud is configured with, empty when config cannot be read.
-    // Why:  today's cached token row is keyed by that account.
-    let account: String = match read_gcloud_core_configuration(who) {
-        Some(configuration) => configuration.account,
-        None => String::new(),
-    };
-    if let Some(token) = cached_access_token(account.as_str(), system_clock_ms(), who) {
-        return Some(token);
-    }
-    return gcloud_print_access_token(who);
-}
-
-/// Read gcloud's cached access token from its read-only token database.
-/// What:
-///     `fn cached_access_token(account: &str, now_ms: i64) -> Option<String>` opens
-///     `access_tokens.db` read-only with no busy wait,
-///     reads the account's token and expiry,
-///     and answers it only when it is non-empty and valid for five more minutes.
-///     Its sibling is today's `readGcloudCachedAccessToken`.
-/// Why:
-///     A missing,
-///     locked or stale database row falls through to the gcloud command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readGcloudCachedAccessToken({ account, nowMs }): string | undefined { ... }
-/// ```
-fn cached_access_token(
-    account: &str,
-    now_ms: i64,
-    who: &WhoAsked,
-) -> Option<String> {
-    if account.is_empty() {
-        return None;
-    }
-    // What: gcloud's configuration folder, or nothing when HOME is unset.
-    // Why:  the token database sits there.
-    let folder: std::path::PathBuf = gcloud_configuration_folder(who)?;
-    // What: the token database path.
-    // Why:  SQLite opens this file without writing a journal.
-    let path: std::path::PathBuf = folder.join("access_tokens.db");
-    // What: the read-only connection flags.
-    // Why:  SQLITE_OPEN_READ_ONLY keeps gcloud's database unchanged and NO_MUTEX fits one thread.
-    let flags: OpenFlags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    let connection: Connection = Connection::open_with_flags(path.as_path(), flags).ok()?;
-    connection.busy_timeout(Duration::ZERO).ok()?;
-    let mut statement = connection
-        .prepare("SELECT access_token, token_expiry FROM access_tokens WHERE account_id = ?1")
-        .ok()?;
-    let mut rows = statement.query(rusqlite::params![account]).ok()?;
-    let row = match rows.next() {
-        Ok(Some(row)) => row,
-        _ => return None,
-    };
-    // What: the stored token text, or nothing when the column is not text or is blank.
-    // Why:  today's reader treats every other shape as no cached token.
-    let token: String = match row.get_ref(0) {
-        Ok(ValueRef::Text(bytes)) => String::from_utf8_lossy(bytes).trim().to_owned(),
-        _ => return None,
-    };
-    if token.is_empty() {
-        return None;
-    }
-    let expiry_ms: i64 = match row.get_ref(1) {
-        Ok(value) => token_expiry_ms(value)?,
-        Err(_) => return None,
-    };
-    if expiry_ms - now_ms < GCLOUD_TOKEN_MIN_VALID_MS {
-        return None;
-    }
-    return Some(token);
-}
-
-/// Read a stored token expiry as milliseconds since 1970.
-/// What:
-///     `fn token_expiry_ms(value: ValueRef) -> Option<i64>` reads a number as seconds or milliseconds
-///     and a text as gcloud's zone-less UTC timestamp or an ISO timestamp.
-///     Its sibling is today's `tokenExpiryMsOf`.
-/// Why:
-///     A token nearing its expiry is refused so the next request cannot lose its sign-in mid-read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function tokenExpiryMsOf(value: unknown): number { ... }
-/// ```
-fn token_expiry_ms(value: ValueRef<'_>) -> Option<i64> {
-    return match value {
-        ValueRef::Integer(integer) => {
-            if (integer as f64) < EPOCH_SECONDS_LIMIT {
-                Some(integer.saturating_mul(1_000))
-            } else {
-                Some(integer)
-            }
-        }
-        ValueRef::Real(number) => {
-            if !number.is_finite() {
-                return None;
-            }
-            let milliseconds: f64 = if number < EPOCH_SECONDS_LIMIT {
-                number * ONE_SECOND_MS
-            } else {
-                number
-            };
-            if milliseconds < 0.0 || milliseconds > (i64::MAX as f64) {
-                return None;
-            }
-            Some(milliseconds as i64)
-        }
-        ValueRef::Text(bytes) => {
-            let text: String = String::from_utf8_lossy(bytes).trim().to_owned();
-            if text.is_empty() {
-                return None;
-            }
-            let text_bytes: &[u8] = text.as_bytes();
-            let iso: String = if text_bytes.len() >= 19
-                && text_bytes[4] == b'-'
-                && text_bytes[7] == b'-'
-                && text_bytes[10] == b' '
-            {
-                format!("{}Z", text.replacen(' ', "T", 1))
-            } else {
-                text
-            };
-            return parse_moment(iso.as_str());
-        }
-        _ => None,
-    };
-}
-
-/// Read a token by running `gcloud auth print-access-token`.
-/// What:
-///     `fn gcloud_print_access_token() -> Option<String>` runs the command through the shared runner with
-///     today's sixty-second deadline,
-///     trims its standard output and checks it is one word.
-///     Its sibling is today's `runGcloudPrintAccessToken`.
-/// Why:
-///     A failed or unusable token leaves today's program to fall back to gcloud.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function runGcloudPrintAccessToken(): Promise<string> { ... }
-/// ```
-fn gcloud_print_access_token(who: &WhoAsked) -> Option<String> {
-    // What: the command's answer, or its start failure.
-    // Why:  the shared runner bounds it and captures both streams.
-    let answer = run_program_for(
-        who,
-        "gcloud",
-        &[],
-        &["auth", "print-access-token"],
-        &[],
-        Option::None,
-        Some(LIST_TIMEOUT_MS),
-    )
-    .ok()?;
-    if answer.timed_out || answer.status != Some(0) {
-        return None;
-    }
-    // What: the trimmed token text.
-    // Why:  today's command trims the printed newline before checking the token.
-    let printed: String = trim_javascript(answer.stdout.as_str()).to_owned();
-    if printed.is_empty() || printed.contains(' ') || printed.contains('\n') {
-        return None;
-    }
-    return Some(printed);
 }
