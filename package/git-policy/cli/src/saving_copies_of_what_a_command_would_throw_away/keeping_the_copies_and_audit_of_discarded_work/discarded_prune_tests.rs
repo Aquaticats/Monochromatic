@@ -474,9 +474,9 @@ fn a_writer_saving_during_a_pass_loses_no_copy() {
     // ```ts
     // const ran = channel<void>();
     // ```
-    let (ran_tx, ran_rx) = std::sync::mpsc::channel::<()>();
+    let (ran_tx, the_pass_ran) = std::sync::mpsc::channel::<()>();
     // A receiver alone cannot be shared with the writer thread; the lock lets it be.
-    let ran_rx = std::sync::Mutex::new(ran_rx);
+    let ran_rx = std::sync::Mutex::new(the_pass_ran);
     std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut made: Vec<PathBuf> = Vec::new();
