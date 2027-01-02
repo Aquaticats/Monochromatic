@@ -20,7 +20,7 @@
 /// ```ts
 /// import { DEV_TOOLS_RUSTUP_HOME } from '../../dev-tools-recipe-paths.ts';
 /// ```
-use crate::scripts_that_run_in_the_machine::fixed_guest_values::DEV_TOOLS_RUSTUP_HOME;
+use crate::lines_that_install_the_dev_tools::DEV_TOOLS_RUSTUP_HOME;
 
 /// What:
 ///     Import the POSIX quoting rule.
@@ -31,7 +31,7 @@ use crate::scripts_that_run_in_the_machine::fixed_guest_values::DEV_TOOLS_RUSTUP
 /// ```ts
 /// function phaseQuotedWord(word: string): string { return `'${word.replaceAll("'", `'\\''`)}'`; }
 /// ```
-use crate::scripts_that_run_in_the_machine::shell_words_and_guest_paths::posix_quoted_word;
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     The environment lines both phases export.

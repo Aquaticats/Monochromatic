@@ -304,7 +304,7 @@ export async function runCommitWithPorts({
       );
     }
     if (answerLine !== undefined) rl.info(answerLine,);
-    rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
+    rl.info(`mvm: ran ${chosen.machineName} on the ${provider} provider`,);
     /**
      Scripts this port builds itself, when it does not use the shared POSIX ones.
      */

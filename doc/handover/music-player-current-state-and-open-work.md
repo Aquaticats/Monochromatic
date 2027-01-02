@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T19:23:36-05:00.
+State of 2027-01-01T22:35:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -26,7 +26,21 @@ by the owner's word
 Offered an alpha without the whole window,
 or one at once and a second one later,
 the owner chose on 2027-01-01 "As planned,
-everything in one".
+everything in one",
+and chose it again at 22:42,
+told that scrolling in the new window is slower and that its mend has no known end.
+This is settled:
+nobody asks it again.
+On the owner's order the session that leads this asks itself every two hours "Can we parallelize better?"
+(a cron of the session,
+`23 */2 * * *`:
+it is gone after a restart,
+so set it again then,
+and delete it when the alpha is out).
+What went wrong up to here is in [Claude's limitations](../limitation/claude.md).
+Each batch of repairs to the window is built for the tablet and looked at there as soon as it is merged:
+the whole window first ran on the device at 22:18 that day,
+and showed in minutes what thousands of tests had not.
 On `main` since 2027-01-01T02:38 (`86fcce58e64`),
 and in no release:
 Roboto Flex in both apps with bold titles by grade (D218;
@@ -88,63 +102,83 @@ on the shared branch or on branches based on it:
   Settings too,
   each in a hand-written frame,
   and the old drawings are deleted.
-  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`:
-  the shared branch gets it once the desktop compiles there.
-  Its whole Android suite ran at 19:17 without the two classes that never ended
-  (`LicensesWiringTest`,
-  `SettingsPaneTabWiringTest`):
-  60 of 2,908 tests failed.
+  The newest joined state is the branch `feat/music-player-android-app-the-screens-joined-and-under-test`.
   The window itself,
   `AppWindow` of `app_window.slint`,
   stands behind a switch that is off (`wholeWindowFromSlintIsOn` in `WholeWindow.kt`):
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
   The whole suite runs with the window on by `./gradlew :app:testDebugUnitTest -PwholeWindow=true`.
-  What the window does not do yet has an agent each since 17:42,
-  on branches named `feat/music-player-android-app-the-generated-window-…`
-  and `…-talkback-and-tab-walk-the-generated-window-as-today`:
-  room for the system's bars,
-  the camera and the keyboard;
-  Search;
-  the template page;
-  Text size,
-  Memory,
-  Permissions and Licenses;
-  the song list;
-  the song menu and File details;
-  the folder list;
-  the player panel and the round button;
-  the order for TalkBack and the Tab key;
-  the first start,
-  the messages and the notification question.
-  When the suite is green with the window on,
-  the switch and the hand-written frames go
-  (`PlayerContent.kt`,
-  the bars,
-  `DeckButtonStage.kt` and the pages' own hosts).
-- Each of the 60 red tests has an agent since 19:20 at the latest:
-  the player panel and the round button,
-  which is half of them;
-  a loading circle that is there before the wait is over;
-  a player without songs whose buttons leave the list area at the largest text;
-  the template page's heading under its help line;
-  rows that the tests look for by their old texts;
-  the focus after Search;
-  Search's rows at 200 percent text.
-- **The last row of Settings cannot be scrolled into view beside an open page**,
-  so those two classes never end
-  (`fix/compose-from-slint-the-last-row-of-a-scrolled-page-can-be-reached`).
-- The desktop's letter strip,
-  Search and text sizes have 11 red tests on the shared screens
-  (`fix/music-player-desktop-app-the-letter-strip-search-and-text-sizes-pass-on-the-shared-screens`).
-- The folder title at the top is cut in the middle and its button shortens in steps,
-  in both apps (D226 on the joined branch;
-  `feat/music-player-the-folder-title-is-cut-in-the-middle-and-its-button-shortens-in-steps`).
-- **Measuring on the tablet** once the shared branch is green:
-  the time each page needs to open
-  (the first message took 271 ms against 48 in a test before the mends),
-  how the song list scrolls,
-  and the profile for compiling ahead
-  (`node bin/record-baseline-profile.ts --keep-app-data`).
+  All of its parts are joined since 21:40:
+  insets,
+  headers,
+  folder names and letter strip,
+  song list,
+  panel and round button,
+  song menu and File details,
+  messages,
+  first start,
+  Search,
+  Settings and its pages,
+  the order for TalkBack and the Tab key.
+  At `7b394ba8118` (22:22) the whole Android suite was green in the app's own frame,
+  2,981 tests,
+  and 35 of 2,962 failed with the window on;
+  20 of those are the Licenses page,
+  whose texts never arrived;
+  since `f1b2a729fef` they are green.
+  At 22:37 two of 765 tests in the classes of Settings,
+  Licenses,
+  folders and the window failed.
+  The Compose suites are green (290).
+  On the desktop,
+  Windows and the Mac only two cases of one fault failed,
+  a message in the wrong half of a wide window without songs,
+  and that is mended too (`c25c7f848be`).
+  What is left has an agent each:
+  - a component that was hidden once does not come back in the tests
+    (`fix/compose-from-slint-a-hidden-component-comes-back-when-it-is-shown-again`;
+    on the tablet the buttons of Search and Settings did come back);
+  - a player without songs in the window,
+    where one test never ends
+    (`fix/music-player-android-app-a-player-without-songs-stands-in-the-generated-window-as-before`:
+    leave `PlayerWithoutTracksWiringTest` out of a run with the window on until it is merged);
+  - a row of wide Settings that is pressed while a number is typed is missing from the tree afterwards
+    (`fix/music-player-android-app-another-settings-row-opens-and-is-marked-while-a-number-is-typed`);
+  - the window's first frame,
+    which shows the panel in another place
+    (`fix/music-player-android-app-the-generated-windows-first-frame-stands-where-it-stays`);
+  - what the tablet showed at 22:20 and no test had:
+    an element of no width drawn at full width
+    (`fix/compose-from-slint-an-element-with-no-width-draws-nothing`),
+    headers of the wide window pushed down by the status bar
+    (`fix/music-player-the-wide-headers-stand-between-the-status-bar-and-the-lists`),
+    page titles of wide Settings in the status bar or cut off
+    (`fix/music-player-the-page-titles-of-wide-settings-stand-beside-settings`);
+  - scrolling the songs is slower in the window:
+    on the tablet the median frame takes 19 ms against 8 to 14,
+    and 4.6 to 6.0 percent of the frames are late against 0.4 to 2.3
+    (`perf/music-player-android-app-scrolling-the-songs-draws-only-the-songs-again`).
+    The alpha waits for this one.
+  The switch and the old frames are being removed at the same time
+  (`refactor/music-player-android-app-the-app-draws-only-the-generated-window`),
+  and the tests that drew them move to the window
+  (`test/music-player-android-app-the-deck-tests-look-at-the-window`,
+  `…-the-header-and-message-tests-look-at-the-window`,
+  `…-the-settings-search-and-template-tests-look-at-the-window`):
+  the test sources compile again once all four are merged.
+- Opening the app may take up to a second (D228).
+  The window takes about 540 ms,
+  and about a second right after an install without a profile of its own:
+  measure that again with the new profile.
+- **The profile for compiling ahead** has to be recorded again on the tablet before a release,
+  because `verifyReleaseBaselineProfile` stops the build while the profile names rows that are gone
+  (`node bin/record-baseline-profile.ts --keep-app-data`;
+  the build for it is `build.release.to.record.its.profile`).
+- After the last merge:
+  the whole suites again,
+  the tour on the tablet at text sizes 1.0,
+  1.3 and 2.0,
+  and the numbers of scrolling.
 - The folder links `uses/` that the generator's crate needs are missing;
   they wait until the open branches of that crate are merged,
   because they move code between folders.
@@ -153,16 +187,21 @@ The owner answered the
 [five questions about the looks](../../package/music-player/design/questions/what-the-two-apps-still-draw-differently.html)
 on 2027-01-01,
 the first form of each.
-Open from that:
-the round button grows with the text on Android too,
-a tap on a message's words stays on the message there,
-and the next version of `monochromatic-nested-wayland-session` is released,
+The shared drawing does the first four already.
+Open from that is the release of `monochromatic-nested-wayland-session` 0.8.0,
 which the keyboard checks at GitHub need to be green.
+It was started at 21:35 and stopped at its own checks before anything was published:
+the crate lists test support of this repository with a version,
+and cargo looks for that on crates.io
+(mended in `file-enforcer` on `main`;
+the crate's own two lines wait on `fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`
+for a release of `file-enforcer`,
+which is asked in [questions for the owner](questions-for-the-owner.md)).
+Once those lines are on `main`,
+start it again with `dispatch-release.ts` of `package/crate-release/cli`.
+No release needs a dry run before it.
 
-One gap stays:
-the player panel does not move below a lying fold,
-because it stands at the window's foot and grows upwards;
-Android's stands below the fold and scrolls.
+On the joined branch the player panel now keeps its rows clear of a lying fold in both apps.
 No desktop system reports a fold today.
 
 On `main` since the landing of 2027-01-01T02:38,

@@ -65,7 +65,7 @@ pub struct ManifestFile {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CrateInfo = { manifest: ManifestFile; crateDir: string; packageName: string; packageVersion: string; selections: Map<string, string>; sites: UseSite[] };
+/// type CrateInfo = { manifest: ManifestFile; crateDir: string; packageName: string; packageVersion: string; neverPublished: boolean; selections: Map<string, string>; sites: UseSite[] };
 /// ```
 #[derive(Debug)]
 pub struct CrateInfo {
@@ -83,6 +83,10 @@ pub struct CrateInfo {
     /// `package.version`,
     /// or empty.
     pub package_version: String,
+    /// Whether `package.publish` is `false`,
+    /// so the crate goes to no registry and Cargo drops a dev-dependency
+    /// on it when it packs another crate.
+    pub never_published: bool,
     /// Dependency name to selected named catalog,
     /// in source order.
     pub selections: Vec<(String, String)>,
@@ -131,6 +135,17 @@ fn package_text(
         None => None,
     };
     return found.unwrap_or("").to_string();
+}
+
+/// Whether `[package]` declares `publish = false`,
+/// which keeps the crate off every registry;
+/// an absent key or a list of registries publishes it.
+fn package_never_published(package: Option<&dyn TableLike>) -> bool {
+    let found: Option<bool> = match package {
+        Some(table) => table.get("publish").and_then(Item::as_bool),
+        None => None,
+    };
+    return found == Some(false);
 }
 
 /// Reads `[package.metadata.rust-catalog.catalogs]`,
@@ -227,11 +242,13 @@ pub fn read_crate_info(
     let selections: Vec<(String, String)> = read_selections(&manifest.path, root, issues);
     let package_name: String = package_text(package, "name");
     let package_version: String = package_text(package, "version");
+    let never_published: bool = package_never_published(package);
     return Ok(CrateInfo {
         manifest: manifest.clone(),
         crate_dir: posix_dirname(&manifest.path),
         package_name,
         package_version,
+        never_published,
         selections,
         sites,
         document,

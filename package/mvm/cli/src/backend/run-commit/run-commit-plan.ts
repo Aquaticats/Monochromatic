@@ -46,6 +46,7 @@ import {
 } from './run-commit-pushes.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import { folderGitReadsRunIn, } from '../../folder-git-reads-run-in.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfMachineCarries, } from './what-a-run-commit-machine-carries.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
@@ -145,7 +146,7 @@ export type RunCommitPlan = {
    */
   readonly asNormalUser?: boolean;
   /**
-   Worktree root the run starts in.
+   Folder inside the worktree the run starts in.
    */
   readonly root: string;
   /**
@@ -252,17 +253,22 @@ export async function prepareRunCommitPlan({
     specs: args.push ?? [],
   },);
   /**
+   Top of the checkout the run starts in, found without asking Git, which the
+   wrapper refuses below the top: every later Git question names this folder.
+   */
+  const gitRoot = await folderGitReadsRunIn({ folder: root, },);
+  /**
    Commit the guest checks out, the named revision or the worktree's HEAD.
    */
   const source = await commitSourceOf({
     ...(args.commit === undefined ? {} : { commit: args.commit, }),
-    root,
+    root: gitRoot,
   },);
   /**
    Folded words the worktree or caller's prefix gives, shared by every place.
    */
   const worktreeWords = await runCommitWordsOf({
-    root,
+    root: gitRoot,
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
   },);
   /**
@@ -274,7 +280,7 @@ export async function prepareRunCommitPlan({
   /**
    Digest keeping two worktrees apart at every place.
    */
-  const digest = await worktreeDigestOf({ root, },);
+  const digest = await worktreeDigestOf({ root: gitRoot, },);
   /**
    Template name at Google Cloud's limit, used as the lock key and run record.
    */
@@ -293,7 +299,7 @@ export async function prepareRunCommitPlan({
    */
   const legacyTemplateName = (args.name === undefined)
     ? await legacyWorktreeMachineNameOf({
-      root,
+      root: gitRoot,
       ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     },)
     : undefined;
