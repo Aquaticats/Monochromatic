@@ -44,6 +44,34 @@ import {
 const LIST_TIMEOUT_MS: number = 60_000;
 
 /**
+ Environment variable overriding {@link LIST_TIMEOUT_MS}, in milliseconds, for
+ a test that cannot wait a real minute; invalid or non-positive values keep the
+ default.
+ */
+const LIST_TIMEOUT_ENV: string = 'MVM_PODMAN_LIST_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one listing command from {@link LIST_TIMEOUT_ENV} or
+ {@link LIST_TIMEOUT_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ podmanListTimeoutMs(); // 60_000 without the variable
+ ```
+ */
+export function podmanListTimeoutMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[LIST_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : LIST_TIMEOUT_MS;
+}
+
+/**
  Milliseconds one `podman rm` may take.
  */
 const RM_TIMEOUT_MS: number = 60_000;
@@ -150,7 +178,7 @@ export async function podmanList(): Promise<readonly VmInfo[]> {
       '--format',
       'json',
     ],
-    deadlineMs: LIST_TIMEOUT_MS,
+    deadlineMs: podmanListTimeoutMs(),
   },);
   if (answer.status !== 0) {
     throw new Error(
@@ -210,7 +238,7 @@ async function podmanStillStanding(fullName: string,): Promise<boolean> {
       '--format',
       'json',
     ],
-    deadlineMs: LIST_TIMEOUT_MS,
+    deadlineMs: podmanListTimeoutMs(),
   },);
   if (answer.status !== 0) {
     throw new Error(
