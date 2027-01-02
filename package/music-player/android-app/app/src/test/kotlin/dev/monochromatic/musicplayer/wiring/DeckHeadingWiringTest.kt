@@ -168,13 +168,21 @@ class DeckHeadingWiringTest {
     /** Deck background colour of the default light palette. */
     private val deckBackground: Color = FALLBACK_BASELINE_PALETTE.light.deck.toComposeColor()
 
-    /** True when a drawn pixel differs from the deck background and is opaque enough to be ink. */
+    /** Ink colour of the default light palette. */
+    private val inkColour: Color = FALLBACK_BASELINE_PALETTE.light.onSurface.toComposeColor()
+
+    /** Channel-distance sum between the deck background and the ink. */
+    private val inkSpan: Float = abs(deckBackground.red - inkColour.red) +
+        abs(deckBackground.green - inkColour.green) +
+        abs(deckBackground.blue - inkColour.blue)
+
+    /** True when a drawn pixel is at least half covered by ink over the deck background. */
     private fun isInk(color: Color): Boolean {
         /** Sum of channel differences from the deck background. */
         val distance: Float = abs(color.red - deckBackground.red) +
             abs(color.green - deckBackground.green) +
             abs(color.blue - deckBackground.blue)
-        return color.alpha > 0.5f && distance > 0.6f
+        return color.alpha > 0.5f && distance > inkSpan / 2f
     }
 
     /** Matches a node inside one of the window's player panels. */
