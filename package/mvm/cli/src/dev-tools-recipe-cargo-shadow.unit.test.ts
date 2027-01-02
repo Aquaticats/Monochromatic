@@ -300,7 +300,9 @@ async function exists(path: string,): Promise<boolean> {
     await access(path,);
     return true;
   }
-  catch {
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
     return false;
   }
 }

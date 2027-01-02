@@ -315,12 +315,12 @@ await describe({
            */
           // oxlint-disable-next-line no-await-in-loop -- one crate's manifest is read at a time.
           const manifest = await readFile(join(REPO_ROOT, folder, 'Cargo.toml',), 'utf8',);
-          for (const match of manifest.matchAll(/path = "([^"]+)"/gu,)) {
+          for (const part of manifest.split('path = "',).slice(1,)) {
             /**
-             Path value the manifest names.
+             Path value the manifest names, up to its closing quote.
              */
-            const value = match[1];
-            if ((value === undefined) || !value.startsWith('../'))
+            const value = part.slice(0, part.indexOf('"',),);
+            if (!value.startsWith('../',))
               continue;
             /**
              Folder that path dependency names.
