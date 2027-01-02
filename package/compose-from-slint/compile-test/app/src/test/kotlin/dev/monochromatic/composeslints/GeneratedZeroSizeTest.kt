@@ -209,7 +209,7 @@ class GeneratedZeroSizeTest {
         // Neither a width bar nor the rest of its parent is painted at 0 px.
         bitmap = picture()
         assertPixel(bitmap, 20, 20, WHITE, "the plain parent's width bar draws nothing at 0 px")
-        assertPixel(bitmap, 100, 20, WHITE, "the plain parent's width bar does not fill its parent at 0 px")
+        assertPixel(bitmap, 70, 20, WHITE, "the plain parent's width bar does not fill its parent at 0 px")
         assertPixel(bitmap, 20, 60, WHITE, "the layout's width bar draws nothing at 0 px")
         assertPixel(bitmap, 100, 60, WHITE, "the layout's width bar does not fill its layout at 0 px")
         // Set the width back to 20 px and wait for the layout and draw pass to settle.
