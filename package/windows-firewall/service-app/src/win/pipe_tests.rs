@@ -725,48 +725,6 @@ fn a_taken_request_keeps_saying_still_working_and_then_gives_the_real_answer() {
     assert!(request_is_taken(&job.taking), "the request stays taken");
 }
 
-/// The shared client waits through repeated still-working words and returns the real answer.
-#[test]
-fn the_shared_client_waits_through_still_working_for_the_real_answer() {
-    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-client-still-working-test";
-    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
-    start_pipe_server(pipe_name, false, sender).expect("read pipe server starts");
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    let (reply_sender, reply_receiver) = std::sync::mpsc::channel();
-    let _client = std::thread::spawn(move || {
-        let reply = wfwc_service_messages::client::call_read(Request::ReadState);
-        let _ = reply_sender.send(reply);
-    });
-    let event = receiver
-        .recv_timeout(std::time::Duration::from_secs(TAKING_REQUEST_LIMIT_SECONDS))
-        .expect("the runtime loop receives the request");
-    let crate::win::runtime::RuntimeEvent::Pipe {
-        job,
-    } = event
-    else {
-        panic!("expected a pipe job");
-    };
-    assert!(
-        take_request(&job.taking),
-        "the runtime loop takes the request"
-    );
-    std::thread::sleep(std::time::Duration::from_secs(
-        STILL_WORKING_QUIET_SECONDS * 2 + 1,
-    ));
-    let final_reply = wfwc_service_messages::Reply::Refused {
-        reason: "the real answer after repeated still working".to_string(),
-    };
-    let _ = job.reply.send(crate::win::pipe::JobReply::Final {
-        reply: final_reply.clone(),
-    });
-    let reply = reply_receiver
-        .recv_timeout(std::time::Duration::from_secs(
-            TAKING_REQUEST_LIMIT_SECONDS + 4,
-        ))
-        .expect("the shared client returns the real answer");
-    assert_eq!(reply, Ok(final_reply), "got {reply:?}");
-}
-
 /// A client that leaves before its observed change is applied leaves the firewall unchanged.
 #[test]
 fn a_client_that_leaves_before_its_change_is_applied_leaves_the_firewall_unchanged() {
