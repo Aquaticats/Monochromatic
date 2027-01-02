@@ -222,9 +222,7 @@ fn ends_in_number(domain: &str) -> bool {
     // ```ts
     // const hex = last.startsWith('0x') || last.startsWith('0X');
     // ```
-    let hex_digits: Option<&str> = last
-        .strip_prefix("0x")
-        .or_else(|| last.strip_prefix("0X"));
+    let hex_digits: Option<&str> = last.strip_prefix("0x").or_else(|| last.strip_prefix("0X"));
     // What: `match hex_digits` reads whether the hex marker stood.
     // Why:  only then are the rest read as hex digits.
     //
@@ -708,22 +706,21 @@ fn parse_ipv6(input: &str) -> Option<[u16; 8]> {
     // ```ts
     // const pieces = input.split('::');
     // ```
-    let (left_text, right_text, compressed): (&str, &str, bool) =
-        match input.split_once("::") {
-            // What: `Some((left, right))` unwraps the two sides of the mark.
-            // Why:  a second `::` on the right side is refused next.
-            Some((left, right)) => {
-                // What: `right.contains("::")` names a second compression mark.
-                // Why:  an IPv6 address has at most one.
-                if right.contains("::") {
-                    return None;
-                }
-                (left, right, true)
+    let (left_text, right_text, compressed): (&str, &str, bool) = match input.split_once("::") {
+        // What: `Some((left, right))` unwraps the two sides of the mark.
+        // Why:  a second `::` on the right side is refused next.
+        Some((left, right)) => {
+            // What: `right.contains("::")` names a second compression mark.
+            // Why:  an IPv6 address has at most one.
+            if right.contains("::") {
+                return None;
             }
-            // What: `None` is the arm for no compression mark.
-            // Why:  then the whole address is the left side.
-            None => (input, "", false),
-        };
+            (left, right, true)
+        }
+        // What: `None` is the arm for no compression mark.
+        // Why:  then the whole address is the left side.
+        None => (input, "", false),
+    };
     // What: `ipv6_groups_of(left_text, !compressed)` reads the left side, allowing an IPv4 ending only without compression.
     // Why:  the whole address may end in IPv4 only when its last part is on the left.
     //
@@ -1381,15 +1378,14 @@ pub(super) fn parse_authority(
     // ```ts
     // const colon = authority.indexOf(':');
     // ```
-    let (host_text, port_text): (&str, Option<&str>) =
-        match authority.split_once(':') {
-            // What: `Some((host, digits))` unwraps the host and the text after the colon.
-            // Why:  the port parser reads the text after the colon.
-            Some((host, digits)) => (host, Some(digits)),
-            // What: `None` is the arm for an authority with no colon.
-            // Why:  then the whole authority is the host and no port stood.
-            None => (authority, None),
-        };
+    let (host_text, port_text): (&str, Option<&str>) = match authority.split_once(':') {
+        // What: `Some((host, digits))` unwraps the host and the text after the colon.
+        // Why:  the port parser reads the text after the colon.
+        Some((host, digits)) => (host, Some(digits)),
+        // What: `None` is the arm for an authority with no colon.
+        // Why:  then the whole authority is the host and no port stood.
+        None => (authority, None),
+    };
     // What: `host_text.is_empty()` is true for an authority with no host.
     // Why:  no host names no machine to fetch from.
     if host_text.is_empty() {

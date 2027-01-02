@@ -341,8 +341,7 @@ fn punycode_encode(label: &str) -> Option<String> {
                     // ```ts
                     // output += punycodeDigit(t + (q - t) % (36 - t));
                     // ```
-                    let digit: u32 =
-                        (threshold + (q - threshold) % (36 - threshold)) as u32;
+                    let digit: u32 = (threshold + (q - threshold) % (36 - threshold)) as u32;
                     output.push(punycode_digit(digit));
                     // What: `(q - threshold) / (36 - threshold)` is the delta left.
                     // Why:  the written digit is taken out of the delta.

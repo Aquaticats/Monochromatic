@@ -300,11 +300,7 @@ pub fn remote_name_of(
         // ```ts
         // const args = ['config', '--get', key];
         // ```
-        let args: Vec<String> = vec![
-            String::from("config"),
-            String::from("--get"),
-            key.clone(),
-        ];
+        let args: Vec<String> = vec![String::from("config"), String::from("--get"), key.clone()];
         // What: `ask_one(...)` asks the config question with the query limit.
         // Why:  a setting's absence answers empty text.
         //
@@ -312,8 +308,7 @@ pub fn remote_name_of(
         // ```ts
         // const answer = await gitQueryOf({ args, root });
         // ```
-        let answer: GitAnswer =
-            ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
+        let answer: GitAnswer = ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
         // What: `answer.status == 0` chooses the trimmed value or empty text.
         // Why:  a failed read stands for an absent setting.
         //
@@ -358,8 +353,7 @@ pub fn remote_name_of(
     let args: Vec<String> = vec![String::from("remote")];
     // What: `ask_one(...)` lists the repository's remote names.
     // Why:  the fallback looks for `origin` among them.
-    let remotes: GitAnswer =
-        ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
+    let remotes: GitAnswer = ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
     // What: `remotes.status != 0` is true when the listing failed.
     // Why:  a failed listing names no remote.
     if remotes.status != 0 {
@@ -463,8 +457,7 @@ pub fn remote_refs_of(
     // ```ts
     // const answer = await gitQueryOf({ args, root });
     // ```
-    let answer: GitAnswer =
-        ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
+    let answer: GitAnswer = ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
     // What: `answer.status != 0` is true when Git failed the listing.
     // Why:  today's program treats it as the remote not answering.
     if answer.status != 0 {
@@ -553,8 +546,7 @@ pub fn branch_holding_of(
     // ```ts
     // const answer = await gitQueryOf({ args, root });
     // ```
-    let answer: GitAnswer =
-        ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
+    let answer: GitAnswer = ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
     // What: `answer.status != 0` is true when Git failed the listing.
     // Why:  today's program answers its no-branch sentinel then.
     if answer.status != 0 {
@@ -643,8 +635,7 @@ fn any_tip_reaches_commit_of(
     }
     // What: `ask_one(...)` asks the ancestry question with the query limit.
     // Why:  a failed question answers no ancestry.
-    let answer: GitAnswer =
-        ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
+    let answer: GitAnswer = ask_one(ask_git, root, args.as_slice(), GIT_QUERY_TIMEOUT_MS)?;
     // What: `answer.status != 0` is true when Git could not read the ancestry.
     // Why:  today's program treats a failed question as no tip reaching.
     if answer.status != 0 {

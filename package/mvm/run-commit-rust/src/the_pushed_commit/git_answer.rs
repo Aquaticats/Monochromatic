@@ -146,8 +146,7 @@ pub struct GitAnswer {
 /// ```ts
 /// type AskGit = (args: { root: string; args: readonly string[]; input?: string; longestMs: number }) => Promise<GitAnswer>;
 /// ```
-pub type AskGit<'a> =
-    &'a dyn Fn(&str, &[String], Option<&str>, u64) -> Result<GitAnswer, String>;
+pub type AskGit<'a> = &'a dyn Fn(&str, &[String], Option<&str>, u64) -> Result<GitAnswer, String>;
 
 /// Why a query gave no answer,
 /// in words for a message.
@@ -190,8 +189,7 @@ pub fn git_failure_words_of(answer: &GitAnswer) -> String {
             // ```ts
             // String(answer.endedAfterMs / MILLISECONDS_PER_SECOND)
             // ```
-            let seconds: String =
-                (passed_ms as f64 / MILLISECONDS_PER_SECOND as f64).to_string();
+            let seconds: String = (passed_ms as f64 / MILLISECONDS_PER_SECOND as f64).to_string();
             // What: `format!(...)` builds the owned sentence with the seconds in it.
             // Why:  the caller puts it after its own refusal words.
             //
@@ -199,9 +197,7 @@ pub fn git_failure_words_of(answer: &GitAnswer) -> String {
             // ```ts
             // return `Git had not answered after ${...} seconds and was ended`;
             // ```
-            return format!(
-                "Git had not answered after {seconds} seconds and was ended"
-            );
+            return format!("Git had not answered after {seconds} seconds and was ended");
         }
         // What: `None` is the arm where Git ended by itself.
         // Why:  its exit status and its own words then carry the reason.

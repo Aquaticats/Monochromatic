@@ -52,65 +52,28 @@
 //! - `folder_git_reads_run_in.rs`:
 //!   the checkout top found by walking up to the nearest `.git` marker.
 
-/// The text cuts,
-/// the full-hash test and the long-output quote.
-mod text_and_hashes;
-/// One Git answer,
-/// its limits and its failure words.
-mod git_answer;
-/// One hex digit and one punycode host label.
-mod url_host_punycode;
-/// Hosts,
-/// IPv4 and IPv6 addresses,
-/// and one authority's host and port.
-mod url_host_address;
-/// The anonymous remote URL and the push command.
-mod remote_url;
-/// The Git questions about the remote and one commit.
-mod remote_questions;
 /// The commit a run takes,
 /// or why its folder is refused.
 mod commit_source;
 /// The checkout top found without asking Git.
 mod folder_git_reads_run_in;
+/// One Git answer,
+/// its limits and its failure words.
+mod git_answer;
+/// The Git questions about the remote and one commit.
+mod remote_questions;
+/// The anonymous remote URL and the push command.
+mod remote_url;
+/// The text cuts,
+/// the full-hash test and the long-output quote.
+mod text_and_hashes;
+/// Hosts,
+/// IPv4 and IPv6 addresses,
+/// and one authority's host and port.
+mod url_host_address;
+/// One hex digit and one punycode host label.
+mod url_host_punycode;
 
-/// The time limit of one host Git query.
-pub use git_answer::GIT_QUERY_TIMEOUT_MS;
-/// The time limit of the worktree status query.
-pub use git_answer::GIT_STATUS_TIMEOUT_MS;
-/// What one host Git query answered.
-pub use git_answer::GitAnswer;
-/// Asks Git one question and answers with both of its streams.
-pub use git_answer::AskGit;
-/// Why a query gave no answer,
-/// in words for a message.
-pub use git_answer::git_failure_words_of;
-/// Whether one text is a full Git commit hash.
-pub use text_and_hashes::is_full_commit_hash_of;
-/// A remote URL the machine can fetch with no credential,
-/// or its refusal.
-pub use remote_url::AnonymousRemoteUrl;
-/// The anonymous URL of a configured remote,
-/// with no credential in it.
-pub use remote_url::anonymous_remote_url_of;
-/// The command a person runs to push the commit.
-pub use remote_url::push_command_of;
-/// What the remote listed for its branches and tags,
-/// or that it did not answer.
-pub use remote_questions::RemoteRefs;
-/// Whether one commit is proven published at the remote.
-pub use remote_questions::PublishedAtRemote;
-/// Reads the configured remote URL of one remote name.
-pub use remote_questions::remote_url_of;
-/// Reads the remote a plain push of the worktree's branch would use.
-pub use remote_questions::remote_name_of;
-/// Asks the remote for its refs and answers every full hash it listed.
-pub use remote_questions::remote_refs_of;
-/// A local branch that holds one commit,
-/// if one does.
-pub use remote_questions::branch_holding_of;
-/// Whether the remote proves the commit is published.
-pub use remote_questions::is_published_at_remote_of;
 /// One commit a machine can fetch from its anonymous remote.
 pub use commit_source::CommitSource;
 /// Reads the commit and anonymous remote URL a run takes,
@@ -122,3 +85,40 @@ pub use commit_source::full_machine_name_of;
 /// the checkout top,
 /// without asking Git.
 pub use folder_git_reads_run_in::folder_git_reads_run_in;
+/// Asks Git one question and answers with both of its streams.
+pub use git_answer::AskGit;
+/// The time limit of one host Git query.
+pub use git_answer::GIT_QUERY_TIMEOUT_MS;
+/// The time limit of the worktree status query.
+pub use git_answer::GIT_STATUS_TIMEOUT_MS;
+/// What one host Git query answered.
+pub use git_answer::GitAnswer;
+/// Why a query gave no answer,
+/// in words for a message.
+pub use git_answer::git_failure_words_of;
+/// Whether one commit is proven published at the remote.
+pub use remote_questions::PublishedAtRemote;
+/// What the remote listed for its branches and tags,
+/// or that it did not answer.
+pub use remote_questions::RemoteRefs;
+/// A local branch that holds one commit,
+/// if one does.
+pub use remote_questions::branch_holding_of;
+/// Whether the remote proves the commit is published.
+pub use remote_questions::is_published_at_remote_of;
+/// Reads the remote a plain push of the worktree's branch would use.
+pub use remote_questions::remote_name_of;
+/// Asks the remote for its refs and answers every full hash it listed.
+pub use remote_questions::remote_refs_of;
+/// Reads the configured remote URL of one remote name.
+pub use remote_questions::remote_url_of;
+/// A remote URL the machine can fetch with no credential,
+/// or its refusal.
+pub use remote_url::AnonymousRemoteUrl;
+/// The anonymous URL of a configured remote,
+/// with no credential in it.
+pub use remote_url::anonymous_remote_url_of;
+/// The command a person runs to push the commit.
+pub use remote_url::push_command_of;
+/// Whether one text is a full Git commit hash.
+pub use text_and_hashes::is_full_commit_hash_of;

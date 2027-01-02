@@ -447,8 +447,7 @@ fn is_double_dot(segment: &str) -> bool {
 fn is_single_dot(segment: &str) -> bool {
     // What: `.eq_ignore_ascii_case` reads `.` or `%2e` in either letter case.
     // Why:  the URL standard treats `%2E` as it treats `%2e`.
-    return segment.eq_ignore_ascii_case(".")
-        || segment.eq_ignore_ascii_case("%2e");
+    return segment.eq_ignore_ascii_case(".") || segment.eq_ignore_ascii_case("%2e");
 }
 
 /// One path written as the URL standard writes it.
@@ -668,15 +667,14 @@ pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
     // ```ts
     // const parsed = new URL(trimmed);
     // ```
-    let (scheme_text, rest): (&str, &str) =
-        match scheme_split(cleaned.as_str()) {
-            // What: `Some((scheme, rest))` unwraps the scheme and the rest.
-            // Why:  the scheme decides the rewrite below.
-            Some((scheme, rest)) => (scheme, rest),
-            // What: `None` is the arm for a text with no scheme.
-            // Why:  `new URL` would refuse to parse it.
-            None => return AnonymousRemoteUrl::Refused,
-        };
+    let (scheme_text, rest): (&str, &str) = match scheme_split(cleaned.as_str()) {
+        // What: `Some((scheme, rest))` unwraps the scheme and the rest.
+        // Why:  the scheme decides the rewrite below.
+        Some((scheme, rest)) => (scheme, rest),
+        // What: `None` is the arm for a text with no scheme.
+        // Why:  `new URL` would refuse to parse it.
+        None => return AnonymousRemoteUrl::Refused,
+    };
     // What: `.to_ascii_lowercase()` spells the scheme in lowercase.
     // Why:  a scheme is case-insensitive, and the URL standard writes it lowercase.
     //
@@ -800,8 +798,7 @@ pub fn anonymous_remote_url_of(url: &str) -> AnonymousRemoteUrl {
         // What: `.find('?')` and `.find('#')` name where the path ends.
         // Why:  a query or fragment never stands in the rewritten URL.
         let query_end: usize = after_authority.find('?').unwrap_or(after_authority.len());
-        let fragment_end: usize =
-            after_authority.find('#').unwrap_or(after_authority.len());
+        let fragment_end: usize = after_authority.find('#').unwrap_or(after_authority.len());
         // What: `query_end.min(fragment_end)` ends the path at the earlier of the two.
         // Why:  whichever stands first ends the pathname.
         let end: usize = query_end.min(fragment_end);
