@@ -3593,7 +3593,7 @@ fn two_forces_scan_before_the_head_of_a_clone_with_no_snapshot_of_its_own() {
     // ```ts
     // const pool = LivePool.healthy(ORIGIN_OWN_NAME); for (const list of pool.lists) list.clear();
     // ```
-    let mut pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
     for listed in pool.lists.borrow_mut().iter_mut() {
         listed.1.clear();
     }
