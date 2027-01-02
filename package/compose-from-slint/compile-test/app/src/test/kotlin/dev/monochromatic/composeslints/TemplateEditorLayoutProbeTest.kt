@@ -45,7 +45,7 @@ class TemplateEditorLayoutProbeTest {
         state.title.set("Track rows")
         state.text.set("\$tf(mi(len), m:ss)\$")
         state.helpSignature.set("tf(seconds, [format])")
-        state.helpDescription.set("The format of the seconds field.")
+        state.helpDescription.set("The format of the seconds field, such as m:ss or mm:ss, with enough words to wrap across several lines at this width and make the help block taller than the reserved room under the field.")
         state.hasHelp.set(false)
         composeTestRule.setContent {
             MaterialTheme {
