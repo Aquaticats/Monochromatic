@@ -318,9 +318,11 @@ fun MaxLinesText(
         val layoutResult = if (installed != null && text.isNotEmpty()) {
             state.maxLinesTextLayout(
                 installed = installed,
+                text = text,
                 widthPx = measureWidthPx,
                 softWrap = softWrap,
                 origin = "draw",
+                density = density,
             ).layout
         } else {
             // Count this layout at the logical width the drawing asks for, while a scroll test measures.

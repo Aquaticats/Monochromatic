@@ -829,6 +829,8 @@ internal fun measureMaxLinesText(
     style: TextStyle,
     // The step that asked for this layout, such as a height or the drawing.
     origin: String,
+    // The density and font scale this layout is converted with.
+    density: Density = metrics.density,
 ): SlintWrappedText {
     // The width limit the measurer takes; unbounded uses Compose's default infilled constraints.
     val constraints = if (widthPx == Constraints.Infinity) {
@@ -840,7 +842,7 @@ internal fun measureMaxLinesText(
     val recordedWidth = if (widthPx == Constraints.Infinity) {
         Float.POSITIVE_INFINITY
     } else {
-        widthPx.toFloat() / metrics.density.density
+        widthPx.toFloat() / density.density
     }
     // Count this layout so a scroll test reports each text's layouts and widths.
     SlintMeasurement.recordTextLayout(text = text, width = recordedWidth, origin = origin)
@@ -851,7 +853,7 @@ internal fun measureMaxLinesText(
         softWrap = softWrap,
         maxLines = Int.MAX_VALUE,
         constraints = constraints,
-        density = metrics.density,
+        density = density,
     )
     // The number of lines the element keeps; lines beyond max-lines take no room.
     val keptLineCount = if (maxLines > 0) minOf(maxLines, measured.lineCount) else measured.lineCount

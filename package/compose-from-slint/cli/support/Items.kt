@@ -120,6 +120,14 @@ import androidx.compose.ui.text.style.TextAlign
 // import { Constraints } from '@compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.Constraints
+// What: `androidx.compose.ui.unit.Density` holds the pixel density and font scale a text layout uses.
+// Why: a max-lines layout is shared only when the layout info and the drawing use the same density.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Density } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Density
 // What: `kotlin.math.roundToInt` converts a logical width to the whole pixel width Compose lays out at.
 // Why: base info and drawing must produce the same width key for their shared layout.
 //
@@ -1036,6 +1044,10 @@ private data class WrappedTextKey(
     val widthPx: Int,
     // Whether the text wraps at word boundaries for this layout.
     val softWrap: Boolean,
+    // The pixel density the layout is converted with.
+    val densityValue: Float,
+    // The font scale the layout is converted with.
+    val fontScale: Float,
 )
 
 // What: `class TextState : ItemState()` is a text element with its characters and font.
@@ -1210,16 +1222,18 @@ open class TextState : ItemState() {
     // ```
     internal fun maxLinesTextLayout(
         installed: SlintTextMetrics,
+        text: String,
         widthPx: Int,
         softWrap: Boolean,
         origin: String,
+        density: Density = installed.density,
     ): SlintWrappedText {
         // The horizontal alignment the max-lines drawing uses.
         val alignment = slintTextAlign(horizontalAlignment.value)
         // The family the text draws with, resolved once for the key and measurement.
         val family = resolvedFontFamily
         // The characters of this text.
-        val characters = text.value
+        val characters = text
         // The inputs that determine the wrapped layout for the drawing.
         val key = WrappedTextKey(
             metrics = installed,
@@ -1235,6 +1249,8 @@ open class TextState : ItemState() {
             textAlign = alignment,
             widthPx = widthPx,
             softWrap = softWrap,
+            densityValue = density.density,
+            fontScale = density.fontScale,
         )
         // Return the kept layout while its inputs stay equal.
         val kept = wrappedText
@@ -1275,6 +1291,8 @@ open class TextState : ItemState() {
             canReuseNatural &&
             natural != null &&
             naturalKey == naturalTextKey &&
+            density.density == installed.density.density &&
+            density.fontScale == installed.density.fontScale &&
             natural.layout.lineCount == 1 &&
             (widthPx == Constraints.Infinity || natural.layout.size.width <= widthPx)
         ) {
@@ -1321,6 +1339,7 @@ open class TextState : ItemState() {
             lineHeightFactor = lineHeightFactor.value,
             style = style,
             origin = origin,
+            density = density,
         )
         wrappedTextKey = key
         wrappedText = measured
@@ -1381,6 +1400,7 @@ open class TextState : ItemState() {
             }
             return maxLinesTextLayout(
                 installed = installed,
+                text = text.value,
                 widthPx = widthPx,
                 softWrap = wrap.value != TextWrap.NoWrap,
                 origin = "height",
