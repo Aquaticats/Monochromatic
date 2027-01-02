@@ -751,6 +751,7 @@ fn the_hooks_service_takes_a_new_hook_in_every_state() {
         ask_to_end: &ask_to_end,
         serves_at_once,
         bound: Some(check_bound),
+        left_out_states: &[],
     };
     // What: outcomes of every state the shared check ran.
     // Why:  the test's report names every state's answer and time, whether green or red.

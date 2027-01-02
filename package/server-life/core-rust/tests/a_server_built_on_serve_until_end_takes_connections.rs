@@ -485,6 +485,7 @@ fn a_small_server_on_serve_until_end_passes_the_shared_check_in_all_six_states()
         ask_to_end: &ask_to_end,
         serves_at_once: SERVES_AT_ONCE,
         bound: None,
+        left_out_states: &[],
     };
     return a_server_always_takes_connections(server)
         .expect("the server built on serve_until_end takes a new client in every state");

@@ -659,6 +659,7 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
         ask_to_end: &ask_to_end,
         serves_at_once: CLIENTS_AT_ONCE,
         bound: Some(CHECK_BOUND),
+        left_out_states: &[],
     };
     if let Err(error) = a_server_always_takes_connections(server) {
         let mut logs: Vec<(String, String)> = Vec::new();

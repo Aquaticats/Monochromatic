@@ -380,6 +380,22 @@ pub struct ServerUnderCheck<'a> {
     /// // boundMs?: number;
     /// ```
     pub bound: Option<Duration>,
+    /// What:
+    ///  States left out by name,
+    ///  each with the written reason it is left out.
+    ///  Its sibling is `bound`,
+    ///  which shortens waits instead of leaving a state out.
+    /// Why:
+    ///  This is for a state the runtime itself answers,
+    ///  never for one that is hard.
+    ///  The check prints each reason and runs every other state;
+    ///  an empty reason or leaving out every state is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // leftOutStates?: ReadonlyArray<readonly [stateName: string, reason: string]>;
+    /// ```
+    pub left_out_states: &'a [(&'static str, &'a str)],
 }
 
 /// What:

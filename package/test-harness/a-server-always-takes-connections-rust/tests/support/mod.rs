@@ -184,6 +184,16 @@ impl TestServer {
         &self,
         bound: Option<Duration>,
     ) -> Result<(), ServerTookNobody> {
+        return self.check_leaving_out(bound, &[]);
+    }
+
+    /// Runs the check with this server,
+    /// the caller's bound and states left out with their reasons.
+    pub fn check_leaving_out(
+        &self,
+        bound: Option<Duration>,
+        left_out_states: &[(&'static str, &str)],
+    ) -> Result<(), ServerTookNobody> {
         let executable: PathBuf = std::env::current_exe().expect("find this test binary");
         let start_fault: Fault = self.fault;
         let start_socket: PathBuf = self.socket.clone();
@@ -266,6 +276,7 @@ impl TestServer {
             ask_to_end: &ask_to_end,
             serves_at_once: self.serves_at_once,
             bound,
+            left_out_states,
         };
         return a_server_always_takes_connections(server);
     }

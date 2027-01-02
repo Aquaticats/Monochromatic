@@ -192,3 +192,88 @@ fn binding_late_after_starting_fails_the_just_started_state() {
         "the failure must say the client got no connection and after how long:\n{failure}"
     );
 }
+
+#[test]
+fn leaving_out_one_state_runs_the_other_five() {
+    let server = TestServer::new(Fault::NeedsAThread);
+    let error = server
+        .check_leaving_out(
+            Some(RED_BOUND),
+            &[(NO_OPEN_FILE_IS_LEFT, "the runtime itself answers this state")],
+        )
+        .expect_err("the broken no-further-thread state must still be reported");
+    let failure: String = error.to_string();
+    assert!(
+        failure.contains(NO_FURTHER_THREAD),
+        "the failure must name the broken no-further-thread state:\n{failure}"
+    );
+    assert!(
+        !failure.contains(NO_OPEN_FILE_IS_LEFT),
+        "the left-out no-open-file state must not be run:\n{failure}"
+    );
+}
+
+#[test]
+fn leaving_out_the_no_open_file_state_lets_a_server_with_only_that_fault_pass() {
+    let server = TestServer::new(Fault::StopsWhenNoOpenFileIsLeft);
+    server
+        .check_leaving_out(
+            Some(RED_BOUND),
+            &[(NO_OPEN_FILE_IS_LEFT, "the runtime itself answers this state")],
+        )
+        .expect("the only faulty state was left out, so the check must pass");
+}
+
+#[test]
+fn leaving_out_a_state_with_an_empty_reason_is_refused() {
+    for empty_reason in ["", "   "] {
+        let server = TestServer::new(Fault::Right);
+        let error = server
+            .check_leaving_out(
+                Some(RED_BOUND),
+                &[(NO_OPEN_FILE_IS_LEFT, empty_reason)],
+            )
+            .expect_err("an empty reason must be refused");
+        let failure: String = error.to_string();
+        assert!(
+            failure.contains("empty reason"),
+            "the refusal must say the reason is empty:\n{failure}"
+        );
+    }
+}
+
+#[test]
+fn leaving_out_every_state_is_refused() {
+    let server = TestServer::new(Fault::Right);
+    let error = server
+        .check_leaving_out(
+            Some(RED_BOUND),
+            &[
+                (ALL_WORK_IS_STUCK, "reason"),
+                (CLIENTS_THAT_SAY_NOTHING, "reason"),
+                (NO_OPEN_FILE_IS_LEFT, "reason"),
+                (NO_FURTHER_THREAD, "reason"),
+                (JUST_STARTED, "reason"),
+                (ENDING_AND_WAITING, "reason"),
+            ],
+        )
+        .expect_err("leaving out every state must be refused");
+    let failure: String = error.to_string();
+    assert!(
+        failure.contains("every state"),
+        "the refusal must say every state was left out:\n{failure}"
+    );
+}
+
+#[test]
+fn leaving_out_a_state_name_the_check_does_not_know_is_refused() {
+    let server = TestServer::new(Fault::Right);
+    let error = server
+        .check_leaving_out(Some(RED_BOUND), &[("not a state", "reason")])
+        .expect_err("an unknown state name must be refused");
+    let failure: String = error.to_string();
+    assert!(
+        failure.contains("not one of the six states"),
+        "the refusal must say the state name is unknown:\n{failure}"
+    );
+}
