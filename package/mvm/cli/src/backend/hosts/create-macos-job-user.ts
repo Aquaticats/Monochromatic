@@ -136,6 +136,13 @@ export function jobUserSandboxProfile(base: string,): string {
   lines.push(
     `(allow file-read* (subpath ${JSON.stringify(base,)}))`,
     `(allow file-write* (subpath ${JSON.stringify(base,)}))`,
+    `(deny file-write* (subpath ${JSON.stringify(join(base, 'home', '.ssh',),)}))`,
+    `(deny file-read* (subpath ${JSON.stringify(join(base, 'ssh',),)}))`,
+    '(deny process-exec (literal "/usr/bin/crontab") (literal "/usr/bin/at") (literal "/bin/launchctl") (literal "/usr/bin/open") (literal "/usr/bin/osascript"))',
+    '(deny job-creation)',
+    '(deny appleevent-send)',
+    '(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd") (global-name-regex #"^com\\.apple\\.lsd\\.") (global-name-regex #"^com\\.apple\\.coreservices\\.launch"))',
+    '(deny network-outbound (remote ip "localhost:22"))',
     '',
   );
   return lines.join('\n',);

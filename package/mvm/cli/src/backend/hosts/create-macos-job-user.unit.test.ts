@@ -203,7 +203,7 @@ await describe({
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData"))',);
         expect(profile,).toContain('(allow file-read* (literal "/Volumes/MacData/agent/trial/users"))',);
         expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData"))',);
-        expect(profile.split('\n',).filter((line,) => line.includes('(literal',),).length,).toBe(4,);
+        expect(profile.split('\n',).filter((line,) => line.startsWith('(allow file-read* (literal',),).length,).toBe(4,);
       },
     },),
     it({
@@ -214,7 +214,7 @@ await describe({
         expect(profile,).toContain('(deny file-read* (subpath "/Volumes/MacData/job-users/jobtest/ssh"))',);
         const lines = profile.split('\n',);
         const allowBase = lines.findIndex((line,) => line.includes('(allow file-write* (subpath "/Volumes/MacData/job-users/jobtest"))',),);
-        const denySshWrite = lines.findIndex((line,) => line.includes('(deny file-write*',),);
+        const denySshWrite = lines.findIndex((line,) => line.includes('(deny file-write* (subpath "/Volumes/MacData/job-users/jobtest/home/.ssh"))',),);
         expect(allowBase,).toBeGreaterThan(-1,);
         expect(denySshWrite,).toBeGreaterThan(allowBase,);
       },
