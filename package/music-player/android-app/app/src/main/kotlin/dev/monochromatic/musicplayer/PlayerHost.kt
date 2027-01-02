@@ -2503,6 +2503,9 @@ fun playerHost(
                     pendingFocus = pendingFocus,
                     requestFocusZone = { zone -> pendingFocus = zone },
                     reportZone = reportKeyZone,
+                    settingsListShown = route == PlayerRoute.Settings || route == PlayerRoute.Licenses ||
+                        route == PlayerRoute.TextSize || route == PlayerRoute.Memory ||
+                        route == PlayerRoute.Permissions,
                 )
                 wholeWindowInsets(window = window)
                 wholeWindowDeck(

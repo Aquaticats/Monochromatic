@@ -50,22 +50,25 @@ internal fun wholeWindowFocus(
     requestFocusZone: (HostKeyZone) -> Unit,
     // Reports a list focus change from the window to the host's key state.
     reportZone: (HostKeyZone, Boolean) -> Unit,
+    // Whether the window draws the Settings list now.
+    settingsListShown: Boolean,
 ) {
-    // What:     `LaunchedEffect(window)` waits for the Settings page state the window makes when Settings opens and
-    //           sets its Tab behaviour once.
+    // What:     `LaunchedEffect(window, settingsListShown)` waits for the Settings page state the window makes when
+    //           Settings opens and sets its Tab behaviour once.
     // Why:      On Android Tab moves the keyboard position from row to row in Settings (as in the hand-written
     //           list), while the desktop list is one Tab stop; the shared page calls that difference
     //           `tab-moves-rows`, false by default.
-    LaunchedEffect(window) {
-        while (true) {
-            /** The Settings page state, made by the window while it draws the page, or null until then. */
-            val page = window.state.scope_AppWindow_settingsPanesState?.scope_AppWindow_settingsPageState
-            if (page != null) {
-                page.tabMovesRows.setIfChanged(true)
-                break
-            }
-            withFrameNanos { }
+    LaunchedEffect(window, settingsListShown) {
+        if (!settingsListShown) {
+            return@LaunchedEffect
         }
+        /** The Settings page state, made by the window while it draws the page, or null until then. */
+        var page = window.state.scope_AppWindow_settingsPanesState?.scope_AppWindow_settingsPageState
+        while (page == null) {
+            withFrameNanos { }
+            page = window.state.scope_AppWindow_settingsPanesState?.scope_AppWindow_settingsPageState
+        }
+        page.tabMovesRows.setIfChanged(true)
     }
     SideEffect {
         // What:     Shown from the desk's `app_window.slint`, `host-track-list` tells the window that the app draws the
