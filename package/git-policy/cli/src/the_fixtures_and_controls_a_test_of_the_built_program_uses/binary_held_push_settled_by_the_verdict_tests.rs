@@ -30,6 +30,7 @@ use crate::support_fixture_service::{
 };
 use crate::support_fixture_service_start::{
     start_fixture_service,
+    start_the_service,
     stop_the_service,
 };
 use crate::support_observation::Observed;
@@ -199,6 +200,17 @@ fn stderr_of(observed: &Observed) -> String {
 }
 
 /// What:
+///  Stops the fixture's service and starts it again,
+/// so its look at the start settles the records the command left before this test looks.
+/// Why:
+///  The running service may already have taken a cleared record,
+/// and the restarted service looks on purpose whether or not it did.
+fn let_the_service_look_first(setup: &Setup) {
+    stop_the_service(&setup.fixture);
+    start_the_service(&setup.fixture, git_dir(setup).as_path());
+}
+
+/// What:
 ///  Commits `content` to `a.txt` and ends the wrapper at the instant `fault` names,
 /// so the commit is on the branch and its push record is where the command left it.
 /// Why:
@@ -251,6 +263,10 @@ fn a_released_push_is_named_once_by_the_command_that_releases_it() {
         "one\n",
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
+    let_the_service_look_first(&setup);
+    wait_until("the service took the cleared record", &|| {
+        return held_push_records(&setup).is_empty();
+    });
     stop_the_service(&setup.fixture);
     let held: PathBuf = state_directory(work_directory(git_dir(&setup).as_path()).as_path(), HELD)
         .join(held_push_records(&setup)[0].as_str());
@@ -304,6 +320,10 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
         "one\n",
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
+    let_the_service_look_first(&setup);
+    wait_until("the service took the cleared record", &|| {
+        return held_push_records(&setup).is_empty();
+    });
     assert_eq!(
         held_push_records(&setup).len(),
         1,
