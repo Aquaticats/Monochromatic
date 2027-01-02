@@ -432,6 +432,13 @@ fn push_lines_naming(
 fn a_running_service_pushes_a_promoted_record_within_the_bound() {
     let setup: Setup = setup("nothing-announced-push");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
+    happens_within(
+        "the running service took the promoted record",
+        LOOK_AGAIN_AFTER * 3,
+        &|| {
+            return records_in(&setup, PENDING).is_empty();
+        },
+    );
     assert_eq!(
         records_in(&setup, PENDING).len(),
         1,
