@@ -104,6 +104,20 @@ use self::wrappers_and_models::{
 };
 
 /// What:
+/// `use super::super::element_layout_info_contribution::element_is_layout;` imports the check that an element or the
+/// component root it inherits is a box or flexbox layout.
+/// Why:
+/// a component whose root is a layout places itself through its layout's written place,
+/// so wrapping it in a second
+/// place would move it twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { elementIsLayout } from '../element_layout_info_contribution';
+/// ```
+use super::super::element_layout_info_contribution::element_is_layout;
+
+/// What:
 /// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
 /// Why:
 /// placing an element depends on whether it is a layout,
@@ -432,10 +446,11 @@ impl Writer {
         let base_type = field.element.borrow().base_type.clone();
         // A layout places itself, a popup places itself and a timer draws nothing;
         // other placed elements get SlintPlace around them.
-        let self_placing = matches!(
-            base_type,
-            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "PopupWindow" | "Timer")
-        );
+        let self_placing = element_is_layout(&field.element)
+            || matches!(
+                base_type,
+                ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "PopupWindow" | "Timer")
+            );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.element, &field.field, &call);
         }
