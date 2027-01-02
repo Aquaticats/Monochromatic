@@ -103,6 +103,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 // import { performClick } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 
 // What:     `import androidx.compose.ui.test.onRoot` measures the window the cases draw in.
 // Why:      The crease case compares the message's right edge with half of the window's width.
@@ -532,6 +533,7 @@ class FeedbackOverlayPlacementWiringTest {
             useUnmergedTree = true,
         ).performClick()
         composeTestRule.waitForIdle()
+        println("PICKER_TREE\n" + composeTestRule.onRoot(useUnmergedTree = true).printToString())
         /** The folder browser's bounds before any message is shown. */
         val pickerBefore: DpRect = folderPickerBounds()
         showTrashUndo()

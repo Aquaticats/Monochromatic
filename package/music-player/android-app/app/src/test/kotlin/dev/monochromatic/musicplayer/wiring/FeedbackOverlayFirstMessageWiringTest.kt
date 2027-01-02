@@ -17,7 +17,6 @@ package dev.monochromatic.musicplayer.wiring
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 
 // What:     `dev.monochromatic.musicplayer.*` brings in the host, the queue and the theme the app draws with.
 // Why:      The case drives the production host, so it names its own declarations.
@@ -29,6 +28,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -146,7 +146,7 @@ class FeedbackOverlayFirstMessageWiringTest {
         if (wholeWindowFromSlintIsOn) {
             assertTrue(
                 "the first song list is drawn before any message",
-                composeTestRule.onAllNodesWithText(titleOf(0), useUnmergedTree = true)
+                composeTestRule.onAllNodesWithTag(TRACK_LIST_TAG, useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty(),
             )
             assertEquals(
