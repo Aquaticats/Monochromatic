@@ -535,13 +535,14 @@ pub fn connect(
     // `Instant::now()` marks the start so the whole wait, connect and answer, stays within the bound.
     let began = std::time::Instant::now();
     // `connect_within` does the bounded connect; a path gone means the same refusal as a closed socket.
-    let stream = match crate::connection_connect_within_a_bound_on_unix::connect_within(address, within) {
-        Ok(stream) => stream,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return Err(io::Error::new(io::ErrorKind::ConnectionRefused, error));
-        }
-        Err(error) => return Err(error),
-    };
+    let stream =
+        match crate::connection_connect_within_a_bound_on_unix::connect_within(address, within) {
+            Ok(stream) => stream,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(io::Error::new(io::ErrorKind::ConnectionRefused, error));
+            }
+            Err(error) => return Err(error),
+        };
     // `!` is "not"; `Err(...)` is the failure case of `Result`.
     if !other_end_is_this_user(&stream)? {
         return Err(io::Error::new(
@@ -552,7 +553,11 @@ pub fn connect(
     // `.saturating_sub` answers what is left of the bound, or zero.
     let left: Duration = within.saturating_sub(began.elapsed());
     if left.is_zero() {
-        return Err(crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(address, within));
+        return Err(
+            crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(
+                address, within,
+            ),
+        );
     }
     // `Connection(stream)` wraps the connected socket as the library's connection type.
     let mut connection = Connection(stream);
@@ -570,7 +575,11 @@ pub fn connect(
             if error.kind() == io::ErrorKind::WouldBlock
                 || error.kind() == io::ErrorKind::TimedOut =>
         {
-            return Err(crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(address, within));
+            return Err(
+                crate::connection_connect_within_a_bound_on_unix::timed_out_without_answer(
+                    address, within,
+                ),
+            );
         }
         Err(error)
             if error.kind() == io::ErrorKind::UnexpectedEof
@@ -582,14 +591,14 @@ pub fn connect(
     };
     // `as_slice()` views the fields; one field is the server's whole answer.
     match fields.as_slice() {
-        [answer] if answer.as_slice() == CONNECTION_ANSWER_SERVED => {}
-        [answer] if answer.as_slice() == CONNECTION_ANSWER_FULL => {
+        [said] if said.as_slice() == CONNECTION_ANSWER_SERVED => {}
+        [said] if said.as_slice() == CONNECTION_ANSWER_FULL => {
             return Err(io::Error::new(
                 io::ErrorKind::WouldBlock,
                 "the server is full",
             ));
         }
-        [answer] if answer.as_slice() == CONNECTION_ANSWER_ENDING => {
+        [said] if said.as_slice() == CONNECTION_ANSWER_ENDING => {
             return Err(io::Error::new(
                 io::ErrorKind::ConnectionRefused,
                 "the server is ending",

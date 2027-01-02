@@ -532,9 +532,10 @@ impl Listener {
         // `Some(file)` is the reserved descriptor while the server runs.
         let mut reserve: Option<std::fs::File> = held_reserve;
         // `Arc::new(handle)` shares the handler with every handler thread.
-        let handle: Arc<dyn Fn(Connection) + Send + Sync> = Arc::new(handle);
+        let shared_handle: Arc<dyn Fn(Connection) + Send + Sync> = Arc::new(handle);
         // How many handlers run now; the accepting thread reads and raises it, handlers lower it.
-        let active: Arc<std::sync::atomic::AtomicUsize> = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let active: Arc<std::sync::atomic::AtomicUsize> =
+            Arc::new(std::sync::atomic::AtomicUsize::new(0));
         // `Vec::new()` holds the running handler threads so the server can wait for them at its end.
         let mut handlers: Vec<std::thread::JoinHandle<()>> = Vec::new();
         // `loop` repeats until `break value`, and the loop has that value.
@@ -626,7 +627,7 @@ impl Listener {
             active.fetch_add(1, Ordering::SeqCst);
             // `Arc::clone` shares the handler and the count with the handler thread.
             let active_for_handler = Arc::clone(&active);
-            let handle_for_handler = Arc::clone(&handle);
+            let handle_for_handler = Arc::clone(&shared_handle);
             // `channel()` passes the connection to the handler thread only after its thread exists.
             let (sender, receiver) = std::sync::mpsc::channel();
             let spawned = std::thread::Builder::new()
