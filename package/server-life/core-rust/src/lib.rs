@@ -56,6 +56,7 @@ pub use connecting_to_or_starting_the_server::ask_the_server_to_end;
 pub use connecting_to_or_starting_the_server::connect_or_start;
 /// The settings of a server,
 /// what counts as work in flight,
+/// the notice that work keeps to tell the server it changed,
 /// the handle that ends a running server,
 /// the three ways it ends,
 /// and the call that serves its listener.
@@ -64,6 +65,7 @@ pub use serving_the_listener_until_the_server_ends::{
     ServerEnd,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
     serve_until_end,
 };
 /// The build a client asks for and a server compares.

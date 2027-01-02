@@ -51,6 +51,20 @@ use connection_between_a_client_and_its_server::connection::{
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
+/// A value threads wait on and wake one another through.
+/// What:
+///     `Condvar` lets a thread sleep until another thread says the state it waits for may have changed.
+///     Its sibling is a channel from `std::sync::mpsc`,
+/// which carries a value rather than waking a waiter over a shared value.
+/// Why:
+///     The watch and the wait for work sleep until a state change or the idle deadline,
+///     so an idle server wakes on no fixed step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Atomics.wait and Atomics.notify on a SharedArrayBuffer.
+/// ```
+use std::sync::Condvar;
 /// A value one thread at a time may change.
 /// What:
 ///     `Mutex` guards a value and hands a guard to one holder at a time.
@@ -65,6 +79,18 @@ use std::sync::Arc;
 /// // No 1:1 equivalent: JavaScript runs one thread on a value.
 /// ```
 use std::sync::Mutex;
+/// A pointer to a value that does not keep the value alive.
+/// What:
+///     `Weak` points at an `Arc` value and answers nothing once the last `Arc` goes.
+///     Its sibling `Arc` counts owners and keeps the value alive.
+/// Why:
+///     The notice a caller's work keeps must not keep a finished server's records alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a WeakRef.
+/// ```
+use std::sync::Weak;
 /// A span of time.
 /// What:
 ///     `Duration` is a length of time with its unit in the type,
@@ -96,7 +122,6 @@ use std::time::Instant;
 ///     Everything a caller gives a server before it starts serving:
 ///     its build,
 ///     how long it may stay idle,
-///     how often it looks,
 ///     how long a client has to send its first message,
 ///     and how many connections are handled at once.
 /// Why:
@@ -105,7 +130,7 @@ use std::time::Instant;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ServerSettings = { idle: number; lookEvery: number; handshakeLimit: number; mostConnections: number; build: Build };
+/// type ServerSettings = { idle: number; handshakeLimit: number; mostConnections: number; build: Build };
 /// ```
 #[derive(Clone, Debug)]
 pub struct ServerSettings {
@@ -115,12 +140,6 @@ pub struct ServerSettings {
     ///     The caller of the server chooses its idle life,
     ///     such as three hours for an account's server.
     pub idle: Duration,
-    /// What:
-    ///     How long the server sleeps between looks at its idle clock and its work.
-    /// Why:
-    ///     Both the idle end and the end after work stops need a look without a client,
-    ///     and the thread must not spin.
-    pub look_every: Duration,
     /// What:
     ///     The longest a client may take to send its first message before its connection is closed.
     /// Why:
@@ -143,6 +162,67 @@ pub struct ServerSettings {
 }
 
 /// What:
+///     The handle a caller's work keeps to tell its server that its running work may have changed.
+/// Why:
+///     A work that can tell lets the server sleep until its idle deadline or a change,
+///     and a work that cannot tell leaves the server looking on its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WorkNotice { tell(): void { this.shared?.wakeWaiters(); } }
+/// ```
+#[derive(Clone)]
+pub struct WorkNotice {
+    /// The server whose watch this notice wakes,
+    /// kept weakly so it never keeps a finished server's records alive.
+    shared: Weak<Shared>,
+}
+
+/// What:
+///     The calls on a notice a caller's work keeps.
+/// Why:
+///     The serving call makes the notice and the caller's work calls `tell` when its state changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WorkNotice { constructor(shared: Shared); tell(): void { ... } }
+/// ```
+impl WorkNotice {
+    /// What:
+    ///     Makes a notice that wakes the watch of the server whose records `shared` are.
+    /// Why:
+    ///     The serving call hands it to the caller's work before any thread waits.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new WorkNotice(new WeakRef(shared));
+    /// ```
+    pub(crate) fn watching(shared: &Arc<Shared>) -> Self {
+        return Self {
+            shared: Arc::downgrade(shared),
+        };
+    }
+
+    /// What:
+    ///     Wakes the server's watch after the caller's work may have started or ended.
+    /// Why:
+    ///     The watch must see the new state at once instead of sleeping to its idle deadline.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// notice.tell();
+    /// ```
+    pub fn tell(&self) {
+        // What: `let Some(shared) = ... else { return; }` takes the live server out or leaves a notice of a finished one alone.
+        // Why:  the server may have ended and dropped its records before its work said anything.
+        let Some(shared) = self.shared.upgrade() else {
+            return;
+        };
+        shared.state_changed();
+    }
+}
+
+/// What:
 ///     What a caller's server is doing that counts as work in flight.
 ///     `Sync` names that several threads may lend it at once,
 ///     which the server's own thread does while the caller keeps it.
@@ -152,7 +232,7 @@ pub struct ServerSettings {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface WorkInFlight { isRunning(): boolean }
+/// interface WorkInFlight { isRunning(): boolean; tellWhenRunningChanges(notice: WorkNotice): boolean }
 /// ```
 pub trait WorkInFlight: Sync {
     /// What:
@@ -161,6 +241,24 @@ pub trait WorkInFlight: Sync {
     ///     The idle end waits while it is true,
     ///     and an end asked for or given way also waits for it.
     fn is_running(&self) -> bool;
+
+    /// What:
+    ///     Takes the handle to call when work starts or stops,
+    ///     and answers whether this work will call it.
+    /// Why:
+    ///     A work that can tell lets the server sleep until something happens,
+    ///     while one that cannot tell answers false and the server keeps looking on its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// tellWhenRunningChanges(notice: WorkNotice): boolean { return false; }
+    /// ```
+    fn tell_when_running_changes(
+        &self,
+        _notice: WorkNotice,
+    ) -> bool {
+        return false;
+    }
 }
 
 /// What:
@@ -218,27 +316,29 @@ pub(crate) struct TheStateOfAServer {
     /// Whether serving has ended,
     /// so the watchdog leaves.
     pub(crate) closing: bool,
+    /// The number every change to these records raises,
+    /// so a waiter that read it before looking at the caller's work knows the records changed while it looked.
+    pub(crate) wake_epoch: u64,
 }
 
 /// What:
 ///     All that one running server shares:
 ///     its settings,
 ///     its state behind a lock,
+///     the condition variable its waiters sleep on,
 ///     and the handle that closes its listener.
 /// Why:
 ///     The handle a caller keeps and the server's own threads reach the same records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Shared = { build: Build; idle: number; lookEvery: number; handshakeLimit: number; state: Mutex<TheStateOfAServer>; stop: Stop };
+/// type Shared = { build: Build; idle: number; handshakeLimit: number; state: Mutex<TheStateOfAServer>; changed: Condvar; stop: Stop };
 /// ```
 pub(crate) struct Shared {
     /// The build this server answers as the same.
     pub(crate) build: Build,
     /// How long without a client or work ends the server idle.
     pub(crate) idle: Duration,
-    /// How long between the server's own looks.
-    pub(crate) look_every: Duration,
     /// How long one client's first message may take.
     pub(crate) handshake_limit: Duration,
     /// The most clients the caller's handler runs at once.
@@ -248,8 +348,55 @@ pub(crate) struct Shared {
     /// The state the threads change,
     /// under one short lock.
     pub(crate) state: Mutex<TheStateOfAServer>,
+    /// The condition variable every waiter on the state sleeps on,
+    /// woken when a state change raises the epoch.
+    pub(crate) changed: Condvar,
     /// The handle that closes the listener when an end begins.
     pub(crate) stop: Stop,
+}
+
+/// What:
+///     The calls on the records one running server shares.
+/// Why:
+///     A work that tells the server changes the records and wakes the watch without holding a lock itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods of Shared
+/// ```
+impl Shared {
+    /// What:
+    ///     Raises the change number and wakes every waiter on the server's state.
+    /// Why:
+    ///     A waiter that read the old state looks again instead of sleeping on a stale value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lock(() => { state.wakeEpoch += 1; }); changed.notifyAll();
+    /// ```
+    pub(crate) fn state_changed(&self) {
+        let mut state = self.state.lock().expect("the server state lock");
+        raise_change(&self.changed, &mut state);
+    }
+}
+
+/// What:
+///     Raises the state's change number and wakes every thread waiting on `changed`,
+///     with the state's lock already held.
+/// Why:
+///     Every change to the state must wake its waiters at once,
+///     and a caller that holds the lock must not take it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const raiseChange = (changed: Condvar, state: TheStateOfAServer) => { state.wakeEpoch += 1; changed.notifyAll(); };
+/// ```
+pub(crate) fn raise_change(
+    changed: &Condvar,
+    state: &mut TheStateOfAServer,
+) {
+    state.wake_epoch = state.wake_epoch.wrapping_add(1);
+    changed.notify_all();
 }
 
 /// What:
@@ -390,6 +537,7 @@ fn ask_end(
             false
         } else {
             state.ending = Some(reason);
+            raise_change(&shared.changed, &mut state);
             true
         }
     };

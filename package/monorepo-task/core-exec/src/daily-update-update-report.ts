@@ -136,6 +136,11 @@ export type HeldTool = {
    Why the lookup failed, in the command's own words.
    */
   readonly reason: string;
+  /**
+   What failed, when the tool was held because its install failed rather than because its lookup did. Absent for a
+   held lookup.
+   */
+  readonly heldBy?: 'install';
 };
 
 /**

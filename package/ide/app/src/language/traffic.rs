@@ -244,6 +244,10 @@ fn on_progress(
                     record.progress.push(entry);
                 }
             }
+            // Requests that ran out of time during the work are no fault of the server.
+            if record.progress.is_empty() {
+                record.trouble.forget_timeouts();
+            }
         }
         lsp::WorkDoneProgress::Report(_) => {}
     }
