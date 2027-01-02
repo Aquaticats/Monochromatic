@@ -50,6 +50,8 @@
 //! - `server_pages_kept_in_memory_on_linux.rs`:
 //!   the keeper thread that runs after each window closes.
 
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
+
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
@@ -162,17 +164,6 @@ use browser_selector::registered_applications;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
-/// The connection between the client and the server.
-/// What:
-///     The library's module for everything about the socket.
-/// Why:
-///     The server listens on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// The desktop session this program runs in.
 /// What:
 ///     The library's module that names it.
@@ -184,6 +175,17 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import * as desktopSession from '@monochromatic-dev/browser-selector/desktop-session';
 /// ```
 use browser_selector_shared_by_client_and_server::desktop_session;
+/// The connection between the client and the server.
+/// What:
+///     The library's module for everything about the socket.
+/// Why:
+///     The server listens on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
 /// A program's own lines.
 /// What:
 ///     `write_line` writes to standard error and never ends the program over it.
@@ -194,7 +196,7 @@ use browser_selector_shared_by_client_and_server::desktop_session;
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 /// The method that lends a stream's number.
 /// What:
 ///     `AsFd` is the standard trait (a set of methods,
@@ -464,7 +466,7 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // ```ts
     // const listener = listen(addressOfThisLogin()); if (listener === undefined) return;
     // ```
-    let address = connection::address_of_this_login()?;
+    let address = connection::address_of_this_login(SERVER_PROGRAM_NAME)?;
     let Some(listener) = connection::listen(&address)? else {
         write_line("picker server: another server is running already");
         return Ok(());

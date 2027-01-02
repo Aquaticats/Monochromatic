@@ -12,6 +12,8 @@
 /// import { readMessage, writeMessage } from './messages_between_client_and_server.ts';
 /// ```
 use super::{
+    MAX_FIELDS,
+    MAX_MESSAGE_BYTES,
     read_message,
     write_message,
 };
@@ -53,6 +55,52 @@ fn messages_come_back_as_they_were_sent() -> std::io::Result<()> {
     let second = read_message(&mut reader)?.expect("the second message");
     assert!(second.is_empty());
     assert!(read_message(&mut reader)?.is_none());
+    return Ok(());
+}
+
+/// What:
+///     A message claiming more bytes or fields than the bounds allows is refused at once,
+///     from four bytes alone.
+/// Why:
+///     A peer must not make the reader wait for or reserve memory without end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.throws(() => readMessage(tooManyFields));
+/// assert.throws(() => readMessage(tooLongField));
+/// ```
+#[test]
+fn a_message_over_a_bound_is_refused_without_waiting_for_its_bytes() -> std::io::Result<()> {
+    // What:     `(MAX_FIELDS + 1).to_le_bytes()` is the field count beyond the bound, four bytes.
+    // Why:      No field follows it, so only an early refusal can answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tooMany = u32Bytes(MAX_FIELDS + 1);
+    // ```
+    let too_many_fields = u32::try_from(MAX_FIELDS + 1)
+        .expect("the bound fits a u32")
+        .to_le_bytes();
+    // `let mut reader: &[u8] = ...` lends the four bytes as a reader; `&mut reader` passes its current place.
+    let mut reader: &[u8] = &too_many_fields;
+    assert!(read_message(&mut reader).is_err());
+    // What:     One field whose length is one byte over the bound follows the count in eight bytes.
+    // Why:      Its bytes never come, so the refusal must happen on the length alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tooLong = concat(u32Bytes(1), u32Bytes(MAX_MESSAGE_BYTES + 1));
+    // ```
+    let mut too_long_field: Vec<u8> = Vec::new();
+    too_long_field.extend_from_slice(&1u32.to_le_bytes());
+    too_long_field.extend_from_slice(
+        &u32::try_from(MAX_MESSAGE_BYTES + 1)
+            .expect("the bound fits a u32")
+            .to_le_bytes(),
+    );
+    // `&too_long_field` views the buffer as bytes for the reader.
+    let mut too_long_reader: &[u8] = &too_long_field;
+    assert!(read_message(&mut too_long_reader).is_err());
     return Ok(());
 }
 

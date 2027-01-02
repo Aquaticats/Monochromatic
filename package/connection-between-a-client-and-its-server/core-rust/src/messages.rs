@@ -1,10 +1,12 @@
-//! The format of the messages the client and the server send each other over their socket.
+//! The format of the messages the client and the server send each other over their connection.
 //!
 //! A message is a list of fields.
 //! It starts with the number of fields,
 //! and each field starts with its own length.
 //! A field holds any bytes,
-//! because a file path on Linux can hold bytes that are not text.
+//! because a file path can hold bytes that are not text.
+//! Every message is bounded in length and field count,
+//! so a peer cannot make the reader reserve or stream memory without end.
 
 /// What:
 ///     `Read` and `Write` are the standard library's interfaces for anything bytes come from or go to,
@@ -23,6 +25,49 @@ use std::io::{
     Read,
     Write,
 };
+
+/// What:
+///     The largest message either side accepts,
+///     in bytes.
+///     The sibling of `MAX_FIELDS`:
+///     one bounds the bytes and the other bounds the number of fields.
+/// Why:
+///     A link the picker sends can be several MiB (its growth test uses 16 MiB),
+///     and a message above this bound is refused before any memory is reserved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
+/// ```
+pub const MAX_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
+
+/// What:
+///     The largest number of fields one message may hold.
+///     The sibling of `MAX_MESSAGE_BYTES`:
+///     this bounds the count,
+///     that bounds the bytes.
+/// Why:
+///     An endless count of empty fields would otherwise keep the reader busy without end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_FIELDS = 65_536;
+/// ```
+pub const MAX_FIELDS: usize = 65_536;
+
+/// What:
+///     The failure for a message over either bound.
+/// Why:
+///     Writing and reading use the same refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tooLong = () => new Error('the message is too long');
+/// ```
+fn too_long() -> io::Error {
+    // `InvalidData` says the bytes themselves are not acceptable.
+    return io::Error::new(io::ErrorKind::InvalidData, "the message is too long");
+}
 
 /// What:
 ///     The number of bytes a `u32` takes,
@@ -87,6 +132,16 @@ pub fn write_message(
     writer: &mut impl Write,
     fields: &[&[u8]],
 ) -> io::Result<()> {
+    // What: `if ... { return Err(...); }` refuses a count over the bound before building anything.
+    // Why:  A writer must not send what the reader would refuse.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fields.length > MAX_FIELDS) throw new Error('the message is too long');
+    // ```
+    if fields.len() > MAX_FIELDS {
+        return Err(too_long());
+    }
     // What: `Vec` is a list that grows, here of bytes. A fixed array (`[u8; N]`) cannot grow.
     // Why:  The length of the message is known only once every field is in it.
     //
@@ -97,6 +152,14 @@ pub fn write_message(
     let mut message: Vec<u8> = Vec::from(number_bytes(fields.len())?);
     for field in fields {
         // The length goes first, so the reader knows where the field ends.
+        if message
+            .len()
+            .saturating_add(NUMBER_SIZE)
+            .saturating_add(field.len())
+            > MAX_MESSAGE_BYTES
+        {
+            return Err(too_long());
+        }
         message.extend_from_slice(&number_bytes(field.len())?);
         message.extend_from_slice(field);
     }
@@ -181,10 +244,40 @@ pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> 
     let Some(count) = read_number(reader)? else {
         return Ok(None);
     };
-    let mut fields = Vec::new();
-    for _ in 0..count {
+    // What: `usize::try_from(count)` converts the count to a size; the count over `MAX_FIELDS` is refused at once,
+    //       before any list is grown.
+    // Why:  See `MAX_FIELDS`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (count > MAX_FIELDS) throw new Error('the message is too long');
+    // ```
+    let field_count: usize = usize::try_from(count).map_err(|_| return too_long())?;
+    if field_count > MAX_FIELDS {
+        return Err(too_long());
+    }
+    let mut fields: Vec<Vec<u8>> = Vec::new();
+    // What: `remaining` is the byte budget left for the fields' bytes and their length numbers.
+    // Why:  A peer naming a field larger than the bound is refused before its bytes are read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let remaining = MAX_MESSAGE_BYTES - 4; // the count's own four bytes
+    // ```
+    let mut remaining: u64 =
+        u64::try_from(MAX_MESSAGE_BYTES - NUMBER_SIZE).map_err(|_| return too_long())?;
+    for _ in 0..field_count {
         // `ok_or_else` turns "nothing" into the failure, because a promised field has to come.
         let length = u64::from(read_number(reader)?.ok_or_else(cut_off)?);
+        // What: `checked_sub` and the comparison take this field's length number and its bytes off the budget.
+        // Why:  A message may claim any length; over the bound is refused without waiting for the bytes.
+        remaining = remaining
+            .checked_sub(u64::try_from(NUMBER_SIZE).map_err(|_| return too_long())?)
+            .ok_or_else(too_long)?;
+        if length > remaining {
+            return Err(too_long());
+        }
+        remaining -= length;
         let mut field = Vec::new();
         // What: `by_ref` lends the reader so it can be used again, and `take` stops after `length` bytes.
         // Why:  The list grows only as bytes arrive, so a wrong length cannot reserve memory by itself.
@@ -206,5 +299,5 @@ pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> 
 /// bytes that are not text,
 /// and messages cut at every place.
 #[cfg(test)]
-#[path = "messages_between_client_and_server_tests.rs"]
-mod messages_between_client_and_server_tests;
+#[path = "messages_tests.rs"]
+mod messages_tests;

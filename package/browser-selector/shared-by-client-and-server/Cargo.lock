@@ -21,6 +21,7 @@ dependencies = [
 name = "browser-selector-shared-by-client-and-server"
 version = "0.1.0"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "monochromatic-empty-home",
  "rustix",
  "sha2",
@@ -31,6 +32,15 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "connection-between-a-client-and-its-server"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "rustix",
+ "sha2",
+]
 
 [[package]]
 name = "const-oid"

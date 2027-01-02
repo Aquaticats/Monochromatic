@@ -13,7 +13,7 @@
 /// ```ts
 /// import { addressForRuntimeFolder } from './connection_between_client_and_server_on_linux.ts';
 /// ```
-use super::address_for_runtime_folder;
+use super::address_for;
 /// Connect as a client.
 /// What:
 ///     `connect` of the file under test.
@@ -95,11 +95,19 @@ use std::time::Duration;
 /// const unusedFolder = (name: string) => `/nonexistent/${name}-${process.pid}`;
 /// ```
 fn unused_folder(name: &str) -> String {
-    return format!(
-        "/nonexistent/browser-selector-test-{}-{name}",
-        std::process::id()
-    );
+    return format!("/nonexistent/connection-test-{}-{name}", std::process::id());
 }
+
+/// What:
+///     A program name every test of this file builds its address from.
+/// Why:
+///     The address is made from a program's name and the account's folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROGRAM = 'a-test-program';
+/// ```
+const PROGRAM: &str = "a-test-program";
 
 /// What:
 ///     One folder gives one address;
@@ -118,17 +126,12 @@ fn unused_folder(name: &str) -> String {
 #[test]
 fn one_folder_has_one_listener_and_two_folders_have_two() -> std::io::Result<()> {
     // `&unused_folder("first")` lends the text, which `Path::new` views as a path.
-    let first = address_for_runtime_folder(Path::new(&unused_folder("first")))?;
-    let second = address_for_runtime_folder(Path::new(&unused_folder("second")))?;
+    let first = address_for(PROGRAM, Path::new(&unused_folder("first")))?;
+    let second = address_for(PROGRAM, Path::new(&unused_folder("second")))?;
     // `assert!` fails the test when the condition is false; `.is_some()` is true when there is a listener.
     let holder = listen(&first)?;
     assert!(holder.is_some());
-    assert!(
-        listen(&address_for_runtime_folder(Path::new(&unused_folder(
-            "first"
-        )))?)?
-        .is_none()
-    );
+    assert!(listen(&address_for(PROGRAM, Path::new(&unused_folder("first")))?)?.is_none());
     assert!(listen(&second)?.is_some());
     return Ok(());
 }
@@ -146,7 +149,7 @@ fn one_folder_has_one_listener_and_two_folders_have_two() -> std::io::Result<()>
 /// ```
 #[test]
 fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
-    let address = address_for_runtime_folder(Path::new(&unused_folder("stopped")))?;
+    let address = address_for(PROGRAM, Path::new(&unused_folder("stopped")))?;
     // `.expect(text)` takes the value out of an `Option` or fails the test with that text.
     let listener = listen(&address)?.expect("a free address");
     let stop = listener.stop_handle();
@@ -193,7 +196,7 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
 /// ```
 #[test]
 fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
-    let address = address_for_runtime_folder(Path::new(&unused_folder("process")))?;
+    let address = address_for(PROGRAM, Path::new(&unused_folder("process")))?;
     // `_listener` keeps the socket listening until the test ends; the underscore says it is not read.
     let _listener = listen(&address)?.expect("a free address");
     let client = connect(&address)?;
@@ -224,7 +227,7 @@ fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
 /// ```
 #[test]
 fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
-    let address = address_for_runtime_folder(Path::new(&unused_folder("has-left")))?;
+    let address = address_for(PROGRAM, Path::new(&unused_folder("has-left")))?;
     let listener = listen(&address)?.expect("a free address");
     let stop = listener.stop_handle();
     // What:     `std::sync::mpsc::channel()` makes two lists of two ends for sending values between threads.
@@ -274,6 +277,171 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
     assert!(after.expect("ask after the client left"));
     stop.stop_and_wait();
     // `.join()` waits for the serving thread and answers its result.
+    served.join().expect("the serving thread ran")?;
+    return Ok(());
+}
+
+/// What:
+///     The same program and folder give the same address;
+///     another program or folder gives another,
+///     and each takes its own listener.
+/// Why:
+///     Two programs of one account must never reach each other's server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('one address for each program and folder', () => { });
+/// ```
+#[test]
+fn an_address_belongs_to_one_program_in_one_folder() -> std::io::Result<()> {
+    let folder = unused_folder("address");
+    let held = listen(&address_for(PROGRAM, Path::new(&folder))?)?;
+    assert!(held.is_some());
+    // The same program in the same folder finds the taken address.
+    assert!(listen(&address_for(PROGRAM, Path::new(&folder))?)?.is_none());
+    // Another program in that folder has an address of its own and can listen there.
+    let other_program = address_for("another-program", Path::new(&folder))?;
+    assert!(listen(&other_program)?.is_some());
+    return Ok(());
+}
+
+/// What:
+///     A server accepts many clients one after another,
+///     each answering its own read.
+/// Why:
+///     A server that keeps running serves programs one account makes at once,
+///     not one at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('each client is answered', () => { });
+/// ```
+#[test]
+fn a_server_answers_each_client_in_turn() -> std::io::Result<()> {
+    let address = address_for(PROGRAM, Path::new(&unused_folder("many")))?;
+    let listener = listen(&address)?.expect("a free address");
+    let stop = listener.stop_handle();
+    // What:     a thread serves while the test makes three clients.
+    // Why:      Accepting blocks, so it needs a thread of its own.
+    let served = std::thread::spawn(move || {
+        return listener.serve(|mut connection| {
+            let _ = connection.write_all(b"answer");
+            connection.finish();
+        });
+    });
+    for round in 0..3 {
+        let mut client = connect(&address)?;
+        client.set_read_limit(Duration::from_secs(10))?;
+        let mut received = Vec::new();
+        client.read_to_end(&mut received)?;
+        assert_eq!(received, b"answer", "client {round}");
+    }
+    stop.stop_and_wait();
+    served.join().expect("the serving thread ran")?;
+    return Ok(());
+}
+
+/// What:
+///     A client that nobody answers gets a refused connection at once.
+/// Why:
+///     A client must know to start a server instead of waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('nobody answers', () => { });
+/// ```
+#[test]
+fn a_client_hears_at_once_that_nobody_answers() -> std::io::Result<()> {
+    let address = address_for(PROGRAM, Path::new(&unused_folder("nobody")))?;
+    assert!(connect(&address).is_err());
+    return Ok(());
+}
+
+/// What:
+///     The user check answers true only for this process's user.
+/// Why:
+///     It is the one comparison both sides rely on to refuse another user's peer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('another user is another user', () => { });
+/// ```
+#[test]
+fn only_this_processes_user_is_this_user() -> std::io::Result<()> {
+    // `geteuid()` is the user this process acts as.
+    let this_user = rustix::process::geteuid();
+    assert!(super::is_this_user(this_user.as_raw()));
+    // `saturating_add(1)` is the next user number, never this process's.
+    assert!(!super::is_this_user(this_user.as_raw().saturating_add(1)));
+    return Ok(());
+}
+
+/// What:
+///     A file the client opened is passed to the server,
+///     which writes into it and the client then reads the words.
+/// Why:
+///     The server writes straight to the terminal and files the client already opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the server writes into the client file', () => { });
+/// ```
+#[test]
+fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
+    use std::fs::OpenOptions;
+    use std::os::fd::AsFd;
+    let address = address_for(PROGRAM, Path::new(&unused_folder("open-file")))?;
+    let listener = listen(&address)?.expect("a free address");
+    let stop = listener.stop_handle();
+    // What:     a channel lets the test wait until the server has written.
+    // Why:      The client's read of the file must come after the server's write.
+    let (written_sender, written_receiver) = std::sync::mpsc::channel();
+    let served = std::thread::spawn(move || {
+        return listener.serve(|connection| {
+            // What:     the connection hands over the descriptors the client sent.
+            // Why:      One file was sent.
+            let files = connection
+                .receive_open_files()
+                .expect("receive the open file");
+            assert_eq!(files.len(), 1);
+            // What:     `File::from(OwnedFd)` owns the received handle; writing through it writes the client's file.
+            // Why:      This is the server writing into the file the client opened.
+            let mut received_file =
+                std::fs::File::from(files.into_iter().next().expect("one file"));
+            received_file
+                .write_all(b"written by the server")
+                .expect("write into the client's file");
+            written_sender.send(()).expect("say the file was written");
+            connection.finish();
+        });
+    });
+    // What:     `TMPDIR` is the private temporary folder the test harness set before main.
+    // Why:      The test file must not land in a shared folder.
+    let temporary_folder = std::env::var_os("TMPDIR")
+        .map(std::path::PathBuf::from)
+        .expect("TMPDIR is set by the test harness");
+    let path = temporary_folder.join(format!(
+        "connection-between-a-client-and-its-server-open-file-{}",
+        std::process::id()
+    ));
+    let client_file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&path)?;
+    let client = connect(&address)?;
+    // `.as_fd()` borrows the open file without giving up ownership.
+    client.send_open_files(&[client_file.as_fd()])?;
+    written_receiver.recv().expect("the server wrote the file");
+    // `std::fs::read` reads the whole file back through its path.
+    let words = std::fs::read(&path)?;
+    assert_eq!(words, b"written by the server");
+    drop(client_file);
+    let _ = std::fs::remove_file(&path);
+    stop.stop_and_wait();
+    // What:     the server closure returns an error on a failed write; `.join()` carries it out.
+    // Why:      A failed write must fail the test.
     served.join().expect("the serving thread ran")?;
     return Ok(());
 }

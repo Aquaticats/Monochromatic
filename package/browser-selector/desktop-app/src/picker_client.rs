@@ -32,6 +32,8 @@
 //! - `picker_client.rs`:
 //!   this file.
 
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::SERVER_PROGRAM_NAME;
+
 /// Gives this test binary an empty home before main.
 #[cfg(test)]
 use monochromatic_empty_home as _;
@@ -71,18 +73,6 @@ mod server_program;
 #[path = "picker_client_starting_a_program_on_linux.rs"]
 mod starting_a_program;
 
-/// The socket between the client and the server,
-/// from the shared crate.
-/// What:
-///     The module for the address and the connection.
-/// Why:
-///     The address of this login's server is read once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
-/// ```
-use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// The desktop session this program runs in.
 /// What:
 ///     The shared crate's module that names it.
@@ -94,17 +84,6 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import * as desktopSession from '@monochromatic-dev/browser-selector-shared/desktop-session';
 /// ```
 use browser_selector_shared_by_client_and_server::desktop_session;
-/// A program's own lines.
-/// What:
-///     `write_line` writes to standard error and never ends the program over it.
-/// Why:
-///     The reason for a picker on its own is one such line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
-/// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
 /// A request.
 /// What:
 ///     `Request` is the record of what a client asks.
@@ -116,6 +95,29 @@ use browser_selector_shared_by_client_and_server::lines_written_to_standard_erro
 /// import type { Request } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The socket between the client and the server,
+/// from the shared crate.
+/// What:
+///     The module for the address and the connection.
+/// Why:
+///     The address of this login's server is read once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as connection from '@monochromatic-dev/browser-selector-shared/connection';
+/// ```
+use connection_between_a_client_and_its_server::connection;
+/// A program's own lines.
+/// What:
+///     `write_line` writes to standard error and never ends the program over it.
+/// Why:
+///     The reason for a picker on its own is one such line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
+/// ```
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -166,7 +168,7 @@ use std::process::ExitCode;
 /// function haveTheServerShowThePicker(argumentsGiven: string[]): void; // throws the words
 /// ```
 fn have_the_server_show_the_picker(arguments: &[OsString]) -> Result<(), String> {
-    // What:     `connection::address_of_this_login()` is where this login's server listens. `.map_err(|error| ...)`
+    // What:     `connection::address_of_this_login(SERVER_PROGRAM_NAME)` is where this login's server listens. `.map_err(|error| ...)`
     //           turns a failure into words; `|error|` is an arrow function's parameter and `?` returns the words at
     //           once. `format!` builds a text; the `!` marks a macro, code that writes code.
     // Why:      Without a runtime folder there is no server.
@@ -175,7 +177,7 @@ fn have_the_server_show_the_picker(arguments: &[OsString]) -> Result<(), String>
     // ```ts
     // const address = addressOfThisLogin();
     // ```
-    let address = connection::address_of_this_login()
+    let address = connection::address_of_this_login(SERVER_PROGRAM_NAME)
         .map_err(|error| return format!("no address for the picker server: {error}"))?;
     // What:     A record of what this program knows that the server does not. `.into()` converts the identity's text
     //           into bytes. `std::env::current_dir()` is this process's folder as a `Result`; `.map_or_else(a, b)`
