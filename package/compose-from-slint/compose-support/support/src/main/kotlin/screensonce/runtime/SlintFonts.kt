@@ -331,7 +331,7 @@ private fun resolveOpsz(
     }
 }
 
-// What: `fun resolveSlintFontFamily(name, variations, density, host, cache)` asks a host for a family outside composition.
+// What: `fun resolveSlintFontFamily(name, variations, density, host, cache)` asks a host, off composition.
 // Why: a layout measures a text before its composable ran, and must still use the drawn font, not the base style's.
 //
 // In TS you'd write (pseudocode):
