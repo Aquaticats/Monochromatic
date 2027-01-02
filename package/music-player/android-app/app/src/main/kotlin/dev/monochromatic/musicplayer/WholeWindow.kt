@@ -30,6 +30,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.AppWindow
 import dev.monochromatic.musicplayer.generated.AppWindowState
@@ -148,8 +150,11 @@ internal fun wholeWindowDrawing(
         deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         AppWindow(
             state = window.state,
+            // Android's screen-reader helpers read a generated element's id as the name of the thing TalkBack is
+            // on, as the single generated screens already let them; the test tag carries that id for them.
             modifier = Modifier
                 .fillMaxSize()
+                .semantics { testTagsAsResourceId = true }
                 .onPreviewKeyEvent { event -> window.previewKey?.invoke(event) == true }
                 // The window hears of each press and turn of a wheel before what it hits, and takes none of them.
                 .pointerInput(window) {

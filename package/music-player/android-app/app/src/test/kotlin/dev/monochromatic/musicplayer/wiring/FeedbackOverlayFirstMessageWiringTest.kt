@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer.wiring
 // import { render } from "@testing-library/react";
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 
 // What:     `dev.monochromatic.musicplayer.*` brings in the host, the queue and the theme the app draws with.
 // Why:      The case drives the production host, so it names its own declarations.
@@ -27,9 +28,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.feedbackFolderOpenFailed
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
+import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 
 // What:     `org.junit.*` brings in the assertions, the rule and the test annotations.
 // Why:      One case renders the host once, checks the class loader and concludes.
@@ -38,6 +41,7 @@ import dev.monochromatic.musicplayer.playerTheme
 // ```ts
 // import { expect, test, Rule } from "test";
 // ```
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -128,20 +132,52 @@ class FeedbackOverlayFirstMessageWiringTest {
     /** Confirms the generated overlay classes load only when the first message is shown. */
     @Test
     fun noGeneratedOverlayClassIsLoadedBeforeTheFirstMessage() {
+        // Open a library so the first song list is on screen while no message stands.
+        controller.openLibrary(alpha(count = 8))
         composeTestRule.setContent {
             playerTheme {
                 playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
-        for (className in PRIVATE_GENERATED_OVERLAY_CLASSES) {
-            assertFalse("$className is not loaded before the first message", isLoaded(className))
+        // The hand-written overlay creates no generated class until the first message. The window draws its overlay
+        // as part of the window, so its cost is the rows it draws: before a message none stands and the first song
+        // list is already on screen, which is the startup the hand-written check protects.
+        if (wholeWindowFromSlintIsOn) {
+            assertTrue(
+                "the first song list is drawn before any message",
+                composeTestRule.onAllNodesWithTag(TRACK_LIST_TAG, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty(),
+            )
+            assertEquals(
+                "the window draws no message card before the first message",
+                0,
+                composeTestRule.onAllNodesWithTag(
+                    dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG,
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes().size,
+            )
+        } else {
+            for (className in PRIVATE_GENERATED_OVERLAY_CLASSES) {
+                assertFalse("$className is not loaded before the first message", isLoaded(className))
+            }
         }
         composeTestRule.runOnIdle { feedback.showFeedback(feedbackFolderOpenFailed()) }
         composeTestRule.waitForIdle()
-        assertTrue(
-            "the generated overlay state loads when the first message appears",
-            isLoaded("dev.monochromatic.musicplayer.generated.FeedbackOverlayState"),
+        if (!wholeWindowFromSlintIsOn) {
+            assertTrue(
+                "the generated overlay state loads when the first message appears",
+                isLoaded("dev.monochromatic.musicplayer.generated.FeedbackOverlayState"),
+            )
+        }
+        // The message the first frame drew is now on screen in both frames.
+        assertEquals(
+            "the first message's card is drawn after it appears",
+            1,
+            composeTestRule.onAllNodesWithTag(
+                dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG,
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes().size,
         )
     }
 }
