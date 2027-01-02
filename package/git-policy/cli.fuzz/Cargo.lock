@@ -683,6 +683,7 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "rustix",
  "serde",
  "serde_json",
@@ -703,6 +704,7 @@ dependencies = [
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "rustix",
  "serde",
  "serde_json",
@@ -727,6 +729,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
 ]
 
 [[package]]

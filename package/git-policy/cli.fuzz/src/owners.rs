@@ -21,7 +21,7 @@
 /// The `/proc/<pid>/stat` reader under test.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::linux_identity_from_stat;
 /// The transaction owner record codec under test.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     TransactionOwner,
     encode_transaction_owner,
     parse_transaction_owner,
@@ -36,7 +36,7 @@ use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files
     owner_token_of,
 };
 /// The copy owner and its token codec under test.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner;
 /// The one borrowed file-name type a path's last component is read as.
 use std::ffi::OsStr;
 /// The path type the journal name reader takes.
