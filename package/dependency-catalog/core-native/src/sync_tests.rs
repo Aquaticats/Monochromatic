@@ -25,6 +25,7 @@ use crate::sync::{
 };
 /// Imports `crate::sync_test_support::{crate_with_version, issues, krate, manifest_text, run_ok, text}`.
 use crate::sync_test_support::{
+    crate_never_published,
     crate_with_version,
     issues,
     krate,
@@ -387,6 +388,101 @@ fn leaves_a_crate_carried_in_the_own_folder_alone() {
                 "aac = { path = \"src/vendor/aac\", version = \"=0.0.3\" }",
             ],
         )],
+    );
+    assert!(output.drift().is_empty());
+}
+
+/// A dev-dependency on a crate that declares `publish = false` needs no version:
+/// Cargo drops a dev-dependency without
+/// one when it packs a crate,
+/// and the crate it points at goes to no registry.
+#[test]
+fn leaves_a_dev_dependency_on_a_crate_that_never_publishes_without_a_version() {
+    let output: SyncOutput = run_ok(
+        &["[catalog]"],
+        &[
+            crate_never_published("package/test-support/empty", &[]),
+            krate(
+                "package/cli/a",
+                &[
+                    "[dev-dependencies]",
+                    "empty = { path = \"../../test-support/empty\" }",
+                ],
+            ),
+            krate(
+                "package/cli/b",
+                &[
+                    "[target.'cfg(unix)'.dev-dependencies]",
+                    "empty = { path = \"../../test-support/empty\", features = [\"x\"] }",
+                ],
+            ),
+        ],
+    );
+    let a: String = manifest_text(&output, "package/cli/a");
+    assert!(
+        a.contains("empty = { path = \"../../test-support/empty\" }\n"),
+        "{a}"
+    );
+    assert!(!a.contains("version"), "{a}");
+    let b: String = manifest_text(&output, "package/cli/b");
+    assert!(
+        b.contains("empty = { path = \"../../test-support/empty\", features = [\"x\"] }\n"),
+        "{b}"
+    );
+    assert!(!b.contains("version"), "{b}");
+    assert!(output.drift().is_empty());
+}
+
+/// Every other path dependency still gets the exact target version:
+/// a normal dependency on a crate that never
+/// publishes,
+/// and a dev-dependency on one that does publish.
+#[test]
+fn still_writes_the_target_version_on_other_path_dependencies() {
+    let output: SyncOutput = run_ok(
+        &["[catalog]"],
+        &[
+            crate_never_published("package/test-support/empty", &[]),
+            crate_with_version("package/rust-module/lib", &[], "0.2.0"),
+            krate(
+                "package/cli/a",
+                &[
+                    "[dependencies]",
+                    "empty = { path = \"../../test-support/empty\" }",
+                    "[dev-dependencies]",
+                    "lib = { path = \"../../rust-module/lib\" }",
+                ],
+            ),
+        ],
+    );
+    let a: String = manifest_text(&output, "package/cli/a");
+    assert!(
+        a.contains(
+            "empty = { path = \"../../test-support/empty\", version = \"=0.1.0-alpha.1\" }"
+        ),
+        "{a}"
+    );
+    assert!(
+        a.contains("lib = { path = \"../../rust-module/lib\", version = \"=0.2.0\" }"),
+        "{a}"
+    );
+}
+
+/// A version already written on a dev-dependency of a crate that never publishes stays as it is.
+#[test]
+fn leaves_a_version_written_on_a_dev_dependency_of_a_crate_that_never_publishes_alone() {
+    let output: SyncOutput = run_ok(
+        &["[catalog]"],
+        &[
+            crate_never_published("package/test-support/empty", &[]),
+            krate(
+                "package/cli/a",
+                &[
+                    "[dev-dependencies]",
+                    "empty = { path = \"../../test-support/empty\", version = \"=0.1.0\" }",
+                ],
+            ),
+        ],
     );
     assert!(output.drift().is_empty());
 }
