@@ -27,6 +27,17 @@ import androidx.compose.runtime.derivedStateOf
 // ```
 import androidx.compose.runtime.neverEqualPolicy
 
+// What: `import androidx.compose.runtime.SnapshotMutationPolicy` is the type of such a rule, and `structuralEqualityPolicy` the
+// one by which equal contents count as the same.
+// Why: a layout is not to measure again for a height that came out equal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type SnapshotMutationPolicy, structuralEqualityPolicy } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.SnapshotMutationPolicy
+import androidx.compose.runtime.structuralEqualityPolicy
+
 // What: `import androidx.compose.runtime.snapshots.Snapshot` is one consistent view of every value Compose watches.
 // Why: its `PreexistingSnapshotId` marks a record that every view may read, however old the view is.
 //
@@ -45,7 +56,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 // ```
 import androidx.compose.runtime.snapshots.StateObject
 
-// What: `private fun <T> derivedStateOfAnyAge(compute)` makes a value that is worked out again only when something it read has
+// What: `private fun <T> derivedStateOfAnyAge(policy, compute)` makes a value that is worked out again only when something it read has
 // changed, and that every snapshot can read, also one that started before the value was made.
 // Why: Compose numbers a new snapshot before it tells its observers what changed. An observer may ask for a value at that
 // moment, and the composition that starts in the snapshot then meets a value it must not see: reading it throws.
@@ -54,17 +65,19 @@ import androidx.compose.runtime.snapshots.StateObject
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function derivedStateOfAnyAge<T>(compute: () => T): State<T> {
-//   const state = derivedStateOf(neverEqualPolicy(), compute);
+// function derivedStateOfAnyAge<T>(policy = neverEqualPolicy(), compute: () => T): State<T> {
+//   const state = derivedStateOf(policy, compute);
 //   state.firstRecord = state.firstRecord.copyFor(Snapshot.PreexistingSnapshotId);
 //   return state;
 // }
 // ```
 private fun <T> derivedStateOfAnyAge(
+    // Says whether a value worked out anew counts as the old one. Parts being composed must hear of each.
+    policy: SnapshotMutationPolicy<T> = neverEqualPolicy(),
     // Works the value out from the properties it reads.
     compute: () -> T,
 ): State<T> {
-    val state = derivedStateOf(neverEqualPolicy(), compute)
+    val state = derivedStateOf(policy, compute)
     val records = state as StateObject
     records.prependStateRecord(records.firstStateRecord.create(Snapshot.PreexistingSnapshotId.toLong()))
     return state
@@ -123,3 +136,84 @@ internal fun <T> keptDerivedState(
     // Works the value out from the properties it reads.
     compute: () -> T,
 ): State<T> = KeptValue(compute)
+
+// What: `private class ValueKeptForEverybody<T>(compute) : State<T>` keeps one value for layouts and for parts being composed.
+// Why: working out how tall the content of a page is asks every element of the page, and the scrollbar asks for it in each
+// frame of a scroll, for its place, its length and whether it shows. A layout that reads a value Compose keeps has to read it
+// again at the end of its measuring, which `readSizesThenMeasure` does for every generated layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class ValueKeptForEverybody<T> implements State<T> {
+//   constructor(private compute: () => T) {}
+//   get value(): T { return isMeasuring() ? this.forLayouts.value : this.forComposing.value; }
+// }
+// ```
+private class ValueKeptForEverybody<T>(
+    // Works the value out from the properties it reads.
+    compute: () -> T,
+) : State<T> {
+    // The kept value itself, for which an equal result is no change.
+    private val forLayouts: State<T> = derivedStateOfAnyAge(structuralEqualityPolicy()) { SlintLayoutReads.whileReading(compute) }
+
+    // The same value for parts being composed, which hear of every change.
+    private val forComposing: State<T> = derivedStateOfAnyAge { forLayouts.value }
+
+    // Hands out the face that fits the reader.
+    override val value: T
+        get() = if (SlintLayoutReads.isReading) forLayouts.value else forComposing.value
+}
+
+// What: `internal fun <T> keptForEverybody(compute)` makes such a value: see `ValueKeptForEverybody`.
+// Why: it is for the few values that many ask for and that are dear to work out, as the height of a page's content.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function keptForEverybody<T>(compute: () => T): State<T> { return new ValueKeptForEverybody(compute); }
+// ```
+internal fun <T> keptForEverybody(
+    // Works the value out from the properties it reads.
+    compute: () -> T,
+): State<T> = ValueKeptForEverybody(compute)
+
+// What: `class SlintSizesKeptForComposing(workOut)` keeps the sizes of one element for the parts being composed, one for each of
+// the last few widths or heights offered.
+// Why: several parts ask for the same size while they are composed, and each answer asks every element inside. They share
+// one kept value here, and inside it everything is worked out as a layout does, so no kept value stands inside another.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintSizesKeptForComposing { constructor(private workOut: (offered: number) => LayoutInfo) {} of(offered: number): LayoutInfo; }
+// ```
+class SlintSizesKeptForComposing(
+    // Works the size out for one width or height offered.
+    private val workOut: (Float) -> LayoutInfo,
+) {
+    // What was offered, as raw bits, because `NaN` stands for "nothing offered" and is not equal to itself.
+    private val offers: IntArray = IntArray(OFFERS_KEPT)
+
+    // The kept size for the offer at the same position.
+    private val sizes: Array<State<LayoutInfo>?> = arrayOfNulls(OFFERS_KEPT)
+
+    // Position of the size that is given up next.
+    private var oldest: Int = 0
+
+    // Answers the size for `offered`.
+    fun of(offered: Float): LayoutInfo {
+        val bits = offered.toRawBits()
+        for (position in sizes.indices) {
+            val kept = sizes[position]
+            if (kept != null && offers[position] == bits) return kept.value
+        }
+        val made = derivedStateOfAnyAge { SlintLayoutReads.whileReading { workOut(offered) } }
+        offers[oldest] = bits
+        sizes[oldest] = made
+        oldest = (oldest + 1) % OFFERS_KEPT
+        return made.value
+    }
+
+    private companion object {
+        // While a window changes its size, each frame offers another width; only the last few are worth keeping.
+        const val OFFERS_KEPT: Int = 4
+    }
+}

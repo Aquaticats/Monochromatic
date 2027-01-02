@@ -530,6 +530,12 @@ open class ItemState : SlintLayoutInfoSource {
     // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
     private var sizesVOfOnePass: SlintSizesOfOnePass? = null
 
+    // The horizontal sizes parts being composed have asked for, made when the first one asks.
+    private var sizesHForComposing: SlintSizesKeptForComposing? = null
+
+    // The vertical sizes parts being composed have asked for, made when the first one asks.
+    private var sizesVForComposing: SlintSizesKeptForComposing? = null
+
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
     open fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
@@ -628,11 +634,10 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoH(ownHeight)
-        // A part being composed asks outside of any pass, so its question is a pass of its own.
-        if (SlintLayoutReads.currentPass == 0) {
-            return SlintLayoutReads.inItsOwnPass { layoutInfoHOfThisPass(ownHeight) }
-        }
-        return layoutInfoHOfThisPass(ownHeight)
+        if (SlintLayoutReads.isReading) return layoutInfoHOfThisPass(ownHeight)
+        // Parts being composed share a kept size.
+        val kept = sizesHForComposing ?: SlintSizesKeptForComposing(::layoutInfoHOfThisPass).also { sizesHForComposing = it }
+        return kept.of(ownHeight)
     }
 
     // What: `private fun layoutInfoHOfThisPass(ownHeight)` answers the size this pass has worked out already, or works it out.
@@ -687,11 +692,10 @@ open class ItemState : SlintLayoutInfoSource {
     fun layoutInfoV(assignedWidth: Float): LayoutInfo {
         // A test may ask for every size to be worked out anew.
         if (!SlintPropEvaluations.keepsLayoutInfo) return computeLayoutInfoV(assignedWidth)
-        // A part being composed asks outside of any pass, so its question is a pass of its own.
-        if (SlintLayoutReads.currentPass == 0) {
-            return SlintLayoutReads.inItsOwnPass { layoutInfoVOfThisPass(assignedWidth) }
-        }
-        return layoutInfoVOfThisPass(assignedWidth)
+        if (SlintLayoutReads.isReading) return layoutInfoVOfThisPass(assignedWidth)
+        // Parts being composed share a kept size.
+        val kept = sizesVForComposing ?: SlintSizesKeptForComposing(::layoutInfoVOfThisPass).also { sizesVForComposing = it }
+        return kept.of(assignedWidth)
     }
 
     // What: `private fun layoutInfoVOfThisPass(assignedWidth)` answers the size this pass has worked out already, or works it out.

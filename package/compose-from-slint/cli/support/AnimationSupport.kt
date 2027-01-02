@@ -97,8 +97,8 @@ internal object SlintPropTracking {
         val dependencies: MutableSet<Any> = LinkedHashSet()
         currentDependencies = dependencies
         try {
-            // The reads are noted for the one who tracks, so what an outer pass remembers must not answer here.
-            val value = SlintLayoutReads.inItsOwnPass(compute)
+            // The reads are noted for the one who tracks, so neither an outer pass nor a kept value may answer here.
+            val value = SlintLayoutReads.whileReading(compute)
             return SlintTrackedValue(value, dependencies)
         } finally {
             currentDependencies = previous

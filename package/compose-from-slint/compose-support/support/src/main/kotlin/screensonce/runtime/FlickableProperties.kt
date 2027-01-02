@@ -16,6 +16,15 @@ package screensonce.runtime
 // // no equivalent: Kotlin property delegation
 // ```
 import androidx.compose.runtime.getValue
+
+// What: `import androidx.compose.runtime.State` is the type of a value that Compose watches and that can only be read.
+// Why: a written binding is kept as such a value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.State
 // What: `mutableStateOf` creates Compose state cells.
 // Why: a changed Flickable property notifies only what reads it.
 //
@@ -181,8 +190,9 @@ class FlickableLiveProperty<T>(
     // Writes one animation frame straight into the live runtime without launching a coroutine.
     private val snapWrite: (T) -> Unit = write,
 ) {
-    // A written binding expression, or null when the live runtime supplies the value.
-    private var binding: (() -> T)? = null
+    // The value of a written binding, or null when the live runtime supplies it. It is kept, because the height of a page's
+    // content asks every element of the page.
+    private var binding: State<T>? = null
     // The changed callback handler, or null when the source writes none.
     private var changeHandler: (() -> Unit)? = null
     // The value the changed handler last ran with.
@@ -218,7 +228,7 @@ class FlickableLiveProperty<T>(
     var value: T
         get() {
             if (animation != null && SlintMotionRuntime.hasHosts()) acquireAnimation()
-            return binding?.invoke() ?: read()
+            return binding?.value ?: read()
         }
         set(newValue) {
             binding = null
@@ -230,7 +240,7 @@ class FlickableLiveProperty<T>(
 
     // Installs a written binding expression.
     fun bind(compute: () -> T) {
-        binding = compute
+        binding = keptForEverybody(compute)
     }
 
     // Installs an animation block that animates assignments without pinning a binding.

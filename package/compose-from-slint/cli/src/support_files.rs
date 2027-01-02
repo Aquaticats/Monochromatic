@@ -50,7 +50,9 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // The value that is worked out again only when its inputs change, which properties and sizes keep.
     (
         "KeptDerivedState.kt",
-        include_str!("../support/KeptDerivedState.kt"),
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/KeptDerivedState.kt"
+        ),
     ),
     // The Compose state bridge that carries the host's accent answer to generated bindings.
     (
