@@ -96,6 +96,9 @@ export component TemplateEditor inherits Rectangle {
     in property <string> back-spoken-name: "Back";
     // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the header and below the body kept clear for the system bars and the on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
@@ -188,15 +191,15 @@ export component TemplateEditor inherits Rectangle {
     // from its default. The row's strip above it moves the whole body with it when a lying fold crosses the header.
     header-row := RowClearOfLyingFold {
         // The header row fills the page's top edge and width, and its height is its own header plus the strip
-        // above it, so its shift moves the body below it too.
-        height: header.height + header-row.shift;
+        // above it and the top inset, so its shift moves the body below it too.
+        height: header.height + header-row.shift + root.top-inset;
         x: 0px;
         y: 0px;
         width: root.width;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
-        // The header stands at the window top and its title and controls fill it from its top edge.
-        row-top: 0px;
+        // The header stands below the top system inset and its title and controls fill it from there.
+        row-top: root.top-inset;
         row-height: header.height;
         text-inset: 0px;
         text-height: header.height;
@@ -315,7 +318,7 @@ export component TemplateEditor inherits Rectangle {
         x: 0px;
         y: header-row.height;
         width: root.width;
-        height: max(0px, root.height - header-row.height);
+        height: max(0px, root.height - header-row.height - root.bottom-inset);
         content-width: root.width;
         content-height: body.preferred-height;
 

@@ -23,6 +23,10 @@ export component PermissionsPage inherits Rectangle {
     in property <bool> embedded: false;
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the header and below the body kept clear for the system bars and, where a number is typed, the
+    // on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // Fires when the Back target in the header is tapped or pressed from the keyboard.
     callback back();
     // True where the system asks for the music permission, which no desktop system does.
@@ -65,7 +69,7 @@ export component PermissionsPage inherits Rectangle {
     header := SettingsPageHeader {
         // The header fills the page's width along its top edge.
         x: 0px;
-        y: 0px;
+        y: root.top-inset;
         width: root.width;
         title: "Permissions";
         embedded: root.embedded;
@@ -79,9 +83,9 @@ export component PermissionsPage inherits Rectangle {
     if root.music-row || root.notifications-row : body-flick := Flickable {
         // The body fills the page below the header, and scrolls when its rows grow past the window.
         x: 0px;
-        y: header.height;
+        y: header.height + root.top-inset;
         width: root.width;
-        height: max(0px, root.height - header.height);
+        height: max(0px, root.height - header.height - root.top-inset - root.bottom-inset);
         content-width: root.width;
         content-height: body.preferred-height;
 

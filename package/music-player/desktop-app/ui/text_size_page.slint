@@ -142,6 +142,10 @@ export component TextSizePage inherits Rectangle {
     in property <bool> embedded: false;
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // Room above the header and below the body kept clear for the system bars and, where a number is typed, the
+    // on-screen keyboard; zero on a desktop.
+    in property <length> top-inset: 0px;
+    in property <length> bottom-inset: 0px;
     // True while all four sizes are at their defaults: the Reset text sizes row then does nothing and says so.
     in property <bool> text-sizes-default: true;
     // Opacity of the page, 1 at rest.
@@ -205,8 +209,8 @@ export component TextSizePage inherits Rectangle {
     header := SettingsPageHeader {
         // The header fills the page's width along its top edge.
         x: 0px;
-        // The header starts at the page's top edge.
-        y: 0px;
+        // The header starts below the top system inset.
+        y: root.top-inset;
         // The header spans the page's width.
         width: root.width;
         title: "Text size";
@@ -226,11 +230,11 @@ export component TextSizePage inherits Rectangle {
         // The body starts at the page's start edge.
         x: 0px;
         // The body starts under the header.
-        y: header.height;
+        y: header.height + root.top-inset;
         // The body fills the page's width.
         width: root.width;
-        // The body fills the page below the header.
-        height: max(0px, root.height - header.height);
+        // The body fills the page below the header and the insets.
+        height: max(0px, root.height - header.height - root.top-inset - root.bottom-inset);
         content-width: root.width;
         content-height: body.preferred-height;
 

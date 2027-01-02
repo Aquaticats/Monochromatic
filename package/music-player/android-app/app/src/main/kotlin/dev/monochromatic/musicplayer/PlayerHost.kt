@@ -2498,6 +2498,7 @@ fun playerHost(
             if (wholeWindowFromSlintIsOn) {
                 /** The generated window, kept as long as this host stands. */
                 val window: WholeWindow = remember { WholeWindow() }
+                wholeWindowInsets(window = window)
                 wholeWindowDeck(window = window, deck = model.deck, actions = deckActions)
                 wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
                 wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
