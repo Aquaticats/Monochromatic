@@ -19,6 +19,8 @@
 // Why:  the trap script and `/bin/sh` and the stand-in's execute bit are Unix calls.
 #![cfg(unix)]
 
+/// Ends a program that outstays a case.
+mod waiting_for_a_program_no_longer_than_a_bound;
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -94,15 +96,21 @@ const MACHINE: &str = "dev";
 /// The shell the test's Linux metadata record names.
 const SHELL: &str = "/bin/bash";
 
-/// Today's virsh deadline for a guest agent request in milliseconds,
-/// from `(agentCallTimeoutSeconds + VIRSH_MARGIN_SECONDS) * 1000`
-/// in `package/mvm/cli/src/agent-command.ts:385` with `package/mvm/cli/src/guest-exec.ts:95`.
-const AGENT_REQUEST_DEADLINE_MS: u64 = 90_000;
+/// Deadline both programs are given for one guest agent request,
+/// in milliseconds.
+/// Why:
+///     two seconds keeps the case quick while still proving the limit stops it.
+const HANGING_DEADLINE_MS: &str = "2000";
+
+/// Shortest the deadline case may take before both programs end the request:
+/// three quarters of the configured two-second deadline,
+/// chosen to catch the deadline not reaching the request.
+const LEAST_HANGING_MS: u128 = 1_500;
 
 /// Longest the deadline case may take for both programs together,
-/// twice today's deadline,
+/// far above the configured two seconds and below every limit without a setting,
 /// which fails if a wait has no end.
-const DEADLINE_CASE_BOUND_MS: u64 = 180_000;
+const DEADLINE_CASE_BOUND_MS: u128 = 30_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -775,29 +783,38 @@ fn ends_a_request_at_its_deadline() {
         .expect("the checkout path must be UTF-8")
         .to_owned();
     let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
+    let extra_env: [(&str, &str); 1] = [("MVM_VIRSH_AGENT_TIMEOUT_MS", HANGING_DEADLINE_MS)];
     let started: Instant = Instant::now();
-    let rust_child = program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &[])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the Rust program must start");
+    let rust_child = program_command(
+        Path::new(BIN),
+        &[],
+        args.as_slice(),
+        &rust_sandbox,
+        extra_env.as_slice(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .expect("the Rust program must start");
     let ts_child = program_command(
         node.as_path(),
         &[cli_text.as_str()],
         args.as_slice(),
         &ts_sandbox,
-        &[],
+        extra_env.as_slice(),
     )
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .spawn()
     .expect("the TypeScript program must start");
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must end");
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must end");
+    let rust_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        rust_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
+    let ts_output: Output = waiting_for_a_program_no_longer_than_a_bound::wait_bounded(
+        ts_child,
+        DEADLINE_CASE_BOUND_MS,
+    );
     let elapsed: Duration = started.elapsed();
     assert!(
         !rust_sandbox.node_marker.exists(),
@@ -819,16 +836,16 @@ fn ends_a_request_at_its_deadline() {
     assert_eq!(rust_output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
     assert!(
-        stderr.starts_with("mvm: virsh did not finish within 90 seconds and was stopped; libvirt's session daemon is missing or not answering.\nCommand did not finish within 90000 ms and was stopped: "),
+        stderr.starts_with("mvm: virsh did not finish within 2 seconds and was stopped; libvirt's session daemon is missing or not answering.\nCommand did not finish within 2000 ms and was stopped: "),
         "the sentence must name the deadline: {stderr:?}"
     );
     assert!(
-        elapsed.as_millis() >= (AGENT_REQUEST_DEADLINE_MS as u128),
-        "both programs must wait for today's deadline, took {} ms",
+        elapsed.as_millis() >= LEAST_HANGING_MS,
+        "both programs must wait for the configured deadline, took {} ms",
         elapsed.as_millis()
     );
     assert!(
-        elapsed.as_millis() <= (DEADLINE_CASE_BOUND_MS as u128),
+        elapsed.as_millis() <= DEADLINE_CASE_BOUND_MS,
         "the wait must end at the deadline, took {} ms",
         elapsed.as_millis()
     );

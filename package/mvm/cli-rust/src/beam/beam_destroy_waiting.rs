@@ -10,24 +10,11 @@
 //! // package/mvm/cli/src/backend/beam/machine-presence.ts: readListing and waitUntilBeamGone
 //! ```
 
-/// Import JavaScript's own whitespace trim.
-/// What:
-///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
-///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
-/// Why:
-///     Today's poll override is read after JavaScript trimmed it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(process.env.MVM_BEAM_DESTROY_POLL_MS ?? '');
-/// ```
-use monochromatic_javascript_text::trim_javascript;
-
 /// Import the Beam runner helpers shared with the listing and destroy commands.
 /// What:
 ///     `run_with` runs one Beam call with a chosen deadline,
 ///     `BeamCommand` carries the executable and leading words,
-///     and `LIST_TIMEOUT_MS` is today's listing bound.
+///     and `list_timeout_ms()` is today's listing bound.
 ///     Their sibling is the delete deadline this module never reads.
 /// Why:
 ///     Every poll of the gone wait is one `beam vm list` call with today's words and deadline.
@@ -38,7 +25,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::beam::beam_list_command::{
     BeamCommand,
-    LIST_TIMEOUT_MS,
+    list_timeout_ms,
     run_with,
 };
 
@@ -89,19 +76,6 @@ use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::destroy_not_confirmed;
-
-/// Import the environment reader for the poll override.
-/// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
-/// Why:
-///     A test overrides the delay through `MVM_BEAM_DESTROY_POLL_MS`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env.
-/// ```
-use std::env;
 
 /// Import the sleep call that waits between two listing reads.
 /// What:
@@ -185,26 +159,7 @@ const SETTLED_GONE_READS: u32 = 2;
 /// function destroyPollMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_DESTROY_POLL_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 1000; }
 /// ```
 fn destroy_poll_ms() -> u64 {
-    // What: the variable's value as text, empty when unset.
-    // Why:  an empty value parses to zero and keeps the default.
-    let raw: String = env::var(DESTROY_POLL_ENV).unwrap_or_default();
-    // What: the value with JavaScript's whitespace trimmed.
-    // Why:  Number ignores that same whitespace around a number.
-    let trimmed: &str = trim_javascript(raw.as_str());
-    // What: the parsed number, or NaN when the text is not one.
-    // Why:  a non-number keeps today's default.
-    let parsed: f64 = if trimmed.is_empty() {
-        0.0
-    } else {
-        trimmed.parse::<f64>().unwrap_or(f64::NAN)
-    };
-    // What: the number cut toward zero as `Math.trunc` does.
-    // Why:  today's function truncates before testing positivity.
-    let truncated: f64 = parsed.trunc();
-    if truncated.is_finite() && truncated > 0.0 {
-        return truncated as u64;
-    }
-    return DESTROY_POLL_MS;
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(DESTROY_POLL_ENV, DESTROY_POLL_MS);
 }
 
 /// Read one machine listing for the gone wait,
@@ -226,7 +181,7 @@ fn destroy_poll_ms() -> u64 {
 fn read_listing(command: &BeamCommand) -> Result<Vec<Machine>, String> {
     // What: the listing command's answer, or the missing-program sentence.
     // Why:  a command that cannot start is today's caught error detail, which `?` returns as this function's error.
-    let answer: ProgramAnswer = run_with(command, &["vm", "list"], LIST_TIMEOUT_MS)?;
+    let answer: ProgramAnswer = run_with(command, &["vm", "list"], list_timeout_ms())?;
     // What: the readable machines or the failure detail.
     // Why:  an incomplete listing's message is its safe summary, as today's caught error text is.
     return match machines_from_list_answer(&answer) {
