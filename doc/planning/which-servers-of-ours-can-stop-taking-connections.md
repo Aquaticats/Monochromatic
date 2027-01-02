@@ -812,7 +812,7 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   the accepting thread never reads a client's bytes and hands the socket straight to the loop
   (`src/state/accepting_wayland_clients.rs:407-432`);
   the display reads requests when the event loop dispatches it
-  (`src/state/wayland_clients.rs:43-56`).
+  (`src/state/wayland_clients.rs:39-52`).
   A client that connects and says nothing holds a display client and receives nothing,
   and no per-client thread is made.
 - No open file left:
@@ -822,7 +822,7 @@ active (`package/nested-wayland-session/cli/README.md:1-6`).
   closes it and reopens the reserve
   (`src/state/accepting_wayland_clients.rs:502-533`).
   Other accept errors log a line and pause ten milliseconds before retrying
-  (`src/state/accepting_wayland_clients.rs:369-383`).
+  (`src/state/accepting_wayland_clients.rs:383-390`).
   A refused accept no longer ends the event loop.
 - No further thread:
   the accepting thread is started once at session start
