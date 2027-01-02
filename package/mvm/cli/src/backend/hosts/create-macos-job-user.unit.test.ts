@@ -2040,14 +2040,14 @@ await describe({
         expect(await readFile(nodePath, 'utf8',),).toBe('fake-node\n',);
         expect((await stat(toolsFolder,)).mode & 0o777,).toBe(0o700,);
         expect((await stat(nodePath,)).mode & 0o777,).toBe(0o700,);
-        for (const script of JOB_USER_REMOVAL_SCRIPT_NAMES) {
+        await Promise.all(JOB_USER_REMOVAL_SCRIPT_NAMES.map(async function checkScript(script,) {
           const path = join(
             toolsFolder,
             script,
           );
           expect(await pathStands(path,),).toBe(true,);
           expect((await stat(path,)).mode & 0o777,).toBe(0o600,);
-        }
+        },),);
         const commandPath = jobUserRemoveCommandPath(markerDir,);
         expect(await pathStands(commandPath,),).toBe(true,);
         expect((await stat(commandPath,)).mode & 0o777,).toBe(0o700,);
@@ -2122,10 +2122,11 @@ await describe({
             import.meta.url,
           ).pathname,
         },);
-        expect(await pathStands(join(
+        const oldScript = join(
           toolsFolder,
           'old-script.ts',
-        ),),).toBe(false,);
+        );
+        expect(await pathStands(oldScript,),).toBe(false,);
         expect(await readFile(
           join(
             toolsFolder,
@@ -2185,10 +2186,12 @@ await describe({
           run: mac.runner,
           scriptDir: link,
         },);
-        expect(await pathStands(join(
-          jobUserToolsFolder(markerDir,),
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        const removeScript = join(
+          toolsFolder,
           'remove-the-job-user.ts',
-        ),),).toBe(true,);
+        );
+        expect(await pathStands(removeScript,),).toBe(true,);
       },
       timeout: 30_000,
     },),
@@ -2227,8 +2230,10 @@ await describe({
         expect(caught.message,).toContain('ssh-keygen',);
         expect(mac.users.has('jobuser',),).toBe(false,);
         expect(mac.groups.has('jobuser',),).toBe(false,);
-        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
-        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        expect(await pathStands(toolsFolder,),).toBe(false,);
+        expect(await pathStands(commandPath,),).toBe(false,);
         expect(await pathStands(markerDir,),).toBe(false,);
       },
       timeout: 30_000,
@@ -2288,10 +2293,11 @@ await describe({
           'utf8',
         ),).toBe('old script',);
         expect(await readFile(commandPath, 'utf8',),).toBe('old command\n',);
-        expect(await pathStands(join(
+        const nodePath = join(
           toolsFolder,
           'node',
-        ),),).toBe(false,);
+        );
+        expect(await pathStands(nodePath,),).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -2354,8 +2360,10 @@ await describe({
         expect(lines.some((line,) => line.startsWith('ok: marker ',),),).toBe(true,);
         expect(mac.users.has('jobuser',),).toBe(false,);
         expect(mac.groups.has('jobuser',),).toBe(false,);
-        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
-        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        expect(await pathStands(toolsFolder,),).toBe(false,);
+        expect(await pathStands(commandPath,),).toBe(false,);
         expect(await pathStands(markerDir,),).toBe(false,);
       },
       timeout: 30_000,
@@ -2402,20 +2410,25 @@ await describe({
         },);
         expect(mac.users.has('jobuser',),).toBe(false,);
         expect(mac.groups.has('jobuser',),).toBe(false,);
-        expect(await pathStands(join(
+        const userFolder = join(
           root,
           'jobuser',
-        ),),).toBe(false,);
-        expect(await pathStands(join(
+        );
+        const internalFolder = join(
           markerDir,
           'jobuser',
-        ),),).toBe(false,);
-        expect(await pathStands(join(
+        );
+        const markerPath = join(
           markerDir,
           'jobuser.json',
-        ),),).toBe(false,);
-        expect(await pathStands(jobUserToolsFolder(markerDir,),),).toBe(false,);
-        expect(await pathStands(jobUserRemoveCommandPath(markerDir,),),).toBe(false,);
+        );
+        const toolsFolder = jobUserToolsFolder(markerDir,);
+        const commandPath = jobUserRemoveCommandPath(markerDir,);
+        expect(await pathStands(userFolder,),).toBe(false,);
+        expect(await pathStands(internalFolder,),).toBe(false,);
+        expect(await pathStands(markerPath,),).toBe(false,);
+        expect(await pathStands(toolsFolder,),).toBe(false,);
+        expect(await pathStands(commandPath,),).toBe(false,);
         expect(await pathStands(markerDir,),).toBe(false,);
         expect(lines,).toContain('nothing is left',);
       },

@@ -186,9 +186,9 @@ export {
 } from './remove-macos-job-user.ts';
 export {
   setUpMacosJobUser,
-  verifyMacosJobUser,
   type SetUpJobUserOptions,
 } from './set-up-macos-job-user.ts';
+export { verifyMacosJobUser, } from './verify-macos-job-user.ts';
 export {
   removeTheJobUser,
   type RemoveTheJobUserOptions,

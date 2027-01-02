@@ -109,7 +109,13 @@ async function pathStands(path: string,): Promise<boolean> {
  Removes the user, its folders, the tools and the command, and checks all of
  them are gone.
 
- @param options - what to remove and the stand-ins
+ @param log - receives progress lines, absent for standard output
+
+ @param markerDir - folder holding the marker folder's contents, absent for the default
+
+ @param name - user name to remove
+
+ @param run - stand-in for running a program, absent for the real runner
 
  @throws Error when the name is invalid, the marker does not match, a step
  fails, or something is left afterwards
@@ -126,10 +132,16 @@ export async function removeTheJobUser({
   run = defaultRunner,
 }: RemoveTheJobUserOptions,): Promise<void> {
   assertJobUserName(name,);
+  /**
+   Path of the job user's creation marker.
+   */
   const markerPath = jobUserMarkerPath({
     markerDir,
     name,
   },);
+  /**
+   Creation marker read from disk.
+   */
   const existing = await readJobUserMarker({
     markerDir,
     name,
@@ -143,10 +155,17 @@ export async function removeTheJobUser({
     },);
     return;
   }
+  /**
+   Creation marker found for this name.
+   */
+  const { marker } = existing;
+  /**
+   Every path below the job user's own folder.
+   */
   const folders = jobUserFolders({
     markerDir,
     name,
-    root: existing.marker.root,
+    root: marker.root,
   },);
   await removeMacosJobUser({
     log,
@@ -154,7 +173,13 @@ export async function removeTheJobUser({
     name,
     run,
   },);
+  /**
+   Folder holding the installed Node and removal scripts.
+   */
   const toolsFolder = jobUserToolsFolder(markerDir,);
+  /**
+   Path of the installed remove command.
+   */
   const commandPath = jobUserRemoveCommandPath(markerDir,);
   await rm(
     toolsFolder,
@@ -168,6 +193,9 @@ export async function removeTheJobUser({
     { force: true, },
   );
   if (await pathStands(markerDir,)) {
+    /**
+     Names still inside the marker folder.
+     */
     const entries = await readdir(markerDir,);
     if (entries.length === 0)
       await rmdir(markerDir,);
@@ -194,6 +222,9 @@ export async function removeTheJobUser({
   await checkGone({
     label: `user ${name}`,
     stands: async function userStands(): Promise<boolean> {
+      /**
+       Answer of reading the user record.
+       */
       const answer = await run({
         args: [
           '/Local/Default',
@@ -208,6 +239,9 @@ export async function removeTheJobUser({
   await checkGone({
     label: `group ${name}`,
     stands: async function groupStands(): Promise<boolean> {
+      /**
+       Answer of reading the group record.
+       */
       const answer = await run({
         args: [
           '/Local/Default',
@@ -278,6 +312,9 @@ export async function removeTheJobUser({
  ```
  */
 async function main(args: readonly string[],): Promise<void> {
+  /**
+   User name and optional marker folder given on the command line.
+   */
   const [
     name,
     markerDir,
