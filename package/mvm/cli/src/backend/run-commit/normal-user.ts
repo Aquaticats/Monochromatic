@@ -6,7 +6,9 @@
  @module
  */
 
-import { DEV_TOOLS_ROOT, } from '../../dev-tools-recipe-paths.ts';
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
+import { DEV_TOOLS_ROOT, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
 import type { RunCommitAttempt, } from './port.ts';
 
 //region Constants
@@ -29,20 +31,6 @@ const DEFAULT_NORMAL_USER_REFUSAL = 'the command is not run as root there today'
 //endregion Constants
 
 //region Shell lines
-
-/**
- One shell word quoted so a POSIX shell reads it back as that word alone.
-
- @param word - one shell word
-
- @returns the quoted word
- */
-function quoted(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
 
 /**
  Lines that keep an existing normal account or make one, and give it passwordless
@@ -124,20 +112,20 @@ export function normalUserOwnershipLinesOf({
    */
   const temporaryLines: string[] = [];
   for (const folder of temporaryFolders) {
-    temporaryLines.push(`if [ -d ${quoted(folder,)} ]; then chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(folder,)}; chmod 1777 ${quoted(folder,)}; fi`,);
+    temporaryLines.push(`if [ -d ${shellQuote(folder,)} ]; then chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(folder,)}; chmod 1777 ${shellQuote(folder,)}; fi`,);
   }
   return [
-    `chmod a+rx ${quoted(rootHome,)}`,
-    `mkdir --parents ${quoted(RUN_COMMIT_NORMAL_HOME,)} ${quoted(`${rootHome}/.cargo`,)}`,
-    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(checkoutDirectory,)} ${quoted(RUN_COMMIT_NORMAL_HOME,)}`,
-    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(`${rootHome}/.cargo`,)}`,
-    `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(markerDirectory,)} 2>/dev/null || true`,
-    `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(gitConfigPath,)} 2>/dev/null || true`,
-    `if [ -f ${quoted(`${checkoutDirectory}/pnpm-lock.yaml`,)} ] && command -v pnpm >/dev/null 2>&1; then`,
-    `  mvm_pnpm_store="$(cd ${quoted(checkoutDirectory,)} && pnpm store path 2>/dev/null || true)"`,
+    `chmod a+rx ${shellQuote(rootHome,)}`,
+    `mkdir --parents ${shellQuote(RUN_COMMIT_NORMAL_HOME,)} ${shellQuote(`${rootHome}/.cargo`,)}`,
+    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(checkoutDirectory,)} ${shellQuote(RUN_COMMIT_NORMAL_HOME,)}`,
+    `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(`${rootHome}/.cargo`,)}`,
+    `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(markerDirectory,)} 2>/dev/null || true`,
+    `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(gitConfigPath,)} 2>/dev/null || true`,
+    `if [ -f ${shellQuote(`${checkoutDirectory}/pnpm-lock.yaml`,)} ] && command -v pnpm >/dev/null 2>&1; then`,
+    `  mvm_pnpm_store="$(cd ${shellQuote(checkoutDirectory,)} && pnpm store path 2>/dev/null || true)"`,
     `  if [ -n "$mvm_pnpm_store" ] && [ -d "$mvm_pnpm_store" ]; then chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} "$mvm_pnpm_store"; fi`,
     'fi',
-    `if [ -d ${quoted(DEV_TOOLS_ROOT,)} ]; then chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(DEV_TOOLS_ROOT,)}; fi`,
+    `if [ -d ${shellQuote(DEV_TOOLS_ROOT,)} ]; then chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${shellQuote(DEV_TOOLS_ROOT,)}; fi`,
     ...temporaryLines,
   ];
 }
@@ -156,7 +144,7 @@ export function normalUserOwnershipLinesOf({
  ```
  */
 export function normalUserCommandLineOf(commandLine: string,): string {
-  return `runuser --user ${RUN_COMMIT_NORMAL_ACCOUNT} -- env HOME=${RUN_COMMIT_NORMAL_HOME} USER=${RUN_COMMIT_NORMAL_ACCOUNT} LOGNAME=${RUN_COMMIT_NORMAL_ACCOUNT} PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)/bus" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c ${quoted(commandLine,)}`;
+  return `runuser --user ${RUN_COMMIT_NORMAL_ACCOUNT} -- env HOME=${RUN_COMMIT_NORMAL_HOME} USER=${RUN_COMMIT_NORMAL_ACCOUNT} LOGNAME=${RUN_COMMIT_NORMAL_ACCOUNT} PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id --user ${RUN_COMMIT_NORMAL_ACCOUNT} 2>/dev/null)/bus" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c ${shellQuote(commandLine,)}`;
 }
 
 //endregion Shell lines

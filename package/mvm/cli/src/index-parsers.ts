@@ -18,7 +18,7 @@ import type { Parser, } from '@optique/core/parser';
 import { BACKEND_FLAG, } from './backend/registry.ts';
 import type { VirtualMachineNeed, } from './backend/machine-kind.ts';
 import type { DestroyReading, } from './backend/types.ts';
-import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import {
   createCmd,
   runCmd,
@@ -193,6 +193,10 @@ export type MvmArgs =
       vcpus?: number;
       memoryGiB?: number;
       diskGiB?: number;
+      /**
+       File to write the ephemeral machine's name to, as `mvm exec` takes it.
+       */
+      writeMachineName?: string;
       /**
        Guest files to copy to the caller's working folder before the machine is destroyed.
        */

@@ -14,7 +14,7 @@
 
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { access, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, realpath, symlink } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
@@ -24,6 +24,9 @@ const TOOLCHAIN_FILE = 'rust-toolchain.toml';
 const TOOLCHAIN_VARIABLE = 'RUSTUP_TOOLCHAIN';
 const PROXY_PROGRAM = 'rustup';
 const CARGO_PROGRAM = 'cargo';
+// Every toolchain lies below a folder of this name in rustup's home.
+const TOOLCHAINS_FOLDER = '/toolchains/';
+const PROXY_FOLDER = join('.cache', 'cargo-through-rustup');
 // Pants runs this argument while fingerprinting the system binary; it needs no program on PATH.
 const FINGERPRINT_FLAG = '--cargo-with-lock-toolchain-fingerprint';
 
@@ -117,13 +120,31 @@ async function findRealCargo(pathValue) {
   return '';
 }
 
+// The folder to put first on `PATH`, so that `cargo` is rustup's proxy there. It is rustup's own folder, except on a
+// machine that put a toolchain's own `cargo` beside `rustup`, as the rented ones do. There a folder of the repository
+// gets a link named `cargo` to `rustup`, which acts by the name it is called with.
+async function folderOfTheProxy({ root, rustup }) {
+  const beside = join(dirname(rustup), CARGO_PROGRAM);
+  if (!(await exists(beside)) || !(await realpath(beside)).includes(TOOLCHAINS_FOLDER)) return dirname(rustup);
+  const folder = join(root, PROXY_FOLDER);
+  await mkdir(folder, { recursive: true });
+  try {
+    await symlink(rustup, join(folder, CARGO_PROGRAM));
+  }
+  catch (error) {
+    // A run before this one, or one beside it, made the link.
+    if (error.code !== 'EEXIST') throw error;
+  }
+  return folder;
+}
+
 async function runCargo(args) {
   const root = await findRepositoryRoot(process.cwd());
   let channel = await nearestToolchainChannel(process.cwd(), root);
   if (channel === '') channel = await lockToolchainChannel(root);
   const pathValue = process.env.PATH ?? '';
   const rustup = await findProgram(PROXY_PROGRAM, pathValue);
-  const proxyDirectory = rustup === '' ? '' : dirname(rustup);
+  const proxyDirectory = rustup === '' ? '' : await folderOfTheProxy({ root, rustup });
   const cargo = proxyDirectory === ''
     ? await findRealCargo(pathValue)
     : join(proxyDirectory, CARGO_PROGRAM);

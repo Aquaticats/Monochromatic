@@ -5,7 +5,7 @@
  @module
  */
 
-import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import type { ProviderRecordStore, } from '../provider-records.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type {
@@ -20,7 +20,7 @@ import type { RecordedSizeReader, } from './run-commit-recorded-size.ts';
  */
 export type WhatARunCommitCallIsGiven = {
   readonly architecture?: DevToolsArchitecture;
-  readonly args: RunCommitArguments;
+  readonly args: RunCommitArguments & { readonly writeMachineName?: string; };
   readonly guestOs?: 'linux' | 'windows';
   readonly attemptsFor: (
     input: RunCommitAttemptsInput,

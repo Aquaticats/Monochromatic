@@ -189,7 +189,7 @@ struct NodeAnswer {
 const NODE_READER: &str = r#"
 import { CACHE_DIR } from './src/config.ts';
 import * as key from './src/dev-tools-compiled-program-key.ts';
-import * as shadow from './src/dev-tools-recipe-cargo-shadow.ts';
+import * as shadow from './../dev-tools-recipe/src/dev-tools-recipe-cargo-shadow.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
@@ -449,14 +449,6 @@ fn request() -> NodeRequest {
             build_lines: vec![String::from("echo other")],
         },
         ProgramIn {
-            name: String::from("openssh"),
-            base: String::from("cachyos-v4"),
-            release: String::from("10.0"),
-            url: String::from("https://example/openssh.tar.gz"),
-            sha256: String::from("bb"),
-            build_lines: vec![String::from("echo build openssh")],
-        },
-        ProgramIn {
             name: String::from("git"),
             base: String::from("ubuntu-26.04"),
             release: String::from("2.56.1"),
@@ -668,7 +660,7 @@ fn rust_answer(
         compiled_program_builder_env: String::from(COMPILED_PROGRAM_BUILDER_ENV),
         compiled_program_build_version: COMPILED_PROGRAM_BUILD_VERSION,
         compiled_program_guest_dir: String::from(COMPILED_PROGRAM_GUEST_DIR),
-        compiled_programs: [CompiledProgramName::Git, CompiledProgramName::OpenSsh]
+        compiled_programs: [CompiledProgramName::Git]
             .iter()
             .map(|program| {
                 return ProgramOut {

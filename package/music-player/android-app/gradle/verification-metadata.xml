@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- written from declarations with the SHA-256 3de9b148bd7f9de2c1eb83c8a340bad2583a68bf3558bbd10c3c711b44272bc0 -->
+<!-- written from declarations with the SHA-256 3138995cacf7f69a0bea334485b19f3698a2ea60e18a630b2e12f0cd1d74bfa8 -->
 <verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.4.xsd">
    <configuration>
       <verify-metadata>true</verify-metadata>

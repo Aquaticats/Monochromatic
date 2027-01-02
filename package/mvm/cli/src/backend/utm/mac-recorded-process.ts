@@ -5,8 +5,8 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { runOnHost, } from '../hosts/index.ts';
-import { posixQuote, } from './utmctl.ts';
 
 //region Constants
 
@@ -119,7 +119,7 @@ export async function recordedProcessAlive({
    Shell script comparing both fields.
    */
   const script = `current="$(ps -p ${String(pid,)} -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')"
-if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,)} ]; then printf ALIVE; else printf GONE; fi`;
+if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${shellQuote(startedAt,)} ]; then printf ALIVE; else printf GONE; fi`;
   /**
    Answer of the Mac.
    */
@@ -128,7 +128,7 @@ if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   return answerWord({
@@ -176,7 +176,7 @@ export async function endRecordedProcess({
    Script that checks the start time, sends TERM, waits, then KILL.
    */
   const script = `pid=${String(pid,)}
-started=${posixQuote(startedAt,)}
+started=${shellQuote(startedAt,)}
 current="$(ps -p "$pid" -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')"
 if ! kill -0 "$pid" 2>/dev/null || [ "$current" != "$started" ]; then printf GONE; exit 0; fi
 kill -TERM "$pid" 2>/dev/null || true
@@ -193,7 +193,7 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
     words: [
       'sh',
       '-c',
-      posixQuote(script,),
+      shellQuote(script,),
     ],
   },);
   return (answer.status === 0) && (answer.stdout
@@ -230,7 +230,7 @@ export async function folderStands({
     words: [
       'sh',
       '-c',
-      posixQuote(`if [ -e ${posixQuote(folder,)} ]; then printf YES; else printf NO; fi`,),
+      shellQuote(`if [ -e ${shellQuote(folder,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
   return answerWord({

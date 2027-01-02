@@ -15,16 +15,16 @@ import {
   type DevToolsCompiledFile,
 } from '../../dev-tools-compiled-programs.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import {
-  DEV_TOOLS_GUEST_SCRIPT_PATH,
-  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
-} from '../../dev-tools-recipe-paths.ts';
-import { devToolsPinsOf, } from '../../dev-tools-recipe-pins.ts';
+import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import { devToolsPinsOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-pins.ts';
 import {
   devToolsRecipeOf,
-  machineTracesRemovalScript,
   type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
+import {
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+  machineTracesRemovalScript,
+} from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { createIso, } from '../../iso9660.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
@@ -93,7 +93,7 @@ export async function hyperVBaseDigestOf(): Promise<string | typeof NO_LOCK_ROOT
 }
 
 /**
- Recipe with finished Git and OpenSSH archives one base bake installs, or the
+ Recipe with the finished Git archive one base bake installs, or the
  sentinel when no lock file stands.
 
  @returns recipe and archives, or {@link NO_LOCK_ROOT}
@@ -122,7 +122,7 @@ export async function hyperVBaseRecipeOf(): Promise<HyperVBaseRecipe | typeof NO
    */
   const pins = await devToolsPinsOf({ root, },);
   /**
-   Finished archives of Git and OpenSSH, built when absent.
+   Finished archive of Git, built when absent.
    */
   const compiled = await ensureDevToolsCompiledPrograms({
     programs: devToolsCompiledProgramInputsOf({

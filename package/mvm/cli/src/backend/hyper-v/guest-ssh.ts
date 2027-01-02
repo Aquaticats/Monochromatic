@@ -4,6 +4,8 @@
 
 import { spawn as startProcess, } from 'node:child_process';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { hostReach, } from '../hosts/host-address-that-answers.ts';
@@ -19,6 +21,17 @@ import type { HyperVRelay, } from './relay-session.ts';
  Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
  */
 const SIGINT_EXIT_STATUS = 130;
+
+/**
+ Seconds between OpenSSH's own signs of life on a guest connection, so a
+ quiet live command keeps bytes flowing through the relay.
+ */
+const ALIVE_INTERVAL_SECONDS = 5;
+
+/**
+ Unanswered signs of life after which a guest ssh connection is taken as dead.
+ */
+const ALIVE_COUNT_MAX = 3;
 
 /**
  The local command that runs `ssh` to a guest, from the environment or `ssh`.
@@ -91,10 +104,7 @@ export function guestSshOptions({
     alias,
   ]
     .map(function quoted(word,) {
-      return `'${word.replaceAll(
-        "'",
-        `'\\''`,
-      )}'`;
+      return shellQuote(word,);
     },)
     .join(' ',);
   return [
@@ -110,6 +120,10 @@ export function guestSshOptions({
     'LogLevel=ERROR',
     '-o',
     'ConnectTimeout=10',
+    '-o',
+    `ServerAliveInterval=${String(ALIVE_INTERVAL_SECONDS,)}`,
+    '-o',
+    `ServerAliveCountMax=${String(ALIVE_COUNT_MAX,)}`,
   ];
 }
 

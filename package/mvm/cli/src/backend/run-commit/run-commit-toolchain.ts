@@ -11,23 +11,23 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_RUSTUP_HOME,
-} from '../../dev-tools-recipe-paths.ts';
-import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import { devToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   cargoShadowReadyLinesOf,
-} from '../../dev-tools-recipe-cargo-shadow.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-cargo-shadow.ts';
 import {
   androidSdkInstallLinesOf,
-  quotedWord,
 } from './run-commit-android-toolchain.ts';
-import type { ToolchainPins, } from './toolchain-pins.ts';
-import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { ToolchainPins, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/toolchain-pins.ts';
+import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 export { RUN_COMMIT_TOOLCHAIN_ROOT, } from './run-commit-android-toolchain.ts';
 
@@ -153,14 +153,14 @@ export async function runCommitPreparationScriptOf({
    */
   const recipeScriptPath = `${home}/mvm-dev-tools-recipe.sh`;
   return [
-    `export HOME=${quotedWord(home,)}`,
-    `export CARGO_HOME=${quotedWord(`${home}/.cargo`,)}`,
+    `export HOME=${shellQuote(home,)}`,
+    `export CARGO_HOME=${shellQuote(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
     // A machine that lives for one job keeps no shared Cargo build cache and takes no private Cargo namespace.
     'unset CARGO_SHADOW_PRIVATE_CARGO_STATE',
     'export CARGO_BUILD_BUILD_DIR=target',
-    `export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:/usr/local/sbin:/usr/local/bin:/opt/mvm-dev-tools/bin:${quotedWord(`${home}/.local/bin`,)}:${quotedWord(`${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin`,)}:/usr/bin:/sbin:/bin`,
-    `echo ${quotedWord(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
+    `export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:/usr/local/sbin:/usr/local/bin:/opt/mvm-dev-tools/bin:${shellQuote(`${home}/.local/bin`,)}:${shellQuote(`${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin`,)}:/usr/bin:/sbin:/bin`,
+    `echo ${shellQuote(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
     `cat > ${recipeScriptPath} <<'${RECIPE_HEREDOC_END}'`,
     ...recipe.script
       .trimEnd()
@@ -186,7 +186,7 @@ export async function runCommitPreparationScriptOf({
       },)
       : []),
     ...(needsPinnedTools
-      ? [`export PATH=${quotedWord(DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,)}:$PATH`,]
+      ? [`export PATH=${shellQuote(DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR,)}:$PATH`,]
       : []),
   ];
 }

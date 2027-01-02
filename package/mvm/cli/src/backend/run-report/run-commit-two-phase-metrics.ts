@@ -9,11 +9,11 @@
 
 import { randomUUID, } from 'node:crypto';
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { commandStartClaimLines, } from '../run-commit/command-start-claim.ts';
 import {
   metricsShellEpilogue,
   metricsShellPreamble,
-  posixQuotedWord,
 } from './guest-metrics-shell.ts';
 import {
   RUN_COMMIT_CHECKOUT_MARK_PATH,
@@ -87,16 +87,16 @@ export function runCommitTwoPhaseGuestScripts({
    Shell preamble shared by both phases.
    */
   const preamble = metricsShellPreamble({
-    checkoutMarkPath: posixQuotedWord(checkoutMark,),
-    markPath: posixQuotedWord(commandMark,),
-    metricsPath: posixQuotedWord(metricsPath,),
+    checkoutMarkPath: shellQuote(checkoutMark,),
+    markPath: shellQuote(commandMark,),
+    metricsPath: shellQuote(metricsPath,),
   },);
   /**
    Mark paths exported to the inner scripts.
    */
   const exports = [
-    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMark,)}`,
-    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(commandMark,)}`,
+    `export ${RUN_METRICS_CHECKOUT_ENV}=${shellQuote(checkoutMark,)}`,
+    `export ${RUN_METRICS_MARK_ENV}=${shellQuote(commandMark,)}`,
   ];
   /**
    Shell lines stopping a phase sampler.

@@ -77,6 +77,16 @@ const LOOKUP_AGAIN_INTERVAL_MS = 500;
 const ONE_CARD_PREFIX_LENGTH = 10;
 
 /**
+ The IPv4 address family number.
+ */
+const ADDRESS_FAMILY_IPV4 = 4;
+
+/**
+ The IPv6 address family number.
+ */
+const ADDRESS_FAMILY_IPV6 = 6;
+
+/**
  The IPv6 addresses that are valid only together with a network card.
  */
 const ADDRESSES_OF_ONE_CARD = new BlockList();
@@ -122,6 +132,29 @@ export type HostReach = {
   readonly options?: readonly string[];
 };
 
+/**
+ One address the resolver answers.
+ */
+type ResolvedHostAddress = {
+  readonly address: string;
+};
+
+/**
+ One question to the resolver: every family, or one family alone.
+ */
+type HostAddressQuestion = {
+  readonly all: true;
+  readonly family?: typeof ADDRESS_FAMILY_IPV4 | typeof ADDRESS_FAMILY_IPV6;
+};
+
+/**
+ The resolver a host name look asks.
+ */
+type HostAddressResolver = (
+  hostname: string,
+  question: HostAddressQuestion,
+) => Promise<readonly ResolvedHostAddress[]>;
+
 //endregion Types
 
 //region Remembered plans and addresses
@@ -141,33 +174,49 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
 //region Reading addresses
 
 /**
- Asks the resolver for every address of a host name, with the IPv4-only answer
- beside the all-address one, so an IPv4 address is reached even when an
- all-address look leads with dead IPv6 addresses.
+ Asks the resolver for every address of a host name, with the IPv4-only and
+ IPv6-only answers beside the all-address one, so a loopback address is reached
+ even when the all-address look leaves its family out because this machine has
+ no other address of that family.
 
  @param hostname - host name to look up
+
+ @param lookup - resolver, the system's when omitted
 
  @returns the addresses, each once
 
  @example
  ```ts
- await lookupHostAddresses('localhost');
+ await lookupHostAddresses({ hostname: 'localhost' });
  ```
  */
-export async function lookupHostAddresses(hostname: string,): Promise<readonly string[]> {
+export async function lookupHostAddresses({
+  hostname,
+  lookup = lookupDns,
+}: {
+  readonly hostname: string;
+  readonly lookup?: HostAddressResolver;
+},): Promise<readonly string[]> {
   /**
-   Answers of the all-address look and the IPv4-only look.
+   Answers of the all-address look, the IPv4-only look and the IPv6-only look.
    */
   const answers = await Promise.allSettled([
-    lookupDns(
+    lookup(
       hostname,
       { all: true, },
     ),
-    lookupDns(
+    lookup(
       hostname,
       {
         all: true,
-        family: 4,
+        family: ADDRESS_FAMILY_IPV4,
+      },
+    ),
+    lookup(
+      hostname,
+      {
+        all: true,
+        family: ADDRESS_FAMILY_IPV6,
       },
     ),
   ],);
@@ -230,6 +279,17 @@ async function openTcpConnection(attempt: HostAddressAttempt,): Promise<void> {
 }
 
 /**
+ Asks the system resolver for the addresses of one host name.
+
+ @param hostname - host name to look up
+
+ @returns the addresses, each once
+ */
+async function lookupSystemHostAddresses(hostname: string,): Promise<readonly string[]> {
+  return await lookupHostAddresses({ hostname, },);
+}
+
+/**
  Opens plain TCP connections to every address of a host name beside each other
  and answers the first that stands, asking the name again within the deadline
  while none stands.
@@ -259,7 +319,7 @@ export async function answeringAddressOfName(options: {
    Resolver and connection opener, the system's and a plain TCP socket when the
    caller gives none.
    */
-  const lookupName = options.lookup ?? lookupHostAddresses;
+  const lookupName = options.lookup ?? lookupSystemHostAddresses;
   /**
    Opens one connection attempt to one address.
    */

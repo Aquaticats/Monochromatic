@@ -160,6 +160,30 @@ fn timed_out(
 }
 
 /// What:
+///     The failure of a connect that got no answer within the bound after the socket connected.
+/// Why:
+///     The caller tells a server that said nothing from one that is full or ending by the kind and words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noAnswer = (named: string, within: number) => new Error(`the socket at ${named} gave no answer within ${within} ms`);
+/// ```
+pub(crate) fn timed_out_without_answer(
+    address: &Address,
+    within: Duration,
+) -> io::Error {
+    // `io::Error::new` builds the failure with `TimedOut` as its kind.
+    return io::Error::new(
+        io::ErrorKind::TimedOut,
+        format!(
+            "the socket at {} gave no answer within {} ms",
+            address_name(address),
+            within.as_millis()
+        ),
+    );
+}
+
+/// What:
 ///     Connects to `address`,
 ///     and gives up when nothing there takes the connection within `within`.
 /// Why:

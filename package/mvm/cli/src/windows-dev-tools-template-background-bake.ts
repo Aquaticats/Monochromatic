@@ -19,7 +19,7 @@ import {
   windowsDevToolsLayerSpecOf,
 } from './windows-dev-tools-template-definition.ts';
 import { plainWindowsTemplateOf, } from './windows-dev-tools-plain-template.ts';
-import { windowsDevToolsRecipeOf, } from './windows-dev-tools-recipe.ts';
+import { windowsDevToolsRecipeOf, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/windows-dev-tools-recipe.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

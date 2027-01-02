@@ -474,6 +474,45 @@ function faultOf({ command, }: { readonly command: WorkspaceCommand; }): string 
 }
 
 /**
+ File that says how a package builds its commands.
+ */
+const NODE_BUILD_CONFIGURATION = 'rolldown.node.config.ts';
+
+/**
+ Package whose build puts the guard against stale copies into every command.
+ */
+const SHARED_CONFIGURATION = '@monochromatic-dev/config-rolldown';
+
+/**
+ Tells from its configuration whether a package's build puts the guard into its commands.
+
+ @param packageFolder - folder of the package, from the top of the repository
+
+ @returns whether it builds through the shared configuration
+
+ @example
+ ```ts
+ await buildsWithTheSharedConfiguration('package/pi-plugin/spawn'); // true
+ ```
+ */
+async function buildsWithTheSharedConfiguration(packageFolder: string,): Promise<boolean> {
+  try {
+    return (await readFile(
+      join(
+        REPOSITORY_ROOT,
+        packageFolder,
+        NODE_BUILD_CONFIGURATION,
+      ),
+      'utf8',
+    )).includes(SHARED_CONFIGURATION,);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) return false;
+    throw error;
+  }
+}
+
+/**
  Judges whether one command runs its source, a guarded built copy, a committed bundle or an unguarded bundled program.
 
  @param command - workspace command to judge
@@ -517,9 +556,12 @@ async function judgeCommand(command: WorkspaceCommand,): Promise<CommandJudgment
       }
     }
     catch (error) {
+      // Nobody has built the package here. What its build would write is known from the configuration it builds with, so
+      // this test needs no builds of other packages.
+      if (await buildsWithTheSharedConfiguration(command.packageFolder,)) return { kind: 'staleGuard', };
       return {
         kind: 'fault',
-        fault: `${faultOf({ command, })} (its built file is missing; run its package build): ${String(error)}`,
+        fault: `${faultOf({ command, })} (its built file is missing and its ${NODE_BUILD_CONFIGURATION} does not build through ${SHARED_CONFIGURATION}): ${String(error)}`,
       };
     }
   }
@@ -623,11 +665,14 @@ async function judgePublishedCommand(
     }
   }
   catch (error) {
+    // Nobody has built the package here. The shared build refuses to write a launcher where a published command belongs
+    // (`the-command-runs-the-source-beside-it.ts`), so a package that builds through it cannot have this fault.
+    if (await buildsWithTheSharedConfiguration(command.packageFolder,)) return { kind: 'built', };
     return {
       kind: 'fault',
       fault: publishedFaultOf({
         command,
-        reason: `its built file is missing or unreadable; run its package build: ${String(error)}`,
+        reason: `its built file is missing or unreadable and its ${NODE_BUILD_CONFIGURATION} does not build through ${SHARED_CONFIGURATION}: ${String(error)}`,
       },),
     };
   }

@@ -12,6 +12,7 @@
  @module
  */
 
+import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
@@ -19,7 +20,6 @@ import {
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_MANIFEST_PATH,
-  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PODMAN_DIR,
   DEV_TOOLS_PWSH_DIR,
   DEV_TOOLS_ROOT,
@@ -51,8 +51,6 @@ import {
   gitBuildLinesOf,
   gitLfsLinesOf,
   linksLinesOf,
-  opensshBuildLinesOf,
-  quotedWord,
   rustLinesOf,
   systemGitCleanupLinesOf,
   systemGitPathLinesOf,
@@ -117,14 +115,6 @@ export function devToolsRecipeTemplateOf({
    Destination fields of the compiled Git archive, when given.
    */
   const compiledGit = (gitCompiled === undefined) ? {} : { compiledSha256: gitCompiled.sha256, };
-  /**
-   Destination fields of the compiled OpenSSH archive, when given.
-   */
-  const opensshCompiled = compiledPrograms?.openssh;
-  /**
-   Destination fields of the compiled OpenSSH archive, when given.
-   */
-  const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
    Manifest value of each component: its release or package list and a digest
    of the lines that install it, so a changed way of installing the same
@@ -217,16 +207,6 @@ export function devToolsRecipeTemplateOf({
       values: componentValues,
     },),
     ...componentLinesOf({
-      body: opensshBuildLinesOf({
-        ...compiledOpenssh,
-        pins,
-      },),
-      entries: { openssh: pins.openssh
-        .release, },
-      remove: [DEV_TOOLS_OPENSSH_PREFIX,],
-      values: componentValues,
-    },),
-    ...componentLinesOf({
       body: [
         ...archiveInstallLinesOf({
           archivePath: DEV_TOOLS_DOWNLOAD_PATH,
@@ -300,7 +280,7 @@ export function devToolsRecipeTemplateOf({
       pins,
       system,
     },),
-    `echo ${quotedWord(`mvm dev tools: prepared ${toolchainBin}`,)}`,
+    `echo ${shellQuote(`mvm dev tools: prepared ${toolchainBin}`,)}`,
     '',
   ];
   return lines.join('\n',);

@@ -17,7 +17,6 @@ export {
 } from './dev-tools-recipe-cargo-shadow.ts';
 export {
   gitCompiledLinesOf,
-  opensshCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
 export { compiledProgramBuildLinesOf, } from './dev-tools-recipe-compiled-program-build-lines.ts';
 export {
@@ -61,7 +60,6 @@ export {
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
-  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_ARCHIVE,
@@ -101,8 +99,6 @@ export {
   gitBuildLinesOf,
   gitLfsLinesOf,
   linksLinesOf,
-  opensshBuildLinesOf,
-  quotedWord,
   releaseFolderOf,
   rustLinesOf,
   systemGitCleanupLinesOf,
@@ -169,7 +165,6 @@ export {
 } from './windows-dev-tools-pins.ts';
 export {
   doneStepLineOf,
-  psQuoted,
   publishedChecksumDownloadLinesOf,
   publishedGitHubAssetDigestDownloadLinesOf,
   startStepLineOf,

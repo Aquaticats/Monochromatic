@@ -6,13 +6,13 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import {
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
   WINDOWS_DEV_TOOLS_ROOT,
   WINDOWS_DEV_TOOLS_WORK_DIR,
 } from './windows-dev-tools-pins.ts';
 import {
-  psQuoted,
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
 } from './windows-dev-tools-recipe-helpers.ts';
 import { windowsNativeProgramFunctionLines, } from './windows-native-program-lines.ts';
@@ -42,11 +42,11 @@ export function preludeLinesOf(): readonly string[] {
   return [
     '$ErrorActionPreference = \'Stop\'',
     '$ProgressPreference = \'SilentlyContinue\'',
-    `$Root = ${psQuoted(WINDOWS_DEV_TOOLS_ROOT,)}`,
-    `$Marker = ${psQuoted(WINDOWS_DEV_TOOLS_MANIFEST_PATH,)}`,
-    `$Digest = ${psQuoted(WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,)}`,
-    `$Workspace = ${psQuoted(WINDOWS_DEV_TOOLS_WORK_DIR,)}`,
-    `$Downloads = ${psQuoted(WINDOWS_DEV_TOOLS_DOWNLOADS_DIR,)}`,
+    `$Root = ${powerShellQuote(WINDOWS_DEV_TOOLS_ROOT,)}`,
+    `$Marker = ${powerShellQuote(WINDOWS_DEV_TOOLS_MANIFEST_PATH,)}`,
+    `$Digest = ${powerShellQuote(WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,)}`,
+    `$Workspace = ${powerShellQuote(WINDOWS_DEV_TOOLS_WORK_DIR,)}`,
+    `$Downloads = ${powerShellQuote(WINDOWS_DEV_TOOLS_DOWNLOADS_DIR,)}`,
     '$script:BakeStart = Get-Date',
     'if ((Test-Path -LiteralPath $Marker) -and ((Get-Content -LiteralPath $Marker -Raw) -match (\'(?m)^digest=\' + [regex]::Escape($Digest) + \'$\'))) {',
     '  Write-Output "mvm dev tools: digest $Digest is already installed"',
