@@ -81,9 +81,21 @@ use crate::{
 /// No test writes under `/tmp`,
 /// and the build output is this crate's own scratch place.
 fn scratch() -> tempfile::TempDir {
-    // What: `tempfile::tempdir_in` makes one empty folder under the build output's test scratch folder.
+    // What: the test binary's own path, from which three parent steps reach the Cargo target folder.
+    // Why: nextest's archived run extracts the binary somewhere else, so the path is read at run time.
+    let target: PathBuf = std::env::current_exe()
+        .ok()
+        .and_then(|executable| return executable.ancestors().nth(3).map(Path::to_path_buf))
+        .unwrap_or_else(|| return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target"));
+    // What: the folder under that target folder that every scratch folder of this crate goes in.
+    // Why: it sits beside the build output, not in the system temporary folder.
+    let root: PathBuf = target.join("test-scratch");
+    // What: make that folder when it is not there yet.
+    // Why: the first test of a run creates it.
+    fs::create_dir_all(&root).expect("make the scratch root");
+    // What: `tempfile::tempdir_in` makes one empty folder under it.
     // Why: the folder is removed when the guard goes, however the test ends.
-    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+    return tempfile::tempdir_in(&root).expect("make a scratch directory");
 }
 
 /// The running test program,
