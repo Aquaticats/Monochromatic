@@ -160,8 +160,8 @@ pub fn change_answer_from_raised_error(error: RaisedError) -> ChangeAnswer {
     return match error {
         RaisedError::Cancelled => ChangeAnswer::PermissionDenied,
         RaisedError::NoAnswer => ChangeAnswer::NoAnswer,
-        RaisedError::Silent => ChangeAnswer::Refused {
-            reason: raised_copy_silent_message(),
+        RaisedError::Silent => ChangeAnswer::OutcomeUnknown {
+            message: raised_copy_silent_message(),
         },
         RaisedError::Failed(message) => ChangeAnswer::Refused {
             reason: message,

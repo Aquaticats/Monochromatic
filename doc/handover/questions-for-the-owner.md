@@ -47,8 +47,8 @@ in a virtual Mac that was set up like the real one:
 the user stood there afterwards,
 could open its own files and could not open those of anybody else.
 
-- **Yes,
-  once more (recommended).**
+- Yes,
+  once more (recommended).
   The session runs one command on the Mac,
   `set-up-macos-job-user.ts ghjob`,
   whose files already lie on the Mac's large disk.
@@ -60,14 +60,14 @@ could open its own files and could not open those of anybody else.
   GitHub's Mac jobs then run on this Mac instead of rented ones.
   Against it:
   administrator rights are used a second time.
-- **Not now.**
+- Not now.
   The files stay where they are.
   For it:
   nothing changes on the Mac.
   Against it:
   Mac jobs go on needing rented machines,
   and the rented plan ends on 2027-01-26.
-- **Another way.**
+- Another way.
   Every job gets a virtual Mac of its own and no user is made.
   For it:
   no administrator rights.
