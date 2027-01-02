@@ -247,6 +247,7 @@ export component MiddleLayoutGrows inherits Window {
 component PageShapeBody inherits Rectangle {
     in-out property <bool> grown: false;
     in-out property <[string]> items: [];
+    in-out property <[string]> mistakes: [];
     background: white;
     property <length> supporting-text-height: root.grown ? help-block.preferred-height : 0px;
     property <length> supporting-height: max(64px, root.supporting-text-height);
@@ -319,6 +320,13 @@ component PageShapeBody inherits Rectangle {
                         support-area := Rectangle {
                             height: root.supporting-height;
                             clip: true;
+                            mistake-column := VerticalLayout {
+                                width: parent.width;
+                                for line in root.mistakes : Rectangle {
+                                    height: 20px;
+                                    background: #FFDDDD;
+                                }
+                            }
                             help-block := VerticalLayout {
                                 width: root.width - 60px;
                                 visible: root.grown;
