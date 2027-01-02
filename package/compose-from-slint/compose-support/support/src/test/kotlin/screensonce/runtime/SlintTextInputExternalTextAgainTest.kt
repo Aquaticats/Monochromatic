@@ -162,7 +162,7 @@ private const val OTHER_TEXT = "track-of-total-peak"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w1200dp-h1200dp-mdpi")
+@Config(qualifiers = "w851dp-h700dp-xxhdpi")
 class SlintTextInputExternalTextAgainTest {
     @get:Rule
     val rule = createComposeRule()
