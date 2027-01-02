@@ -211,12 +211,29 @@ class PlayerWithoutTracksWiringTest {
 
     private fun tagBounds(tag: String): DpRect = composeTestRule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
+    /** The one placed node among [nodes], or a failure naming every candidate and where it stands. */
+    private fun theOnePlaced(nodes: List<SemanticsNode>, what: String): SemanticsNode {
+        val placed = nodes.filter { node -> node.layoutInfo.isPlaced }
+        if (placed.size == 1) {
+            return placed.single()
+        }
+        val dump = nodes.joinToString(separator = "\n") { node ->
+            val descriptions = node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+            val tag = node.config.getOrElse(SemanticsProperties.TestTag) { "" }
+            "id=${node.id} placed=${node.layoutInfo.isPlaced} bounds=${node.boundsInRoot} " +
+                "testTag=$tag contentDescription=$descriptions"
+        }
+        throw AssertionError("$what: ${placed.size} placed of ${nodes.size} candidates:\n$dump")
+    }
+
     /** Where the Open action stands, whether it shows its label or its icon alone. */
     private fun openBounds(): Rect {
-        val node: SemanticsNode = composeTestRule
-            .onAllNodes(hasClickAction() and hasContentDescription("Open folder"))
-            .fetchSemanticsNodes()
-            .single { node -> node.layoutInfo.isPlaced }
+        val node: SemanticsNode = theOnePlaced(
+            composeTestRule
+                .onAllNodes(hasClickAction() and hasContentDescription("Open folder"))
+                .fetchSemanticsNodes(),
+            "the Open action",
+        )
         return Rect(offset = node.positionInRoot, size = node.size.toSize())
     }
 
@@ -229,7 +246,7 @@ class PlayerWithoutTracksWiringTest {
             FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
         } else {
             (FIXED_CONTROLS - PLAYBACK_CONTROLS.toSet()).associateWith { name -> boundsOf(name) } +
-                ("round button" to button.single().boundsInRoot)
+                ("round button" to theOnePlaced(button, "the round button").boundsInRoot)
         }
         return controls + ("Open" to openBounds())
     }
