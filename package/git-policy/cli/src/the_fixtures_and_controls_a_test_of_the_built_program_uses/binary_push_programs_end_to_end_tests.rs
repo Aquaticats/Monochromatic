@@ -73,18 +73,8 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     PENDING,
     state_directory,
 };
-use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
-    Activation,
-    ClientConfig,
-};
-use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::{
-    AFTER_THE_VERDICT,
-    FAULT_VARIABLE,
-};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE;
 use std::ffi::{
     OsStr,
     OsString,
@@ -109,6 +99,7 @@ use std::time::{
 };
 
 const PATIENCE: Duration = Duration::from_secs(120);
+const AFTER_ANSWER: &str = "after-answer";
 const FAKE_SSH_COMMAND: &str = "ssh -i /nowhere/FAKE_SSH_COMMAND_KEY_71c3";
 const FAKE_PROXY: &str = "nc -x fakeuser:FAKE_PROXY_PASSWORD_2a6f proxy.invalid 1080";
 const FAKE_GIT_SSH: &str = "/nowhere/FAKE_GIT_SSH_PROGRAM_c4f1";
@@ -345,33 +336,6 @@ fn world_with(
 
 fn git_dir(world: &World) -> PathBuf {
     return world.repo.join(".git");
-}
-
-fn wake_service(world: &World) {
-    let config: ClientConfig = ClientConfig {
-        address: Bind::Path(socket_for(
-            service_runtime_of(&world.fixture).as_path(),
-            git_dir(world).as_path(),
-        )),
-        activation: Activation::Managed,
-        start_wait: PATIENCE,
-        heartbeat_silence: PATIENCE,
-        start_watch: None,
-        keep_fresh: None,
-        answer_ceiling: PATIENCE,
-        withdraw_ceiling: PATIENCE,
-        waiting_notice_after: PATIENCE,
-        extra_wait: PATIENCE,
-        start_ceiling: PATIENCE,
-    };
-    wake(
-        &config,
-        git_dir(world).as_path(),
-        None,
-        &[],
-        &mut std::io::sink(),
-    )
-    .expect("the service takes the wake");
 }
 
 /// The names of the records waiting in one state of a worktree's queue,
@@ -796,39 +760,35 @@ fn red_with_no_stand_in_on_the_shells_list_the_services_push_is_refused_naming_t
 /// and the person is handed the one command that sends the commit.
 ///  The scene the control names is made by the control,
 ///  never by a race:
-/// the command is killed once its gate approved the push and before it promoted the record,
-/// so the record waits in `held`,
-/// which no round drains.
+/// the command is killed once the service answered its landing and before its gate ran or promoted the record,
+/// so the record waits in `held` with no verdict,
+/// which no round drains and the running service's look does not promote.
 /// The service that holds the request ends while the record waits there,
-/// and only then does the control take the step the killed command would have taken.
-/// A push a service that still held the request ran would complete,
+/// and only then does the control promote the record and start the next service.
+/// A passed record a running service's look would promote and push,
 /// which removes the scene's premise rather than refuting anything:
 /// the control would then wait out its bound for a refusal nothing had taken the list from.
 #[test]
 fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the_printed_command_runs()
  {
     let world: World = world("push-programs-end-to-end-restart");
-    // A wrapper killed after its gate approved the push leaves the record held, and the service that landed the commit still
-    //  holds the request's list in its memory.
+    // A wrapper killed after the service answered its landing leaves the record held with no verdict, and the service that
+    //  landed the commit still holds the request's list in its memory.
     let killed: std::process::Output =
-        commit_a_pointer(&world, "one.bin", true, false, Some(AFTER_THE_VERDICT));
+        commit_a_pointer(&world, "one.bin", true, false, Some(AFTER_ANSWER));
     assert!(
         !killed.status.success(),
         "the wrapper was killed at the fault point"
     );
     let commit: String = head_of(&world);
     assert_ne!(origin_main(&world), commit, "the push has not been made");
-    // The approved record is the one thing the killed command left behind, and no round lists the state it waits in.
+    // The killed command's record is the one thing it left behind, and no round lists the state it waits in.
     let work: PathBuf = work_directory(git_dir(&world).as_path());
-    wake_service(&world);
-    wait_until("the running service's look took the passed record", &|| {
-        return names_in(state_directory(work.as_path(), HELD).as_path()).is_empty();
-    });
     let held: Vec<String> = names_in(state_directory(work.as_path(), HELD).as_path());
     assert_eq!(
         held.len(),
         1,
-        "the push the gate approved is the one record held: {held:?}"
+        "the killed command's push is the one record held: {held:?}"
     );
     // What the manager does when its service has gone: the service every wrapped command reached ends, and with the process
     //  its memory of the request's list.
@@ -930,25 +890,22 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
     );
     // Arm two, the positive control: no list reaches the service (a restart), so its own transport is what the push has,
     //  and the same stand-in reports it as another command line than the shell's.
-    // The scene is formed as in the restart control above: the record waits in `held`, which no round drains, the service that
-    //  holds the request ends, and the control promotes the record before the next instance starts.
+    // The scene is formed as in the restart control above: the record waits in `held` with no verdict, which no round drains
+    //  and the running service's look does not promote, the service that holds the request ends, and the control promotes the
+    //  record before the next instance starts.
     let killed: std::process::Output =
-        commit_a_pointer(&world, "two.bin", true, false, Some(AFTER_THE_VERDICT));
+        commit_a_pointer(&world, "two.bin", true, false, Some(AFTER_ANSWER));
     assert!(
         !killed.status.success(),
         "the wrapper was killed at the fault point"
     );
     let second: String = head_of(&world);
     let work: PathBuf = work_directory(git_dir(&world).as_path());
-    wake_service(&world);
-    wait_until("the running service's look took the passed record", &|| {
-        return names_in(state_directory(work.as_path(), HELD).as_path()).is_empty();
-    });
     let held: Vec<String> = names_in(state_directory(work.as_path(), HELD).as_path());
     assert_eq!(
         held.len(),
         1,
-        "the second push the gate approved is the one record held: {held:?}"
+        "the second commit's push is the one record held: {held:?}"
     );
     stop_the_service(&world.fixture);
     assert!(
