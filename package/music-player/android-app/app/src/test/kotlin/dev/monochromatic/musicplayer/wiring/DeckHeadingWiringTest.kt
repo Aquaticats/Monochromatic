@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -241,7 +242,20 @@ class DeckHeadingWiringTest {
     }
 
     /** The ink rectangle of the one line or separator node carrying [tag]. */
-    private fun inkOfTag(tag: String): IntRect = inkBounds(placedWithTag(tag).single())
+    private fun inkOfTag(tag: String): IntRect {
+        /** The placed node carrying the tag. */
+        val node = placedWithTag(tag).single()
+        try {
+            return inkBounds(node)
+        } catch (error: AssertionError) {
+            /** Bounds of the root semantics node. */
+            val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            /** Bounds of each placed deck root. */
+            val decks = compose.onAllNodes(hasTestTag("deck"), useUnmergedTree = true).fetchSemanticsNodes()
+                .map { placed -> placed.boundsInRoot to placed.layoutInfo.isPlaced }
+            throw AssertionError("$tag node=${node.fetchSemanticsNode().boundsInRoot} root=$root decks=$decks: ${error.message}")
+        }
+    }
 
     /** The middle row of all drawn ink in the node carrying [tag]. */
     private fun inkCenterY(tag: String): Float {
