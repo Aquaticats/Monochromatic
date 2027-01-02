@@ -249,8 +249,7 @@ impl Compositor {
         //           returns the chosen socket name.
         // Why:      Start accepting Wayland client connections; capture the name for the
         //           child's `WAYLAND_DISPLAY`.
-        let socket_name =
-            Self::init_wayland_listener(display, event_loop, Arc::clone(&ending))?;
+        let socket_name = Self::init_wayland_listener(display, event_loop, Arc::clone(&ending))?;
 
         // What:     `let loop_signal = event_loop.get_signal();`. A handle to stop the
         //           loop later.

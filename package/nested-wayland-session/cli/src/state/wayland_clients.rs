@@ -3,6 +3,8 @@
 //!
 //! Split out of `state.rs` to keep that file under the code-line limit.
 
+/// The compositor these callbacks hand their state to.
+use super::Compositor;
 /// The event loop's post-action,
 ///  a readable source's readiness,
 ///  and the display the source holds.
@@ -23,8 +25,6 @@ use smithay::reexports::{
 };
 /// The compositor protocol's per-client sub-state.
 use smithay::wayland::compositor::CompositorClientState;
-/// The compositor these callbacks hand their state to.
-use super::Compositor;
 /// The display source's callback:
 ///  dispatch the queued requests of every connected client.
 ///

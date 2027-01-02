@@ -132,8 +132,8 @@ fn client_binary() -> PathBuf {
     let shared = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nws-wayland-sync-client");
     let root = shared.join(std::process::id().to_string());
     fs::create_dir_all(&root).expect("creating the client build directory");
-    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/wayland_sync_client.c");
+    let fixture =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/wayland_sync_client.c");
     let built = root.join("wayland-sync-client");
     let status = Command::new("gcc")
         .arg("-O2")
@@ -143,7 +143,10 @@ fn client_binary() -> PathBuf {
         .arg("-lwayland-client")
         .status()
         .expect("compiling the real Wayland client");
-    assert!(status.success(), "compiling the real Wayland client failed: {status}");
+    assert!(
+        status.success(),
+        "compiling the real Wayland client failed: {status}"
+    );
     let binary = shared.join("wayland-sync-client");
     fs::rename(&built, &binary).expect("moving the finished client into place");
     fs::remove_dir_all(&root).expect("removing the client build directory");

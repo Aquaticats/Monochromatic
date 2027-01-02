@@ -334,8 +334,9 @@ pub(super) fn take_handed_off_client(
             .insert_client(stream, Arc::new(ClientState::default()));
         if let Err(error) = inserted {
             state.fail(
-                anyhow::Error::new(error)
-                    .context("registering a connecting Wayland client with the nested display failed"),
+                anyhow::Error::new(error).context(
+                    "registering a connecting Wayland client with the nested display failed",
+                ),
             );
         }
     }

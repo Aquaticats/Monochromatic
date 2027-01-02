@@ -140,10 +140,16 @@ fn a_client_hears_the_refusal_when_no_event_loop_takes_it() {
             }
         }
     }
-    assert!(bytes.len() >= MESSAGE_HEADER_BYTES, "no refusal event arrived");
+    assert!(
+        bytes.len() >= MESSAGE_HEADER_BYTES,
+        "no refusal event arrived"
+    );
     let object = u32::from_ne_bytes(bytes[0..4].try_into().expect("object word"));
     let header = u32::from_ne_bytes(bytes[4..8].try_into().expect("header word"));
-    assert_eq!(object, 1, "the error is sent on the new client's wl_display");
+    assert_eq!(
+        object, 1,
+        "the error is sent on the new client's wl_display"
+    );
     assert_eq!(header & 0xffff, 0, "wl_display.error opcode");
     let total = (header >> 16) as usize;
     assert_eq!(bytes.len(), total, "one complete error event arrived");
@@ -152,9 +158,11 @@ fn a_client_hears_the_refusal_when_no_event_loop_takes_it() {
     assert_eq!(occurred_on, 1, "the error names the display object one");
     assert_eq!(code, WAYLAND_ERROR_IMPLEMENTATION, "refusal code");
     let string_start = MESSAGE_HEADER_BYTES + ERROR_FIXED_ARGUMENTS_BYTES;
-    let string_length =
-        u32::from_ne_bytes(bytes[string_start..string_start + 4].try_into().expect("string length"))
-            as usize;
+    let string_length = u32::from_ne_bytes(
+        bytes[string_start..string_start + 4]
+            .try_into()
+            .expect("string length"),
+    ) as usize;
     let aligned: usize = (string_length + WIRE_ALIGNMENT - 1) / WIRE_ALIGNMENT * WIRE_ALIGNMENT;
     assert_eq!(
         total,
