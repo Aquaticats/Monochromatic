@@ -141,9 +141,10 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
 //region Reading addresses
 
 /**
- Asks the resolver for every address of a host name, with the IPv4-only answer
- beside the all-address one, so an IPv4 address is reached even when an
- all-address look leads with dead IPv6 addresses.
+ Asks the resolver for every address of a host name, with the IPv4-only and
+ IPv6-only answers beside the all-address one, so a loopback address is reached
+ even when the all-address look leaves its family out because this machine has
+ no other address of that family.
 
  @param hostname - host name to look up
 
@@ -156,7 +157,7 @@ const REACH_BY_ALIAS = new Map<string, HostReach>();
  */
 export async function lookupHostAddresses(hostname: string,): Promise<readonly string[]> {
   /**
-   Answers of the all-address look and the IPv4-only look.
+   Answers of the all-address look, the IPv4-only look and the IPv6-only look.
    */
   const answers = await Promise.allSettled([
     lookupDns(
@@ -168,6 +169,13 @@ export async function lookupHostAddresses(hostname: string,): Promise<readonly s
       {
         all: true,
         family: 4,
+      },
+    ),
+    lookupDns(
+      hostname,
+      {
+        all: true,
+        family: 6,
       },
     ),
   ],);
