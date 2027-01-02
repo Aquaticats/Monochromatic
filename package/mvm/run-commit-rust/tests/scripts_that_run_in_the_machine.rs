@@ -982,11 +982,11 @@ process.stdout.write(JSON.stringify(out));
             let unquoted = piece.trim_start_matches('"').trim_end_matches('"');
             let (kind, hex) = unquoted.split_once(':').expect("result has a kind");
             let decoded = String::from_utf8(bytes_of_hex(hex)).expect("Node writes UTF-8");
-            match kind {
+            return match kind {
                 "ok" => format!("ok:{decoded}"),
                 "err" => format!("err:{decoded}"),
                 other => panic!("unknown result kind {other}"),
-            }
+            };
         })
         .collect();
 }
@@ -1135,8 +1135,11 @@ fn local_pushed_repository(root: &std::path::Path) -> (String, String) {
 /// Controls that one built setup and command script run in a throwaway folder against a small local repository.
 #[test]
 fn the_built_scripts_check_out_and_run_in_a_shell() {
-    let root =
-        std::env::temp_dir().join(format!("mvm-guest-script-sh-test-{}", std::process::id()));
+    // The empty-home harness sets this test binary's TMPDIR to its own fresh folder before main.
+    let root = std::path::PathBuf::from(
+        std::env::var_os("TMPDIR").expect("the empty-home harness sets TMPDIR"),
+    )
+    .join(format!("mvm-guest-script-sh-test-{}", std::process::id()));
     std::fs::create_dir_all(root.as_path()).expect("the throwaway root must be made");
     let (bare, commit) = local_pushed_repository(root.as_path());
     let home = root.join("home");
