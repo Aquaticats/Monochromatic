@@ -266,6 +266,23 @@ class PermissionsWiringTest {
         entry(PermissionKind.MUSIC).assertDoesNotExist()
     }
 
+    /** The Notifications entry is the page's last row: at double text it stands whole in view after scrolling. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theLastRowStaysWholeInViewAtDoubleText() {
+        openPage(fontScale = 2f)
+        entry(PermissionKind.NOTIFICATIONS).performScrollTo()
+        assertWholeInView(entry(PermissionKind.NOTIFICATIONS))
+    }
+
+    /** The same last row, whole in view beside the Settings list in the wide layout. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theLastRowStaysWholeInViewBesideTheListAtDoubleText() {
+        openPage(fontScale = 2f)
+        entry(PermissionKind.NOTIFICATIONS).performScrollTo()
+        assertWholeInView(entry(PermissionKind.NOTIFICATIONS))
+    }
+
     @Test
     fun systemBackReturnsToSettings() {
         openPage()
