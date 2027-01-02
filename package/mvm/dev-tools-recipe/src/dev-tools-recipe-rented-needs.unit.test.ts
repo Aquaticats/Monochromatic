@@ -226,6 +226,18 @@ await describe({
         );
         expect(answer.status,).toBe(0,);
         expect((await lstat(nodeLink,)).isSymbolicLink(),).toBe(false,);
+        /**
+         A later chown of /opt/mvm-dev-tools to the normal account must not
+         carry /usr/bin/node with it: chromapm requires the system program to
+         be owned by root
+         (package/chromapm/cli/src/toolchain/system_packages/linux/finding_the_package_manager.rs:98-115).
+         */
+        await writeFile(nodeBinary, '#!/bin/sh\necho v22.22.1\n', { mode: 0o755, },);
+        /**
+         What /usr/bin/node now runs.
+         */
+        const version = spawnSync(nodeLink, [], { encoding: 'utf8', },);
+        expect(version.stdout.trim(),).toBe('v26.15.1',);
       },
     },),
     it({
