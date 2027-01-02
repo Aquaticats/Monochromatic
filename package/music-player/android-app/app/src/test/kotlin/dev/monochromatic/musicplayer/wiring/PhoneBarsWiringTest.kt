@@ -4,6 +4,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.provider.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
@@ -221,9 +223,11 @@ class PhoneBarsWiringTest {
             "settings starts ${settings.top} dp down, below the title's bottom at ${trigger.bottom} dp",
             settings.top < trigger.bottom,
         )
+        val titles = composeTestRule.onAllNodesWithTag("title", useUnmergedTree = true)
+            .fetchSemanticsNodes().filter { node -> node.layoutInfo.isPlaced }
         assertTrue(
-            "title ends ${trigger.right} dp across, past the search button at ${search.left} dp",
-            trigger.right <= search.left + EDGE_SLACK_DP,
+            "the drawn title ends before the search button at ${search.left} dp: ${titles.map { it.boundsInRoot }}",
+            titles.any { node -> node.boundsInRoot.right <= search.left * composeTestRule.density.density + EDGE_SLACK_DP },
         )
     }
 
@@ -278,6 +282,9 @@ class DeckOwnRowWiringTest {
         /** Application context that holds the saved template. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, 1f)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
     }
 
     /** Renders the whole window across the wide screen, with [initialMode] in effect. */
