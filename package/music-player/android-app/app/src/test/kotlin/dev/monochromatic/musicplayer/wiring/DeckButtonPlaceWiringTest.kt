@@ -25,6 +25,7 @@ import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
+import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
