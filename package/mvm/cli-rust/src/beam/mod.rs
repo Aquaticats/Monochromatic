@@ -6,8 +6,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `beam_create_signals.rs`:
-//!   Watches the signals that stop a Beam create.
+//! - `beam_new_call.rs`:
+//!   Runs one `beam vm new` call that its deadline and an ending signal can end.
 //! - `beam_list_command.rs`:
 //!   Runs Beam calls with today's configured command,
 //!   words and deadlines.
@@ -90,8 +90,6 @@ pub(crate) mod beam_create_quota_holders;
 pub(crate) mod beam_create_quota_wait;
 /// Reads a Beam create's kept price list.
 pub(crate) mod beam_create_setup;
-/// Watches the signals that stop a Beam create.
-pub(crate) mod beam_create_signals;
 /// Splits stored templates into fresh and expired.
 pub(crate) mod beam_create_template_choice;
 /// Reads Beam's stored template listing into rows and stored dev-tools template views.
@@ -119,6 +117,8 @@ pub(crate) mod beam_list_command;
 /// Reads Beam's machine list answer into owned machines,
 /// keeping today's failure wording and incompl...
 pub(crate) mod beam_list_reading;
+/// Runs one `beam vm new` call that its deadline and an ending signal can end.
+pub(crate) mod beam_new_call;
 /// Answers mvm --backend beam remove-template <name> from Beam's template.
 pub(crate) mod beam_remove_template_answer;
 /// Answers the run-commit core's template and machine questions through Beam.
