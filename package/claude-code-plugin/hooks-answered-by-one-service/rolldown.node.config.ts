@@ -10,8 +10,14 @@ import {
  and one sits in gitignored `dist/final/node/` where this package's built-artifact tests import it.
  */
 const config: NodeFlavorConfigs = [
-  nodeConfig({ outputDir: 'bundle/node', },),
-  nodeConfig({ outputDir: 'dist/final/node', },),
+  nodeConfig({
+    outputDir: 'bundle/node',
+    outputOverrides: { codeSplitting: false, },
+  },),
+  nodeConfig({
+    outputDir: 'dist/final/node',
+    outputOverrides: { codeSplitting: false, },
+  },),
 ];
 
 export default config;

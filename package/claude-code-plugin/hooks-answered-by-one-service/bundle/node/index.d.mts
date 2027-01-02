@@ -1,9 +1,65 @@
+import { watch } from "node:fs";
 /**
 One overridden hook endpoint a test supplies as an ES module URL.
 */
 type HookOverride = Readonly<{
   readonly moduleUrl: string;
 }>;
+/**
+File identity fields that tell a replacement from the same file.
+*/
+type FileStat = Readonly<{
+  readonly dev: number;
+  readonly ino: number;
+  readonly mtimeMs: number;
+  readonly ctimeMs: number;
+  readonly size: number;
+}>;
+/**
+Stand-in or real stat reader.
+*/
+type StatFile = (path: string) => Promise<FileStat>;
+/**
+Stand-in or real folder watcher.
+*/
+type WatchFolder = typeof watch;
+/**
+Test or system sources for watching a runner file.
+*/
+type RunnerWatchSources = Readonly<{
+  readonly statFile?: StatFile;
+  readonly watchFolder?: WatchFolder;
+}>;
+/**
+The watch returned to the service.
+*/
+type RunnerReplacementWatch = Readonly<{
+  readonly checkBeforeAnswer: () => Promise<boolean>;
+  readonly stop: () => void;
+}>;
+/**
+Watches the folder that holds the runner file, or falls back to comparing the file before each answer.
+
+@param path - file path to watch
+
+@param onReplaced - called once when its identity changes
+
+@param sources - optional test stand-ins for stat and folder watch
+
+@returns handle that checks before an answer only in fallback mode and stops the watch
+
+@throws whichever filesystem error the first stat raises
+
+@example
+```ts
+const watch = await watchRunnerFile({ path: '/repo/bundle/node/index.mjs', onReplaced });
+```
+*/
+declare function watchRunnerFile({ path, onReplaced, sources }: {
+  readonly path: string;
+  readonly onReplaced: () => void;
+  readonly sources?: RunnerWatchSources;
+}): Promise<RunnerReplacementWatch>;
 /**
 Options for starting the service.
 */
@@ -13,6 +69,7 @@ type StartHooksServiceOptions = Readonly<{
   readonly runnerFile?: string;
   readonly watchRunnerFile?: boolean;
   readonly hookOverrides?: Readonly<Record<string, HookOverride>>;
+  readonly runnerWatch?: RunnerWatchSources;
   readonly workerCount?: number;
 }>;
 /**
@@ -36,6 +93,8 @@ Starts the HTTP service and its worker pool.
 
 @param hookOverrides - test hook module URLs replacing built-in entries
 
+@param runnerWatch - test stand-ins for the runner file watcher and stat reader
+
 @param workerCount - number of judgment workers
 
 @returns the running service
@@ -47,7 +106,7 @@ Starts the HTTP service and its worker pool.
 await using service = await startHooksService({ port: 0 });
 ```
 */
-export declare function startHooksService({ port, listenFd, runnerFile, watchRunnerFile: shouldWatchRunnerFile, hookOverrides, workerCount }?: StartHooksServiceOptions): Promise<RunningHooksService>;
+export declare function startHooksService({ port, listenFd, runnerFile, watchRunnerFile: shouldWatchRunnerFile, hookOverrides, runnerWatch, workerCount }?: StartHooksServiceOptions): Promise<RunningHooksService>;
 /**
 Sentinel for an absent inherited socket descriptor.
 */
@@ -86,13 +145,10 @@ export declare function runServiceCli(args?: readonly string[]): Promise<void>;
 /**
 How many judgment workers the service starts.
 
-Measured at 2027-01-01T23:08:59-05:00 on this Linux host (load average 73.4, 62.8, 56.8; 3 processors visible):
-100 concurrent harmless guardrail questions took median 51.4 ms with 1 worker,
-40.1 ms with 2,
-28.2 ms with 4 and 81.5 ms with 8 (rounds 24.5 to 83.0);
-50 sequential questions took 21.2 to 22.3 ms with 2, 4 and 8 workers,
-against 22.2 ms median with 1.
-Four workers had the fastest concurrent median and leave three other workers answering while one judgment hangs.
+Measured at 2027-01-02T04:53:06-05:00 on this Linux host (load average 51.4, 53.5, 50.6 then 50.2, 53.2, 50.5), three turned rounds per count:
+memory after 1000 questions median: 1 worker 104.0 MiB, 2 workers 120.6 MiB, 3 workers 138.6 MiB, 4 workers 153.7 MiB;
+ten questions at once median: 1 worker 4.83 ms, 2 workers 10.10 ms, 3 workers 9.11 ms, 4 workers 10.33 ms.
+Two is the smallest count from two that stays within a few milliseconds of four, and it leaves one worker answering while one judgment hangs.
 */
-declare const DEFAULT_WORKER_COUNT = 4;
-export { DEFAULT_WORKER_COUNT, type HookOverride, type RunningHooksService, type StartHooksServiceOptions };
+declare const DEFAULT_WORKER_COUNT = 2;
+export { DEFAULT_WORKER_COUNT, type HookOverride, type RunnerReplacementWatch, type RunnerWatchSources, type RunningHooksService, type StartHooksServiceOptions, watchRunnerFile };

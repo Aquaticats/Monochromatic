@@ -142,7 +142,10 @@ type JsonWriter<TOutput,> = (output: TOutput,) => string;
  Receives a parsed event and returns the response payload.
  Synchronous or async; the runtime awaits the result.
  */
-type HookHandler<TInput, TOutput,> = (input: TInput,) => TOutput | Promise<TOutput>;
+type HookHandler<TInput, TOutput,> = (
+  input: TInput,
+  settings?: Readonly<NodeJS.ProcessEnv>,
+) => TOutput | Promise<TOutput>;
 
 /**
  Writer serializes the handler output for stdout.

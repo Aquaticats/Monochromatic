@@ -21,13 +21,18 @@ export type {
   RunningHooksService,
   StartHooksServiceOptions,
 } from './service.ts';
+export type {
+  RunnerReplacementWatch,
+  RunnerWatchSources,
+} from './runner-replacement-watch.ts';
 export { runServiceCli, } from './service-cli.ts';
+export { watchRunnerFile, } from './runner-replacement-watch.ts';
 export { systemdListenFdFromEnvironment, } from './service-cli.ts';
 export { startHooksService, } from './service.ts';
 export { DEFAULT_WORKER_COUNT, } from './worker-pool-types.ts';
 
 if (!isMainThread) {
-  runHookWorker(parentPortOrThrow(),);
+  await runHookWorker(parentPortOrThrow(),);
 }
 else if (import.meta.main) {
   await runServiceCli();

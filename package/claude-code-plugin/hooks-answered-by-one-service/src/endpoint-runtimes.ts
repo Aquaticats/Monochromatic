@@ -11,9 +11,11 @@ import {
 } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 import {
-  builtInHookDefinitions,
-  type ErasedHookDefinition,
-} from './hook-types.ts';
+  builtInHookMetadata,
+  type ErasedHookEntryMetadata,
+} from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entry-metadata';
+
+import type { ErasedHookDefinition, } from './hook-types.ts';
 
 /**
  One overridden hook endpoint a test supplies as an ES module URL.
@@ -26,7 +28,6 @@ export type HookOverride = Readonly<{
  One endpoint's runtime entry, with its bound and serialized deadline answer ready.
  */
 export type EndpointRuntime = {
-  readonly hook: ErasedHookDefinition;
   readonly deadlineMs: number;
   readonly deadlineBody: string;
   readonly entryModuleUrl?: string;
@@ -84,7 +85,7 @@ async function endpointRuntimeOf({
   override,
 }: {
   readonly endpoint: string;
-  readonly builtIn: ErasedHookDefinition;
+  readonly builtIn: ErasedHookEntryMetadata;
   readonly override?: HookOverride;
 },): Promise<EndpointRuntime> {
   /**
@@ -108,7 +109,6 @@ async function endpointRuntimeOf({
     writer: hook.writer,
   },);
   return {
-    hook,
     deadlineMs,
     deadlineBody: serialized === NO_STDOUT ? '' : serialized,
     ...(override === undefined ? {} : { entryModuleUrl: override.moduleUrl, }),
@@ -135,7 +135,7 @@ async function buildEndpointRuntimes(
   /**
    The two built-in endpoint definitions.
    */
-  const builtIns = builtInHookDefinitions();
+  const builtIns = builtInHookMetadata();
   if (overrides !== undefined) {
     for (const endpoint of Object.keys(overrides,)) {
       if (!builtIns.has(endpoint,))

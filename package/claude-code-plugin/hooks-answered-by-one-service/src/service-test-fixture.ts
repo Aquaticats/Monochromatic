@@ -303,6 +303,7 @@ export async function askService({
   contentType = 'application/json',
   sendContentType = true,
   origin,
+  extraHeaders,
 }: {
   readonly port: number;
   readonly endpoint: string;
@@ -312,6 +313,7 @@ export async function askService({
   readonly contentType?: string;
   readonly sendContentType?: boolean;
   readonly origin?: string;
+  readonly extraHeaders?: Readonly<Record<string, string>>;
 }): Promise<ServiceAnswer> {
   /**
    Request headers sent with this question.
@@ -323,6 +325,10 @@ export async function askService({
     headers['content-type'] = contentType;
   if (origin !== undefined)
     headers.origin = origin;
+  if (extraHeaders !== undefined) {
+    for (const [name, value,] of Object.entries(extraHeaders,))
+      headers[name.toLowerCase()] = value;
+  }
   /**
    Deferred answer of this question.
    */

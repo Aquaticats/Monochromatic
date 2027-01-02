@@ -4,10 +4,6 @@
  @module
  */
 
-import {
-  BASH_OUTPUT_FILTER_HOOK,
-  GUARDRAIL_HOOK,
-} from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entries';
 import type {
   HookPluginDefinition,
   WriterOutput,
@@ -24,14 +20,18 @@ export type ErasedHookDefinition = Readonly<{
     readonly deadlineMs: number;
   },) => unknown;
   readonly parser: (raw: string,) => unknown;
-  readonly handler: (event: unknown,) => unknown;
+  readonly handler: (
+    event: unknown,
+    settings?: Readonly<NodeJS.ProcessEnv>,
+  ) => unknown;
   readonly writer: (output: unknown,) => WriterOutput;
 }>;
 
 /**
  Erases one typed hook definition's input and output types for the worker boundary.
  
- The parser and handler in one definition agree on the input type, and the handler and writer agree on the output type,
+ The parser and handler in one definition agree on the input type,
+ and the handler and writer agree on the output type,
  so the assertions only remove what TypeScript can no longer see after the definition crosses a thread message.
  
  @param definition - typed hook entry
@@ -62,38 +62,21 @@ export function eraseHookDefinition<TInput, TOutput,>(
     parser: function parse(raw: string,): unknown {
       return definition.parser(raw,);
     },
-    handler: function judge(event: unknown,): unknown {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the parser of this same definition produced the event, and its type is erased only at the worker boundary
-      return definition.handler(event as TInput,);
+    handler: function judge(
+      event: unknown,
+      settings?: Readonly<NodeJS.ProcessEnv>,
+    ): unknown {
+      return definition.handler(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the parser of this same definition produced the event, and its type is erased only at the worker boundary
+        event as TInput,
+        settings,
+      );
     },
     writer: function write(output: unknown,): WriterOutput {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handler of this same definition produced the output, and its type is erased only at the worker boundary
       return definition.writer(output as TOutput,);
     },
   };
-}
-
-/**
- The two built-in endpoints this service answers.
- 
- @returns endpoint path to its erased hook definition
- 
- @example
- ```ts
- const hooks = builtInHookDefinitions();
- ```
- */
-export function builtInHookDefinitions(): ReadonlyMap<string, ErasedHookDefinition> {
-  return new Map<string, ErasedHookDefinition>([
-    [
-      '/guardrail',
-      eraseHookDefinition(GUARDRAIL_HOOK,),
-    ],
-    [
-      '/bash-output-filter',
-      eraseHookDefinition(BASH_OUTPUT_FILTER_HOOK,),
-    ],
-  ],);
 }
 
 /**

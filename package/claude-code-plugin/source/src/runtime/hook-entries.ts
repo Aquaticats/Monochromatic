@@ -16,17 +16,21 @@ import type {
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
 import {
-  bashOutputFilterHandler,
+  bashOutputFilterHandlerWithSettings,
   bashOutputFilterParser,
-  bashOutputFilterWriter,
   type BashOutputFilterOutput,
 } from '../handler/bash-output-filter/index.ts';
 import {
   guardrailParser,
-  guardrailWriter,
   type GuardrailOutput,
 } from '../handler/guardrail.ts';
 import { guardrailWithHeavyWorkNote, } from '../handler/guardrail-with-heavy-work-note.ts';
+import {
+  BASH_OUTPUT_FILTER_ENTRY_METADATA,
+  GUARDRAIL_ENTRY_METADATA,
+} from './hook-entry-metadata.ts';
+import type { ReadonlyDeep, } from 'type-fest';
+
 import type { HookPluginDefinition, } from './handler-runtime.ts';
 
 /**
@@ -43,19 +47,9 @@ type BashOutputFilterInput = SessionStartInput | PreToolUseInput | PostToolUseIn
  ```
  */
 const GUARDRAIL_HOOK: HookPluginDefinition<PreToolUseInput, GuardrailOutput> = {
-  name: 'guardrail',
-  deadlineAnswer: function guardrailDeadlineAnswer({ deadlineMs, },): GuardrailOutput {
-    return {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: `guardrail met its ${String(deadlineMs,)} ms bound before it finished judging this call, so the call was refused and did not run. Run the call again.`,
-      },
-    };
-  },
+  ...GUARDRAIL_ENTRY_METADATA,
   parser: guardrailParser,
   handler: guardrailWithHeavyWorkNote,
-  writer: guardrailWriter,
 };
 
 /**
@@ -67,10 +61,17 @@ const GUARDRAIL_HOOK: HookPluginDefinition<PreToolUseInput, GuardrailOutput> = {
  ```
  */
 const BASH_OUTPUT_FILTER_HOOK: HookPluginDefinition<BashOutputFilterInput, BashOutputFilterOutput> = {
-  name: 'bash-output-filter',
+  ...BASH_OUTPUT_FILTER_ENTRY_METADATA,
   parser: bashOutputFilterParser,
-  handler: bashOutputFilterHandler,
-  writer: bashOutputFilterWriter,
+  handler: function handleBashOutputFilter(
+    event: ReadonlyDeep<BashOutputFilterInput>,
+    settings?: Readonly<NodeJS.ProcessEnv>,
+  ) {
+    return bashOutputFilterHandlerWithSettings({
+      event,
+      env: settings ?? process.env,
+    },);
+  },
 };
 
 export type { BashOutputFilterInput, };

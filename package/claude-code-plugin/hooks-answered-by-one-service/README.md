@@ -29,6 +29,30 @@ and exits with status 0 so systemd can start the new copy on the next question.
 
 It logs on standard error and never logs what a command or a file holds.
 
+## Session settings in the settings file
+
+Claude Code can pass the two variables the Bash output filter reads with each HTTP hook call.
+Put these exact lines in the handler of each of its three hooks under `bash-output-filter`:
+
+```jsonc
+// In ~/.claude/settings.json hooks entry for /bash-output-filter.
+{
+  "type": "http",
+  "url": "http://127.0.0.1:41234/bash-output-filter",
+  "headers": {
+    "x-monochromatic-bash-blocking-timeout-enabled": "$MONOCHROMATIC_BASH_BLOCKING_TIMEOUT_ENABLED",
+    "x-claude-code-disable-background-tasks": "$CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"
+  },
+  "allowedEnvVars": [
+    "MONOCHROMATIC_BASH_BLOCKING_TIMEOUT_ENABLED",
+    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"
+  ]
+}
+```
+
+An empty or missing header means the variable is not set,
+and the service never falls back to its own environment variables for these two settings.
+
 ## Layout
 
 - `src/service.ts`:
@@ -39,9 +63,15 @@ It logs on standard error and never logs what a command or a file holds.
   worker threads,
   bounds and replacement.
 - `src/worker-thread.ts`:
-  one worker's loop over hook entries.
+  one worker's loop over hook entries,
+  loading the worker-only built-in definitions.
+- `src/worker-hook-definitions.ts`:
+  the two built-in entries the workers run.
 - `src/hook-types.ts`:
-  the runtime-erased entry shape and the two built-in entries from `source`.
+  the runtime-erased entry shape.
+- `src/runner-replacement-watch.ts`:
+  folder watch for the started file,
+  with a before-answer comparison fallback.
 - `src/index.ts`:
   package entry and direct-run CLI.
 

@@ -195,6 +195,10 @@ export async function createHookWorkerPool({
         .entryModuleUrl
         === undefined ? {} : { entryModuleUrl: queued.task
           .entryModuleUrl, }),
+      ...(queued.task
+        .settings
+        === undefined ? {} : { settings: queued.task
+          .settings, }),
       raw: queued.task
         .raw,
     };

@@ -40,6 +40,54 @@ type BashOutputFilterOutput = PostToolUseOutput | PreToolUseOutput | SessionStar
 type BashOutputFilterInput = PostToolUseInput | PreToolUseInput | SessionStartInput;
 
 /**
+ Handles one startup event with its warning or nothing.
+ @param event - parsed startup event
+ @returns warning or empty answer
+ @example
+ ```ts
+ bashOutputFilterHandler({ hook_event_name: 'SessionStart', source: 'startup', ... });
+ ```
+ */
+function bashOutputFilterHandler(
+  event: ReadonlyDeep<SessionStartInput>,
+): SessionStartOutput;
+/**
+ Handles one tool call before it runs with a clamped timeout or nothing.
+ @param event - parsed PreToolUse event
+ @returns changed input or empty answer
+ @example
+ ```ts
+ bashOutputFilterHandler({ hook_event_name: 'PreToolUse', tool_name: 'Bash', ... });
+ ```
+ */
+function bashOutputFilterHandler(
+  event: ReadonlyDeep<PreToolUseInput>,
+): PreToolUseOutput;
+/**
+ Handles one finished command with its filtered output or nothing.
+ @param event - parsed PostToolUse event
+ @returns filtered output or empty answer
+ @example
+ ```ts
+ await bashOutputFilterHandler({ hook_event_name: 'PostToolUse', tool_name: 'Bash', ... });
+ ```
+ */
+function bashOutputFilterHandler(
+  event: ReadonlyDeep<PostToolUseInput>,
+): Promise<PostToolUseOutput>;
+/**
+ Handles any event this entry registers, returning its answer or a promise of it.
+ @param event - parsed hook event
+ @returns answer or a promise of it
+ @example
+ ```ts
+ await bashOutputFilterHandler(event);
+ ```
+ */
+function bashOutputFilterHandler(
+  event: ReadonlyDeep<BashOutputFilterInput>,
+): BashOutputFilterOutput | Promise<BashOutputFilterOutput>;
+/**
  Handles the startup warning, the foreground timeout of Bash calls and the filtering of their output.
 
  SessionStart returns one warning when native background tasks are disabled while the timeout policy is enabled.
@@ -60,62 +108,59 @@ type BashOutputFilterInput = PostToolUseInput | PreToolUseInput | SessionStartIn
  ```
  */
 /**
- Handles one startup event with its warning or nothing.
- @param event - parsed startup event
- @returns warning or empty answer
+ Handles the startup warning, the foreground timeout of Bash calls and the filtering of their output.
+
+ SessionStart returns one warning when native background tasks are disabled while the timeout policy is enabled.
+ PreToolUse applies the timeout policy:
+ for a main-agent foreground call it clamps the timeout to at most one second
+ and adds a no-op prefix to a leading `sleep` so a timeout moves it instead of stopping it.
+ PostToolUse filters the output of a command that ended,
+ also for native subagents and explicit background calls,
+ and no command is changed for that.
+
+ @param event - parsed {@link BashOutputFilterInput} event from Claude Code
+
+ @returns startup warning, changed Bash input, filtered output, or nothing
+
  @example
  ```ts
  bashOutputFilterHandler({ hook_event_name: 'SessionStart', source: 'startup', ... });
  ```
  */
-function bashOutputFilterHandler(event: ReadonlyDeep<SessionStartInput>,): SessionStartOutput;
+function bashOutputFilterHandler(
+  event: ReadonlyDeep<BashOutputFilterInput>,
+): BashOutputFilterOutput | Promise<BashOutputFilterOutput> {
+  return bashOutputFilterHandlerWithSettings({
+    event,
+    env: process.env,
+  },);
+}
+
 /**
- Handles one tool call before it runs with a clamped timeout or nothing.
- @param event - parsed PreToolUse event
- @returns changed input or empty answer
- @example
- ```ts
- bashOutputFilterHandler({ hook_event_name: 'PreToolUse', tool_name: 'Bash', ... });
- ```
- */
-function bashOutputFilterHandler(event: ReadonlyDeep<PreToolUseInput>,): PreToolUseOutput;
-/**
- Handles one finished command with its filtered output or nothing.
- @param event - parsed PostToolUse event
- @returns filtered output or empty answer
- @example
- ```ts
- await bashOutputFilterHandler({ hook_event_name: 'PostToolUse', tool_name: 'Bash', ... });
- ```
- */
-function bashOutputFilterHandler(event: ReadonlyDeep<PostToolUseInput>,): Promise<PostToolUseOutput>;
-/**
- Handles any event this entry registers, returning its answer or a promise of it.
- @param event - parsed hook event
- @returns answer or a promise of it
- @example
- ```ts
- await bashOutputFilterHandler(event);
- ```
- */
-function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): BashOutputFilterOutput | Promise<BashOutputFilterOutput>;
-/**
- Handles any event this entry registers.
+ Handles one event with settings handed in by the caller.
  
- @param event - parsed hook event
+ @param event - parsed {@link BashOutputFilterInput} event from Claude Code
+ 
+ @param env - settings the filter reads instead of process environment
  
  @returns startup warning, changed Bash input, filtered output, or nothing
  
  @example
  ```ts
- await bashOutputFilterHandler(event);
+ bashOutputFilterHandlerWithSettings({ event, env: {} });
  ```
  */
-function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): BashOutputFilterOutput | Promise<BashOutputFilterOutput> {
+function bashOutputFilterHandlerWithSettings({
+  event,
+  env,
+}: {
+  readonly event: ReadonlyDeep<BashOutputFilterInput>;
+  readonly env: Readonly<NodeJS.ProcessEnv>;
+},): BashOutputFilterOutput | Promise<BashOutputFilterOutput> {
   if (event.hook_event_name === 'SessionStart') {
     if ((event.source === 'startup')
-      && isBlockingTimeoutEnabled(process.env,)
-      && (process.env[DISABLE_BACKGROUND_TASKS_ENV] === '1')) {
+      && isBlockingTimeoutEnabled(env,)
+      && (env[DISABLE_BACKGROUND_TASKS_ENV] === '1')) {
       return { systemMessage: disabledBackgroundTasksWarning, };
     }
     return {};
@@ -141,7 +186,7 @@ function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): B
     ...(bashInput.run_in_background === undefined
       ? {}
       : { runInBackground: bashInput.run_in_background, }),
-    env: process.env,
+    env,
   },);
 
   if (!policyCall)
@@ -150,7 +195,7 @@ function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): B
   /**
    Command text, prefixed when Claude Code would see a leading `sleep`.
    */
-  const command = canMoveToBackground(process.env,)
+  const command = canMoveToBackground(env,)
     ? withSleepPrefix(bashInput.command,)
     : bashInput.command;
   /**
@@ -158,7 +203,7 @@ function bashOutputFilterHandler(event: ReadonlyDeep<BashOutputFilterInput>,): B
    */
   const timeout = clampedTimeout({
     ...(bashInput.timeout === undefined ? {} : { timeout: bashInput.timeout, }),
-    env: process.env,
+    env,
   },);
   if ((command === bashInput.command) && (timeout === bashInput.timeout))
     return {};
@@ -189,6 +234,7 @@ export type { BashOutputFilterOutput, };
 
 export {
   bashOutputFilterHandler,
+  bashOutputFilterHandlerWithSettings,
   bashOutputFilterParser,
   bashOutputFilterWriter,
 };

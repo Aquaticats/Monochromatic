@@ -9,15 +9,12 @@ import type { Worker, } from 'node:worker_threads';
 /**
  How many judgment workers the service starts.
 
- Measured at 2027-01-01T23:08:59-05:00 on this Linux host (load average 73.4, 62.8, 56.8; 3 processors visible):
- 100 concurrent harmless guardrail questions took median 51.4 ms with 1 worker,
- 40.1 ms with 2,
- 28.2 ms with 4 and 81.5 ms with 8 (rounds 24.5 to 83.0);
- 50 sequential questions took 21.2 to 22.3 ms with 2, 4 and 8 workers,
- against 22.2 ms median with 1.
- Four workers had the fastest concurrent median and leave three other workers answering while one judgment hangs.
+ Measured at 2027-01-02T04:53:06-05:00 on this Linux host (load average 51.4, 53.5, 50.6 then 50.2, 53.2, 50.5), three turned rounds per count:
+ memory after 1000 questions median: 1 worker 104.0 MiB, 2 workers 120.6 MiB, 3 workers 138.6 MiB, 4 workers 153.7 MiB;
+ ten questions at once median: 1 worker 4.83 ms, 2 workers 10.10 ms, 3 workers 9.11 ms, 4 workers 10.33 ms.
+ Two is the smallest count from two that stays within a few milliseconds of four, and it leaves one worker answering while one judgment hangs.
  */
-const DEFAULT_WORKER_COUNT = 4;
+const DEFAULT_WORKER_COUNT = 2;
 
 /**
  One judgment's answer from the pool.
@@ -38,6 +35,7 @@ type JudgeOutcome =
 type JudgeTask = Readonly<{
   readonly endpoint: string;
   readonly entryModuleUrl?: string;
+  readonly settings?: Readonly<Record<string, string>>;
   readonly raw: string;
   readonly deadlineMs: number;
   readonly deadlineBody: string;

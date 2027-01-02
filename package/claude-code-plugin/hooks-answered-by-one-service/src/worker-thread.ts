@@ -14,7 +14,6 @@ import {
 } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 import {
-  builtInHookDefinitions,
   type ErasedHookDefinition,
   errorNameOf,
 } from './hook-types.ts';
@@ -23,11 +22,6 @@ import type {
   WorkerReady,
   WorkerTask,
 } from './worker-protocol.ts';
-
-/**
- The built-in endpoint definitions this worker answers.
- */
-const builtIns = builtInHookDefinitions();
 
 /**
  Loaded hook entries from test fixture modules, by module URL.
@@ -110,7 +104,13 @@ async function externalHookOf(moduleUrl: string,): Promise<ErasedHookDefinition>
  await hookOfTask({ type: 'task', id: 1, endpoint: '/guardrail', raw: '{}' });
  ```
  */
-async function hookOfTask(task: WorkerTask,): Promise<ErasedHookDefinition> {
+async function hookOfTask({
+  task,
+  builtIns,
+}: {
+  readonly task: WorkerTask;
+  readonly builtIns: ReadonlyMap<string, ErasedHookDefinition>;
+},): Promise<ErasedHookDefinition> {
   if (task.entryModuleUrl !== undefined)
     return await externalHookOf(task.entryModuleUrl,);
   /**
@@ -134,12 +134,21 @@ async function hookOfTask(task: WorkerTask,): Promise<ErasedHookDefinition> {
  await answerTask({ type: 'task', id: 1, endpoint: '/guardrail', raw: '{}' });
  ```
  */
-async function answerTask(task: WorkerTask,): Promise<WorkerMessage> {
+async function answerTask({
+  task,
+  builtIns,
+}: {
+  readonly task: WorkerTask;
+  readonly builtIns: ReadonlyMap<string, ErasedHookDefinition>;
+},): Promise<WorkerMessage> {
   try {
     /**
      Definition this task runs.
      */
-    const hook = await hookOfTask(task,);
+    const hook = await hookOfTask({
+      task,
+      builtIns,
+    },);
     /**
      Event the definition's parser read.
      */
@@ -147,7 +156,10 @@ async function answerTask(task: WorkerTask,): Promise<WorkerMessage> {
     /**
      Handler's answer.
      */
-    const output = await hook.handler(event,);
+    const output = await hook.handler(
+      event,
+      task.settings,
+    );
     /**
      Writer's serialized answer.
      */
@@ -179,10 +191,18 @@ async function answerTask(task: WorkerTask,): Promise<WorkerMessage> {
  runHookWorker(parentPort);
  ```
  */
-export function runHookWorker(
-  port: MessagePort,): void {
+export async function runHookWorker(
+  port: MessagePort,): Promise<void> {
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
+  /**
+   Worker-only hook definitions, loaded here so the main thread never evaluates them.
+   */
+  const { builtInHookDefinitions, } = await import('./worker-hook-definitions.ts');
+  /**
+   The built-in endpoint definitions this worker answers.
+   */
+  const builtIns = builtInHookDefinitions();
   port.on(
     'message',
     function onTask(task: WorkerTask,): void {
@@ -192,7 +212,10 @@ export function runHookWorker(
         /**
          Answer this task produced.
          */
-        const answer = await answerTask(task,);
+        const answer = await answerTask({
+          task,
+          builtIns,
+        },);
         port.postMessage(answer,);
       })();
     },

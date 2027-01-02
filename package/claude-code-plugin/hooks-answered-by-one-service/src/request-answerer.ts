@@ -5,9 +5,12 @@
  */
 
 import type {
+  IncomingHttpHeaders,
   IncomingMessage,
   ServerResponse,
 } from 'node:http';
+
+import { BASH_OUTPUT_FILTER_SETTINGS_HEADERS, } from '@monochromatic-dev/claude-code-plugin-source/runtime/hook-entry-metadata';
 
 import type { EndpointRuntime, } from './endpoint-runtimes.ts';
 import {
@@ -19,6 +22,39 @@ import {
 } from './http-request-policy.ts';
 import { serviceLogger, } from './service-logger.ts';
 import type { HookWorkerPool, } from './worker-pool-types.ts';
+
+/**
+ Reads the two filter settings from the request headers Claude Code filled from its session variables.
+ 
+ @param headers - incoming request headers, with names lowercased by Node
+ 
+ @returns settings map with only the headers that carried text
+ 
+ @example
+ ```ts
+ filterSettingsFromHeaders({ 'x-claude-code-disable-background-tasks': '1' });
+ ```
+ */
+function filterSettingsFromHeaders(
+  headers: IncomingHttpHeaders,
+): Readonly<Record<string, string>> {
+  /**
+   Settings collected from the two header names.
+   */
+  const settings: Record<string, string> = {};
+  for (const {
+    envName,
+    headerName,
+  } of BASH_OUTPUT_FILTER_SETTINGS_HEADERS) {
+    /**
+     Header value as Node parsed it.
+     */
+    const value = headers[headerName];
+    if (((typeof value) === 'string') && (value !== ''))
+      settings[envName] = value;
+  }
+  return settings;
+}
 
 /**
  Validates one request's envelope and answers it, or refuses it with a 4xx status.
@@ -137,6 +173,10 @@ async function answerRequest({
    */
   const raw = await readRequestBody(request,);
   /**
+   Per-session filter settings from the request headers, with missing or empty meaning not set.
+   */
+  const settings = filterSettingsFromHeaders(request.headers,);
+  /**
    Pool's answer to this judgment.
    */
   const outcome = await pool.judge({
@@ -145,6 +185,7 @@ async function answerRequest({
     deadlineMs: runtime.deadlineMs,
     deadlineBody: runtime.deadlineBody,
     ...(runtime.entryModuleUrl === undefined ? {} : { entryModuleUrl: runtime.entryModuleUrl, }),
+    settings,
   },);
   if (outcome.kind === 'failed') {
     serviceLogger.warn(`judgment at ${endpoint} failed with ${outcome.errorName}; the answer is empty`,);

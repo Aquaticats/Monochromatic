@@ -6,6 +6,7 @@
   "exports": {
     "./runtime": "./src/runtime/handler-runtime.ts",
     "./runtime/hook-entries": "./src/runtime/hook-entries.ts",
+    "./runtime/hook-entry-metadata": "./src/runtime/hook-entry-metadata.ts",
     "./handler/guardrail": "./src/handler/guardrail.ts",
     "./handler/session-start-housekeeping": "./src/handler/session-start-housekeeping.ts",
     "./handler/stop-reminder": "./src/handler/stop-reminder/index.ts",

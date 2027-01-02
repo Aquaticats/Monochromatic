@@ -21,7 +21,11 @@ import {
   sendAnswer,
 } from './http-request-policy.ts';
 import { answerRequest, } from './request-answerer.ts';
-import { watchRunnerFile, } from './runner-replacement-watch.ts';
+import {
+  type RunnerReplacementWatch,
+  type RunnerWatchSources,
+  watchRunnerFile,
+} from './runner-replacement-watch.ts';
 import { serviceLogger, } from './service-logger.ts';
 import { createHookWorkerPool, } from './worker-pool.ts';
 import { DEFAULT_WORKER_COUNT, } from './worker-pool-types.ts';
@@ -35,6 +39,7 @@ export type StartHooksServiceOptions = Readonly<{
   readonly runnerFile?: string;
   readonly watchRunnerFile?: boolean;
   readonly hookOverrides?: Readonly<Record<string, HookOverride>>;
+  readonly runnerWatch?: RunnerWatchSources;
   readonly workerCount?: number;
 }>;
 
@@ -51,6 +56,11 @@ export type RunningHooksService = AsyncDisposable & {
  Sentinel for a service that watches no runner file.
  */
 const NO_WATCHER: unique symbol = Symbol('service/no-runner-file-watcher',);
+
+/**
+ Sentinel for a server close that has not started.
+ */
+const NO_CLOSE: unique symbol = Symbol('service/server-close-not-started',);
 
 /**
  Logs one judgment timeout at its endpoint.
@@ -99,6 +109,8 @@ function onWorkerFailed({
  
  @param hookOverrides - test hook module URLs replacing built-in entries
  
+ @param runnerWatch - test stand-ins for the runner file watcher and stat reader
+ 
  @param workerCount - number of judgment workers
  
  @returns the running service
@@ -116,6 +128,7 @@ export async function startHooksService({
   runnerFile,
   watchRunnerFile: shouldWatchRunnerFile = false,
   hookOverrides,
+  runnerWatch,
   workerCount = DEFAULT_WORKER_COUNT,
 }: StartHooksServiceOptions = {},): Promise<RunningHooksService> {
   process.env
@@ -145,13 +158,15 @@ export async function startHooksService({
     retiring: boolean;
     activeRequests: number;
     finalized: boolean;
-    stopWatching: (() => void) | typeof NO_WATCHER;
+    stopWatching: RunnerReplacementWatch | typeof NO_WATCHER;
+    closeServer: Promise<void> | typeof NO_CLOSE;
   } = {
     localPort: 0,
     retiring: false,
     activeRequests: 0,
     finalized: false,
     stopWatching: NO_WATCHER,
+    closeServer: NO_CLOSE,
   };
   /**
    Promise whose resolver settles when retirement finished.
@@ -163,17 +178,20 @@ export async function startHooksService({
    
    */
   function closeServer(): Promise<void> {
+    if (state.closeServer !== NO_CLOSE)
+      return state.closeServer;
     if (!server.listening)
       return Promise.resolve();
     /**
      Deferred completion of the server close.
      */
     const closed = Promise.withResolvers<void>();
+    state.closeServer = closed.promise;
     server.close(function serverClosed(): void {
       closed.resolve();
     },);
     server.closeIdleConnections();
-    return closed.promise;
+    return state.closeServer;
   }
 
   /**
@@ -181,7 +199,8 @@ export async function startHooksService({
    */
   function stopReplacementWatch(): void {
     if (state.stopWatching !== NO_WATCHER) {
-      state.stopWatching();
+      state.stopWatching
+        .stop();
       state.stopWatching = NO_WATCHER;
     }
   }
@@ -201,6 +220,15 @@ export async function startHooksService({
   }
 
   /**
+   Finishes retirement after the server close settles when no question is open.
+   */
+  async function finishRetirementWhenClosed(): Promise<void> {
+    await closeServer();
+    if (state.activeRequests === 0)
+      await finishRetirement();
+  }
+
+  /**
    Begins retirement after the entry file was replaced.
    */
   function beginRetirement(): void {
@@ -209,15 +237,22 @@ export async function startHooksService({
     state.retiring = true;
     serviceLogger.info('the file this service started from was replaced; it ends when no question is open',);
     stopReplacementWatch();
-    if (server.listening) {
-      server.close(function closed(): void {
-        if (state.activeRequests === 0)
-          void finishRetirement();
-      },);
-      server.closeIdleConnections();
-    }
+    if (server.listening)
+      void finishRetirementWhenClosed();
     if (state.activeRequests === 0)
       void finishRetirement();
+  }
+
+  /**
+   Compares the runner file before an answer when watching fell back to comparison.
+   
+   @returns true when the file was replaced
+   */
+  async function checkReplacementBeforeAnswer(): Promise<boolean> {
+    if ((state.stopWatching === NO_WATCHER) || state.retiring)
+      return false;
+    return await state.stopWatching
+      .checkBeforeAnswer();
   }
 
   /**
@@ -235,6 +270,10 @@ export async function startHooksService({
     readonly response: ServerResponse;
   },): Promise<void> {
     state.activeRequests += 1;
+    /**
+     Whether the fallback comparison found a replaced file before this answer.
+     */
+    const retireAfterAnswer = await checkReplacementBeforeAnswer();
     try {
       await answerRequest({
         request,
@@ -255,7 +294,9 @@ export async function startHooksService({
       },);
     }
     state.activeRequests -= 1;
-    if (state.retiring && (state.activeRequests === 0))
+    if (retireAfterAnswer && (!state.retiring))
+      beginRetirement();
+    else if (state.retiring && (state.activeRequests === 0))
       void finishRetirement();
   }
 
@@ -324,6 +365,7 @@ export async function startHooksService({
       state.stopWatching = await watchRunnerFile({
         path: runnerFile,
         onReplaced: beginRetirement,
+        ...(runnerWatch === undefined ? {} : { sources: runnerWatch, }),
       },);
     }
     catch (error) {

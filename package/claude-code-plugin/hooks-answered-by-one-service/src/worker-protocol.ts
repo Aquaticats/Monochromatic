@@ -12,6 +12,7 @@ export type WorkerTask = Readonly<{
   readonly id: number;
   readonly endpoint: string;
   readonly entryModuleUrl?: string;
+  readonly settings?: Readonly<Record<string, string>>;
   readonly raw: string;
 }>;
 
