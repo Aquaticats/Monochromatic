@@ -3,24 +3,34 @@
 //! section and cell the shared folder-rail crate names.
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.core.RailSection
-import dev.monochromatic.musicplayer.core.railFor
-import dev.monochromatic.musicplayer.folderPickerPane
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.folderTriggerContentDescription
+import dev.monochromatic.musicplayer.playerHost
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +41,10 @@ import org.robolectric.annotation.Config
 private const val PICKER_WIDTH_DP: Int = 360
 
 /** Height of the picker under test, in dp, tall enough to show one letter's heading and its names. */
-private const val PICKER_HEIGHT_DP: Int = 640
+private const val PICKER_HEIGHT_DP: Int = 720
+
+/** Longest wait, in milliseconds, for one library to show in the picker. */
+private const val SHOW_WAIT_MS: Long = 10_000
 
 /** One folder name, its script's expected cell label, and the test's readable name. */
 private data class RailLetterCase(
@@ -89,74 +102,95 @@ class FolderRailSharedRuleWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Library the picker shows. */
-    private val names = mutableStateOf<List<String>>(emptyList())
+    /** Real player controller whose library the cases replace. */
+    private val controller = PlayerController(ReportingAudioEngine())
 
-    /** Sections for the current library, rebuilt the way the picker receives them. */
-    private val sections = mutableStateOf<List<RailSection>>(emptyList())
-
-    /** Replaces the shown library with [library] and its rail sections. */
-    private fun showLibrary(library: List<String>) {
-        names.value = library
-        sections.value = railFor(library)
+    /** Puts the process's saved settings into the shape the window expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved templates and flags. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
     }
 
-    /** Counts nodes that carry [text] and satisfy [matcher]. */
-    private fun countOf(text: String, matcher: SemanticsMatcher): Int = composeTestRule
-        .onAllNodes(hasText(text) and matcher)
-        .fetchSemanticsNodes()
-        .size
+    /** One invented track whose folder is [name], so the library lists that one folder. */
+    private fun trackInFolder(name: String): Track =
+        Track(uri = "content://invented/rail/$name/document/0", displayPath = "$name/${titleOf(0)}.mp3")
+
+    /** Matches a node inside either copy of the folder picker in the generated window. */
+    private fun inPicker(): SemanticsMatcher = hasAnyAncestor(hasOneTagOf(FOLDER_PICKER_TAGS))
+
+    /** Nodes matching [matcher] that the layout placed on the screen. */
+    private fun placedNodes(matcher: SemanticsMatcher): List<SemanticsNode> =
+        composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes()
+            .filter { node -> node.layoutInfo.isPlaced }
+
+    /** Counts placed nodes inside the picker that carry [text] and satisfy [matcher]. */
+    private fun countOf(text: String, matcher: SemanticsMatcher): Int =
+        placedNodes(hasText(text) and matcher and inPicker()).size
+
+    /** Replaces the shown library with [library] and waits until its one name stands in the picker. */
+    private fun showLibrary(library: List<String>) {
+        composeTestRule.runOnIdle { controller.openLibrary(library.map { name -> trackInFolder(name) }) }
+        composeTestRule.waitUntil(SHOW_WAIT_MS) {
+            placedNodes(hasText(library.first()) and inPicker()).isNotEmpty()
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Shows the window with [first] as its library and opens the folder picker on the folded cover. */
+    private fun openPicker(first: String) {
+        controller.openLibrary(listOf(trackInFolder(first)))
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.size(PICKER_WIDTH_DP.dp, PICKER_HEIGHT_DP.dp)) {
+                    playerHost(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(first)).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    /** Asserts that the name stands in the picker. */
+    private fun assertShown(name: String) {
+        composeTestRule.onNode(hasText(name) and inPicker(), useUnmergedTree = true).assertIsDisplayed()
+    }
 
     /** Confirms the rail cell, heading and shown name for one case. */
     private fun assertCase(letterCase: RailLetterCase) {
-        composeTestRule.runOnIdle { showLibrary(listOf(letterCase.name)) }
-        composeTestRule.waitForIdle()
+        showLibrary(listOf(letterCase.name))
         val message = "${letterCase.covers}: ${letterCase.name} should stand under ${letterCase.label}"
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         assertEquals(message, 1, countOf(letterCase.label, radio))
         assertEquals(message, 1, countOf(letterCase.label, heading))
-        composeTestRule.onNodeWithText(letterCase.name).assertIsDisplayed()
+        assertShown(letterCase.name)
     }
 
     /** Names in every script and accented-letter case stand under the shared rule's rail cell and heading. */
     @Test
     fun namesOfEveryScriptAndAccentedLetterStandUnderTheSharedRule() {
-        composeTestRule.setContent {
-            MaterialTheme {
-                Box(modifier = Modifier.size(PICKER_WIDTH_DP.dp, PICKER_HEIGHT_DP.dp)) {
-                    folderPickerPane(
-                        sections = sections.value,
-                        currentFolder = null,
-                        onSelectFolder = { },
-                    )
-                }
-            }
-        }
+        openPicker(SHARED_CASES.first().name)
         for (letterCase in SHARED_CASES) {
             assertCase(letterCase)
         }
-        assertTrue("the library was shown", names.value.isNotEmpty())
     }
 
     /** Composed Vietnamese and Latin Extended Additional names join the plain letter's one cell and heading. */
     @Test
     fun composedVietnameseNamesJoinThePlainLettersOneCellAndHeading() {
-        composeTestRule.setContent {
-            MaterialTheme {
-                Box(modifier = Modifier.size(PICKER_WIDTH_DP.dp, PICKER_HEIGHT_DP.dp)) {
-                    folderPickerPane(
-                        sections = sections.value,
-                        currentFolder = null,
-                        onSelectFolder = { },
-                    )
-                }
-            }
-        }
-        composeTestRule.runOnIdle {
-            showLibrary(listOf("Echo", "Ếmilie", "Émilie Simon", "Ộm", "Oscar", "Øystein", "Zebra"))
-        }
-        composeTestRule.waitForIdle()
+        openPicker("Echo")
+        /** The library whose names share and split rail cells. */
+        val library = listOf("Echo", "Ếmilie", "Émilie Simon", "Ộm", "Oscar", "Øystein", "Zebra")
+        showLibrary(library)
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         for (letter in listOf("E", "O", "Ø", "Z")) {
@@ -164,8 +198,8 @@ class FolderRailSharedRuleWiringTest {
             assertEquals("heading $letter", 1, countOf(letter, heading))
         }
         assertEquals("no catch-all cell", 0, countOf("#", radio))
-        for (name in listOf("Echo", "Ếmilie", "Émilie Simon", "Ộm", "Oscar", "Øystein", "Zebra")) {
-            composeTestRule.onNodeWithText(name).assertIsDisplayed()
+        for (name in library) {
+            assertShown(name)
         }
     }
 }
