@@ -23,6 +23,7 @@
         "node",
         "--format",
         "esm",
+        "--no-codeSplitting",
         "--file",
         "package/crate-release/cli/dist/readme-await.mjs"
       ]
