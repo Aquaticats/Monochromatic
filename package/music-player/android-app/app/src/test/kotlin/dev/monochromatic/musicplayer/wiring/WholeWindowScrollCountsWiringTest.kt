@@ -1,4 +1,4 @@
-// Counts what one scroll step of the song list composes, measures and draws in the whole window and in the old frame.
+// Counts what one scroll step of the song list composes, measures and draws in the window.
 
 // What:     `package dev.monochromatic.musicplayer.wiring` places the scroll count test with the other wiring tests.
 // Why:      The test renders the real player host under Robolectric and uses the shared invented-track fixtures.
@@ -62,6 +62,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 // What:     `getUnclippedBoundsInRoot` reads the laid-out row height and list viewport height.
 // Why:      The scroll deltas come from the actual drawing rather than a guessed number.
 //
@@ -70,6 +71,7 @@ import androidx.compose.ui.test.performSemanticsAction
 // import { getUnclippedBoundsInRoot } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
@@ -84,7 +86,6 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
-import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -107,6 +108,9 @@ private const val SCROLL_WINDOW_WIDTH_DP: Int = 411
 
 /** Height of the test window in dp. */
 private const val SCROLL_WINDOW_HEIGHT_DP: Int = 891
+
+/** Moves in which a finger is drawn over the list. */
+private const val FINGER_MOVES: Int = 8
 
 /** Steps without movement in which the host's start may still end; each waits until the composition is idle. */
 private const val STILL_STEPS_AT_MOST: Int = 20
@@ -171,25 +175,23 @@ class WholeWindowScrollCountsWiringTest {
     // ```
     @Before
     fun resetProcessState() {
-        wholeWindowFromSlintIsOn = true
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
     }
 
-    // What:     `@After fun finish()` turns the generated window back off and closes the search host.
-    // Why:      Other test classes share the process-wide switch and the controller's search service.
+    // What:     `@After fun finish()` stops the counting and closes the search host.
+    // Why:      Other test classes share the process-wide counters and the controller's search service.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // afterEach(() => { wholeWindowFromSlintIsOn = false; controller.searchHost?.close(); });
+    // afterEach(() => { CompositionTestHook.stop(); controller.searchHost?.close(); });
     // ```
     @After
     fun finish() {
         CompositionTestHook.stop()
         SlintMeasurement.stop()
-        wholeWindowFromSlintIsOn = false
         controller.searchHost?.close()
         controller.searchHost = null
     }
@@ -252,20 +254,29 @@ class WholeWindowScrollCountsWiringTest {
         label: String,
         deltaPx: Float,
         outside: IntArray,
+    ): StepCounts = measure(label = label, outside = outside) {
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+            scroll(0f, deltaPx)
+        }
+    }
+
+    /** Runs [step] with every counter on and prints its whole count table, returning the live counters. */
+    private fun measure(
+        label: String,
+        outside: IntArray,
+        step: () -> Unit,
     ): StepCounts {
         outside[0] = 0
         outside[1] = 0
         CompositionTestHook.reset()
         SlintMeasurement.reset()
-        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-            scroll(0f, deltaPx)
-        }
+        step()
         composeTestRule.waitForIdle()
         CompositionTestHook.stop()
         SlintMeasurement.stop()
         val appCounts: Map<String, Int> = CompositionTestHook.snapshot()
         val generatedCounts: Map<String, Long> = SlintMeasurement.compositionCounts()
-        println("PERF scroll-counts $label deltaPx=$deltaPx outsideMeasures=${outside[0]} outsideDraws=${outside[1]}")
+        println("PERF scroll-counts $label outsideMeasures=${outside[0]} outsideDraws=${outside[1]}")
         println("PERF scroll-counts $label composedInsideMeasuring=${SlintMeasurement.compositionsInsideMeasuring}")
         for ((name, value) in appCounts.toSortedMap()) {
             println("PERF scroll-counts $label app $name=$value")
@@ -375,17 +386,34 @@ class WholeWindowScrollCountsWiringTest {
         assertEquals("one-page: window root drew", 0, appCount(onePage, "windowRoot:draw"))
     }
 
-    /** Prints the same table for the hand-written player frame as the control, without the generated window's rules. */
+    /**
+     * A finger that is put down and drawn up the list composes no part of the window but the rows.
+     *
+     * On a tablet one frame near the start of every swipe took five times as long as it may, because the touch or the
+     * start of the scroll composed the whole window once. The steps by command do not touch the screen and stayed silent.
+     */
     @Test(timeout = CASE_LIMIT_MS)
-    fun scrollStepsOfTheOldFrameArePrintedAsTheControl() {
-        wholeWindowFromSlintIsOn = false
+    fun aFingerThatScrollsTheListComposesOnlyRows() {
         val outside = intArrayOf(0, 0)
-        val (rowHeight, pageHeight) = showHost(outside)
+        val (rowHeight, _) = showHost(outside)
         prepareStep()
-        measureStep("old-within-row", deltaPx = rowHeight / 2f, outside = outside)
-        prepareStep()
-        measureStep("old-one-row", deltaPx = rowHeight, outside = outside)
-        prepareStep()
-        measureStep("old-one-page", deltaPx = pageHeight, outside = outside)
+        waitUntilTheStartIsOver(outside)
+        val list = composeTestRule.onNodeWithTag(TRACK_LIST_TAG)
+        for (swipe in listOf("first", "second")) {
+            assertHostComposedNothing(
+                measure(label = "$swipe finger down", outside = outside) { list.performTouchInput { down(center) } },
+                label = "$swipe finger down",
+            )
+            assertHostComposedNothing(
+                measure(label = "$swipe finger drawn", outside = outside) {
+                    list.performTouchInput { repeat(FINGER_MOVES) { moveBy(Offset(0f, -rowHeight / FINGER_MOVES * 2f)) } }
+                },
+                label = "$swipe finger drawn",
+            )
+            assertHostComposedNothing(
+                measure(label = "$swipe finger up", outside = outside) { list.performTouchInput { up() } },
+                label = "$swipe finger up",
+            )
+        }
     }
 }
