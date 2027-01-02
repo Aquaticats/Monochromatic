@@ -50,6 +50,9 @@ export component TransportDeck inherits Rectangle {
     in property <bool> talkback-steps: false;
     // True while Android's screen reader rests on the seek bar; the desktop leaves this false.
     in property <bool> reader-on-slider: false;
+    // True in a right-to-left reading order, so the seek bar fills from the elapsed clock at the right edge; Android
+    // sets it and the desktop leaves it false.
+    in property <bool> right-to-left: false;
     in property <int> focus-tick: 0;
     changed focus-tick => {
         play-button.take-focus();
@@ -279,6 +282,7 @@ export component TransportDeck inherits Rectangle {
             keeps-tab: root.keeps-tab;
             talkback-steps: root.talkback-steps;
             reader-on-slider: root.reader-on-slider;
+            right-to-left: root.right-to-left;
             control-gap: root.control-gap;
             seek(seconds) => { root.seek(seconds); }
             backtab => { mode-control.focus(); }

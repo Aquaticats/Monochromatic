@@ -24,6 +24,9 @@ export component SeekRow inherits HorizontalLayout {
     in property <bool> talkback-steps: false;
     // True while Android's screen reader rests on the bar; that focus is not the keyboard focus the desktop reports.
     in property <bool> reader-on-slider: false;
+    // True in a right-to-left reading order, so the filled part, the handle and the end dot grow from the elapsed clock
+    // at the right edge; Android sets it and the desktop leaves it false.
+    in property <bool> right-to-left: false;
     // Horizontal gap between each clock and the bar, passed from the deck so the deck's rows share one measure.
     in property <length> control-gap: 8px;
 
@@ -187,16 +190,21 @@ export component SeekRow inherits HorizontalLayout {
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Least height of the row: a 48 px target or a taller clock line, so the row grows with the text.
     property <length> row-height: max(root.target, m-time.preferred-height);
-    // Center of the handle along the bar, between half a handle width inside each end, rounded to a whole pixel. At
-    // position 0 the handle's left edge sits on the track start and at the end its right edge sits on the track end, so
-    // the track is never hidden behind the handle's gap.
-    property <length> thumb-center: root.round-px(root.thumb-w / 2 + (slider-box.width - root.thumb-w) * root.fraction);
-    // Width of the filled part: the handle's left edge less its gap, following the playhead.
-    property <length> filled-w: max(0px, root.thumb-center - root.thumb-w / 2 - root.thumb-gap);
-    // Left edge of the unfilled part: the handle's right edge plus its gap, following the playhead.
-    property <length> unfilled-x: root.thumb-center + root.thumb-w / 2 + root.thumb-gap;
-    // Width of the unfilled part, never negative.
-    property <length> unfilled-w: max(0px, slider-box.width - root.unfilled-x);
+    // Centre of the handle measured from the bar's reading start edge, between half a handle width inside each end,
+    // rounded to a whole pixel. At position 0 the handle's start edge sits on the track start and at the end its far edge
+    // sits on the track end, so the track is never hidden behind the handle's gap.
+    property <length> reading-center: root.round-px(root.thumb-w / 2 + (slider-box.width - root.thumb-w) * root.fraction);
+    // Horizontal centre of the handle in the bar, mirrored in right-to-left reading so it is measured from the right edge.
+    property <length> thumb-center: root.right-to-left ? slider-box.width - root.reading-center : root.reading-center;
+    // Width of the filled part on the elapsed clock's side: the handle's start edge less its gap, following the playhead.
+    property <length> filled-w: max(0px, root.reading-center - root.thumb-w / 2 - root.thumb-gap);
+    // Width of the unfilled part on the total clock's side: from the handle's far edge and gap to the track end, never
+    // negative.
+    property <length> unfilled-w: max(0px, slider-box.width - root.reading-center - root.thumb-w / 2 - root.thumb-gap);
+    // Left edge of the unfilled part: the handle's far edge plus its gap in left-to-right reading, at the track end in
+    // right-to-left reading.
+    property <length> unfilled-x: root.right-to-left ? 0px
+        : root.reading-center + root.thumb-w / 2 + root.thumb-gap;
 
     // The deck's vertical layout gives the row its whole width, and the row's own children stretch to its height.
     horizontal-stretch: 1;
@@ -253,18 +261,19 @@ export component SeekRow inherits HorizontalLayout {
         // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider. Its
         // width follows the playhead.
         seek-filled := Rectangle {
-            // The filled track starts at the bar's start edge.
-            x: 0px;
+            // The filled track starts at the bar's reading start edge: the left edge, or the right edge in right-to-left
+            // reading.
+            x: root.right-to-left ? slider-box.width - root.filled-w : 0px;
             // The track is centered vertically in the row.
             y: (parent.height - root.track-h) / 2;
-            // The filled part ends at the handle's left edge less its gap, following the playhead.
+            // The filled part ends at the handle's start edge less its gap, following the playhead.
             width: root.filled-w;
             // The track's drawn thickness.
             height: root.track-h;
-            border-top-left-radius: root.track-h / 2;
-            border-bottom-left-radius: root.track-h / 2;
-            border-top-right-radius: 2px;
-            border-bottom-right-radius: 2px;
+            border-top-left-radius: root.right-to-left ? 2px : root.track-h / 2;
+            border-bottom-left-radius: root.right-to-left ? 2px : root.track-h / 2;
+            border-top-right-radius: root.right-to-left ? root.track-h / 2 : 2px;
+            border-bottom-right-radius: root.right-to-left ? root.track-h / 2 : 2px;
             background: Theme.primary;
         }
         // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
@@ -278,18 +287,19 @@ export component SeekRow inherits HorizontalLayout {
             width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
             // The track's drawn thickness.
             height: root.track-h;
-            border-top-left-radius: 2px;
-            border-bottom-left-radius: 2px;
-            border-top-right-radius: root.track-h / 2;
-            border-bottom-right-radius: root.track-h / 2;
+            border-top-left-radius: root.right-to-left ? root.track-h / 2 : 2px;
+            border-bottom-left-radius: root.right-to-left ? root.track-h / 2 : 2px;
+            border-top-right-radius: root.right-to-left ? 2px : root.track-h / 2;
+            border-bottom-right-radius: root.right-to-left ? 2px : root.track-h / 2;
             background: Theme.secondary-container;
         }
         // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
         // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
         Rectangle {
             visible: root.unfilled-w > root.track-h / 2;
-            // The dot keeps its gap from the track's end edge.
-            x: slider-box.width - root.dot-size - root.thumb-gap;
+            // The dot keeps its gap from the track's reading end edge: the right edge, or the left edge in right-to-left
+            // reading.
+            x: root.right-to-left ? root.thumb-gap : slider-box.width - root.dot-size - root.thumb-gap;
             // The dot is centered on the track's own line.
             y: (parent.height - root.track-h) / 2 + (root.track-h - root.dot-size) / 2;
             // Diameter of the end dot.
