@@ -6,7 +6,9 @@
 //!  and one that ends with an error.
 //! Why:
 //!  A worktree is made in every case;
-//!  only a real answer leaves out package state.
+//!  a real answer names package state,
+//!  and a missing,
+//!  old or failing chromapm leaves out the wrapper's own cache names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -158,11 +160,47 @@ fn a_recorded_answer_leaves_out_only_untracked_paths_in_the_folder() {
 }
 
 /// What:
-///  With no chromapm in reach the copy leaves out nothing for package reasons and gives one line.
+///  A missing,
+///  old or failing chromapm leaves out the wrapper's own generic cache names,
+///  keeps other state,
+///  and gives one line.
 /// Why:
-///  A machine without chromapm still makes its worktrees.
+///  Such a person still gets a new worktree without package-manager stores and Cargo caches,
+///  as they did before chromapm answered this question.
+fn assert_wrapper_cache_leave_outs(answer: &PackageLeaveOuts) {
+    for skipped in [
+        ".pnpm-store",
+        "node_modules/.pnpm-store/v11/files/ab",
+        "package/x/.gradle",
+        "package/x/.kotlin/sessions",
+        "package/x/.zig-cache/o/abc/main.o",
+        "package/x/target/debug/incremental",
+        "package/x/target/zig-global-cache/z",
+    ] {
+        assert!(
+            answer.skips(skipped.as_bytes()),
+            "{skipped} is one of the wrapper's own cache names"
+        );
+    }
+    for kept in [
+        "package-state/store",
+        "package/x/target/debug/deps/libx.rlib",
+        "package/x/zig-out/bin/tool",
+        "package/x/incremental",
+    ] {
+        assert!(
+            !answer.skips(kept.as_bytes()),
+            "{kept} is not one of the wrapper's own cache names"
+        );
+    }
+}
+
+/// What:
+///  With no chromapm in reach the copy uses the wrapper's own cache leave-outs and gives one line.
+/// Why:
+///  A machine without chromapm still makes its worktrees without copying stores and caches.
 #[test]
-fn an_absent_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
+fn an_absent_chromapm_uses_the_wrappers_own_cache_leave_outs_and_says_so_once() {
     let root: PathBuf = fixture("leaves-out-absent");
     let bin: PathBuf = root.join("empty-bin");
     std::fs::create_dir_all(bin.as_path()).expect("empty bin");
@@ -171,7 +209,7 @@ fn an_absent_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     let start: Result<PathBuf, String> = Ok(root.clone());
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
         package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
-    assert!(!answer.skips(b"package-state/store"));
+    assert_wrapper_cache_leave_outs(&answer);
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm"), "{line}");
@@ -179,11 +217,11 @@ fn an_absent_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
 }
 
 /// What:
-///  An old chromapm that does not know `leaves-out` gives no package leave-outs and one line.
+///  An old chromapm that does not know `leaves-out` uses the wrapper's own cache leave-outs and says once what to update.
 /// Why:
 ///  Its clap parser refuses the unknown subcommand with status 2.
 #[test]
-fn an_old_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
+fn an_old_chromapm_uses_the_wrappers_own_cache_leave_outs_and_says_so_once() {
     let (root, _bin) = fixture_with_stand_in(
         "leaves-out-old",
         "#!/bin/sh\necho \"error: unrecognized subcommand 'leaves-out'\" >&2\nexit 2\n",
@@ -194,19 +232,20 @@ fn an_old_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     let bin: PathBuf = root.join("bin");
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
         package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
-    assert!(!answer.skips(b"package-state/store"));
+    assert_wrapper_cache_leave_outs(&answer);
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm"), "{line}");
+    assert!(line.contains("Update chromapm"), "{line}");
     remove(root.as_path());
 }
 
 /// What:
-///  A chromapm that ends with an error gives no package leave-outs and one line naming its reason and command.
+///  A chromapm that ends with an error uses the wrapper's own cache leave-outs and one line naming its reason and command.
 /// Why:
 ///  The person sees chromapm's own refusal without the copy failing.
 #[test]
-fn a_failing_chromapm_leaves_out_nothing_for_packages_and_names_its_reason() {
+fn a_failing_chromapm_uses_the_wrappers_own_cache_leave_outs_and_names_its_reason() {
     let (root, _bin) = fixture_with_stand_in(
         "leaves-out-error",
         "#!/bin/sh\necho 'chromapm leaves-out: cannot read the tracked paths file /x: No such file or directory' >&2\nexit 1\n",
@@ -217,7 +256,7 @@ fn a_failing_chromapm_leaves_out_nothing_for_packages_and_names_its_reason() {
     let bin: PathBuf = root.join("bin");
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
         package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
-    assert!(!answer.skips(b"package-state/store"));
+    assert_wrapper_cache_leave_outs(&answer);
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm leaves-out:"), "{line}");
