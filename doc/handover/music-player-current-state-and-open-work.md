@@ -111,8 +111,9 @@ on the shared branch or on branches based on it:
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
   The whole Android suite there,
   with no class left out,
-  had one failure among 2,918 at `826e5454d37` (2027-01-02T03:16),
-  which is mended since.
+  is green since `35ef0964fb6` (2027-01-02T03:23):
+  2,918 tests,
+  lint and detekt without a finding.
   The desktop is green at `ab3dc29c445`,
   which holds `main` of 02:15:
   2,853 tests on Linux,
@@ -134,8 +135,7 @@ on the shared branch or on branches based on it:
     an agent writes its page
     (`docs/troubleshooting-compose-forgets-a-layout-that-reads-a-derived-state-while-states-are-written`).
   What is left:
-  - the whole Android suite once more at the newest state,
-    and the pictures of that state on the tablet;
+  - the pictures of the newest state on the tablet at large text;
   - the late frames while scrolling.
   Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
   since `1f525fd0246` a typical frame is level with it (14,
