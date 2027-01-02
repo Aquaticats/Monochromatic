@@ -2340,9 +2340,14 @@ fn a_reading_command_reads_no_worktree_record_or_drawn_copy_and_leaves_a_dead_re
 ///  its hidden drawn copies and the folders of other worktrees hold no lock that can stop the command,
 ///  and walking them cost about 560 folders on this repository before the first Git program started.
 ///  The large fixture holds many worktrees,
-///  many holder records,
 ///  many worktree-clone records and many drawn copies;
 ///  the two arms therefore have the same number of opens only when the walk reads none of those counts.
+///  Holder records are the one count neither arm holds:
+///  a pass reads one bounded window of the record folder,
+///  and `SPEC.md` says a record outside the window explains no lock of that pass:
+///  a folder of filler records can leave the planted dead holder's record outside the window
+///  in the file system's own listing order,
+///  and the lock then stays for the folder's order and not for the proof.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2355,12 +2360,12 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
     if !strace_available_or_acknowledged(label) {
         return;
     }
-    // The two fixtures: a small repository and one with many worktrees, records and drawn copies.
+    // The two fixtures: a small repository and one with many worktrees, worktree-clone records and drawn copies.
+    // Neither holds filler holder records, so one reading of the record folder holds the planted dead holder's
+    //  record: a reading lists a bounded window of the folder's names in the file system's own order, and a record
+    //  outside that window explains no lock of the pass (`SPEC.md`).
     let (small_fixture, small_repo): (Fixture, PathBuf) =
-        fixture_holding_records_and_a_rerere_cache(
-            "writer-small-shape",
-            RECORDS_OF_THE_SMALL_FOLDER,
-        );
+        fixture_holding_records_and_a_rerere_cache("writer-small-shape", NO_FILLER_RECORDS);
     plant_references_and_worktrees(small_repo.as_path(), SMALL_REFERENCES, SMALL_WORKTREES);
     plant_worktree_records_and_drawn_trees(
         small_repo.as_path(),
@@ -2368,7 +2373,7 @@ fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
         FEW_DRAWN_TREES,
     );
     let (large_fixture, large_repo): (Fixture, PathBuf) =
-        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+        fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
     plant_references_and_worktrees(large_repo.as_path(), SMALL_REFERENCES, LARGE_WORKTREES);
     plant_worktree_records_and_drawn_trees(
         large_repo.as_path(),
