@@ -16,18 +16,21 @@
 /// Import clap's parsed option values of the `remove-template` command.
 use clap::ArgMatches;
 
-/// Import the environment reader for the zone list variable.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// home folder and streams.
+///     Its sibling is this process's own value for commands not moved yet.
 /// Why:
-///     The ordered zones come from `MVM_GCLOUD_ZONES`.
+///     The zone list,
+/// project,
+/// home and printed lines come from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the thread sleep the disk-gone wait pauses with.
 use std::thread;
@@ -213,8 +216,8 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     gcloud_name_error,
-    home_folder,
-    logging_differs_from_plain,
+    home_folder_for,
+    logging_differs_from_plain_for,
 };
 
 /// Import `AcquireLock` and `acquire` and `release` of `run_commit_lock`.
@@ -246,45 +249,46 @@ use crate::gcloud::run_commit_lock::{
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
-    if names_verbose(raw_words) || names_host(raw_words) || logging_differs_from_plain() {
+    if names_verbose(raw_words) || names_host(raw_words) || logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     if let Some(message) = gcloud_name_error(name.as_str()) {
         return refused(message);
     }
-    if gcloud_command_is_stand_in() {
+    if gcloud_command_is_stand_in(who) {
         return SizesAnswer::HandOver;
     }
-    let Some(configuration) = read_gcloud_core_configuration() else {
+    let Some(configuration) = read_gcloud_core_configuration(who) else {
         return SizesAnswer::HandOver;
     };
     if !configuration.auth_setting.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let override_text: String = gcloud_project_override();
+    let override_text: String = gcloud_project_override(who);
     let project: String = if !override_text.is_empty() {
         if !looks_like_project_id(override_text.as_str()) {
             return SizesAnswer::HandOver;
         }
         override_text
     } else {
-        let Some(configured) = project_id() else {
+        let Some(configured) = project_id(who) else {
             return SizesAnswer::HandOver;
         };
         configured
     };
-    let Some(base): Option<GcloudReadContext> = listing_context() else {
+    let Some(base): Option<GcloudReadContext> = listing_context(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
     let entries: Vec<String> =
-        parse_zone_list(env::var(GCLOUD_ZONES_ENV).unwrap_or_default().as_str());
+        parse_zone_list(who.environment_text(GCLOUD_ZONES_ENV).unwrap_or_default());
     let needs_zone_list: bool = entries.is_empty()
         || entries.iter().any(|entry| {
             return !is_zone_name(entry.as_str());
@@ -309,8 +313,10 @@ pub(crate) fn answer(
         let project_for_machines: String = project.clone();
         let zones_for_machines: Vec<String> = zones.clone();
         let base_for_machines: GcloudReadContext = base.clone();
+        let who_for_machines: WhoAsked = who.clone();
         thread::spawn(move || {
             return read_instances(
+                &who_for_machines,
                 project_for_machines.as_str(),
                 zones_for_machines.as_slice(),
                 &base_for_machines,
@@ -318,7 +324,7 @@ pub(crate) fn answer(
         })
     };
     let disks_listed: Result<Vec<GcloudDisk>, String> =
-        read_disks(project.as_str(), zones.as_slice(), &base);
+        read_disks(who, project.as_str(), zones.as_slice(), &base);
     // What: the machines listing's answer, waited for before anything is decided.
     // Why:  today's program settles both questions first, so a refusal never leaves one half asked.
     let machines_listed: Result<MachinesRead, String> = machines_joined(machines_handle);
@@ -339,7 +345,7 @@ pub(crate) fn answer(
         if includes(candidates.as_slice(), template_name) {
             continue;
         }
-        if is_expired_unused_template_disk(disk, now_ms, home.as_path()) {
+        if is_expired_unused_template_disk(who, disk, now_ms, home.as_path()) {
             return SizesAnswer::HandOver;
         }
     }
@@ -350,6 +356,7 @@ pub(crate) fn answer(
         // What: the finished machines listing.
         // Why:  the missing-disk checks read it here, as today's program reads its listing here.
         return nothing_to_remove_answer(
+            who,
             name.as_str(),
             all_disks.as_slice(),
             machines_listed,
@@ -381,6 +388,7 @@ pub(crate) fn answer(
     // What: the finished machines listing.
     // Why:  the attached-disk check reads it here, after the lock, as today's program reads it there.
     let result: SizesAnswer = remove_matched_disks(
+        who,
         disks,
         name.as_str(),
         project.as_str(),

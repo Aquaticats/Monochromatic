@@ -36,10 +36,25 @@ use super::{
 use crate::starting_programs_and_ssh::streaming_a_programs_output::{
     READ_CHUNK_BYTES,
     ReaderProgress,
+    StdoutStream,
     read_pipe_chunk,
-    stream_stdout,
-    write_stderr_bytes,
+    stream_stdout_for,
+    write_stderr_bytes_for,
 };
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` owns the caller's output stream a forwarded child writes to.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The standard-output reader thread forwards to the caller's output,
+/// not this process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// The receivers and shared records the pump polls.
 pub(super) struct StartedReaders {
@@ -62,6 +77,7 @@ pub(super) fn start_readers(
     child: &mut Child,
     input: Option<&str>,
     line_mode: bool,
+    forward_who: Option<WhoAsked>,
     stderr: StderrSink,
 ) -> StartedReaders {
     let stdout_progress: Arc<ReaderProgress> = Arc::new(ReaderProgress::default());
@@ -110,10 +126,13 @@ pub(super) fn start_readers(
             });
         } else {
             let _reader = thread::spawn(move || {
-                let _ = stdout_sender.send(StdoutEvent::Forwarded(stream_stdout(
-                    pipe,
-                    thread_progress.as_ref(),
-                )));
+                let stream = match forward_who {
+                    // This command writes to the output of who asked.
+                    Some(who) => stream_stdout_for(&who, pipe, thread_progress.as_ref()),
+                    // A non-line sink always names who asked; no stream is forwarded otherwise.
+                    None => StdoutStream::default(),
+                };
+                let _ = stdout_sender.send(StdoutEvent::Forwarded(stream));
             });
         }
     }
@@ -131,7 +150,7 @@ pub(super) fn start_readers(
                 });
             }
             StderrSink::Collected {
-                forward,
+                forward_to,
             } => {
                 let thread_progress: Arc<ReaderProgress> = Arc::clone(&stderr_progress);
                 let thread_activity: Arc<AtomicU64> = Arc::clone(&activity);
@@ -150,8 +169,8 @@ pub(super) fn start_readers(
                         thread_activity.fetch_add(1, Ordering::SeqCst);
                         let chunk: &[u8] = &buffer[..count];
                         bytes.extend_from_slice(chunk);
-                        if forward {
-                            write_stderr_bytes(chunk);
+                        if let Some(who) = forward_to.as_ref() {
+                            write_stderr_bytes_for(who, chunk);
                         }
                     }
                     let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();

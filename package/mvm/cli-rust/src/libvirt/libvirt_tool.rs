@@ -10,18 +10,18 @@
 //! // package/mvm/cli/src/libvirt-tools.ts
 //! ```
 
-/// Import the environment reader for the tool variables.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for other providers not moved yet.
 /// Why:
-///     The virsh command and its qemu-img sibling come from the same variables today's program reads.
+///     Each libvirt command reads its tool variables and PATH from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem call that reads a path's entry facts.
 /// What:
@@ -75,9 +75,24 @@ use std::path::Path;
 /// ```ts
 /// import { spawn } from './spawn.ts';
 /// ```
+/// Import the configured-command parser,
+/// the shared program runner for who asked and the caller's path folders.
+/// What:
+///     `parse_json_command` reads one JSON array command value,
+///     `run_program_for` starts one program with who asked's environment,
+///     and `path_folders_for` splits one variable of who asked into folders.
+///     Their sibling is `run_program` for this process's own value.
+/// Why:
+///     The Flatpak probe and the PATH lookup read who asked's environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from './spawn.ts';
+/// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     parse_json_command,
-    run_program,
+    path_folders_for,
+    run_program_for,
 };
 
 /// Environment variable holding the command that runs `virsh`,
@@ -201,11 +216,11 @@ fn is_executable(path: &Path) -> bool {
 /// ```ts
 /// const isOnPath = (name) => (process.env.PATH ?? '').split(':').filter(Boolean).some((dir) => isExecutable(join(dir, name)));
 /// ```
-fn is_on_path(name: &str) -> bool {
-    let Some(path) = env::var_os("PATH") else {
-        return false;
-    };
-    for directory in env::split_paths(path.as_os_str()) {
+fn is_on_path(
+    who: &WhoAsked,
+    name: &str,
+) -> bool {
+    for directory in path_folders_for(who, "PATH") {
         if directory.as_os_str().is_empty() {
             continue;
         }
@@ -228,8 +243,9 @@ fn is_on_path(name: &str) -> bool {
 /// ```ts
 /// async function isFlatpakInstalled() { try { await spawn({ command: 'flatpak', args: ['info', '--show-ref', VIRT_MANAGER_FLATPAK] }); return true; } catch { return false; } }
 /// ```
-fn is_flatpak_installed() -> bool {
-    let answer = run_program(
+fn is_flatpak_installed(who: &WhoAsked) -> bool {
+    let answer = run_program_for(
+        who,
         "flatpak",
         &[],
         &["info", "--show-ref", VIRT_MANAGER_FLATPAK],
@@ -256,32 +272,34 @@ fn is_flatpak_installed() -> bool {
 /// ```ts
 /// async function libvirtTools() { ... return { virsh: choose(...) }; }
 /// ```
-pub(crate) fn tool_command() -> Option<VirshTool> {
+pub(crate) fn tool_command(who: &WhoAsked) -> Option<VirshTool> {
     // What: the virsh variable's text, empty when unset.
     // Why:  empty means virsh is looked up on PATH or in the Flatpak.
-    let virsh_value: String = env::var(VIRSH_COMMAND_ENV).unwrap_or_default();
+    let virsh_value: &str = who.environment_text(VIRSH_COMMAND_ENV).unwrap_or_default();
     // What: the qemu-img variable's text, empty when unset.
     // Why:  today's resolution parses it too, even though a listing never runs qemu-img.
-    let qemu_img_value: String = env::var(QEMU_IMG_COMMAND_ENV).unwrap_or_default();
+    let qemu_img_value: &str = who
+        .environment_text(QEMU_IMG_COMMAND_ENV)
+        .unwrap_or_default();
     // What: the configured virsh executable and leading words, when the variable is nonempty.
     // Why:  a malformed variable answers nothing and hands the whole call over.
     let configured: Option<(String, Vec<String>)> = if virsh_value.is_empty() {
         None
     } else {
-        Some(parse_json_command(virsh_value.as_str())?)
+        Some(parse_json_command(virsh_value)?)
     };
     if !qemu_img_value.is_empty() {
-        parse_json_command(qemu_img_value.as_str())?;
+        parse_json_command(qemu_img_value)?;
     }
     // What: whether the host must be probed for a tool the variables did not name.
     // Why:  today's resolution probes once when either variable is empty.
     let needs_host_facts: bool = virsh_value.is_empty() || qemu_img_value.is_empty();
     // What: whether bare virsh is executable on PATH.
     // Why:  a missing bare virsh makes today's program try the Flatpak.
-    let virsh_on_path: bool = needs_host_facts && is_on_path("virsh");
+    let virsh_on_path: bool = needs_host_facts && is_on_path(who, "virsh");
     // What: whether the virt-manager Flatpak is installed.
     // Why:  it stands in for both tools only when bare virsh is missing.
-    let flatpak_installed: bool = needs_host_facts && !virsh_on_path && is_flatpak_installed();
+    let flatpak_installed: bool = needs_host_facts && !virsh_on_path && is_flatpak_installed(who);
     // What: the command the variable named, when it named one.
     // Why:  an explicit variable wins over PATH and the Flatpak.
     if let Some((executable, leading)) = configured {

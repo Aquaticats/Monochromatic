@@ -41,6 +41,23 @@ use std::sync::{
 /// ```
 use std::thread;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     Region and machine reads that fall back to `aws` start it for who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the `aws` command fallback readers.
 use crate::aws::aws_requests::aws_fallback_reads::{
     read_instances_fallback,
@@ -193,6 +210,7 @@ pub(crate) fn standing_filters(name: Option<&str>) -> Vec<(String, Vec<String>)>
 /// async function readRegions(): Promise<string[]> { return regionNamesOf(await readAws({ args: ['ec2', 'describe-regions'], region: 'us-east-1' })); }
 /// ```
 pub(crate) fn read_regions(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
 ) -> Result<Vec<String>, String> {
@@ -207,14 +225,14 @@ pub(crate) fn read_regions(
         Ok(found) => found,
         Err(failure) => {
             if failure.fallback {
-                return read_regions_fallback(profile);
+                return read_regions_fallback(who, profile);
             }
             return Err(failure.message);
         }
     };
     return match region_names_of(text.as_str(), what.as_str()) {
         Ok(names) => Ok(names),
-        Err(_) => read_regions_fallback(profile),
+        Err(_) => read_regions_fallback(who, profile),
     };
 }
 
@@ -280,6 +298,7 @@ pub(crate) fn read_instances_direct(
 /// async function readInstancesInRegion(profile, region): Promise<AwsInstance[]> { ... }
 /// ```
 fn read_instances_in_region(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     region: &str,
@@ -289,7 +308,8 @@ fn read_instances_in_region(
         Ok(listing) => instances_of_listing(listing),
         Err(failure) => {
             if failure.fallback {
-                let listing: InstancesListing = read_instances_fallback(profile, region, filters)?;
+                let listing: InstancesListing =
+                    read_instances_fallback(who, profile, region, filters)?;
                 return instances_of_listing(listing);
             }
             return Err(failure.message);
@@ -304,6 +324,7 @@ fn read_instances_in_region(
 /// async function searchAwsRegions({ regions }): Promise<{ found; unread }> { ... }
 /// ```
 pub(crate) fn search_regions(
+    who: &WhoAsked,
     context: &AwsHttpContext,
     profile: &str,
     regions: &[String],
@@ -323,6 +344,7 @@ pub(crate) fn search_regions(
                         break;
                     };
                     let outcome: Result<Vec<AwsInstance>, String> = read_instances_in_region(
+                        who,
                         context,
                         profile,
                         region.as_str(),
