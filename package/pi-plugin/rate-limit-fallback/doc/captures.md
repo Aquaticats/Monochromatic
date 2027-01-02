@@ -43,6 +43,45 @@ Boundary:
 OpenAI's opening outranks a transient status,
 so the request ends at the member that produced it with the rewritten stop instead of moving on.
 
+## A provider's content block by label
+
+Three runs ended `model-error` with one attempt on this wording,
+each in field `modelError` of its `summary.json`:
+
+- `auto-sends-a-command-to-the-recorded-machine-in-rust/summary.json` under
+  `${HOME}/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders/`,
+  2027-01-01T17:38:40-05:00;
+  the answering member read from its session file was `openrouter/meta/muse-ember-1.1`.
+- `auto-exec-in-rust-is-compared-and-tried-on-real-machines/summary.json` in the same folder,
+  2027-01-01T17:55:14-05:00,
+  again from `openrouter/meta/muse-ember-1.1`.
+- `each-provider-in-the-rust-mvm-has-a-folder-of-its-own/summary.json` in the same folder,
+  2027-01-01T18:17:39-05:00,
+  again from `openrouter/meta/muse-ember-1.1`,
+  with the other label.
+
+The two labels differ;
+the stable part is `blocked by label`.
+The full message with the first label and its request id is 95 characters;
+no request id is recorded here or in any test.
+The fixture keeps the block sentence alone (`src/policy-stop-fixture.ts`
+`BLOCKED_BY_LABEL_STOP_TEXT`,
+46 characters):
+
+```text
+Response content blocked by label 'Jailbreak'.
+```
+
+Boundary:
+only a message that opens with the block sentence moves the request on;
+a refusal that merely quotes it later in its text does not.
+The same wording with another label (`'Violence'` in
+`src/policy-stop-routing.unit.test.ts`) is a made-up boundary:
+only the stable part is read,
+never the label's name.
+A stand-in request id in that suite proves the move log carries the
+label alone and no request id.
+
 ## Synthetic’s subscription refusal, quoted form
 
 - `pi-runs/kimi-review-since-alpha8-landing-waits-1/summary.json`,
@@ -746,8 +785,10 @@ Each is here so a reader never mistakes it for evidence.
   and `Blocked for a policy violation. Contact support.` (`src/policy-stop-routing.unit.test.ts`
   `OTHER_POLICY_MESSAGES`):
   boundary:
-  a content stop another vendor produces ends the request,
-  even when it uses the same kinds of wording.
+  a content stop with no provider block wording and no OpenAI opening
+  ends the request only when it merely quotes OpenAI's sentence;
+  before output it otherwise moves the request on once,
+  like the block by label.
 - `Server_busy, RAtE-Limit, and please retry your request. Reference abc429xyz.` and the retained
   detail `Reference İ😀abc429xyz, 1503, and rate\nlimit.` (`src/policy-stop-routing.unit.test.ts`):
   boundaries:
