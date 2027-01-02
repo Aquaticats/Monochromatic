@@ -27,6 +27,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -138,6 +139,39 @@ class WholeWindowActionCountsWiringTest {
     /** Goes back as the system's button does. */
     private fun goBack() {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    /**
+     * Opening Settings draws the Settings list and the template editor beside it once, and no other page.
+     *
+     * A window that composes twice runs every part of both pages twice, and the listener waits for both passes.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun openingSettingsComposesEachPageThatShowsOnce() {
+        showHost()
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        press("Settings")
+        composeTestRule.waitForIdle()
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        /** Compositions of the app's own parts while Settings opened. */
+        val app = CompositionTestHook.snapshot()
+        /** Compositions of the generated window's parts while Settings opened. */
+        val generated = SlintMeasurement.compositionCounts()
+        assertEquals("the host draws the opened page once", 1, app["playerHost"] ?: 0)
+        assertEquals("the window draws once", 1L, generated["AppWindow"] ?: 0L)
+        assertEquals("the Settings list composes once", 1L, generated["Scope_AppWindow_settingsPage"] ?: 0L)
+        assertEquals("the template editor beside it composes once", 1L, generated["Scope_AppWindow_templateEditor"] ?: 0L)
+        for (closed in listOf(
+            "Scope_AppWindow_licensesPage",
+            "Scope_AppWindow_textSizePage",
+            "Scope_AppWindow_memoryPage",
+            "Scope_AppWindow_permissionsPage",
+        )) {
+            assertEquals("$closed is not on screen", 0L, generated[closed] ?: 0L)
+        }
+        assertEquals("no value is written after a reader saw it", 0L, SlintMeasurement.lateWrites)
     }
 
     /** Each action of a listener, one after the other. */
