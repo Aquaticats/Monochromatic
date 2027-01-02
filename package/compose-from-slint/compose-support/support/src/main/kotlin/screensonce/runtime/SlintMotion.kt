@@ -1037,8 +1037,19 @@ class SlintAnimatedValue<T>(
     // valueAt(nowNanos: number): T { const a = this.animation; if (a == null) return (target ?? lastValue) as T; const sample = a.valueAt(nowNanos); lastValue = sample.value; if (sample.finished) { animation = null; release(); } return sample.value; }
     // ```
     private fun valueAt(nowNanos: Long): T {
-        // Reading the frame state subscribes the caller to each frame tick.
-        SlintMotionRuntime.nowNanosState.value
+        // What:     `SlintMotionRuntime.nowNanosState.value` is read only while this track has an animation or waits
+        //           for its first frame.
+        // Why:      Reading it subscribes the caller to every frame tick of the whole runtime, so an idle animated
+        //           property read during composition would recompose its component whenever any other animation,
+        //           such as a menu fading in, draws frames, even though its value stays the same.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (animation !== null || anchorsOnFirstFrame) frameTime.value;
+        // ```
+        if (animation != null || anchorsOnFirstFrame) {
+            SlintMotionRuntime.nowNanosState.value
+        }
         // A pending animation shows its start value until its first frame arrives.
         if (anchorsOnFirstFrame) {
             val pending = pendingFrom
