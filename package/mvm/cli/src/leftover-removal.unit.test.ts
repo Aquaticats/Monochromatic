@@ -13,7 +13,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  iapNatPairLeftover,
   awsKeptLeftover,
   awsLeftByCreateLeftover,
   LEFTOVER_KINDS,
@@ -62,13 +61,6 @@ function sampleLeftover(kind: LeftoverKind,): Leftover {
       name: 'target',
     };
   }
-  if (kind === 'iap-nat-pair') {
-    return iapNatPairLeftover({
-      backend: 'gcloud',
-      display: 'kept on purpose: sample pair',
-      name: 'target',
-    },);
-  }
   if (kind === 'stored-image') {
     return storedImageLeftover({
       backend: 'gcloud',
@@ -103,11 +95,9 @@ await describe({
             ? ['gcloud', 'libvirt', 'beam',]
             : ((kind === 'aws-left-by-create')
               ? ['aws',]
-              : (kind === 'iap-nat-pair')
+              : ((kind === 'stored-image')
                 ? ['gcloud',]
-                : ((kind === 'stored-image')
-                  ? ['gcloud',]
-                  : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
+                : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
           for (const backendKind of backends) {
             // oxlint-disable-next-line no-await-in-loop -- one backend loaded at a time, each checked
             const backend = await selectBackend(backendKind,);
@@ -133,7 +123,6 @@ await describe({
         const expected: Readonly<Record<Exclude<LeftoverKind, 'aws-kept'>, string>> = {
           'aws-left-by-create': 'mvm --backend aws destroy target',
           'host-leftover': 'mvm --backend utm destroy target',
-          'iap-nat-pair': 'mvm --backend gcloud remove-network target',
           'machine-folder': 'mvm --backend libvirt destroy target',
           'run-commit-template': 'mvm --backend libvirt remove-template target',
           'stored-image': 'mvm --backend gcloud remove-image target',
@@ -144,7 +133,7 @@ await describe({
            */
           const sampleBackend: BackendKind = (kind === 'aws-left-by-create')
             ? 'aws'
-            : (((kind === 'iap-nat-pair') || (kind === 'stored-image')) ? 'gcloud' : ((kind === 'host-leftover') ? 'utm' : 'libvirt'));
+            : ((kind === 'stored-image') ? 'gcloud' : ((kind === 'host-leftover') ? 'utm' : 'libvirt'));
           /**
            Rendered line for a sample entry of this kind.
            */

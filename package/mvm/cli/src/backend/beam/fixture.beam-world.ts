@@ -140,6 +140,10 @@ export type BeamWorld = {
    */
   readonly containerStopFails?: boolean;
   /**
+   Container identifiers whose `beam container stop` refuses with exit 1.
+   */
+  readonly containerStopFailsFor?: readonly string[];
+  /**
    Files `beam container cp` copies out, keyed by guest path.
    */
   readonly containerFileContents?: Readonly<Record<string, string>>;
