@@ -459,9 +459,8 @@ with `This content was flagged for possible cybersecurity risk`
 does so,
 as does any member whose own answer opens with a provider's block wording,
 `Response content blocked by label`,
-whatever label (`'Jailbreak'` in the captures of 2027-01-01,
-`'MultiSeverity_SelfHarmScore'` in the third),
-named the decision's way as `blocked by label` at the start of the provider's message.
+whatever the label
+(`'Jailbreak'` and `'MultiSeverity_SelfHarmScore'` in the captures of 2027-01-01).
 A refusal that merely quotes such wording,
 or carries OpenAI's sentence inside a 429 body,
 ends the request there instead.
