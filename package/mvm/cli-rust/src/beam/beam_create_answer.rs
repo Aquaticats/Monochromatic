@@ -149,7 +149,7 @@ use monochromatic_who_asked_for_a_command::WhoAsked;
 /// ```ts
 /// import { watchingBeamCreateSignals } from './backend/beam/create-interruption.ts';
 /// ```
-use crate::ending_this_process::{
+use crate::ending_this_process::the_signal_that_ended_this_process::{
     end_this_process_with_the_signal_that_came,
     signal_name,
 };

@@ -9,7 +9,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // ending-this-process.ts: process.kill(process.pid, signal) and the signal's name.
+//! // ending-this-process/the-signal-that-ended-this-process.ts: process.kill(process.pid, signal) and the signal's name.
 //! ```
 
 /// Import who asked for this command and its ending request.

@@ -216,6 +216,22 @@ struct GuestSshAnswer {
     stderr: String,
 }
 
+/// Tell whether this process's asker asked to end.
+/// What:
+///     `fn asked_to_end() -> bool` asks this process's `WhoAsked` whether a signal asked it to end.
+///     Its sibling is each caller that checks it.
+/// Why:
+///     The Hyper-V provider still reads this process's value until it takes the caller's,
+///     and the abort callback needs a function path rather than a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const askedToEnd = () => WhoAsked.ofThisProcess().askedToEnd();
+/// ```
+fn asked_to_end() -> bool {
+    return WhoAsked::of_this_process().asked_to_end();
+}
+
 /// Run the local guest ssh client to completion,
 /// forwarding both streams as they arrive.
 fn run_guest_ssh(
@@ -227,7 +243,7 @@ fn run_guest_ssh(
     relay: &Relay,
     guest_tool: &(String, Vec<String>),
 ) -> Result<GuestSshAnswer, String> {
-    if WhoAsked::of_this_process().asked_to_end() {
+    if asked_to_end() {
         return Ok(GuestSshAnswer {
             exit_code: SIGINT_EXIT_STATUS,
             stderr: String::new(),
@@ -276,7 +292,7 @@ fn run_guest_ssh(
             ));
         }
     };
-    let mut should_abort = || return WhoAsked::of_this_process().asked_to_end();
+    let mut should_abort = asked_to_end;
     let answer = stream_started_program(StartedProgram {
         child,
         input: Option::None,
@@ -347,7 +363,7 @@ pub(crate) fn run_linux_command(
         guest_tool,
     ) {
         Ok(answer) => {
-            if WhoAsked::of_this_process().asked_to_end() {
+            if asked_to_end() {
                 Ok(answer.exit_code)
             } else if !relay_alive(&mut relay)
                 || (answer.exit_code == 255 && ssh_connection_failed_text(answer.stderr.as_str()))

@@ -15,7 +15,7 @@
 use super::wait_for_a_started_program_to_end;
 
 /// Import the program entry's signal name for the ending line.
-use crate::ending_this_process::signal_name;
+use crate::ending_this_process::the_signal_that_ended_this_process::signal_name;
 
 /// Import who asked for a command and its ending request.
 use monochromatic_who_asked_for_a_command::WhoAsked;

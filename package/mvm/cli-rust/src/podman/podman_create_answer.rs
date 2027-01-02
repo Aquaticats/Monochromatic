@@ -184,7 +184,7 @@ use crate::podman::podman_list_reading::{
 /// ```ts
 /// // process.on('SIGINT', ...) synchronously runs cleanup before process.exit.
 /// ```
-use crate::ending_this_process::end_this_process_with_the_signal_that_came;
+use crate::ending_this_process::the_signal_that_ended_this_process::end_this_process_with_the_signal_that_came;
 
 /// Longest one `podman ps`,
 /// `create`,
