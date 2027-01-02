@@ -5498,6 +5498,9 @@ it is removed entry by entry only after a record of the clean judgment is writte
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+A mounted clone that has a record of its own is not asked whether it is half removed:
+its own proof of cleanliness walks its files once and refuses a missing tracked file in its own words,
+and for the same reason the audit line of its removal names no `changed` count.
 
 Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
 for the folder it removed,
@@ -20872,7 +20875,12 @@ and the index file that is really there is the one the repository had before the
 It is the same for `HEAD.lock`,
 `shallow.lock`,
 `packed-refs.lock`,
-`refs/**/*.lock` and the reftable backend's `reftable/tables.list.lock`:
+`refs/**/*.lock`,
+the reftable backend's `reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the locks below `sequencer`,
+the locks below `rebase-merge`,
+and the locks below `rebase-apply`:
 the target keeps the content it had,
 and the next command reads it.
 A person who removes such a lock by hand does exactly what this removal does,
@@ -20900,15 +20908,29 @@ It walks no reference,
 linked worktree or other folder of the Git directory,
 so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
-It skips object storage,
-logs,
-the rerere cache and holder records outside `refs`.
-At the root of each Git directory it also skips the private job queue,
+It reads only where Git writes a lock that can stand in the command's way:
+the Git directory's own top level (`index.lock`,
+`HEAD.lock`,
+`packed-refs.lock`,
+`config.lock`,
+`shallow.lock`,
+`MERGE_RR.lock`),
+every folder below `refs`,
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+the sequencer's `todo.lock` and `head.lock`,
+and the locks below `rebase-merge` and `rebase-apply`.
+It never descends the wrapper's own record folders,
+its hidden drawn copies,
+its job queue,
 the worktree copy records,
-the discarded file store and the folder that stores copies of displaced Cargo locks,
-and the common Git directory's whole `worktrees` folder (issue 7028).
-Both spellings of the data folder and worktree copy folder can be present together.
-Each spelling is private.
+the discarded file store,
+the folder of displaced Cargo locks,
+`lfs`,
+the logs,
+the object store,
+the rerere cache or the common Git directory's `worktrees` folder (issue 7028);
+no lock below any of them can refuse a person's command.
 A command in a linked worktree passes its own administrative directory as a root beside the common directory,
 so it meets its own locks there and no sibling's.
 A command in the main checkout opens no linked worktree's registration at all;
@@ -20916,9 +20938,8 @@ a lock another linked worktree's command would meet is cleared by a command in t
 A record of a dead holder that only such an unseen lock needed can go in the full pass's sweep,
 and that worktree's command then keeps the lock with the bounded wait and the report it always had,
 as it does for a record outside the bounded window.
-The exclusions match paths from a Git directory,
-so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` still needs proof.
-A branch like `logs/example` can still hold a lock.
+A branch may carry any folder name below `refs`,
+so a path such as `refs/heads/monochromatic-git-policy-cli/discarded/topic.lock` and a branch like `logs/example` still need proof.
 `a_dead_holder_only_clears_the_reference_lock_beside_a_saved_pair` checks the executable.
 With a valid record of a dead holder it must preserve both stored files byte for byte
 and clear the matching reference lock and its PID file.
@@ -20968,7 +20989,16 @@ and a read-only subcommand that writes no index,
 reference,
 `HEAD`,
 `packed-refs`,
-shallow file or reftable list,
+shallow file or reftable list (`blame`,
+`cat-file`,
+`for-each-ref`,
+`grep`,
+`log`,
+`ls-tree`,
+`merge-base`,
+`rev-list`,
+`rev-parse`,
+`show` and `version`),
 beside the namespace's own help question,
 `git monochromatic-git-policy-cli --help` in either spelling of its word and flag.
 That question's whole answer is a constant that touches no lock and no repository,
@@ -20976,11 +21006,12 @@ and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the s
 5.1 ms
 (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
-Ordinary `status` with optional locks enabled is `OptionalIndexOnly`:
+Ordinary `status` or `diff` with optional locks enabled is `OptionalIndexOnly`:
 Git's `cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true,
-and goes on without refreshing the index on disk when it cannot take that lock.
+and goes on without refreshing the index on disk when it cannot take that lock;
+Git's `builtin/diff.c` refreshes the index through `refresh_index_quietly` only as an optional write and writes no reference.
 Its start writes its own record,
-so a status killed while holding its optional index lock leaves a lock a later command can prove abandoned,
+so a command killed while holding its optional index lock leaves a lock a later command can prove abandoned,
 and judges only its worktree's `index.lock` when it stands.
 When no index lock stands it reads no record and lists no directory;
 when one stands it reads one bounded record window and judges that lock through the same proof as the full pass,
@@ -20989,8 +21020,15 @@ It never walks references,
 linked worktrees or the record folder for all of them.
 `Required` keeps the full walk,
 so no spelling of a command that writes or meets a lock is skipped,
-and an abandoned lock is still found and cleared by the command it would stop.
-For `status` a global `--no-optional-locks` option
+and an abandoned lock is still found and cleared by the command it would stop;
+the walk reads only the Git directory's top level,
+its `refs`,
+`reftable`,
+`info`,
+`sequencer`,
+`rebase-merge` and `rebase-apply` folders,
+where Git writes a lock that can stand in the command's way.
+For `status` or `diff` a global `--no-optional-locks` option
 or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules answers `None`.
 An absent,
 unrecognized or repeated setting leaves the decision to the option.
@@ -21139,10 +21177,14 @@ never as proof.
 
 #### The rule: a lock is removed only on a proof about its holder
 
-Candidates are reference locks of the Git directory and the common Git directory:
+Candidates are the locks of the Git directory and the common Git directory the walk reads:
 `packed-refs.lock`,
 `HEAD.lock`,
-`reftable/tables.list.lock` and every `*.lock` under `refs/`.
+`reftable/tables.list.lock`,
+`info/sparse-checkout.lock`,
+every `*.lock` under `refs/`,
+`sequencer/`,
+`rebase-merge/` and `rebase-apply/`.
 `index.lock`,
 `config.lock`,
 `shallow.lock`,
