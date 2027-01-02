@@ -82,7 +82,7 @@ fn forget_the_programs_of(members: &[Claimed]) {
 /// ```
 fn forget_snapshots_of_a_successful_push(members: &[Claimed]) {
     for member in members {
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::forget_snapshot_of_a_finished_push(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue_forgetting_a_finished_push::forget_snapshot_of_a_finished_push(
             member.item.git_dir.as_path(),
             member.item.id().as_str(),
         );
