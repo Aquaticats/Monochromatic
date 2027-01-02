@@ -350,8 +350,9 @@ Tradeoffs:
   numbers into its invalid set,
   so a record whose number is lower than the reader's number is still
   unreadable.
-  The `recordNumberBelowTheReadersNumberStillThrows` test measured `record=16 snapshotStartedAt=15
-  reader=17` on both 1.13.1 and 1.14.0-alpha03 and still threw the quoted exception.
+  The `recordNumberBelowTheReadersNumberStillThrows` test measured
+  `record=16 snapshotStartedAt=15 reader=17` on both 1.13.1 and 1.14.0-alpha03
+  and still threw the quoted exception.
 - Creating the derived state without the `PreexistingSnapshotId` record and relying on reading it in
   the global snapshot first does not prevent the failure in the started snapshot;
   the started snapshot
