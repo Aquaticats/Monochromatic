@@ -187,6 +187,7 @@ pub(crate) struct EndedBoots {
     boots: Vec<String>,
 }
 
+/// Reads the stated boots from the file and judges a record's holder with them.
 impl EndedBoots {
     /// What:
     ///  Read the file of `common_dir`;

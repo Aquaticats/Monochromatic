@@ -41,9 +41,13 @@ pub enum MemberReading {
     /// or its text is not UTF-8.
     NotText,
     /// The member's text.
-    Text(String),
+    Text(
+        /// The text the member holds.
+        String,
+    ),
 }
 
+/// Reads the text out of the member answer.
 impl MemberReading {
     /// The text,
     /// or nothing for every answer but one.

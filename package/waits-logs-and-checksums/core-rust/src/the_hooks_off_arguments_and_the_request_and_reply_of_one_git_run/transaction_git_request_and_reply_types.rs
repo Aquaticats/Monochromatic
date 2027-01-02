@@ -340,7 +340,10 @@ impl GitOutput {
 /// class CommitTransactionGitError extends Error {}
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GitFailure(pub String);
+pub struct GitFailure(
+    /// The failure message naming the Git command.
+    pub String,
+);
 
 /// What:
 ///  The failure message as display text.
