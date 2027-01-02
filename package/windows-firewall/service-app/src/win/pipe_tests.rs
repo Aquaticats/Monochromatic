@@ -246,7 +246,7 @@ fn forty_silent_clients_do_not_lock_others_out() {
     }
     assert!(!opened.is_empty());
     let started: PipeInstant = PipeInstant::now();
-    let reply = honest_call_on_pipe(pipe_name);
+    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
     assert!(
         reply.is_ok() || started.elapsed() < std::time::Duration::from_secs(12),
         "another client must get an answer or the silent clients must time out"
