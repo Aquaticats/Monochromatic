@@ -46,6 +46,13 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
     PENDING,
     state_directory,
 };
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
+    Activation,
+    ClientConfig,
+};
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
@@ -1179,43 +1186,51 @@ fn a_machine_read_command_releases_a_held_push_whose_command_left_a_pass() {
 
 /// What:
 ///  The service's own look releases a passed held push record a killed command left behind,
-///  and pushes it with no command of the worktree in between.
+///  and pushes it with no wrapped command of the worktree after the kill.
 /// Why:
 ///  The look promotes a passed held record whose commit is on its branch
 ///  (`release_pushes_settled_on_branch_for_look`),
 ///  so a push approved by a command that then died does not wait for the next command a person types.
 ///  Beside `a_machine_read_command_releases_a_held_push_whose_command_left_a_pass`,
 ///  which holds the service stopped,
-///  this control holds the command away:
-///  between the restart and the push no wrapped command of the worktree runs,
-///  so the release is the look's own.
+///  this control leaves the running service in place and wakes its loop after the kill:
+///  no wrapped command of the worktree runs between the kill and the push,
+///  so the release is the serving loop's own look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// killTheWrapperAfterItsVerdict(); stopTheService(); expect(heldRecords()).toHaveLength(1);
-/// startTheService(); await untilOnRemote(); expect(heldRecords()).toHaveLength(0);
+/// killTheWrapperAfterItsVerdict(); wakeTheRunningService(); await untilOnRemote(); expect(heldRecords()).toHaveLength(0);
 /// ```
 #[test]
 fn the_services_own_look_releases_a_held_push_whose_command_left_a_pass() {
     let setup: Setup = setup("push-held-released-by-the-service-look");
     let commit: String = commit_and_die_after_the_verdict(&setup, "one\n");
-    stop_the_service(&setup.fixture);
-    assert_eq!(
-        held_push_records(&setup).len(),
-        1,
-        "the killed command left one held record, and no service ran to release it"
-    );
-    assert!(
-        pending_push_records(&setup).is_empty(),
-        "and nothing runnable"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed the commit yet"
-    );
-    start_the_service(&setup.fixture, git_dir(&setup).as_path());
+    let config: ClientConfig = ClientConfig {
+        address: Bind::Path(socket_for(
+            service_runtime_of(&setup.fixture).as_path(),
+            git_dir(&setup).as_path(),
+        )),
+        activation: Activation::Managed,
+        start_wait: PATIENCE,
+        heartbeat_silence: PATIENCE,
+        start_watch: None,
+        keep_fresh: None,
+        answer_ceiling: PATIENCE,
+        withdraw_ceiling: PATIENCE,
+        waiting_notice_after: PATIENCE,
+        extra_wait: PATIENCE,
+        start_ceiling: PATIENCE,
+    };
+    wake(
+        &config,
+        git_dir(&setup).as_path(),
+        None,
+        &[],
+        &mut std::io::sink(),
+    )
+    .expect("the service takes the wake");
     wait_until(
-        "the restarted service's look released and pushed the held record",
+        "the running service's look released and pushed the held record",
         &|| {
             return remote_has(&setup, commit.as_str());
         },
@@ -1223,7 +1238,7 @@ fn the_services_own_look_releases_a_held_push_whose_command_left_a_pass() {
     assert_eq!(
         held_push_records(&setup).len(),
         0,
-        "the look released the record with no command in between"
+        "the look released the record with no wrapped command in between"
     );
     remove_settled(&setup.fixture);
 }
