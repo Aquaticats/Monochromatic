@@ -115,10 +115,25 @@ use crate::answering_commands::scan_a_branch_answer::{
 /// ```
 use crate::answering_commands::spot_providers_answer::answer as spot_providers_answer;
 
+/// Import the answer type every command line returns.
+/// What:
+///     `Answer` names help,
+/// a refusal,
+/// an answer of this program or a hand-over.
+///     Its sibling `SizesAnswer` names only an answer or a hand-over.
+/// Why:
+///     This file returns it and the commands that answer themselves build it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Answer } from './the-answer-of-a-command.js';
+/// ```
+pub(crate) use crate::answering_commands::the_answer_of_a_command::Answer;
+
 /// Import the shutdown refusal and answer.
 /// What:
 ///     `refusal` names a backend or host word that has no meaning for shutdown,
-///     and `shutdown_answer` asks the account's server to end.
+///     and `answer` asks the account's server to end.
 ///     Their sibling is the server client answer every other command uses.
 /// Why:
 ///     Shutdown answers itself without resolving a backend or handing the call over.
@@ -127,10 +142,7 @@ use crate::answering_commands::spot_providers_answer::answer as spot_providers_a
 /// ```ts
 /// // No TypeScript import: only the Rust program has shutdown.
 /// ```
-use crate::answering_commands::shutdown_answer::{
-    answer as shutdown_answer,
-    refusal as shutdown_refusal,
-};
+use crate::answering_commands::shutdown_answer;
 
 /// Import the answer a command gets from the module of its backend.
 /// What:
@@ -217,71 +229,6 @@ const INTERNAL_WORDS: &[&str] = &[
     "--internal-beam-run-commit-template-sweep",
 ];
 
-/// What one command line asks this program to do.
-/// What:
-///     `Help` carries clap's help error,
-///     `Refusal` carries clap's parse error,
-///     `Backend` carries our backend sentence,
-///     and `HandOver` asks `main` to start Node.
-///     Their siblings are the printed statuses `main` gives each answer.
-/// Why:
-///     `main` decides only the stream and exit status;
-///     this module decides which answer applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Answer = { kind: 'help'; error: ClapError } | { kind: 'refusal'; error: ClapError } | { kind: 'backend'; sentence: string } | { kind: 'handOver' };
-/// ```
-pub(crate) enum Answer {
-    /// A help call clap rendered for standard output.
-    Help {
-        /// What:
-        ///     `error` is clap's rendered help page.
-        /// Why:
-        ///     `main` prints it with clap's own colour choice.
-        error: Error,
-    },
-    /// A wrong call clap refused for standard error.
-    Refusal {
-        /// What:
-        ///     `error` is clap's rendered refusal.
-        /// Why:
-        ///     `main` prints it and exits one without starting Node.
-        error: Error,
-    },
-    /// A command this program answered itself.
-    Answered {
-        /// What:
-        ///     `stdout` owns every line the command prints on standard output.
-        ///     Its sibling is the lines on the error stream.
-        /// Why:
-        ///     `main` writes it on standard output.
-        stdout: String,
-        /// What:
-        ///     `stderr` owns every line the command prints on standard error.
-        ///     Its sibling is the lines on standard output.
-        /// Why:
-        ///     `main` writes it on standard error.
-        stderr: String,
-        /// What:
-        ///     `status` is the command's exit status.
-        ///     Its sibling is each refusal status of the other commands.
-        /// Why:
-        ///     `main` ends the process with it.
-        status: i32,
-    },
-    /// A wrong call refused because its backend word is missing or unknown.
-    Backend {
-        /// What:
-        ///     `sentence` is today's backend refusal without the `mvm: ` prefix.
-        /// Why:
-        ///     `main` prints one line naming the backend word and the known backends.
-        sentence: String,
-    },
-    /// A call this program does not answer itself.
-    HandOver,
-}
-
 /// The words one caller issued,
 /// split the way today's program splits them before its parser.
 /// What:
@@ -306,32 +253,6 @@ struct IssuedCommandLine {
     /// The last value given to `--backend` before the `--` boundary,
     /// or empty when none was given.
     backend_value: String,
-}
-
-/// Turn one answer's hand-over wish or streams into the whole command line's answer.
-/// What:
-///     `answer_of_sizes` maps a hand-over wish to `Answer::HandOver`
-///     and copies the streams and status into `Answer::Answered`.
-/// Why:
-///     The shutdown command and the backend answers read the same two shapes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const answerOfSizes = (found: SizesAnswer): Answer => found.kind === 'handOver' ? { kind: 'handOver' } : { kind: 'answered', ...found };
-/// ```
-fn answer_of_sizes(found: SizesAnswer) -> Answer {
-    return match found {
-        SizesAnswer::HandOver => Answer::HandOver,
-        SizesAnswer::Answered {
-            stdout,
-            stderr,
-            status,
-        } => Answer::Answered {
-            stdout,
-            stderr,
-            status,
-        },
-    };
 }
 
 /// Answer one issued command line with help,
@@ -492,12 +413,13 @@ pub(crate) fn answer_with_server(
             // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
             // ```
             if matches.subcommand_name() == Some("shutdown") {
-                if let Some(sentence) = shutdown_refusal(&issued.raw_words, prefix_boundary) {
+                if let Some(sentence) = shutdown_answer::refusal(&issued.raw_words, prefix_boundary)
+                {
                     return Answer::Backend {
                         sentence,
                     };
                 }
-                return answer_of_sizes(shutdown_answer(who, server_streams.as_ref()));
+                return shutdown_answer::answer(who, server_streams.as_ref());
             }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
             // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.
@@ -628,12 +550,20 @@ fn command_answer_of(
             who,
         )?
     };
-    // What: whether the kept files were missing or old, so today's program answers.
-    // Why:  a hand-over leaves the whole line to today's program.
-    if matches!(found, SizesAnswer::HandOver) {
-        return None;
-    }
-    return Some(answer_of_sizes(found));
+    return match found {
+        // The kept files were missing or old, so today's program answers.
+        SizesAnswer::HandOver => None,
+        // The listing was answered with today's streams and status.
+        SizesAnswer::Answered {
+            stdout,
+            stderr,
+            status,
+        } => Some(Answer::Answered {
+            stdout,
+            stderr,
+            status,
+        }),
+    };
 }
 
 /// The backend word one call names.

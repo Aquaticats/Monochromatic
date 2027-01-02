@@ -14,18 +14,20 @@
 //! // No TypeScript file: only the Rust program has shutdown.
 //! ```
 
-/// Import the message type of a command that answered with streams or asked for a hand-over.
+/// Import the answer type every command line returns.
 /// What:
-///     `SizesAnswer` carries the lines and status of an answer,
-///     or the wish to hand the call to today's program.
+///     `Answer` names help,
+/// a refusal,
+/// an answer of this program or a hand-over.
+///     Its sibling `SizesAnswer` names only an answer or a hand-over.
 /// Why:
-///     The command dispatcher converts this into its general answer type.
+///     The dispatcher returns this answer without converting it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { SizesAnswer } from './answer-of-a-command.js';
+/// import type { Answer } from './the-answer-of-a-command.js';
 /// ```
-use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
+use crate::answering_commands::the_answer_of_a_command::Answer;
 
 /// Import the shared server build,
 /// the account address name and the wait bound.
@@ -224,12 +226,12 @@ pub(crate) fn refusal(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function answerShutdown(who: WhoAsked, streams: ClientStreams | undefined): SizesAnswer { ... }
+/// function answerShutdown(who: WhoAsked, streams: ClientStreams | undefined): Answer { ... }
 /// ```
 pub(crate) fn answer(
     who: &WhoAsked,
     streams: Option<&ClientStreams<'_>>,
-) -> SizesAnswer {
+) -> Answer {
     // What: the account's server address, or a failure when no runtime folder names one.
     // Why:  with no address no server can run for this login, so the command says so and succeeds.
     //
@@ -312,15 +314,15 @@ pub(crate) fn answer(
 /// ```ts
 /// const ended = () => ({ kind: 'answered', stdout: `${ENDS_LINE}\n`, stderr: '', status: 0 });
 /// ```
-fn ended() -> SizesAnswer {
-    // What: `SizesAnswer::Answered` carries standard output, standard error and the exit status.
+fn ended() -> Answer {
+    // What: `Answer::Answered` carries standard output, standard error and the exit status.
     // Why:  the dispatcher prints the line and exits zero.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return { kind: 'answered', stdout: `${ENDS_LINE}\n`, stderr: '', status: 0 };
     // ```
-    return SizesAnswer::Answered {
+    return Answer::Answered {
         stdout: format!("{ENDS_LINE}\n"),
         stderr: String::new(),
         status: 0,
@@ -337,15 +339,15 @@ fn ended() -> SizesAnswer {
 /// ```ts
 /// const noServer = () => ({ kind: 'answered', stdout: `${NO_SERVER_LINE}\n`, stderr: '', status: 0 });
 /// ```
-fn no_server() -> SizesAnswer {
-    // What: `SizesAnswer::Answered` with the no-server line on standard output.
+fn no_server() -> Answer {
+    // What: `Answer::Answered` with the no-server line on standard output.
     // Why:  the dispatcher prints it and exits zero.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return { kind: 'answered', stdout: `${NO_SERVER_LINE}\n`, stderr: '', status: 0 };
     // ```
-    return SizesAnswer::Answered {
+    return Answer::Answered {
         stdout: format!("{NO_SERVER_LINE}\n"),
         stderr: String::new(),
         status: 0,
@@ -362,7 +364,7 @@ fn no_server() -> SizesAnswer {
 /// ```ts
 /// const failure = (line: string) => ({ kind: 'answered', stdout: '', stderr: `${line}\n`, status: 1 });
 /// ```
-fn failure(line: &str) -> SizesAnswer {
+fn failure(line: &str) -> Answer {
     // What: `format!("{line}\n")` adds the line ending the dispatcher writes verbatim.
     // Why:  the one line ends before the process ends.
     //
@@ -370,7 +372,7 @@ fn failure(line: &str) -> SizesAnswer {
     // ```ts
     // return { kind: 'answered', stdout: '', stderr: `${line}\n`, status: 1 };
     // ```
-    return SizesAnswer::Answered {
+    return Answer::Answered {
         stdout: String::new(),
         stderr: format!("{line}\n"),
         status: 1,
