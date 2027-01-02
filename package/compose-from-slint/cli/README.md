@@ -69,7 +69,7 @@ so every reader notices without a cell in the normal case.
 The assignment scan in `values_that_never_change.rs` is only a shortcut for speed;
 correctness does not depend on it.
 An assigned width or height cell is created when a binding first reads that size.
-No property is written while Compose composes.
+No property other than a list row's item and index is written while Compose composes.
 
 Caching every Int,
 Bool,
@@ -525,7 +525,7 @@ A `ListView` is written as one `SlintListViewElement` call with one row at each 
 The row count is the model size as a number and each row reads its item at the row index,
 so a list of a million rows never becomes a million objects.
 Each row becomes its own remembered scope at its place in the model,
-with the item and its index as ordinary properties and a `SideEffect` that updates both when the model changes.
+with the item and its index as ordinary properties that take the model's values before the row view composes when the model changes.
 Slint rows carry no keys,
 so equal rows,
 two headings and different rows with the same hash all draw,

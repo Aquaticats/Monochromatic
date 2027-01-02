@@ -487,7 +487,6 @@ fn kotlin_file(
     source.push_str(&format!("package {}\n\n", options.kotlin_package));
     source.push_str(
         "import androidx.compose.runtime.Composable\n\
-         import androidx.compose.runtime.SideEffect\n\
          import androidx.compose.runtime.Stable\n\
          import androidx.compose.runtime.remember\n\
          import androidx.compose.ui.Modifier\n\
