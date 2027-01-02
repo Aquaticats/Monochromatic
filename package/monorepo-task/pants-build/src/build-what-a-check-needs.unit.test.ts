@@ -42,7 +42,7 @@ const CHECKS_AT_ONCE = 20;
  ran, takes a moment, and fails when its address says so. The first build of `//killed` ends the shell that holds its lock.
  */
 const PANTS = `#!/bin/sh
-if [ "$1" = test ]; then shift; for check in "$@"; do sh -c "$check" & done; failed=0; for job in $(jobs -p); do wait "$job" || failed=$((failed + 1)); done; exit "$failed"; fi
+if [ "$1" = test ]; then shift; jobs=; for check in "$@"; do sh -c "$check" & jobs="$jobs $!"; done; failed=0; for job in $jobs; do wait "$job" || failed=$((failed + 1)); done; exit "$failed"; fi
 for address in "$@"; do :; done
 echo "$address" >> "$LEDGER"
 echo "words of $address"

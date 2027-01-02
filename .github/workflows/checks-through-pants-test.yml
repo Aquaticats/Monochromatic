@@ -64,7 +64,7 @@ jobs:
       # It fetches the results stored so far, hands them to the machine and stores what comes back.
       - name: Run every check on a rented machine
         env:
-          WITHOUT_STORED_RESULTS: ${{ github.event_name == 'schedule' }}
+          THE_RUN_OF_THE_NIGHT: ${{ github.event_name == 'schedule' }}
         run: node package/monorepo-task/pants-build/src/rent-a-machine-that-runs-every-check.ts
       # Why: .github/workflows/rust-checks-on-rented-machines.yml, the same step.
       - name: End the machines this job rented

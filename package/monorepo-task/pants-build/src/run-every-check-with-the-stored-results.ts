@@ -9,8 +9,9 @@
  check reads is the same as when it passed, so nothing here chooses checks
  (`doc/decision/pants-decides-which-checks-run-and-remembers-what-passed.md`).
 
- With `WITHOUT_STORED_RESULTS=true` it runs everything and stores it anew. The nightly run does that, so a file which a
- check reads and no `BUILD` file names cannot hide a failure for longer than a day.
+ With `THE_RUN_OF_THE_NIGHT=true` it runs everything and stores it anew. So a file which a check reads and no `BUILD` file
+ names cannot hide a failure for longer than a day. Only this run starts the checks that are too long for a push
+ (`at_night` in `what-a-check-is.py`).
 
  @example
  ```bash
@@ -70,8 +71,13 @@ const STAND_IN_FOR_CARGO = 'cargo-shadow-bin';
  */
 const {
   PATH = '',
-  WITHOUT_STORED_RESULTS,
+  THE_RUN_OF_THE_NIGHT,
 } = process.env;
+
+/**
+ Whether every check runs, also the long ones and those that passed before.
+ */
+const isNight = THE_RUN_OF_THE_NIGHT === 'true';
 
 /**
  Number of the user, which names its runtime folder.
@@ -187,6 +193,47 @@ await mkdir(
   RESULTS,
   { recursive: true, },
 );
+
+/**
+ What the machine gets before the checks start. It is thrown away afterwards, so nothing here is taken back.
+ */
+const PREPARATION: readonly (readonly string[])[] = [
+  // One user may hold 128 folder watches on Ubuntu. On 2027-01-02 eleven window tests failed because more tests than that
+  // ran side by side on 64 processors.
+  [
+    'sudo',
+    'sysctl',
+    '--write',
+    'fs.inotify.max_user_instances=8192',
+  ],
+  // The browser for the tests that look at a page.
+  [
+    'agent-browser',
+    'install',
+  ],
+  // The tests of chromapm run below this checkout, whose own list asks for permission otherwise.
+  [
+    'chromapm',
+    'allow',
+    '--yes',
+  ],
+];
+for (const [
+  file = '',
+  ...args
+] of PREPARATION) {
+  /**
+   How this step ended.
+   */
+  // oxlint-disable-next-line no-await-in-loop -- steps print what they do, and mixed lines could not be told apart
+  const ended = await run({
+    file,
+    args,
+  },);
+  if (ended !== 0)
+    throw new Error(`${file} ${args.join(' ',)} ended with status ${String(ended,)}, so checks would fail for a reason that lies in the machine.`,);
+}
+
 /**
  Runs one Git LFS command.
 
@@ -224,17 +271,27 @@ if (await hasStoredResults()) await tar(['--extract',],);
  How the checks ended: 0 when all of them are green.
  */
 const status = await run({
-  file: 'pants',
+  file: 'systemd-run',
   args: [
+    // Tests of our own tools move processes between groups, which the system allows only below a group of the user's own.
+    // The machine starts this program in a group of the administrator.
+    '--user',
+    '--scope',
+    '--quiet',
+    '--collect',
+    '--property=Delegate=yes',
+    '--expand-environment=no',
+    'pants',
     '--no-pantsd',
     // Tests write files into the checkout, and Pants would start every running check again for each of them. Nobody edits
     // files here.
     '--no-watch-filesystem',
     '--remote-provider=experimental-file',
     `--remote-store-address=file://${RESULTS}`,
-    (WITHOUT_STORED_RESULTS === 'true') ? '--no-remote-cache-read' : '--remote-cache-read',
+    isNight ? '--no-remote-cache-read' : '--remote-cache-read',
     '--remote-cache-write',
     `--process-execution-local-parallelism=${String(Math.ceil(availableParallelism() * CHECKS_PER_PROCESSOR,),)}`,
+    ...(isNight ? [] : ['--tag=-at-night',]),
     'test',
     '::',
   ],

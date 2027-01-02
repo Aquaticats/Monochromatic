@@ -7,7 +7,7 @@
 
  - `STORED_RESULTS`: address of the stored results
  - `MACHINE_NAME`: name the machine gets, by which the job ends it when this program is cut off
- - `WITHOUT_STORED_RESULTS`: `true` lets every check run
+ - `THE_RUN_OF_THE_NIGHT`: `true` lets every check run, also the long ones and those that passed before
 
  @module
  */
@@ -37,6 +37,7 @@ const NEEDS = [
   'npm',
   'rust',
   'android',
+  'android-ndk',
   'windows-target',
   'qml',
   'desktop',
@@ -167,8 +168,8 @@ const status = await run({
     PACKED,
     '--pull',
     PACKED,
-    `WITHOUT_STORED_RESULTS=${(process.env
-      .WITHOUT_STORED_RESULTS
+    `THE_RUN_OF_THE_NIGHT=${(process.env
+      .THE_RUN_OF_THE_NIGHT
       === 'true') ? 'true' : 'false'} node package/monorepo-task/pants-build/src/run-every-check-with-the-stored-results.ts`,
   ],
 },);

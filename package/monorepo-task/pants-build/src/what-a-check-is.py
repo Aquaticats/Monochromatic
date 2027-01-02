@@ -31,7 +31,6 @@ Why: doc/decision/pants-decides-which-checks-run-and-remembers-what-passed.md
 VARIABLES_OF_A_CHECK = (
     "CARGO_BUILD_JOBS",
     "CARGO_HOME",
-    "CI",
     "CONTAINER_LIMIT_DISK_WEIGHT",
     "HOME",
     "PATH",
@@ -133,17 +132,22 @@ def _start_of_the_builds(needs, workdir):
 #     `needs` names builds that have to be there first,
 #     `reads` what it alone reads beyond `own_checks_read`,
 #     `sees` variables it may see beside the usual ones,
-#     `workdir` the folder it starts in.
+#     `workdir` the folder it starts in,
+#     `at_night` that it is too long for every push, so only the run of each night starts it,
+#     `timeout` after how many seconds it is ended.
 # Why:
 #     `test_shell_command` is the kind of task `pants test` runs.
 #     It runs in the checkout (`workspace`), because builds write their `dist` there,
 #     and `success` lets Pants keep the result of a green one.
+#     Fuzz runs, tests in containers and the tests of our safeguards took up to an hour each in the nights of December.
+#     A tag is a word Pants can choose by: a push runs everything without `at-night`.
 #
 # In TS you'd write (pseudocode):
 # ```ts
-# function check(name: string, command: string, { needs = [], reads = [], sees = [], workdir = '.', timeout = 1200 } = {}): void
+# function check(name: string, command: string,
+#   { needs = [], reads = [], sees = [], workdir = '.', atNight = false, timeout = atNight ? 7200 : 1200 } = {}): void
 # ```
-def check(name, command, needs=(), reads=(), sees=(), workdir=".", timeout=1200):
+def check(name, command, needs=(), reads=(), sees=(), workdir=".", at_night=False, timeout=None):
     test_shell_command(
         name=name,
         command=_start_of_the_builds(needs, workdir) + command,
@@ -160,7 +164,8 @@ def check(name, command, needs=(), reads=(), sees=(), workdir=".", timeout=1200)
         cache_scope="success",
         extra_env_vars=[*VARIABLES_OF_A_CHECK, *sees],
         path_env_modify="append",
-        timeout=timeout,
+        tags=["at-night"] if at_night else [],
+        timeout=timeout or (7200 if at_night else 1200),
     )
 
 
