@@ -2,8 +2,8 @@
 
 Unapproved and non-final;
 written by Claude on 2027-01-01T21:24:04-05:00;
-the connection library and `connect_or_start` in `server-life` are written and their controls stand;
-the serving until the server ends and the idle end are not built here yet.
+the connection library and both halves of `server-life` (`connect_or_start` and `serve_until_end`) are written and their controls stand;
+the idle end wait is not built here yet.
 
 `doc/decision/mvm-has-one-server-for-each-account-like-bazel.md:30-44` puts shared code in libraries;
 `:48-77` settles one program per side,
@@ -113,10 +113,12 @@ pub fn start_and_wait_until_it_answers(server: &BackgroundServer, wait: Duration
 pub fn connect_or_start(address: &Address, server: &BackgroundServer, build: &Build, wait: Duration) -> io::Result<Connection>;
 pub struct RunningServer(/* private */);
 impl RunningServer { pub fn give_way(&self); pub fn stop(&self); }
-pub fn serve_until_end(listener: Listener, settings: ServerSettings, work: &dyn WorkInFlight, handle: impl FnMut(Connection, &RunningServer) + Send + 'static) -> io::Result<ServerEnd>;
+pub fn serve_until_end(listener: Listener, settings: ServerSettings, work: &dyn WorkInFlight, handle: impl Fn(Connection, &RunningServer) + Send + Sync + 'static) -> io::Result<ServerEnd>;
 ```
 
-`connect_or_start` and `Build` stand in `connecting_to_or_starting_the_server/` today.
+`connect_or_start` stands in `connecting_to_or_starting_the_server/` today,
+`Build` and its codecs stand in `the_build_a_client_and_a_server_compare/`,
+and `serve_until_end` stands in `serving_the_listener_until_the_server_ends/`.
 The call connects bounded through the connection library,
 which checks the peer user,
 sends `Build` as the first message and reads the server's one-message answer within the caller's bound.
@@ -129,8 +131,9 @@ A server of another build closes its listener,
 answers that it has another build and finishes its running work while the client waits for and starts the new one;
 a server that is just ending has its door closed and is not taken for a running one.
 On Windows the call answers as the connection library does today.
-`ServerSettings`,
-`RunningServer` and `serve_until_end` remain the later part of this page's design;
+`serve_until_end` runs the caller's handler on each connection's own thread,
+counts a client as taken while the handler runs,
+and shares the one `Build` and its codecs with `connect_or_start`;
 a lost server gives `ServerLost` and only the caller decides by request id whether to resend.
 Today:
 `G/` has start/manager/wait (:236,246,447,693,298) with `PROBE_WAIT` (:201)/`SCOPE_START_EXTRA` (:227)/`PLAIN_STARTS_PER_CALL` (:186);

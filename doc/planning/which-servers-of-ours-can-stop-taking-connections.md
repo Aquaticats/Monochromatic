@@ -93,8 +93,7 @@ Both halves of `package/server-life/core-rust` share one `Build` and its codecs 
 `src/the_build_a_client_and_a_server_compare/`,
 and a server built on `serve_until_end` runs the caller's handler on each connection's own thread,
 so a long handler holds up no other client.
-The controls with both halves together are in
-`tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
+The controls with both halves together are in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
 For the Windows listeners a Windows side of the library is still needed.
 
 ## Package states
