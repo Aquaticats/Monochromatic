@@ -110,9 +110,7 @@ use crate::files_and_records_of_this_computer::os_random_bytes::sixteen_random_b
 /// ```ts
 /// import { ownerProcessIsAlive } from '../process-owner.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::{
-    process_of_an_owner_is_alive,
-};
+use crate::files_and_records_of_this_computer::reading_provider_records::process_of_an_owner_is_alive;
 
 /// Import the wall clock today's lock reads when judging a foreign owner's link age.
 /// What:
