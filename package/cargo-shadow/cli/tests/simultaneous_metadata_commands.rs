@@ -219,7 +219,7 @@ fn read_lock(world: &World, name: &str) -> String {
 
 fn start_metadata(world: &World, name: &str) -> Child {
     let path: String = format!(
-        "{}:{}",
+        "{}:{}:/usr/bin:/bin",
         world.shadow_directory.display(),
         world.fake_directory.display()
     );
