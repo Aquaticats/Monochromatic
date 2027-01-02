@@ -314,6 +314,8 @@ Compose's frame clock.
 and `SlintMotionRuntime`
 carries the current frame time as Compose state so a value read in a placement or draw lambda invalidates only
 that phase.
+An animated value reads the frame clock only while its own track animates or waits for its first frame,
+so a value that stays at its target does not follow another animation's frames.
 A host counts itself while composed and clears the shared clock only when the last host leaves,
 so a screen that made its state before composing its host keeps an animation started in `init`,
 and two hosts at once keep each other's animations;
@@ -352,8 +354,9 @@ state transitions,
 reduced motion,
 timer intervals and restarts,
 and `animation-tick()`.
-It also counts a running animation's composable lambdas at zero and checks that a stopped or disposed timer
-does not fire.
+It also counts a running animation's composable lambdas at zero,
+checks that an idle animated value read during composition does not recompose while another animation runs,
+and checks that a stopped or disposed timer does not fire.
 `GeneratedMotionTest` in `compile-test` drives the generated screens through
 `slint_motion_frame_measurements.json` (Slint's values re-measured at the frame-aligned times Compose's test
 clock lands on) and clicks the generated timer controls as TalkBack finds them.
