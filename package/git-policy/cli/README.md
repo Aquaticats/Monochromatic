@@ -10674,8 +10674,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
-pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- --all --prefix <the round's two letters>
+mvm --backend beam destroy <machine>
+mvm --backend beam destroy --all --prefix <the round's two letters>
 pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
@@ -10698,7 +10698,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   `native.build.release` does the same for `target/release/monochromatic-git-policy-cli`.
   Both refuse a target directory Cargo resolves outside this package's own `target/`,
   because a program built elsewhere would leave the path its tasks name holding an earlier build's.
-- The five `native.rented.*` tasks run the crate's check,
+- The four `native.rented.*` tasks run the crate's check,
   its clippy,
   and the two test targets on a machine rented on OVHcloud instead of on the workstation,
   because one build of this crate holds 2.6 to 4.8 GiB
@@ -10757,25 +10757,26 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `sidecar_words_and_action_lines_match_the_flag_terms` and `sidecar_entries_and_manifest_match_the_snapshot_terms` in `package/git-policy/cli.container-tests/tests/remote_prepare_sidecar_terms_tests.rs` fail when the check action stops naming it;
   the machine keeps its build folder,
   so a second call compiles only what changed,
-  a call refuses to make a second machine beside one of the round's prefix,
-  and `native.rented.destroy` takes two forms:
-  with a machine's name it ends that machine and `<machine>-checks` and nothing else,
-  says a named machine never made or already gone counts as done and exits zero,
-  and leaves another round of the prefix alone;
-  with `--all --prefix <the round's two letters>` it says first what it ends and whose round still answers,
-  then ends every machine of that prefix one name at a time,
-  names the machine a failed step left and goes on to the names after it,
-  and reads the listing again before it says nothing of the prefix is left.
-  The call's last line is the one a round acts on,
-  and every way out of a destroy prints one:
-  nothing of the selected machines stands,
-  and only a listing that named none may say so;
-  the machines that still stand,
-  each with the command that ends it;
-  that the listing could not be read,
-  so nothing is known and the same call is run again;
-  or that a step failed on a machine the listing no longer names,
-  in which case that machine is gone and its failure is no reason to run the call again.
+  a call refuses to make a second machine beside one of the round's prefix.
+  A round ends its machine with `mvm`'s own destroy,
+  on the backend the round used:
+  `mvm --backend beam destroy <machine>` ends only that machine
+  and leaves another round of the prefix alone,
+  and its backend returns only once the provider's listing no longer names it;
+  `mvm --backend beam destroy --all --prefix <the round's two letters>`
+  lists the prefix,
+  prints the names it ends,
+  ends every machine of that prefix one name at a time,
+  goes on after a failure,
+  and ends nonzero naming every machine that may still stand.
+  A name no listing holds is refused by the cloud backends,
+  so `done means gone` for a maybe-made machine is read from `mvm --backend beam list --prefix <the round's two letters>` after the destroy.
+  A kept run-commit template of a name is not a machine:
+  a prefix sweep reports it and leaves it,
+  a destroy given its name refuses it and names `remove-template`,
+  and it goes by itself when its day is out.
+  The gate's `destroy` keeps its pair form below,
+  ending a gate machine and its `<machine>-checks` machine.
   The guide's section on one round's rented machine,
   in `doc/how-to-write-this-packages-code-and-tests.md`,
   is the order a round types them in
@@ -12120,7 +12121,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
   Its masked output is kept in
   `package/git-policy/cli/target/rented-machine-logs/<kind>-<letters>-<slot>-<action>-<filters>.log`,
   where `<kind>` is the backend the check resolved.
-- After the steps the command destroys both prefixes,
+- After the steps the command destroys both machines,
+  with `mvm <backend words> destroy <machine>` for each slot,
   prints `destroy r1 exit <status>` and `destroy r2 exit <status>`,
   lists each prefix with `mvm <backend words> list --prefix <letters>-`,
   prints the masked last part of each listing after `listing after on the <kind> backend:`,
