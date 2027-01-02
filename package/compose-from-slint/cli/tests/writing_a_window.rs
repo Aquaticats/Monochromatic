@@ -544,7 +544,7 @@ fn a_list_view_is_written_as_a_list_of_its_model() {
     // Each row is its own remembered scope with the model item and its index.
     assert!(text.contains("val rowItem"), "text: {text}");
     assert!(
-        text.contains("remember { Scope_ListViewExample_"),
+        text.contains("remember { SlintInitCode.afterMaking { Scope_ListViewExample_"),
         "text: {text}"
     );
     // The list's two scroll bar policies and its live projections are written.
