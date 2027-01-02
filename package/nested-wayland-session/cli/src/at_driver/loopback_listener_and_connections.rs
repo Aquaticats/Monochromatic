@@ -8,21 +8,12 @@
 //! and then moves complete messages and queued answers through the existing `AtDriverEvent`
 //! and `Outbound` boundary.
 
-/// The bound on one handshake and refusal exchange.
-use super::CONNECTION_IO_TIMEOUT;
-/// The bound-after-first-byte stream wrapper.
-use super::tcp_connection_stream::TcpConnectionStream;
-/// The tungstenite-backed connection handshake and message loop.
-use super::websocket_connection::serve_connection;
-/// The refusal guard,
-/// refusal builder,
-/// raw refusal writer,
-/// and bounded WebSocket configuration.
-use super::websocket_handshake::{
-    guard_request,
-    http_refusal,
-    websocket_config,
-    write_http_refusal,
+/// The tungstenite-backed connection handshake,
+/// refusal,
+/// and message loop.
+use super::websocket_connection::{
+    refuse_connection,
+    serve_connection,
 };
 /// The lazy error helper avoids a closure for the bind failure.
 use crate::lazy_error_text::with_message;
@@ -39,12 +30,11 @@ use std::fs::File;
 use std::io::ErrorKind;
 /// The local bind address type,
 /// shutdown mode,
-/// and loopback socket types.
+/// and loopback listener type.
 use std::net::{
     Ipv4Addr,
     Shutdown,
     TcpListener,
-    TcpStream,
 };
 /// The owned file descriptor type held in reserve.
 use std::os::fd::OwnedFd;
@@ -62,22 +52,6 @@ use std::sync::{
 use std::time::Duration;
 /// Logging for listener and connection spawn failures.
 use tracing::warn;
-/// The handshake request,
-/// response,
-/// and refusal types.
-use tungstenite::handshake::server::{
-    ErrorResponse,
-    Request as HandshakeRequest,
-    Response as HandshakeResponse,
-};
-/// The HTTP status codes used in refusals.
-use tungstenite::http::StatusCode;
-/// The handshake entry point and its error type.
-use tungstenite::{
-    Error,
-    HandshakeError,
-    accept_hdr_with_config,
-};
 
 /// One message the main thread sends to a connection's writer thread.
 ///
@@ -384,90 +358,6 @@ fn refuse_when_no_file_is_left(
             if reserve.is_none() {
                 std::thread::sleep(ACCEPT_RETRY_PAUSE);
             }
-        }
-    }
-}
-
-/// Reads one waiting client's request and writes an HTTP refusal on the accepting thread.
-///
-/// What:
-///      `fn refuse_connection(stream, secret, ending, reason)`.
-///  Bounds the whole handshake,
-///  guards the path and origin,
-///  refuses an ending session,
-///  and otherwise answers `503` with `reason`.
-/// Why:
-///      No further thread can take this connection,
-///  and the request still lies unread on the socket until it is read here,
-///  so the HTTP refusal reaches the client instead of being lost.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refuseConnection(stream, secret, ending, reason) {
-///   const callback = (request, response) => {
-///     guardRequest(request, `/${secret}/session`);
-///     if (ending.get()) throw httpRefusal(503, "the session is ending");
-///     throw httpRefusal(503, reason);
-///   };
-///   acceptHdrWithConfig(stream, callback, config);
-/// }
-/// ```
-fn refuse_connection(
-    stream: &Arc<TcpStream>,
-    secret: &str,
-    ending: &Arc<AtomicBool>,
-    reason: &str,
-) {
-    if let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver refusal read: {error}");
-    }
-    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver refusal write: {error}");
-    }
-    let expected_path = format!("/{secret}/session");
-    let ending = Arc::clone(ending);
-    let reason = reason.to_string();
-    let wrapped = TcpConnectionStream::already_bounded(Arc::clone(stream));
-    match accept_hdr_with_config(
-        wrapped,
-        move |request: &HandshakeRequest,
-              _response: HandshakeResponse|
-              -> std::result::Result<HandshakeResponse, ErrorResponse> {
-            if let Err(refusal) = guard_request(request, &expected_path) {
-                return Err(refusal);
-            }
-            if ending.load(Ordering::Relaxed) {
-                return Err(http_refusal(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "the AT Driver session is ending",
-                ));
-            }
-            return Err(http_refusal(StatusCode::SERVICE_UNAVAILABLE, &reason));
-        },
-        Some(websocket_config()),
-    ) {
-        Ok(_accepted) => {}
-        Err(HandshakeError::Failure(Error::Http(_refusal))) => {}
-        Err(HandshakeError::Failure(error)) => {
-            warn!("AT Driver refusal handshake failed: {error}");
-            if !matches!(error, Error::Io(_)) {
-                let mut writer: &TcpStream = stream.as_ref();
-                write_http_refusal(
-                    &mut writer,
-                    StatusCode::BAD_REQUEST,
-                    "the AT Driver WebSocket opening request was not valid",
-                );
-            }
-        }
-        Err(HandshakeError::Interrupted(mut middle)) => {
-            let mut writer = middle.get_mut().get_mut();
-            write_http_refusal(
-                &mut writer,
-                StatusCode::REQUEST_TIMEOUT,
-                &format!(
-                    "the AT Driver WebSocket opening request was not complete within {CONNECTION_IO_TIMEOUT:?}"
-                ),
-            );
         }
     }
 }

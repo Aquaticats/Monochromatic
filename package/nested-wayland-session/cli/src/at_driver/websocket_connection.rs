@@ -56,20 +56,25 @@ use std::sync::{
 use std::time::Duration;
 /// Logging for handshake failures.
 use tracing::warn;
-/// The handshake request,
+/// The handshake callback trait,
+/// request,
 /// response,
 /// and refusal types.
 use tungstenite::handshake::server::{
+    Callback,
     ErrorResponse,
     Request as HandshakeRequest,
     Response as HandshakeResponse,
 };
 /// The HTTP status codes used in refusals.
 use tungstenite::http::StatusCode;
-/// The handshake entry point and its error type.
+/// The handshake entry point,
+/// WebSocket owner,
+/// and its error type.
 use tungstenite::{
     Error,
     HandshakeError,
+    WebSocket,
     accept_hdr_with_config,
 };
 
@@ -128,6 +133,245 @@ fn tell_closed_if_registered(
     }
 }
 
+/// What the opening handshake does when a request passes the path and origin guard.
+///
+/// What:
+///      `enum OpeningDecision { Serve { .. }, Refuse { reason } }`.
+/// Why:
+///      One callback serves a connection for the compositor and another refuses it with `503`
+///  while the door is under pressure,
+///  so both take the request first and share the same guard and error answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OpeningDecision =
+///   | { kind: "serve"; connection: number; events: Sender; outbound: Sender<Outbound>; registered: AtomicBoolean }
+///   | { kind: "refuse"; reason: string };
+/// ```
+enum OpeningDecision {
+    /// Hand the connection to the compositor and wait for its acknowledgement.
+    Serve {
+        /// Unique number of this connection.
+        connection: u64,
+        /// Queue to the connection's writer thread.
+        outbound: SyncSender<Outbound>,
+        /// Flag set once the compositor has taken the connection.
+        registered: Arc<AtomicBool>,
+        /// Channel carrying the connection event to the compositor.
+        events: CalloopSender<AtDriverEvent>,
+    },
+    /// Refuse the connection with `503`.
+    Refuse {
+        /// The refusal body.
+        reason: String,
+    },
+}
+
+/// The tungstenite opening callback.
+///
+/// Guards the request,
+/// then serves or refuses it.
+///
+/// What:
+///      `struct Opening { expected_path: String, ending: Arc<AtomicBool>, decision: OpeningDecision }`.
+/// Why:
+///      `tungstenite` calls `on_request` once with the complete request,
+///  so the refusal is written after the request is taken and the origin and secret path are checked first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Opening implements Callback {
+///   onRequest(request, response) { guardRequest(request, this.expectedPath); ... }
+/// }
+/// ```
+struct Opening {
+    /// The only path the endpoint answers.
+    expected_path: String,
+    /// Shared flag the session raises when it is ending.
+    ending: Arc<AtomicBool>,
+    /// Whether to serve or refuse the connection.
+    decision: OpeningDecision,
+}
+
+/// Answers the opening request by serving or refusing the connection.
+impl Callback for Opening {
+    /// Guards the request and answers it by serving or refusing.
+    fn on_request(
+        self,
+        request: &HandshakeRequest,
+        response: HandshakeResponse,
+    ) -> std::result::Result<HandshakeResponse, ErrorResponse> {
+        if let Err(refusal) = guard_request(request, &self.expected_path) {
+            return Err(refusal);
+        }
+        if self.ending.load(Ordering::Relaxed) {
+            return Err(http_refusal(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the AT Driver session is ending",
+            ));
+        }
+        match self.decision {
+            OpeningDecision::Refuse {
+                reason,
+            } => {
+                return Err(http_refusal(StatusCode::SERVICE_UNAVAILABLE, &reason));
+            }
+            OpeningDecision::Serve {
+                connection,
+                outbound,
+                registered,
+                events,
+            } => {
+                let (acknowledged_sender, acknowledged_receiver) = sync_channel::<()>(1);
+                if events
+                    .send(AtDriverEvent::Connected {
+                        connection,
+                        outbound,
+                        acknowledged: acknowledged_sender,
+                    })
+                    .is_err()
+                {
+                    return Err(http_refusal(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "the AT Driver compositor is shutting down",
+                    ));
+                }
+                registered.store(true, Ordering::Release);
+                match acknowledged_receiver.recv_timeout(EVENT_LOOP_WAIT_BOUND) {
+                    Ok(()) => return Ok(response),
+                    Err(RecvTimeoutError::Timeout) => {
+                        return Err(http_refusal(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            &format!(
+                                "the AT Driver compositor did not take the connection within {EVENT_LOOP_WAIT_BOUND:?}"
+                            ),
+                        ));
+                    }
+                    Err(RecvTimeoutError::Disconnected) => {
+                        return Err(http_refusal(
+                            StatusCode::SERVICE_UNAVAILABLE,
+                            "the AT Driver compositor dropped the connection before taking it",
+                        ));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Runs the opening handshake and returns the WebSocket when one was opened.
+///
+/// What:
+///      `fn opening_handshake(stream, secret, ending, decision, already_bounded) -> Option<WebSocket<TcpConnectionStream>>`.
+///  Writes a `408` on an incomplete opening request,
+///  a `400` on a malformed one,
+///  and lets tungstenite write the callback's refusal.
+/// Why:
+///      Serving and refusing share the read bound,
+///  guard,
+///  ending check,
+///  and error answers,
+///  so only the callback's answer differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openingHandshake(stream, secret, ending, decision, alreadyBounded) {
+///   const result = acceptHdrWithConfig(stream, new Opening(`/${secret}/session`, ending, decision), config);
+///   return result.ok ? result.websocket : undefined;
+/// }
+/// ```
+fn opening_handshake(
+    stream: &Arc<TcpStream>,
+    secret: &str,
+    ending: &Arc<AtomicBool>,
+    decision: OpeningDecision,
+    already_bounded: bool,
+) -> Option<WebSocket<TcpConnectionStream>> {
+    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
+        warn!("failed to bound the AT Driver handshake write: {error}");
+        return None;
+    }
+    if already_bounded {
+        if let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
+            warn!("failed to bound the AT Driver refusal read: {error}");
+        }
+    }
+    let expected_path = format!("/{secret}/session");
+    let callback = Opening {
+        expected_path,
+        ending: Arc::clone(ending),
+        decision,
+    };
+    let wrapped = if already_bounded {
+        TcpConnectionStream::already_bounded(Arc::clone(stream))
+    } else {
+        TcpConnectionStream::new(Arc::clone(stream))
+    };
+    match accept_hdr_with_config(wrapped, callback, Some(websocket_config())) {
+        Ok(websocket) => return Some(websocket),
+        Err(HandshakeError::Failure(Error::Http(_refusal))) => return None,
+        Err(HandshakeError::Failure(handshake_error)) => {
+            warn!("AT Driver WebSocket handshake failed: {handshake_error}");
+            if !matches!(handshake_error, Error::Io(_)) {
+                let mut writer: &TcpStream = stream.as_ref();
+                write_http_refusal(
+                    &mut writer,
+                    StatusCode::BAD_REQUEST,
+                    "the AT Driver WebSocket opening request was not valid",
+                );
+            }
+            return None;
+        }
+        Err(HandshakeError::Interrupted(mut middle)) => {
+            let mut writer = middle.get_mut().get_mut();
+            write_http_refusal(
+                &mut writer,
+                StatusCode::REQUEST_TIMEOUT,
+                &format!(
+                    "the AT Driver WebSocket opening request was not complete within {CONNECTION_IO_TIMEOUT:?}"
+                ),
+            );
+            return None;
+        }
+    }
+}
+
+/// Reads one waiting client's request and writes an HTTP refusal on the accepting thread.
+///
+/// What:
+///      `pub(super) fn refuse_connection(stream, secret, ending, reason)`.
+///  Bounds the whole handshake,
+///  guards the path and origin,
+///  refuses an ending session,
+///  and otherwise answers `503` with `reason`.
+/// Why:
+///      No further thread or file descriptor can take this connection,
+///  and the request still lies unread on the socket until it is read here,
+///  so the HTTP refusal reaches the client instead of being lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseConnection(stream, secret, ending, reason) {
+///   openingHandshake(stream, secret, ending, { kind: "refuse", reason }, true);
+/// }
+/// ```
+pub(super) fn refuse_connection(
+    stream: &Arc<TcpStream>,
+    secret: &str,
+    ending: &Arc<AtomicBool>,
+    reason: &str,
+) {
+    let _ = opening_handshake(
+        stream,
+        secret,
+        ending,
+        OpeningDecision::Refuse {
+            reason: reason.to_string(),
+        },
+        true,
+    );
+}
+
 /// Runs one connection's handshake and message loop on the connection thread.
 ///
 /// What:
@@ -142,17 +386,10 @@ fn tell_closed_if_registered(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function serveConnection(stream, secret, connection, events, ending) {
-///   const callback = (request, response) => {
-///     guardRequest(request, `/${secret}/session`);
-///     if (ending.get()) throw httpRefusal(503, "the session is ending");
-///     const [ackSender, ackReceiver] = channel(1);
-///     events.send({ kind: "connected", connection, outbound: outboundSender, acknowledged: ackSender });
-///     ackReceiver.recvTimeout(EVENT_LOOP_WAIT_BOUND);
-///     return response;
-///   };
-///   const websocket = acceptHdrWithConfig(stream, callback, config);
+///   const websocket = openingHandshake(stream, secret, ending, { kind: "serve", connection, events, outbound, registered }, false);
+///   if (!websocket) { tellClosedIfRegistered(events, connection, registered); return; }
 ///   connectionLoop(websocket, outboundReceiver, events, connection);
-///   events.send({ kind: "closed", connection });
+///   tellClosedIfRegistered(events, connection, registered);
 /// }
 /// ```
 pub(super) fn serve_connection(
@@ -162,100 +399,24 @@ pub(super) fn serve_connection(
     events: CalloopSender<AtDriverEvent>,
     ending: Arc<AtomicBool>,
 ) {
-    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver handshake write: {error}");
-        return;
-    }
     let (outbound_sender, outbound_receiver): (SyncSender<Outbound>, Receiver<Outbound>) =
         sync_channel(OUTBOUND_QUEUE_CAPACITY);
     let registered = Arc::new(AtomicBool::new(false));
-    let expected_path = format!("/{secret}/session");
-    let callback_events = events.clone();
-    let callback_registered = Arc::clone(&registered);
-    let wrapped = TcpConnectionStream::new(Arc::clone(&stream));
-    let handshake_result = accept_hdr_with_config(
-        wrapped,
-        move |request: &HandshakeRequest,
-              response: HandshakeResponse|
-              -> std::result::Result<HandshakeResponse, ErrorResponse> {
-            if let Err(refusal) = guard_request(request, &expected_path) {
-                return Err(refusal);
-            }
-            if ending.load(Ordering::Relaxed) {
-                return Err(http_refusal(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "the AT Driver session is ending",
-                ));
-            }
-            let (acknowledged_sender, acknowledged_receiver) = sync_channel::<()>(1);
-            if callback_events
-                .send(AtDriverEvent::Connected {
-                    connection,
-                    outbound: outbound_sender,
-                    acknowledged: acknowledged_sender,
-                })
-                .is_err()
-            {
-                return Err(http_refusal(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "the AT Driver compositor is shutting down",
-                ));
-            }
-            callback_registered.store(true, Ordering::Release);
-            match acknowledged_receiver.recv_timeout(EVENT_LOOP_WAIT_BOUND) {
-                Ok(()) => return Ok(response),
-                Err(RecvTimeoutError::Timeout) => {
-                    return Err(http_refusal(
-                        StatusCode::SERVICE_UNAVAILABLE,
-                        &format!(
-                            "the AT Driver compositor did not take the connection within {EVENT_LOOP_WAIT_BOUND:?}"
-                        ),
-                    ));
-                }
-                Err(RecvTimeoutError::Disconnected) => {
-                    return Err(http_refusal(
-                        StatusCode::SERVICE_UNAVAILABLE,
-                        "the AT Driver compositor dropped the connection before taking it",
-                    ));
-                }
-            }
+    let opened = opening_handshake(
+        &stream,
+        &secret,
+        &ending,
+        OpeningDecision::Serve {
+            connection,
+            outbound: outbound_sender,
+            registered: Arc::clone(&registered),
+            events: events.clone(),
         },
-        Some(websocket_config()),
+        false,
     );
-    let mut websocket = match handshake_result {
-        Ok(accepted) => accepted,
-        Err(HandshakeError::Failure(Error::Http(refusal))) => {
-            // What: tungstenite already wrote the callback's refusal response before returning this error.
-            // Why: Refused probes are normal, so no warning is logged for them.
-            let _ = refusal;
-            tell_closed_if_registered(&events, connection, &registered);
-            return;
-        }
-        Err(HandshakeError::Failure(handshake_error)) => {
-            warn!("AT Driver WebSocket handshake failed: {handshake_error}");
-            if !matches!(handshake_error, Error::Io(_)) {
-                let mut writer: &TcpStream = stream.as_ref();
-                write_http_refusal(
-                    &mut writer,
-                    StatusCode::BAD_REQUEST,
-                    "the AT Driver WebSocket opening request was not valid",
-                );
-            }
-            tell_closed_if_registered(&events, connection, &registered);
-            return;
-        }
-        Err(HandshakeError::Interrupted(mut middle)) => {
-            let mut writer = middle.get_mut().get_mut();
-            write_http_refusal(
-                &mut writer,
-                StatusCode::REQUEST_TIMEOUT,
-                &format!(
-                    "the AT Driver WebSocket opening request was not complete within {CONNECTION_IO_TIMEOUT:?}"
-                ),
-            );
-            tell_closed_if_registered(&events, connection, &registered);
-            return;
-        }
+    let Some(mut websocket) = opened else {
+        tell_closed_if_registered(&events, connection, &registered);
+        return;
     };
     if let Err(error) = websocket
         .get_mut()
