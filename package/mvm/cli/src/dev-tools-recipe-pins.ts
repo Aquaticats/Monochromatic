@@ -218,6 +218,7 @@ export type DevToolsRecipePins = {
   readonly pnpm: DownloadedRelease;
   readonly pants: DownloadedRelease;
   readonly linter: DownloadedRelease;
+  readonly gitPolicyCli: DevToolsRelease;
   readonly nextest: DevToolsRelease;
   readonly cargoShadow: CargoShadowRelease;
   readonly podman: DevToolsRelease;
@@ -340,6 +341,10 @@ export async function devToolsPinsOf({
    */
   const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint',);
   /**
+   Git policy CLI release of the chosen architecture.
+   */
+  const gitPolicyCli = lockReleaseOf('cargo:monochromatic-git-policy-cli',);
+  /**
    PowerShell 7 release and archive of the chosen architecture, from the lock's
    `pwsh` row, so the daily lock renewal moves it like Node and pnpm.
    */
@@ -390,6 +395,7 @@ export async function devToolsPinsOf({
     cargoBinstall,
     cargoShadow,
     fileEnforcer,
+    gitPolicyCli,
     git: {
       release: GIT_RELEASE,
       sha256: GIT_TARBALL_SHA256,

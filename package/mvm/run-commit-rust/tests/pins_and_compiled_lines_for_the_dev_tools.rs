@@ -59,6 +59,7 @@ struct Comparable {
     pnpm: Row,
     pants: Row,
     linter: Row,
+    git_policy_cli: Row,
     nextest: Row,
     cargo_shadow: Row,
     podman: Row,
@@ -110,6 +111,7 @@ fn comparable_of(
         pnpm: row_of(&pins.pnpm),
         pants: row_of(&pins.pants),
         linter: row_of(&pins.linter),
+        git_policy_cli: row_of(&pins.git_policy_cli),
         nextest: row_of(&pins.nextest),
         cargo_shadow: row_of(&pins.cargo_shadow),
         podman: row_of(&pins.podman),
@@ -154,12 +156,13 @@ fn download_row(
 /// A small lock naming every row the pins reading reads.
 fn made_lock() -> String {
     return format!(
-        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
+        r#"{{"tools":{{"node":{},"pnpm":{},"pants":{},"cargo:cargo-nextest":{},"cargo:monochromatic-lint":{},"cargo:monochromatic-git-policy-cli":{},"cargo:monochromatic-cargo-shadow":{},"pwsh":{},"age":{},"cargo:monochromatic-file-enforcer-cli":{},"cargo-binstall":{},"cargo:slint-viewer":{{"version":"1.99.1"}},"ripgrep":{},"sops":{},"rust":{{"version":"nightly-2099-01-01","options":{{"rustComponents":["clippy","rustfmt"]}}}},"java":{{"version":"temurin-99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/java-x64.tgz","sha256":"sha-java-x64"}}}},"env":{{"JAVA_HOME":"java/temurin-99"}}}},"android-sdk":{{"version":"24.99","artifacts":{{"linux-x64":{{"url":"https://example.invalid/android-x64.tgz","sha256":"sha-android-x64"}}}},"env":{{"ANDROID_HOME":"android-sdk/24.99","ANDROID_SDK_ROOT":"android-sdk/24.99"}},"options":{{"androidPackages":["platforms/android-99","platform-tools"]}}}}}}}}"#,
         download_row("26.99.0", "node"),
         download_row("12.99.0", "pnpm"),
         download_row("2.99.0", "pants"),
         download_row("0.99.155", "nextest"),
         download_row("1.99.0", "linter"),
+        download_row("0.6.100", "git-policy-cli"),
         download_row("0.99.0", "shadow"),
         download_row("7.99.0", "pwsh"),
         download_row("1.99.0", "age"),
@@ -183,7 +186,8 @@ function comparable(pins, shas) {
   return {
     architecture: pins.architecture,
     node: row(pins.node), pnpm: row(pins.pnpm), pants: row(pins.pants),
-    linter: row(pins.linter), nextest: row(pins.nextest),
+    linter: row(pins.linter), git_policy_cli: row(pins.gitPolicyCli),
+    nextest: row(pins.nextest),
     cargo_shadow: row(pins.cargoShadow), podman: row(pins.podman),
     rustup_init: row(pins.rustupInit), git: row(pins.git),
     git_manpages: row(pins.gitManpages), git_lfs: row(pins.gitLfs),

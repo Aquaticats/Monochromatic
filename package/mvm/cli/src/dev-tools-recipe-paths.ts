@@ -165,6 +165,17 @@ export const DEV_TOOLS_RUSTUP_CARGO_HOME: string = `${DEV_TOOLS_ROOT}/rustup-car
 export const DEV_TOOLS_NEXTEST_DIR: string = `${DEV_TOOLS_ROOT}/cargo-nextest`;
 
 /**
+ Folder holding the released Git policy CLI program.
+ */
+export const DEV_TOOLS_GIT_POLICY_CLI_DIR: string = `${DEV_TOOLS_ROOT}/git-policy-cli`;
+
+/**
+ Folder holding the `git` link to the released Git policy CLI, apart from the
+ base search path so the checkout and mvm's own steps keep plain Git.
+ */
+export const DEV_TOOLS_GIT_POLICY_CLI_BIN_DIR: string = `${DEV_TOOLS_ROOT}/git-policy-cli-bin`;
+
+/**
  Folder holding the locked `cargo-shadow` release archive's program.
  */
 export const DEV_TOOLS_CARGO_SHADOW_DIR: string = `${DEV_TOOLS_ROOT}/cargo-shadow`;

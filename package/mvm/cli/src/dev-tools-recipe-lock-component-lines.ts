@@ -11,6 +11,7 @@ import {
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_FILE_ENFORCER_DIR,
+  DEV_TOOLS_GIT_POLICY_CLI_DIR,
   DEV_TOOLS_LINTER_DIR,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
@@ -111,6 +112,22 @@ export function lockComponentLinesOf({
       entries: { 'monochromatic-lint': pins.linter
         .release, },
       remove: [DEV_TOOLS_LINTER_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_GIT_POLICY_CLI_DIR,
+          release: pins.gitPolicyCli,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_GIT_POLICY_CLI_DIR}/monochromatic-git-policy-cli`,
+      ],
+      entries: { 'git-policy-cli': pins.gitPolicyCli
+        .release, },
+      remove: [DEV_TOOLS_GIT_POLICY_CLI_DIR,],
       values: componentValues,
     },),
     ...componentLinesOf({

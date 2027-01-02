@@ -329,6 +329,7 @@ export async function prepareRunCommitPlan({
       androidDigest,
       ...(architecture === undefined ? {} : { architecture, }),
       needsAndroidSdk: needs.needsAndroidSdk,
+      needsPinnedTools: needs.reasons.pinnedTools.length > 0,
       needsWorkspace: needs.needsWorkspace,
       pins,
       root: needs.lockRoot,

@@ -195,6 +195,16 @@ pub fn dev_tools_pins_of(
     // const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint');
     // ```
     let linter = download_in_lock(&lock, "cargo:monochromatic-lint", lock_arch)?;
+    // What:     `download_in_lock` reads the Git policy CLI row for the
+    //           architecture.
+    // Why:      The recipe installs the released Git policy CLI archive from the
+    //           lock, as the GitHub run does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gitPolicyCli = lockReleaseOf('cargo:monochromatic-git-policy-cli');
+    // ```
+    let git_policy_cli = download_in_lock(&lock, "cargo:monochromatic-git-policy-cli", lock_arch)?;
     // What:     `download_in_lock` reads the pwsh row of the lock.
     // Why:      The daily lock renewal moves pwsh like Node and pnpm.
     //
@@ -272,6 +282,7 @@ pub fn dev_tools_pins_of(
         pnpm,
         pants,
         linter,
+        git_policy_cli,
         nextest,
         cargo_shadow,
         podman: podman_release(architecture),
