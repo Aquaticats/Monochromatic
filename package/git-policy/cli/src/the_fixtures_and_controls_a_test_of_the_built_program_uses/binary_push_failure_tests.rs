@@ -37,7 +37,10 @@ use crate::support_fixture_service_start::{
     journal_of_a_worktree,
     start_fixture_service,
 };
-use crate::support_observation::Observed;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -1532,6 +1535,32 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
 /// ```ts
 /// removeWorktree(); nextCommand(); sweep(); releaseUpload(); expect(remoteTip).toBe(commit); await serviceEnd(); expect(filesLeft()).toEqual([]);
 /// ```
+/// What:
+///  Runs `service stop-units-of-removed-worktrees` in the fixture
+///  with the state folder the fixture's own service journal is in.
+/// Why:
+///  the fixture starts its service with `--journal` under `<fixture>/state`,
+///  while the hermetic environment sets HOME to `<fixture>/home` and no XDG_STATE_HOME,
+///  so a sweep without it looks in `<fixture>/home/.local/state`
+///  and never sees the journal under `<fixture>/state`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheFixtureSweep(setup) // wrapped git with XDG_STATE_HOME=<fixture>/state
+/// ```
+fn run_the_fixture_sweep(setup: &Setup) -> Observed {
+    let mut command: std::process::Command = wrapped(&setup.fixture);
+    command
+        .current_dir(&setup.repo)
+        .env("XDG_STATE_HOME", setup.fixture.root.join("state"))
+        .args([
+            "monochromatic-git-policy-cli",
+            "service",
+            "stop-units-of-removed-worktrees",
+        ]);
+    return observe(&mut command, b"");
+}
+
 /// What a journal folder and every entry in it look like right now to the sweep:
 /// each entry's age,
 /// the folder's age,
@@ -1635,15 +1664,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         snapshot.exists(),
         "the snapshot stays while the claim's process lives"
     );
-    let swept = run_wrapped(
-        &setup.fixture,
-        &setup.repo,
-        &[
-            "monochromatic-git-policy-cli",
-            "service",
-            "stop-units-of-removed-worktrees",
-        ],
-    );
+    let swept = run_the_fixture_sweep(&setup);
     let swept_said: String = stderr_text(&swept);
     assert_eq!(swept.code, Some(0), "{swept_said}");
     let socket: PathBuf = socket_path(&setup.service.runtime, instance.as_str());
@@ -1774,15 +1795,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         process_note.exists(),
         unit_record.exists()
     );
-    let cleared = run_wrapped(
-        &setup.fixture,
-        &setup.repo,
-        &[
-            "monochromatic-git-policy-cli",
-            "service",
-            "stop-units-of-removed-worktrees",
-        ],
-    );
+    let cleared = run_the_fixture_sweep(&setup);
     let cleared_said: String = stderr_text(&cleared);
     assert_eq!(cleared.code, Some(0), "{cleared_said}");
     let cleared_stdout: String = String::from_utf8_lossy(cleared.stdout.as_slice()).into_owned();
