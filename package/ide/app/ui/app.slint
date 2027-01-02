@@ -207,7 +207,15 @@ export component AppWindow inherits Window {
     in property <string> caret-problems;
     in property <string> source-text;
     in property <string> selected-text;
+    // The displayed path, whole for assistive tools, and in the two parts the header draws (`src/native/file_label.rs`).
     in property <string> file-label: "Source-view verification";
+    in property <string> file-folder;
+    in property <string> file-name: root.file-label;
+    // How much of the name is shown and how much it needs, for geometry checks.
+    out property <length> file-name-width: file-name-text.width;
+    out property <length> file-name-wanted-width: file-name-text.preferred-width;
+    out property <length> file-folder-width: file-folder-text.width;
+    out property <length> file-folder-wanted-width: file-folder-text.preferred-width;
     in property <string> error-message;
     // Height of the whole text with its virtual rows, and one gutter entry for each visual row of the materialized
     // lines: its top, its line number (0 on a row that continues a wrapped line, where the wrap indicator stands
@@ -424,12 +432,32 @@ export component AppWindow inherits Window {
                             }
                         }
                     }
-                    Text {
+                    // The path is drawn as two texts, so that a narrow header cuts the folder and never the file's name:
+                    // a text can only be cut at its end. The name is cut only when it alone is wider than the header.
+                    Rectangle {
                         horizontal-stretch: 1;
-                        text: root.file-label;
-                        color: Palette.foreground;
-                        vertical-alignment: center;
-                        overflow: elide;
+                        accessible-role: text;
+                        accessible-label: root.file-label;
+                        file-folder-text := Text {
+                            x: 0px;
+                            width: min(self.preferred-width, max(0px, parent.width - file-name-text.width));
+                            height: parent.height;
+                            text: root.file-folder;
+                            color: Palette.foreground;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                        file-name-text := Text {
+                            x: file-folder-text.width;
+                            width: min(self.preferred-width, parent.width);
+                            height: parent.height;
+                            text: root.file-name;
+                            color: Palette.foreground;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
                     }
                 }
             }
