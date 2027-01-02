@@ -411,29 +411,40 @@ fn descriptors_below_limit(
     return count;
 }
 
-/// Lists every descriptor number below `limit` with the path its open file names.
+/// Lists every descriptor the process holds with the path its open file names.
 ///
 /// What:
-///  Reads the symbolic link at `/proc/<pid>/fd/<number>` for each number below `limit`,
-///  and says `free` where the link does not exist.
+///  Reads `/proc/<pid>/fd` and the symbolic link of each entry.
 /// Why:
-///  A failed count names which places are occupied and which one is free.
-fn describe_descriptors_below_limit(
-    pid: u32,
-    limit: u64,
-) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    for number in 0..limit {
-        let link: PathBuf = PathBuf::from(format!("/proc/{pid}/fd/{number}"));
-        let described: String = match fs::read_link(&link) {
-            Ok(target) => format!("{number}: {}", target.display()),
-            Err(_error) => format!("{number}: free"),
+///  A failed count names every place,
+///  including any number at or above the limit.
+fn describe_descriptors(pid: u32) -> String {
+    let mut entries: Vec<(u64, String)> = Vec::new();
+    for entry in fs::read_dir(format!("/proc/{pid}/fd")).expect("reading the server's descriptors")
+    {
+        let entry = entry.expect("reading one server descriptor entry");
+        let Ok(number) = entry
+            .file_name()
+            .to_str()
+            .and_then(|text| return text.parse::<u64>().ok())
+            .ok_or(())
+        else {
+            continue;
         };
-        // What:     `described` is the one line of this descriptor number.
-        // Why:      The failure message joins them in number order.
-        lines.push(described);
+        let target: String = match fs::read_link(entry.path()) {
+            Ok(target) => target.display().to_string(),
+            Err(_error) => String::from("unreadable"),
+        };
+        // What:     `(number, target)` is the one line of this descriptor number.
+        // Why:      The failure message sorts them by number.
+        entries.push((number, target));
     }
-    return lines.join("\n");
+    entries.sort();
+    return entries
+        .into_iter()
+        .map(|(number, target)| return format!("{number}: {target}"))
+        .collect::<Vec<String>>()
+        .join("\n");
 }
 
 /// Describes every thread of the server and the system call it waits in.
@@ -545,17 +556,17 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let pid = guard.child.id();
     let open = open_descriptor_numbers(pid);
     let limit = limit_leaving_one_free_place(&open);
-    let before_descriptors: String = describe_descriptors_below_limit(pid, limit);
+    let before_descriptors: String = describe_descriptors(pid);
     set_open_file_limit(pid, limit);
     let _client = UnixStream::connect(&path).expect("connecting the one client the free place takes");
     std::thread::sleep(Duration::from_millis(300));
     let below = descriptors_below_limit(pid, limit);
-    let after_descriptors: String = describe_descriptors_below_limit(pid, limit);
+    let after_descriptors: String = describe_descriptors(pid);
     let session_errors: String = fs::read_to_string(&stderr_path).unwrap_or_default();
     let threads: String = describe_threads(pid);
     assert_eq!(
         below,
         usize::try_from(limit).expect("the limit is a machine count"),
-        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nthreads:\n{threads}\nstderr:\n{session_errors}"
+        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places; open before lowering: {open:?}\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nthreads:\n{threads}\nstderr:\n{session_errors}"
     );
 }
