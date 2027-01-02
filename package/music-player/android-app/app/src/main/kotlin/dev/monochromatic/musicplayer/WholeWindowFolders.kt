@@ -19,6 +19,7 @@ import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -49,6 +51,7 @@ import dev.monochromatic.musicplayer.rail.RailLetterPlace
 import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Height of one rail cell in dp, which the shared rail layout uses for its rows. */
 private val WINDOW_RAIL_CELL_SIZE: Dp = 48.dp
@@ -158,9 +161,9 @@ internal fun wholeWindowFolders(
     /** True while the rail's Tab stop holds keyboard focus. */
     var railFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the window is narrow enough that the picker stands in place of the songs, by the window's own width. */
-    val narrow: Boolean = !window.state.unfolded.value
+    val narrow: Boolean by remember(window) { derivedStateOf { !window.state.unfolded.value } }
     /** Whether the narrow window shows the picker, read so its edges are set once it exists after composition. */
-    val pickerShown: Boolean = window.state.pickerOpen.value
+    val pickerShown: Boolean by remember(window) { derivedStateOf { window.state.pickerOpen.value } }
     /** The picker on the narrow window is closed by Back, as on the hand-written cover. */
     BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll
@@ -244,9 +247,13 @@ internal fun wholeWindowFolders(
         PickerLayout.nameCount.f = { _ -> host.nameCount }
         true
     }
-    LaunchedEffect(firstLetterInView, lastLetterInView, viewportHeightDp, cells) {
-        window.state.folderPickerUnfolded.followRail()
-        window.state.scope_AppWindow_folderPickerFoldedState?.followRail()
+    LaunchedEffect(cells) {
+        snapshotFlow { Triple(firstLetterInView, lastLetterInView, viewportHeightDp) }
+            .distinctUntilChanged()
+            .collect {
+                window.state.folderPickerUnfolded.followRail()
+                window.state.scope_AppWindow_folderPickerFoldedState?.followRail()
+            }
     }
     /** Whether the strip has the keyboard, read here so a change draws the ring again. */
     val ringShown: Boolean = railFocused

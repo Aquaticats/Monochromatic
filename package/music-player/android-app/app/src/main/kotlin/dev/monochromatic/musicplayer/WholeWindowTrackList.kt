@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,15 +53,21 @@ internal class WholeWindowTrackList : TrackListPaneApp {
     @Composable
     override fun TrackListPane(state: TrackListPaneState, modifier: Modifier) {
         CompositionTestHook.record("WholeWindowTrackList")
-        if (!state.active.value) {
+        /** Whether the list stands in the layout on screen. */
+        val active: Boolean by remember(state) { derivedStateOf { state.active.value } }
+        if (!active) {
             Box(modifier)
             return
         }
+        /** Text clearance of the list at the fold. */
+        val startClearance: Float by remember(state) { derivedStateOf { state.startClearance.value } }
+        /** Room the list keeps at its foot for the round button. */
+        val bottomInset: Float by remember(state) { derivedStateOf { state.bottomInset.value } }
         /** One and the same function for as long as the list stands, so that a redraw never ends a press on a row. */
         val onPlay: (Int) -> Unit = remember(state) { { index -> state.play.f?.invoke(index) } }
         appDrawnInsideGenerated {
-            paneClearanceProvider(clearance = PaneClearance(startDp = state.startClearance.value, endDp = 0f)) {
-                CompositionLocalProvider(LocalPaneFootClearance provides state.bottomInset.value.dp) {
+            paneClearanceProvider(clearance = PaneClearance(startDp = startClearance, endDp = 0f)) {
+                CompositionLocalProvider(LocalPaneFootClearance provides bottomInset.dp) {
                     trackListPane(
                         entries = entries,
                         onPlay = onPlay,
