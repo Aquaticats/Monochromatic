@@ -279,7 +279,7 @@ await describe({
     },),
     it({
       name: 'a spot quota of zero leaves the machines in that Google keeps',
-      fn: () => {
+      fn: async () => {
         /**
          Pass holding one refusal of a spot quota with a limit of zero.
          */
