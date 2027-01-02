@@ -569,6 +569,7 @@ class SearchPageInTheAppWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = INNER_PANEL)
     fun resultsTypedLetterByLetterLookLikeResultsTypedAtOnce() {
+        controller.searchHost = SearchHost()
         /** Invented songs of which each further letter of the query leaves other ones over. */
         val names = listOf("010 Jasmine Lantern", "020 Jubilee March", "070 Juniper River", "090 Juniper Tide")
         /** The songs, each in several invented folders, so more rows match than one. */
