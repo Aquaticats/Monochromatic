@@ -1,5 +1,6 @@
 // What:     `package dev.monochromatic.musicplayer` places the window's top headers beside the host that calls it.
-// Why:      The folder title trigger, Search, Open folder and Settings are generated; the host owns what each press does.
+// Why:      The folder title trigger, Search, Open folder and Settings are generated; the host owns what each
+//           press does.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -27,7 +28,13 @@ import androidx.compose.runtime.SideEffect
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function wholeWindowHeaders(window, actions, hasFolders, returnFocusToSearch): void { useEffect(() => { window.togglePicker = () => actions.togglePicker(); window.folderTriggerEnabled = hasFolders; window.returnFocusToSearch = returnFocusToSearch; }); }
+// function wholeWindowHeaders(window, actions, hasFolders, returnFocusToSearch): void {
+//   useEffect(() => {
+//     window.togglePicker = () => actions.togglePicker();
+//     window.folderTriggerEnabled = hasFolders;
+//     window.returnFocusToSearch = returnFocusToSearch;
+//   });
+// }
 // ```
 /** Takes the presses of the headers at the top of [window] and sends them to the host's [actions]. */
 @Composable
