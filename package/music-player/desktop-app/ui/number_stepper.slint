@@ -143,6 +143,8 @@ export component NumberStepper inherits HorizontalLayout {
     // Fixed width of the number and unit cell, independent of the value's digit count; the caller sizes it for what
     // it shows, such as six digits with the MB unit.
     in property <length> number-width: 56px;
+    // Least room between the number with its unit and the cell's outline.
+    private property <length> number-side-space: 8px;
     // Step assistive technology reports for one increment or decrement, such as 1 for a pixel.
     in property <int> step: 1;
     // What assistive technology reads on the minus button, such as "Smaller Track titles"; empty keeps that default.
@@ -308,12 +310,13 @@ export component NumberStepper inherits HorizontalLayout {
         border-color: root.editing ? Theme.primary : Theme.outline;
         background: root.editing ? Theme.surface-high : transparent;
 
-        // The number and its unit sit centred together in the cell, with 2 px of side space around the pair.
+        // The number and its unit sit centred together in the cell. At large text the pair fills the cell, and 8 px on
+        // each side then keep it clear of the outline.
         pair-row := HorizontalLayout {
             alignment: center;
             cross-axis-alignment: center;
-            padding-left: 2px;
-            padding-right: 2px;
+            padding-left: root.number-side-space;
+            padding-right: root.number-side-space;
             spacing: root.unit-gap;
             if !root.editing : value-text := Text {
                 font-variations: Theme.variations(self.font-size, 0);

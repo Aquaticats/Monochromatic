@@ -50,13 +50,20 @@ use music_player::keymap::ShortcutAction;
 /// Why:
 /// `500000 MB` is the longest value the memory setting shows,
 /// and the caller passes the cell width for it.
-const MEMORY_CELL_WIDTH: f32 = 96.0;
+const MEMORY_CELL_WIDTH: f32 = 104.0;
 
 /// What:
 /// the width of the number cell the Text size page gives the stepper.
 /// Why:
 /// two digits with `px` must centre in the same 60 px cell the page uses.
 const TEXT_SIZE_CELL_WIDTH: f32 = 60.0;
+
+/// What:
+/// the least room between the number with its unit and the outline of the cell.
+/// Why:
+/// large text fills the cell,
+/// and without this room the digits touch the outline.
+const NUMBER_SIDE_SPACE: f32 = 8.0;
 
 /// What:
 /// the memory number the test shows:
@@ -185,7 +192,7 @@ fn assert_pair_centred(
 }
 
 /// What:
-/// `the_six_digit_memory_number_and_its_unit_centre_in_the_callers_width` checks `500000 MB` in a 96 px cell.
+/// `the_six_digit_memory_number_and_its_unit_centre_in_the_callers_width` checks `500000 MB` in the memory page's cell.
 /// Why:
 /// D144 will show whole megabytes and the caller gives the width;
 /// this proves six digits with `MB` centre at rest and keep their place while typing.
@@ -362,7 +369,15 @@ fn the_stepper_grows_with_its_text_and_each_button_stays_at_least_48_by_48() {
     let cell_at_two = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
     assert!(
         cell_at_two.2 > cell_at_one.2 + 1.0,
-        "the six-digit number and MB outgrow the 96 px cell at 200 percent: {cell_at_one:?} then {cell_at_two:?}"
+        "the six-digit number and MB outgrow the caller's cell at 200 percent: {cell_at_one:?} then {cell_at_two:?}"
+    );
+    let number_at_two = box_of(&element_with_id(&stepper, "NumberStepper::value-text"));
+    let unit_at_two = box_of(&element_with_id(&stepper, "NumberStepper::unit-text"));
+    let room_before = number_at_two.0 - cell_at_two.0;
+    let room_after = cell_at_two.0 + cell_at_two.2 - (unit_at_two.0 + unit_at_two.2);
+    assert!(
+        room_before >= NUMBER_SIDE_SPACE - 0.01 && room_after >= NUMBER_SIDE_SPACE - 0.01,
+        "the number and its unit keep clear of the outline at 200 percent: {room_before} before, {room_after} after"
     );
     for (_x, _y, width, height) in &button_boxes() {
         assert!(
