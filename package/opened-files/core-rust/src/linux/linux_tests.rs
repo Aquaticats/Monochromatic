@@ -961,7 +961,11 @@ fn no_thread_start(address: &str) -> (String, u128) {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let answer = stdout
         .lines()
-        .find_map(|line| line.split_once(ANSWER).map(|(_, rest)| rest.to_string()))
+        .find_map(|line| {
+            return line
+                .split_once(ANSWER)
+                .map(|(_, rest)| return rest.to_string());
+        })
         .unwrap_or_else(|| panic!("the child gave no answer: {stdout}"));
     let mut words = answer.split_whitespace();
     let kind = words
@@ -1024,11 +1028,13 @@ fn a_later_start_is_answered_while_the_programs_callback_is_stuck() {
     holder.deliver_to(move |_opened| {
         let _ = callback_started_sender.send(());
         let (lock, wake) = &*callback_release;
-        let mut released = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut released = lock
+            .lock()
+            .unwrap_or_else(|poisoned| return poisoned.into_inner());
         while !*released {
             released = wake
                 .wait(released)
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(|poisoned| return poisoned.into_inner());
         }
     });
     let song = vec![PathBuf::from("/music/a.flac")];
@@ -1047,7 +1053,9 @@ fn a_later_start_is_answered_while_the_programs_callback_is_stuck() {
         .expect("the later start answers");
     handle.join().expect("the later start's thread ends");
     let (lock, wake) = &*release;
-    *lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = true;
+    *lock
+        .lock()
+        .unwrap_or_else(|poisoned| return poisoned.into_inner()) = true;
     wake.notify_all();
     assert!(handed_over, "the later start was not handed over");
     assert!(

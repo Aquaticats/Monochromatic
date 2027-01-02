@@ -502,7 +502,7 @@ impl Holder {
                 // ```
                 let taken: Option<Receiver<Opened>> = thread_receiver
                     .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .unwrap_or_else(|poisoned| return poisoned.into_inner())
                     .take();
                 // What:     `Some(taken)` is the receiving end, or `None` if another call already took it.
                 // Why:      A second delivery thread would have nothing to read.
@@ -553,7 +553,7 @@ impl Holder {
                 let slot = self
                     .receiver
                     .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                    .unwrap_or_else(|poisoned| return poisoned.into_inner());
                 // What:     `as_ref` lends the receiving end, or yields nothing when already taken.
                 // Why:      A second `deliver_to` has nothing to drain.
                 //

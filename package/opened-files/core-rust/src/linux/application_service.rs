@@ -163,7 +163,7 @@ impl ApplicationService {
         let sender = self
             .opens
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+            .unwrap_or_else(|poisoned| return poisoned.into_inner());
         // What:     `sender.send(opened)` fails only when the holder is gone.
         // Why:      A failed send means no program can take the open, which the log records.
         //
