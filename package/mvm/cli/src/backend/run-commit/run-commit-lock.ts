@@ -21,6 +21,7 @@ import {
   lstat,
   mkdir,
   readlink,
+  rename,
   symlink,
   unlink,
 } from 'node:fs/promises';
@@ -222,6 +223,8 @@ function parseOwnerText(target: string,): {
 
  @param lockDirectory - folder holding lock links, defaulting to mvm's data folder
 
+ @param beforeTakingOverALink - pause reached after deciding a link's owner is gone and before taking its link over; a test holds a caller there while another caller makes its own link
+
  @returns the held lock, whose disposal removes the link
 
  @throws {@link RunCommitMachineBusyError} when a live caller holds the lock
@@ -232,12 +235,14 @@ function parseOwnerText(target: string,): {
  ```
  */
 export async function acquireRunCommitLock({
+  beforeTakingOverALink,
   name,
   lockDirectory = join(
     DATA_DIR,
     LOCK_DIRECTORY_NAME,
   ),
 }: {
+  readonly beforeTakingOverALink?: () => Promise<void>;
   readonly name: string;
   readonly lockDirectory?: string;
 },): Promise<RunCommitMachineLock> {
@@ -346,21 +351,74 @@ export async function acquireRunCommitLock({
       },);
       if (alive && (!over))
         throw new RunCommitMachineBusyError(name,);
+      if (beforeTakingOverALink !== undefined)
+        // oxlint-disable-next-line no-await-in-loop -- the pause a test asked for, reached once per bounded attempt
+        await beforeTakingOverALink();
+      /**
+       Own spare name the link moves to, so the move itself decides whose link it was.
+       */
+      const spare = join(
+        lockDirectory,
+        `.${name}.lock.taken-${String(attempt,)}-${token}`,
+      );
       try {
-        /**
-         The dead owner's link before removal.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- read the dead owner's link stat before removing it
-        const deadStat = await lstat(path,);
-        /**
-         The link's stat read again just before removal, so a replacement is left alone.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- verify the same link before removing it
-        const checkStat = await lstat(path,);
-        if (checkStat.ino !== deadStat.ino)
+        // oxlint-disable-next-line no-await-in-loop -- one move of the link per bounded attempt
+        await rename(
+          path,
+          spare,
+        );
+      }
+      catch (moveError: unknown) {
+        if (Error.isError(moveError,) && ('code' in moveError)
+          && (moveError.code === 'ENOENT'))
           continue;
-        // oxlint-disable-next-line no-await-in-loop -- remove the dead owner's link before retrying
-        await unlink(path,);
+        throw moveError;
+      }
+      /**
+       Text of the link the move carried, read from the spare name.
+       */
+      let moved = '';
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one read of the moved link per bounded attempt
+        moved = await readlink(spare,);
+      }
+      catch (readError: unknown) {
+        if (Error.isError(readError,) && ('code' in readError)
+          && (readError.code === 'ENOENT'))
+          continue;
+        throw readError;
+      }
+      if (moved === existing) {
+        // The dead owner's link, now ours to delete: the next attempt makes our own.
+        try {
+          // oxlint-disable-next-line no-await-in-loop -- remove the moved dead link once per bounded attempt
+          await unlink(spare,);
+        }
+        catch (removeError: unknown) {
+          if (!(Error.isError(removeError,) && ('code' in removeError)
+            && (removeError.code === 'ENOENT')))
+            throw removeError;
+        }
+        continue;
+      }
+      /**
+       Another holder's link was moved: put a link with its text back at once, then leave the spare copy.
+       */
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- put the moved link back at once, once per bounded attempt
+        await symlink(
+          moved,
+          path,
+        );
+      }
+      catch (putBackError: unknown) {
+        if (!(Error.isError(putBackError,) && ('code' in putBackError)
+          && (putBackError.code === 'EEXIST')))
+          throw putBackError;
+      }
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- remove the spare copy once per bounded attempt
+        await unlink(spare,);
       }
       catch (removeError: unknown) {
         if (!(Error.isError(removeError,) && ('code' in removeError)
