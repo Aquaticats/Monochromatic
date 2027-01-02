@@ -10,18 +10,22 @@
 //! // package/mvm/cli/src/backend/aws/aws-request-errors.ts and failure.ts
 //! ```
 
-/// Import the environment reader for the call deadline.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one UTF-8 variable.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// home,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
 /// Why:
-///     The deadline override comes from the same variable today's program reads.
+///     The deadline override comes from who asked's environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the masking and profile words used in failure sentences.
 /// What:
@@ -170,8 +174,10 @@ pub(crate) struct AwsHttpFailure {
 /// ```ts
 /// function awsCallDeadlineMs(): number { ... }
 /// ```
-pub(crate) fn configured_deadline_ms() -> u64 {
-    let raw: String = env::var(AWS_CALL_DEADLINE_ENV).unwrap_or_default();
+pub(crate) fn configured_deadline_ms(who: &WhoAsked) -> u64 {
+    let raw: &str = who
+        .environment_text(AWS_CALL_DEADLINE_ENV)
+        .unwrap_or_default();
     let trimmed: &str = raw.trim();
     if !trimmed.is_empty()
         && let Ok(value) = trimmed.parse::<u64>()

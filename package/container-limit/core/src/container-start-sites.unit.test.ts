@@ -369,6 +369,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
     // neither runs a command.
     'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    // The service's bundle holds the shell analyzer that names both tools, and starts no container.
+    'package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/index.mjs',
     'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
@@ -426,6 +428,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli-rust/src/podman/podman_command.rs',
     // The Podman exec tests run a stand-in and start no container.
     'package/mvm/cli-rust/tests/podman_exec.rs',
+    // The two-command test runs two Podman stand-ins and starts no container.
+    'package/mvm/cli-rust/src/podman/who_asked_tests.rs',
+    // The shared caller library's control names Podman commands in its words and starts no container.
+    'package/who-asked-for-a-command/core-rust/src/who_asked_tests.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
     'package/mvm/cli-rust/src/files_and_records_of_this_computer/reading_provider_records.rs',
     // Lists every provider a machine record may name; `podman` is one of them.

@@ -173,7 +173,8 @@ fn the_wrapper() -> Command {
         .env(
             "GIT_CONFIG_GLOBAL",
             crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
-        );
+        )
+        .env("MONOCHROMATIC_VERBOSE", "true");
     return command;
 }
 

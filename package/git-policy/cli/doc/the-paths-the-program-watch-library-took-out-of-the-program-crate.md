@@ -238,6 +238,13 @@ then at the path it stands at under `package/starting-and-watching-programs/core
 - `src/push/wait_progress.rs`:
   `src/watching_a_started_program_until_it_stops_making_progress/wait_notice_clock.rs`
 
+## The background server start left the watch library, 2027-01-01
+
+The folder `src/starting_a_background_server_apart_from_the_command_that_needs_it/` now stands in
+`package/server-life/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/`,
+in the crate `monochromatic-server-life`.
+The paths below name where the files stood in `package/starting-and-watching-programs/core-rust/src` before that move.
+
 ## The folders
 
 The library holds three folders,

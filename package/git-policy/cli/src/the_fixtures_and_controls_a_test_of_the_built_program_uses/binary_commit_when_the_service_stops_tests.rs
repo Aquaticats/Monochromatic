@@ -45,6 +45,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -180,6 +181,12 @@ pub(super) fn stand_in(
     duty: Duty,
 ) -> StandIn {
     let service: FixtureService = start_fixture_service(fixture);
+    // What: The fixture starts no real service for its worktree while the stand-in answers at the worktree's address.
+    // Why:  The first bounded command would otherwise start a service of its own beside the stand-in.
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch {
+        the_command_starts_it: true,
+        ..ServiceLaunch::default()
+    };
     let git_dir: PathBuf =
         std::fs::canonicalize(repo.join(".git")).expect("the worktree's Git directory");
     let socket: PathBuf = socket_for(service.runtime.as_path(), git_dir.as_path());
@@ -1266,6 +1273,14 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
     //  socket's name is the worktree's instance and only the directory differs, so a control still talks about this worktree,
     //  and no straggling connection of the stand-in can answer it.
     drop(stand_in);
+    drop(
+        fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock")
+            .take(),
+    );
+    *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, git_dir.as_path());
     let socket: PathBuf = socket_for(service.runtime.as_path(), git_dir.as_path());
@@ -1294,7 +1309,8 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
         before,
         "no commit was made"
     );
-    let journal: PathBuf = fixture.root.join("journal");
+    let journal: PathBuf =
+        crate::support_fixture_service_start::journal_of_a_worktree(&fixture, git_dir.as_path());
     let queued: Vec<(
         PathBuf,
         Option<git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent>,

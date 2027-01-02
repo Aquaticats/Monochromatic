@@ -10,9 +10,22 @@
 //! // package/mvm/cli/src/backend/hyper-v/create-local-files.ts, base-image-upload.ts and local-paths.ts
 //! ```
 
-/// Import the environment reader and filesystem calls for the local upload scratch.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads the configured command and data folder,
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each upload reads its data folder,
+///command and environment from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the filesystem calls for the upload scratch.
+/// What:
 ///     `fs::DirBuilder` makes the private scratch folder,
 ///     and `fs::remove_dir_all` removes it.
 ///     Their sibling `fs::create_dir_all` takes no explicit mode.
@@ -23,7 +36,6 @@
 /// ```ts
 /// import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 /// ```
-use std::env;
 /// Import the filesystem calls for the upload scratch.
 use std::fs;
 /// Import the Unix mode extension for the private scratch folder.
@@ -72,8 +84,8 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{
 /// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    command_from_variable,
-    run_program,
+    command_from_variable_for,
+    run_program_for,
 };
 /// Import the SSH host caller and its socket and PowerShell helpers.
 use crate::starting_programs_and_ssh::ssh_to_a_host::{
@@ -84,8 +96,8 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
     kept_only_options,
     open_host_connection,
     run_on_host_power_shell,
-    socket_folder,
-    socket_path,
+    socket_folder_for,
+    socket_path_for,
     unique_token,
 };
 
@@ -137,18 +149,20 @@ const MAKE_FOLDER_DEADLINE_MS: u64 = 60_000;
 /// ```ts
 /// function hyperVDataDir() { const override = (process.env.MVM_HYPER_V_DATA_DIR ?? '').trim(); return override === '' ? join(DATA_DIR, 'hyper-v') : override; }
 /// ```
-pub(crate) fn hyper_v_data_dir() -> Option<String> {
-    let override_text: String = env::var(HYPER_V_DATA_DIR_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(override_text.as_str());
+pub(crate) fn hyper_v_data_dir(who: &WhoAsked) -> Option<String> {
+    let override_text: &str = who
+        .environment_text(HYPER_V_DATA_DIR_ENV)
+        .unwrap_or_default();
+    let trimmed: &str = trim_javascript(override_text);
     if !trimmed.is_empty() {
         return Some(trimmed.to_owned());
     }
-    let home: String = env::var("HOME").ok()?;
+    let home: &str = who.home().and_then(Path::to_str)?;
     if home.is_empty() {
         return Option::None;
     }
     return Some(
-        Path::new(home.as_str())
+        Path::new(home)
             .join(".local")
             .join("share")
             .join("mvm")
@@ -171,8 +185,8 @@ pub(crate) fn hyper_v_data_dir() -> Option<String> {
 /// ```ts
 /// function hostScpCommand() { const value = process.env.MVM_HOST_SCP_COMMAND ?? ''; return value === '' ? ['scp'] : parseToolCommand({ value, variable: 'MVM_HOST_SCP_COMMAND' }); }
 /// ```
-pub(crate) fn host_scp_command() -> Option<(String, Vec<String>)> {
-    return command_from_variable(HOST_SCP_COMMAND_ENV, "scp");
+pub(crate) fn host_scp_command(who: &WhoAsked) -> Option<(String, Vec<String>)> {
+    return command_from_variable_for(who, HOST_SCP_COMMAND_ENV, "scp");
 }
 
 /// Write one byte file to a path on the Windows host through a local upload scratch and scp.
@@ -196,7 +210,7 @@ pub(crate) fn write_host_binary(
     scp_command: &(String, Vec<String>),
 ) -> Result<(), String> {
     let folder: String = folder_of(path);
-    let Some(data_text) = hyper_v_data_dir() else {
+    let Some(data_text) = hyper_v_data_dir(&host.who) else {
         return Err(String::from("no home folder holds the Hyper-V data folder"));
     };
     let data_folder: PathBuf = PathBuf::from(data_text.as_str());
@@ -275,7 +289,7 @@ fn upload_binary(
             made_answer.status
         ));
     }
-    let socket_folder_path = match socket_folder() {
+    let socket_folder_path = match socket_folder_for(&host.who) {
         SocketFolder::Ready {
             folder: socket_root,
         } => socket_root,
@@ -288,7 +302,7 @@ fn upload_binary(
             ));
         }
     };
-    let socket_file: PathBuf = socket_path(alias, socket_folder_path.as_path());
+    let socket_file: PathBuf = socket_path_for(&host.who, alias, socket_folder_path.as_path());
     let socket: String = socket_file.to_string_lossy().into_owned();
     if !host_connection_stands(socket_file.as_path()) {
         let opened = open_host_connection(
@@ -319,7 +333,8 @@ fn upload_binary(
     scp_args.push(local_path.to_string_lossy().into_owned());
     scp_args.push(format!("{alias}:{}", path.replace('\\', "/")));
     let arg_texts: Vec<&str> = scp_args.iter().map(|word| return word.as_str()).collect();
-    let uploaded: Result<ProgramAnswer, std::io::Error> = run_program(
+    let uploaded: Result<ProgramAnswer, std::io::Error> = run_program_for(
+        &host.who,
         scp_command.0.as_str(),
         scp_command.1.as_slice(),
         arg_texts.as_slice(),

@@ -28,7 +28,7 @@ export type Command = readonly string[];
 
  @example
  ```ts
- const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], textAt };
+ const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], textsAt };
  ```
  */
 export type Change = {
@@ -45,9 +45,9 @@ export type Change = {
    */
   readonly paths: readonly string[];
   /**
-   The file's text at the base and at the head, in that order, or an empty string for one side that holds none.
+   Each named file's text at the base and at the head, in that order, or an empty string for one side that holds none.
    */
-  readonly textAt: (path: string) => Promise<readonly string[]>;
+  readonly textsAt: (paths: readonly string[]) => Promise<ReadonlyMap<string, readonly string[]>>;
 };
 
 /**
@@ -192,30 +192,17 @@ function unitTestCommand(file: string,): Command {
  */
 async function namesPodmanOrDocker(change: Change,): Promise<boolean> {
   /**
-   The changed paths.
+   Every changed file's text at the base and at the head.
    */
-  const { paths, } = change;
-  /**
-   Each changed path's answer.
-   */
-  const found = await Promise.all(
-    paths.map(async function namesProgram(path: string,): Promise<boolean> {
-      /**
-       The file's text at the base and at the head.
-       */
-      const texts = await change.textAt(path,);
-      /**
-       Both texts joined.
-       */
-      const joined = texts.join('\n',);
-      /**
-       Both texts lowercased, so a program name written in any case is found.
-       */
-      const lower = joined.toLowerCase();
-      return lower.includes('podman',) || lower.includes('docker',);
-    },),
-  );
-  return found.includes(true,);
+  const texts = await change.textsAt(change.paths,);
+  for (const [before = '', after = '',] of texts.values()) {
+    /**
+     Both texts joined and lowercased, so a program name written in any case is found.
+     */
+    const lower = `${before}\n${after}`.toLowerCase();
+    if (lower.includes('podman',) || lower.includes('docker',)) return true;
+  }
+  return false;
 }
 
 /**
@@ -237,15 +224,12 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
   /**
    The lock text at the base and at the head.
    */
-  const texts = await change.textAt('chromapm.lock.json',);
-  /**
-   The lock text at the base.
-   */
-  const oldText = texts[0] ?? '';
-  /**
-   The lock text at the head.
-   */
-  const newText = texts[1] ?? '';
+  const [
+    oldText = '',
+    newText = '',
+  ] = (await change.textsAt(['chromapm.lock.json',],)).get(
+    'chromapm.lock.json',
+  ) ?? [];
   if (oldText === newText) return false;
   try {
     return rustToolchainChannelFromLock(oldText,) !== rustToolchainChannelFromLock(newText,);
@@ -299,32 +283,33 @@ function programsAskedFor(text: string,): readonly string[] {
  */
 async function asksForAnotherProgram(change: Change,): Promise<boolean> {
   /**
-   Each changed BUILD file's answer.
+   Every changed BUILD file.
    */
-  const found = await Promise.all(
-    change.paths
-      .filter(function isBuildFile(path: string,): boolean {
-        return (path === 'BUILD') || path.endsWith('/BUILD',);
-      },)
-      .map(async function namesAnother(path: string,): Promise<boolean> {
-        /**
-         The file's text at the base and at the head.
-         */
-        const [
-          before = '',
-          after = '',
-        ] = await change.textAt(path,);
-        /**
-         The programs asked for before.
-         */
-        const known = new Set(programsAskedFor(before,),);
-        return programsAskedFor(after,)
-          .some(function isNew(program: string,): boolean {
-            return !known.has(program,);
-          },);
-      },),
-  );
-  return found.includes(true,);
+  const buildFiles = change.paths
+    .filter(function isBuildFile(path: string,): boolean {
+      return (path === 'BUILD') || path.endsWith('/BUILD',);
+    },);
+  /**
+   Each changed BUILD file's text at the base and at the head.
+   */
+  const texts = await change.textsAt(buildFiles,);
+  return buildFiles.some(function namesAnother(path: string,): boolean {
+    /**
+     The file's text at the base and at the head.
+     */
+    const [
+      before = '',
+      after = '',
+    ] = texts.get(path,) ?? [];
+    /**
+     The programs asked for before.
+     */
+    const known = new Set(programsAskedFor(before,),);
+    return programsAskedFor(after,)
+      .some(function isNew(program: string,): boolean {
+        return !known.has(program,);
+      },);
+  },);
 }
 
 /**

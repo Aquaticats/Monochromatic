@@ -10,20 +10,20 @@
 //! // package/mvm/cli/src/backend/hosts/ssh-command.ts and socket.ts
 //! ```
 
-/// Import the environment reader for the host settings.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for providers not moved yet.
 /// Why:
-///     The ssh command,
-/// deadlines,
-/// idle seconds and runtime folder come from variables today's program reads.
+///     Each command reads its host settings and socket paths from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the filesystem calls that make and inspect the socket folder.
 /// What:
@@ -320,11 +320,12 @@ pub(crate) struct SshSettings {
 /// ```ts
 /// function positiveNumber({ fallback, variable }) { const value = process.env[variable] ?? ''; if (value === '') return fallback; const number = Number(value); if (!Number.isInteger(number) || number <= 0) throw new Error(`${variable} must be a whole number above zero`); return number; }
 /// ```
-fn positive_number(
+fn positive_number_for(
+    who: &WhoAsked,
     variable: &str,
     fallback: u64,
 ) -> Option<u64> {
-    let value: String = env::var(variable).unwrap_or_default();
+    let value: &str = who.environment_text(variable).unwrap_or_default();
     if value.is_empty() {
         return Some(fallback);
     }
@@ -350,21 +351,26 @@ fn positive_number(
 /// function settings() { return { executable: ..., leading: ..., idleSeconds: hostConnectionIdleSeconds(), commandTimeoutMs: hostCommandTimeoutMs(), probeTimeoutMs: hostProbeTimeoutMs() }; }
 /// ```
 impl SshSettings {
-    /// Read one complete settings set,
+    /// Read one complete settings set for who asked,
     /// or nothing when a variable is malformed.
-    pub(crate) fn load() -> Option<SshSettings> {
-        let value: String = env::var(HOST_SSH_COMMAND_ENV).unwrap_or_default();
+    pub(crate) fn load_for(who: &WhoAsked) -> Option<SshSettings> {
+        let value: &str = who
+            .environment_text(HOST_SSH_COMMAND_ENV)
+            .unwrap_or_default();
         let (executable, leading) = if value.is_empty() {
             (String::from("ssh"), Vec::new())
         } else {
-            parse_json_command(value.as_str())?
+            parse_json_command(value)?
         };
-        let idle_seconds: u64 =
-            positive_number(HOST_CONNECTION_IDLE_ENV, DEFAULT_CONNECTION_IDLE_SECONDS)?;
+        let idle_seconds: u64 = positive_number_for(
+            who,
+            HOST_CONNECTION_IDLE_ENV,
+            DEFAULT_CONNECTION_IDLE_SECONDS,
+        )?;
         let command_timeout_ms: u64 =
-            positive_number(HOST_COMMAND_TIMEOUT_ENV, DEFAULT_COMMAND_TIMEOUT_MS)?;
+            positive_number_for(who, HOST_COMMAND_TIMEOUT_ENV, DEFAULT_COMMAND_TIMEOUT_MS)?;
         let probe_timeout_ms: u64 =
-            positive_number(HOST_CONNECTION_PROBE_ENV, DEFAULT_PROBE_TIMEOUT_MS)?;
+            positive_number_for(who, HOST_CONNECTION_PROBE_ENV, DEFAULT_PROBE_TIMEOUT_MS)?;
         return Some(SshSettings {
             executable,
             leading,
@@ -375,22 +381,26 @@ impl SshSettings {
     }
 }
 
-/// Read the command that runs `ssh` to a Mac guest.
+/// Read the command that runs `ssh` to a Mac guest for who asked.
 /// What:
-///     `pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)>` answers `ssh` with no leading words when the variable is empty,
+///     `guest_ssh_command_for` answers `ssh` with no leading words when who asked's variable is empty,
 ///     and the parsed JSON array otherwise,
 ///     or nothing when the variable is malformed.
 ///     Its sibling is today's `utmSshCommand`.
 /// Why:
 ///     A malformed value is handed over to today's refusal before the guest SSH command starts.
+/// Why:
+///     Two commands in one server may use their own guest SSH programs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function utmSshCommand(): readonly [string, ...string[]] { const value = (process.env.MVM_UTM_SSH_COMMAND ?? '').trim(); if (value === '') return ['ssh']; return parseToolCommand({ value, ... }); }
+/// function utmSshCommandFor(who): readonly [string, ...string[]] { ... }
 /// ```
-pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)> {
-    let value: String = env::var(UTM_SSH_COMMAND_ENV).unwrap_or_default();
-    let trimmed: String = trim_javascript(value.as_str()).to_owned();
+pub(crate) fn guest_ssh_command_for(who: &WhoAsked) -> Option<(String, Vec<String>)> {
+    let value: &str = who
+        .environment_text(UTM_SSH_COMMAND_ENV)
+        .unwrap_or_default();
+    let trimmed: String = trim_javascript(value).to_owned();
     if trimmed.is_empty() {
         return Some((String::from("ssh"), Vec::new()));
     }
@@ -425,35 +435,35 @@ pub(crate) enum SocketFolder {
     HandOver,
 }
 
-/// Find and make the socket folder before any host call.
+/// Find and make the socket folder for who asked before any host call.
 /// What:
-///     `pub(crate) fn socket_folder() -> SocketFolder` checks `XDG_RUNTIME_DIR`,
+///     `socket_folder_for` checks `XDG_RUNTIME_DIR` from who asked,
 ///     the path length and characters,
 ///     makes the folder with mode 0700 and checks its owner and mode.
 ///     Its sibling is today's `hostSocketFolder`.
 /// Why:
-///     A missing absolute runtime folder fails with today's sentence and other unusable cases warn in today's program.
+///     Two commands in one server make their sockets in their own runtime folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function hostSocketFolder() { ... }
+/// async function hostSocketFolderFor(who) { ... }
 /// ```
-pub(crate) fn socket_folder() -> SocketFolder {
-    let Ok(runtime) = env::var("XDG_RUNTIME_DIR") else {
+pub(crate) fn socket_folder_for(who: &WhoAsked) -> SocketFolder {
+    let Some(runtime) = who.environment_text("XDG_RUNTIME_DIR") else {
         return SocketFolder::Refusal {
             message: String::from(
                 "no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path",
             ),
         };
     };
-    if !Path::new(runtime.as_str()).is_absolute() {
+    if !Path::new(runtime).is_absolute() {
         return SocketFolder::Refusal {
             message: String::from(
                 "no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path",
             ),
         };
     }
-    let folder: PathBuf = Path::new(runtime.as_str()).join(HOST_SOCKET_FOLDER_NAME);
+    let folder: PathBuf = Path::new(runtime).join(HOST_SOCKET_FOLDER_NAME);
     let folder_text: String = folder.to_string_lossy().into_owned();
     let longest_name: String = format!(
         "{}-{}",
@@ -526,33 +536,34 @@ pub(crate) fn short_hash(text: &str) -> String {
 /// ```ts
 /// async function sshConfigurationText() { try { return await readFile(join(homedir(), '.ssh/config'), 'utf8'); } catch { return ''; } }
 /// ```
-fn ssh_configuration_text() -> String {
-    let Ok(home) = env::var("HOME") else {
+fn ssh_configuration_text_for(who: &WhoAsked) -> String {
+    let Some(home) = who.home() else {
         return String::new();
     };
-    let path: PathBuf = Path::new(home.as_str()).join(".ssh").join("config");
+    let path: PathBuf = home.join(".ssh").join("config");
     return fs::read_to_string(path.as_path()).unwrap_or_default();
 }
 
-/// Path of the socket one alias's kept connection uses.
+/// Path of the socket one alias's kept connection uses for who asked.
 /// What:
-///     `pub(crate) fn socket_path(alias: &str, folder: &Path) -> PathBuf` hashes the alias,
-///     the home folder and the SSH configuration text into today's name.
+///     `socket_path_for` hashes the alias,
+///     the home folder of who asked and its SSH configuration text into today's name.
 ///     Its sibling is today's `hostSocketPath`.
 /// Why:
-///     Both programs must reach the same socket for one alias.
+///     Two commands in one server use sockets named from their own homes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function hostSocketPath({ alias, folder }) { const reach = shortHash(JSON.stringify([alias, process.env.HOME ?? '', await sshConfigurationText()])); return join(folder, `${shortHash(alias)}-${reach}`); }
+/// async function hostSocketPathFor(who, alias, folder) { ... }
 /// ```
-pub(crate) fn socket_path(
+pub(crate) fn socket_path_for(
+    who: &WhoAsked,
     alias: &str,
     folder: &Path,
 ) -> PathBuf {
-    let home: String = env::var("HOME").unwrap_or_default();
-    let config: String = ssh_configuration_text();
-    let reach_text: String = serde_json::to_string(&[alias, home.as_str(), config.as_str()])
+    let home: &str = who.home().and_then(Path::to_str).unwrap_or_default();
+    let config: String = ssh_configuration_text_for(who);
+    let reach_text: String = serde_json::to_string(&[alias, home, config.as_str()])
         .unwrap_or_else(|_error| return String::from("[]"));
     let reach: String = short_hash(reach_text.as_str());
     let name: String = format!("{}-{reach}", short_hash(alias));

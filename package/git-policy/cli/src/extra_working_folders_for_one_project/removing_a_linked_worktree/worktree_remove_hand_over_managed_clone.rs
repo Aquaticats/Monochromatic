@@ -262,7 +262,7 @@ pub(super) fn remove_the_queued_clone(
     {
         return Err(answer.lines);
     }
-    log(answer.lines.trim_end());
+    log(answer.report.trim_end());
     return Ok(());
 }
 
