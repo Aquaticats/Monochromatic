@@ -282,7 +282,7 @@ async fn win_the_reserve_back(
     reserve: &Arc<OpenFileInReserve>,
 ) -> bool {
     let outcome: io::Result<bool> = reserve
-        .win_back(|| async { held.work.end_longest_waiting_for_a_first_byte().await })
+        .win_back(|| return async { return held.work.end_longest_waiting_for_a_first_byte().await; })
         .await;
     return match outcome {
         Ok(true) => true,

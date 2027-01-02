@@ -363,7 +363,7 @@ impl ConnectionsWaitingForTheirFirstByte {
         // ```ts
         // const endingReceiver = Some(hearing);
         // ```
-        let ending: Option<Receiver<Sender<()>>> = Some(hearing);
+        let hearing_end: Option<Receiver<Sender<()>>> = Some(hearing);
         // What: `WaitingForAFirstByte` is the registration the task keeps.
         // Why:  dropping it removes the entry when the first byte arrives.
         //
@@ -374,7 +374,7 @@ impl ConnectionsWaitingForTheirFirstByte {
         return WaitingForAFirstByte {
             owner: Arc::clone(owner),
             number,
-            ending,
+            ending: hearing_end,
         };
     }
 
@@ -698,14 +698,14 @@ async fn readable_within(
     connection: &UnixStream,
     deadline: Option<TokioInstant>,
 ) -> Result<io::Result<()>, tokio::time::error::Elapsed> {
-    // What: `let Some(deadline) = deadline else` leaves the unbounded wait when there is no deadline.
+    // What: `let Some(at) = deadline else` leaves the unbounded wait when there is no deadline.
     // Why:  programs and SSH programs may speak much later and are not cut by this bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (deadline === undefined) return connection.readable();
     // ```
-    let Some(deadline) = deadline else {
+    let Some(at) = deadline else {
         return Ok(connection.readable().await);
     };
     // What: `timeout_at` stops the wait at the deadline.
@@ -715,5 +715,5 @@ async fn readable_within(
     // ```ts
     // return withTimeout(connection.readable(), deadline);
     // ```
-    return tokio::time::timeout_at(deadline, connection.readable()).await;
+    return tokio::time::timeout_at(at, connection.readable()).await;
 }
