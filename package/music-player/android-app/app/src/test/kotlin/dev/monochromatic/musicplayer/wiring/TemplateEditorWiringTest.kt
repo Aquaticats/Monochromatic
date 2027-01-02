@@ -448,6 +448,21 @@ class TemplateEditorWiringTest {
     private fun trackRowsRow(): SemanticsMatcher =
         (hasText("Track rows") or hasContentDescription("Track rows", substring = true)) and hasClickAction()
 
+    /**
+     * The clickable Settings row of one template, as either frame gives it to a listener.
+     * What:     The hand-written list gives the row its label as text; the generated window gives the row one spoken
+     *           name, the label and its line together.
+     * Why:      The case must find the same row by the name a listener hears in both frames.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const templateRow = (label) => hasText(label).and(clickable).or(hasDescriptionStartsWith(label + ", ").and(clickable));
+     * ```
+     */
+    private fun templateRow(label: String): SemanticsMatcher =
+        (hasText(label) and hasClickAction()) or
+            (hasContentDescription(label + ", ", substring = true) and hasClickAction())
+
     /** Opens Settings and taps the Track rows template row. */
     private fun openTrackRows() {
         composeTestRule.openSettings()

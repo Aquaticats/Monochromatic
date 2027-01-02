@@ -57,6 +57,9 @@ internal val LocalPaneStartClearance: ProvidableCompositionLocal<Dp> = compositi
 /** Distance that text keeps clear at the end edge of the pane it is drawn in. */
 internal val LocalPaneEndClearance: ProvidableCompositionLocal<Dp> = compositionLocalOf { 0.dp }
 
+/** Distance that a list keeps free under its last row, for a button that stands over it. */
+internal val LocalPaneFootClearance: ProvidableCompositionLocal<Dp> = compositionLocalOf { 0.dp }
+
 // What:     `@Composable internal fun paneClearanceProvider(clearance, content)` gives a pane its clearance.
 // Why:      One call per pane provides both edges, so a pane never provides only one of them by accident.
 //
