@@ -29,6 +29,13 @@ use super::search_tests::{
     open,
     reader,
 };
+/// Search row type and toolkit models for the synthetic busy-with-rows state.
+use super::ui::SearchEntry;
+use slint::{
+    ModelRc,
+    VecModel,
+};
+use std::rc::Rc;
 /// An exact window size and settled layout.
 use super::sidebar_tests::{
     resize,
@@ -397,6 +404,38 @@ fn described(
         expected,
         "after {after} the search box's description is not the expected count text"
     );
+}
+
+/// Assistive tools hear Searching while filename rows are already present.
+#[test]
+fn search_box_says_searching_while_filename_rows_are_shown() {
+    let fixture = crate::test_scratch::scratch().expect("disposable accessible streaming project");
+    let reader = reader(fixture.path());
+    let window = &reader.window;
+    resize(window, 1100.0, 660.0);
+    open(window);
+    let field = only(window, "Search query");
+    window.set_search_query("needle".into());
+    window.set_search_busy(true);
+    let rows = vec![SearchEntry {
+        path: "needle-short.txt".into(),
+        detail: "File".into(),
+        preview: "".into(),
+    }];
+    window.set_search_entries(ModelRc::from(Rc::new(VecModel::from(rows))));
+    window.set_search_selected(0);
+    settle(window);
+    assert!(
+        window.get_search_busy() && window.get_search_entries().row_count() == 1,
+        "the busy-with-rows state was not applied"
+    );
+    described(
+        &field,
+        "Searching",
+        "filename rows shown while contents pending",
+    );
+    window.invoke_search_dismiss();
+    window.hide().expect("close accessible streaming window");
 }
 
 /// The search box's description counts the results for assistive tools,

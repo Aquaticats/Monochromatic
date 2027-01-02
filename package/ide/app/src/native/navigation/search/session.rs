@@ -61,7 +61,7 @@ pub(super) fn edit(
     window.set_search_query(raw.into());
     window.set_search_error("".into());
     window.set_search_busy(false);
-    present::rows(window, &search.hits, &search.scope);
+    present::rows(window, &search.hits, &search.scope, -1);
     search.worker.clear()?;
     if search.input.is_some() {
         search.edited = Some(Instant::now());
@@ -114,7 +114,7 @@ pub(super) fn close(
     search.hits.clear();
     window.set_search_open(false);
     window.set_search_busy(false);
-    present::rows(window, &search.hits, &search.scope);
+    present::rows(window, &search.hits, &search.scope, -1);
     if search.return_tree || !window.get_source_available() {
         window.invoke_focus_tree();
     } else {

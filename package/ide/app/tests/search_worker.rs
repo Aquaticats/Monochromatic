@@ -31,6 +31,10 @@ use std::{
         OsString,
     },
     fs,
+    io::{
+        BufWriter,
+        Write,
+    },
     os::unix::ffi::OsStringExt,
     sync::Arc,
     time::{
@@ -395,6 +399,76 @@ fn hidden_files_git_tracks_are_searched_and_git_metadata_is_not() {
                 hit.path
             );
         }
+    }
+}
+
+/// Regex that matches no run of ten letters in the one-letter-line fixture,
+///  while making ripgrep scan slowly enough for a partial reply to be observed.
+const SLOW_CONTENT_QUERY: &str = r"(?:\p{L}{10})";
+
+/// Number of tiny non-matching lines written in each prebuilt block.
+///  Many short lines make the content scan spend more time per byte than listing two filenames.
+const SLOW_CONTENT_LINES_PER_BLOCK: usize = 4_096;
+
+/// Number of record-limit-sized chunks in the slow content fixture.
+const SLOW_CONTENT_CHUNKS: usize = 2;
+
+/// Write a many-line non-matching text file so its content scan stays busy after filenames arrive.
+fn write_slow_content(path: &std::path::Path) {
+    let block = "x\n".repeat(SLOW_CONTENT_LINES_PER_BLOCK);
+    let clock = std::time::Instant::now();
+    let file = fs::File::create(path).expect("slow content fixture");
+    let mut writer = BufWriter::new(file);
+    let target = MAX_SEARCH_RECORD * SLOW_CONTENT_CHUNKS;
+    let mut written = 0;
+    while written < target {
+        writer
+            .write_all(block.as_bytes())
+            .expect("write slow content");
+        written += block.len();
+    }
+    writer.flush().expect("flush slow content");
+    assert!(
+        clock.elapsed() < Duration::from_secs(10),
+        "slow content fixture took too long to write"
+    );
+}
+
+/// Filename rows are published while the slow content search is still pending.
+#[test]
+fn filename_reply_arrives_while_content_search_is_still_pending() {
+    let fixture = memory_fixture::directory("ide-search-worker-stream-");
+    let match_name = format!("{SLOW_CONTENT_QUERY}-short.txt");
+    fs::write(fixture.path().join(&match_name), "x\n").expect("name fixture");
+    write_slow_content(&fixture.path().join("slow.txt"));
+    let mut worker =
+        SearchWorker::new(Workspace::new(fixture.path()).expect("workspace")).expect("worker");
+    worker
+        .request(SLOW_CONTENT_QUERY.to_string())
+        .expect("streaming search");
+    let start = Instant::now();
+    loop {
+        if let Some(reply) = worker.try_take().expect("search worker remains available") {
+            assert!(
+                !reply.results.paths_pending,
+                "content reply arrived before the much faster filename listing"
+            );
+            assert!(
+                reply.results.contents_pending,
+                "content search was not still pending when filenames arrived"
+            );
+            let paths = reply.results.paths.as_ref().expect("partial path results");
+            assert!(
+                paths.iter().any(|hit| hit.path.ends_with(&match_name)),
+                "partial filename rows lack the filename match"
+            );
+            break;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "filename search did not publish a partial reply"
+        );
+        std::thread::sleep(Duration::from_millis(1));
     }
 }
 

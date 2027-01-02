@@ -39,14 +39,34 @@ fn tick(
         Some(input) => input.content_only,
         None => false,
     };
+    // What: `previous` clones the currently selected hit before its row list is replaced.
+    // Why: The same row must remain selected when a later stream appends or reorders rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const selected = window.get_search_selected();
+    // const previous = search.hits[selected];
+    // ```
+    let previous = if window.get_search_selected() >= 0 {
+        search
+            .hits
+            .get(window.get_search_selected() as usize)
+            .cloned()
+    } else {
+        None
+    };
     let (hits, error) = present::results(&reply.results, content_only);
+    let pending = reply.results.contents_pending
+        || (!content_only && reply.results.paths_pending);
+    let selected = present::selection(&hits, previous.as_ref());
     search.hits = hits;
     window.set_search_error(error.into());
-    window.set_search_busy(false);
-    present::rows(window, &search.hits, &reply.scope);
+    window.set_search_busy(pending);
+    present::rows(window, &search.hits, &reply.scope, selected);
     tracing::debug!(
         generation = reply.generation,
         results = search.hits.len(),
+        pending,
         "presented native search results"
     );
     return Ok(());

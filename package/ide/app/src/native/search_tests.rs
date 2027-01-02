@@ -24,7 +24,15 @@ use crate::native::waiting_tests::{
     Waiting,
 };
 /// Project boundary creation reads only disposable fixtures.
-use ide_app::workspace::Workspace;
+use ide_app::{
+    search::MAX_SEARCH_RECORD,
+    workspace::Workspace,
+};
+/// Buffered writes create the slow content fixture without many small system calls.
+use std::io::{
+    BufWriter,
+    Write,
+};
 /// Real toolkit key events drive capture before focused input handling.
 use slint::{
     ComponentHandle,
@@ -58,6 +66,39 @@ pub(super) struct Reader {
     source: Rc<RefCell<State>>,
     /// Drop ends polling and releases the worker owners.
     _timer: Timer,
+}
+
+/// Regex that matches no run of ten letters in the one-letter-line fixture,
+///  while making ripgrep scan slowly enough for a partial reply to be observed.
+pub(super) const SLOW_CONTENT_QUERY: &str = r"(?:\p{L}{10})";
+
+/// Number of tiny non-matching lines written in each prebuilt block.
+///  Many short lines make the content scan spend more time per byte than listing two filenames.
+const SLOW_CONTENT_LINES_PER_BLOCK: usize = 4_096;
+
+/// Number of record-limit-sized chunks in the slow content fixture,
+///  enough to outlast the native timer period before the final reply replaces the partial one.
+const SLOW_CONTENT_CHUNKS: usize = 8;
+
+/// Write a many-line non-matching text file with bounded setup time.
+pub(super) fn write_slow_content(path: &Path) {
+    let block = "x\n".repeat(SLOW_CONTENT_LINES_PER_BLOCK);
+    let clock = Instant::now();
+    let file = fs::File::create(path).expect("slow content fixture");
+    let mut writer = BufWriter::new(file);
+    let target = MAX_SEARCH_RECORD * SLOW_CONTENT_CHUNKS;
+    let mut written = 0;
+    while written < target {
+        writer
+            .write_all(block.as_bytes())
+            .expect("write slow content");
+        written += block.len();
+    }
+    writer.flush().expect("flush slow content");
+    assert!(
+        clock.elapsed() < Duration::from_secs(10),
+        "slow content fixture took too long to write"
+    );
 }
 
 /// Bind a source-empty reader so the first successful search result controls initial installation.
@@ -216,6 +257,56 @@ fn native_search_orders_results_filters_contents_and_reveals_source_lines() {
     assert!(!reader.window.get_search_open());
     assert_eq!(reader.window.get_source_text(), text.as_str());
     reader.window.hide().expect("close search reader");
+}
+
+/// Filename rows appear and can be chosen and opened while contents still search,
+///  and the window keeps saying Searching until contents finish or the choice closes it.
+#[test]
+fn filename_rows_are_choosable_while_content_search_is_still_running() {
+    let fixture = crate::test_scratch::scratch().expect("disposable streaming search project");
+    let text = "x\n";
+    let match_name = format!("{SLOW_CONTENT_QUERY}-short.txt");
+    fs::write(fixture.path().join(&match_name), text).expect("name fixture");
+    write_slow_content(&fixture.path().join("slow.txt"));
+    let reader = reader(fixture.path());
+    {
+        let mut waiting = Waiting::eventually();
+        while !(row(&reader.window, match_name.as_str()).is_some()) {
+            waiting.step(NAVIGATION_UNREACHED);
+        }
+    }
+    open(&reader.window);
+    reader
+        .window
+        .invoke_search_edited(SharedString::from(SLOW_CONTENT_QUERY));
+    {
+        let mut waiting = Waiting::eventually();
+        while reader.window.get_search_entries().row_count() == 0 {
+            waiting.step("filename rows did not arrive while contents kept searching");
+        }
+    }
+    assert!(
+        reader.window.get_search_busy(),
+        "the window stopped saying Searching while contents still ran"
+    );
+    assert_eq!(
+        reader
+            .window
+            .get_search_entries()
+            .row_data(0)
+            .expect("partial filename row")
+            .path,
+        match_name.as_str()
+    );
+    key(&reader.window, Key::Return);
+    {
+        let mut waiting = Waiting::eventually();
+        while reader.window.get_source_text() != text {
+            waiting.step("partial filename row did not open its source");
+        }
+    }
+    assert!(!reader.window.get_search_open());
+    reader.window.hide().expect("close streaming search reader");
 }
 
 /// An asynchronous open and a later same-file request must not move keyboard focus behind the open overlay.

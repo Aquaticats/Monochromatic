@@ -45,6 +45,36 @@ pub(super) fn results(
 }
 
 /// What:
+///  `selection` keeps the previously selected hit selected by identity when the new list still holds it,
+///  and otherwise selects the first new row.
+/// Why:
+///  Progress updates add rows later without changing which row the user selected.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function selection(hits: SearchHit[], previous: SearchHit | undefined): number {
+///   if (previous !== undefined) { const index = hits.indexOf(previous); if (index >= 0) return index; }
+///   return hits.length === 0 ? -1 : 0;
+/// }
+/// ```
+pub(super) fn selection(
+    hits: &[SearchHit],
+    previous: Option<&SearchHit>,
+) -> i32 {
+    if let Some(previous) = previous {
+        for (index, hit) in hits.iter().enumerate() {
+            if hit == previous {
+                return index as i32;
+            }
+        }
+    }
+    if hits.is_empty() {
+        return -1;
+    }
+    return 0;
+}
+
+/// What:
 ///  `&[SearchHit]` borrows a variable-length list instead of owning `Vec<SearchHit>` or requiring `[T; N]`.
 /// Why:
 ///  Rendering labels must not consume the paths later used by the open callback.
@@ -57,6 +87,7 @@ pub(super) fn rows(
     window: &AppWindow,
     hits: &[SearchHit],
     scope: &Path,
+    selected: i32,
 ) {
     let mut rows = Vec::with_capacity(hits.len());
     for hit in hits {
@@ -83,6 +114,44 @@ pub(super) fn rows(
         });
     }
     window.set_search_entries(ModelRc::from(Rc::new(VecModel::from(rows))));
-    window.set_search_selected(if hits.is_empty() { -1 } else { 0 });
+    window.set_search_selected(selected);
     window.invoke_reset_search_scroll();
+}
+
+/// Selection identity survives row insertion into the full result model.
+#[cfg(test)]
+mod tests {
+    use super::selection;
+    use ide_app::search::{
+        SearchHit,
+        SearchKind,
+    };
+    use std::path::PathBuf;
+
+    /// One content hit with a unique path and line.
+    fn content(path: &str, line: usize) -> SearchHit {
+        return SearchHit {
+            path: PathBuf::from(path),
+            kind: SearchKind::Content {
+                line,
+                preview: "text".to_string(),
+                truncated: false,
+            },
+        };
+    }
+
+    /// A content row selected before path rows arrive keeps its new index.
+    #[test]
+    fn selected_hit_follows_its_new_index_when_earlier_rows_arrive() {
+        let selected = content("/project/src/lib.rs", 3);
+        assert_eq!(selection(&[selected.clone()], Some(&selected)), 0);
+        let path_hit = SearchHit {
+            path: PathBuf::from("/project/src/lib.rs"),
+            kind: SearchKind::Path,
+        };
+        let later = vec![path_hit, selected.clone()];
+        assert_eq!(selection(&later, Some(&selected)), 1);
+        assert_eq!(selection(&[], None), -1);
+        assert_eq!(selection(&later, None), 0);
+    }
 }
