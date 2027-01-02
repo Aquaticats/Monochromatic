@@ -33,7 +33,7 @@ fn processor_time_of_this_thread() -> Duration {
     let nanoseconds: u64 = text
         .split_whitespace()
         .next()
-        .and_then(|word| word.parse().ok())
+        .and_then(|word| return word.parse().ok())
         .unwrap_or(0);
     return Duration::from_nanos(nanoseconds);
 }
