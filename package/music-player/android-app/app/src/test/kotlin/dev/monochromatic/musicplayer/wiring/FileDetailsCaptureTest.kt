@@ -14,7 +14,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,7 +58,7 @@ private const val CAPTURE_FILE: String = "Bright Tide.flac"
 private const val CAPTURE_TITLE: String = "Bright Tide"
 
 /** Other invented file names in the same folder, standing in the dimmed list. */
-private val OTHER_FILES: List&lt;String&gt; = listOf(
+private val OTHER_FILES: List<String> = listOf(
     "Cold Water.flac",
     "Five Bells.flac",
     "Gull Cry.flac",
@@ -74,7 +73,7 @@ private val OTHER_FILES: List&lt;String&gt; = listOf(
 class FileDetailsCaptureTest {
     /** Activity rule that hosts the real player and its dialog window. */
     @get:Rule
-    val composeTestRule = createAndroidComposeRule&lt;ComponentActivity&gt;()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     /** Controller over a fake engine; nothing is played. */
     private val controller = PlayerController(ReportingAudioEngine())
@@ -89,7 +88,7 @@ class FileDetailsCaptureTest {
     )
 
     /** Invented songs of the one folder, the inspected song first. */
-    private val songs: List&lt;Track&gt; = (listOf(CAPTURE_FILE) + OTHER_FILES).mapIndexed { index, name ->
+    private val songs: List<Track> = (listOf(CAPTURE_FILE) + OTHER_FILES).mapIndexed { index, name ->
         Track(uri = "content://$CAPTURE_AUTHORITY/document/$index-$name", displayPath = "$CAPTURE_FOLDER/$name")
     }
 
@@ -180,10 +179,10 @@ class FileDetailsCaptureTest {
         val wmg = wmgClass.getMethod("getInstance").invoke(null)
         val viewsField = wmgClass.getDeclaredField("mViews").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
-        val views = viewsField.get(wmg) as List&lt;View&gt;
+        val views = viewsField.get(wmg) as List<View>
         val metrics = context.resources.displayMetrics
-        val widthPx = metrics.widthPixels.takeIf { it &gt; 0 } ?: views.maxOf { it.width + it.left }
-        val heightPx = metrics.heightPixels.takeIf { it &gt; 0 } ?: views.maxOf { it.height + it.top }
+        val widthPx = metrics.widthPixels.takeIf { it > 0 } ?: views.maxOf { it.width + it.left }
+        val heightPx = metrics.heightPixels.takeIf { it > 0 } ?: views.maxOf { it.height + it.top }
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val report = StringBuilder()
@@ -192,7 +191,7 @@ class FileDetailsCaptureTest {
             val x = params?.x ?: view.left
             val y = params?.y ?: view.top
             report.append("view ${view.javaClass.name} ${view.width}x${view.height} at $x,$y\n")
-            if (view.width &gt; 0 &amp;&amp; view.height &gt; 0) {
+            if (view.width > 0 && view.height > 0) {
                 canvas.save()
                 canvas.translate(x.toFloat(), y.toFloat())
                 view.draw(canvas)
@@ -204,7 +203,7 @@ class FileDetailsCaptureTest {
     }
 
     /** First candidate interaction that resolves to a node, trying each finder in turn. */
-    private fun firstExisting(candidates: List&lt;SemanticsNodeInteraction&gt;): SemanticsNodeInteraction {
+    private fun firstExisting(candidates: List<SemanticsNodeInteraction>): SemanticsNodeInteraction {
         for (candidate in candidates) {
             try {
                 if (candidate.fetchSemanticsNodes().isNotEmpty()) {
@@ -269,7 +268,7 @@ class FileDetailsCaptureTest {
         val into = File(folder).apply { mkdirs() }
         val bitmap = wholeWindowBitmap()
         println("CAPTURE $name bitmap=${bitmap.width}x${bitmap.height}")
-        File(into, "$name.png").outputStream().use { out -&gt;
+        File(into, "$name.png").outputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
     }
