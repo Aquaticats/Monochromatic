@@ -186,7 +186,7 @@ export component SeekRow inherits HorizontalLayout {
     // bar. Every digit has one width and the duration reserves its minute places, so seconds changing never alter it.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Least height of the row: a 48 px target or a taller clock line, so the row grows with the text.
-    property <length> row-height: max(root.target, m-time.preferred-height);
+    out property <length> row-height: max(root.target, m-time.preferred-height);
     // Center of the handle along the bar, between half a handle width inside each end, rounded to a whole pixel. At
     // position 0 the handle's left edge sits on the track start and at the end its right edge sits on the track end, so
     // the track is never hidden behind the handle's gap.
