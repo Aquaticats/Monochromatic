@@ -168,10 +168,7 @@ fn who_with_route(route: &str) -> WhoAsked {
     // const environment = new Map([['MVM_GCLOUD_NETWORK', route]]);
     // ```
     let mut environment: HashMap<OsString, OsString> = HashMap::new();
-    environment.insert(
-        OsString::from("MVM_GCLOUD_NETWORK"),
-        OsString::from(route),
-    );
+    environment.insert(OsString::from("MVM_GCLOUD_NETWORK"), OsString::from(route));
     // What: the command's caller with the exec words and its own environment.
     // Why:  the route reader reads only this value.
     //

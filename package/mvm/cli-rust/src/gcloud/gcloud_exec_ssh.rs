@@ -15,14 +15,14 @@
 /// Declare the socket naming and folder of a kept Google Cloud connection.
 #[path = "kept_socket.rs"]
 mod kept_socket;
+/// Re-export the route reader for the Google Cloud route tests.
+#[cfg(test)]
+pub(crate) use kept_socket::network_route;
 /// Re-export the socket folder and path readers for the exec answer.
 pub(crate) use kept_socket::{
     kept_connection_folder,
     kept_connection_socket,
 };
-/// Re-export the route reader for the Google Cloud route tests.
-#[cfg(test)]
-pub(crate) use kept_socket::network_route;
 
 /// Import who asked for a command.
 /// What:
