@@ -111,7 +111,8 @@ on the shared branch or on branches based on it:
   `PlayerHost.kt` stays the only host and hands its state over in one file for each part (`WholeWindow…kt`).
   The whole Android suite there,
   with no class left out,
-  is green since `35ef0964fb6` (2027-01-02T03:23):
+  is green at `36c0548cd4f`,
+  which holds `main` of 03:38:
   2,918 tests,
   lint and detekt without a finding.
   The desktop is green at `ab3dc29c445`,
@@ -135,8 +136,16 @@ on the shared branch or on branches based on it:
     an agent writes its page
     (`docs/troubleshooting-compose-forgets-a-layout-that-reads-a-derived-state-while-states-are-written`).
   What is left:
-  - the pictures of the newest state on the tablet at large text;
-  - the late frames while scrolling.
+  - **Search is slower than in the old app** (found 2027-01-02T03:44 on the tablet).
+    Each letter typed takes 37 to 428 ms until its slowest frame is done,
+    against 17 to 49,
+    and a typical frame while the matches scroll takes 14 ms against 9.
+    The time goes into building and measuring the rows of matches;
+    the alpha waits for its repair;
+  - the other lists and pages have not been timed beside the old app yet:
+    folders,
+    Settings,
+    opening a page and turning the screen.
   Scrolling the songs took 19 ms a frame on the tablet against 8 to 14 in the old app;
   since `1f525fd0246` a typical frame is level with it (14,
     9 and 14 ms against 9,
@@ -155,9 +164,9 @@ on the shared branch or on branches based on it:
     in the released app too (`048465d3c81`);
   - each text of a row was laid out four times (`7f1dd92f8d4`).
   Still open there:
-  19 of about 1,290 frames were late against 11 in the old app at `47d3bdefe3f`.
-  Since then a layout reads the sizes of its children while it measures and not while the screen is composed;
-  the next measurement shows what that changes.
+  the song list is level with the old app since `ad1421511af`:
+  in six rounds taken in turns 9 frames were late against 8.
+  This holds for the song list only.
   The tablet was toured at system text sizes 1.3 and 2.0 beside the old app on 2027-01-02,
   and what it showed is mended:
   the number boxes of Text size,
