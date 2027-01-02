@@ -8735,10 +8735,13 @@ none is waited out or retried on the moved head yet:
 ### Output and exit status
 
 A commit that brings a function whose body stands word for word somewhere else in the repository still lands,
-and its standard error carries one warning line for each such copy:
+and its standard error carries one warning line for each such body:
 `` `seek` in package/a/src/x.rs:1 is the same, word for word, as `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use. ``
+The line names the new places first and where the body stood before last,
+at most `SHARED_PATHS_NAMED` places and ` and more` without a count when more stand;
+a body that stood nowhere before says `Use one of them` instead of `the one that is there`.
 The warning is a JSONL `warning` event with code `commit/copied-functions`.
-It names at most ten copies,
+It prints at most ten copied bodies,
 then one line says how many more the commit brings,
 `2 more copied functions are in this commit.` It never stops the commit and never changes its exit status,
 and each place it names is checked in the committer's tree first.
@@ -8755,7 +8758,7 @@ that the commit service keeps under the common Git directory.
 A missing index is quiet,
 an index that cannot be read is named in the service log and contributes no place,
 and every place an old index names is checked in the committer's tree before it is printed.
-Two copies in one commit are still named without an index,
+Two new places of one body in one commit are still named on one line without an index,
 because the commit's changed files are compared with each other too.
 
 The look costs a commit little.

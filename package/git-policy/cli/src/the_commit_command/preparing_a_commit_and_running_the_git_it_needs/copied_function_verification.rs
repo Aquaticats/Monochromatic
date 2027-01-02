@@ -1,7 +1,7 @@
 //! What:
 //!  Reads a hit's language,
 //!  finds the function with its checksum in the committer's own tree,
-//!  and words the sentence a person reads for one copy.
+//!  and words the one sentence a person reads for one copied body.
 //! Why:
 //!  An index may name a place that stands only on another branch or has changed since;
 //!  checking the file in the committer's tree before naming it keeps the note true.
@@ -72,6 +72,19 @@ use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keepin
 /// import { MAX_FIXED_BYTES } from '@monochromatic-dev/waits-logs-and-checksums';
 /// ```
 use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+/// What:
+///  How many paths one message names before it leaves the rest out,
+///  which this crate's printed refusals and slot reports share.
+/// Why:
+///  One copied body can stand in dozens of files,
+///  and a line that listed every one of them would be unreadable,
+///  so the place list uses the package's own bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHARED_PATHS_NAMED } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 /// What:
 ///  The ordered set of paths changed by this commit,
 ///  including deletions.
@@ -185,26 +198,106 @@ pub(crate) fn verified_function_at(
 }
 
 /// What:
-///  The sentence naming both places of one copied function and what the person can do.
-///  `String` owns the built sentence because it outlives the borrowed records.
+///  One place a copied body stands,
+///  carrying its path bytes,
+///  the function's name there and its first line.
 /// Why:
-///  One wording serves every note so a reader sees the same advice at every call site.
+///  A sentence names each place with the same three values,
+///  and the places outlive the index records they came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const copySentence = (incoming, other) => `\`${incoming.name}\` in ${display(incoming.path)}:${incoming.line} is the same, word for word, as \`${other.name}\` in ${display(other.path)}:${other.line}. Use the one that is there, or move it into a package both use.`;
+/// type NamedPlace = { path: Uint8Array; name: string; line: number };
+/// ```
+pub(crate) struct NamedPlace {
+    /// The place's repository-relative path as raw bytes.
+    pub(crate) path: Vec<u8>,
+    /// The name of the function at that place.
+    pub(crate) name: String,
+    /// The one-based line where that function starts.
+    pub(crate) line: usize,
+}
+
+/// What:
+///  One place written as `` `name` in path:line ``.
+///  `String` owns the text because the sentence joins it with the other places.
+/// Why:
+///  Every place in one sentence is written the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeWords = (place: NamedPlace) => `\`${place.name}\` in ${display(place.path)}:${place.line}`;
+/// ```
+fn place_words(place: &NamedPlace) -> String {
+    let path: String = String::from_utf8_lossy(place.path.as_slice()).into_owned();
+    return format!("`{}` in {path}:{}", place.name, place.line);
+}
+
+/// What:
+///  The one sentence naming a copied body at its new places first and where it stood before last,
+///  and what the person can do.
+///  `String` owns the built sentence because it outlives the borrowed places.
+/// Why:
+///  One wording serves every note,
+///  a place list longer than `SHARED_PATHS_NAMED` is shortened with no number,
+///  and a body that stood nowhere before does not offer "the one that is there".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copySentence = (newPlaces: NamedPlace[], oldPlaces: NamedPlace[]): string => {
+///   const places = [...newPlaces, ...oldPlaces];
+///   const shown = places.slice(0, SHARED_PATHS_NAMED);
+///   const others = shown.slice(1).map(placeWords);
+///   const listed = places.length > shown.length ? `${others.join(', ')} and more` : joinWithAnd(others);
+///   const advice = oldPlaces.length === 0 ? 'Use one of them, or move it into a package both use.' : 'Use the one that is there, or move it into a package both use.';
+///   return `${placeWords(shown[0])} is the same, word for word, as ${listed}. ${advice}`;
+/// };
 /// ```
 pub(crate) fn copy_sentence(
-    incoming_path: &[u8],
-    incoming_name: &str,
-    incoming_line: usize,
-    other_path: &[u8],
-    other_name: &str,
-    other_line: usize,
+    new_places: &[NamedPlace],
+    old_places: &[NamedPlace],
 ) -> String {
-    let from: String = String::from_utf8_lossy(incoming_path).into_owned();
-    let to: String = String::from_utf8_lossy(other_path).into_owned();
+    // What: the first new place is the subject of the sentence, so a body that stood before is compared against its new place.
+    // Why:  a commit always brings at least one new place, and the new places come first.
+    let subject: &NamedPlace = &new_places[0];
+    // What: the number of places the line shows, at most the package's shared bound.
+    // Why:  a body in dozens of files would turn the one line into a list nobody reads.
+    let total: usize = new_places.len() + old_places.len();
+    let shown_count: usize = SHARED_PATHS_NAMED.min(total);
+    // What: the shown places after the subject, written out.
+    // Why:  they become the list after `as`.
+    let mut others: Vec<String> = Vec::new();
+    for place in new_places
+        .iter()
+        .chain(old_places.iter())
+        .skip(1)
+        .take(shown_count.saturating_sub(1))
+    {
+        others.push(place_words(place));
+    }
+    // What: the places after `as`, joined with commas and the last with ` and `, or ` and more` without a count.
+    // Why:  a reader sees every shown place and that the list is shortened.
+    let listed: String = if total > shown_count {
+        format!("{} and more", others.join(", "))
+    } else if others.len() == 1 {
+        // What: copy the one other place's text out of the list.
+        // Why:  the sentence owns its text.
+        others[0].clone()
+    } else {
+        // What: all but the last other place with commas, then ` and ` and the last.
+        // Why:  a person reads the last place as the end of the list.
+        let last_index: usize = others.len() - 1;
+        format!("{} and {}", others[..last_index].join(", "), others[last_index])
+    };
+    // What: the advice says to use the one that is there only when the body stood somewhere before.
+    // Why:  with every place new, there is no old one to point at.
+    let advice: &str = if old_places.is_empty() {
+        "Use one of them, or move it into a package both use."
+    } else {
+        "Use the one that is there, or move it into a package both use."
+    };
     return format!(
-        "`{incoming_name}` in {from}:{incoming_line} is the same, word for word, as `{other_name}` in {to}:{other_line}. Use the one that is there, or move it into a package both use."
+        "{} is the same, word for word, as {listed}. {advice}",
+        place_words(subject)
     );
 }

@@ -482,16 +482,25 @@ fn the_new_places_come_first_and_where_it_stood_before_comes_last() {
     let repo: PathBuf = repository_with_base(
         &fixture,
         "repo",
-        &[("package/b/src/y.rs", source.as_str())],
+        &[
+            ("package/b/src/y.rs", source.as_str()),
+            ("package/b/src/z.rs", source.as_str()),
+        ],
     );
     let main_index: PathBuf = index_path(repo.as_path());
-    let place: IndexedFile = indexed_place(
+    let y_place: IndexedFile = indexed_place(
         "package/b/src/y.rs",
         Language::Rust,
         "seek",
         source.as_str(),
     );
-    write_index(main_index.as_path(), &[place], b"main");
+    let z_place: IndexedFile = indexed_place(
+        "package/b/src/z.rs",
+        Language::Rust,
+        "seek",
+        source.as_str(),
+    );
+    write_index(main_index.as_path(), &[y_place, z_place], b"main");
     write_file(repo.as_path(), "package/a/src/c.rs", source.as_str());
     write_file(repo.as_path(), "package/a/src/a.rs", source.as_str());
     git(
@@ -517,7 +526,58 @@ fn the_new_places_come_first_and_where_it_stood_before_comes_last() {
     assert_eq!(lines.len(), 1, "{said}");
     assert_eq!(
         lines[0],
-        "`seek` in package/a/src/a.rs:1 is the same, word for word, as `seek` in package/a/src/c.rs:1 and `seek` in package/b/src/y.rs:1. Use the one that is there, or move it into a package both use."
+        "`seek` in package/a/src/a.rs:1 is the same, word for word, as `seek` in package/a/src/c.rs:1, `seek` in package/b/src/y.rs:1 and `seek` in package/b/src/z.rs:1. Use the one that is there, or move it into a package both use."
+    );
+    remove_settled(&fixture);
+}
+
+/// A function moved from one file to another inside one commit says nothing.
+#[test]
+fn a_function_moved_inside_one_commit_stays_silent() {
+    let fixture: Fixture = fixture("copied-function-move");
+    let source: String = rust_function("seek", 91);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/a/src/old.rs", source.as_str())],
+    );
+    let main_index: PathBuf = index_path(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/a/src/old.rs",
+        Language::Rust,
+        "seek",
+        source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    std::fs::remove_file(repo.join("package/a/src/old.rs")).expect("the old file goes");
+    write_file(repo.as_path(), "package/a/src/new.rs", source.as_str());
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "package/a/src/old.rs",
+            "package/a/src/new.rs",
+        ],
+    );
+    let observed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=move",
+            "--",
+            "package/a/src/old.rs",
+            "package/a/src/new.rs",
+        ],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(
+        copy_lines(said.as_str()).is_empty(),
+        "a move within one commit names no copy: {said}"
     );
     remove_settled(&fixture);
 }
@@ -553,10 +613,9 @@ fn places_beyond_the_shared_bound_are_left_out_with_no_count() {
         named.push(format!("`seek` in package/a/src/f{index:03}.rs:1"));
     }
     let expected: String = format!(
-        "{} is the same, word for word, as {} and {}. Use one of them, or move it into a package both use.",
+        "{} is the same, word for word, as {} and more. Use one of them, or move it into a package both use.",
         named[0],
-        named[1..named.len() - 1].join(", "),
-        named[named.len() - 1]
+        named[1..].join(", ")
     );
     assert_eq!(lines[0], expected);
     for index in SHARED_PATHS_NAMED..SHARED_PATHS_NAMED + 2 {

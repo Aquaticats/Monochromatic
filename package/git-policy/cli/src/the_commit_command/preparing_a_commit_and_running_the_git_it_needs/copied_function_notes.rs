@@ -6,7 +6,7 @@
 //!  and verifying each hit in the committer's own tree.
 //! Why:
 //!  The decision says the note never stops a commit,
-//!  names at most ten copies with a count of the rest,
+//!  names at most ten copied bodies with a count of the rest,
 //!  and costs a one-file commit no extra Git process when the changed bytes are already known.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,15 +30,17 @@
 use super::copied_function_index_file::copies_in_index;
 /// What:
 ///  The verification of one indexed place in the committer's tree,
+///  the record of one named place,
 ///  and the sentence wording.
 /// Why:
 ///  The tree check and the wording stay in one file of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { copySentence, verifiedFunctionAt } from './copied_function_verification.ts';
+/// import { type NamedPlace, copySentence, verifiedFunctionAt } from './copied_function_verification.ts';
 /// ```
 use super::copied_function_verification::{
+    NamedPlace,
     copy_sentence,
     verified_function_at,
 };
@@ -244,56 +246,56 @@ pub(crate) const COPIED_FUNCTION_WARNING_CODE: &str = "commit/copied-functions";
 const AT_MOST_COPY_LINES: usize = 10;
 
 /// What:
-///  One copy pair:
-///  the incoming function's path,
-///  line and checksum,
-///  and one other place's path,
-///  line and checksum.
+///  One place a copied body stands:
+///  its path,
+///  first line and body checksum.
 /// Why:
-///  The set dedups a pair reported by the index and by the batch comparison.
+///  The set under one body's checksum dedups a place reported by the index and by the batch comparison,
+///  and its field order sorts places by path and line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CopyPair = { incomingPath: Uint8Array; incomingLine: number; incomingChecksum: bigint; otherPath: Uint8Array; otherLine: number; otherChecksum: bigint };
+/// type CopyPlace = { path: Uint8Array; line: number; checksum: bigint };
 /// ```
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-struct CopyPair {
-    /// The incoming file's path bytes.
-    incoming_path: Vec<u8>,
-    /// The incoming function's first line.
-    incoming_line: usize,
-    /// The incoming function's body checksum.
-    incoming_checksum: u64,
-    /// The other place's path bytes.
-    other_path: Vec<u8>,
-    /// The other place's indexed first line.
-    other_line: usize,
-    /// The other place's body checksum.
-    other_checksum: u64,
+struct CopyPlace {
+    /// The place's path bytes.
+    path: Vec<u8>,
+    /// The place's indexed first line.
+    line: usize,
+    /// The body checksum shared by every place of one body.
+    checksum: u64,
 }
 
 /// What:
-///  Adds every copy of one query into the pair set.
+///  Adds every place of one copy query into its body's place set.
 /// Why:
-///  The index and the empty-batch comparison feed the same deduplicated answer.
+///  The index and the empty-batch comparison feed the same deduplicated places,
+///  and a body's places are gathered under its checksum so they make one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectCopies(copies: FunctionCopy[], pairs: Set<CopyPair>): void
+/// function collectCopies(copies: FunctionCopy[], places: Map<bigint, Set<CopyPlace>>): void
 /// ```
 fn collect_copies(
     copies: Vec<FunctionCopy>,
-    pairs: &mut BTreeSet<CopyPair>,
+    places: &mut BTreeMap<u64, BTreeSet<CopyPlace>>,
 ) {
     for copy in copies {
+        let checksum: u64 = copy.function.body_checksum;
+        // What: the body's place set, made empty the first time this body is seen.
+        // Why:  every place of one body gathers under its checksum so the body makes one line.
+        let group: &mut BTreeSet<CopyPlace> = places.entry(checksum).or_default();
+        group.insert(CopyPlace {
+            path: copy.path.clone(),
+            line: copy.function.first_line,
+            checksum,
+        });
         for place in copy.other_places {
-            pairs.insert(CopyPair {
-                incoming_path: copy.path.clone(),
-                incoming_line: copy.function.first_line,
-                incoming_checksum: copy.function.body_checksum,
-                other_path: place.path,
-                other_line: place.first_line,
-                other_checksum: place.body_checksum,
+            group.insert(CopyPlace {
+                path: place.path,
+                line: place.first_line,
+                checksum: place.body_checksum,
             });
         }
     }
@@ -413,7 +415,7 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
     if incoming_files.is_empty() {
         return Vec::new();
     }
-    let mut pairs: BTreeSet<CopyPair> = BTreeSet::new();
+    let mut places_by_checksum: BTreeMap<u64, BTreeSet<CopyPlace>> = BTreeMap::new();
     let mut any_index_read: bool = false;
     // What: `match` reads the one repository index, or logs the reason it was skipped.
     // Why:  A missing index is ordinary and quiet, while a damaged one is named in the log.
@@ -426,7 +428,7 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         Ok(None) => {}
         Ok(Some(copies)) => {
             any_index_read = true;
-            collect_copies(copies, &mut pairs);
+            collect_copies(copies, &mut places_by_checksum);
         }
         Err(reason) => {
             warn(
@@ -443,40 +445,62 @@ pub(crate) fn copied_function_notes<F: RepositoryFacts>(
         if let Ok(mut empty_index) = open_index(empty_bytes.as_slice())
             && let Ok(copies) = empty_index.find_copies(incoming_files.as_slice())
         {
-            collect_copies(copies, &mut pairs);
+            collect_copies(copies, &mut places_by_checksum);
         }
     }
-    let mut sentences: Vec<String> = Vec::new();
-    for pair in pairs {
-        if lies_under_left_out_folder(pair.other_path.as_slice()) {
+    let mut lines: BTreeMap<CopyPlace, String> = BTreeMap::new();
+    for (checksum, places) in places_by_checksum {
+        let mut new_places: Vec<NamedPlace> = Vec::new();
+        let mut old_places: Vec<NamedPlace> = Vec::new();
+        for place in places {
+            // What: a place whose exact path, line and checksum this commit brought is a new place.
+            // Why:  the new places come first in the line and need no tree read.
+            if let Some(name) = names.get(&(place.path.clone(), place.line, place.checksum)) {
+                new_places.push(NamedPlace {
+                    path: place.path,
+                    name: name.clone(),
+                    line: place.line,
+                });
+                continue;
+            }
+            // What: a place under a left-out `doc/` folder is dropped before it is verified.
+            // Why:  measuring programs under `doc/` are copied on purpose and never named.
+            if lies_under_left_out_folder(place.path.as_slice()) {
+                continue;
+            }
+            // What: every other place is checked in the committer's own tree before it is named.
+            // Why:  an index may name a place that stands only on another branch or has changed since.
+            let Some((other_name, other_line)) = verified_function_at(
+                place.path.as_slice(),
+                place.checksum,
+                root,
+                &new_bytes,
+                &changed_set,
+            ) else {
+                continue;
+            };
+            old_places.push(NamedPlace {
+                path: place.path,
+                name: other_name,
+                line: other_line,
+            });
+        }
+        // What: a body with fewer than two surviving places names nothing.
+        // Why:  a function moved from its old path to a new one in one commit leaves only the new place.
+        if new_places.len() + old_places.len() < 2 {
             continue;
         }
-        let Some((other_name, other_line)) = verified_function_at(
-            pair.other_path.as_slice(),
-            pair.other_checksum,
-            root,
-            &new_bytes,
-            &changed_set,
-        ) else {
-            continue;
+        // What: the first new place keys the body's line in the commit's output order.
+        // Why:  bodies are reported by the path and line of their first new place, as before.
+        let first_new: &NamedPlace = &new_places[0];
+        let key: CopyPlace = CopyPlace {
+            path: first_new.path.clone(),
+            line: first_new.line,
+            checksum,
         };
-        let incoming_name: String = match names.get(&(
-            pair.incoming_path.clone(),
-            pair.incoming_line,
-            pair.incoming_checksum,
-        )) {
-            Some(found) => found.clone(),
-            None => String::from("a function"),
-        };
-        sentences.push(copy_sentence(
-            pair.incoming_path.as_slice(),
-            incoming_name.as_str(),
-            pair.incoming_line,
-            pair.other_path.as_slice(),
-            other_name.as_str(),
-            other_line,
-        ));
+        lines.insert(key, copy_sentence(new_places.as_slice(), old_places.as_slice()));
     }
+    let mut sentences: Vec<String> = lines.into_values().collect();
     if sentences.len() > AT_MOST_COPY_LINES {
         let more: usize = sentences.len() - AT_MOST_COPY_LINES;
         sentences.truncate(AT_MOST_COPY_LINES);
