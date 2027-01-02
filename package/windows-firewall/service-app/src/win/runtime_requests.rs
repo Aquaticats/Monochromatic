@@ -11,20 +11,17 @@
 //! ```
 
 /// What:
-///     `std::sync::{ atomic::{ AtomicBool, Ordering }, mpsc::Sender }` share the client-left flag
+///     `std::sync::{ atomic::Ordering, mpsc::Sender }` share the memory ordering
 ///     and channel senders with observation workers.
 /// Why:
 ///     Observation workers hand changes back and stop when their client left before applying.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared cancellation flag and channel sender.
+/// // Shared cancellation ordering and channel sender.
 /// ```
 use std::sync::{
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
+    atomic::Ordering,
     mpsc::Sender,
 };
 /// What:

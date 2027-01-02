@@ -803,16 +803,15 @@ fn a_client_that_leaves_before_its_change_is_applied_leaves_the_firewall_unchang
     };
     crate::win::runtime_requests::handle_pipe_job(&mut runtime, *job);
     let change = loop {
-        match receiver
+        if let crate::win::runtime::RuntimeEvent::ChangeReady {
+            change,
+        } = receiver
             .recv_timeout(std::time::Duration::from_secs(
                 TAKING_REQUEST_LIMIT_SECONDS + 4,
             ))
             .expect("the observation ends")
         {
-            crate::win::runtime::RuntimeEvent::ChangeReady {
-                change,
-            } => break change,
-            _ => {}
+            break change;
         }
     };
     close_sender.send(()).expect("the client is told to leave");
