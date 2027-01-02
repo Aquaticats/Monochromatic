@@ -521,6 +521,65 @@ Exiting runner...
 After both jobs `gh api repos/<owner>/mac-job-ways-trial/actions/runners` answered
 `{"runners":[],"total_count":0}`.
 
+#### 3. Ending one job while another runs
+
+Two fresh runners were started at 2027-01-02T05:06:07Z in `runner-one` and `runner-two`
+with labels `mac-job-user-e` and `mac-job-user-f`.
+Two runs of workflow `one-user-two-jobs.yml` were dispatched at 05:06:22Z,
+the first with `role=leave-detached` on label `mac-job-user-e`
+and the second with `role=stay-green` on label `mac-job-user-f`.
+GitHub's job records printed:
+
+```text
+53252007970  trial-job-e  started 2027-01-02T05:06:26Z
+53252010740  trial-job-f  started 2027-01-02T05:06:28Z
+```
+
+Both runners' logs printed `Running job: job`.
+As root the trial ran the branch's `endMacosJobAndRemoveFolder` on `runner-one`:
+
+```text
+# in the guest, as root
+node /Volumes/MacData/agent/mac-job-ways-trial-2027-01-01/trial/end-job.ts /Volumes/MacData/job-users/ghjob/work/runner-one 502
+```
+
+It printed:
+
+```text
+end-start 2027-01-02T05:06:43.127Z folder=/Volumes/MacData/job-users/ghjob/work/runner-one
+end-done 2027-01-02T05:06:45.833Z
+end-job-exit 0
+runner-one-stands no
+runner-two-stands yes
+```
+
+`ps -u ghjob` showed no `sleep 600` from the ended job afterwards (`no-detached-sleep`).
+The sibling runner's log still said `Running job: job` at 05:06:45Z
+and later printed:
+
+```text
+2027-01-02 05:08:31Z: Job job completed with result: Succeeded
+√ Removed .credentials
+√ Removed .runner
+Runner listener exit with 0 return code, stop the service, no retry needed.
+Exiting runner...
+```
+
+GitHub's job records afterwards printed:
+
+```text
+53252007970  trial-job-e  completed  failure  2027-01-02T05:06:44Z
+53252010740  trial-job-f  completed  success  2027-01-02T05:08:31Z
+```
+
+At 05:06:51Z,
+after `endMacosJobAndRemoveFolder`,
+`gh api repos/<owner>/mac-job-ways-trial/actions/runners` answered
+`{"runners":[{"name":"trial-job-f","status":"online"}],"total_count":1}`,
+so the ended runner was already absent and the sibling runner stood.
+After the sibling job ended the same call answered
+`{"runners":[],"total_count":0}`.
+
 ### What was not tried
 
 - A full runner job under the sandbox profile was not run;
