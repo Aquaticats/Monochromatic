@@ -95,6 +95,17 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 
+// What:     `import androidx.compose.runtime.DisposableEffect` runs a cleanup when a composable leaves the
+//           composition.
+// Why:      The Search button's stop is cleared from the host holder when the header goes away, so the host
+//           never focuses a stop of a header that is no longer on screen (D79).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from 'react';
+// ```
+import androidx.compose.runtime.DisposableEffect
+
 // What:     `import androidx.compose.runtime.SideEffect` runs after composition commits.
 // Why:      Screen state, callbacks, the shared text-size global and the header props are copied after composition,
 //           never while it runs.
@@ -292,39 +303,37 @@ private const val HEADER_PANE_TITLE_LINE_DP: Float = 28f
 private const val HEADER_TITLE_ACTION_GAP_DP: Float = 8f
 
 /**
- * Publishes the Search button's generated focus stop to the host holder, and answers a pending return ask.
+ * Publishes the Search button's generated focus stop to the host holder, and clears it when the header goes.
  *
  * What:     `fun publishSearchButtonFocus(holder, actions)` hands the stop the header drew this composition to
- *           the holder the host reads, then, if leaving Search asked for the keyboard back, gives it to that
- *           very stop.
+ *           the holder the host reads, and sets it back to null when the header leaves the composition.
  * Why:      The host cannot attach its own Compose focus requester to the generated button, and the header is
  *           gone from the composition while Search is open, so the stop that takes the keyboard back can only be
- *           the one this composition just drew; asking after the composition, as the Settings page does for its
- *           returning row, keeps the ask off a disposed header's stop (D79).
+ *           the one the returning header draws; publishing it from the composition's side effect and clearing it
+ *           on dispose keeps the host from ever focusing a disposed header's stop (D79).
  *
  * In TS you'd write (pseudocode):
  * ```ts
  * function publishSearchButtonFocus(holder, actions) {
- *   const stop = actions.searchStop;
- *   holder.stop = stop;
- *   if (holder.returnRequested && stop) { holder.returnRequested = false; stop.focus(); }
+ *   useEffect(() => { holder.stop = actions.searchStop ?? null; return () => { holder.stop = null; }; }, [actions]);
  * }
  * ```
  *
  * @param holder the host's holder, or null outside the host, where nobody asks for the return
  * @param actions the generated Search and Settings row whose stop the header just drew
  */
+@Composable
 private fun publishSearchButtonFocus(holder: SearchButtonFocusHolder?, actions: HeaderActionsState) {
     if (holder == null) {
         return
     }
-    /** The Search button's focus stop as this composition drew it, or null while the button draws nothing. */
-    val stop = actions.scope_HeaderActions_iconTargetState?.stop
-    holder.stop = stop
-    // Only a drawn stop can answer the ask; an undrawn one leaves it for the host's root fallback.
-    if (holder.returnRequested && stop != null) {
-        holder.returnRequested = false
-        stop.focus()
+    DisposableEffect(holder) {
+        onDispose {
+            holder.stop = null
+        }
+    }
+    SideEffect {
+        holder.stop = actions.scope_HeaderActions_iconTargetState?.stop
     }
 }
 
@@ -440,8 +449,8 @@ internal fun coverTopRow(
         if (actions.showSearch.value != showSearch) actions.showSearch.value = showSearch
         actions.search.f = { onSearch?.invoke() }
         actions.settings.f = { onSettings() }
-        publishSearchButtonFocus(searchButtonFocus, actions)
     }
+    publishSearchButtonFocus(searchButtonFocus, actions)
     generatedScreenHost(fold = fold) {
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
@@ -599,8 +608,8 @@ internal fun unfoldedTrackHeader(
         actions.search.f = { onSearch?.invoke() }
         actions.settings.f = { onSettings() }
         if (TextSize.paneTitle.value != paneTitleSp) TextSize.paneTitle.value = paneTitleSp
-        publishSearchButtonFocus(searchButtonFocus, actions)
     }
+    publishSearchButtonFocus(searchButtonFocus, actions)
     generatedScreenHost(fold = fold) {
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
