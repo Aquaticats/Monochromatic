@@ -433,3 +433,43 @@ fn of_this_process_answers_this_process() {
     who.watch_for_ending()
         .expect("the process ending-signal handlers must install");
 }
+
+/// A copy of who asked with one changed variable leaves the original asker alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('changing one variable leaves the original asker alone', () => { ... });
+/// ```
+#[test]
+fn a_changed_environment_leaves_the_original_asker_alone() {
+    // What: one command's caller with a single variable.
+    // Why:  the copy below changes that variable and the original must keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const original = WhoAsked.fromParts({ environment: new Map([['PATH', '/bin']]), ... });
+    // ```
+    let mut environment: HashMap<OsString, OsString> = HashMap::new();
+    environment.insert(OsString::from("PATH"), OsString::from("/bin"));
+    let original: WhoAsked = WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
+        environment,
+        working_folder: Option::None,
+        home: Option::None,
+        output: Box::new(io::sink()),
+        error: Box::new(io::sink()),
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+    // What: a copy whose PATH names another folder.
+    // Why:  the copy carries the new value while the original stays untouched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changed = original.withEnvironmentText('PATH', '/other');
+    // ```
+    let changed: WhoAsked = original.with_environment_text("PATH", "/other");
+    assert_eq!(changed.environment_text("PATH"), Some("/other"));
+    assert_eq!(original.environment_text("PATH"), Some("/bin"));
+    assert_eq!(changed.environment_text("MISSING"), None);
+}

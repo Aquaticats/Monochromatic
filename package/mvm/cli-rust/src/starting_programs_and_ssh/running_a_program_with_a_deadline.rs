@@ -422,23 +422,24 @@ pub(crate) fn run_program_for(
     );
 }
 
-/// Run one program whose standard input is an already open file.
+/// Run one program whose standard input is an already open file for who asked.
 /// What:
-///     `pub(crate) fn run_program_with_stdin_file` starts `executable` with `leading` and `args`,
-///     giving it `stdin_file` as standard input and no text written from this process,
-///     and answers its streams and status or the operating system's start error.
-///     Its sibling is `run_program`,
+///     `run_program_with_stdin_file_for` starts the program with who asked's environment and working folder,
+///     giving it `stdin_file` as standard input and no text written from this process.
+///     Its sibling is `run_program_for`,
 ///which writes optional text to a pipe and gives no input otherwise.
 /// Why:
 ///     One SSH call opens its message file,
 ///     unlinks it,
-///     and lets the child write there through `/dev/fd/0` while its own standard input reads nothing.
+///     and lets the child write there through `/dev/fd/0` while its own standard input reads nothing,
+/// and two commands in one server start their programs with their own environments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runProgramWithStdinFile(executable, leading, args, env, stdinFile, deadlineMs) { ... }
+/// function runProgramWithStdinFileFor(who, executable, leading, args, envEntries, stdinFile, deadlineMs) { ... }
 /// ```
-pub(crate) fn run_program_with_stdin_file(
+pub(crate) fn run_program_with_stdin_file_for(
+    who: &WhoAsked,
     executable: &str,
     leading: &[String],
     args: &[&str],
@@ -447,7 +448,7 @@ pub(crate) fn run_program_with_stdin_file(
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
     return run_program_with_parts(
-        &WhoAsked::of_this_process(),
+        who,
         executable,
         leading,
         args,
