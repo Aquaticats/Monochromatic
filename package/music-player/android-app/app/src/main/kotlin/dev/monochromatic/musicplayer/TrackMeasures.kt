@@ -155,6 +155,13 @@ object TrackMeasures {
         return readRunMeasures(context, run.songs, run.screenStart, screenCount)
     }
 
+    // What:     `tracks.packedRows()?.runRead()` notes one run of measures when the tracks stand on a packed list.
+    // Why:      the scroll count test reads how many runs one step of one row starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tracks.packedRows()?.runRead();
+    // ```
     /** [readMeasures] for songs already cut to what one read asks about. */
     private suspend fun readRunMeasures(
         context: Context,
@@ -162,6 +169,7 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
+        tracks.packedRows()?.runRead()
         Log.i(MEASURE_TAG, "track measures read count=${tracks.size} screenStart=$screenStart screenCount=$screenCount")
         // A folder that holds its own levels answers for its rows without the private cache.
         readFolderMeasures(context, tracks, screenStart, screenCount)
