@@ -28,7 +28,7 @@ then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/landing/service_commit.rs` is now `package/git-policy/cli/src/the_commit_command/running_the_commit_command_and_saying_what_the_service_answered/service_commit.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `cc9762a824`.
-`package/git-policy/cli/src/native/push/push_wait_tests.rs` is now `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/push_wait_tests.rs`,
+`package/git-policy/cli/src/native/push/push_wait_tests.rs` is now `package/waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/push_wait_tests.rs`,
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `7aed534464`.
 `package/git-policy/cli/src/native/transaction/transaction_step_durations.rs` is now `package/git-policy/cli/src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/transaction_step_durations.rs`,

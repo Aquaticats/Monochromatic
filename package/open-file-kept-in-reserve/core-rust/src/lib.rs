@@ -109,7 +109,7 @@ use std::task::Poll;
 /// ```ts
 /// // const isFull = (error: Error) => error.code === 'EMFILE' || error.code === 'ENFILE';
 /// ```
-fn no_open_file_is_left(problem: &io::Error) -> bool {
+pub fn no_open_file_is_left(problem: &io::Error) -> bool {
     return matches!(problem.raw_os_error(), Some(libc::EMFILE | libc::ENFILE));
 }
 
@@ -386,6 +386,105 @@ impl OpenFileInReserve {
         // return;
         // ```
         return Ok(());
+    }
+
+    /// What:
+    ///  Takes the reserve back into the held file while one descriptor number is free,
+    ///  without ending any connection.
+    /// Why:
+    ///  A synchronous door that gave its reserve up for an accept that found nobody waiting
+    ///  restores it at once,
+    ///  and a full table with no free number answers false instead of waiting.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // takeBack(): boolean { if (this.#held) return true; try { this.#held = this.#standing.dup(); return true; } catch (e) { if (!isFull(e)) throw e; return false; } }
+    /// ```
+    pub fn take_back(&self) -> io::Result<bool> {
+        // What: `lock` takes the shared option for this thread across the duplicate and store.
+        // Why:  two threads must not both duplicate and overwrite the one held file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.#lock();
+        // ```
+        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        // What: `is_some` says a file already stands in the held place.
+        // Why:  a held reserve needs no duplicate.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (held !== undefined) return true;
+        // ```
+        if held.is_some() {
+            // What: `Ok(true)` says the reserve is held now.
+            // Why:  the caller may go on with its accept loop.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return true;
+            // ```
+            return Ok(true);
+        }
+        // What: `try_clone` duplicates the standing file into the lowest free number.
+        // Why:  the duplicate becomes the held reserve without ending any connection.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { const file = this.#standing.dup(); ... }
+        // ```
+        match self.standing.try_clone() {
+            // What: `Ok(file)` binds the newly duplicated file.
+            // Why:  it becomes the held reserve.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // held = file;
+            // ```
+            Ok(file) => {
+                // What: `Some(file)` stores the duplicate as the held reserve.
+                // Why:  the next full table finds the reserve held again.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // held = file;
+                // ```
+                *held = Some(file);
+                // What: `Ok(true)` says a reserve stands now.
+                // Why:  the caller stops asking for one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return true;
+                // ```
+                return Ok(true);
+            }
+            // What: `Err(problem)` binds a failure to duplicate the standing file.
+            // Why:  a full table is the one failure this method answers as false.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch (problem) { if (!isFull(problem)) throw problem; }
+            // ```
+            Err(problem) if no_open_file_is_left(&problem) => {
+                // What: `Ok(false)` says no free number was there for the reserve.
+                // Why:  the caller decides whether to pause or free a connection.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return false;
+                // ```
+                return Ok(false);
+            }
+            // What: `Err(problem)` binds a duplication failure that is not a full table.
+            // Why:  something else is wrong and must reach the caller.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw problem;
+            // ```
+            Err(problem) => return Err(problem),
+        }
     }
 
     /// What:

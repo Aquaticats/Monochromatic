@@ -486,6 +486,7 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
         ask_to_end: &ask_to_end,
         serves_at_once: CONVERSATIONS_AT_ONCE,
         bound: None,
+        left_out_states: &[],
     };
     let outcome = a_server_always_takes_connections(server);
     outcome.expect("the picker server always takes connections");

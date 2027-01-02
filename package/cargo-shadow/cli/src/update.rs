@@ -92,6 +92,16 @@ use crate::install::PolicyJudge;
 /// ```
 use crate::install::refusal_of_writers;
 /// What:
+/// `use crate::journal::restore_if_unchanged;` imports the restore that skips a lockfile another writer changed.
+/// Why:
+/// A lockfile another process changed while this run ran is left as that process wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { restoreIfUnchanged } from 'crate/journal';
+/// ```
+use crate::journal::restore_if_unchanged;
+/// What:
 /// `use crate::journal::{KeepAs, QUARANTINE_DIR};` imports the keep rule of a displaced manifest and the folder it is kept in.
 /// Why:
 /// A manifest the restore puts back displaces whatever is there now,
@@ -104,24 +114,6 @@ use crate::install::refusal_of_writers;
 use crate::journal::{
     KeepAs,
     QUARANTINE_DIR,
-};
-/// What:
-/// `use crate::journal::{begin, recover_report, restore_if_unchanged};` imports the call that starts a transaction over the snapshots,
-/// the recovery of an earlier run and the restore that skips a lockfile another writer changed.
-/// Why:
-/// These three are the transaction around the update:
-/// finish what a killed run left,
-/// journal this one,
-/// and put the lockfiles back when it is not kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { begin, recover_report, restore_if_unchanged } from 'crate/journal';
-/// ```
-use crate::journal::{
-    begin,
-    recover_report,
-    restore_if_unchanged,
 };
 /// What:
 /// `use crate::journal_finish::{FinishError, settle_finish};` imports the failure of finishing a journal and the call that joins it with the update's own result.
@@ -217,14 +209,24 @@ pub fn update_rust_lockfiles(
     request: &UpdateRequest,
     kind: &UpdateKind,
 ) -> Result<UpdateReport, UpdateError> {
+    // Wait for another run changing this workspace to finish, then hold the lock from recovery through the journal.
+    let workspace = match crate::journal_transaction_creation::take_workspace_waiting(request.root)
+        .map_err(other_text)?
+    {
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        Ok(held) => held,
+        // `Err(...)`: builds the success or the failure variant of a `Result`.
+        Err(message) => return Err(other(message)),
+    };
     // Typed binding: `recovered: Vec<String>`.
-    let recovery = recover_report(
+    let recovery = crate::journal_recover::recover_report_holding_workspace(
         request.root,
         &PolicyJudge {
             settings: request.settings,
             registry: request.registry,
             now: request.now,
         },
+        &workspace,
     );
     let mandatory_recovery_failure: bool = recovery.mandatory_failure;
     let recovered: Vec<String> = recovery.messages;
@@ -250,7 +252,7 @@ pub fn update_rust_lockfiles(
     // Borrow `&before`: lends the value without copying or giving it away.
     // Review finding (failed begin): without a complete recovery record nothing may be mutated, so a journal that cannot be
     // started stops the update here, before the first cargo call.
-    let transaction = begin(request.root, &before, matches!(kind, UpdateKind::Targeted { cargo_args } if cargo_args.iter().map(String::as_str).any(is_breaking_option))).map_err(other_text)?;
+    let transaction = crate::journal_transaction::begin_holding(request.root, &before, matches!(kind, UpdateKind::Targeted { cargo_args } if cargo_args.iter().map(String::as_str).any(is_breaking_option)), workspace).map_err(other_text)?;
     if let Some(notice) = transaction.kept_notice() {
         crate::journal_transaction::announce_kept_notice(notice);
     }

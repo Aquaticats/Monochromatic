@@ -469,11 +469,13 @@ await describe({
           },
         },),
         it({
-          name: 'runs the tests and both builds on Namespace machines without a cache, with the way back to GitHub\'s',
-          fn: async function namespaceMachines() {
-            const { jobs, } = await workflowOf('ide-release.yml',);
+          name: 'runs the tests and both builds on GitHub\'s own machines, naming no Namespace machine or switch',
+          fn: async function githubMachines() {
+            const { text, jobs, } = await workflowOf('ide-release.yml',);
             const tests = jobs.tests ?? {};
             const build = jobs.build ?? {};
+            expect(text,).not.toContain('Namespace',);
+            expect(text,).not.toContain('PUSH_CHECKS_ON_GITHUB_MACHINES',);
             for (const { job, x64Runner, } of [
               {
                 job: tests,
@@ -484,33 +486,22 @@ await describe({
                 x64Runner: 'ubuntu-24.04',
               },
             ]) {
+              expect(job['runs-on'],).toBe(`\${{ matrix.runner }}`,);
               /**
-               The expression that picks a leg's machine.
-               */
-              const runsOn = ((typeof job['runs-on']) === 'string') ? job['runs-on'] : '';
-              expect(runsOn,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
-              expect(runsOn,).toContain('matrix.runner',);
-              expect(runsOn,).toContain('matrix.preferred',);
-              /**
-               The matrix legs, each with GitHub's runner and the one it prefers.
+               The matrix legs, each on GitHub's own machine.
                */
               const include = job.strategy?.matrix?.include ?? [];
               expect(include.map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
                 return entry.arch;
               },),).toEqual(['x64', 'arm64',],);
-              for (const { arch, runner, preferred, } of [
+              for (const { arch, runner, } of [
                 {
                   arch: 'x64',
                   runner: x64Runner,
-                  preferred: [
-                    'nscloud-ubuntu-24.04-amd64-16x32-with-features',
-                    'namespace-features:container.privileged=true',
-                  ],
                 },
                 {
                   arch: 'arm64',
                   runner: 'ubuntu-24.04-arm',
-                  preferred: 'ubuntu-24.04-arm',
                 },
               ]) {
                 /**
@@ -521,25 +512,9 @@ await describe({
                 },);
                 expect(entry,).toBeDefined();
                 expect(entry?.runner,).toBe(runner,);
-                /**
-                 The JSON text of the runner the leg prefers.
-                 */
-                const preferredText = entry?.preferred;
-                expect(typeof preferredText,).toBe('string',);
-                /**
-                 The runner the leg prefers, read from its JSON text.
-                 */
-                const preferredRunner: unknown = ((typeof preferredText) === 'string') ? JSON.parse(preferredText,) : null;
-                expect(preferredRunner,).toStrictEqual(preferred,);
+                expect(entry?.preferred,).toBeUndefined();
               }
-            }
-            for (const job of [tests, build,]) {
-              /**
-               The Namespace preparation step of this job.
-               */
-              const setup = stepThatUses(job, './.github/actions/namespace-machine-setup',);
-              expect(setup.with?.caches,).toBe('false',);
-              expect(setup.with?.containers,).toBe('true',);
+              expect(stepUsing(job, './.github/actions/namespace-machine-setup',),).toBe(-1,);
               expect(stepRunning(job, 'container-bounds-for-ci-runner.ts',),).toBeGreaterThanOrEqual(0,);
             }
             expect(build.env?.IDE_CONTAINER_CPUS,).toBeUndefined();

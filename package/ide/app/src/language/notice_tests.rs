@@ -254,7 +254,7 @@ fn a_server_that_offers_everything_gives_no_entry() {
 }
 
 #[test]
-fn a_running_server_without_hints_is_named() {
+fn a_running_server_without_hints_gives_no_entry() {
     let shown = lines(
         &status(vec![row(
             "slint-lsp",
@@ -266,9 +266,25 @@ fn a_running_server_without_hints_is_named() {
         )]),
         &[],
     );
+    assert!(shown.is_empty(), "{shown:?}");
+}
+
+#[test]
+fn a_running_server_without_hover_is_named() {
+    let shown = lines(
+        &status(vec![row(
+            "slint-lsp",
+            ServerState::Ready,
+            Some(Features {
+                hover: false,
+                ..everything()
+            }),
+        )]),
+        &[],
+    );
     assert_eq!(
         shown,
-        ["Inlay hints are not offered by slint-lsp, so none are shown."]
+        ["Hover is not offered by slint-lsp, so none is shown."]
     );
 }
 
@@ -295,6 +311,43 @@ fn failed_hover_and_hint_requests_name_the_failure() {
             "The inlay hint request to typescript-native failed: the server did not answer in time.",
             "The hover request to typescript-native failed: the server answered with error -32603: internal error."
         ]
+    );
+}
+
+#[test]
+fn a_request_that_waits_for_a_working_server_is_not_called_failed() {
+    let trouble = Trouble {
+        hints: None,
+        hover: Some(RequestFailure::Timeout),
+    };
+    let mut busy = row("rust-analyzer", ServerState::Ready, Some(everything()));
+    busy.progress = Some("Indexing".to_string());
+    let shown = lines(&status(vec![busy]), &[(identity("rust-analyzer"), trouble)]);
+    assert_eq!(
+        shown,
+        [
+            "rust-analyzer is still working on the project (Indexing) and has not answered the hover request yet."
+        ]
+    );
+}
+
+#[test]
+fn finished_work_forgets_timeouts_and_keeps_real_failures() {
+    let refused = RequestFailure::Rpc {
+        code: -32603,
+        message: "internal error".to_string(),
+    };
+    let mut trouble = Trouble {
+        hints: Some(RequestFailure::Timeout),
+        hover: Some(refused.clone()),
+    };
+    trouble.forget_timeouts();
+    assert_eq!(
+        trouble,
+        Trouble {
+            hints: None,
+            hover: Some(refused),
+        }
     );
 }
 

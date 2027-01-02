@@ -38,6 +38,7 @@ use monochromatic_server_life::{
     RunningServer,
     ServerSettings,
     WorkInFlight,
+    WorkNotice,
     serve_until_end,
 };
 /// Import the build answer and the two codecs of the first exchange.
@@ -102,6 +103,26 @@ const IDLE_SERVER_LIFE_MS: &str = "5000";
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
 /// How long the idle server is measured with no client.
 const IDLE_MEASURE_TIME: Duration = Duration::from_secs(3);
+/// How long the wake-bound control lets the idle server settle before it counts wakes.
+/// Why:
+///     The server's threads are blocked by then,
+///     so the count holds only the quiet wait.
+const WAKE_SETTLE_TIME: Duration = Duration::from_millis(200);
+/// How long the wake-bound control counts an idle server's voluntary context switches.
+/// Why:
+///     A server that sleeps on its state makes none over this window,
+///     and one that sleeps on a fixed step wakes once each step.
+const WAKE_MEASURE_TIME: Duration = Duration::from_millis(400);
+/// The most voluntary context switches an idle server may make over `WAKE_MEASURE_TIME`.
+/// Why:
+///     A wait on a condition variable wakes none after it blocks,
+///     while a fixed step of a few milliseconds wakes tens.
+const WAKE_LIMIT: u64 = 5;
+/// The idle time of the wake-bound server.
+/// Why:
+///     It outlasts the settle and measure windows,
+///     and its end stays inside one second.
+const WAKE_IDLE_MS: &str = "900";
 /// How long a retry sleeps before asking a server that is not full again.
 const RETRY_PAUSE: Duration = Duration::from_millis(10);
 
@@ -115,6 +136,15 @@ struct NoWorkInFlight;
 impl WorkInFlight for NoWorkInFlight {
     fn is_running(&self) -> bool {
         return false;
+    }
+
+    /// Says this work tells its server,
+    /// because no work outside connections ever runs.
+    fn tell_when_running_changes(
+        &self,
+        _notice: WorkNotice,
+    ) -> bool {
+        return true;
     }
 }
 
@@ -302,7 +332,6 @@ fn small_server_using_serve_until_end() -> io::Result<()> {
     std::fs::write(folder.join("bound"), b"")?;
     let settings = ServerSettings {
         idle: Duration::from_millis(idle_ms),
-        look_every: Duration::from_millis(10),
         handshake_limit: Duration::from_millis(handshake_ms),
         most_connections: SERVES_AT_ONCE,
         build: own_build(),
@@ -485,6 +514,7 @@ fn a_small_server_on_serve_until_end_passes_the_shared_check_in_all_six_states()
         ask_to_end: &ask_to_end,
         serves_at_once: SERVES_AT_ONCE,
         bound: None,
+        left_out_states: &[],
     };
     return a_server_always_takes_connections(server)
         .expect("the server built on serve_until_end takes a new client in every state");
@@ -505,6 +535,36 @@ fn processor_ticks(pid: u32) -> u64 {
     let user: u64 = fields[11].parse().expect("user ticks are a number");
     let system: u64 = fields[12].parse().expect("system ticks are a number");
     return user + system;
+}
+
+/// What:
+///  Sums the voluntary context switches every thread of a live process has made.
+/// Why:
+///  a thread that sleeps until woken blocks once per wait,
+///  so the sum counts how often the server's threads woke.
+fn voluntary_context_switches(pid: u32) -> u64 {
+    let tasks = std::fs::read_dir(format!("/proc/{pid}/task"))
+        .expect("the process's task folder is readable");
+    let mut total: u64 = 0;
+    for task in tasks {
+        let entry = task.expect("a task entry is readable");
+        let path = entry.path().join("status");
+        // What: `let Ok(text) = ... else { continue; }` skips a thread that ended while it was listed.
+        // Why:  a thread of the server may end between listing and reading its status.
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for line in text.lines() {
+            if let Some(rest) = line.strip_prefix("voluntary_ctxt_switches:") {
+                let count: u64 = rest
+                    .trim()
+                    .parse()
+                    .expect("the context-switch count is a number");
+                total += count;
+            }
+        }
+    }
+    return total;
 }
 
 /// What:
@@ -563,6 +623,47 @@ fn an_idle_server_takes_no_processor_time_over_a_few_idle_seconds() {
     assert_eq!(
         after, before,
         "the idle server spent {after} processor ticks instead of {before} over {IDLE_MEASURE_TIME:?}"
+    );
+    let status = wait_for_child(&mut child);
+    assert!(status.success(), "the idle server ended with {status:?}");
+}
+
+/// What:
+///  An idle server with nobody coming and no work wakes no thread while it waits.
+/// Why:
+///  a server that looks at its clock on a fixed step wakes the processor many times a second for nothing,
+///  so the threads' own wake count over a quiet window must stay small.
+#[test]
+fn an_idle_server_with_nothing_to_do_wakes_no_thread_while_it_waits() {
+    let folder = fixture("sl-check-server-wakes");
+    let mut child = server_command(&folder, WAKE_IDLE_MS)
+        .spawn()
+        .expect("the idle server process starts");
+    let bound = folder.join("bound");
+    let bound_exists = || return bound.exists();
+    let appeared = wait_until_for(WaitingFor {
+        window: WAIT_LIMIT,
+        done: &bound_exists,
+    });
+    assert!(
+        appeared,
+        "the idle server wrote no bound marker before the wait ran out"
+    );
+    std::thread::sleep(WAKE_SETTLE_TIME);
+    let before: u64 = voluntary_context_switches(child.id());
+    std::thread::sleep(WAKE_MEASURE_TIME);
+    assert!(
+        child
+            .try_wait()
+            .expect("the child's status is readable")
+            .is_none(),
+        "the idle server ended before its idle time passed"
+    );
+    let after: u64 = voluntary_context_switches(child.id());
+    let woke: u64 = after.saturating_sub(before);
+    assert!(
+        woke <= WAKE_LIMIT,
+        "the idle server's threads woke {woke} times over {WAKE_MEASURE_TIME:?}, more than the {WAKE_LIMIT} allowed"
     );
     let status = wait_for_child(&mut child);
     assert!(status.success(), "the idle server ended with {status:?}");

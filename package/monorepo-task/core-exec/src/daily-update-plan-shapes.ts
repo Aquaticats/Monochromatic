@@ -126,6 +126,12 @@ export type UpdateCommand = {
    */
   readonly refusesAPlanAheadOfTheLock?: boolean;
   /**
+   Path of the lock whose failed tool rows go back to the old lock's rows when this command reports failed rows: a
+   repository-relative path, or an absolute path for a lock outside the repository. Present only on a command whose
+   failures can be held per tool (`chromapm install`).
+   */
+  readonly putsFailedToolsBackIn?: string;
+  /**
    Whether this command updates dependencies and holds every package a `patchedDependencies` entry keys to one exact
    version at that version for the run, so pnpm does not refuse the update over a patch the move would leave unused.
    */

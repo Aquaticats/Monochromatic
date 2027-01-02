@@ -1,7 +1,7 @@
 //! The pushed-commit folder against today's program.
 //!
 //! One Node start answers a whole list of inputs as JSON through the
-//! TypeScript functions in `../cli/src/…`,
+//! TypeScript functions in `../../mvm/cli/src/…`,
 //! and the Rust functions must give the same answers.
 //! The commit-source cases run the TypeScript side against a stand-in
 //! `git` that answers recorded questions and logs every call,
@@ -13,7 +13,7 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 /// Imports the functions under test.
-use monochromatic_mvm_run_commit::the_pushed_commit::{
+use monochromatic_run_commit::the_pushed_commit::{
     AnonymousRemoteUrl,
     CommitSourceOutcome,
     GitAnswer,
@@ -77,7 +77,7 @@ macro_rules! object {
 
 /// The TypeScript source folder of the program being replaced.
 fn cli_src() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../mvm/cli/src");
 }
 
 /// Runs one Node script with a JSON input on standard input and answers its JSON output.
@@ -915,8 +915,8 @@ fn pure_answers_match_typescript() {
     cases.push(object!({"kind": "consts"}));
     expected.push(format!(
         "{}/{}",
-        monochromatic_mvm_run_commit::the_pushed_commit::GIT_QUERY_TIMEOUT_MS,
-        monochromatic_mvm_run_commit::the_pushed_commit::GIT_STATUS_TIMEOUT_MS
+        monochromatic_run_commit::the_pushed_commit::GIT_QUERY_TIMEOUT_MS,
+        monochromatic_run_commit::the_pushed_commit::GIT_STATUS_TIMEOUT_MS
     ));
     let script = "const { readFileSync } = await import('node:fs'); const { pathToFileURL } = await import('node:url'); const base = pathToFileURL(process.env.CLI_SRC).href; const remote = await import(base + '/backend/run-commit/commit-remote.ts'); const gq = await import(base + '/backend/run-commit/commit-git-query.ts'); const cs = await import(base + '/backend/run-commit/commit-source.ts'); const input = JSON.parse(readFileSync(0, 'utf8')); const out = input.cases.map((c) => { if (c.kind === 'anon') { const r = remote.anonymousRemoteUrlOf(c.url); return r.kind === 'anonymous' ? 'anonymous:' + r.url : 'refused'; } if (c.kind === 'hash') return String(remote.isFullCommitHashOf(c.text)); if (c.kind === 'push') return remote.pushCommandOf({ remote: c.remote, commit: c.commit, branch: c.branch }); if (c.kind === 'full') return cs.fullBeamNameOf(c.name); if (c.kind === 'consts') return gq.GIT_QUERY_TIMEOUT_MS + '/' + gq.GIT_STATUS_TIMEOUT_MS; return gq.gitFailureWordsOf({ status: c.status, stdout: '', stderr: c.stderr, ...(c.endedAfterMs === null ? {} : { endedAfterMs: c.endedAfterMs }) }); }); process.stdout.write(JSON.stringify(out));";
     let actual = run_node(script, &object!({"cases": cases}), &[]);
