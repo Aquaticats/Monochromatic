@@ -88,6 +88,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 // What: `SpanStyle`, `TextLayoutResult`, `TextRange` and `TextStyle` type the plain field's style and selection.
 // Why: the plain variants pass the same selection the support's whole-text replace passes.
 //
@@ -311,6 +313,54 @@ class SlintTextInputExternalTextAgainTest {
         setFromOutside(TYPED_TEXT)
         assertEquals("the state holds the typed text again", TYPED_TEXT, fieldState.text.toString())
         assertShown(TYPED_TEXT, "plain field after the typed text is given again from outside")
+    }
+
+    // The two template texts and the typed draft, at the lengths the editor field meets them.
+    // Why: the mirror case below replays the editor's own writes at its own lengths.
+    @Test
+    fun slintTextInputShowsTypedTextGivenAgainAfterSelectionWrites() {
+        val trackRows = "\$tf(mi(len), m:ss)\$ \$mi(peak)\$"
+        val playingTrack = "\$mi(track)\$ of \$mi(total)\$ \$mi(peak)\$"
+        val state = SlintTextInputState(trackRows).apply {
+            fontSize = 16f
+            singleLine = false
+            wrap = TextWrap.WordWrap
+            verticalAlignment = VerticalAlignment.Center
+            plainKeyboard = true
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Template"
+        }
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(320.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertShown(trackRows, "mirror opens on Track rows")
+        // What: `giveFromOutside(text)` writes the selection offsets first, then the text, in one idle turn.
+        // Why: the host's side effect writes the caret offsets before the text, as the editor does on a switch.
+        fun giveFromOutside(text: String) {
+            rule.runOnIdle {
+                state.setSelectionOffsets(text.length, text.length)
+                state.text = text
+            }
+            rule.waitForIdle()
+        }
+        giveFromOutside(playingTrack)
+        assertShown(playingTrack, "mirror after choosing Playing track")
+        rule.onNodeWithTag("field").requestFocus()
+        rule.waitForIdle()
+        rule.onNodeWithTag("field").performTextReplacement(TYPED_TEXT)
+        rule.waitForIdle()
+        assertEquals("the state holds the typed text", TYPED_TEXT, state.text)
+        assertShown(TYPED_TEXT, "mirror after typing")
+        giveFromOutside(trackRows)
+        assertShown(trackRows, "mirror after choosing Track rows")
+        giveFromOutside(TYPED_TEXT)
+        assertEquals("the state holds the typed text again", TYPED_TEXT, state.text)
+        assertShown(TYPED_TEXT, "mirror after the typed text is given again")
     }
 
     @Test
