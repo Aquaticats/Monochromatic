@@ -3,9 +3,9 @@
 Recorded 2027-01-01T19:46:17-05:00.
 Written by Antigravity.
 Status:
-local rule verified offline with `apparmor_parser` 5.0.2,
-not yet loaded on this workstation because `sudo --non-interactive` requires a password
-and `/etc/apparmor.d/local/git` is owned `root:root` mode `0644`.
+local rule loaded on this workstation at 2027-01-01T19:51:01-05:00
+by the owner using `sudo` (backup `/etc/apparmor.d/local/git.before-pi-agent-git-2027-01-01`).
+Verified with `/usr/bin/git init /home/user/.pi/agent/git/probe-git-init-test` (exit 0).
 
 ## Symptom
 
@@ -134,7 +134,7 @@ Append the rule to `/etc/apparmor.d/local/git` and reload `/etc/apparmor.d/git`:
 
 ```apparmor
 # /etc/apparmor.d/local/git (append)
-# 2027-01-01: pi (pi update --extensions) clones and updates git: packages under ~/.pi/agent/git.
+# 2027-01-01: pi clones git: extensions under ~/.pi/agent/git.
 # Third-party package hooks stay without an executable grant.
 owner @{HOME}/.pi/agent/git{,/**} rwlk -> @{HOME}/.pi/agent/git{,/**},
 ```
@@ -143,14 +143,14 @@ owner @{HOME}/.pi/agent/git{,/**} rwlk -> @{HOME}/.pi/agent/git{,/**},
 # host shell
 sudo cp --preserve=mode,ownership,timestamps \
   /etc/apparmor.d/local/git \
-  /etc/apparmor.d/local/git.before-pi-agent-git-2027-01-01
+  /etc/apparmor.d/local/git.before-pi-agent-git-2027-01-01 &&
 printf '%s\n' \
   '' \
-  '# 2027-01-01: pi (pi update --extensions) clones and updates git: packages under ~/.pi/agent/git.' \
+  '# 2027-01-01: pi clones git: extensions under ~/.pi/agent/git.' \
   '# Third-party package hooks stay without an executable grant.' \
   'owner @{HOME}/.pi/agent/git{,/**} rwlk -> @{HOME}/.pi/agent/git{,/**},' |
-  sudo tee --append /etc/apparmor.d/local/git
-sudo apparmor_parser --skip-kernel-load --skip-read-cache /etc/apparmor.d/git
+  sudo tee --append /etc/apparmor.d/local/git &&
+sudo apparmor_parser --skip-kernel-load --skip-read-cache /etc/apparmor.d/git &&
 sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/git
 ```
 
@@ -177,7 +177,10 @@ Tradeoffs:
 - Other subdirectories of `~/.pi/agent` (for example `auth.json`,
   `mcp-auth.json`,
   and `sessions`) remain ungranted.
-- Post-load verification (`pi update --extensions`) has not run yet because loading requires `sudo`.
+- `/usr/bin/git init /home/user/.pi/agent/git/probe-git-init-test` after reloading the profile:
+  exit 0 (`Initialized empty Git repository in /home/user/.pi/agent/git/probe-git-init-test/.git/`),
+  then removed.
+- `pi update --extensions` itself has not been re-run in this session.
 
 ## What does not work
 
