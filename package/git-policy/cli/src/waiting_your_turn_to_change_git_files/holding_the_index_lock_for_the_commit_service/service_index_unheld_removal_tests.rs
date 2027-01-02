@@ -1969,7 +1969,8 @@ impl MountedTmpfs {
     /// Mount one tmpfs at `path` inside this control's private user and mount namespace.
     fn at(path: &Path) -> Self {
         use std::os::unix::ffi::OsStrExt as _;
-        let source: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("no NUL in the source");
+        let source: std::ffi::CString =
+            std::ffi::CString::new("tmpfs").expect("no NUL in the source");
         let target: std::ffi::CString =
             std::ffi::CString::new(path.as_os_str().as_bytes()).expect("no NUL in the path");
         let kind: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("no NUL in the type");
@@ -2027,11 +2028,8 @@ fn a_dead_index_lock_whose_common_directory_is_on_another_filesystem_is_set_asid
     let other: PathBuf = root.join("other-filesystem");
     std::fs::create_dir_all(other.as_path()).expect("the second filesystem's mount point");
     let mounted: MountedTmpfs = MountedTmpfs::at(other.as_path());
-    std::fs::write(
-        git_dir.join("commondir"),
-        other.as_os_str().as_bytes(),
-    )
-    .expect("the common directory on the other filesystem");
+    std::fs::write(git_dir.join("commondir"), other.as_os_str().as_bytes())
+        .expect("the common directory on the other filesystem");
     let index: PathBuf = git_dir.join("index");
     std::fs::write(&index, "old index").expect("index");
     let lock: PathBuf = lock_path_of(&index);
