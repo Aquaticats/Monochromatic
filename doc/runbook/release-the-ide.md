@@ -26,8 +26,8 @@ A release holds four files
   `THIRD-PARTY-LICENSES.txt`,
   and `INSTALL.txt`.
   Each is built natively on its own runner:
-  `x64` on a Namespace Ubuntu 24.04 machine of 16 processors and 32 GiB,
-  or on GitHub's `ubuntu-24.04` while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+  `x64` on a machine rented through `mvm` in `.github/workflows/ide-release-x64-on-rented-machines.yml`,
+  or on GitHub's `ubuntu-24.04` when no machine can be had,
   and `arm64` on GitHub's `ubuntu-24.04-arm`.
 - `ide-<version>-third-party-licenses.txt`:
   the license notices,
@@ -223,7 +223,7 @@ the upload then conflicts with the file already uploaded and a fresh dispatch is
 Failures that belong to this workflow:
 
 - "Check the runner architecture" fails:
-  the matrix's `runner` or `preferred` label no longer gives the machine the entry names.
+  the matrix's `runner` label no longer gives the machine the entry names.
   Fix the matrix;
   do not weaken the check.
 - The arm64 leg fails and the x64 leg passes (or the other way round):
