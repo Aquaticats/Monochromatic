@@ -39,6 +39,37 @@ import { readQwenCatalogFacts, } from './catalog-facts.ts';
 import { renderPiOwnedFactsFile, } from './render-facts-file.ts';
 import { isRecord, } from '../is-record.ts';
 
+//region Reading what stands
+
+/**
+ Reads the text a file holds, so a write can leave an equal one alone.
+
+ @param path - file to read
+
+ @returns text of the file, or an empty text when no file stands there
+
+ @throws the read's own error for anything but a missing file
+
+ @example
+ ```ts
+ await textStandingAt('/nowhere'); // ''
+ ```
+ */
+async function textStandingAt(path: string,): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (isRecord(error,) && (error.code === 'ENOENT')) return '';
+    throw error;
+  }
+}
+
+//endregion Reading what stands
+
 //region Public API
 
 /**
@@ -122,19 +153,9 @@ export async function writePiOwnedFactsFile({
    */
   const targetPath = fileURLToPath(targetFile,);
   /**
-   What already stands at the target, when it is there to read: a missing file
-   reads as nothing there, any other refusal is the write's own.
+   What already stands at the target, empty when nothing does.
    */
-  let existing: string | undefined;
-  try {
-    existing = await readFile(
-      targetPath,
-      'utf8',
-    );
-  }
-  catch (error) {
-    if (!(isRecord(error,) && (error.code === 'ENOENT'))) throw error;
-  }
+  const existing = await textStandingAt(targetPath,);
   if (existing === text) {
     return {
       rowIds: Object.keys(catalogFacts,),
