@@ -131,7 +131,10 @@ class TrackMenuWholeWindowDetailsWiringTest {
     )
 
     private fun menuIsOpen(title: String = MENU_TITLE): Boolean =
-        composeTestRule.onAllNodes(hasContentDescription(title)).fetchSemanticsNodes().isNotEmpty()
+        composeTestRule.onAllNodes(
+            hasTestTag("menu-card") and hasContentDescription(title),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().isNotEmpty()
 
     /** A long press opens the menu over the generated window and Play runs the song it was opened on. */
     @Test(timeout = CASE_LIMIT_MS)

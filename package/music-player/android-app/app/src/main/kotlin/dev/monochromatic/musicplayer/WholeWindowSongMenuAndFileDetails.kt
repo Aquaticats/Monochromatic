@@ -17,6 +17,15 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.res.Configuration
 
+// What:     `androidx.activity.compose.BackHandler` registers the menu's system Back dismissal.
+// Why:      Back while the window's menu popup stands closes it before the activity's Back handler leaves the player.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { BackHandler } from 'androidx/activity/compose';
+// ```
+import androidx.activity.compose.BackHandler
+
 // What:     Imports from `androidx.compose.runtime` hold state, effects and the composable marker.
 // Why:      This part remembers the menu's ring row and supplies the generated window's menu properties and callbacks
 //           after composition, never while it runs.
@@ -322,6 +331,11 @@ internal fun wholeWindowSongMenuAndFileDetails(
                 askedTarget = openTarget
             }
         }
+    }
+    // The popup's own Back dismisses its window; this also runs when the activity receives Back first.
+    BackHandler(enabled = openTarget != null) {
+        window.state.trackMenuPopup.close()
+        onMenuDismiss()
     }
     if (detailsTrack != null) {
         fileDetailsDialog(
