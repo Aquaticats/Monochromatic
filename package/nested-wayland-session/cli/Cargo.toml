@@ -64,6 +64,9 @@ anyhow = { workspace = true }
 # and the pipe, poll and wait calls of the supervised registry-daemon helper.
 libc = { workspace = true }
 
+# Keeps one open file in reserve so each door still answers a client when no descriptor is left.
+monochromatic-open-file-kept-in-reserve = { path = "../../open-file-kept-in-reserve/core-rust", version = "=0.1.0-alpha.1" }
+
 # Own the CLI grammar and generated help, including child argv forwarding.
 clap = { workspace = true, features = ["derive"] }
 
