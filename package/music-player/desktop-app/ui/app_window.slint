@@ -1157,7 +1157,9 @@ export component AppWindow inherits Window {
     // player, and a page drawn over the player covers them. Neither D106 nor D79 sets a Tab position for them: D106 gives
     // each its own chord (Ctrl+F, Ctrl+Alt+S) and D79 only asks that leaving Search returns to the control that opened it.
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
-    header-actions := HeaderActions {
+    // The row exists only on the player page, so returning from a page makes it again rather than leaving a hidden row
+    // behind that the generated Compose window would not draw again.
+    if root.route == 0 : header-actions := HeaderActions {
         accessible-role: groupbox;
         accessible-item-index: root.unfolded ? 2 : 0;
         // The actions overlay both player forms at the window's end edge, over the room their headers reserve.
