@@ -13,6 +13,15 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.snapshots.Snapshot
 
+// What: `androidx.compose.runtime.mutableStateOf` holds a value Compose watches.
+// Why: a layout that was made with an old size asks for a new measurement by changing such a value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { mutableStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.mutableStateOf
+
 // What: `object SlintLayoutReads` says whether a layout is reading sizes at this moment.
 // Why: a kept size that comes out equal is no change for a layout, but counts as one for a part being composed. The kept
 // value has to know which of the two is asking. Measuring and composing happen on one thread, so a counter is enough.
@@ -46,14 +55,15 @@ object SlintLayoutReads {
     }
 }
 
-// What: `internal class SlintSolvedCells` holds a layout's own size and the place of each of its cells, in logical pixels.
+// What: `internal data class SlintSolvedCells` holds a layout's own size and the place of each of its cells, in logical
+// pixels. `data` makes two of them equal when their contents are.
 // Why: reading the sizes gives these three together, and measuring the children needs them together.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // type SlintSolvedCells = { width: number; height: number; placements: CellPlacement[] };
 // ```
-internal class SlintSolvedCells(
+internal data class SlintSolvedCells(
     // Width of the layout itself.
     val width: Float,
     // Height of the layout itself.
@@ -62,6 +72,21 @@ internal class SlintSolvedCells(
     val placements: List<CellPlacement>,
 )
 
+// What: `internal fun measureAgain()` makes a value, reads it for the layout that is measuring now, and changes it.
+// Why: Compose measures a layout again when a value it read has changed, and a layout cannot measure its children twice in
+// one go. The value is made on the spot, because hardly any measurement needs it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function measureAgain(): void { const asked = mutableStateOf(false); if (!asked.value) asked.value = true; }
+// ```
+internal fun measureAgain() {
+    val asked = mutableStateOf(false)
+    if (!asked.value) {
+        asked.value = true
+    }
+}
+
 // What: `internal inline fun <R> readSizesThenMeasure(read, measure)` runs `read`, hands its answer to `measure`, and runs
 // `read` once more when Compose started a new snapshot in between. `inline` copies `measure` into the caller,
 // so the children are measured there, where Compose allows it.
@@ -69,14 +94,17 @@ internal class SlintSolvedCells(
 // notes an unchanged one again for its reader, under the number of the new snapshot. At the end of the measurement it
 // drops each note that does not carry the number the measurement began with (`clearObsoleteStateReads` in
 // `SnapshotStateObserver.kt`). Reading again puts the right number back. It works nothing out again: the sizes are kept.
-// Gotcha: the second answer is not used. A size that did change has asked for a new measurement already.
+// Gotcha: the second reading also notes a size that changed while the children were measured, as a heading that learns
+// only then that it needs two lines. Nobody would tell the layout afterwards, so a different answer asks for a new
+// measurement here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function readSizesThenMeasure<R>(read: () => SlintSolvedCells, measure: (solved: SlintSolvedCells) => R): R {
 //   const before = Snapshot.current.snapshotId;
-//   const result = measure(SlintLayoutReads.whileReading(read));
-//   if (Snapshot.current.snapshotId !== before) SlintLayoutReads.whileReading(read);
+//   const solved = SlintLayoutReads.whileReading(read);
+//   const result = measure(solved);
+//   if (Snapshot.current.snapshotId !== before && !equals(SlintLayoutReads.whileReading(read), solved)) measureAgain();
 //   return result;
 // }
 // ```
@@ -88,9 +116,10 @@ internal inline fun <R> readSizesThenMeasure(
 ): R {
     // Number of the snapshot the sizes are read in.
     val before = Snapshot.current.snapshotId
-    val result = measure(SlintLayoutReads.whileReading(read))
-    if (Snapshot.current.snapshotId != before) {
-        SlintLayoutReads.whileReading(read)
+    val solved = SlintLayoutReads.whileReading(read)
+    val result = measure(solved)
+    if (Snapshot.current.snapshotId != before && SlintLayoutReads.whileReading(read) != solved) {
+        measureAgain()
     }
     return result
 }

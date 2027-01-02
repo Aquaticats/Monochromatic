@@ -109,6 +109,40 @@ class SlintLayoutHearsOfLaterSizesTest {
         rule.onNodeWithTag("words").assertWidthIsEqualTo(LATER_WIDTH.dp)
     }
 
+    // What: draws `layout` with a first child that makes Compose move on, and a second one whose own measuring makes the
+    // first cell wider.
+    // Why: the layout was made with the old width, and reading the sizes again must not hide that. A heading that learned
+    // only while it was measured that it needs two lines put the whole play bar too low (2027-01-02).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function theWordsGetTheWidthAChildFindsOutIn(layout: (content: () => void) => void): void { ... }
+    // ```
+    private fun theWordsGetTheWidthAChildFindsOutIn(layout: @Composable (@Composable SlintBoxScope.() -> Unit) -> Unit) {
+        // Whether the second child has been measured.
+        val found = mutableStateOf(false)
+        // The kept size of the first cell, which the second child's measuring changes.
+        val kept = derivedStateOf { LayoutInfo(preferred = if (found.value) LATER_WIDTH else FIRST_WIDTH) }
+        // A kept value that nobody has asked for before the first child is measured.
+        val asked = derivedStateOf { FIRST_WIDTH < LATER_WIDTH }
+        rule.setContent {
+            Box(modifier = Modifier.requiredSize(400.dp, 48.dp)) {
+                layout {
+                    Cell(infoH = { kept.value }) {
+                        Layout(content = { }, modifier = Modifier.testTag("words").fillMaxSize()) { _, constraints ->
+                            check(asked.value)
+                            layout(constraints.maxWidth, constraints.maxHeight) { }
+                        }
+                    }
+                    Cell(infoH = { LayoutInfo(preferred = FIRST_WIDTH) }) {
+                        Box(modifier = Modifier.fillMaxSize().onSizeChanged { found.value = true })
+                    }
+                }
+            }
+        }
+        rule.onNodeWithTag("words").assertWidthIsEqualTo(LATER_WIDTH.dp)
+    }
+
     // A row gives its words the width they need after its first measurement too.
     @Test
     fun aRowGivesItsWordsTheWidthTheyNeedLater() {
@@ -121,5 +155,19 @@ class SlintLayoutHearsOfLaterSizesTest {
     @Test
     fun aWrappingLayoutGivesItsWordsTheWidthTheyNeedLater() {
         theWordsGetTheirLaterWidthIn { content -> SlintFlexboxLayout(content = content) }
+    }
+
+    // A row notices a size that changed while it measured its children.
+    @Test
+    fun aRowGivesItsWordsTheWidthAChildFindsOut() {
+        theWordsGetTheWidthAChildFindsOutIn { content ->
+            SlintHorizontalLayout(alignment = BoxAlignment.Start, content = content)
+        }
+    }
+
+    // A layout that wraps does the same.
+    @Test
+    fun aWrappingLayoutGivesItsWordsTheWidthAChildFindsOut() {
+        theWordsGetTheWidthAChildFindsOutIn { content -> SlintFlexboxLayout(content = content) }
     }
 }

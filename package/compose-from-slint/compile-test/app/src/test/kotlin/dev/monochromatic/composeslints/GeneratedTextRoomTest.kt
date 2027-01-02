@@ -493,16 +493,17 @@ class GeneratedTextRoomTest {
         if (infoV.any { it !in 1..2 }) {
             throw AssertionError("each text's infoV must be asked once or twice; counts were ${infoV.contentToString()}")
         }
-        // What: `repeated` holds the text layouts that were worked out more than once for the same words, width and use.
-        // Why: asking twice is cheap, working a text out twice is not.
+        // What: `repeated` holds the text layouts that were worked out more often than there are texts in the column.
+        // Why: asking twice is cheap, working a text out twice is not. The three texts have the same words, so each of them
+        // adds one equal record for each use.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const repeated = [...countBy(textLayouts())].filter(([, count]) => count > 1);
+        // const repeated = [...countBy(textLayouts())].filter(([, count]) => count > measures.length);
         // ```
-        val repeated = SlintMeasurement.textLayouts().groupingBy { it }.eachCount().filterValues { it > 1 }
+        val repeated = SlintMeasurement.textLayouts().groupingBy { it }.eachCount().filterValues { it > measures.size }
         if (repeated.isNotEmpty()) {
-            throw AssertionError("no text may be laid out twice for the same width; repeated: $repeated")
+            throw AssertionError("each text may be laid out once for one width and use; more often: $repeated")
         }
         if (measures.any { it > 1 }) {
             throw AssertionError("no text may be measured more than once; counts were ${measures.contentToString()}")
