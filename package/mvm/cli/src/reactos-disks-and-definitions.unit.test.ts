@@ -149,7 +149,7 @@ await describe({
             const limits = REACTOS_INSTALL_SHUTDOWN_LIMITS;
             expect(limits.leastMs,).toBe(0,);
             expect(limits.stallMs,).toBeLessThan(REACTOS_INSTALL_DEADLINE_MS / 4,);
-            expect(Math.abs(limits.progressBytes * GUEST_STALL_MS - GUEST_PROGRESS_BYTES * limits.stallMs),).toBeLessThanOrEqual(GUEST_STALL_MS / 2,);
+            expect(Math.abs((limits.progressBytes * GUEST_STALL_MS) - (GUEST_PROGRESS_BYTES * limits.stallMs)),).toBeLessThanOrEqual(GUEST_STALL_MS / 2,);
           },
         },),
       ],
