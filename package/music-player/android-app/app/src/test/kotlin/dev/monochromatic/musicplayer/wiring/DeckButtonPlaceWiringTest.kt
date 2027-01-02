@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -525,7 +526,7 @@ class DeckButtonPlaceWiringTest {
         heightDp = SIDEWAYS_DP
         show()
         openDeck()
-        rule.onNodeWithText(titleOf(0)).performClick()
+        rule.onNode(rowNamed(titleOf(0)) and hasClickAction()).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()
     }
@@ -547,7 +548,8 @@ class DeckButtonPlaceWiringTest {
         rule.onNodeWithTag(TRACK_LIST_TAG).performScrollToIndex(MANY - 1)
         rule.onNodeWithTag(TRACK_LIST_TAG).performTouchInput { swipeUp() }
         rule.waitForIdle()
-        val last: Rect = rule.onNodeWithText(titleOf(MANY - 1)).fetchSemanticsNode().boundsInRoot
+        val last: Rect =
+            rule.onNode(rowNamed(titleOf(MANY - 1)) and hasClickAction()).fetchSemanticsNode().boundsInRoot
         assertTrue(
             "the track list keeps its whole height: the last row ends at ${last.bottom}",
             last.bottom > roundButtonBounds().top,

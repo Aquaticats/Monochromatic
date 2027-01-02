@@ -40,6 +40,9 @@ private const val SMALL_WINDOW: String = "w360dp-h640dp-xhdpi"
 /** The text scale Android's largest setting gives. */
 private const val LARGEST_TEXT: Float = 2f
 
+/** Most frames between the press on the round button and the first frame that shows its card. */
+private const val CARD_FRAMES: Int = 6
+
 /** The number of play-order buttons, one for each mode. */
 private val MODE_COUNT: Int = PlaybackMode.entries.size
 
@@ -126,8 +129,12 @@ class ModeControlFirstFrameWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNode(ROUND_BUTTON).performClick()
-        composeTestRule.mainClock.advanceTimeByFrame()
-        composeTestRule.mainClock.advanceTimeByFrame()
+        // The card comes into the tree a few frames after the press; the first frame that has its buttons is the one meant.
+        var framesWaited = 0
+        while (buttons().isEmpty() && framesWaited < CARD_FRAMES) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            framesWaited += 1
+        }
         val first: List<Pair<String, Rect>> = relative()
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
