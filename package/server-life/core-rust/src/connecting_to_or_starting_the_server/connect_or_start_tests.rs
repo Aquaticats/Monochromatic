@@ -25,19 +25,20 @@
 /// import { connectOrStart } from './connect_or_start.js';
 /// ```
 use super::connect_or_start;
-/// The build and its two answers,
-/// from the file before this one.
+/// The build and its answer codecs,
+/// from the shared build folder.
 /// Why:
 ///  The control's server reads the client's first message and answers it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Build, BUILD_ANSWER_ANOTHER, BUILD_ANSWER_SAME, sendBuild } from './the_build_the_client_asks_for.js';
+/// import { Build, BuildAnswer, receive_build, send_answer, send_build } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
-use crate::connecting_to_or_starting_the_server::the_build_the_client_asks_for::{
-    BUILD_ANSWER_ANOTHER,
-    BUILD_ANSWER_SAME,
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     Build,
+    BuildAnswer,
+    receive_build,
+    send_answer,
     send_build,
 };
 /// What a start is handed,
@@ -115,7 +116,7 @@ use connection_between_a_client_and_its_server::{
 /// synchronization and time.
 /// What:
 ///     `OpenOptions` appends to the record files,
-///     `Read` and `Write` let the control's server read and answer the build,
+///     `Write` lets the control record its starts and hold ends,
 ///     `Child`,
 /// `Command` and `Stdio` start and wait for a direct server,
 ///     `Arc` and `Barrier` make twenty callers ask at the same moment,
@@ -134,7 +135,6 @@ use std::{
     fs::OpenOptions,
     io::{
         self,
-        Read,
         Write,
     },
     path::{
@@ -317,48 +317,6 @@ fn argument_value(prefix: &str) -> Option<String> {
     });
 }
 
-/// Reads a build the client sent as the first message,
-/// or nothing when the connection ended first.
-fn read_build(reader: &mut impl Read) -> io::Result<Option<Build>> {
-    let Some(fields) = read_message(reader)? else {
-        return Ok(None);
-    };
-    match fields.as_slice() {
-        [number, identity] if number.len() == 4 => {
-            let bytes: [u8; 4] = match number.as_slice().try_into() {
-                Ok(bytes) => bytes,
-                Err(_wrong_length) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "the build message was not understood",
-                    ));
-                }
-            };
-            return Ok(Some(Build {
-                protocol: u32::from_le_bytes(bytes),
-                identity: identity.clone(),
-            }));
-        }
-        _ => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "the build message was not understood",
-            ));
-        }
-    }
-}
-
-/// Sends the server's one-field answer to a client's build.
-fn send_build_answer(
-    writer: &mut impl Write,
-    another: bool,
-) -> io::Result<()> {
-    if another {
-        return write_message(writer, &[BUILD_ANSWER_ANOTHER]);
-    }
-    return write_message(writer, &[BUILD_ANSWER_SAME]);
-}
-
 /// Sends a ping and reads the server's pid and build identity,
 /// bounded.
 fn ping(connection: &mut Connection) -> io::Result<(i32, Vec<u8>)> {
@@ -432,7 +390,7 @@ impl Drop for StopOnDrop {
         if let Ok(mut connection) = connect(&address, Duration::from_millis(500)) {
             let _ = connection.set_read_limit(Duration::from_millis(500));
             if send_build(&mut connection, &self.build).is_ok()
-                && read_message(&mut connection).ok().flatten().is_some()
+                && receive_answer(&mut connection).ok().flatten().is_some()
             {
                 let _ = write_message(&mut connection, &[STOP]);
             }
@@ -513,15 +471,15 @@ fn the_server_of_the_control() {
         std::process::exit(1);
     });
     let served = listener.serve(MOST_HANDLERS, move |mut connection| {
-        let Ok(Some(asked)) = read_build(&mut connection) else {
+        let Ok(Some(asked)) = receive_build(&mut connection) else {
             return;
         };
         if asked != build {
-            let _ = send_build_answer(&mut connection, true);
+            let _ = send_answer(&mut connection, BuildAnswer::GiveWay);
             stop_for_handlers.stop_and_wait();
             return;
         }
-        if send_build_answer(&mut connection, false).is_err() {
+        if send_answer(&mut connection, BuildAnswer::Same).is_err() {
             return;
         }
         loop {

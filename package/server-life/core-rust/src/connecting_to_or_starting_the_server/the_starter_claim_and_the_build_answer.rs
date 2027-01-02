@@ -32,17 +32,21 @@ use std::io;
 /// import type { Connection } from 'connection-between-a-client-and-its-server/connection';
 /// ```
 use connection_between_a_client_and_its_server::connection::Connection;
-/// Read one bounded message.
+/// The build answer and its bounded reader.
 /// What:
-///     `read_message` reads the length-prefixed fields of the connection library.
+///     `BuildAnswer` is the server's same or giving-way word,
+///     and `receive_answer` reads it as one bounded message.
 /// Why:
-///     The build answer is one bounded message.
+///     The client reads the one answer a server of any build sends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readMessage } from 'connection-between-a-client-and-its-server/messages';
+/// import { receiveAnswer, type BuildAnswer } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
-use connection_between_a_client_and_its_server::messages::read_message;
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
+    BuildAnswer,
+    receive_answer,
+};
 /// What a start is handed,
 /// from the start folder beside this one.
 /// Why:
@@ -147,13 +151,13 @@ pub(super) struct StarterClaim {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readAnswer(connection: Connection, within: number): [Connection, Uint8Array[][] | undefined];
+/// function readAnswer(connection: Connection, within: number): [Connection, BuildAnswer | undefined];
 /// ```
 #[cfg(unix)]
 pub(super) fn read_answer(
     connection: Connection,
     within: Duration,
-) -> io::Result<(Connection, Option<Vec<Vec<u8>>>)> {
+) -> io::Result<(Connection, Option<BuildAnswer>)> {
     // What: `try_clone()` is a second handle on the same socket, used to finish it if the wait times out.
     // Why:  finishing the socket wakes the reader thread so it ends.
     //
@@ -188,7 +192,7 @@ pub(super) fn read_answer(
             // const answer = readMessage(connection);
             // ```
             let mut answer_reader = connection;
-            let answer = read_message(&mut answer_reader);
+            let answer = receive_answer(&mut answer_reader);
             let _ = sender.send((answer_reader, answer));
         })?;
     // What: `receiver.recv_timeout(within)` waits for the thread's message within the bound.

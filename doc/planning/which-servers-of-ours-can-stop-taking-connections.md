@@ -89,6 +89,12 @@ Its README still says Windows has nothing yet (`core-rust/README.md:24`).
 The shared check is `package/test-harness/a-server-always-takes-connections-rust`,
 and the tests of `package/server-life/core-rust` run it against a small server built on
 `serve_until_end` in `tests/a_server_built_on_serve_until_end_takes_connections.rs`.
+Both halves of `package/server-life/core-rust` share one `Build` and its codecs in
+`src/the_build_a_client_and_a_server_compare/`,
+and a server built on `serve_until_end` runs the caller's handler on each connection's own thread,
+so a long handler holds up no other client.
+The controls with both halves together are in
+`tests/how_connect_or_start_and_serve_until_end_work_together.rs`.
 For the Windows listeners a Windows side of the library is still needed.
 
 ## Package states

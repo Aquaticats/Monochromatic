@@ -14,22 +14,6 @@
 //! // export function connectOrStartOnUnix(address, server, build, wait): Connection;
 //! ```
 
-/// What:
-///     The build and the two answers a server can give,
-///     from the file beside this one.
-/// Why:
-///     The build is the first message of every connection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Build, BUILD_ANSWER_ANOTHER, BUILD_ANSWER_SAME, send_build } from './the_build_the_client_asks_for.js';
-/// ```
-use super::the_build_the_client_asks_for::{
-    BUILD_ANSWER_ANOTHER,
-    BUILD_ANSWER_SAME,
-    Build,
-    send_build,
-};
 /// The starter claim and bounded build answer,
 /// from the file before this one.
 /// Why:
@@ -42,6 +26,20 @@ use super::the_build_the_client_asks_for::{
 use super::the_starter_claim_and_the_build_answer::{
     read_answer,
     take_starter_claim,
+};
+/// The build and its answer words,
+/// from the shared build folder.
+/// Why:
+///     The build is the first message of every connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Build, BuildAnswer, send_build } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
+/// ```
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
+    Build,
+    BuildAnswer,
+    send_build,
 };
 /// The connection library's address,
 /// connection and connect call.
@@ -500,7 +498,7 @@ fn reach_server(
     // const answer = readAnswer(connection, left);
     // ```
     let (answered_connection, answer) = match read_answer(connection, left) {
-        Ok((answered, Some(fields))) => (answered, fields),
+        Ok((answered, Some(answer))) => (answered, answer),
         Ok((_answered, None)) => return Ok(Reached::Nobody),
         Err(error) if error.kind() == io::ErrorKind::TimedOut => return Ok(Reached::Busy),
         Err(error)
@@ -515,28 +513,20 @@ fn reach_server(
         }
         Err(error) => return Err(error),
     };
-    // What: `match answer.as_slice()` compares the one field with the two known answers.
+    // What: `match answer` reads the one answer the shared codec decoded.
     // Why:  same build is a connection to keep, another build is one to replace.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const word = answer[0];
-    // if (word.equals(BUILD_ANSWER_SAME)) return { kind: 'ready', connection };
-    // if (word.equals(BUILD_ANSWER_ANOTHER)) return { kind: 'another' };
-    // throw new Error('the server\'s answer to the build was not understood');
+    // if (answer === 'same') return { kind: 'ready', connection };
+    // if (answer === 'give-way') return { kind: 'another' };
     // ```
-    match answer.as_slice() {
-        [said] if said.as_slice() == BUILD_ANSWER_SAME => {
+    match answer {
+        BuildAnswer::Same => {
             return Ok(Reached::Ready(answered_connection));
         }
-        [said] if said.as_slice() == BUILD_ANSWER_ANOTHER => {
+        BuildAnswer::GiveWay => {
             return Ok(Reached::AnotherBuild);
-        }
-        _ => {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "the server's answer to the build was not understood",
-            ));
         }
     }
 }

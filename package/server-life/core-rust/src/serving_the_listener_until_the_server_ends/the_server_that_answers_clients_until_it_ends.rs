@@ -3,12 +3,12 @@
 //!  idle time without a client or work,
 //!  somebody asking it to stop,
 //!  or a client of another build arriving.
-//!  Each connection is read on a thread of its own only while its first message is read,
+//!  Each connection runs on a thread of its own,
 //!  at most `most_connections` of them at once,
-//!  and a client answered "the same" is handed to the caller's handler on one thread in turn.
+//!  so the caller's handler runs there and never waits for another client's work.
 //! Why:
 //!  Accepting must never wait for a slow or silent client,
-//!  the caller's work must never run under a lock,
+//!  the caller's work must never run under a lock or in one turn after another,
 //!  and the end must not wait for a client that never sends its first message.
 //!
 //! In TS you'd write (pseudocode):
@@ -48,31 +48,13 @@ use std::io;
 /// Why:
 ///     The server's state is shared by its accept closure,
 ///     its watchdog,
-/// its handshake threads,
-/// its dispatch thread and the caller's handle.
+/// its connection handler threads and the caller's handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: objects are shared by reference.
 /// ```
 use std::sync::Arc;
-/// The channels and their timeout error.
-/// What:
-///     `sync_channel` makes a bounded queue whose `SyncSender::send` waits when it is full,
-///     and `RecvTimeoutError` says a receive timed out or every sender went away.
-/// Why:
-///     Handshake threads pass each taken connection to the one dispatch thread,
-///     which looks at its shutdown flag between receives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { syncChannel } from './bounded-channel.js';
-/// ```
-use std::sync::mpsc::{
-    RecvTimeoutError,
-    SyncSender,
-    sync_channel,
-};
 /// The standard library's threads.
 /// What:
 ///     `thread` starts threads and builds them with a name.
@@ -102,43 +84,53 @@ use std::time::Instant;
 
 /// The server's settings,
 /// state,
-/// end and handle,
-/// and the two message codecs.
+/// end and handle.
 /// What:
-///     `super::the_build_the_settings_and_the_end_of_a_server` is the sibling file that holds them.
+///     `super::the_settings_the_running_server_and_the_end` is the sibling file that holds them.
 /// Why:
 ///     This file uses them to decide each connection and to say how the server ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BuildAnswer, RunningServer, ServerEnd, ServerSettings, Shared, TheStateOfAServer, WorkInFlight, receiveBuild, sendAnswer } from './the_build_the_settings_and_the_end_of_a_server.js';
+/// import { RunningServer, ServerEnd, ServerSettings, Shared, TheStateOfAServer, WorkInFlight, wakeHandshakes } from './the_settings_the_running_server_and_the_end.js';
 /// ```
-use super::the_build_the_settings_and_the_end_of_a_server::{
-    BuildAnswer,
+use super::the_settings_the_running_server_and_the_end::{
     RunningServer,
     ServerEnd,
     ServerSettings,
     Shared,
     TheStateOfAServer,
     WorkInFlight,
+    wake_handshakes,
+};
+/// The build answer and the two codecs of the first message and its answer.
+/// What:
+///     `BuildAnswer` is the server's same or giving-way word,
+///     `receive_build` reads the client's build and `send_answer` writes the answer.
+/// Why:
+///     Both halves send and read the build through the shared build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BuildAnswer, receive_build, send_answer } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
+/// ```
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
+    BuildAnswer,
     receive_build,
     send_answer,
-    wake_handshakes,
 };
 
 /// What:
 ///     Serves `listener` until the server ends in one of three ways,
 ///     handing each client whose build matches `settings.build` to `handle`,
 ///     and answers `handle` with how it ended.
-///     `impl FnMut(Connection, &RunningServer) + Send + 'static` is any closure that takes one connection
-///     and the running server's handle,
-///     in turn,
-///     and may move into its thread.
+///     `impl Fn(Connection, &RunningServer) + Send + Sync + 'static` is any closure that takes one connection
+///     and the running server's handle on that connection's own thread.
 /// Why:
 ///     A program's server ends only when nobody needs it,
 ///     when its own program asks it to stop,
 ///     or when a client of another build takes over;
-///     and every connection is the caller's to serve.
+///     and every connection is the caller's to serve on its own thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,16 +140,12 @@ pub fn serve_until_end(
     listener: Listener,
     settings: ServerSettings,
     work: &dyn WorkInFlight,
-    mut handle: impl FnMut(Connection, &RunningServer) + Send + 'static,
+    handle: impl Fn(Connection, &RunningServer) + Send + Sync + 'static,
 ) -> io::Result<ServerEnd> {
     // The handle closes the listener from whichever thread decides the end.
     let stop = listener.stop_handle();
-    // The longest wait before the dispatch thread looks at its shutdown flag.
-    let look_every = settings.look_every;
     // The connection library serves this many connections at once and answers the rest full.
     let most_handlers = settings.most_connections.max(1);
-    // The queue holds at most this many taken connections while the handler is busy.
-    let queue_length = most_handlers;
     // What: `Arc::new` shares one set of records among every thread the call starts.
     // Why:  the end request, the idle clock and the counts must be the same for all of them.
     //
@@ -180,47 +168,14 @@ pub fn serve_until_end(
         }),
         stop,
     });
-    // What: `sync_channel` is the bounded queue from the library's handlers to the dispatch thread.
-    // Why:  the dispatch thread is the one caller of `handle`, so no lock is held while the caller's code runs.
+    // What: `RunningServer::new` wraps the shared records once for every connection handler to lend.
+    // Why:  each connection thread receives the same stopping handle and no lock is held while caller work runs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [readySender, readyReceiver] = syncChannel<Connection>(queueLength);
+    // const server = new RunningServer(shared);
     // ```
-    let (ready_sender, ready_receiver) = sync_channel::<Connection>(queue_length);
-    let dispatch_shared = Arc::clone(&shared);
-    // What: `thread::Builder::new().name(...).spawn(closure)?` starts the one thread that calls `handle`.
-    // Why:  `?` reports a start failure instead of ending the program.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const dispatch = new Worker(() => dispatchLoop(readyReceiver));
-    // ```
-    let dispatch_thread = thread::Builder::new()
-        .name(String::from("server dispatch"))
-        .spawn(move || {
-            let server = RunningServer::new(Arc::clone(&dispatch_shared));
-            loop {
-                match ready_receiver.recv_timeout(look_every) {
-                    // A taken connection is handled in turn, and its count of taken clients lowered however handling ends.
-                    Ok(connection) => {
-                        let _taken = ATakenConnection {
-                            shared: Arc::clone(&dispatch_shared),
-                        };
-                        handle(connection, &server);
-                    }
-                    // A quiet queue is the moment to look whether serving ended.
-                    Err(RecvTimeoutError::Timeout) => {
-                        let state = dispatch_shared.state.lock().expect("the server state lock");
-                        if state.closing {
-                            break;
-                        }
-                    }
-                    // Every sender gone means no handshake thread can send another connection.
-                    Err(RecvTimeoutError::Disconnected) => break,
-                }
-            }
-        })?;
+    let server = RunningServer::new(Arc::clone(&shared));
     // What: `thread::scope` lets the watchdog borrow the caller's `work` while this call runs.
     // Why:  `work` is lent, not owned, so it cannot be moved into a thread of its own.
     //
@@ -239,10 +194,10 @@ pub fn serve_until_end(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const accepted = listener.serve(mostHandlers, (connection) => handleOneClient(connection, acceptShared, readySender));
+        // const accepted = listener.serve(mostHandlers, (connection) => handleOneClient(connection, acceptShared, server, handle));
         // ```
         let accepted = listener.serve(most_handlers, move |connection| {
-            handle_one_client(connection, Arc::clone(&accept_shared), &ready_sender);
+            handle_one_client(connection, Arc::clone(&accept_shared), &server, &handle);
         });
         wait_until_no_work_runs(&shared, work);
         let reason = {
@@ -268,10 +223,6 @@ pub fn serve_until_end(
         };
         return Ok(ending);
     });
-    match dispatch_thread.join() {
-        Ok(()) => {}
-        Err(payload) => std::panic::resume_unwind(payload),
-    }
     return served;
 }
 
@@ -312,7 +263,7 @@ impl Drop for ATakenConnection {
 /// What:
 ///     Reads one client's first message within `handshake_limit`,
 ///     answers it,
-///     and either hands it to the dispatch thread or closes it.
+///     and either calls the caller's handler on this thread or closes it.
 /// Why:
 ///     One client's build decides whether the server takes it,
 ///     gives way,
@@ -324,13 +275,16 @@ impl Drop for ATakenConnection {
 /// connection.setReadLimit(handshakeLimit);
 /// const build = receiveBuild(connection);
 /// if (build !== ours) { ending = 'gave-way'; sendAnswer('give-way'); wakeHandshakes(); stop(); return; }
-/// taken++; sendAnswer('same'); sender.send(connection);
+/// taken++; sendAnswer('same'); handle(connection, server);
 /// ```
-fn handle_one_client(
+fn handle_one_client<H>(
     mut connection: Connection,
     shared: Arc<Shared>,
-    sender: &SyncSender<Connection>,
-) {
+    server: &RunningServer,
+    handle: &H,
+) where
+    H: Fn(Connection, &RunningServer),
+{
     if connection.set_read_limit(shared.handshake_limit).is_err() {
         connection.finish();
         return;
@@ -377,9 +331,14 @@ fn handle_one_client(
     // ```
     {
         let mut state = shared.state.lock().expect("the server state lock");
-        state
-            .handshakes
-            .retain(|(number, _connection)| return *number != handshake_id);
+        let mut at: usize = 0;
+        while at < state.handshakes.len() {
+            if state.handshakes[at].0 == handshake_id {
+                let _removed = state.handshakes.swap_remove(at);
+                break;
+            }
+            at += 1;
+        }
     }
     let build = match read_build {
         Ok(Some(build)) => build,
@@ -416,17 +375,16 @@ fn handle_one_client(
     };
     match answer {
         BuildAnswer::Same => {
+            // The guard lowers the taken count however sending the answer or the caller's handler ends.
+            let _taken = ATakenConnection {
+                shared: Arc::clone(&shared),
+            };
             if send_answer(&mut connection, BuildAnswer::Same).is_err() {
-                let mut state = shared.state.lock().expect("the server state lock");
-                state.taken -= 1;
                 connection.finish();
                 return;
             }
-            // `sender.send` gives the connection to the dispatch thread, waiting when its queue is full.
-            if sender.send(connection).is_err() {
-                let mut state = shared.state.lock().expect("the server state lock");
-                state.taken -= 1;
-            }
+            // The caller's handler runs on this connection's own thread, so a long run holds up no other client.
+            handle(connection, server);
         }
         BuildAnswer::GiveWay => {
             let _sent = send_answer(&mut connection, BuildAnswer::GiveWay);

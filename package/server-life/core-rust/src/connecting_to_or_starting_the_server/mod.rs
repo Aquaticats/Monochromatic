@@ -11,9 +11,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `the_build_the_client_asks_for.rs`:
-//!   the protocol number and identity a connection asks for,
-//!   and the send of the build message.
 //! - `the_starter_claim_and_the_build_answer.rs`:
 //!   the claim one starter takes on a kernel lock beside the log,
 //!   and the bounded read of the server's build answer.
@@ -32,9 +29,6 @@
 
 //region The files of this folder
 
-/// The build the client asks for.
-pub mod the_build_the_client_asks_for;
-
 /// The starter claim and the bounded build answer.
 #[cfg(unix)]
 mod the_starter_claim_and_the_build_answer;
@@ -48,8 +42,5 @@ pub mod connect_or_start;
 
 /// The one call a program's command uses.
 pub use connect_or_start::connect_or_start;
-
-/// The build a server and its client compare.
-pub use the_build_the_client_asks_for::Build;
 
 //endregion The files of this folder

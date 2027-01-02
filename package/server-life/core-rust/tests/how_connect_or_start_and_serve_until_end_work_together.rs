@@ -47,7 +47,7 @@ use monochromatic_server_life::{
 /// ```ts
 /// import { receiveAnswer, sendBuild } from 'monochromatic-server-life/serving/...';
 /// ```
-use monochromatic_server_life::serving_the_listener_until_the_server_ends::the_build_the_settings_and_the_end_of_a_server::{
+use monochromatic_server_life::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     receive_answer,
     send_build,
 };
@@ -126,7 +126,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// What:
 ///     `OpenOptions` appends records,
 ///     `Read` and `Write` are the byte traits,
-///     `OsStr` and `OsString` are OS text,
+///     `OsStr` is borrowed OS text,
 ///     `Path` and `PathBuf` are paths,
 ///     `Command` and `Stdio` describe a child,
 ///     `Arc`,
@@ -143,10 +143,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// import { performance } from 'node:perf_hooks';
 /// ```
 use std::{
-    ffi::{
-        OsStr,
-        OsString,
-    },
+    ffi::OsStr,
     fs::OpenOptions,
     io::{
         self,
@@ -640,8 +637,9 @@ fn the_server_process_built_on_serve_until_end() -> io::Result<()> {
         protocol,
         identity,
     };
-    let starts: PathBuf =
-        PathBuf::from(argument_value("server-life-starts=").expect("the control names the starts file"));
+    let starts: PathBuf = PathBuf::from(
+        argument_value("server-life-starts=").expect("the control names the starts file"),
+    );
     let idle_ms: u64 = argument_value("server-life-idle-ms=")
         .expect("the control names the idle time")
         .parse()
@@ -651,7 +649,8 @@ fn the_server_process_built_on_serve_until_end() -> io::Result<()> {
         .parse()
         .expect("the connection count is a number");
     let hold_started: PathBuf = PathBuf::from(
-        argument_value("server-life-hold-started=").expect("the control names the hold start record"),
+        argument_value("server-life-hold-started=")
+            .expect("the control names the hold start record"),
     );
     let hold_ended: PathBuf = PathBuf::from(
         argument_value("server-life-hold-ended=").expect("the control names the hold end record"),
@@ -659,8 +658,9 @@ fn the_server_process_built_on_serve_until_end() -> io::Result<()> {
     let release: PathBuf = PathBuf::from(
         argument_value("server-life-release=").expect("the control names the release file"),
     );
-    let ended_file: PathBuf =
-        PathBuf::from(argument_value("server-life-ended=").expect("the control names the end record"));
+    let ended_file: PathBuf = PathBuf::from(
+        argument_value("server-life-ended=").expect("the control names the end record"),
+    );
     add_line(starts.as_path(), STARTED_LINE);
     let address: Address = address_of_this_login(name.as_str())?;
     let Some(listener) = connection_between_a_client_and_its_server::connection::listen(&address)?
@@ -852,23 +852,19 @@ fn another_build_gets_the_new_server_after_the_running_work() -> io::Result<()> 
     let _release_on_drop = ReleaseFileOnDrop {
         release: release.clone(),
     };
-    let mut work =
-        connect_or_start(&address, &old_config, &old_build, LONG_ENOUGH_FOR_AN_ANSWER)
-            .expect("the old server is started and connected");
+    let mut work = connect_or_start(&address, &old_config, &old_build, LONG_ENOUGH_FOR_AN_ANSWER)
+        .expect("the old server is started and connected");
     let (old_pid, old_identity) = ping(&mut work, PING_BOUND).expect("the old server answers");
     assert_eq!(old_identity, old_build.identity);
     assert_eq!(lines_in(starts.as_path()), 1, "one old server was started");
     write_message(&mut work, &[HOLD])?;
     wait_for(hold_started.as_path());
     drop(work);
-    let mut connection = connect_or_start(
-        &address,
-        &new_config,
-        &new_build,
-        LONG_ENOUGH_FOR_AN_ANSWER,
-    )
-    .expect("the new server serves the client");
-    let (new_pid, new_identity) = ping(&mut connection, PING_BOUND).expect("the new server answers");
+    let mut connection =
+        connect_or_start(&address, &new_config, &new_build, LONG_ENOUGH_FOR_AN_ANSWER)
+            .expect("the new server serves the client");
+    let (new_pid, new_identity) =
+        ping(&mut connection, PING_BOUND).expect("the new server answers");
     assert_ne!(new_pid, old_pid, "the old server is not the service");
     assert_eq!(new_identity, new_build.identity);
     assert_eq!(lines_in(starts.as_path()), TWO_SERVERS_STARTED);
@@ -936,7 +932,8 @@ fn a_client_meeting_a_just_ending_server_is_served_by_the_next_one() -> io::Resu
     drop(stopper);
     let mut connection = connect_or_start(&address, &config, &build, LONG_ENOUGH_FOR_AN_ANSWER)
         .expect("the next server serves the client");
-    let (new_pid, new_identity) = ping(&mut connection, PING_BOUND).expect("the next server answers");
+    let (new_pid, new_identity) =
+        ping(&mut connection, PING_BOUND).expect("the next server answers");
     assert_ne!(new_pid, old_pid, "the next server is a new process");
     assert_eq!(new_identity, build.identity);
     assert_eq!(lines_in(starts.as_path()), TWO_SERVERS_STARTED);
@@ -987,9 +984,14 @@ fn a_client_whose_work_lasts_holds_up_no_other_client() -> io::Result<()> {
     drop(work);
     let mut other = connect_or_start(&address, &config, &build, LONG_ENOUGH_FOR_AN_ANSWER)
         .expect("the second client reaches the running server");
-    let (_pid, identity) = ping(&mut other, PING_BOUND).expect("the second client is answered at once");
+    let (_pid, identity) =
+        ping(&mut other, PING_BOUND).expect("the second client is answered at once");
     assert_eq!(identity, build.identity);
-    assert_eq!(lines_in(starts.as_path()), 1, "no second server was started");
+    assert_eq!(
+        lines_in(starts.as_path()),
+        1,
+        "no second server was started"
+    );
     assert!(!hold_ended.exists(), "the first client's work still holds");
     std::fs::write(release.as_path(), b"release")?;
     wait_for(hold_ended.as_path());

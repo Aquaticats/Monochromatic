@@ -76,9 +76,9 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Build } from './the_build_the_client_asks_for.js';
+/// import type { Build } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
-use super::the_build_the_client_asks_for::Build;
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::Build;
 /// What:
 ///     What a start is handed,
 ///     from the start folder beside this one.

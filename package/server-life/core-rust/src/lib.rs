@@ -39,6 +39,9 @@ pub mod connecting_to_or_starting_the_server;
 /// in one call,
 /// waits until the server answers.
 pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
+/// The build a client and a server compare,
+/// and the one way both send and read it.
+pub mod the_build_a_client_and_a_server_compare;
 
 /// Serves a listener until the server ends:
 /// idle time without a client or work,
@@ -47,8 +50,6 @@ pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
 /// after which it takes nobody new and finishes the work it has.
 pub mod serving_the_listener_until_the_server_ends;
 
-/// The build a client asks for and a server compares.
-pub use connecting_to_or_starting_the_server::Build;
 /// The call that connects to a running server or starts one.
 pub use connecting_to_or_starting_the_server::connect_or_start;
 /// The settings of a server,
@@ -63,3 +64,5 @@ pub use serving_the_listener_until_the_server_ends::{
     WorkInFlight,
     serve_until_end,
 };
+/// The build a client asks for and a server compares.
+pub use the_build_a_client_and_a_server_compare::Build;

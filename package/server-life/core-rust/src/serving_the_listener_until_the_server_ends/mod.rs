@@ -37,9 +37,7 @@
 //!
 //! Files in this folder,
 //! each using only files listed before it:
-//! - `the_build_the_settings_and_the_end_of_a_server.rs`:
-//!   the build a client announces,
-//!   the two answers,
+//! - `the_settings_the_running_server_and_the_end.rs`:
 //!   the settings a caller gives,
 //!   the work in flight,
 //!   the end a server reached,
@@ -53,20 +51,17 @@
 //! // index.ts: one `export *` per file above, in that order.
 //! ```
 
-/// What a client says first and what a server answers it,
-/// with the settings a caller gives and the handle it keeps.
-pub mod the_build_the_settings_and_the_end_of_a_server;
+/// The settings a caller gives,
+/// the work in flight and the handle it keeps while the server runs.
+pub mod the_settings_the_running_server_and_the_end;
 
 /// The call that serves a listener until the server ends.
 pub mod the_server_that_answers_clients_until_it_ends;
 
-/// The build a client announces first,
-/// the answer it reads,
-/// the settings of a server,
+/// The settings of a server,
 /// the work it counts,
 /// and the handle that ends it.
-pub use the_build_the_settings_and_the_end_of_a_server::{
-    Build,
+pub use the_settings_the_running_server_and_the_end::{
     RunningServer,
     ServerEnd,
     ServerSettings,

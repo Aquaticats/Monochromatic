@@ -1,12 +1,23 @@
 # monochromatic-server-life
 
 Starts a server that keeps running after the command that needed it has ended,
-and waits until it answers.
+waits until it answers,
+and serves its listener until the server ends idle,
+is asked to stop,
+or meets a client of another build.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 This crate stands at `0.1.0-alpha.1` and no release is registered for it.
 
 ## What it holds
+
+`src/the_build_a_client_and_a_server_compare/`:
+
+The one `Build` and the one way both halves send and read it:
+protocol number and identity bytes,
+a `build` message of three fields,
+and an `answer` message of two fields saying `same` or `give-way`.
+Both `connect_or_start` and `serve_until_end` use these codecs.
 
 `src/connecting_to_or_starting_the_server/`:
 
@@ -15,14 +26,13 @@ or starts it when no server answers,
 within the caller's bound:
 
 - `connect_or_start` connects bounded through the connection library,
-sends the `Build` as the first message,
+sends the shared `Build` as the first message,
 waits out a full server and another build's giving way,
 takes one starter claim on a kernel lock beside the server's log,
 tries the manager then the plain start,
 and names the log when a start ended or never answered within the bound;
-- `Build` is the protocol number and identity a client asks for and a server compares;
-a server of another build closes its listener,
-answers that it has another build and finishes its running work while the client waits for and starts the new one.
+- a server of another build closes its listener,
+answers `give-way` and finishes its running work while the client waits for and starts the new one.
 
 `src/starting_a_background_server_apart_from_the_command_that_needs_it/`:
 
@@ -73,12 +83,15 @@ It hands the listener to the connection library's `serve`,
 which greets each connection `served`,
 refuses it `full` or `ending` itself,
 reserves a descriptor for a full file table,
-and runs each handler on a thread of its own,
+and runs each connection on a thread of its own,
 at most `most_connections` at once.
 On those threads `serve_until_end` reads each client's first message,
-the client's `Build` of a protocol number and identity bytes,
+the shared `Build` of a protocol number and identity bytes,
 within `handshake_limit`,
 and answers one message with `same` or `give-way`.
+The caller's handler then runs on that connection's own thread,
+counted as taken while it runs,
+so a client whose work lasts holds up no other client.
 The top text of the module states what never changes in those two messages:
 the field count,
 field order,
@@ -93,19 +106,95 @@ or sees its connection end without an answer,
 which is no server answering.
 A silent or half-spoken client holds its own bounded thread,
 which an end wakes so it holds up neither another client nor the end.
-One dispatch thread calls the handler in turn,
-so no lock is held while the caller's work runs,
+No lock is held while the caller's work runs,
 and a `RunningServer` handle asks a running server to give way or stop.
 A connection handed to the handler keeps `handshake_limit` as its read limit,
 because the connection crate offers no call to clear a read limit.
 The shared check `a-server-always-takes-connections` is run against a small server
 built on this call in the crate's tests.
+The together controls in `tests/how_connect_or_start_and_serve_until_end_work_together.rs`
+run a real server built on `serve_until_end` behind `connect_or_start`:
+one server for twenty callers,
+another build after running work,
+a client meeting a just-ending server,
+and a long client work beside another client.
+
+## One program uses both halves
+
+```rust monochromatic-lint-skip-rustdoc
+// package/server-life/core-rust/README.md
+use connection_between_a_client_and_its_server::connection::{
+    Address,
+    address_for,
+    listen,
+    runtime_folder,
+};
+use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::{
+    server_start_as_a_process_of_its_own::BackgroundServer,
+};
+use monochromatic_server_life::{
+    Build,
+    ServerSettings,
+    WorkInFlight,
+    connect_or_start,
+    serve_until_end,
+};
+use std::time::Duration;
+
+struct NoWorkOutsideConnections;
+impl WorkInFlight for NoWorkOutsideConnections {
+    fn is_running(&self) -> bool {
+        return false;
+    }
+}
+
+fn the_build() -> Build {
+    return Build {
+        protocol: 1,
+        identity: b"my-program-build".to_vec(),
+    };
+}
+
+fn server_main(address: &Address) -> std::io::Result<()> {
+    let Some(listener) = listen(address)? else {
+        return Ok(());
+    };
+    let settings = ServerSettings {
+        idle: Duration::from_secs(3_600),
+        look_every: Duration::from_millis(100),
+        handshake_limit: Duration::from_secs(10),
+        most_connections: 16,
+        build: the_build(),
+    };
+    let _ended = serve_until_end(
+        listener,
+        settings,
+        &NoWorkOutsideConnections,
+        |mut connection, server| {
+            // Read and answer this program's own messages on `connection`,
+            // and call `server.stop()` or `server.give_way()` when asked to end.
+            let _ = (&mut connection, server);
+        },
+    )?;
+    return Ok(());
+}
+
+fn client_main(server_program: BackgroundServer) -> std::io::Result<()> {
+    let folder = runtime_folder()?;
+    let address = address_for("my-program", folder.as_path())?;
+    let mut connection = connect_or_start(
+        &address,
+        &server_program,
+        &the_build(),
+        Duration::from_secs(10),
+    )?;
+    // Send this program's own messages on `connection`.
+    let _ = &mut connection;
+    return Ok(());
+}
+```
 
 ## What comes here later
-
-The connection package is now beside this crate,
-and `connect_or_start` stands in `connecting_to_or_starting_the_server/`.
-The call that serves until the server ends (`serve_until_end`) and the idle end wait still move here later.
 
 The idle end wait moves here later.
 
@@ -150,8 +239,8 @@ while open windows stay until they close.
 takes nobody new and waits for the caller's work in flight.
 - The picker server starts a thread for each connection with no bound,
 and runs windows and their state on one event loop.
-`serve_until_end` bounds first-message threads by `most_connections`,
-has no event loop and runs the handler on one dispatch thread.
+`serve_until_end` bounds connection threads by `most_connections`,
+has no event loop and runs each handler on its connection's own thread.
 
 ## What it does not do
 
@@ -172,6 +261,8 @@ Its own `BUILD` file holds the same targets as its siblings.
 Written by Claude and unapproved and non-final:
 what this page says was checked when the folder moved here from `starting-and-watching-programs`
 on 2027-01-01T22:25:49-05:00,
-and `connect_or_start` was added to it on 2027-01-02T02:25:23-05:00;
+`connect_or_start` was added to it on 2027-01-02T02:25:23-05:00,
+and the shared build and the together controls were added on 2027-01-02;
+what this page says is unapproved and non-final,
 the Git program and the browser selector use the start folder,
 and only the project's owner declares the cut finished.

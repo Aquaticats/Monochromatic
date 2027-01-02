@@ -23,10 +23,11 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { receiveAnswer, sendBuild } from './the_build_the_settings_and_the_end_of_a_server.js';
+/// import { receiveAnswer, sendBuild } from '../the_build_a_client_and_a_server_compare/the_build_and_its_messages.js';
 /// ```
-use super::super::the_build_the_settings_and_the_end_of_a_server::{
+use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     Build,
+    BuildAnswer,
     receive_answer,
     send_build,
 };
