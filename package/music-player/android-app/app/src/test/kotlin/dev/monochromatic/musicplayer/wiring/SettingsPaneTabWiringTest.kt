@@ -12,8 +12,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
@@ -49,12 +47,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-
-/** Pane title of the wide Settings list, set by settingsPaneRow. */
-private const val SETTINGS_LIST_PANE: String = "Settings list"
-
-/** Pane title of the wide Settings editor, set by settingsPaneRow. */
-private const val SETTINGS_EDITOR_PANE: String = "Settings editor"
 
 /** Bound on Tab presses from the first page stop until focus returns to the list. */
 private const val MAX_TABS_OUT_OF_PAGE: Int = 40
@@ -128,22 +120,31 @@ class SettingsPaneTabWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    // What: `hasAncestorPaneTitle(node, title)` checks whether a node or an ancestor carries a pane title.
-    // Why: each wide Settings pane names itself so the test can tell the list from the page beside it.
-    private fun hasAncestorPaneTitle(
-        node: SemanticsNode,
-        title: String,
-    ): Boolean {
+    // What: `settingsListNode()` returns the Settings list, which is one keyboard stop with a spoken name.
+    // Why: the list and the page beside it are told apart by where they stand, as a person sees them.
+    private fun settingsListNode(): SemanticsNode =
+        composeTestRule.onNode(hasContentDescription("Settings")).fetchSemanticsNode()
+
+    // What: `standsInTheList(node)` says whether a node is the Settings list or a part of it.
+    // Why: the keyboard may stand on the list itself or on one of its rows.
+    private fun standsInTheList(node: SemanticsNode): Boolean {
+        // Identity of the list in the tree that is drawn now.
+        val listId = settingsListNode().id
         // The node under test, moving up the semantics tree.
         var current: SemanticsNode? = node
         while (current != null) {
-            if (current.config.getOrNull(SemanticsProperties.PaneTitle) == title) {
+            if (current.id == listId) {
                 return true
             }
             current = current.parent
         }
         return false
     }
+
+    // What: `standsOnThePage(node)` says whether a node stands to the right of the Settings list.
+    // Why: in the wide window the open page fills everything beside the list.
+    private fun standsOnThePage(node: SemanticsNode): Boolean =
+        node.boundsInRoot.left >= settingsListNode().boundsInRoot.right
 
     // What: `focusedNode()` returns the one semantics node that holds keyboard focus.
     // Why: every Tab press must leave the keyboard on one control the listener can see.
@@ -176,10 +177,10 @@ class SettingsPaneTabWiringTest {
         composeTestRule.waitForIdle()
         settingsList.performKeyInput { pressKey(Key.MoveEnd) }
         composeTestRule.waitForIdle()
-        assertTrue("the last row stands in the Settings list", hasAncestorPaneTitle(focusedNode(), SETTINGS_LIST_PANE))
+        assertTrue("the last row stands in the Settings list", standsInTheList(focusedNode()))
         pressTab()
         composeTestRule.waitForIdle()
-        assertTrue("Tab enters the page from the list", hasAncestorPaneTitle(focusedNode(), SETTINGS_EDITOR_PANE))
+        assertTrue("Tab enters the page from the list", standsOnThePage(focusedNode()))
         // Number of Tab presses made while looking for the way back to the list.
         var tabs = 0
         // Whether a Tab press has left the Settings editor pane.
@@ -192,10 +193,10 @@ class SettingsPaneTabWiringTest {
             tabs += 1
             // The focused control after this Tab press.
             val now = focusedNode()
-            if (!hasAncestorPaneTitle(now, SETTINGS_EDITOR_PANE)) {
+            if (!standsOnThePage(now)) {
                 leftPage = true
             }
-            if (hasAncestorPaneTitle(now, SETTINGS_LIST_PANE)) {
+            if (standsInTheList(now)) {
                 returnedToList = true
                 break
             }
