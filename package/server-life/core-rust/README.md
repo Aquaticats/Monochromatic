@@ -120,8 +120,9 @@ A client that meets the end is either taken before the end was decided,
 answered `give-way`,
 or sees its connection end without an answer,
 which is no server answering.
-A silent or half-spoken client holds its own bounded thread,
-which an end wakes so it holds up neither another client nor the end.
+A silent or half-spoken client holds its own bounded thread until `handshake_limit` drops it,
+which an end also wakes so it holds up neither another client nor the end,
+and a client arriving when every reading thread is busy is answered `full` at once.
 No lock is held while the caller's work runs,
 and a `RunningServer` handle asks a running server to give way or stop.
 A connection handed to the handler keeps `handshake_limit` as its read limit,
@@ -255,7 +256,8 @@ while open windows stay until they close.
 takes nobody new and waits for the caller's work in flight.
 - The picker server starts a thread for each connection with no bound,
 and runs windows and their state on one event loop.
-`serve_until_end` bounds connection threads by `most_connections`,
+`serve_until_end` bounds connection threads by twice `most_connections`,
+the taken places plus the first-message readers,
 has no event loop and runs each handler on its connection's own thread.
 
 ## What it does not do

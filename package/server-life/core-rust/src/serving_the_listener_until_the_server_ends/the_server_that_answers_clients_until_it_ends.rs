@@ -3,8 +3,8 @@
 //!  idle time without a client or work,
 //!  somebody asking it to stop,
 //!  or a client of another build arriving.
-//!  Each connection runs on a thread of its own,
-//!  at most `most_connections` of them at once,
+//!  Each connection runs on a thread of its own:
+//!  at most `most_connections` taken places and as many again reading a first message,
 //!  so the caller's handler runs there and never waits for another client's work.
 //! Why:
 //!  Accepting must never wait for a slow or silent client,
@@ -145,8 +145,13 @@ pub fn serve_until_end(
 ) -> io::Result<ServerEnd> {
     // The handle closes the listener from whichever thread decides the end.
     let stop = listener.stop_handle();
+    // The places the caller's handler may fill at once.
+    let most_places = settings.most_connections.max(1);
+    // The clients only reading a first message get as many threads as there are places,
+    // so a full server still hears builds while silent clients cannot take every thread.
+    let most_readers = most_places;
     // The connection library serves this many connections at once and answers the rest full.
-    let most_handlers = settings.most_connections.max(1);
+    let most_handlers = most_places.saturating_add(most_readers);
     // What: `Arc::new` shares one set of records among every thread the call starts.
     // Why:  the end request, the idle clock and the counts must be the same for all of them.
     //
@@ -160,6 +165,7 @@ pub fn serve_until_end(
         look_every: settings.look_every,
         handshake_limit: settings.handshake_limit,
         most_connections: settings.most_connections,
+        most_readers,
         state: std::sync::Mutex::new(TheStateOfAServer {
             ending: None,
             last_activity: Instant::now(),
@@ -336,10 +342,24 @@ fn handle_one_client<H>(
     // ```
     let (handshake_id, already_ending) = {
         let mut state = shared.state.lock().expect("the server state lock");
+        let ending = state.closing || state.ending.is_some();
+        // What: the lock refuses a reader beyond the bound with `full` before any read can wait.
+        // Why:  a flood of silent clients must not take every handler thread from the places and builds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!ending && state.handshakes.length >= shared.most_readers) { sendAnswer(connection, 'full'); connection.finish(); return; }
+        // ```
+        if !ending && state.handshakes.len() >= shared.most_readers {
+            drop(state);
+            let _sent = send_answer(&mut connection, BuildAnswer::Full);
+            connection.finish();
+            return;
+        }
         let number = state.next_handshake;
         state.next_handshake += 1;
         state.handshakes.push((number, wake_handle));
-        (number, state.closing || state.ending.is_some())
+        (number, ending)
     };
     if already_ending {
         wake_handshakes(&shared);
