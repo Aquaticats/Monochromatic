@@ -15,6 +15,7 @@ package dev.monochromatic.musicplayer
 // import { useEffect } from 'react';
 // import { AppWindowState } from './generated';
 // ```
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
+import androidx.compose.ui.platform.LocalWindowInfo
 import dev.monochromatic.musicplayer.generated.S_FolderRailCell
 import kotlinx.coroutines.CoroutineScope
 
@@ -95,6 +97,10 @@ internal fun wholeWindowFolders(
     val scroll: FolderNamesScroll = rememberSaveable(saver = FolderNamesScroll.SAVER) { FolderNamesScroll() }
     /** Scope whose work ends with the window. */
     val scope: CoroutineScope = rememberCoroutineScope()
+    /** Whether the window is narrow enough that the picker stands in place of the songs. */
+    val narrow: Boolean = isCoverLayout(LocalWindowInfo.current.containerDpSize.width.value)
+    /** The picker on the narrow window is closed by Back, as on the hand-written cover. */
+    BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll
     window.folderNames.scope = scope
     SideEffect {
