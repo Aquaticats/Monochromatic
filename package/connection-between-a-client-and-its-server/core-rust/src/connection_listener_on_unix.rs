@@ -258,10 +258,12 @@ fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
     // `with_extension` names the lock file beside the socket file.
     let lock_path = path.with_extension("sock.taking-over");
     // `OpenOptions::new()` opens the lock file whether it already exists or not; `?` returns its refusal.
+    // The file is never written, so `.truncate(false)` keeps an old taker's empty file as it was.
     let file = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
+        .truncate(false)
         .open(&lock_path)?;
     // `flock` takes the kernel's exclusive lock without waiting; a held lock answers `WOULDBLOCK`.
     return match rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
