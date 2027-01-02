@@ -566,6 +566,7 @@ private fun SlintBoxLayout(
             val placement = placements[index]
             cells[index].onPlaced?.invoke(placement.x, placement.y)
         }
+        if (SlintMeasurement.enabled) println("BOX ${if (horizontal) "H" else "V"} cells=${cells.size} cw=${constraints.minWidth}..${constraints.maxWidth} ch=${constraints.minHeight}..${constraints.maxHeight} -> w=$logicalWidth h=$logicalHeight")
         // The box's own pixel size.
         val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
         val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)
