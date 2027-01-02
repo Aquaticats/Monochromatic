@@ -341,8 +341,8 @@ fn refused_names() -> Vec<String> {
 fn run_today_driver() -> Value {
     // What: the driver script beside this crate's tests.
     // Why:  it imports today's provider-record functions from this checkout.
-    let script: PathBuf =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/describing-todays-provider-records.ts");
+    let script: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/describing-todays-provider-records.ts");
     let mut sent_cases: Vec<Value> = Vec::new();
     for case in comparison_cases() {
         if case.ts_only {
@@ -401,7 +401,11 @@ fn today() -> &'static Value {
 }
 
 /// The answer object with one name in one list of the driver's answer.
-fn entry_named<'a>(parent: &'a Value, key: &str, name: &str) -> &'a Value {
+fn entry_named<'a>(
+    parent: &'a Value,
+    key: &str,
+    name: &str,
+) -> &'a Value {
     let list: &Vec<Value> = parent
         .get(key)
         .and_then(Value::as_array)
@@ -415,7 +419,10 @@ fn entry_named<'a>(parent: &'a Value, key: &str, name: &str) -> &'a Value {
 }
 
 /// One text field of one driver answer.
-fn text_field<'a>(entry: &'a Value, field: &str) -> &'a str {
+fn text_field<'a>(
+    entry: &'a Value,
+    field: &str,
+) -> &'a str {
     return entry
         .get(field)
         .and_then(Value::as_str)
@@ -460,8 +467,7 @@ fn records_read_whole_in_both_directions() {
         let creating_text: &str = text_field(own_entry, "creatingText");
         // What: today's text parsed here, then read as a record.
         // Why:  completing a record today's program wrote must lose no field.
-        let parsed: Value =
-            serde_json::from_str(creating_text).expect("today's text parses here");
+        let parsed: Value = serde_json::from_str(creating_text).expect("today's text parses here");
         let read_record: ProviderRecord = match record_of_value(&parsed) {
             RecordReading::Plain {
                 record,
@@ -530,7 +536,8 @@ fn second_writer_and_refused_names_match_todays() {
         other => panic!("a second claim gave {other}"),
     }
     assert_eq!(error.to_string(), text_field(second_writer, "errorMessage"));
-    let on_disk: String = fs::read_to_string(dir.join("dev-01.json")).expect("the first record stands");
+    let on_disk: String =
+        fs::read_to_string(dir.join("dev-01.json")).expect("the first record stands");
     assert_eq!(on_disk, text_field(second_writer, "onDisk"));
     for entry in answers
         .get("refusals")
@@ -703,10 +710,7 @@ fn record_of_value_decides_every_checked_shape() {
     );
     let mut extra = all_fields_object();
     extra.insert(String::from("extra"), Value::Bool(true));
-    assert_eq!(
-        reading_word(record_of_value(&Value::Object(extra))),
-        plain
-    );
+    assert_eq!(reading_word(record_of_value(&Value::Object(extra))), plain);
     assert_eq!(
         reading_word(record_of_value(&Value::Object(all_fields_object()))),
         plain

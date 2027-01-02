@@ -56,8 +56,6 @@ pub(crate) mod clock_and_cache_folders;
 /// Reads the hosts file that names the computers mvm reaches over SSH,
 /// parses JSON with comments,
 pub(crate) mod hosts_file_reading;
-/// Words today's `validateGcloudName` refusal for one machine name.
-pub(crate) mod machine_name_rule;
 /// Formats a moment as ISO 8601 with the local offset for a record's `createdAt`.
 #[expect(
     dead_code,
@@ -67,6 +65,8 @@ pub(crate) mod iso_with_offset;
 /// Reads the kept machine-types list a backend keeps on disk for a day:
 /// the file named by the digest...
 pub(crate) mod kept_machine_types_file;
+/// Words today's `validateGcloudName` refusal for one machine name.
+pub(crate) mod machine_name_rule;
 /// Fills sixteen bytes from the operating system's random source for request ids and launch markers.
 pub(crate) mod os_random_bytes;
 /// Reads a provider's dated price-list copy from disk:
