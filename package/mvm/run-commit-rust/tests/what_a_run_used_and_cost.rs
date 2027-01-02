@@ -676,7 +676,7 @@ fn rust_value(
                 repository.as_str(),
             );
             job_value(&job)
-        },
+        }
         "buildFromUsage" => {
             let created = created_from(
                 input
@@ -1119,10 +1119,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         cases.push(built_case(
             String::from("{}"),
             "beam",
-            usage_fragment(&[(
-                "setupSeconds",
-                Some(String::from(setup)),
-            )]),
+            usage_fragment(&[("setupSeconds", Some(String::from(setup)))]),
             containers.as_str(),
         ));
     }
@@ -1137,10 +1134,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         cases.push(built_case(
             String::from("{}"),
             "beam",
-            usage_fragment(&[(
-                "setupSeconds",
-                Some(neighbour.to_string()),
-            )]),
+            usage_fragment(&[("setupSeconds", Some(neighbour.to_string()))]),
             containers.as_str(),
         ));
     }
@@ -1247,9 +1241,7 @@ fn summary_cost_and_advice_lines_match_the_typescript_lines() {
         ),
     ] {
         cases.push(built_case(
-            format!(
-                "{{\"machineKind\":\"virtual-machine\",\"size\":{size}}}"
-            ),
+            format!("{{\"machineKind\":\"virtual-machine\",\"size\":{size}}}"),
             "beam",
             usage,
             containers.as_str(),
@@ -1497,14 +1489,7 @@ fn jobs_are_named_as_the_typescript_names_them() {
     assert_eq!(from_remote.repository, "https://known.invalid/r.git");
     assert_eq!(from_remote.package_folder, "package/mvm/cli");
     let basename = top.rsplit('/').next().unwrap_or_default();
-    let from_basename = job_of_run(
-        top.as_str(),
-        top.as_str(),
-        &["true"],
-        None,
-        &[],
-        basename,
-    );
+    let from_basename = job_of_run(top.as_str(), top.as_str(), &["true"], None, &[], basename);
     assert_eq!(from_basename.repository, basename);
     assert_eq!(from_basename.package_folder, ".");
 }

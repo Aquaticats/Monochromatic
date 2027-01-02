@@ -97,10 +97,7 @@ pub(crate) fn tie_rounds_down_to_even(
     let (significand, exponent) = if exponent_bits == 0 {
         (fraction, -1074)
     } else {
-        (
-            fraction | 0x0010_0000_0000_0000,
-            exponent_bits - 1023 - 52,
-        )
+        (fraction | 0x0010_0000_0000_0000, exponent_bits - 1023 - 52)
     };
     if significand == 0 {
         return false;
@@ -222,9 +219,7 @@ where
 /// ```ts
 /// typeof value === 'number' ? value : undefined;
 /// ```
-pub(crate) fn as_optional_number<'de, D>(
-    deserializer: D,
-) -> Result<Option<f64>, D::Error>
+pub(crate) fn as_optional_number<'de, D>(deserializer: D) -> Result<Option<f64>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -266,9 +261,7 @@ where
 /// ```ts
 /// typeof value === 'string' ? value : undefined;
 /// ```
-pub(crate) fn as_optional_text<'de, D>(
-    deserializer: D,
-) -> Result<Option<String>, D::Error>
+pub(crate) fn as_optional_text<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
 where
     D: Deserializer<'de>,
 {

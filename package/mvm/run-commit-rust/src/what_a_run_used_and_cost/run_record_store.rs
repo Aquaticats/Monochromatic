@@ -227,9 +227,8 @@ pub fn updated_record_file_text(
     // Records already kept for this job.
     let existing = kept_record_values(job, existing_text);
     // New list with this run first, bounded to the kept count.
-    let mut records: Vec<serde_json::Value> = vec![
-        serde_json::to_value(record).expect("a record always serializes to JSON"),
-    ];
+    let mut records: Vec<serde_json::Value> =
+        vec![serde_json::to_value(record).expect("a record always serializes to JSON")];
     for kept in existing {
         if records.len() >= RUN_RECORDS_KEPT_PER_JOB {
             break;

@@ -79,10 +79,7 @@ use serde_json::ser::{
 /// ```ts
 /// JSON.stringify(value, null, 2);
 /// ```
-use std::io::{
-    self,
-    Write as _,
-};
+use std::io;
 
 /// What:
 ///     The file object a record file stores:

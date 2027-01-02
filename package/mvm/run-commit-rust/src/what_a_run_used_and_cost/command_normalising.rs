@@ -267,32 +267,32 @@ fn replace_generated_machine_names(text: &str) -> String {
         } else {
             None
         };
-        if let Some(prefix) = prefix_length {
-            if remainder.as_bytes().get(prefix) == Some(&b'-') {
-                // Index just after the hyphen.
-                let digits_start = prefix + 1;
-                // The eight lowercase hexadecimal digits after the hyphen.
-                let digits = remainder.get(digits_start..digits_start + 8);
-                let digits_ok = digits.is_some_and(|digits_text| {
-                    return digits_text.len() == 8
-                        && digits_text.bytes().all(|byte| {
-                            return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
-                        });
-                });
-                let after_ok = remainder.get(digits_start + 8..).is_some_and(|after| {
-                    return after
-                        .chars()
-                        .next()
-                        .is_none_or(|character| return !is_word_character(character));
-                });
-                if digits_ok && after_ok && before_ok {
-                    let end = search + digits_start + 8;
-                    out.push_str(&text[cursor..search]);
-                    out.push_str(MACHINE_PLACEHOLDER);
-                    cursor = end;
-                    search = end;
-                    continue;
-                }
+        if let Some(prefix) = prefix_length
+            && remainder.as_bytes().get(prefix) == Some(&b'-')
+        {
+            // Index just after the hyphen.
+            let digits_start = prefix + 1;
+            // The eight lowercase hexadecimal digits after the hyphen.
+            let digits = remainder.get(digits_start..digits_start + 8);
+            let digits_ok = digits.is_some_and(|digits_text| {
+                return digits_text.len() == 8
+                    && digits_text.bytes().all(|byte| {
+                        return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+                    });
+            });
+            let after_ok = remainder.get(digits_start + 8..).is_some_and(|after| {
+                return after
+                    .chars()
+                    .next()
+                    .is_none_or(|character| return !is_word_character(character));
+            });
+            if digits_ok && after_ok && before_ok {
+                let end = search + digits_start + 8;
+                out.push_str(&text[cursor..search]);
+                out.push_str(MACHINE_PLACEHOLDER);
+                cursor = end;
+                search = end;
+                continue;
             }
         }
         // Step one character forward.
