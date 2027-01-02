@@ -1384,13 +1384,13 @@ fn a_client_is_refused_in_words_within_a_bound_after_the_reserve_was_lost_once()
     // Freeing one descriptor gives the accept room to take the waiting client.
     std::fs::write(server.directory.join("free"), b"free")?;
     let outcome = connecting.join().expect("the connecting thread ran");
-    if let Err(error) = &outcome {
-        if error.kind() == ErrorKind::TimedOut {
-            restore_open_file_limit(&server, saved)?;
-            return Err(std::io::Error::other(format!(
-                "the client heard nothing within its bound after the reserve was lost: {error}"
-            )));
-        }
+    if let Err(error) = &outcome
+        && error.kind() == ErrorKind::TimedOut
+    {
+        restore_open_file_limit(&server, saved)?;
+        return Err(std::io::Error::other(format!(
+            "the client heard nothing within its bound after the reserve was lost: {error}"
+        )));
     }
     let refused = match outcome {
         Ok(_connection) => {
