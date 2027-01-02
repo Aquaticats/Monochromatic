@@ -26,6 +26,8 @@ sha2 = { workspace = true }
 serde_json = { workspace = true }
 # Decomposes accented letters with NFD before folding, as JavaScript's String.prototype.normalize('NFD') does.
 unicode-normalization = { workspace = true }
+# Trims text as JavaScript's String.prototype.trim does.
+monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # Lets the comparison test print and read the lock reading as JSON, the shape node prints.
