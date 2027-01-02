@@ -64,7 +64,7 @@ Today:
 a one-command run takes `--pull PATH` (`commands_making_and_running.rs:263`).
 Missing:
 copy-out of an unwatched run (results are read while the machine stands,
-`package/mvm/cli/src/backend/run-commit/read-what-the-command-left.ts:6`);
+`package/mvm/cli/src/backend/run-commit/read-what-the-command-left.ts:3`);
 one answer per file;
 a destination outside the working folder;
 a streaming pull (`moving-files-in-and-out-of-a-machine.md:92`).
@@ -248,7 +248,6 @@ cut here.
   cut here:
   `run-commit-results.ts`,
   `read-what-the-command-left.ts`,
-  `run-commit-kept-machine-ask.ts`,
   `run-commit-outcome.ts`:
   pulling named files before the end is `mvm`'s;
   which files,
@@ -300,6 +299,7 @@ cut here.
   `run-commit-core.ts`,
   `what-a-run-commit-call-is-given.ts`,
   `run-commit-lock.ts`,
+  `run-commit-locks.ts`,
   `run-commit-lock-claims.ts` while no server holds a name.
 - program,
   plus a forwarding command until the last caller moves:
@@ -557,7 +557,7 @@ Nothing is chosen here.
   `git-wrapper-zfs-worktree-tests-on-rented-machines.yml:113` runs the ZFS suite,
   reaching `package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-on-a-rented-machine.ts:230`.
 - `native.rented.try` builds its words at `package/git-policy/cli.container-tests/src/remote_try_providers.rs:106`,
-  with `PROVIDERS` at `:39`;
+  with `PROVIDERS` at `:35`;
   target `package/git-policy/cli/BUILD:11229`.
 - Guardrail and briefs:
   `package/pi-plugin/guardrail/src/heavy-work-elsewhere.ts:27` and `heavy-work-programs.ts:112` name it;
