@@ -835,6 +835,12 @@ fn a_status_typed_while_the_service_lands_a_held_commit_answers_for_its_branch()
     );
     shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
+    // The held commit's automatic push and reconcile must not race this control's one command.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
     let service: crate::support_fixture_service::FixtureService =
         crate::support_fixture_service_start::start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
