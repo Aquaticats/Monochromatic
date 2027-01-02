@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.monochromatic.musicplayer.core.tieShortWords
 import kotlinx.coroutines.delay
 
 // What:     `fun wholeWindowFirstStart(window, message, loading)` hands over what stands in place of the songs while
@@ -55,10 +56,17 @@ internal fun wholeWindowFirstStart(
     }
     // Label of the loading notice while it shows, or empty for none.
     val loadingLabel: String = if (reading && loadingShown) LOADING_NOTICE_TEXT else ""
+    // Headline and sentence as drawn, with short words tied to the word after them.
+    val drawnTitle: String = message?.let { shown -> tieShortWords(shown.copy.title) }.orEmpty()
+    // Sentence as drawn, with short words tied, so no line ends in a word of one or two letters.
+    val drawnBody: String = message?.let { shown -> tieShortWords(shown.copy.body) }.orEmpty()
+    // Words a screen reader hears for the message, with the spaces as written.
+    val spokenLabel: String = message?.let { shown -> spokenMessage(shown.copy) }.orEmpty()
     SideEffect {
         window.state.firstRunState.setIfChanged(if (message == null && !reading) 0 else 1)
-        window.state.firstRunTitle.setIfChanged(message?.copy?.title.orEmpty())
-        window.state.firstRunBody.setIfChanged(message?.copy?.body.orEmpty())
+        window.state.firstRunTitle.setIfChanged(drawnTitle)
+        window.state.firstRunBody.setIfChanged(drawnBody)
+        window.state.firstRunSpokenLabel.setIfChanged(spokenLabel)
         window.state.firstRunPrimaryLabel.setIfChanged(message?.copy?.primaryAction.orEmpty())
         window.state.firstRunSecondaryLabel.setIfChanged(message?.copy?.secondaryAction.orEmpty())
         window.state.firstRunLoadingLabel.setIfChanged(loadingLabel)
