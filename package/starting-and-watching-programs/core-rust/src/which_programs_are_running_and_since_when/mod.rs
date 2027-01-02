@@ -44,6 +44,14 @@
 //!   checked for an open descriptor on one file,
 //!   newest process number first,
 //!   and cut short at a moment or after a number of processes when a caller says so.
+//! - `telling_one_process_from_a_reused_number.rs`:
+//!   Process-birth identities,
+//!   a string that names one process for its whole life and changes when its PID is reused,
+//!   in the incumbent's exact spelling.
+//! - `when_a_process_started.rs`:
+//!   The wall-clock start time of a process,
+//!   with its resolution,
+//!   for comparing a Git lock PID file's owner with the lock's change time.
 //! - `reading_the_output_of_a_holder_scan.rs`:
 //!   Parsers of the holder-scan output that is not `/proc`,
 //!   `lsof -F pcDi` records and the Restart Manager script lines,
@@ -54,10 +62,6 @@
 //!   `/proc/<pid>/fd` on Linux,
 //!   `lsof` on macOS,
 //!   the Restart Manager on Windows.
-//! - `telling_one_process_from_a_reused_number.rs`:
-//!   Process-birth identities,
-//!   a string that names one process for its whole life and changes when its PID is reused,
-//!   in the incumbent's exact spelling.
 //! - `holder_identity_parts_and_the_readers_own_facts.rs`:
 //!   The parts an owner's identity is spelled in,
 //!   and the facts a reader compares them with,
@@ -72,10 +76,6 @@
 //!   or unknown,
 //!   with the one check that decided an unknown,
 //!   and whether the holder may be on another machine at all.
-//! - `when_a_process_started.rs`:
-//!   The wall-clock start time of a process,
-//!   with its resolution,
-//!   for comparing a Git lock PID file's owner with the lock's change time.
 //! - `which_programs_use_a_file_or_folder.rs`:
 //!   The processes of this host that use a directory or a file,
 //!   a working directory or an open descriptor inside the directory,
@@ -142,6 +142,16 @@ pub mod descriptor_of_a_process_that_may_hold_the_file;
 #[cfg(unix)]
 pub mod proc_fd_holder_scan;
 
+/// Process-birth identities,
+/// a string that names one process for its whole life and changes when its PID is reused,
+/// in the incumbent's exact spelling.
+pub mod telling_one_process_from_a_reused_number;
+
+/// The wall-clock start time of a process,
+/// with its resolution,
+/// for comparing a Git lock PID file's owner with the lock's change time.
+pub mod when_a_process_started;
+
 /// Parsers of the holder-scan output that is not `/proc`,
 /// `lsof -F pcDi` records and the Restart Manager script lines,
 /// both matched to a lock by device and inode.
@@ -153,11 +163,6 @@ pub mod reading_the_output_of_a_holder_scan;
 /// `lsof` on macOS,
 /// the Restart Manager on Windows.
 pub mod programs_holding_a_file_open;
-
-/// Process-birth identities,
-/// a string that names one process for its whole life and changes when its PID is reused,
-/// in the incumbent's exact spelling.
-pub mod telling_one_process_from_a_reused_number;
 
 /// The parts an owner's identity is spelled in,
 /// and the facts a reader compares them with,
@@ -174,11 +179,6 @@ pub mod holder_identity_parts_and_the_readers_own_facts;
 /// with the one check that decided an unknown,
 /// and whether the holder may be on another machine at all.
 pub mod what_a_reader_makes_of_a_holders_identity;
-
-/// The wall-clock start time of a process,
-/// with its resolution,
-/// for comparing a Git lock PID file's owner with the lock's change time.
-pub mod when_a_process_started;
 
 /// The processes of this host that use a directory or a file,
 /// a working directory or an open descriptor inside the directory,
