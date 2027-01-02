@@ -2,8 +2,8 @@
 //! the prose lines a person reads,
 //! and the machine-readable JSON line that names the rows a run could not install.
 
-use super::sync::SyncReport;
-use super::sync_report_text::format_sync_report;
+use super::super::sync::SyncReport;
+use super::format_sync_report;
 
 /// The tool id of the row whose install failed.
 const FAILED_ID: &str = "github:openinterpreter/openinterpreter";
