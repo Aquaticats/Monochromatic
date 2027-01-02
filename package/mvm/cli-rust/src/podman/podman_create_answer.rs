@@ -42,6 +42,23 @@ use clap::ArgMatches;
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// working folder,
+/// streams and ending request.
+///     Its sibling is this process's own value,
+/// which a server builds once for each caller.
+/// Why:
+///     A Podman create reads settings,
+/// records and signals from who asked and writes to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the Podman command reader and runner.
 /// What:
 ///     `PodmanCommand` holds the executable and leading words,
@@ -90,7 +107,7 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     gcloud_name_error,
-    logging_differs_from_plain,
+    logging_differs_from_plain_for,
 };
 /// Import the refusal line builder.
 /// What:
@@ -155,23 +172,19 @@ use crate::podman::podman_list_reading::{
     podman_output_excerpt,
 };
 
-/// Import the ending-signal handler shared by every signal-watching command.
+/// Import the program entry's ending line.
 /// What:
-///     `watch_ending_signals` records the first ending signal,
-///     and `end_this_process_with_the_signal_that_came` ends this process by that same signal.
-///     Their sibling is today's default signal death,
-/// which this handler replaces until cleanup ends.
+///     `end_this_process_with_the_signal_that_came` ends this process by the signal its asker recorded.
+///     Its sibling is today's default signal death,
+/// which runs no cleanup.
 /// Why:
-///     A stopped create must remove a container it made and then end with the same signal.
+///     A stopped create removes a container it made and then ends with the same signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // process.on('SIGINT', ...) synchronously runs cleanup before process.exit.
 /// ```
-use crate::ending_a_started_program::the_signal_that_came::{
-    end_this_process_with_the_signal_that_came,
-    watch_ending_signals,
-};
+use crate::ending_this_process::the_signal_that_ended_this_process::end_this_process_with_the_signal_that_came;
 
 /// Longest one `podman ps`,
 /// `create`,
@@ -258,10 +271,12 @@ use words::{
 /// await runPodman({ args: ['rm', '--force', '--time', '0', fullName], deadlineMs: CREATE_TIMEOUT_MS });
 /// ```
 fn remove_stopped_container(
+    who: &WhoAsked,
     command_words: &PodmanCommand,
     full_name: &str,
 ) {
     let _ = run_with(
+        who,
         command_words,
         &["rm", "--force", "--time", "0", full_name],
         CREATE_TIMEOUT_MS,
@@ -288,6 +303,7 @@ fn remove_stopped_container(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word clap required.
     // Why:  every create names the machine it makes.
@@ -317,12 +333,12 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  that logger belongs to today's program.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: whether today's sweep would print a line, start a worker or read an uncertain record.
     // Why:  that sweep runs before create in today's program.
-    if !sweep_is_plain() {
+    if !sweep_is_plain(who) {
         return SizesAnswer::HandOver;
     }
     // What: today's refusal of a broken name, or nothing when it is valid.
@@ -332,18 +348,18 @@ pub(crate) fn answer(
     }
     // What: the parsed Podman command words, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's config refusal, handed over before Podman starts.
-    let Some(command_words) = parse_podman_command() else {
+    let Some(command_words) = parse_podman_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the plain image reference, or nothing when the image or lock needs today's program.
     // Why:  images other than the plain one and a lock's dev-tools choice hand over before Podman starts.
     let image: Option<String> = matches.get_one::<String>("image").cloned();
-    let Some(chosen_image) = plain_image_of(image.as_deref()) else {
+    let Some(chosen_image) = plain_image_of(who, image.as_deref()) else {
         return SizesAnswer::HandOver;
     };
     // What: whether the ending-signal handler could be installed.
     // Why:  a stopped create must clean up, so a system refusing the handler hands the call over.
-    if watch_ending_signals().is_err() {
+    if who.watch_for_ending().is_err() {
         return SizesAnswer::HandOver;
     }
     // What: the processors and memory Podman is asked for.
@@ -362,6 +378,7 @@ pub(crate) fn answer(
     // What: the listing answer and whether a signal stopped it.
     // Why:  a taken name is refused before create from this answer.
     let before: ProgramAnswer = match run_with_stop(
+        who,
         &command_words,
         &[
             "ps",
@@ -374,7 +391,7 @@ pub(crate) fn answer(
         CREATE_TIMEOUT_MS,
     ) {
         Ok(Some(answer)) => answer,
-        Ok(Option::None) => end_this_process_with_the_signal_that_came(),
+        Ok(Option::None) => end_this_process_with_the_signal_that_came(who),
         Err(sentence) => return refused(sentence),
     };
     if before.status != Some(0) {
@@ -399,6 +416,7 @@ pub(crate) fn answer(
     // What: the words `podman create` receives.
     // Why:  both programs must give Podman these exact words.
     let words: Vec<String> = create_words(
+        who,
         name.as_str(),
         full_name.as_str(),
         vcpus,
@@ -409,14 +427,15 @@ pub(crate) fn answer(
     // What: what `podman create` answered, and whether a signal stopped it.
     // Why:  a stopped create must remove any container it made before ending.
     let created: ProgramAnswer = match run_with_stop(
+        who,
         &command_words,
         create_arguments.as_slice(),
         CREATE_TIMEOUT_MS,
     ) {
         Ok(Some(answer)) => answer,
         Ok(Option::None) => {
-            remove_stopped_container(&command_words, full_name.as_str());
-            end_this_process_with_the_signal_that_came()
+            remove_stopped_container(who, &command_words, full_name.as_str());
+            end_this_process_with_the_signal_that_came(who)
         }
         Err(sentence) => return refused(sentence),
     };
@@ -430,19 +449,21 @@ pub(crate) fn answer(
     // What: what `podman start` answered, and whether a signal stopped it.
     // Why:  a failed start removes the container just created, as today's program does.
     let started: ProgramAnswer = match run_with_stop(
+        who,
         &command_words,
         &["start", full_name.as_str()],
         CREATE_TIMEOUT_MS,
     ) {
         Ok(Some(answer)) => answer,
         Ok(Option::None) => {
-            remove_stopped_container(&command_words, full_name.as_str());
-            end_this_process_with_the_signal_that_came()
+            remove_stopped_container(who, &command_words, full_name.as_str());
+            end_this_process_with_the_signal_that_came(who)
         }
         Err(sentence) => return refused(sentence),
     };
     if started.status != Some(0) {
         let _ = run_with(
+            who,
             &command_words,
             &["rm", "--force", full_name.as_str()],
             CREATE_TIMEOUT_MS,

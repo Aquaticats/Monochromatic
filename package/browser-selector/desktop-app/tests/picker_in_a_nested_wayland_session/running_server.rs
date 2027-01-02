@@ -753,16 +753,16 @@ impl RunningServer {
         // ```
         let mut found = None;
         self.session
-            .wait_until(
-                "a connection to the server",
-                |_| match connection::connect(&address) {
-                    Ok(connected) => {
-                        found = Some(connected);
-                        return true;
-                    }
-                    Err(_) => return false,
-                },
-            );
+            .wait_until("a connection to the server", |_| match connection::connect(
+                &address,
+                std::time::Duration::from_secs(10),
+            ) {
+                Ok(connected) => {
+                    found = Some(connected);
+                    return true;
+                }
+                Err(_) => return false,
+            });
         let connected = found.expect("the wait ended with a connection");
         connected
             .set_read_limit(ANSWER_LIMIT)
@@ -853,7 +853,7 @@ impl RunningServer {
         // `address_for_runtime_folder` names the socket; `connect` answers a connection or an error.
         let address =
             connection::address_for(SERVER_PROGRAM_NAME, &self.runtime).expect("an address");
-        let connected = connection::connect(&address).ok()?;
+        let connected = connection::connect(&address, std::time::Duration::from_secs(10)).ok()?;
         // `process_of_the_other_end` reads the server's process number from the connected socket.
         let process = connected.process_of_the_other_end().ok()?;
         // `u32::try_from` turns the signed process number into an unsigned one.

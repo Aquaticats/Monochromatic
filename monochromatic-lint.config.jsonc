@@ -211,6 +211,22 @@
       },
     },
   },
+  // The connection between a client and its server was written outside the Git wrapper and never had a list to empty, so
+  // its block has no allow list, and its name does not start with the word the blocks of lifted packages start with.
+  {
+    "name": "folder-and-file-order-of-the-connection-between-a-client-and-its-server",
+    "files": [
+      "package/connection-between-a-client-and-its-server/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The browser selector's library, its programs, its test folder and the crate its client and server share are flat
   // folders whose top files list their files in dependency order (AGENTS.md rules LYD, LYL and LYF).
   {
@@ -218,7 +234,6 @@
     "files": [
       "package/browser-selector/desktop-app/**/*.rs",
       "package/browser-selector/shared-by-client-and-server/**/*.rs",
-      "package/connection-between-a-client-and-its-server/core-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {

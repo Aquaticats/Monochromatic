@@ -8,8 +8,18 @@
 //! // const startTimeout = () => Number(process.env.MVM_WINDOWS_EXEC_START_TIMEOUT_MS ?? 60000);
 //! ```
 
-/// Import the environment reader for the start bound.
-use std::env;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     Each Windows exec reads its bounds from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
@@ -34,10 +44,11 @@ const DEFAULT_START_TIMEOUT_MS: u64 = 60_000;
 
 /// Read one positive whole number setting or its fallback.
 pub(super) fn positive_number(
+    who: &WhoAsked,
     variable: &str,
     fallback: u64,
 ) -> u64 {
-    let value: String = env::var(variable).unwrap_or_default();
+    let value: &str = who.environment_text(variable).unwrap_or_default();
     if value.is_empty() {
         return fallback;
     }
@@ -51,8 +62,9 @@ pub(super) fn positive_number(
 }
 
 /// Longest this computer waits for the session to open and the command to start.
-pub(super) fn start_timeout_ms() -> u64 {
+pub(super) fn start_timeout_ms(who: &WhoAsked) -> u64 {
     return positive_number(
+        who,
         WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV,
         DEFAULT_START_TIMEOUT_MS,
     );

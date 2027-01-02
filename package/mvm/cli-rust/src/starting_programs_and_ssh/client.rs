@@ -76,9 +76,33 @@ use std::path::{
 /// ```ts
 /// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
 /// ```
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and working folder.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each ssh call starts with the environment and folder of who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the shared program runner for who asked.
+/// What:
+///     `run_program_for` starts one program with who asked's environment and folder.
+///     Its sibling `run_program` keeps the process value for providers not moved yet.
+/// Why:
+///     Every ssh call runs in the caller's folder with the caller's variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
+/// ```
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    run_program,
+    run_program_for,
 };
 
 /// Import the SSH settings.
@@ -161,6 +185,7 @@ pub(crate) fn unique_token() -> String {
 /// async function runHostSsh({ args, deadlineMs, folder, input, program, leading }) { ... }
 /// ```
 pub(super) fn run_ssh(
+    who: &WhoAsked,
     settings: &SshSettings,
     args: &[String],
     deadline_ms: u64,
@@ -181,7 +206,8 @@ pub(super) fn run_ssh(
     // Why:  today's program also treats a call that ended within a hundred milliseconds of its deadline as timed out.
     let started_at: Instant = Instant::now();
     let tail_texts: Vec<&str> = tail.iter().map(|word| return word.as_str()).collect();
-    let answer: Result<ProgramAnswer, std::io::Error> = run_program(
+    let answer: Result<ProgramAnswer, std::io::Error> = run_program_for(
+        who,
         settings.executable.as_str(),
         settings.leading.as_slice(),
         tail_texts.as_slice(),

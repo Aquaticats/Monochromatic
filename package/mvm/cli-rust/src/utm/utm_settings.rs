@@ -10,19 +10,18 @@
 //! // package/mvm/cli/src/backend/utm/config.ts
 //! ```
 
-/// Import the environment reader for the UTM settings.
+/// Import who asked for a command.
 /// What:
-///     `std::env::var` reads one variable's text value.
-///     Its sibling `var_os` reads a value that need not be UTF-8 text.
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for other providers not moved yet.
 /// Why:
-///     The `utmctl` command,
-///     timeout and data folder come from variables today's program reads.
+///     Each UTM command reads its settings and data folder from who asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: process.env.
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
 /// ```
-use std::env;
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the owned path type for this computer's UTM keys folder.
 /// What:
@@ -146,9 +145,9 @@ pub(crate) struct UtmSettings {
 impl UtmSettings {
     /// Read the three settings,
     /// or nothing when one is malformed.
-    pub(crate) fn load() -> Option<UtmSettings> {
-        let command_value: String = env::var(UTMCTL_COMMAND_ENV).unwrap_or_default();
-        let command_trimmed: String = trim_javascript(command_value.as_str()).to_owned();
+    pub(crate) fn load(who: &WhoAsked) -> Option<UtmSettings> {
+        let command_value: &str = who.environment_text(UTMCTL_COMMAND_ENV).unwrap_or_default();
+        let command_trimmed: String = trim_javascript(command_value).to_owned();
         let command: Vec<String> = if command_trimmed.is_empty() {
             vec![String::from(DEFAULT_UTMCTL_COMMAND)]
         } else {
@@ -158,8 +157,8 @@ impl UtmSettings {
             words.extend(leading);
             words
         };
-        let timeout_value: String = env::var(UTMCTL_TIMEOUT_ENV).unwrap_or_default();
-        let timeout_trimmed: String = trim_javascript(timeout_value.as_str()).to_owned();
+        let timeout_value: &str = who.environment_text(UTMCTL_TIMEOUT_ENV).unwrap_or_default();
+        let timeout_trimmed: String = trim_javascript(timeout_value).to_owned();
         let timeout_ms: u64 = if timeout_trimmed.is_empty() {
             DEFAULT_UTMCTL_TIMEOUT_MS
         } else {
@@ -169,10 +168,13 @@ impl UtmSettings {
             }
             u64::try_from(parsed).ok()?
         };
-        let data_value: String = env::var(UTM_DATA_DIR_ENV).unwrap_or_default();
-        let data_trimmed: String = trim_javascript(data_value.as_str()).to_owned();
+        let data_value: &str = who.environment_text(UTM_DATA_DIR_ENV).unwrap_or_default();
+        let data_trimmed: String = trim_javascript(data_value).to_owned();
         let data_dir: PathBuf = if data_trimmed.is_empty() {
-            let home: String = env::var("HOME").unwrap_or_default();
+            let home: &str = who
+                .home()
+                .and_then(std::path::Path::to_str)
+                .unwrap_or_default();
             PathBuf::from(home)
                 .join(".local")
                 .join("share")
