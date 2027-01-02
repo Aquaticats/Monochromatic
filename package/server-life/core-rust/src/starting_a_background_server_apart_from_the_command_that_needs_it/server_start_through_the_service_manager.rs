@@ -164,7 +164,7 @@ use crate::starting_a_background_server_apart_from_the_command_that_needs_it::se
 /// Why:
 ///  The manager is asked through the manager's own program,
 ///  never through a bus client of this library,
-///  which is Bazel's shape and the one the Git wrapper kept
+///  which is Bazel's shape and the one the first caller kept
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  `:180` to `:187`).
 ///
@@ -217,7 +217,7 @@ pub const PROBE_WAIT: Duration = Duration::from_secs(2);
 ///  and the direct start beside it 52 to 53 ms,
 ///  so the manager's own cost was 17 ms at the median and 24 ms at its slowest.
 ///  One second is 42 times that slowest cost and 13 times the whole scoped start;
-///  the Git wrapper's own wait for its server is already 9.6 times the slowest of 52 cold starts
+///  the first caller's own wait for its server is already 9.6 times the slowest of 52 cold starts
 ///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -234,7 +234,7 @@ pub const SCOPE_START_EXTRA: Duration = Duration::from_secs(1);
 ///  so a bus that belongs to another directory is another session's manager:
 ///  asking it would put this run's server in the account's manager and its cgroup,
 ///  which is what a private runtime directory must never cause (issue 6293).
-///  A folder a caller fell back to (the Git wrapper's `~/.run`) is no session either:
+///  A folder a caller fell back to (`~/.run`) is no session either:
 ///  no manager runs with it,
 ///  and asking would reach whatever bus the account happens to have.
 ///  A manager whose program is not on `PATH` is one this command cannot ask.
@@ -672,8 +672,8 @@ fn probe_with(
 ///  it is never signalled,
 ///  because a number read now and used seconds later is not proof of what it names by then;
 ///  the proof of which process a scope's server is belongs to the caller
-///  (the Git wrapper reads a note its server writes,
-///  in `service_server_pid_note_of_an_instance.rs`).
+///  (a caller reads a note its server writes,
+///  as the first caller does in `service_server_pid_note_of_an_instance.rs`).
 ///  `program` is the manager's client,
 ///  as `manager_that_answers` handed it back.
 ///

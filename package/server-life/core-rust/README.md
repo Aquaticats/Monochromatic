@@ -68,8 +68,8 @@ with its own `Cargo.toml` and `Cargo.lock`,
 and names the crates it uses as path dependencies pinned to one version.
 Its own `BUILD` file holds the same targets as its siblings.
 
-Unapproved and non-final:
+Written by Claude and unapproved and non-final:
 what this page says was checked when the folder moved here from `starting-and-watching-programs`
-on 2027-01-01T22:00:00-05:00;
+on 2027-01-01T22:25:49-05:00;
 the Git program and the browser selector use it,
 and only the project's owner declares the cut finished.

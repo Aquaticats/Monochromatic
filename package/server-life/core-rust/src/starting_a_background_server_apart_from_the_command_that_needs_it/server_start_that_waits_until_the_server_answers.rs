@@ -293,7 +293,7 @@ pub trait ServerTheCallerKnows {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ended = startAndWaitUntilItAnswers(server, 10_000, pickerServer);
+/// const ended = startAndWaitUntilItAnswers(server, 10_000, callersServer);
 /// ```
 pub fn start_and_wait_until_it_answers(
     server: &BackgroundServer,

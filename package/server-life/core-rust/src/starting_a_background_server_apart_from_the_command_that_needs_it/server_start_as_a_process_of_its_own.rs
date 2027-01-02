@@ -34,8 +34,7 @@
 //!  and the directory it kept would stay in use after the command that stood in it ended.
 //!  The server inherits the command's environment:
 //!  what the server's own children are given is the server's to say
-//!  (the Git wrapper's commit service lays its own values over it for each child,
-//!  in `child_environment.rs`).
+//!  (a caller lays its own values over it for each child).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -247,8 +246,8 @@ pub fn start_as_a_process_of_its_own(server: &BackgroundServer) -> std::io::Resu
         .open("/dev/null")?
         .into();
     // What: A log that is not a plain file is no log: nothing is started into a pipe or a device a reader may never drain.
-    // Why:  A named pipe at `<instance>.log` held every commit of the Git wrapper for ever, because the append waits for a
-    //       reader that never comes; the check is a stat, so nothing is opened before the type is known.
+    // Why:  A named pipe at `<instance>.log` held every start for ever, because the append waits for a reader that
+    //       never comes; the check is a stat, so nothing is opened before the type is known.
     if let Ok(metadata) = std::fs::metadata(&server.log)
         && !metadata.file_type().is_file()
     {
@@ -511,8 +510,7 @@ fn read_the_number(reading: libc::c_int) -> Option<i32> {
 ///   Every call here is async-signal-safe;
 /// a failure is the child's death with status 127 and the caller's waiting for an answer names the log.
 ///  The action this process had for `SIGPIPE` is read before the replacement and put back after it,
-///  which is the rule the Git wrapper's scan over process replacement holds this library's files to
-///  (`every_exec_puts_the_signal_action_back_tests.rs`),
+///  which is the rule the repository's scan over process replacement holds every release file to,
 ///  and here it costs two calls on a path that ends the child:
 ///  nothing is written after the `execv` that fails.
 ///
