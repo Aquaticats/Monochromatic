@@ -23,7 +23,7 @@
 /// ```ts
 /// createHash('sha256').update(root).digest()
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 
 /// Import the wrapper's lowercase hexadecimal byte encoder.
 /// What:
@@ -35,7 +35,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sh
 /// ```ts
 /// digest.toString('hex')
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 
 /// Import the wrapper's FNV-1a 128-bit byte digest.
 /// What:
@@ -47,7 +47,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// ```ts
 /// fnv1a128(Buffer.from(real))
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
 
 /// Import the Rust error-number type.
 /// What:

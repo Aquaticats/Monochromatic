@@ -22,7 +22,7 @@
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::what_a_fold_is_given_and_what_it_answers::Outcome;
 /// The prefix of every line this program says,
 /// and the pair of spellings of the name a failure names.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     MESSAGE_PREFIX,
     RenamedName,
 };

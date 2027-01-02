@@ -10,7 +10,7 @@ use super::{
     listed_slot_entries_text,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -151,7 +151,7 @@ fn a_file_a_link_and_an_empty_folder_are_refused_with_escaped_names() {
 #[test]
 fn many_entries_are_bounded_in_what_is_read_and_printed() {
     let slot: Slot = Slot::new("slot-contents-bounded");
-    for number in 0..crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED + 2 {
+    for number in 0..monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED + 2 {
         std::fs::write(slot.slot.join(format!("entry-{number}")), b"x")
             .expect("one entry is written");
     }
@@ -167,7 +167,7 @@ fn many_entries_are_bounded_in_what_is_read_and_printed() {
     };
     assert_eq!(
         names.len(),
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED,
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED,
         "only the printed bound of names is kept"
     );
     assert!(more, "the listing says more entries stand beyond the bound");

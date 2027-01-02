@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::InstallResult;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
+use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::WorktreeFileIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::WorktreeFileState;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::inspect_worktree_file;
 /// The inspection that accepts both the original and the proven winning commit's bytes.
@@ -44,9 +44,9 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The Git context the production runners take.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The identity an unchanged worktree copy keeps on disk.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::identity_of;
+use monochromatic_waits_logs_and_checksums::the_identity_of_a_file_on_disk::file_identity::identity_of;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::open_nonblocking;
 /// `Rc<T>` is a shared,
 ///  read-only handle to bytes no step may change.
@@ -875,7 +875,7 @@ mod a_commit_reads_each_corrected_copy_once {
             // commonDir: workspace
             // ```
             common_dir: Some(workspace.to_path_buf()),
-            step_record: crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+            step_record: monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
         };
         // The pair is the context and the log the parent reads the starts from.
         return (context, log);
@@ -1212,7 +1212,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```
     let edit: &[u8] = b"an edit made while the commit completed";
     std::fs::write(repo.join("kept.txt"), edit).expect("the edit");
-    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _before: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let result: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     // What: the lines this thread said during the install.
@@ -1222,7 +1222,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```ts
     // const written = takeLinesWritten().join('\n');
     // ```
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         result.rewritten,
         Vec::<Vec<u8>>::new(),
@@ -2136,7 +2136,7 @@ fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
         record(repo.as_path(), "in-place.txt", b"old", b"new\n", "100644"),
         record(repo.as_path(), "renamed.txt", b"old", b"new\n", "100644"),
     ];
-    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _before: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE.with(
         |hook| {
             *hook.borrow_mut() = Some(Box::new(move |destination: &Path| {
@@ -2154,7 +2154,7 @@ fn an_edit_saved_at_the_seam_between_the_last_look_and_the_exchange_survives() {
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     super::super::worktree_completion_replacement_state::BETWEEN_LAST_LOOK_AND_EXCHANGE
         .with(|hook| *hook.borrow_mut() = None);
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
         Vec::<Vec<u8>>::new(),
@@ -2210,14 +2210,14 @@ fn a_filesystem_without_exchange_keeps_the_copy_and_says_it_was_kept() {
         b"new\n",
         "100644",
     )];
-    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _before: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE
         .with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
     super::super::worktree_completion_replacement_state::THE_FILESYSTEM_REFUSES_EXCHANGE
         .with(|flag| flag.set(false));
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
         Vec::<Vec<u8>>::new(),
@@ -2276,14 +2276,14 @@ fn an_attribute_this_account_may_not_set_keeps_the_copy_and_says_it_was_kept() {
         b"new\n",
         "100644",
     )];
-    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _before: Vec<String> = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE
         .with(|flag| flag.set(true));
     let installed: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("not refused");
     super::super::worktree_completion_replacement_state::THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE
         .with(|flag| flag.set(false));
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         installed.rewritten,
         Vec::<Vec<u8>>::new(),

@@ -17,7 +17,7 @@
 //! ```
 
 /// The paths a message names before it counts the rest.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 
 /// What:
 ///  The text that counts what is left after the paths a refusal names.

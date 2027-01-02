@@ -36,6 +36,14 @@ fn help_version_and_a_bad_flag_are_each_one_json_line_with_exit_codes_zero_zero_
             .unwrap_or_default()
             .contains("write")
     );
+    assert!(
+        help[0]["message"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("Generate and check the files"),
+        "the help begins with what the program is for: {}",
+        help[0]["message"]
+    );
     let (version_code, version) = harness.run(&["--version"]);
     assert_eq!(
         (version_code, version.len(), version[0]["type"].as_str()),

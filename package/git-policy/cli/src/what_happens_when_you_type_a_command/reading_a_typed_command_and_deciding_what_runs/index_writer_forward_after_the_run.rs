@@ -41,7 +41,7 @@ use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_
     ForwardedRun,
 };
 /// The failure event rendered for standard error.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };
@@ -400,6 +400,6 @@ pub(crate) fn failed_with(
 ) -> CoordinatedRun {
     return CoordinatedRun::Failed {
         stderr: render_engine_failure(0, code, message),
-        code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+        code: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
     };
 }

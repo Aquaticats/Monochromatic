@@ -70,6 +70,20 @@ pub const DEPENDENT_VERSION_CRATE: &str = "package/dependent-version-bump-check/
 /// ```
 pub const STARTING_AND_WATCHING_PROGRAMS_CRATE: &str =
     "package/starting-and-watching-programs/core-rust";
+/// What:
+///  `WAITS_LOGS_AND_CHECKSUMS_CRATE` is the package folder of the crate
+///  that holds the waits,
+///  logs,
+///  names and checksums.
+/// Why:
+///  The wrapper uses its readers but no longer holds them,
+///  so the plant about a worktree copy owner edits this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WAITS_LOGS_AND_CHECKSUMS_CRATE = 'package/waits-logs-and-checksums/core-rust';
+/// ```
+pub const WAITS_LOGS_AND_CHECKSUMS_CRATE: &str = "package/waits-logs-and-checksums/core-rust";
 
 /// What:
 ///  `PlantEdit` holds one source text to find and the replacement text.

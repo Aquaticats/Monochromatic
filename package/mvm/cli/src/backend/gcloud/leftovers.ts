@@ -7,7 +7,6 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
-  iapNatPairLeftover,
   machineFolderLeftover,
   runCommitTemplateLeftover,
   storedImageLeftover,
@@ -15,10 +14,6 @@ import {
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
 import { listGcloudMachines, } from './machine-presence.ts';
-import {
-  isMvmNetworkDeviceName,
-  listGcloudRouters,
-} from './router-and-nat-records.ts';
 import { listRunCommitTemplateDisks, } from './run-commit-templates.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 import { keptDiskAgeWords, } from './run-commit-kept-disk-expiry.ts';
@@ -119,30 +114,6 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
     },);
   },);
   /**
-   Kept Cloud Router and Cloud NAT pairs mvm made, set apart from leftovers
-   because they stand on purpose.
-   */
-  const networks = (await listGcloudRouters({ project, },))
-    .filter(function isMvmRouter(router,) {
-      return isMvmNetworkDeviceName(router.name,);
-    },)
-    .map(function networkEntry(router,) {
-      /**
-       NAT names on this router.
-       */
-      const natNames = router.nats
-        .map(function natNameOf(nat,) {
-          return nat.name;
-        },);
-      return iapNatPairLeftover({
-        backend: 'gcloud',
-        display: `kept on purpose: Cloud Router ${router.name} in ${router.region} with ${
-          (natNames.length === 0) ? 'no Cloud NAT' : `Cloud NAT ${natNames.join(', ',)}`
-        } for the IAP route`,
-        name: router.name,
-      },);
-    },);
-  /**
    Stored dev-tools images, split by age and all left in place: `leftovers`
    removes nothing, and the next create or `update` takes the expired ones.
    */
@@ -178,7 +149,6 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
         name: image.name,
       },);
     },),
-    ...networks,
   ];
 }
 

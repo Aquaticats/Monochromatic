@@ -18,7 +18,7 @@
     "why": "The commit service reads the retry claim from the message sent by its client."
   },
   "native/service/service_release_order.rs": {
-    "crate": "cli",
+    "crate": "waits-logs-and-checksums",
     "folder": "which_release_is_newer_and_whether_a_writer_holds_a_file_open",
     "file": "service_release_order",
     "why": "Which of two release texts is the newer one is a question about the names of this release and the one before, which is that folder's job."

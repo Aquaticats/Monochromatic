@@ -270,23 +270,6 @@ pub mod running_the_real_git_program;
 /// the origin mark a removal checks,
 /// and the scans of this machine's mounts and other mount namespaces they make.
 pub mod the_parts_that_run_as_root_and_the_scans_they_make;
-/// How long the program waits for a Git step and where that time went,
-/// the log lines and journal entries it writes,
-/// the names of this release and of what it keeps on disk,
-/// the times,
-/// the text and the byte questions other programs read,
-/// checksums,
-/// a path kept as exact or hexadecimal bytes,
-/// saving a file so a crash leaves no half of it,
-/// the arguments that switch hooks off,
-/// the marker that proves who holds a lock,
-/// the words of one Git step,
-/// the hidden Git folder a request runs in and the Git folder a worktree shares,
-/// one read of a test-only switch,
-/// the values both ends of the commit protocol check,
-/// what a start carries so the wrapper cannot start itself,
-/// and the other small things every other entry may use.
-pub mod waits_logs_names_and_checksums_used_everywhere;
 /// The messages,
 /// log lines and saved still-to-do notes that pass between a command and the background commit helper:
 /// the protocol lines and the sentence of each failure,

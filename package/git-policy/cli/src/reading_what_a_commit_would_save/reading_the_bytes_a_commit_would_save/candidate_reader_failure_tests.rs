@@ -32,7 +32,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::reader_subject;
 use std::path::{
     Path,
@@ -98,8 +98,8 @@ fn a_process_that_never_answers_is_announced_then_stopped_at_the_bound() {
             },
             notices: Box::new(sink.clone()),
             on_a_landing: false,
-            connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
-            window_variable: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
+            connected_window: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+            window_variable: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::CHILD_WAIT_VARIABLE,
             message_prefix: "monochromatic-git-policy-cli",
         },
     )

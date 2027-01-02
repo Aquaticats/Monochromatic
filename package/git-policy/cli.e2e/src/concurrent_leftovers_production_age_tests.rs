@@ -339,15 +339,17 @@ fn write_sample(
 fn production_declaration_matches_captured_age() {
     let fixture = leftover_fixture();
     // What: Locate the production crate source tree beside this sidecar crate.
-    // Why: The declaration lives in the wrapper crate rather than the test crate.
+    // Why: The declaration lives in the waits-logs-and-checksums crate rather than the test crate.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const crateSources = join(import.meta.dirname, '..', 'cli', 'src');
+    // const crateSources = join(import.meta.dirname, '..', '..', 'waits-logs-and-checksums', 'core-rust', 'src');
     // ```
     let crate_sources: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
-        .join("cli")
+        .join("..")
+        .join("waits-logs-and-checksums")
+        .join("core-rust")
         .join("src");
     // What: Read the production abandonment age and compare it with the capture.
     // Why: Both the fixture and the scenario helper must share the production grace.

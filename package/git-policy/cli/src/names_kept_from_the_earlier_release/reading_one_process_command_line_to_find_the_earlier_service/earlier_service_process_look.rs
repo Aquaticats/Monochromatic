@@ -50,7 +50,7 @@
 //!    one that fills it has words that were not looked at,
 //!    so it counts as "may be running".
 //!
-//!  The look is bounded in time (`crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING`),
+//!  The look is bounded in time (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING`),
 //!  because reading another process's command line takes that process's address-space lock,
 //!  which a process stuck in the kernel can hold for good
 //!  (Linux `mm/memory.c`,
@@ -68,7 +68,7 @@
 //! the reading of one command line in `earlier_service_process_start_arguments.rs`,
 //! and this file serves both.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The words of a process's own command line,
 /// which the scan reads.
 #[cfg(unix)]
@@ -79,7 +79,7 @@ use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commi
 /// The identity of each earlier journal,
 /// which a scan that cannot read one stops at.
 #[cfg(unix)]
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_service_look_paths::journal_identities;
+use monochromatic_waits_logs_and_checksums::reading_paths_and_listening_sockets_from_the_machine::earlier_service_look_paths::journal_identities;
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::Hold;
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look_answers::Holding;
 /// What one process of a command line could not be proved to be,
@@ -102,7 +102,7 @@ use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commi
     program_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::scan_awaited_under_a_ceiling::scan_under_ceiling_to_its_end;
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::{
+use monochromatic_waits_logs_and_checksums::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     earlier_socket_ending,
     listening_sockets_ending_with,

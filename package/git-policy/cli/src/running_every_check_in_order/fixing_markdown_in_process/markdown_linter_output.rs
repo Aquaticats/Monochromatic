@@ -39,7 +39,7 @@ use monochromatic_lint::{
 };
 
 /// The largest fixed file one lint fix may return.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
+use monochromatic_waits_logs_and_checksums::the_largest_fixed_file_the_wrapper_accepts::max_fixed_bytes::MAX_FIXED_BYTES;
 
 /// The longest explanation quoted from the linter's own words,
 ///  in characters.

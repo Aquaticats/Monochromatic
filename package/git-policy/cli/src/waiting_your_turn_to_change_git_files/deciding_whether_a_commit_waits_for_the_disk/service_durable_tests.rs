@@ -14,9 +14,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.
 fn events_of(run: impl FnOnce()) -> Vec<String> {
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     run();
-    return crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    return monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
 }
 
 /// A record file to flush.
@@ -479,7 +479,7 @@ fn a_published_landing_whose_queue_no_task_takes_waits_for_nothing() {
 /// the task stops before syncing its first batch while records are handed.
 #[test]
 fn a_full_background_sync_queue_hands_records_back() {
-    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
+    use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::{
         HoldAwaitingOnAnyThread,
         hold_awaiting_on_any_thread,
     };

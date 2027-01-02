@@ -207,7 +207,7 @@ pub(crate) fn write_record(
         "pool": proved.pool,
     });
     let document: String = format!("{object:#}\n");
-    let held: std::fs::File = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(
+    let held: std::fs::File = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(
         folder.as_path(),
     ) {
         Ok(held) => held,
@@ -324,7 +324,7 @@ fn check_the_record_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), RecordCheckoutFailure> {
-    let held: std::fs::File = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder) {
+    let held: std::fs::File = match monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder) {
         Ok(held) => held,
         Err(error) => {
             return Err(RecordCheckoutFailure::RecordUnwritable {

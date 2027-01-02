@@ -786,10 +786,10 @@ fn end_snapshot_claimants(snapshot: &Path) {
     // ```ts
     // const dead = { pid: 2147483647, birthIdentity: 'linux:1', pidNamespace: currentPidNamespace() };
     // ```
-    let dead = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
+    let dead = monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner {
         pid: i64::from(i32::MAX),
         birth_identity: String::from("linux:1"),
-        pid_namespace: crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
+        pid_namespace: monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace(),
     };
     for folder in listing.flatten() {
         std::fs::write(folder.path().join("process"), dead.token().as_bytes())

@@ -28,10 +28,10 @@
 //! process.on('SIGTERM', () => { console.error(`cli-git-service: exiting reason=signal-15 uptime_ms=${uptime()}`); process.exit(143); });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::send_without_waiting;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::raw_address;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_stream_writer::send_without_waiting;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::raw_address;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_line_text::LOG_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::sink;
 use std::sync::OnceLock;

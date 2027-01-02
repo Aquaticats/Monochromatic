@@ -345,7 +345,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("mode");
     let mut git = push_git(&repo);
     git.environment.push((
-        OsString::from(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
+        OsString::from(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let mut err: Vec<u8> = Vec::new();

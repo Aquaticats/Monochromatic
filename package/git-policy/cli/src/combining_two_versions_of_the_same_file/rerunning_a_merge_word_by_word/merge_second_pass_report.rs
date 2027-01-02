@@ -14,7 +14,7 @@
 //! // reportLines(prefix, merged) / journalEntry(operation, merged) / journalMerged(identifier, operation, merged)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::{
     Conflict,
     Stage,
@@ -27,12 +27,12 @@ use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_
     LineSpan,
     MergedPart,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     path_message_text,
     quoted_path_text,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry_as;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry_as;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "wordMergeReport";

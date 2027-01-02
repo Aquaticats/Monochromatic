@@ -68,7 +68,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 /// ```ts
 /// import { entryNames } from './entries_of_one_open_folder';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 /// Import the reading of what the machine can spare.
 /// What:
 ///  `HostResources` is the processors and free memory of this process,
@@ -119,7 +119,7 @@ use std::collections::HashMap;
 /// ```ts
 /// import * as testOnlySwitches from './test_only_switches';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
+use monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the NUL-terminated string the kernel reads.
 /// What:
 ///  `CString` is a string ending in a zero byte,

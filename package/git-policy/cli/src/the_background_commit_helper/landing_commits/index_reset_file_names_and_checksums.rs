@@ -36,9 +36,9 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_ob
 /// The objects one commit's trees are read from.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 /// The one object name that means "no commit before this one".
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object;
 /// The SHA-1 and SHA-256 the checksum and an object name are computed with.
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
 };

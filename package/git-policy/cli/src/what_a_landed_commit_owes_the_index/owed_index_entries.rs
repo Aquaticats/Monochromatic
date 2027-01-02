@@ -19,16 +19,16 @@
 
 // Whether a byte is the space between one entry's words.
 // The answer is the shared one: `is_space_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The request with its pathspecs declared the wrapper's own.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
@@ -136,7 +136,7 @@ pub(crate) fn with_specs(
     index: Option<&Path>,
     words: &[&str],
     names: &[Vec<u8>],
-) -> Result<crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput, FailureCode>{
+) -> Result<monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitOutput, FailureCode>{
     let specs: Vec<OsString> = specs_of(names);
     let mut arguments: Vec<&OsStr> = words.iter().map(OsStr::new).collect();
     arguments.push(OsStr::new("--"));
@@ -398,7 +398,7 @@ pub(crate) fn unmerged_paths_of_index_file(
     index: &Path,
     format: ObjectFormat,
 ) -> Option<Vec<Vec<u8>>> {
-    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(index, 1 << 30).ok()?;
+    let bytes: Vec<u8> = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(index, 1 << 30).ok()?;
     let entries = parse_index(bytes.as_slice(), format)?;
     let mut paths: BTreeSet<Vec<u8>> = BTreeSet::new();
     for entry in entries {

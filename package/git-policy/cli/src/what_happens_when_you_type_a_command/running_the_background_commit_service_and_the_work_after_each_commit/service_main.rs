@@ -41,8 +41,8 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::{
     start_sweeping_failed_records_beside_the_service,
@@ -60,7 +60,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     own_worktree_state,
     stop_own_socket_when_the_worktree_is_gone,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server::serve;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
@@ -68,7 +68,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::bind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::started_line;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -285,7 +285,7 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 pub fn run(arguments: &[String]) -> i32 {
     // Every Git the service starts (landing, index, push, upkeep) runs with hooks off, as the wrapper's own starts do: a hook
     //  named by a repository's configuration is the person's, run by their own Git, never by the service.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
+    monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
     // The runtime is built by the first need (the warm below, or the acceptor): the cap comes before it.
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
     // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
@@ -414,7 +414,7 @@ pub fn run(arguments: &[String]) -> i32 {
     let context: LandContext = LandContext {
         git: GitContext {
             real_git: git,
-            overlay: crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::service_child_overlay(
+            overlay: monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::service_child_overlay(
                 std::env::vars_os().collect::<Vec<_>>().as_slice(),
             ),
             global_prefix: Vec::new(),
@@ -425,7 +425,7 @@ pub fn run(arguments: &[String]) -> i32 {
         on_objects_written: None,
         // A control gives a short ceiling with `--lock-ceiling-millis`; a service the manager starts never passes it.
         lock_ceiling: number_option(arguments, "--lock-ceiling-millis").map_or(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
             Duration::from_millis,
         ),
     };

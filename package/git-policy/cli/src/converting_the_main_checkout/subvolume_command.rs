@@ -23,7 +23,7 @@
 //! ```
 
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     OwnerClaim,
@@ -116,9 +116,9 @@ pub fn main_checkout_root(start: &Path) -> Result<PathBuf, String> {
 fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
     // Both reads go through the plain-file reader, which opens without waiting and never follows a link: a named pipe at
     // either name must end discovery with a reason instead of waiting for a writer that never comes.
-    let pointer: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let pointer: Vec<u8> = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         gitfile,
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
     ) {
         Ok(read) => read,
         Err(error) => return Err(format!("cannot read {}: {error}", gitfile.display())),
@@ -137,7 +137,7 @@ fn common_root_of_gitfile(gitfile: &Path) -> Result<PathBuf, String> {
             gitfile.display()
         ));
     };
-    let common_text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+    let common_text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
         admin.join("commondir").as_path(),
     ) {
         Ok(read) => read,

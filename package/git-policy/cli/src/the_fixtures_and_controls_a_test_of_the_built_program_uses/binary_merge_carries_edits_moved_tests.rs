@@ -55,7 +55,7 @@ use crate::support_observation::{
     observe,
 };
 use crate::support_running_a_command_and_reading_the_answer::git;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     TransactionOwner,
     parse_transaction_owner,
 };

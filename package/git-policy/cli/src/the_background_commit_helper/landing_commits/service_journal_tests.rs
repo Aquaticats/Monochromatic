@@ -18,8 +18,8 @@ use crate::the_background_commit_helper::landing_commits::service_journal_record
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::landed_commits;
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::prune_done;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::A_FINISHED_RECORD_IS_READ;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::time::{
@@ -32,7 +32,7 @@ fn intent(seq: u64) -> Intent {
         seq,
         repository: PathBuf::from("/work/repo"),
         common_dir: PathBuf::from("/work/repo/.git"),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
         old: String::from("a".repeat(40)),
         new: String::from("b".repeat(40)),
         ids: vec![String::from("id-1"), String::from("id-2")],
@@ -239,7 +239,7 @@ fn an_intent_of_an_earlier_release_is_still_read() {
     assert!(read.cleanup.is_none(), "an empty cleanup field names none");
     assert_eq!(
         read.reference,
-        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main")
+        monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main")
     );
 }
 
@@ -267,7 +267,7 @@ fn a_path_that_holds_a_line_break_cannot_add_a_line() {
     let read: Intent = parse_intent(text.as_str()).expect("reads");
     assert_eq!(
         read.reference,
-        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main")
+        monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main")
     );
     assert_eq!(read.repository, sent.repository);
 }
@@ -365,7 +365,7 @@ fn a_damaged_field_of_bytes_is_no_intent_and_never_another_index() {
     let sent: Intent = intent(11);
     let text: String = intent_text(&sent);
     let hexadecimal: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(sent.index.as_path());
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(sent.index.as_path());
     let damaged: String = text.replace(
         format!("indexHex={hexadecimal}").as_str(),
         format!("indexHex={}", &hexadecimal[1..]).as_str(),
@@ -396,7 +396,7 @@ fn a_damaged_cleanup_is_no_intent() {
         reftable: false,
     });
     let text: String = intent_text(&sent);
-    let hexadecimal: String = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(
+    let hexadecimal: String = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(
         sent.cleanup.as_ref().expect("a cleanup").git_dir.as_path(),
     );
     let damaged: String = text.replace(

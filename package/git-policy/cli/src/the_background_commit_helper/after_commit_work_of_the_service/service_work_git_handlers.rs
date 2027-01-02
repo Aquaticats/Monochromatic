@@ -29,7 +29,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 #[cfg(test)]
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot;
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot_awaiting;
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::uses_lfs;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
@@ -39,9 +39,9 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     review_item_in_awaiting,
     review_variables,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use monochromatic_waits_logs_and_checksums::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use crate::reviewing_landed_commits_against_standards::standards_review_run_options::ReviewOptions;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -327,7 +327,7 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
+        let programs: Option<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
             crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
@@ -363,7 +363,7 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
+        let programs: Option<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms> =
             crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
@@ -417,7 +417,7 @@ impl GitHandlers {
     /// ```
     fn push_environment_of(
         &self,
-        programs: Option<&crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
+        programs: Option<&monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
     ) -> (
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
@@ -449,7 +449,7 @@ pub(crate) fn review(
         &handlers.context,
         item,
         options,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
 }
 
@@ -489,7 +489,7 @@ pub(super) fn review_awaiting<'a>(
             &handlers.context,
             item,
             options,
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         )
         .await;
     });

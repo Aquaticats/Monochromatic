@@ -21,7 +21,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 ///  the context a step runs in,
 ///  the failure it reports,
 ///  the output it prints and the start that requires success.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

@@ -36,7 +36,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::encode_transaction_owner;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::encode_transaction_owner;
 
 /// Another merge of the world's two branches,
 /// under another commit identifier.
@@ -465,7 +465,7 @@ fn recovery_reads_a_record_again_under_its_claim() {
         .expect("the record");
     let git_directory = world.git_dir.clone();
     let rewritten = intent.clone();
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "recovery-owners-planned",
         std::rc::Rc::new(move || {
             let new_side_ref: &str = "refs/cli-git/kept/14";
@@ -486,7 +486,7 @@ fn recovery_reads_a_record_again_under_its_claim() {
         world.git_dir.as_path(),
         &mut out,
     );
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     settled.expect("recovery");
     let said: String = String::from_utf8_lossy(out.as_slice()).into_owned();
     assert!(

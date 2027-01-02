@@ -23,7 +23,7 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 #[cfg(test)]
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::copy_add_operands;
 /// Import the questions about a path that the plan's own destination asks.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte::{
     is_slash,
     is_symbolic_link,
     names_parent_directory,
@@ -235,7 +235,7 @@ pub fn why_a_plain_add(destination: Option<&Path>) -> String {
     {
         return format!(
             "because the folder it goes in, {}, does not exist yet",
-            crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(parent.to_string_lossy().as_ref())
+            monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(parent.to_string_lossy().as_ref())
         );
     }
     return String::from("because the command's form is not one the wrapper clones");

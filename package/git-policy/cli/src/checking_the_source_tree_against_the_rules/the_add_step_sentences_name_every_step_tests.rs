@@ -74,7 +74,7 @@ fn every_step_an_add_enters_has_its_own_sentence() {
     assert!(!entered.is_empty(), "the scan read the steps an add enters");
     let mut missing: Vec<&str> = Vec::new();
     for name in &entered {
-        if !crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES
+        if !monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES
             .iter()
             .any(|(step, _sentence)| {
                 return step == name;
@@ -87,7 +87,7 @@ fn every_step_an_add_enters_has_its_own_sentence() {
         missing.is_empty(),
         "a step an add enters has no sentence of its own: {missing:?}"
     );
-    let stale: Vec<&str> = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES
+    let stale: Vec<&str> = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES
         .iter()
         .map(|(step, _sentence)| {
             return *step;

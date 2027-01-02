@@ -126,7 +126,7 @@
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The commit service's marker,
 /// whose locks belong to the landing's own reclaimer.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
 /// The platform whose scans and placements this process uses.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 /// The open that never waits,
@@ -152,11 +152,11 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::index_lock_holders_accounts::OTHER_ACCOUNTS_PROCESS_REASON;
 /// The proof a record of this repository gives about the writer of a PID file,
 /// and the one read of every record of the repository a pass judges its locks against.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::RecordedHolders;
 /// How a lock's PID file is read and judged,
 /// and the file systems a lock of this machine sits on.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
 /// The name a lock's PID file has,
 /// and the read of it this proof holds.
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::{
@@ -422,8 +422,8 @@ fn evidence_of_the_pid_file(
     records: &RecordedHolders,
 ) -> Option<(i64, Evidence)> {
     return match Judge::pid_file_state(lock, born) {
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Names(pid) => Some((pid, Evidence::PidFile)),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(pid)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Names(pid) => Some((pid, Evidence::PidFile)),
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile::Unproven(pid)
             if born.is_some()
                 && born_of(pid_file_beside(lock).as_path()) == born
                 && !records.identities_of(pid).is_empty() =>
@@ -469,7 +469,7 @@ fn pid_file_metadata(pid_file: &Path) -> Option<crate::waiting_your_turn_to_chan
 /// ```ts
 /// const marked = markerOf(lock); // opened, read, closed
 /// ```
-fn marker_of(lock: &Path) -> Option<crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked>{
+fn marker_of(lock: &Path) -> Option<monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked>{
     let file: std::fs::File = open_to_judge(lock).ok()?;
     return marker_of_file(&file);
 }

@@ -38,7 +38,7 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::PENDING_INDEX_NAME;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// What:
 ///     `note` adds one named fact to the timing record of the add being made.
 /// Why:
@@ -48,7 +48,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { note } from '../../waits_logs_names_and_checksums_used_everywhere/.../add_timing_steps.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 /// What:
 ///     The step that takes the large files the clone already holds out of the paths Git writes,
 ///     and the places it looks in.
@@ -64,7 +64,7 @@ use super::add_fill_large_files_the_clone_already_holds::{
     WhereTheFillWorks,
     leave_the_large_files_the_clone_holds,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::{
     Fence,
     decide_the_paths,

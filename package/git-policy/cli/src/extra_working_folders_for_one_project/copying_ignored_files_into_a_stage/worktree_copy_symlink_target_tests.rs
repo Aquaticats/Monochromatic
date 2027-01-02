@@ -47,7 +47,7 @@ fn link_entry(
     relative_path: &[u8],
 ) -> WorktreeCopyEntry {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(
-        source_root.join(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path)),
+        source_root.join(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path)),
     )
     .expect("metadata");
     return WorktreeCopyEntry {
@@ -77,7 +77,7 @@ fn copied_link(
 ) -> PathBuf {
     let entry: WorktreeCopyEntry = link_entry(source_root, relative_path);
     let stage_path: PathBuf =
-        stage_root.join(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path));
+        stage_root.join(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path));
     std::fs::create_dir_all(stage_path.parent().expect("stage parent")).expect("stage directories");
     let leaf: CopiedLeaf =
         copy_one_leaf(source_root, stage_path.as_path(), &entry, never_cloned).expect("copy");
@@ -86,7 +86,7 @@ fn copied_link(
         "the link was not staged"
     );
     let destination_path: PathBuf =
-        destination_root.join(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path));
+        destination_root.join(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(relative_path));
     std::fs::create_dir_all(destination_path.parent().expect("destination parent"))
         .expect("destination directories");
     let text: PathBuf = std::fs::read_link(stage_path.as_path()).expect("staged text");

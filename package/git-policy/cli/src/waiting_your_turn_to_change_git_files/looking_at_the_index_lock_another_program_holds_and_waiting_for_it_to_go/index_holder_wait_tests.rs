@@ -25,7 +25,7 @@ use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_killed_git::Helper;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 use std::time::Duration;
 
 /// The longest a control here waits for its own child to end.
@@ -105,7 +105,7 @@ fn a_released_lock_ends_the_wait_after_a_notice() {
     // The lock goes when the first line has been written, so the control depends on the notice and not on a timer.
     let remover: lock_remover::Remover = lock_remover::Remover::new(lock.clone());
     let mut writer =
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::ActionSink::new(&sink, 1, move || {
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::ActionSink::new(&sink, 1, move || {
             remover.remove();
         });
     let outcome: IndexWait = wait_for_index_release(index.as_path(), "merge", quick(), &mut writer);
@@ -196,7 +196,7 @@ fn a_number_this_table_does_not_have_ends_the_wait_at_once_with_the_number_named
     std::fs::write(&lock, b"").expect("the lock");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");
@@ -295,7 +295,7 @@ fn a_holder_proven_alive_is_given_up_on_at_the_ceiling() {
     let lock: std::path::PathBuf = root.join("index.lock");
     std::fs::write(&lock, b"").expect("the lock");
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -349,7 +349,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_lock_is_released() {
     std::fs::write(&lock, b"").expect("the lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {}\n", std::process::id()),
     )
     .expect("the PID file");
@@ -624,7 +624,7 @@ fn a_merge_looks_once_at_the_index_and_names_a_dead_owner() {
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
     let gone: i64 = i64::from(gone_process_id());
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(index.as_path()),
         format!("pid {gone}\n"),
     )
     .expect("the PID file");

@@ -21,7 +21,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
     run_real_git_naming,
     run_real_git_until,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::ChildOutcome;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::checkout_workers::{
     insert_parallel_checkout,
@@ -35,7 +35,7 @@ use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_an
     GitStep,
     Invocation,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_outcome::words_of;
 /// Import the one reading of the words after `add`,
 /// which says where a `--checkout` stands.

@@ -72,7 +72,7 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     load_identity_config,
 };
 /// Import the status a configuration or wrapper failure ends with.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import startup recovery as a command step,
 ///  which a dead transaction either clears or stops.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::first_step_of_a_command::{
@@ -95,7 +95,7 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
     run_policy_stage,
 };
 /// Import the lifecycle point the gate runs at.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the decision which commands need no repository.
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
     RequireRootDecision,

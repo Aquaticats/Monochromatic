@@ -44,7 +44,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// and the start time that proves a member is still the process it names.
 use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of_read;
 /// Reading a `/proc` file without waiting for a writer that may never come.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at;
 /// Running the `/proc` look off the runtime's worker thread.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// A duration and a monotonic instant.

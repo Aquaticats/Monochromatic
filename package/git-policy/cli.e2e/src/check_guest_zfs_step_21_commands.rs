@@ -343,7 +343,7 @@ use std::cell::RefCell;
 /// ```ts
 /// import { createHash } from 'node:crypto';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 /// What:
 ///  `hexadecimal_of_bytes` spells a byte slice as lowercase hexadecimal text,
 ///  two characters per byte.
@@ -357,7 +357,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sh
 /// ```ts
 /// Buffer.from(bytes).toString('hex');
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 
 /// Build the script-helper backend words for one guest.
 /// What:

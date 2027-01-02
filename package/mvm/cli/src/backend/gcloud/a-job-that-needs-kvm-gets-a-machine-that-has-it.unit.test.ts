@@ -157,7 +157,6 @@ function createWordsOf(plan: GcloudCreatePlan,): readonly string[] {
     model: first.model,
     projectArgs: [],
     publicKey: 'ssh-ed25519 AAAA mvm',
-    route: 'iap-nat',
   },);
 }
 
@@ -227,7 +226,6 @@ await describe({
           model: first.model,
           projectArgs: [],
           publicKey: 'ssh-ed25519 AAAA mvm',
-          route: 'iap-nat',
         },),).toContain(NESTED_FLAG,);
       },
     },),

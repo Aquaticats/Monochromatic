@@ -29,7 +29,6 @@
 //! expect(anchorsTheScopeNoLongerHolds(sources, ANCHORS)).toEqual([]);
 //! ```
 
-use super::release_sources_in;
 use super::source_scan_tests;
 
 /// What:
@@ -48,20 +47,15 @@ use super::source_scan_tests;
 ///  which passes every ban,
 ///  so each ban names an anchor its scope must still hold.
 pub(crate) fn release_sources_under(prefixes: &[&str]) -> Result<Vec<(String, String)>, String> {
-    let root: std::path::PathBuf = source_scan_tests::source_root();
-    let roots: Vec<
-        crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot,
-    > = source_scan_tests::real_roots();
     let mut found: Vec<(String, String)> = Vec::new();
-    for path in release_sources_in(root.as_path(), roots.as_slice())? {
+    for path in source_scan_tests::both_release_sources()? {
         if !prefixes
             .iter()
             .any(|prefix| return path.starts_with(prefix))
         {
             continue;
         }
-        let text: String = std::fs::read_to_string(root.join(path.as_str()))
-            .map_err(|error| return format!("cannot read {path}: {error}"))?;
+        let text: String = source_scan_tests::source_text(path.as_str());
         found.push((path, text));
     }
     return Ok(found);
@@ -80,14 +74,9 @@ pub(crate) fn release_sources_under(prefixes: &[&str]) -> Result<Vec<(String, St
 ///  The words are matched in comments too,
 ///  because a file of the lane says in its doc why it hands its lines over.
 pub(crate) fn release_sources_holding(words: &[&str]) -> Result<Vec<(String, String)>, String> {
-    let root: std::path::PathBuf = source_scan_tests::source_root();
-    let roots: Vec<
-        crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot,
-    > = source_scan_tests::real_roots();
     let mut found: Vec<(String, String)> = Vec::new();
-    for path in release_sources_in(root.as_path(), roots.as_slice())? {
-        let text: String = std::fs::read_to_string(root.join(path.as_str()))
-            .map_err(|error| return format!("cannot read {path}: {error}"))?;
+    for path in source_scan_tests::both_release_sources()? {
+        let text: String = source_scan_tests::source_text(path.as_str());
         if !words.iter().any(|word| return text.contains(*word)) {
             continue;
         }
@@ -229,10 +218,6 @@ pub(crate) fn modules_the_scope_no_longer_reads(
 /// export function releaseSourcesNamed(names: string[]): [string, string][] // throws Error
 /// ```
 pub(crate) fn release_sources_named(names: &[&str]) -> Result<Vec<(String, String)>, String> {
-    let root: std::path::PathBuf = source_scan_tests::source_root();
-    let roots: Vec<
-        crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot,
-    > = source_scan_tests::real_roots();
     // What: the pairs of identity and text a name answered for.
     // Why:  each file is read once and only when its module name matched.
     //
@@ -241,7 +226,7 @@ pub(crate) fn release_sources_named(names: &[&str]) -> Result<Vec<(String, Strin
     // const found: [string, string][] = [];
     // ```
     let mut found: Vec<(String, String)> = Vec::new();
-    for path in release_sources_in(root.as_path(), roots.as_slice())? {
+    for path in source_scan_tests::both_release_sources()? {
         let module: &str = module_name_of(path.as_str());
         let matches: bool = names.iter().any(|name| {
             return module == *name || module.starts_with(format!("{name}_").as_str());
@@ -249,8 +234,7 @@ pub(crate) fn release_sources_named(names: &[&str]) -> Result<Vec<(String, Strin
         if !matches {
             continue;
         }
-        let text: String = std::fs::read_to_string(root.join(path.as_str()))
-            .map_err(|error| return format!("cannot read {path}: {error}"))?;
+        let text: String = source_scan_tests::source_text(path.as_str());
         found.push((path, text));
     }
     return Ok(found);

@@ -54,7 +54,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until as wait_while_the_run_works;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_PROMOTE;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -101,7 +101,7 @@ fn a_commit_ceiling() -> Duration {
 
 /// How long one real-Git query this file makes may run before the control ends it.
 /// Why this value:
-///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits`),
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
 ///  and `git cat-file -e` is one such query.
 ///
@@ -109,7 +109,7 @@ fn a_commit_ceiling() -> Duration {
 /// ```ts
 /// const A_QUERY_CEILING = PLUMBING_STEP_CEILING;
 /// ```
-const A_QUERY_CEILING: Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+const A_QUERY_CEILING: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// A repository with one tracked file,
 /// a bare remote that has the branch,
@@ -427,19 +427,16 @@ fn push_lines_naming(
 /// a `pending` push record that nothing ran for 229 seconds,
 /// while a service ran the whole time.
 /// Nothing restarts the service here and no command is made:
-/// the look is the only thing that can find the record.
+/// the look is the only thing that can find the record,
+/// and it may have taken the record before this test looks.
 #[test]
 fn a_running_service_pushes_a_promoted_record_within_the_bound() {
     let setup: Setup = setup("nothing-announced-push");
     let commit: String = commit_and_die_after_promote(&setup, "one\n");
     assert_eq!(
-        records_in(&setup, PENDING).len(),
-        1,
-        "the promotion left one record waiting"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed it before the look"
+        head_of(&setup, "HEAD"),
+        commit,
+        "the command left the commit on the branch"
     );
     happens_within(
         "the running service pushed the record",
@@ -448,6 +445,11 @@ fn a_running_service_pushes_a_promoted_record_within_the_bound() {
             return remote_has(&setup, commit.as_str());
         },
     );
+    wait_until("the pushed record settled done", &|| {
+        return records_in(&setup, DONE)
+            .iter()
+            .any(|name| return name.starts_with(format!("push-{commit}").as_str()));
+    });
     assert!(
         records_in(&setup, PENDING).is_empty(),
         "the record no longer waits: {:?}",
@@ -486,7 +488,7 @@ fn every_kind_of_record_waiting_with_no_wake_is_claimed_within_the_bound() {
             branch_ref: String::from("refs/heads/main"),
             oid: tip.clone(),
             parent: parent.clone(),
-            created: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+            created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
             tries: 0,
             transport: false,
         };

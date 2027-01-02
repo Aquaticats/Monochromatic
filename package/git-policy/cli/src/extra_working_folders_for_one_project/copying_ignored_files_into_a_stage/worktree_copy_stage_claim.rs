@@ -29,7 +29,7 @@
 /// for a sort over names.
 use monochromatic_javascript_text::by_javascript_order as by_js_order;
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
 };
@@ -41,7 +41,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     write_atomic,
     write_atomic_unsynced,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure,
     raw_failure_of,
@@ -50,7 +50,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     ensure_journal_root,
     journal_root,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
@@ -61,7 +61,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     OWNER_LINE_PREFIX,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_maker_record::record_stage_maker;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -267,7 +267,7 @@ fn claim_stage_for_writing(
     // report of that folder and never a byte of anyone's (`worktree_copy_stage_maker_record.rs`). A record whose
     // identity cannot be spelled is written not at all, and the claim's own owner line decides.
     if let Err(error) = record_stage_maker(path.as_path(), container.as_path(), owner) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyStageClaim",
             format!(
                 "the process that made the stage {} could not be recorded ({}); the claim's own owner line decides whether it is gone",

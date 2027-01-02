@@ -35,8 +35,8 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::PidFile;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::Verdict;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::identity_of_a_lock_file_when_judged::Identity;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::identity_of_a_lock_file_when_judged::identity_of;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_judge_environment::{
@@ -44,8 +44,8 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
     boot_time,
     newest_time,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::MARGIN;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::MARGIN;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_judge_words::{
     looks_older_than_boot,
     process_state_words,

@@ -48,7 +48,7 @@ pub(crate) const PUSH_FROM_SERVICE: &str = "MONOCHROMATIC_PUSH_RUNS_IN_THE_COMMI
 /// where the service sets it,
 /// the value it writes is `1` and nothing reads that value.
 pub(crate) const PUSH_FROM_THE_REQUEST: &str =
-    crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST;
+    monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::FROM_THE_REQUEST;
 
 /// What:
 ///  The folders a push's children find their programs in,
@@ -102,19 +102,19 @@ impl ProgramSearch {
     /// ```
     pub fn of(environment: &[(OsString, OsString)]) -> ProgramSearch {
         let from_the_request: Option<OsString> =
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(
                 environment,
                 PUSH_FROM_THE_REQUEST,
             );
         let from_the_service: Option<OsString> =
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, PUSH_FROM_SERVICE);
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, PUSH_FROM_SERVICE);
         let source: ProgramSearchSource = match (from_the_request, from_the_service) {
             (Some(_), _) => ProgramSearchSource::TheCommandThatAsked,
             (None, Some(_)) => ProgramSearchSource::ServiceEnvironment,
             (None, None) => ProgramSearchSource::ThisCommand,
         };
         let path: OsString =
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, "PATH")
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value(environment, "PATH")
                 .unwrap_or_default();
         return ProgramSearch {
             path,

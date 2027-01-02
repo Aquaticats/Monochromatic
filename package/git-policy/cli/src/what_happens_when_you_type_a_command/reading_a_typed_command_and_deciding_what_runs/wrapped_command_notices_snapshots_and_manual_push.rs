@@ -35,7 +35,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// ```ts
 /// const notices = new StandardErrorOffTheCallingThread();
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -60,7 +60,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notice_machine_output::is_machine_read;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_failure_notices_shown_by_a_command::push_notices_for;
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;`
 //           imports the finish of a removal a command killed once its destroy happened.
 // Why:      The finish stands in the file that owns it; the record of the destroy names it
@@ -198,7 +198,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  words the kernel threw away, and the record is the person's only statement that the commit is not on the remote.
     //  The held records are not a notice, and the state they settle is not the command's to keep from the repository.
     let silent: bool = is_machine_read(command_word(stripped), command_region(stripped))
-        || !crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_a_reader_can_read::standard_error_carries_its_words();
+        || !monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::standard_error_a_reader_can_read::standard_error_carries_its_words();
     // The records are the worktree's own, so a notice shows in the worktree whose push failed.
     let Some(git_dir) = checks.facts.known_git_dir() else {
         return;

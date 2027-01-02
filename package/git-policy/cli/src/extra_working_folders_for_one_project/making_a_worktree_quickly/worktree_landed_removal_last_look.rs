@@ -70,7 +70,7 @@ pub(super) fn unsaved_records_reason(
 /// ```
 pub(super) struct NothingNewWouldGoWithIt<'a> {
     /// Read the destination branch after the worktree's cleanliness check.
-    pub(super) context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    pub(super) context: &'a monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     /// The common Git directory the removal works in.
     pub(super) common_dir: &'a Path,
     /// The registration the removal takes.

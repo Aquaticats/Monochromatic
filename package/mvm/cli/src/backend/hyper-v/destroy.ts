@@ -10,6 +10,11 @@ import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shel
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
+import {
+  collectEveryMachine,
+  endEveryMachine,
+  throwForSweep,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
@@ -279,6 +284,46 @@ export async function destroyHyperVMachine({
 }
 
 /**
+ One collected Hyper-V machine and the host its note stands on.
+ */
+type CollectedHyperVMachine = {
+  readonly alias: string;
+  readonly note: HostNote;
+};
+
+/**
+ Names one host for a read failure.
+
+ @param alias - host alias whose notes could not be read
+
+ @returns sentence prefix naming the host
+
+ @example
+ ```ts
+ hostEntryName({ alias: 'x13-win' }); // 'host x13-win'
+ ```
+ */
+function hostEntryName({ alias }: { readonly alias: string; },): string {
+  return `host ${alias}`;
+}
+
+/**
+ Names one collected Hyper-V machine for a destroy failure.
+
+ @param note - note standing on the host
+
+ @returns its machine name
+
+ @example
+ ```ts
+ collectedHyperVMachineName({ note }); // 'dev-01'
+ ```
+ */
+function collectedHyperVMachineName({ note }: { readonly note: HostNote; },): string {
+  return note.name;
+}
+
+/**
  Ends every machine this computer's notes record on every hyper-v host, leaving
  machines another computer made there untouched.
 
@@ -301,22 +346,37 @@ export async function destroyAllHyperVMachines(): Promise<void> {
    This computer's mark.
    */
   const computer = await computerMark();
-  for (const entry of hosts) {
-    /**
-     Notes standing on this host.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- serial loop waits for each step before the next
-    const notes = await readHyperVNotes(entry.alias,);
-    for (const note of notes) {
-      if (note.computer !== computer)
-        continue;
-      // oxlint-disable-next-line no-await-in-loop -- one machine at a time on one host
-      await endOneNotedMachine({
-        alias: entry.alias,
-        note,
-      },);
-    }
-  }
+  /**
+   This computer's noted machines and the hosts whose notes could not be read.
+   */
+  const collected = await collectEveryMachine({
+    list: hosts,
+    machinesOn: async function machinesOn(entry): Promise<readonly CollectedHyperVMachine[]> {
+      /**
+       Notes standing on this host.
+       */
+      const notes = await readHyperVNotes(entry.alias,);
+      return notes
+        .filter(function ownComputer(note,) {
+          return note.computer === computer;
+        },)
+        .map(function onHost(note,) {
+          return {
+            alias: entry.alias,
+            note,
+          };
+        },);
+    },
+    nameOf: hostEntryName,
+  },);
+  throwForSweep({
+    standing: await endEveryMachine({
+      end: endOneNotedMachine,
+      machines: collected.machines,
+      nameOf: collectedHyperVMachineName,
+    },),
+    unread: collected.failures,
+  },);
 }
 
 //endregion The command

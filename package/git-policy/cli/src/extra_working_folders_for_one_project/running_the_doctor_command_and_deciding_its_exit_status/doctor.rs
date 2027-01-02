@@ -63,7 +63,7 @@ use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doct
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::find_traditional_hooks;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::render_hooks;
 /// One required Git start with the caller's context.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Where the repository keeps its hooks,
 /// and the Git questions that answer it.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor_locating_the_hooks::{
