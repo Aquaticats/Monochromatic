@@ -136,6 +136,21 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_
 /// import { RefName } from './ref_name.ts';
 /// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+/// Import the service instance name and socket path helpers.
+/// What:
+///  `instance_of` names a worktree's service instance and `socket_for` builds its socket path.
+///  Their sibling `Bind` is another way to name the address.
+/// Why:
+///  The shared check starts the service at the path the wrapper's client computes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { instanceOf, socketFor } from './service_instance.ts';
+/// ```
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    instance_of,
+    socket_for,
+};
 /// Import a socket address for an abstract name.
 /// What:
 ///  `SocketAddrExt::from_abstract_name` builds the Linux abstract address of a Unix socket.
@@ -211,6 +226,40 @@ use std::process::{
     Child,
     Command,
     Stdio,
+};
+/// Import the shared server check and its connection types.
+/// What:
+///  `a_server_always_takes_connections` runs one real server through the six states of the decision,
+///  with `ServerUnderCheck` holding the caller's steps and `ServerConnection` a client's connection.
+///  Its sibling `ServerAnswer` is what the client met.
+/// Why:
+///  The commit service's controls use the shared check now that it is on main.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { aServerAlwaysTakesConnections, type ServerUnderCheck } from 'a-server-always-takes-connections';
+/// ```
+use a_server_always_takes_connections::{
+    ServerAnswer,
+    ServerConnection,
+    ServerUnderCheck,
+    a_server_always_takes_connections,
+};
+/// Import atomic counters.
+/// What:
+///  `AtomicUsize` is a count shared between closures and `Ordering` sets the memory order.
+///  Its sibling `AtomicBool` is a flag.
+/// Why:
+///  The shared check calls the start closure once per state,
+/// and each state needs its own journal folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a plain object counter.
+/// ```
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 /// Import time types.
 /// What:
@@ -589,6 +638,227 @@ fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
         .as_bytes(),
     );
     return (program, entered, release);
+}
+
+/// A landed work stuck in the branch write,
+/// owned by the shared check's state until it ends.
+struct StuckLanding {
+    /// The wrapper commit whose landing waits in the branch write.
+    child: Option<Child>,
+    /// The file the stalling Git writes when it reaches the branch write.
+    entered: PathBuf,
+    /// The file whose existence releases the stalling Git.
+    release: PathBuf,
+    /// The service's index lock left behind by the killed landing.
+    index_lock: PathBuf,
+}
+
+impl Drop for StuckLanding {
+    fn drop(&mut self) {
+        // What: `take` moves the child out so the bounded wait can own and reap it.
+        // Why:  the shared check ends each state with the wrapper commit still waiting, and it must not outlive the control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = this.child; if (child) { child.kill(); waitWithin(child, PATIENCE); }
+        // ```
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
+        let _removed = std::fs::remove_file(&self.entered);
+        let _removed_release = std::fs::remove_file(&self.release);
+        let _removed_lock = std::fs::remove_file(&self.index_lock);
+    }
+}
+
+/// The command that starts the real service for the shared check:
+/// the wrapper script writes the service's process number and hands over to the service.
+fn shared_check_service_command(
+    fixture_root: &Path,
+    journal: &Path,
+    socket: &Path,
+    git_dir: &Path,
+    git_program: &Path,
+    script: &Path,
+    log: &Path,
+) -> Command {
+    let mut command: Command = Command::new(script);
+    command
+        .arg(crate::support_fixture_service_start::service_executable())
+        .args(git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::SERVICE_WORDS)
+        .args(["--journal"])
+        .arg(journal)
+        .args(["--path"])
+        .arg(socket)
+        .args(["--instance"])
+        .arg(instance_of(git_dir))
+        .args(["--git"])
+        .arg(git_program)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", fixture_root.join("home"))
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env(
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            crate::support_fixture_service_start::journal_nobody_listens_at(),
+        )
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::from(
+            std::fs::File::create(log).expect("the service log"),
+        ));
+    return command;
+}
+
+/// What:
+///  The commit service takes a new client and says a word to it in every state the decision names,
+///  through the shared check on main.
+/// Why:
+///  The shared check holds the six states once for every server of the repository;
+///  this control brings the real commit service into each with its own protocol and real work.
+///  The work it makes stick is a real commit stalled in the branch write,
+///  and the ending request is the service's own stop signal.
+#[test]
+fn the_commit_service_takes_connections_in_every_state_the_shared_check_names() {
+    let fixture: Fixture = fixture("cs-serve-shared-check");
+    let repo: PathBuf = edited_repository(&fixture);
+    let (program, entered, release): (PathBuf, PathBuf, PathBuf) = stalling_git(&fixture);
+    let name: String = format!("cs-serve-shared-{}", std::process::id());
+    let runtime: PathBuf = super::service_commit::runtime_for(name.as_str());
+    let socket: PathBuf = socket_for(runtime.as_path(), repo.join(".git").as_path());
+    std::fs::create_dir_all(socket.parent().expect("the socket folder"))
+        .expect("the socket folder");
+    let script: PathBuf = fixture.root.join("start-service.sh");
+    let pid_file: PathBuf = fixture.root.join("start-service.pid");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        script.as_path(),
+        format!("#!/bin/sh\necho $$ > '{}'\nexec \"$@\"\n", pid_file.display()).as_bytes(),
+    );
+    let checked: Result<(), a_server_always_takes_connections::ServerTookNobody> = {
+        let journal_counter: AtomicUsize = AtomicUsize::new(0);
+        let start_root: PathBuf = fixture.root.clone();
+        let start_socket: PathBuf = socket.clone();
+        let start_repo: PathBuf = repo.clone();
+        let start_program: PathBuf = program.clone();
+        let start_script: PathBuf = script.clone();
+        let start_log: PathBuf = fixture.root.join("shared-service.log");
+        let start = move || -> Command {
+            let number: usize = journal_counter.fetch_add(1, Ordering::SeqCst);
+            let journal: PathBuf = start_root.join(format!("shared-journal-{number}"));
+            let log: PathBuf = start_log.clone();
+            return shared_check_service_command(
+                start_root.as_path(),
+                journal.as_path(),
+                start_socket.as_path(),
+                start_repo.join(".git").as_path(),
+                start_program.as_path(),
+                start_script.as_path(),
+                log.as_path(),
+            );
+        };
+        let connect_socket: PathBuf = socket.clone();
+        let connect = move |_time_left: Duration| -> std::io::Result<Box<dyn ServerConnection>> {
+            let stream: UnixStream = UnixStream::connect(connect_socket.as_path())?;
+            return Ok(Box::new(stream) as Box<dyn ServerConnection>);
+        };
+        let mut probe_line: String = encode_client(&ClientMessage::ForgetPrograms {
+            git_dir: repo.join(".git"),
+            records: Vec::new(),
+        });
+        probe_line.push('\n');
+        let first_words: Vec<u8> = probe_line.into_bytes();
+        let said_something = |connection: &mut dyn ServerConnection| -> ServerAnswer {
+            let mut word: [u8; 64] = [0; 64];
+            return match connection.read(&mut word) {
+                Ok(0) => ServerAnswer::ClosedWithoutWord,
+                Ok(_) => ServerAnswer::SaidSomething,
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::ConnectionReset
+                        || error.kind() == std::io::ErrorKind::BrokenPipe =>
+                {
+                    ServerAnswer::ClosedWithoutWord
+                }
+                Err(_) => ServerAnswer::SaidNothing,
+            };
+        };
+        let make_work_stick = |bound: Duration| -> std::io::Result<Box<dyn std::any::Any>> {
+            let mut command: Command = served(
+                &fixture,
+                repo.as_path(),
+                name.as_str(),
+                &["commit", "--quiet", "-m", "stuck landing", "--", "a.txt"],
+            );
+            command
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            let mut child: Child = spawn_owned(&mut command)?;
+            let began: Instant = Instant::now();
+            while !entered.exists() {
+                if began.elapsed() >= bound {
+                    let _killed = child.kill();
+                    let _waited: std::io::Result<std::process::ExitStatus> =
+                        wait_within(child, PATIENCE);
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "the landing never reached its branch write",
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            return Ok(Box::new(StuckLanding {
+                child: Some(child),
+                entered: entered.clone(),
+                release: release.clone(),
+                index_lock: repo.join(".git/index.lock"),
+            }) as Box<dyn std::any::Any>);
+        };
+        let ask_pid_file: PathBuf = pid_file.clone();
+        let ask_log: PathBuf = fixture.root.join("shared-service.log");
+        let ask_to_end = move |bound: Duration| -> std::io::Result<()> {
+            let text: String = std::fs::read_to_string(ask_pid_file.as_path())?;
+            let pid: libc::pid_t = text
+                .trim()
+                .parse()
+                .map_err(|_| std::io::Error::other("the service's process number"))?;
+            // SAFETY: `kill` takes a process number and a signal number and touches no memory of this process.
+            if unsafe { libc::kill(pid, libc::SIGTERM) } != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            let began: Instant = Instant::now();
+            while began.elapsed() < bound {
+                if std::fs::read_to_string(ask_log.as_path())
+                    .is_ok_and(|written| return written.contains("exiting reason=signal-"))
+                {
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "the service never recorded the stop",
+            ));
+        };
+        let server = ServerUnderCheck {
+            start: &start,
+            connect: &connect,
+            first_words: first_words.as_slice(),
+            said_something: &said_something,
+            make_work_stick: &make_work_stick,
+            ask_to_end: &ask_to_end,
+            serves_at_once: 4,
+            bound: Some(PATIENCE),
+        };
+        a_server_always_takes_connections(server)
+    };
+    remove_settled(&fixture);
+    checked.expect("the commit service takes a connection and says a word in every state");
 }
 
 /// What:

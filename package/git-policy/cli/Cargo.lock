@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "a-server-always-takes-connections"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1449,6 +1456,7 @@ dependencies = [
 name = "monochromatic-git-policy-cli"
 version = "0.6.1-alpha.154"
 dependencies = [
+ "a-server-always-takes-connections",
  "bytes",
  "forbidden-strings",
  "getrandom 0.4.4",
