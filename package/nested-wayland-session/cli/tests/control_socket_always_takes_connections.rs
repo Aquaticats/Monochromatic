@@ -436,6 +436,46 @@ fn describe_descriptors_below_limit(
     return lines.join("\n");
 }
 
+/// Describes every thread of the server and the system call it waits in.
+///
+/// What:
+///  Reads each `/proc/<pid>/task/<tid>/comm`,
+///  `wchan` and `syscall` and puts them on one line per thread.
+/// Why:
+///  A failed count shows whether the control thread is waiting in `accept` or somewhere else.
+fn describe_threads(pid: u32) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    let tasks = match fs::read_dir(format!("/proc/{pid}/task")) {
+        Ok(entries) => entries,
+        Err(error) => return format!("task listing failed: {error}"),
+    };
+    for entry in tasks {
+        let Ok(entry) = entry else { continue };
+        let tid: String = entry.file_name().to_string_lossy().into_owned();
+        let comm: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/comm"))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let wchan: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/wchan"))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let syscall: String = fs::read_to_string(format!("/proc/{pid}/task/{tid}/syscall"))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        lines.push(format!("{tid} {comm} wchan={wchan} syscall={syscall}"));
+    }
+    let unix_table: String = fs::read_to_string(format!("/proc/{pid}/net/unix"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| line.contains("k/c") || line.contains("wayland-1"))
+        .collect::<Vec<&str>>()
+        .join("\n");
+    lines.push(format!("unix:\n{unix_table}"));
+    return lines.join("\n");
+}
+
 /// A started session killed with its process group when the test ends.
 struct ChildGuard {
     /// The running session process.
@@ -512,9 +552,10 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let below = descriptors_below_limit(pid, limit);
     let after_descriptors: String = describe_descriptors_below_limit(pid, limit);
     let session_errors: String = fs::read_to_string(&stderr_path).unwrap_or_default();
+    let threads: String = describe_threads(pid);
     assert_eq!(
         below,
         usize::try_from(limit).expect("the limit is a machine count"),
-        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nstderr:\n{session_errors}"
+        "the control door gave its reserve up while no client waited; it holds {below} of {limit} open-file places\nbefore:\n{before_descriptors}\nafter:\n{after_descriptors}\nthreads:\n{threads}\nstderr:\n{session_errors}"
     );
 }
