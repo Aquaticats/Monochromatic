@@ -10,7 +10,7 @@
 //! so the button and the title have to be measured together.
 //! Covered:
 //! a title that fits with the label,
-//! one that fits only with the glyph alone,
+//! one that fits only with the short label or the glyph alone,
 //! one that stays cut either way,
 //! at 360 px;
 //! the same folder names over a run of widths,
@@ -66,6 +66,13 @@ const FITTING_FOLDER: &str = "Abba";
 /// the label goes,
 /// and the title then shows whole.
 const FITS_ONLY_WITH_GLYPH_FOLDER: &str = "Abba Discography";
+
+/// What:
+/// `MIDDLE_FOLDER` is a folder title too wide beside the labelled button at 360 px,
+/// but whole beside the short Open label.
+/// Why:
+/// it is the middle form D226 adds between `Open folder` and the picture alone.
+const MIDDLE_FOLDER: &str = "Abba Gold";
 
 /// What:
 /// `STAYS_CUT_FOLDER` is a folder title too wide for the header even with the glyph-only button.
@@ -371,6 +378,7 @@ fn a_width_gives_one_form_whichever_way_the_window_got_there() {
     let widths: Vec<u16> = (360..=556).step_by(4).collect();
     for folder in [
         FITTING_FOLDER,
+        MIDDLE_FOLDER,
         FITS_ONLY_WITH_GLYPH_FOLDER,
         STAYS_CUT_FOLDER,
     ] {
@@ -386,6 +394,17 @@ fn a_width_gives_one_form_whichever_way_the_window_got_there() {
                 "never changes: {growing:?}"
             );
         }
+        // What:
+        // `forms` is the set of pill widths the sweep met for this folder.
+        // Why:
+        // D226 gives the button three forms, so no width may invent a fourth.
+        let mut forms: Vec<f32> = growing.iter().map(|(_, pill)| return *pill).collect();
+        forms.sort_by(|left, right| return left.total_cmp(right));
+        forms.dedup_by(|left, right| return (*left - *right).abs() <= SIDE_SLACK_PX);
+        assert!(
+            forms.len() <= 3,
+            "{folder} takes at most the three forms, got {forms:?}"
+        );
     }
 }
 
@@ -405,9 +424,17 @@ fn the_unfolded_left_pane_header_decides_the_same_way() {
     let title = title_drawn_width(&tight, "UnfoldedFoldersHeader");
     assert!(
         title >= title_full_width(&tight, "UnfoldedFoldersHeader") - 1.0,
-        "the title shows whole with the glyph alone"
+        "the title shows whole beside the short label"
     );
-    assert_eq!(pill, TARGET_PX, "the glyph-only pill keeps the target");
+    // What:
+    // `fitting_pill` is the labelled pill's width on the same pane header.
+    // Why:
+    // the tight title takes the middle form, wider than the glyph alone and narrower than the full label.
+    let fitting_pill = pill_width(&fitting, "UnfoldedFoldersHeader");
+    assert!(
+        pill > TARGET_PX && pill < fitting_pill,
+        "the short Open pill sits between the picture alone ({TARGET_PX} px) and the full label ({fitting_pill} px), got {pill} px"
+    );
     assert_eq!(spoken_names(&tight), 1, "the button keeps its spoken name");
 }
 
@@ -456,6 +483,86 @@ fn the_open_folder_button_leaves_sixteen_px_on_both_sides() {
             "{header}: {before} px before the glyph and {after} px after the word differ"
         );
     }
+}
+
+/// D226:
+/// a title that fits only beside the short label takes `Open`,
+/// keeps its title whole,
+/// and keeps the spoken name `Open folder`.
+#[test]
+fn a_title_that_fits_only_beside_the_short_open_label_takes_the_short_word() {
+    // What:
+    // `full` is the labelled pill and its label at the same narrow width.
+    // Why:
+    // the middle form is told from the full one by both boxes being narrower.
+    let full = folded_window(FITTING_FOLDER);
+    let full_pill = pill_width(&full, "CoverTopRow");
+    let full_label = box_of(&pill_part(&full, "CoverTopRow", "OpenPill::open-label")).2;
+    let app = folded_window(MIDDLE_FOLDER);
+    let pill = pill_width(&app, "CoverTopRow");
+    assert!(
+        pill > TARGET_PX && pill < full_pill,
+        "the short Open pill sits between the picture alone ({TARGET_PX} px) and the full label ({full_pill} px), got {pill} px"
+    );
+    // What:
+    // `short_label` is the drawn word's own width in the middle form.
+    // Why:
+    // `Open` alone is narrower than `Open folder`, so its box must shrink with the pill.
+    let short_label = box_of(&pill_part(&app, "CoverTopRow", "OpenPill::open-label")).2;
+    assert!(
+        short_label > 0.0 && short_label < full_label,
+        "the short word draws {short_label} px against the full {full_label} px"
+    );
+    let title = title_drawn_width(&app, "CoverTopRow");
+    assert!(
+        title >= title_full_width(&app, "CoverTopRow") - 1.0,
+        "the title shows whole beside the short label: {} px of {} px",
+        title,
+        title_full_width(&app, "CoverTopRow")
+    );
+    assert_eq!(spoken_names(&app), 1, "the button keeps its spoken name");
+}
+
+/// D226:
+/// a long title at a narrow width is cut in the middle,
+/// stays inside the room beside the picture-alone pill,
+/// and the trigger still speaks the whole name.
+#[test]
+fn a_long_open_header_title_is_cut_in_the_middle_at_a_narrow_width() {
+    let app = folded_window(STAYS_CUT_FOLDER);
+    let title = title_drawn_width(&app, "CoverTopRow");
+    let full = title_full_width(&app, "CoverTopRow");
+    assert!(
+        title > 0.0 && title < full - 1.0,
+        "the title is drawn cut: {title} px of {full} px"
+    );
+    // What:
+    // `pill_box` is the picture-alone pill beside the title.
+    // Why:
+    // the cut title must end before the pill begins, never under it.
+    let pill_box = box_of(&pill(&app, "CoverTopRow"));
+    // What:
+    // `title_box` is the drawn title's own box.
+    // Why:
+    // its right edge is where a listener's eyes meet the next control.
+    let mut title_boxes = collapsed(&app, "CoverTopRow::title");
+    assert_eq!(title_boxes.len(), 1, "exactly one folded title");
+    let title_box = title_boxes.remove(0);
+    assert!(
+        title_box.0 + title_box.2 <= pill_box.0 + SIDE_SLACK_PX,
+        "the cut title ends at {} px and the pill starts at {} px",
+        title_box.0 + title_box.2,
+        pill_box.0
+    );
+    // What:
+    // `spoken` is the trigger's spoken name.
+    // Why:
+    // the drawn cut must never shorten what a screen reader hears (D226).
+    let spoken = format!("Folder: {STAYS_CUT_FOLDER}");
+    let heard = ElementHandle::find_by_accessible_label(&app, spoken.as_str())
+        .filter(|element| return element.accessible_role() == Some(AccessibleRole::Button))
+        .count();
+    assert_eq!(heard, 1, "the trigger speaks the whole folder name once");
 }
 
 /// D139:

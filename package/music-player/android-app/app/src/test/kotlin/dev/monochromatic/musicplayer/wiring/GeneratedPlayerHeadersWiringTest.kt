@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,15 @@ import org.robolectric.annotation.GraphicsMode
 /** Qualifiers of a phone at one physical pixel per dp, so one pixel is one dp. */
 private const val PHONE_QUALIFIERS: String = "w411dp-h891dp-mdpi"
 
+/** Narrow cover width in dp, the pill's picture-alone room for the middle folder. */
+private const val NARROW_COVER_DP: Int = 360
+
+/** Cover width in dp where the middle folder fits beside the short word. */
+private const val MIDDLE_COVER_DP: Int = 420
+
+/** Wide cover width in dp where the middle folder fits beside the full label. */
+private const val WIDE_COVER_DP: Int = 520
+
 /** Qualifier of a window wide enough for the unfolded pane cases at one physical pixel per dp. */
 private const val UNFOLDED_QUALIFIERS: String = "w900dp-h800dp-mdpi"
 
@@ -103,6 +113,15 @@ private const val CAMERA_CUTOUT_TOP_PX: Int = 80
 
 /** Invented folder name of the header cases. */
 private const val FOLDER_NAME: String = "Aster Vale"
+
+/** Invented long folder name that no header room fits whole. */
+private const val LONG_FOLDER_NAME: String = "Aster Vale Studio and the long way home"
+
+/** Invented folder name wide enough to spend the Open action's second word. */
+private const val MIDDLE_FOLDER_NAME: String = "Aster Vale Records"
+
+/** The middle ellipsis a cut title draws between its head and tail. */
+private const val MIDDLE_ELLIPSIS: String = "…"
 
 /** Invented folder name of the second page, so the shared prefix trim keeps the folder names. */
 private const val OTHER_FOLDER_NAME: String = "Birch Row"
@@ -580,6 +599,135 @@ class GeneratedPlayerHeadersWiringTest {
             "Search and Settings are still drawn",
             2,
             composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size,
+        )
+    }
+
+    /** Every drawn text string in the unmerged tree, as a listener's eyes meet it. */
+    private fun drawnTexts(): List<String> =
+        composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+
+    /** D226: a long cover title at a narrow width ends in its own last letters, and the trigger speaks it whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aLongCoverTitleIsCutInTheMiddleAndSpokenWhole() {
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
+                        coverTopRow(
+                            folderTitle = LONG_FOLDER_NAME,
+                            pickerOpen = false,
+                            onToggleFolderPicker = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Drawn texts of the narrow cover header. */
+        val texts: List<String> = drawnTexts()
+        assertTrue(
+            "a drawn title shows the name's start, a middle cut and its last letters: $texts",
+            texts.any { text -> text.startsWith("Aster") && text.contains(MIDDLE_ELLIPSIS) && text.endsWith("home") },
+        )
+        composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(LONG_FOLDER_NAME))
+            .assertExists()
+        composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN).assertExists()
+    }
+
+    /** D226: the Open action reads Open folder, then Open, then its picture alone, as the room gets less. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theOpenActionTakesItsThreeFormsAsTheRoomShrinks() {
+        /** Widths from wide to narrow, one per form. */
+        val widths: List<Int> = listOf(WIDE_COVER_DP, MIDDLE_COVER_DP, NARROW_COVER_DP)
+        /** Width of the cover stage, changed while the header stands. */
+        val widthDp = mutableStateOf(widths.first())
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(widthDp.value.dp)) {
+                        coverTopRow(
+                            folderTitle = MIDDLE_FOLDER_NAME,
+                            pickerOpen = false,
+                            onToggleFolderPicker = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Drawn word of the Open action at each width, or none beside the picture alone. */
+        val words: MutableList<String?> = mutableListOf()
+        for (target: Int in widths) {
+            composeTestRule.runOnIdle { widthDp.value = target }
+            composeTestRule.waitForIdle()
+            /** Drawn texts at this width. */
+            val texts: List<String> = drawnTexts()
+            words.add(
+                when {
+                    texts.contains("Open folder") -> "Open folder"
+                    texts.contains("Open") -> "Open"
+                    else -> null
+                },
+            )
+        }
+        assertEquals("the Open action's three forms", listOf("Open folder", "Open", null), words)
+        composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN).assertExists()
+    }
+
+    /** D226: the unfolded track heading is cut in the middle drawn, and spoken whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theUnfoldedTrackHeadingIsCutInTheMiddleAndSpokenWhole() {
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    Box(modifier = Modifier.requiredWidth(NARROW_COVER_DP.dp)) {
+                        unfoldedTrackHeader(
+                            folderTitle = LONG_FOLDER_NAME,
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Heading nodes of the unfolded track header. */
+        val headings = composeTestRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertEquals("one heading", 1, headings.size)
+        /** The heading's drawn text. */
+        val drawn: String = headings.single().config.getOrNull(SemanticsProperties.Text).orEmpty()
+            .joinToString("") { part -> part.text }
+        assertTrue(
+            "the heading ends in the name's last letters around a middle cut: $drawn",
+            drawn.startsWith("Aster") && drawn.contains(MIDDLE_ELLIPSIS) && drawn.endsWith("home"),
+        )
+        /** The heading's spoken name. */
+        val spoken: List<String> = headings.single().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        assertTrue(
+            "the heading speaks the whole folder name: $spoken",
+            spoken.contains(LONG_FOLDER_NAME),
         )
     }
 }
