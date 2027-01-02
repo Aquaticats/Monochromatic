@@ -40,7 +40,7 @@
 //! const address = socketAddressOf(runtimeDir, instance); // { path } | { abstractName }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::{
+use monochromatic_waits_logs_and_checksums::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     listening_sockets_exactly,
 };
@@ -50,7 +50,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     socket_path,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,
@@ -323,7 +323,7 @@ pub fn listening_names_of(
 ) -> Vec<String> {
     let prefix: String = format!("@{}/", abstract_name_prefix_of(runtime_dir));
     let mut columns: Vec<String> = Vec::new();
-    for column in crate::waits_logs_names_and_checksums_used_everywhere::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::listening_names_starting_with(
+    for column in monochromatic_waits_logs_and_checksums::reading_paths_and_listening_sockets_from_the_machine::earlier_unix_sockets_that_listen::listening_names_starting_with(
         proc_root,
         prefix.as_bytes(),
     ) {

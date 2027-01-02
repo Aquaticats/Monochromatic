@@ -34,11 +34,11 @@ use super::subvolume_journal_writes::{
     broken_journal,
     write_and_rename,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::{
     format_iso_milliseconds,
     now_iso,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::converting_the_main_checkout::subvolume_error::MigrateError;
 use serde_json::{
     Map,
@@ -197,7 +197,7 @@ impl Journal {
     /// const began = journal.startedAt(); // Date | undefined
     /// ```
     pub(crate) fn started_at(&self) -> Option<std::time::SystemTime> {
-        return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso(self.started.as_str());
+        return monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso(self.started.as_str());
     }
 
     /// The journal file's path.

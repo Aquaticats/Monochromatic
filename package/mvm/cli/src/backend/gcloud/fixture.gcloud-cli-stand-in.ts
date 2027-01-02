@@ -198,12 +198,6 @@ type StandInZone = {
  */
 type StandInNat = {
   readonly name: string;
-  readonly type?: string;
-  readonly natIpAllocateOption?: string;
-  readonly sourceSubnetworkIpRangesToNat?: string;
-  readonly autoNetworkTier?: string;
-  readonly enableEndpointIndependentMapping?: boolean;
-  readonly endpointTypes?: readonly string[];
 };
 
 /**
@@ -212,7 +206,6 @@ type StandInNat = {
 type StandInRouter = {
   readonly name: string;
   readonly region: string;
-  readonly network?: string;
   readonly nats?: readonly StandInNat[];
 };
 
@@ -279,11 +272,6 @@ type StandInWorld = {
   readonly machineTypes?: readonly StandInMachineType[];
   readonly zones?: readonly StandInZone[];
   readonly routers?: readonly StandInRouter[];
-  readonly routerQuotaLimit?: number;
-  readonly routerCreateAlreadyExists?: boolean;
-  readonly natCreateAlreadyExists?: boolean;
-  readonly routerCreateFails?: string;
-  readonly natCreateFails?: string;
   readonly configGetProjectFails?: boolean;
   readonly configGetProjectUnset?: boolean;
   readonly zonesFails?: string;
@@ -303,7 +291,6 @@ type StandInWorld = {
   /**
    Command words that `compute machine-types list` waits to see recorded before it answers.
    */
-  readonly machineTypesAwaits?: string;
   readonly listFails?: string;
   /**
    How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
@@ -1465,13 +1452,6 @@ function requestedNames(argv: readonly string[],): readonly string[] {
 }
 
 /**
- The router quota the stand-in answers when a case names none: the project's
- measured quota of 10 routers read on 2026-12-20 and recorded in the owner's
- decision record.
- */
-const DEFAULT_ROUTER_QUOTA_LIMIT = 10;
-
-/**
  Routers the stand-in world holds.
 
  @param world - the scenario's world
@@ -1480,17 +1460,6 @@ const DEFAULT_ROUTER_QUOTA_LIMIT = 10;
  */
 function routersOf(world: StandInWorld,): readonly StandInRouter[] {
   return world.routers ?? [];
-}
-
-/**
- Router quota limit the stand-in answers.
-
- @param world - the scenario's world
-
- @returns the limit, or the measured default
- */
-function routerQuotaLimitOf(world: StandInWorld,): number {
-  return world.routerQuotaLimit ?? DEFAULT_ROUTER_QUOTA_LIMIT;
 }
 
 /**
@@ -1514,20 +1483,12 @@ function routerRecordJson({
    */
   const nats = (router.nats ?? [])
     .map(function oneNat(nat,) {
-      return {
-        autoNetworkTier: nat.autoNetworkTier ?? 'PREMIUM',
-        enableEndpointIndependentMapping: nat.enableEndpointIndependentMapping ?? false,
-        endpointTypes: nat.endpointTypes ?? ['ENDPOINT_TYPE_VM',],
-        name: nat.name,
-        natIpAllocateOption: nat.natIpAllocateOption ?? 'AUTO_ONLY',
-        sourceSubnetworkIpRangesToNat: nat.sourceSubnetworkIpRangesToNat ?? 'ALL_SUBNETWORKS_ALL_IP_RANGES',
-        type: nat.type ?? 'PUBLIC',
-      };
+      return { name: nat.name, };
     },);
   return {
     name: router.name,
     nats,
-    network: `${API_BASE}/${project}/global/networks/${router.network ?? 'default'}`,
+    network: `${API_BASE}/${project}/global/networks/default`,
     region: `${API_BASE}/${project}/regions/${router.region}`,
     selfLink: `${API_BASE}/${project}/regions/${router.region}/routers/${router.name}`,
   };
@@ -1558,229 +1519,6 @@ function listRouters({
       },);
     },);
   answerJson(records,);
-}
-
-/**
- Answers `gcloud compute routers create`.
-
- @param argv - this invocation's words
-
- @param project - project the command runs in
-
- @param world - the scenario's world
- */
-async function createRouter({
-  argv,
-  project,
-  world,
-}: {
-  readonly argv: readonly string[];
-  readonly project: string;
-  readonly world: StandInWorld;
-},): Promise<void> {
-  /**
-   Router name after `create`.
-   */
-  const name = argv[3] ?? '';
-  /**
-   Region named after `--region=`.
-   */
-  const region = flagValue({
-    argv,
-    name: 'region',
-  },);
-  /**
-   Network named after `--network=`.
-   */
-  const network = flagValue({
-    argv,
-    name: 'network',
-  },) || 'default';
-  /**
-   Routers the world holds before this call.
-   */
-  const routers = routersOf(world,);
-  if (world.routerCreateFails !== undefined) {
-    fail(`(gcloud.compute.routers.create) Could not fetch resource: - ${world.routerCreateFails}`,);
-    return;
-  }
-  if (world.routerCreateAlreadyExists === true) {
-    await editWorld(function addExistingRouter(current,) {
-      return {
-        ...current,
-        routerCreateAlreadyExists: false,
-        routers: [
-          ...routersOf(current,),
-          {
-            name,
-            network,
-            nats: [],
-            region,
-          },
-        ],
-      };
-    },);
-    fail(`(gcloud.compute.routers.create) Could not fetch resource: - The resource 'projects/${project}/regions/${region}/routers/${name}' already exists`,);
-    return;
-  }
-  if (routers.some(function sameRouter(router,) {
-    return (router.name === name) && (router.region === region);
-  },)) {
-    fail(`(gcloud.compute.routers.create) Could not fetch resource: - The resource 'projects/${project}/regions/${region}/routers/${name}' already exists`,);
-    return;
-  }
-  if (routers.length >= routerQuotaLimitOf(world,)) {
-    fail(`(gcloud.compute.routers.create) Could not fetch resource: - Quota 'ROUTERS' exceeded. Limit: ${String(routerQuotaLimitOf(world,),)}.0`,);
-    return;
-  }
-  await editWorld(function addRouter(current,) {
-    return {
-      ...current,
-      routers: [
-        ...routersOf(current,),
-        {
-          name,
-          network,
-          nats: [],
-          region,
-        },
-      ],
-    };
-  },);
-  answerJson({
-    kind: 'compute#operation',
-    status: 'DONE',
-  },);
-}
-
-/**
- Answers `gcloud compute routers nats create`.
-
- @param argv - this invocation's words
-
- @param world - the scenario's world
- */
-async function createNat({
-  argv,
-  world,
-}: {
-  readonly argv: readonly string[];
-  readonly world: StandInWorld;
-},): Promise<void> {
-  /**
-   NAT name after `create`.
-   */
-  const name = argv[4] ?? '';
-  /**
-   Router name after `--router=`.
-   */
-  const routerName = flagValue({
-    argv,
-    name: 'router',
-  },);
-  /**
-   Region named after `--region=` or `--router-region=`.
-   */
-  const region = flagValue({
-    argv,
-    name: 'region',
-  },) || flagValue({
-    argv,
-    name: 'router-region',
-  },);
-  /**
-   Routers the world holds.
-   */
-  const routers = routersOf(world,);
-  /**
-   Index of the router this NAT joins.
-   */
-  const routerIndex = routers.findIndex(function sameRouter(router,) {
-    return (router.name === routerName) && (router.region === region);
-  },);
-  if (routerIndex === (-1)) {
-    fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - The resource 'projects/stand-in/regions/${region}/routers/${routerName}' was not found`,);
-    return;
-  }
-  /**
-   The router record the NAT is added to.
-   */
-  const router = routers[routerIndex];
-  if (router === undefined)
-    return;
-  /**
-   NATs the router already holds.
-   */
-  const nats = router.nats ?? [];
-  /**
-   Endpoint types from `--endpoint-types=`.
-   */
-  const endpointTypesText = flagValue({
-    argv,
-    name: 'endpoint-types',
-  },);
-  /**
-   Settings parsed from the create flags.
-   */
-  const newNat: StandInNat = {
-    autoNetworkTier: flagValue({
-      argv,
-      name: 'auto-network-tier',
-    },) || 'PREMIUM',
-    enableEndpointIndependentMapping: argv.includes('--enable-endpoint-independent-mapping',),
-    endpointTypes: (endpointTypesText === '')
-      ? ['ENDPOINT_TYPE_VM',]
-      : endpointTypesText.split(',',),
-    name,
-    natIpAllocateOption: argv.includes('--auto-allocate-nat-external-ips',)
-      ? 'AUTO_ONLY'
-      : 'MANUAL_ONLY',
-    sourceSubnetworkIpRangesToNat: argv.includes('--nat-all-subnet-ip-ranges',)
-      ? 'ALL_SUBNETWORKS_ALL_IP_RANGES'
-      : ((argv.includes('--nat-primary-subnet-ip-ranges',))
-        ? 'ALL_SUBNETWORKS_ALL_PRIMARY_IP_RANGES'
-        : 'ALL_SUBNETWORKS_ALL_IP_RANGES'),
-    type: flagValue({
-      argv,
-      name: 'type',
-    },) || 'PUBLIC',
-  };
-  if (world.natCreateFails !== undefined) {
-    fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - ${world.natCreateFails}`,);
-    return;
-  }
-  if (nats.some(function sameNat(nat,) {
-    return nat.name === name;
-  },)) {
-    fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - The resource 'projects/stand-in/regions/${region}/routers/${routerName}/nats/${name}' already exists`,);
-    return;
-  }
-  await editWorld(function addNat(current,) {
-    return {
-      ...current,
-      natCreateAlreadyExists: false,
-      routers: routersOf(current,)
-        .map(function withNat(candidate,) {
-          return ((candidate.name === routerName) && (candidate.region === region))
-            ? {
-              ...candidate,
-              nats: [
-                ...(candidate.nats ?? []),
-                newNat,
-              ],
-            }
-            : candidate;
-        },),
-    };
-  },);
-  if (world.natCreateAlreadyExists === true) {
-    fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - The resource 'projects/stand-in/regions/${region}/routers/${routerName}/nats/${name}' already exists`,);
-    return;
-  }
-  answerJson({
-    kind: 'compute#operation',
-    status: 'DONE',
-  },);
 }
 
 /**
@@ -1953,23 +1691,8 @@ async function routerCommand({
     },);
     return;
   }
-  if (argv[2] === 'create') {
-    await createRouter({
-      argv,
-      project,
-      world,
-    },);
-    return;
-  }
   if (argv[2] === 'delete') {
     await deleteRouter({
-      argv,
-      world,
-    },);
-    return;
-  }
-  if ((argv[2] === 'nats') && (argv[3] === 'create')) {
-    await createNat({
       argv,
       world,
     },);
@@ -3151,29 +2874,12 @@ function describeRegion({
  @param world - the scenario's world
  */
 function quotaDescribe({
-  argv,
   world,
 }: {
-  readonly argv: readonly string[];
   readonly world: StandInWorld;
 },): void {
   if (world.quotaDescribeFails !== undefined) {
     fail(`(gcloud.quotas.info.describe) ${world.quotaDescribeFails}`,);
-    return;
-  }
-  if (argv.includes('ROUTERS-per-project',)) {
-    answerJson({
-      containerType: 'PROJECT',
-      dimensionsInfos: [
-        {
-          applicableLocations: ['global',],
-          details: { value: String(routerQuotaLimitOf(world,),), },
-        },
-      ],
-      metricUnit: '1',
-      quotaDisplayName: 'Routers',
-      quotaId: 'ROUTERS-per-project',
-    },);
     return;
   }
   answerJson(world.quotaInfo ?? {
@@ -4104,17 +3810,13 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'machine-types')
   && (argv[2] === 'list')) {
-  if ((world.machineTypesAwaits !== undefined) && (!(await seesCommand(world.machineTypesAwaits,))))
-    fail(`no one asked ${world.machineTypesAwaits} while this question stood open`,);
-  else {
-    await listMachineTypes({
-      fields: requestedFields(argv,),
-      names: requestedNames(argv,),
-      project,
-      world,
-      zones: requestedZones(argv,),
-    },);
-  }
+  await listMachineTypes({
+    fields: requestedFields(argv,),
+    names: requestedNames(argv,),
+    project,
+    world,
+    zones: requestedZones(argv,),
+  },);
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
@@ -4183,10 +3885,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'quotas')
   && (argv[1] === 'info')
   && (argv[2] === 'describe')) {
-  quotaDescribe({
-    argv,
-    world,
-  },);
+  quotaDescribe({ world, },);
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'images')

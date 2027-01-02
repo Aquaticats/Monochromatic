@@ -24,8 +24,8 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     strace_program,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheSlotsCleanliness;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -33,7 +33,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     PRIVATE_FILE_MODE,
     protect_path,
@@ -3186,7 +3186,7 @@ impl TheSlotsCleanliness for ACleanlinessOfTheSlotFile {
 
 /// A cleanliness reading that answers clean and carries the command's Git context.
 struct ACleanlinessWithGitContext<'a> {
-    context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &'a monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
 }
 
 impl TheSlotsCleanliness for ACleanlinessWithGitContext<'_> {
@@ -3199,7 +3199,7 @@ impl TheSlotsCleanliness for ACleanlinessWithGitContext<'_> {
 
     fn git_context(
         &self
-    ) -> Option<&crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext>{
+    ) -> Option<&monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext>{
         return Some(self.context);
     }
 }
@@ -4004,7 +4004,7 @@ fn each_unmount_try_after_a_holder_wait_is_looked_at_once() {
 }
 
 /// A real Git repository and linked worktree with the binding and pool fixture the removal reads.
-fn a_real_git_removal_fixture(name: &str) -> (RemovalFixture, crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext){
+fn a_real_git_removal_fixture(name: &str) -> (RemovalFixture, monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext){
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
         bytes_as_hexadecimal,
         path_as_hexadecimal,

@@ -85,9 +85,9 @@ pub(crate) fn take_the_claim(
     home: &std::path::Path,
     slot: &str,
 ) -> Result<crate::converting_the_main_checkout::single_owner_claim::OwnerClaim, StepRefusal> {
-    let entered = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("zfsClaim");
+    let entered = monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("zfsClaim");
     let answer = take_the_slot_claim_over_a_try_to_settle(home, slot);
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(entered);
     return match answer {
         Ok(ClaimOutcome::Held(claim)) => Ok(claim),
         Ok(ClaimOutcome::Busy(owner)) => Err(StepRefusal::refused(format!(

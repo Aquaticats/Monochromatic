@@ -44,7 +44,7 @@
 
 // Whether a byte is the separator of a process's start arguments.
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 #[cfg(unix)]
@@ -60,14 +60,20 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_client_connect_within_a_bound::connect_within_for;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     WARM_REQUEST_CONNECT_CEILING,
     WARM_SCAN_CEILING,
 };
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::{
+    WARM_REQUEST_CONNECT_WAIT,
+    WARM_REQUEST_LOOK_WAIT,
+    note_span,
+};
 use std::io::Write;
+use std::time::Instant;
 use std::path::{
     Path,
     PathBuf,
@@ -248,9 +254,13 @@ pub fn ask_running_service_to_warm(
     // What the service listens at: a socket file, or an abstract name where the runtime directory's path leaves no room for one
     // (`service_address_of_a_worktree.rs`).
     let address: Bind = socket_address_of(runtime.as_path(), instance.as_str());
-    if !the_address_is_there(&address)
-        || !service_process_runs(instance.as_str(), Path::new("/proc"))
-    {
+    if !the_address_is_there(&address) {
+        return false;
+    }
+    let looked_began: Instant = Instant::now();
+    let looked: bool = service_process_runs(instance.as_str(), Path::new("/proc"));
+    note_span(WARM_REQUEST_LOOK_WAIT, looked_began.elapsed());
+    if !looked {
         return false;
     }
     return ask_the_service_at(&address, git_dir, repository);
@@ -281,7 +291,11 @@ fn ask_the_service_at(
     git_dir: &Path,
     repository: &Path,
 ) -> bool {
-    let Ok(mut connection) = connect_within_for(address, WARM_REQUEST_CONNECT_CEILING) else {
+    let connect_began: Instant = Instant::now();
+    let connected: std::io::Result<std::os::unix::net::UnixStream> =
+        connect_within_for(address, WARM_REQUEST_CONNECT_CEILING);
+    note_span(WARM_REQUEST_CONNECT_WAIT, connect_began.elapsed());
+    let Ok(mut connection) = connected else {
         return false;
     };
     let mut line: String = encode_client(&ClientMessage::Warm {

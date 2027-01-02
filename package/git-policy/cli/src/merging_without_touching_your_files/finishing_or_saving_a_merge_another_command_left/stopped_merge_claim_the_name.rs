@@ -12,13 +12,13 @@
 //! ```
 
 /// Whether the process that made a leftover directory still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::{
     OwnerLiveness,
     classify_transaction_owner_record,
     parse_transaction_owner,
 };
 /// A record read without waiting on a pipe.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
@@ -28,7 +28,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     Watch,
 };
 /// The longest a merge waits for another one.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// What a dead process left of a stopped merge.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::finish_a_stopped_merge;
 /// Real Git run on the worktree,

@@ -14,9 +14,16 @@
  nothing in it is judged,
  and the caller says so in a line naming the file, its size and the bound.
 
+ Only a regular file is read.
+ Opening a named pipe the plain way waits until somebody writes to it,
+ and that wait holds one of the few threads Node keeps for files in the whole process:
+ in the standing service that answers every agent's hooks,
+ a handful of such commands would leave no thread to read any other file.
+
  @module
  */
 
+import { constants, } from 'node:fs';
 import { open, } from 'node:fs/promises';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
@@ -136,12 +143,21 @@ function isMissingFile(error: unknown,): boolean {
  */
 async function readWithinTheBound({ path, }: { readonly path: string; },): Promise<GuardFileRead> {
   /**
-   The file, closed when this block ends.
+   The file, opened without waiting for a pipe's writer, and closed when this block ends.
    */
   await using handle = await open(
     path,
-    'r',
+    constants.O_RDONLY | constants.O_NONBLOCK,
   );
+  /**
+   What kind of file was opened.
+   */
+  const opened = await handle.stat();
+  if (!opened.isFile())
+    return {
+      outcome: 'unreadable',
+      cause: new Error(`${path} is not a regular file, so nothing in it is read`,),
+    };
   /**
    Receives one byte more than the bound, which tells a whole read from a partial one.
    */

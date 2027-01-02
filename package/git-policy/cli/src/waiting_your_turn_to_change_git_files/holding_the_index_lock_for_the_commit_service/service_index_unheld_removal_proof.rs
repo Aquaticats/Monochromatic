@@ -12,7 +12,7 @@
 //! type Proof = { lock: Path; disuse: Disuse; gonePid?: number; device: number; inode: number; size: number; unreadable: number; setAside: Path[] }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
 use std::path::{
     Path,
     PathBuf,

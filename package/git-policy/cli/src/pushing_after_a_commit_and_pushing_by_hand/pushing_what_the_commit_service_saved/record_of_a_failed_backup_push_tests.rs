@@ -40,7 +40,7 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 /// The line every failed-push notice ends with.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::pushing_a_landed_commit::PUSH_FAILED_NOTE;
 /// Import the maker of the staging file this folder's writers fill beside a record.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 /// Import the write step the control uses to fill the staging file the writer made.
 use std::io::Write as _;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -1402,7 +1402,7 @@ fn the_record_keeps_what_the_push_came_to() {
 /// and the change this control guards replaced a record by removing it first.
 #[test]
 fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "the first refusal, which nobody has read";
     const SECOND: &str = "the second refusal, which could not be written";
     let root: PathBuf = fixture("notice-replacement-refused");
@@ -1447,7 +1447,7 @@ fn a_failure_record_whose_replacement_is_refused_keeps_the_record_it_replaces() 
 /// and nothing tries the skip again.
 #[test]
 fn a_skip_record_whose_replacement_is_refused_keeps_the_record_it_replaces() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+    use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
     const FIRST: &str = "why nothing was pushed, which nobody has read";
     const SECOND: &str = "why nothing was pushed, which could not be written";
     let root: PathBuf = fixture("notice-skip-replacement-refused");
@@ -1535,7 +1535,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = push_failures(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

@@ -25,7 +25,7 @@
 //! const facts = linkFactsOf('one', recordedLinkOf(record), cloneMountOf(rows, slotMount, clone, slot));
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_trailing_newlines;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::reading_a_bounded_file::{
     Reading,

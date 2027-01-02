@@ -133,7 +133,9 @@ export function devToolsPlainFallbackLine({
 
 /**
  One line a create logs when it boots a dev-tools template made from another
- recipe, saying whether a new one is being made beside it.
+ recipe, saying how old it is and whether a new one is being made beside it.
+
+ @param ageWords - how old the template is, when it is older than a day
 
  @param failedBefore - whether an earlier bake of this recipe failed
 
@@ -155,6 +157,7 @@ export function devToolsPlainFallbackLine({
  ```
  */
 export function devToolsOtherRecipeLine({
+  ageWords,
   failedBefore = false,
   offMain = false,
   root,
@@ -162,6 +165,7 @@ export function devToolsOtherRecipeLine({
   system = 'ubuntu',
   templatePath,
 }: {
+  readonly ageWords?: string;
   readonly failedBefore?: boolean;
   readonly offMain?: boolean;
   readonly root: string;
@@ -176,11 +180,68 @@ export function devToolsOtherRecipeLine({
   /**
    What the line says about the template.
    */
-  const head = `the dev-tools template ${templatePath} was made from another recipe than ${root}/chromapm.lock.json`;
+  const head = (ageWords === undefined)
+    ? `the dev-tools template ${templatePath} was made from another recipe than ${root}/chromapm.lock.json`
+    : `the dev-tools template ${templatePath} is ${ageWords} and was made from another recipe than ${root}/chromapm.lock.json`;
   if (offMain)
     return `${head}; ${NO_BAKE_FOR_THIS_WORKTREE}`;
   if (failedBefore)
     return `${head}, and an earlier bake of this recipe failed, so this create starts no new one`;
+  return started
+    ? `${head}, so a new dev-tools template is being made in the background unit ${unitName}.service`
+    : `${head}; the dev-tools template bake could not start`;
+}
+
+/**
+ One line a create logs when it boots a dev-tools template older than a day,
+ saying how old it is and whether a fresh bake started beside it.
+
+ @param ageWords - how old the template is, such as "1 day old"
+
+ @param failedBefore - whether an earlier bake of this recipe failed
+
+ @param offMain - whether this worktree's lock differs from main's
+
+ @param started - whether the background bake unit started
+
+ @param system - system the background bake prepares; Ubuntu when omitted
+
+ @param templatePath - template the create boots
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ devToolsAgedTemplateLine({ ageWords: '1 day old', started: true, templatePath: '/images/template-ubuntu-2026-12-31T00-00-00.000Z-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.qcow2' });
+ ```
+ */
+export function devToolsAgedTemplateLine({
+  ageWords,
+  failedBefore = false,
+  offMain = false,
+  started,
+  system = 'ubuntu',
+  templatePath,
+}: {
+  readonly ageWords: string;
+  readonly failedBefore?: boolean;
+  readonly offMain?: boolean;
+  readonly started: boolean;
+  readonly system?: DevToolsSystem;
+  readonly templatePath: string;
+},): string {
+  /**
+   Unit name the background bake runs in.
+   */
+  const unitName = devToolsTemplateBakeUnitOf(system,);
+  /**
+   What the line says about the template.
+   */
+  const head = `the dev-tools template ${templatePath} is ${ageWords}`;
+  if (offMain)
+    return `${head}; ${NO_BAKE_FOR_THIS_WORKTREE}`;
+  if (failedBefore)
+    return `${head}; an earlier bake of this recipe failed, so this create starts no new one`;
   return started
     ? `${head}, so a new dev-tools template is being made in the background unit ${unitName}.service`
     : `${head}; the dev-tools template bake could not start`;

@@ -28,7 +28,7 @@
 
 /// The folder names a claim file's first line is spelled with,
 ///  the current release's first.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The atomic counter that keeps two temporary claim files of one process apart.
 ///
 /// In TS you'd write (pseudocode):

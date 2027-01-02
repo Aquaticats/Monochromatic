@@ -34,7 +34,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { Claimant } from './claimantRecord';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::Claimant;
+use monochromatic_waits_logs_and_checksums::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::Claimant;
 /// Import the reader of the object a record name carries.
 /// What:
 ///     `object_of_a_record_name` takes the commit out of a record's id.
@@ -99,7 +99,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// ```ts
 /// import { readFile } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a file path that is only looked at.

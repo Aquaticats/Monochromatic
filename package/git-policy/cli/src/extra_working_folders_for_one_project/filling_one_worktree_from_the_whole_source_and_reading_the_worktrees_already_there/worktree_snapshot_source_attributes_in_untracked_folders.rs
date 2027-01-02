@@ -25,7 +25,7 @@
 /// ```ts
 /// import { debug } from '../lines_printed_for_the_person/debug_and_warning_lines';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the borrowed operating-system string.
 /// What:
 ///     `OsStr` is a borrowed piece of text in whatever bytes the operating system allows,

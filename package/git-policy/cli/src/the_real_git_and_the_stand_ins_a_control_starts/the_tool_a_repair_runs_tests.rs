@@ -1861,7 +1861,7 @@ fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window
     // ```
     let the_limits: ToolLimits = ToolLimits {
         window: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::TOOL_QUIET_WINDOW,
-        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         ceiling: ROOMY,
         // What: The three bounds the program owns beside the window, named from their own constants.
         // Why:  A control states the limits a run meets, and none of these three is the figure under test.
@@ -1870,9 +1870,9 @@ fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window
         // ```ts
         // notice_after: REPAIR_TOOL_NOTICE_AFTER, start: REPAIR_TOOL_START_CEILING, notice_write_ceiling: REPAIR_NOTICE_WRITE_CEILING
         // ```
-        notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_NOTICE_AFTER,
-        start: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_START_CEILING,
-        notice_write_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_NOTICE_WRITE_CEILING,
+        notice_after: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_NOTICE_AFTER,
+        start: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_START_CEILING,
+        notice_write_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_NOTICE_WRITE_CEILING,
     };
     // What: The patience the tool's clock is built from.
     // Why:  The control asks the function the production line calls, so the two figures are the ones a run meets.
@@ -1896,7 +1896,7 @@ fn the_clock_a_repair_tool_runs_under_is_bound_by_the_program_s_connected_window
     );
     assert_eq!(
         connected,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         "a tool whose connection is open and silent is bound by the program's window for a remote that has not answered"
     );
     assert_ne!(

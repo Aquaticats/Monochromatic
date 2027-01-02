@@ -303,7 +303,7 @@ pub fn skip_after_gate_refusal(
     if let Err(refusal) = prepared {
         return Err(refusal.message());
     }
-    let time: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
+    let time: String = monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
     let report: ProbeReport = ProbeReport::new();
     let verdict: ProbeVerdict = ProbeVerdict::Skipped {
         gate_step,

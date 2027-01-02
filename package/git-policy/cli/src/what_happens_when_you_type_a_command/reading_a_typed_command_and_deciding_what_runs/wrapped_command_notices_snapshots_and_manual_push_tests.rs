@@ -73,7 +73,7 @@ fn a_held_push_is_said_with_no_notice_directory() {
         branch_ref: String::from("refs/heads/main"),
         oid: oid.clone(),
         parent: String::new(),
-        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -182,7 +182,7 @@ fn a_released_push_is_not_said() {
         branch_ref: String::from("refs/heads/main"),
         oid: String::from("2".repeat(40)),
         parent: String::new(),
-        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };
@@ -233,7 +233,7 @@ fn a_blocked_push_is_not_said() {
         branch_ref: String::from("refs/heads/main"),
         oid: String::from("3".repeat(40)),
         parent: String::new(),
-        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };

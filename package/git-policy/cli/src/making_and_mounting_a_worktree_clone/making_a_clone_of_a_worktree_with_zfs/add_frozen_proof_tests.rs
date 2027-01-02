@@ -181,7 +181,7 @@ fn a_digested_path_whose_bytes_differ_is_refused_and_the_unchanged_one_passes() 
     unchanged.digests = vec![
         crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CapturedDigest {
             path: b"plain.txt".to_vec(),
-            digest: crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(bytes.as_slice()),
+            digest: monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(bytes.as_slice()),
         },
     ];
     prove_the_clone(&unchanged, root.as_path())
@@ -213,7 +213,7 @@ fn a_digested_link_is_compared_through_its_target_bytes() {
         ],
     );
     let mut capture: Capture = capture_of(root.as_path());
-    let real: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain.txt");
+    let real: [u8; 32] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain.txt");
     capture.digests = vec![
         crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CapturedDigest {
             path: b"link".to_vec(),
@@ -224,7 +224,7 @@ fn a_digested_link_is_compared_through_its_target_bytes() {
     capture.digests = vec![
         crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::CapturedDigest {
             path: b"link".to_vec(),
-            digest: crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"other.txt"),
+            digest: monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"other.txt"),
         },
     ];
     let refusal: String =
@@ -271,8 +271,8 @@ fn several_digests_are_each_compared_with_their_own_path() {
         ],
     );
     let mut capture: Capture = capture_of(root.as_path());
-    let plain_digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain\n");
-    let second_digest: [u8; 32] = crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"second\n");
+    let plain_digest: [u8; 32] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain\n");
+    let second_digest: [u8; 32] = monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"second\n");
     // The digests stand in the reverse order of the entries,
     // so a lookup by entry position rather than by path compares a file with another path's digest.
     capture.digests = vec![

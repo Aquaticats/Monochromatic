@@ -17,7 +17,7 @@
 //! const why = gitWorkItWouldDestroy(context, commonDir, target, admin); // the sentence, or undefined
 //! ```
 
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
+// What:     `use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;` imports the record of the step a run is inside.
 // Why:      A Git this question starts carries that record, so a step's bound and its announcement are read from the
 //           context every face of the removal is handed.
 //
@@ -25,7 +25,7 @@
 // ```ts
 // import { CurrentStepRecord } from '../current_step_record';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 // What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::GitContext;` imports how a Git is started.
 // Why:      Both readings start Git, so the caller's context travels into them.
 //
@@ -33,7 +33,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_t
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_hidden_edits::hidden_edits_beneath;` imports the reading of the tracked files a
 //           mark hides from Git.
 // Why:      An edit no command of Git sees is Git work, and the destroy would delete its bytes.

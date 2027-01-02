@@ -450,6 +450,14 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-lock-age.ts',),],
   },
   {
+    name: 'the Cargo lock files depending on a changed crate are current',
+    calledBy: [
+      '**/Cargo.toml',
+      '**/Cargo.lock',
+    ],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-locks-current.ts',),],
+  },
+  {
     name: 'the repository linter over the changed static files and the workflow security check',
     calledBy: catalogueReads('lint',),
     runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',),],

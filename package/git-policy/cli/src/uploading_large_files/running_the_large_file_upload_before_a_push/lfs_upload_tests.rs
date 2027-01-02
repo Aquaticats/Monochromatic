@@ -302,7 +302,7 @@ fn the_callers_pairs_survive_the_pair_the_wrapper_adds_for_itself() {
     let (real_git, environment) = upload_environment(root.as_path(), &[]);
     // The overlay the invocation adds, computed from this environment as `plan_with_real_git` computes it.
     let overlay: Vec<(OsString, OsString)> =
-        crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::child_environment_overlay(
+        monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::child_environment_overlay(
             environment.as_slice(),
             real_git.as_path(),
         );
@@ -597,7 +597,7 @@ fn helper_entry() {
     let mut variables: Vec<(&str, &str)> = vec![("XDG_STATE_HOME", state.as_str())];
     if mode.to_string_lossy() == "stall" {
         variables.push((
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
             STALL_SECONDS,
         ));
     }
@@ -1232,18 +1232,18 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // Every child is given the no-prompt rule, so the refusal's words must say that and never that a terminal decided it.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
+        (monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1264,7 +1264,7 @@ fn an_upload_that_needed_a_login_names_the_server_and_how_to_give_one() {
         "the reason nothing asked is stated: {diagnostics}"
     );
     assert!(
-        diagnostics.contains(crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE),
+        diagnostics.contains(monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE),
         "the words name the rule OpenSSH reads: {diagnostics}"
     );
     assert!(
@@ -1315,18 +1315,18 @@ fn an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule() {
     let variables = [("XDG_STATE_HOME", state.as_str())];
     // The overlay every command is given now, so the stand-in's terminal is the only difference from the case above.
     let no_prompt: [(&str, &str); 4] = [
-        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
+        (monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1392,18 +1392,18 @@ fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_ke
     let state: String = root.join("state").to_string_lossy().into_owned();
     let variables = [("XDG_STATE_HOME", state.as_str())];
     let no_prompt: [(&str, &str); 4] = [
-        (crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
+        (monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_VARIABLE, ""),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::TERMINAL_PROMPT_VARIABLE,
             "0",
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::SSH_ASKPASS_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::NO_ANSWER_PROGRAM,
         ),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
-            crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::ASKPASS_REQUIRE_FORCE,
         ),
     ];
     let (code, diagnostics) = run_with_overlay(
@@ -1707,9 +1707,9 @@ fn an_upload_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn connected_report(carried: u64) -> StopReport {
     return StopReport {
         window: StopWindow::Connected,
-        limit: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
+        limit: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
         moved: 0,
-        elapsed: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
+        elapsed: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::connected_window(&[]),
         carried,
         minimum: crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_minimum_rate::DEFAULT_PUSH_MINIMUM_RATE_BYTES,
     };
@@ -2227,7 +2227,7 @@ fn a_stopped_git_lfs_upload_names_its_version_and_what_happened() {
         let variables = [
             ("XDG_STATE_HOME", state.as_str()),
             (
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
                 STALL_SECONDS,
             ),
         ];
@@ -2304,7 +2304,7 @@ fn a_stopped_bounded_git_lfs_upload_names_its_version_and_what_happened() {
     let mut context: PushGit = push_git_through(bin.as_path(), root.as_path());
     context.environment.push((
         OsString::from(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
         ),
         OsString::from(STALL_SECONDS),
     ));
@@ -2359,7 +2359,7 @@ fn a_slow_working_git_lfs_3_7_1_upload_is_not_stopped() {
     let variables = [
         ("XDG_STATE_HOME", state.as_str()),
         (
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
             STALL_SECONDS,
         ),
     ];

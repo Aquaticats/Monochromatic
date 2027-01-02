@@ -19,7 +19,7 @@
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The variables the real repository's redirects name,
 /// removed so the shadow's `init` cannot be sent elsewhere.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use monochromatic_waits_logs_and_checksums::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_init_attempts::note_init_attempt;
@@ -30,7 +30,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// Process context,
 /// the required Git start,
 /// and the failure text of a step that did run.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
@@ -105,8 +105,8 @@ pub(crate) fn init_with_git(
                 "the shadow's init was cut or refused (attempt {attempt} of {SHADOW_CREATION_ATTEMPTS}); its directory {} is discarded and the step starts again in a fresh one",
                 shadow.display()
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry(
-                crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
+            monochromatic_waits_logs_and_checksums::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry(
+                monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
                 note.as_str(),
                 &[],
             );

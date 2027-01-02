@@ -18,11 +18,11 @@
 //! function settleTrashRemoval(held: HeldTrash): void; // throws the reason something stays
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::idle_io_priority::with_idle_io_priority;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::path_failure;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::path_failure;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_dispose_the_trash_held_open::HeldTrash;
 use std::fs::File;

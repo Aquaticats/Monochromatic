@@ -20,10 +20,10 @@
 //! const intent2 = parseIntent(intentText(intent)); // undefined when damaged
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::HEX_SUFFIX;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::HEX_SUFFIX;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_git_entry_and_head::dot_git_target;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Cleanup;
 use std::path::{
     Path,
     PathBuf,
@@ -53,7 +53,7 @@ pub struct Intent {
     pub common_dir: PathBuf,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    pub reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// The branch before the batch.
     pub old: String,
     /// The branch after the batch.
@@ -136,11 +136,11 @@ pub struct Intent {
 /// ```ts
 /// const readReference = (text) => text.refHex !== undefined ? refNameOfHex(text.refHex) : refNameOf(text.ref)
 /// ```
-fn read_reference(text: &str) -> Option<crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>{
+fn read_reference(text: &str) -> Option<monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName>{
     if let Some(hexadecimal) = intent_value(text, "refHex") {
-        return crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_hex(hexadecimal);
+        return monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_hex(hexadecimal);
     }
-    return Some(crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
+    return Some(monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(
         intent_value(text, "ref")?,
     ));
 }
@@ -322,7 +322,7 @@ pub(crate) fn intent_path_list(
                         "an item of a list of bytes is not the bytes of a path",
                     ));
                 };
-                paths.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
+                paths.push(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
             }
             return Ok(Some(paths));
         }

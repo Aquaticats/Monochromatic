@@ -101,7 +101,7 @@ fn the_record_the_program_writes(
 /// afterTheStagingFileIsWritten = seam;
 /// ```
 fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(seam));
     });
 }
@@ -109,7 +109,7 @@ fn arm_the_seam(seam: impl Fn() -> std::io::Result<()> + 'static) {
 /// Take the seam above away again,
 /// so no later write of this thread meets it.
 fn take_the_seam_away() {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }
@@ -182,7 +182,7 @@ fn a_record_whose_words_could_not_be_written_stays_for_the_next_command() {
     let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
     assert_eq!(notices.len(), 1, "one record to show");
     let refused: std::io::Result<()> = notices[0]
-        .show(&mut crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte);
+        .show(&mut monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte);
     assert!(
         refused.is_err(),
         "a standard error that refuses the words says so"
@@ -278,7 +278,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),
@@ -535,7 +535,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
         "and the words this removal would have recorded: {refused}"
     );
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(written.as_path()).is_err(),
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(written.as_path()).is_err(),
         "the pipe is still a pipe, and nothing was written at its name"
     );
 }

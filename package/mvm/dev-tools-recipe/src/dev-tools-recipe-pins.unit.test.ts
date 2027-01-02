@@ -740,6 +740,8 @@ await describe({
           'libgbm-dev',
           'libseat-dev',
           'libsqlite3-dev',
+          // chromapm asks dpkg which package holds /usr/bin/node.
+          'nodejs',
           // Small graphics libraries and font every window test needs.
           'fonts-dejavu-core',
           'libdrm-dev',

@@ -194,7 +194,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// ```ts
 /// import { SERVICE_UNIT } from '../names/wrapper_names_old_and_new';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
 /// What:
 ///  Import the reading of a small file that is certainly a plain file.
 /// Why:
@@ -204,7 +204,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// ```ts
 /// import { readPlainText } from '../opening_only_a_plain_file/plain_file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// What:
 ///  Import Rust's borrowed and owned path types.
 /// Why:

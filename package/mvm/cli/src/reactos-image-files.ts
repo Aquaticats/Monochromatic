@@ -8,8 +8,10 @@
  */
 
 import {
+  mkdir,
   readdir,
   stat,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -144,5 +146,35 @@ export function failedRecordPath(buildId: string,): string {
   return join(
     IMAGES_DIR,
     `${FAILED_RECORD_PREFIX}${buildId}.txt`,
+  );
+}
+
+/**
+ Records that a ReactOS build failed, creating the images folder when no image
+ was downloaded here yet.
+
+ @param buildId - the build's own name
+
+ @param reason - what failed, in words
+
+ @example
+ ```ts
+ await recordReactosBuildFailure({ buildId: '0.4.17-dev-1443-ga9f9b6b', reason: 'its install failed' });
+ ```
+ */
+export async function recordReactosBuildFailure({
+  buildId,
+  reason,
+}: {
+  readonly buildId: string;
+  readonly reason: string;
+},): Promise<void> {
+  await mkdir(
+    IMAGES_DIR,
+    { recursive: true, },
+  );
+  await writeFile(
+    failedRecordPath(buildId,),
+    `${reason}\n`,
   );
 }

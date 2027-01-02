@@ -407,7 +407,7 @@ impl NativeCommitNotice {
             snapshot,
             commit_arguments,
             cadence,
-            ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SCRATCH_COMMIT_STEP_CEILING,
+            ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SCRATCH_COMMIT_STEP_CEILING,
             sink,
         });
     }

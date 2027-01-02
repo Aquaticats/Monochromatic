@@ -409,9 +409,14 @@ fn statuses_started(trace: &Path) -> Vec<String> {
 }
 
 /// One add from a dirty main checkout with untracked files and folders starts the source check's listing of them,
-/// and the restore's listings of the copy,
+/// the stage's listing of the untracked paths the clean removes,
+/// and the restore's proof that nothing untracked is left,
 /// and no other:
 /// neither a listing of untracked `.gitattributes` files nor one of the tracked manifests.
+/// The stage's listing is a question of its own:
+/// it names empty untracked folders too,
+/// which the clean removes and which the other two listings leave out,
+/// so the test counts it on purpose.
 /// Where an untracked folder holds a `.gitattributes` file,
 /// the listing of those files is started and the add is refused the snapshot as before.
 /// Each is a count of Git processes,
@@ -437,6 +442,7 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
         return (observed, listings_started(trace.as_path()));
     };
     let untracked: &str = "--others --exclude-standard --directory --no-empty-directory -z";
+    let stage_untracked: &str = "--others --exclude-standard --directory -z";
     let attributes: &str = "--others --exclude-standard -z -- :(glob)**/.gitattributes";
     let (created, listings) = add("topic");
     assert!(
@@ -452,8 +458,8 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
             .all(|words| return !words.contains("untrackedCache")),
         "each status leaves the repository's untracked cache setting alone: {statuses:?}"
     );
-    // The source check's scan and the restore's proof that nothing untracked is left.
-    assert_eq!(listings, vec![untracked, untracked]);
+    // The source check's scan, the stage's untracked list, and the restore's proof that nothing untracked is left.
+    assert_eq!(listings, vec![untracked, untracked, stage_untracked]);
     std::fs::write(repo.join("scratch/.gitattributes"), b"* text\n")
         .expect("an untracked attributes file in an untracked folder");
     let (refused, with_the_file) = add("attributes");
@@ -518,7 +524,7 @@ fn the_refusals_that_are_no_ordinary_change_still_hold() {
         return observe(
             wrapped(&fixture)
                 .env(
-                    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                    monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                     journal.as_str(),
                 )
                 .current_dir(repo.as_path())
@@ -783,7 +789,7 @@ fn the_journal_records_that_changes_were_left_out_even_when_quiet() {
     let created: Observed = observe(
         wrapped(&fixture)
             .env(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(repo.as_path())

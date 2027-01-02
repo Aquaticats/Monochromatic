@@ -186,8 +186,8 @@ What happens to a hanging guest depends on whether its disk may be booted again.
   because its guest did not stop with its work written out.
 - A ReactOS install shuts itself down,
   so no request is sent.
-  It is given up after 20 minutes without those writes,
-  or after an hour however much it writes.
+  It has its own two-minute quiet window at the bake rate,
+  and is given up after an hour however much it writes.
 
 A guest that goes on writing and never powers off is not given up by these rules.
 Two bounds outside the wait end it where they stand:
@@ -620,8 +620,13 @@ An Ubuntu template carrying the dev tools has a dated name with the digest,
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
 a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands,
-else the newest dev-tools template of any recipe at once.
-It starts a dev-tools bake in a user unit of its own beside it only when this checkout's lock names the recipe on `main`;
+else the newest dev-tools template of any recipe,
+and only when none stands uses the plain template and starts a dev-tools bake.
+When the chosen template is older than a day,
+the create still uses it,
+says in one line how old it is,
+and starts a dev-tools bake beside it for the next create when this checkout's lock names the recipe on `main`.
+When the chosen template carries another recipe,
 its line names the template used,
 that another recipe made it,
 and that a new one is being made.
@@ -630,9 +635,11 @@ When no template of its own recipe stands,
 its line says no image is baked for this worktree's recipe and gives `mvm --backend libvirt update --only-what-changed` to bake one by hand.
 A checkout where `main` cannot be asked behaves as if its own lock were `main`'s.
 A recipe whose bake failed is not baked again by a create until the lock changes or an update bakes it.
-A local Podman create uses the newest Podman image of its system that stands,
-whatever digest it carries,
+A local Podman create uses the newest Podman image of its system,
+whatever digest it carries and however old it is,
 and logs one line naming the releases that differ from the caller's `chromapm.lock.json`.
+When that image is older than a day,
+the create says how old it is in one line and starts a dev-tools build beside it for the next create.
 When none stands,
 the create uses the plain template or plain Podman image at once,
 logs one line saying so,
@@ -656,6 +663,11 @@ mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
 
+A local template or Podman image may be older than a day and still be used,
+because keeping it costs nothing.
+A stored image at Google Cloud,
+Beam or AWS is never used once it reaches a day old,
+because the provider charges for every hour it is kept.
 Stored cloud images at Google Cloud,
 Beam and AWS follow the same recipe-digest rule as each other:
 a create or `run-commit` boots the newest fresh stored image of this checkout's recipe when one stands,
@@ -864,9 +876,9 @@ A build whose install or proof fails is recorded as `reactos-build-failed-<build
 with a picture of the machine's screen beside it as `.png`,
 and the create tries the build before it.
 When that fails too,
-the create stops and makes no guest,
-even when an older template is here.
-Later creates skip a build with a record;
+the create uses the newest working template already here and says so;
+with none here it stops and makes no guest.
+Later creates and updates skip a build with a record;
 remove the record to have it tried again.
 
 When GitHub or the build service cannot be reached or answers something unreadable,

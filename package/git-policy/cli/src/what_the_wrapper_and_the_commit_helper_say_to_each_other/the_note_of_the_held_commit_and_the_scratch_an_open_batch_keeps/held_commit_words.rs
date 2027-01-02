@@ -22,7 +22,7 @@
 //! ```
 
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
+use monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
 use std::path::PathBuf;
 
 /// What:
@@ -46,7 +46,7 @@ pub fn counted(count: usize) -> String {
 /// The branch as a person reads it,
 /// without the `refs/heads/` every branch carries.
 fn branch_of(
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName
 ) -> String {
     // The words name the branch as a shell word, so a name that is not text is shown in the form a person can type.
     return reference.short().spoken();

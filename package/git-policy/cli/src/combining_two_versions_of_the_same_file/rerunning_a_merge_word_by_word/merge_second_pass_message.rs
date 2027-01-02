@@ -29,7 +29,7 @@
 
 /// The reader and the writer of a plain file,
 /// which open without blocking and bound what they read.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
     write_plain_file,
@@ -43,6 +43,11 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// What the pass merged,
 /// which the block lists.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
+/// The shared byte questions the record parser asks of its separators.
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_line_feed_byte,
+    is_nul_byte,
+};
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 
@@ -235,7 +240,7 @@ pub(crate) fn cut_the_conflict_hint(git_dir: &Path) {
         write_plain_file(message_at.as_path(), cut.as_slice())
     };
     if let Err(error) = written {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "wordMergeMessage",
             format!(
                 "the conflict hint could not be cut from {}: {error}",
@@ -285,7 +290,7 @@ pub(crate) fn prepare_the_message(
         return;
     }
     if let Err(reason) = add_the_block_to_the_message(git_dir, lines) {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("wordMergeMessage", reason.as_str());
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("wordMergeMessage", reason.as_str());
     }
 }
 
@@ -361,6 +366,99 @@ pub(crate) fn keep_the_pass_lines(
         return Ok(());
     };
     return add_the_block_to_the_message(git_dir, block.as_str());
+}
+
+/// The file in a worktree's Git directory that names each file the second pass resolved,
+///  the blob it staged there,
+///  and the recorded merge result it belongs to.
+/// Why:
+///  The abort guard compares a standing difference from `AUTO_MERGE` with it,
+///  and the pass is the only writer that knows what it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RESOLVED_RECORD_FILE = 'monochromatic-git-policy-cli-word-merge';
+/// ```
+pub(crate) const RESOLVED_RECORD_FILE: &str = "monochromatic-git-policy-cli-word-merge";
+
+/// What:
+///  Write the record of the files `merged` the pass staged as `oids`,
+///  under the merge result `auto_merge`.
+/// Why:
+///  A later abort reads this record to tell the pass's own resolution from a person's work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordResolvedByPass(gitDir, autoMerge, merged, oids) { writeFileSync(join(gitDir, RESOLVED_RECORD_FILE), `${autoMerge}\n` + records); }
+/// ```
+pub(crate) fn record_resolved_by_pass(
+    git_dir: &Path,
+    auto_merge: &str,
+    merged: &[Merged],
+    oids: &[String],
+) -> Result<(), String> {
+    let mut record: Vec<u8> = format!("{auto_merge}\n").into_bytes();
+    for (file, oid) in merged.iter().zip(oids) {
+        record.extend_from_slice(oid.as_bytes());
+        record.push(b'\t');
+        record.extend_from_slice(file.path.as_slice());
+        record.push(0);
+    }
+    let written = write_plain_file(
+        git_dir.join(RESOLVED_RECORD_FILE).as_path(),
+        record.as_slice(),
+    );
+    if let Err(error) = written {
+        return Err(format!(
+            "the record of the files the second pass resolved could not be written at {} ({error})",
+            git_dir.join(RESOLVED_RECORD_FILE).display()
+        ));
+    }
+    return Ok(());
+}
+
+/// Whether one byte is the tab that ends a recorded entry's blob name.
+fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
+}
+
+/// What:
+///  The paths and staged blobs the second pass recorded under `auto_merge`,
+///  or nothing when the record is absent,
+///  malformed,
+///  or names another merge result.
+///  `Option<Vec<(Vec<u8>, String)>>` is the absent case or one path-and-blob pair per file.
+/// Why:
+///  A record of another merge result says nothing about this one,
+///  and a record that cannot be read must leave the abort's refusal standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readResolvedByPass(gitDir, autoMerge) { const text = readFileSync(join(gitDir, RESOLVED_RECORD_FILE)); return text.startsWith(`${autoMerge}\n`) ? entriesOf(text) : undefined; }
+/// ```
+pub(crate) fn read_resolved_by_pass(
+    git_dir: &Path,
+    auto_merge: &str,
+) -> Option<Vec<(Vec<u8>, String)>> {
+    let bytes: Vec<u8> = read_plain_file(
+        git_dir.join(RESOLVED_RECORD_FILE).as_path(),
+        SMALL_FILE_LIMIT,
+    )
+    .ok()?;
+    let newline: usize = bytes.iter().position(is_line_feed_byte)?;
+    if &bytes[..newline] != auto_merge.as_bytes() {
+        return None;
+    }
+    let mut entries: Vec<(Vec<u8>, String)> = Vec::new();
+    for record in bytes[newline + 1..].split(is_nul_byte) {
+        if record.is_empty() {
+            continue;
+        }
+        let tab: usize = record.iter().position(is_tab)?;
+        let oid: String = String::from_utf8(record[..tab].to_vec()).ok()?;
+        entries.push((record[tab + 1..].to_vec(), oid));
+    }
+    return Some(entries);
 }
 
 /// Controls for the block and the message that carries it.

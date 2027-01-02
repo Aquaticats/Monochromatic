@@ -21,7 +21,9 @@
  and DRI libraries, `libgles2`, `libvulkan1`, `fonts-dejavu-core`), `libglib2.0-bin`
  for the desktop tools, `dbus-user-session` and `libpam-systemd`, which give
  a normal account a systemd user manager that `run-commit --as-normal-user`
- starts, and `zstd` for the CachyOS image write script's decompression. The apt `git-lfs` package
+ starts, and `zstd` for the CachyOS image write script's decompression. `nodejs` supplies the
+ distribution package record that chromapm's `node` row requires on a mutable Linux, and the
+ recipe's later Node link replaces its `/usr/bin/node` with the locked Node. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -93,6 +95,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'lsof',
   'make',
   'man-db',
+  'nodejs',
   'openssh-client',
   'openssh-server',
   'pkg-config',

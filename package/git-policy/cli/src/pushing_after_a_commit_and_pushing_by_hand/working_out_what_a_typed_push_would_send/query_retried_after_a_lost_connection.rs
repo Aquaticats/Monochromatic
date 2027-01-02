@@ -21,7 +21,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
     wait_after_failed_connection,
 };
 /// The diagnostic line writer that never waits for a stopped reader.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_line;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_line;
 /// The query output shape and the failure a query may answer with.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_run_of_one_command::QueryOutput;
 /// The failure type the push coordination uses.

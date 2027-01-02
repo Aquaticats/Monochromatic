@@ -19,8 +19,30 @@ a `Host` naming this computer and no `Origin` gets a 4xx answer,
 so a web page on this computer cannot ask it.
 
 Judgments run in worker threads.
-A judgment that meets its entry's bound gets the same refusal or stopped message the command hook writes today,
-and its worker is ended and replaced so other questions continue.
+Four workers are kept,
+and when a question has waited 250 ms with no worker free the pool starts one more,
+up to eight workers at most;
+a worker beyond the four ends when it is idle and nothing waits.
+A question is answered at the latest 8 s after it arrived,
+waiting in the queue included:
+two seconds below the 10 s timeout the printed Claude Code settings give one hook question,
+so the answer reaches Claude Code before it stops waiting and runs the command unchecked.
+An entry whose own bound is shorter keeps it.
+The answer is the entry's own deadline answer,
+whose text names the bound that was met,
+and a worker still busy at that moment is ended and replaced.
+The log names an extra worker start at most once a minute,
+with how many questions waited and never what they hold.
+
+The service sets `UV_THREADPOOL_SIZE=9` so that every one of the eight workers can have a file read waiting and one more
+thread still reads.
+The systemd unit sets it in `Environment=`,
+before Node opens any file;
+the committed bundle also sets it at startup when the variable is not already set,
+so a program started by hand gets the same nine threads.
+A launcher that already opened files through libuv before importing the bundle,
+or one that sets its own `UV_THREADPOOL_SIZE`,
+keeps the thread count that path gave it.
 
 When the file the service was started from is replaced on disk,
 it stops accepting questions,
@@ -97,11 +119,17 @@ node package/claude-code-plugin/hooks-answered-by-one-service/bundle/node/instal
   on the first question after login.
   It has `StartLimitIntervalSec=0`,
   so a service replaced or killed a few times in a row is not left failed and unchecked until a reload.
-  Its limits are sized from a measurement of the real bundle on 2027-01-02:
-  after a start and 1000 guardrail questions its `VmHWM` was 123356 kB (about 120.5 MiB) and it held 12 threads,
-  so `MemoryMax=384M` is a little over three times that peak,
-  `MemorySwapMax=384M` keeps a runaway service from paging the machine out,
-  and `TasksMax=64` is over five times the measured threads.
+  It sets `Environment=UV_THREADPOOL_SIZE=9` for the eight workers' file reads and one more thread,
+  and `LimitNOFILE=65536`,
+  well above the file descriptors the service can hold open,
+  because a service with no free file closes each client without a word and then the command runs unchecked as well.
+  Its limits are sized from a measurement of the real bundle on 2027-01-02 in a throwaway home on a port of its own
+  with `UV_THREADPOOL_SIZE=9`:
+  with all eight workers busy its `VmHWM` was 203868 kB (about 199.1 MiB) and it held 23 threads,
+  and after a start and 1000 guardrail questions its `VmHWM` was 159584 kB (about 155.8 MiB) and it held 19 threads,
+  so `MemoryMax=640M` is a little over three times the larger peak,
+  `MemorySwapMax=640M` keeps a runaway service from paging the machine out,
+  and `TasksMax=128` is over five times the most measured threads.
 - `systemd/claude-code-hooks-alert@.service` is the `OnFailure=` handler of both units.
   It shows at most one notification an hour for each of them.
   Each failure starts it once and posts a desktop notification through
@@ -136,6 +164,7 @@ Put these exact lines in the handler of each of its three hooks under `bash-outp
 {
   "type": "http",
   "url": "http://127.0.0.1:27411/bash-output-filter",
+  "timeout": 10,
   "headers": {
     "x-monochromatic-bash-blocking-timeout-enabled": "$MONOCHROMATIC_BASH_BLOCKING_TIMEOUT_ENABLED",
     "x-claude-code-disable-background-tasks": "$CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"
@@ -161,7 +190,17 @@ and the service never falls back to its own environment variables for these two 
   worker pool wiring and replacement watch.
 - `src/worker-pool.ts`:
   worker threads,
-  bounds and replacement.
+  arrival bounds,
+  extra workers for waiting questions and replacement.
+- `src/worker-pool-lifecycle.ts`:
+  arrival bounds,
+  queue timer and slot endings.
+- `src/worker-pool-slot.ts`:
+  creating one worker slot and sending it a task.
+- `src/worker-pool-types.ts`:
+  worker counts,
+  the queue wait,
+  the file thread count and its environment default.
 - `src/worker-thread.ts`:
   one worker's loop over hook entries,
   loading the worker-only built-in definitions.

@@ -32,7 +32,7 @@
 //! ```
 
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::CoordinatedForward;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_the_run_and_the_steps_it_drives::drive;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_the_endings_a_running_command_becomes::{
@@ -59,7 +59,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 // ```ts
 // import { StartMode, markerValue } from '../started_as_git';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::{
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::start_marker::{
     StartMode,
     marker_value,
 };
@@ -404,7 +404,7 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
             // ```ts
             // const record = makeChainRecord();
             // ```
-            let descriptor: i32 = crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::create_descriptor()
+            let descriptor: i32 = monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::create_descriptor()
                 .expect("a record is made");
             // What: the birth identity of this process, which a marker of a start of it carries.
             // Why:  the guard compares it with the live process, and a marker whose identity disagrees is no start of this
@@ -433,7 +433,7 @@ fn a_child_of_this_test_reads_no_chain_record_another_test_made() {
                 // ```
                 let marker: OsString = marker_value(mode, std::process::id(), identity.as_str(), 1);
                 assert!(
-                    crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::write_marker_for_controls(
+                    monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::write_marker_for_controls(
                         descriptor,
                         marker.to_string_lossy().as_ref(),
                     ),
@@ -511,7 +511,7 @@ fn close_the_chain_records_this_process_inherited() {
     // ```ts
     // while (true) { const inherited = inheritedChainRecord(); if (inherited === undefined) break; close(inherited); }
     // ```
-    while let Some(inherited) = crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor() {
+    while let Some(inherited) = monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor() {
         // The descriptor is one this process holds and nothing else will close.
         // SAFETY: `close` takes one descriptor, reads no memory of this process and cannot fail.
         let _closed = unsafe { libc::close(inherited) };

@@ -16,7 +16,7 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The command a Git alias really runs,
 ///  the executable Git selects first included.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::{
@@ -36,7 +36,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 /// Running real Git,
 ///  for the nested reads of a shell alias and the refusals they answer.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

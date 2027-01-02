@@ -14,7 +14,7 @@
 ///  The common Git directory a worktree's own Git directory belongs to.
 /// Why:
 ///  The discarded folder lives in the common Git directory for every worktree.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// What:
 ///  A fresh timestamped directory under `monochromatic-git-policy-cli/discarded`.
 /// Why:
@@ -28,7 +28,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// Why:
 ///  The proof names one file by those fields,
 ///  and the check after the fault point compares them all again.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::MetadataExt;
 /// What:
 ///  A borrowed filesystem path and its owned sibling.

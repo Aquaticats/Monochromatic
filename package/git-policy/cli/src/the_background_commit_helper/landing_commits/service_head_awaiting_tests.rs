@@ -92,7 +92,7 @@ fn a_linked_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
 /// which wait in the kernel on a mount that stopped answering;
 /// a task that did them itself would hold a worker the runtime needs,
 /// and no timer on that worker can end it.
-/// The `commondir` a control stands a pipe at is opened without blocking (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
+/// The `commondir` a control stands a pipe at is opened without blocking (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`),
 /// so the pipe cannot hold a reader at all,
 /// and the writer that used to end the abandoned read is gone with it.
 /// The answer of a file that gives no answer is the one an unreadable file gives,
@@ -171,7 +171,7 @@ fn both_answers(
     repository: &Path,
     own: &Path,
     common: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
 ) -> (Result<bool, FailureCode>, Result<bool, FailureCode>) {
     let synchronous: Result<bool, FailureCode> =
         still_checked_out(git, repository, own, common, reference);
@@ -206,7 +206,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             repo.as_path(),
             common.as_path(),
             common.as_path(),
-            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
+            &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -224,7 +224,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             repo.as_path(),
             common.as_path(),
             common.as_path(),
-            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
+            &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -251,7 +251,7 @@ fn the_awaited_head_questions_answer_what_the_synchronous_ones_answer() {
             linked.as_path(),
             own.as_path(),
             common.as_path(),
-            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
+            &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text(reference),
         );
         assert_eq!(
             synchronous, awaited,
@@ -301,7 +301,7 @@ fn a_head_question_whose_git_must_be_asked_is_answered_inside_a_task() {
             awaiting_repository.as_path(),
             awaiting_own.as_path(),
             awaiting_common.as_path(),
-            &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
+            &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
             awaiting_head.as_str(),
         )
         .await;
@@ -323,7 +323,7 @@ fn a_head_question_whose_git_must_be_asked_is_answered_inside_a_task() {
                 waiting_repository.as_path(),
                 waiting_own.as_path(),
                 waiting_common.as_path(),
-                &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
+                &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD"),
                 waiting_head.as_str(),
             );
         });

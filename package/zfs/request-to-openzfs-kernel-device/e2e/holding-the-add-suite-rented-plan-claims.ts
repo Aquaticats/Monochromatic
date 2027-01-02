@@ -45,12 +45,12 @@ function duplicateGuestRefused(): boolean {
         shares: [
           {
             index: 0,
-            module: 'zfs_adoption_guest',
+            module: 'add-family',
             names: [JOINED_TEST,],
           },
           {
-            index: 1,
-            module: 'zfs_adoption_guest',
+            index: 0,
+            module: 'add-family',
             names: [JOINED_TEST,],
           },
         ],
@@ -65,6 +65,41 @@ function duplicateGuestRefused(): boolean {
 }
 
 //endregion Checking one duplicate plan
+
+//region Checking a long module name
+
+/**
+ The guest names a plan with one joined module asks for, in one text.
+
+ @param module - module that share runs
+
+ @returns names joined by commas
+
+ @example
+ ```ts
+ guestNamesOfOneModule('zfs_adoption_guest');
+ ```
+ */
+function guestNamesOfOneModule(module: string,): string {
+  return rentedSharesOfPlan({
+    options: { name: 'suite-long-name', },
+    plan: {
+      shares: [
+        {
+          index: 0,
+          module,
+          names: [JOINED_TEST,],
+        },
+      ],
+    },
+  },)
+    .map(function nameOf(share: GuestShare,): string {
+      return share.name;
+    },)
+    .join(',',);
+}
+
+//endregion Checking a long module name
 
 //region The plan claims
 
@@ -117,6 +152,15 @@ export function holdTheAddSuiteRentedPlanClaims(): void {
       && (manualShares.at(-1,)
         ?.libraryShare
         === true),
+  },);
+  /**
+   The module whose name grows in the next claim.
+   */
+  const joinedModule = 'zfs_adoption_guest';
+  hold({
+    claim: 'a longer module name makes no longer guest name, so no provider refuses a machine for it',
+    holds: guestNamesOfOneModule(joinedModule,)
+      === guestNamesOfOneModule(`${joinedModule}_${joinedModule}`,),
   },);
   /**
    The plan the joined-modules word makes with the workflow's job selection.
