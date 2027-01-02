@@ -44,14 +44,40 @@ import androidx.compose.ui.layout.layout
 // import { SemanticsActions, performSemanticsAction } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.semantics.SemanticsActions
-// What:     `createComposeRule` hosts the host in an empty Compose activity for Robolectric.
-// Why:      The real renderer and layout pass produce the counts.
+// What:     `createAndroidComposeRule` hosts the host in a real activity whose Back dispatcher the menu case presses.
+// Why:      The real renderer and layout pass produce the counts, and Back is system Back.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule } from '@compose/ui-test-junit4';
+// import { createAndroidComposeRule } from '@compose/ui-test-junit4';
 // ```
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+// What:     `ComponentActivity` is the empty activity the rule launches.
+// Why:      Its Back dispatcher delivers system Back to the song menu.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ComponentActivity } from 'androidx/activity';
+// ```
+import androidx.activity.ComponentActivity
+// What:     `ViewConfiguration` gives the platform's long-press time.
+// Why:      A resting finger opens the menu only after that hold, not at a guessed time.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: Android reports the long-press timeout.
+// ```
+import android.view.ViewConfiguration
+// What:     `hasContentDescription`, `hasAnyAncestor` and `hasTestTag` find an open menu row.
+// Why:      The test checks what a listener and a screen reader meet, not an internal flag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { hasContentDescription, hasAnyAncestor, hasTestTag } from '@compose/ui-test';
+// ```
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 // What:     `onNodeWithTag` and `performScrollToIndex` find and reset the list between measured steps.
 // Why:      Each step starts from the top so the row crossing count is exact.
 //
@@ -155,7 +181,7 @@ class WholeWindowScrollCountsWiringTest {
     // const composeTestRule = createComposeRule();
     // ```
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     // What:     `controller` drives a fake engine, so no native library or audio device is involved.
     // Why:      The host draws from the controller's state without needing real playback.
@@ -421,5 +447,75 @@ class WholeWindowScrollCountsWiringTest {
                 label = "$swipe finger up",
             )
         }
+    }
+
+    /** Opens the song menu on a row by resting the finger on it, as a listener does. */
+    private fun restFingerOnRow(title: String) {
+        /** The row the finger rests on, found by its spoken title. */
+        val row = composeTestRule.onNode(rowNamed(title), useUnmergedTree = true)
+        row.performTouchInput { down(center) }
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Whether a song menu is drawn now, judged by one of its rows being on screen. */
+    private fun menuIsOpen(): Boolean =
+        composeTestRule.onAllNodes(
+            hasContentDescription("Play", substring = true) and hasAnyAncestor(hasTestTag("row-touch")),
+        ).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * A resting finger opens only the song menu, and Back closes only the song menu.
+     *
+     * Opening the menu changes the host's menu state, so the host composes once; the player panel, Settings, the
+     * editor and the window's generated pieces must not compose at all.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRestingFingerOpensTheMenuAndBackClosesItWithoutComposingThePlayerPanel() {
+        /** Measure and draw counts of the box around the host, kept in [0] and [1]. */
+        val outside = intArrayOf(0, 0)
+        showHost(outside)
+        prepareStep()
+        waitUntilTheStartIsOver(outside)
+        /** Composition counts of the long press that opens the menu and its animation. */
+        val opened = measure(label = "resting finger opens the menu", outside = outside) {
+            restFingerOnRow(titleOf(0))
+        }
+        assertTrue("the resting finger opened the menu", menuIsOpen())
+        assertEquals("opening: playerHost composed once", 1, appCount(opened, "playerHost"))
+        assertEquals(
+            "opening: the menu part composed once",
+            1,
+            appCount(opened, "wholeWindowSongMenuAndFileDetails"),
+        )
+        for ((name, count) in partCounts(opened)) {
+            if (name != "wholeWindowSongMenuAndFileDetails") {
+                assertEquals("opening: $name composed", 0, count)
+            }
+        }
+        assertEquals("opening: TransportDeck composed", 0L, opened.generated["TransportDeck"] ?: 0L)
+        assertEquals("opening: DeckAsAButton composed", 0L, opened.generated["DeckAsAButton"] ?: 0L)
+        assertTrue("opening: TrackMenu composed", (opened.generated["TrackMenu"] ?: 0L) >= 1L)
+        /** Composition counts of the system Back that closes the menu. */
+        val closed = measure(label = "Back closes the menu", outside = outside) {
+            composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        }
+        assertTrue("Back closed the menu", !menuIsOpen())
+        assertEquals("closing: playerHost composed once", 1, appCount(closed, "playerHost"))
+        assertEquals(
+            "closing: the menu part composed once",
+            1,
+            appCount(closed, "wholeWindowSongMenuAndFileDetails"),
+        )
+        for ((name, count) in partCounts(closed)) {
+            if (name != "wholeWindowSongMenuAndFileDetails") {
+                assertEquals("closing: $name composed", 0, count)
+            }
+        }
+        assertEquals("closing: TransportDeck composed", 0L, closed.generated["TransportDeck"] ?: 0L)
+        assertEquals("closing: DeckAsAButton composed", 0L, closed.generated["DeckAsAButton"] ?: 0L)
+        assertEquals("closing: TrackMenu composed", 0L, closed.generated["TrackMenu"] ?: 0L)
     }
 }
