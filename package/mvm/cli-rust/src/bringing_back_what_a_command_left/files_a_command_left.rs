@@ -290,7 +290,7 @@ fn resolved_guest_path(
 ///     a folder or another non-file standing at the target,
 ///     then writes a fresh temporary file in the same folder,
 ///     fills it,
-///     syncs it,
+///     syncs its data,
 ///     and renames it over the target in one step.
 ///     An existing file's permissions are copied to the temporary file first,
 ///     because the rename replaces the file and today's `writeFile` kept them.
@@ -340,7 +340,7 @@ fn write_whole(
         outcome = Err(error.to_string());
     }
     if outcome.is_ok()
-        && let Err(error) = temporary_file.sync_all()
+        && let Err(error) = temporary_file.sync_data()
     {
         outcome = Err(error.to_string());
     }
