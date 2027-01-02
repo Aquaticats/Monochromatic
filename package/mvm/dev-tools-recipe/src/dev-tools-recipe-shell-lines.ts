@@ -43,6 +43,8 @@ import {
   pinnedToolsLinesOf,
   type PinnedToolsBinSourcedTool,
 } from './dev-tools-recipe-pinned-tools-lines.ts';
+import { orcaInstallLinesOf, } from './dev-tools-recipe-orca-lines.ts';
+import { ORCA_RELEASE, } from './orca-release.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -176,6 +178,14 @@ export function devToolsRecipeTemplateOf({
       remove: [],
       values: componentValues,
     },),
+    ...(needs.includes('desktop',)
+      ? componentLinesOf({
+        body: orcaInstallLinesOf(),
+        entries: { orca: ORCA_RELEASE, },
+        remove: [],
+        values: componentValues,
+      },)
+      : []),
     ...lockComponentLinesOf({
       componentValues,
       pins,
