@@ -92,6 +92,13 @@ pub(crate) fn the_holders_a_refusal_names(
     scan: &HolderScan,
     records_root: &Path,
 ) -> TheHoldersARefusalNames {
+    if scan.holders.is_empty() {
+        return TheHoldersARefusalNames {
+            named: scan.clone(),
+            followers_not_named: 0,
+            followers_unread: 0,
+        };
+    }
     let namespaces: TheLiveProcessTable<'_> = TheLiveProcessTable {
         records_root,
     };
