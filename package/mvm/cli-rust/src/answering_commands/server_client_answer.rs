@@ -49,12 +49,61 @@ use connection_between_a_client_and_its_server::connection::{
     address_of_this_login,
     runtime_folder,
 };
+
+/// Import the connection library's bounded message codecs.
+/// What:
+///     `read_message` reads one bounded field list and `write_message` writes one.
+/// Why:
+///     The client sends its request and reads the server's status or hand-over answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage, writeMessage } from 'connection-between-a-client-and-its-server/messages';
+/// ```
 use connection_between_a_client_and_its_server::messages::{
     read_message,
     write_message,
 };
+
+/// Import the record that describes the server program a start runs.
+/// What:
+///     `BackgroundServer` names the program,
+///     its arguments,
+///     its log file and its service manager when one is known.
+///     Its sibling is the library's start call that takes it.
+/// Why:
+///     `connect_or_start` starts the server from this record when none answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BackgroundServer } from 'monochromatic-server-life';
+/// ```
 use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+
+/// Import the helper that finds this login's service manager client.
+/// What:
+///     `manager_of_this_session` answers the manager's client only when the session bus stands inside this runtime folder.
+///     Its sibling is the plain start that needs no manager.
+/// Why:
+///     A server started through the manager keeps running apart from the command that started it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { managerOfThisSession } from 'monochromatic-server-life';
+/// ```
 use monochromatic_server_life::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::manager_of_this_session;
+
+/// Import the server-life build message and connect-or-start call.
+/// What:
+///     `Build` is the protocol number and identity both halves compare,
+///     and `connect_or_start` reaches a running server or starts one.
+/// Why:
+///     The client asks for its own build and never starts a second server by mistake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { connectOrStart, type Build } from 'monochromatic-server-life';
+/// ```
 use monochromatic_server_life::{
     Build,
     connect_or_start,
@@ -402,12 +451,10 @@ pub(crate) fn build_of(
     let metadata = std::fs::metadata(executable).ok()?;
     let length = metadata.len();
     let modified = metadata.modified().ok()?;
-    let nanos = modified
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|span| {
-            return span.as_nanos();
-        })
-        .unwrap_or(0);
+    let nanos: u128 = match modified.duration_since(std::time::UNIX_EPOCH) {
+        Ok(span) => span.as_nanos(),
+        Err(_) => 0,
+    };
     return Some(Build {
         protocol: SERVER_PROTOCOL,
         identity: format!("{length}:{nanos}").into_bytes(),
@@ -505,7 +552,7 @@ fn read_count(bytes: &[u8]) -> Option<usize> {
 /// const decodeRequest = (fields) => { ... };
 /// ```
 pub(crate) fn decode_request(
-    fields: &[Vec<u8>],
+    fields: &[Vec<u8>]
 ) -> Option<(Vec<OsString>, HashMap<OsString, OsString>, Option<PathBuf>)> {
     let mut index: usize = 0;
     if fields.get(index)?.as_slice() != REQUEST_WORD {
@@ -601,9 +648,7 @@ pub(crate) fn answer_on_server(
     let runtime: PathBuf = runtime_folder().ok()?;
     let log_folder: PathBuf = runtime.join(SERVER_LOG_FOLDER_NAME);
     std::fs::create_dir_all(log_folder.as_path()).ok()?;
-    let named_runtime: Option<PathBuf> = who
-        .environment_text("XDG_RUNTIME_DIR")
-        .map(PathBuf::from);
+    let named_runtime: Option<PathBuf> = who.environment_text("XDG_RUNTIME_DIR").map(PathBuf::from);
     let bus_address: Option<&str> = who.environment_text("DBUS_SESSION_BUS_ADDRESS");
     let manager: Option<PathBuf> =
         manager_of_this_session(named_runtime.as_deref(), runtime.as_path(), bus_address);
@@ -617,12 +662,10 @@ pub(crate) fn answer_on_server(
     let files = [streams.output, streams.error];
     connection.send_open_files(&files).ok()?;
     let fields: Vec<Vec<u8>> = encode_request(who);
-    let borrowed: Vec<&[u8]> = fields
-        .iter()
-        .map(|field| {
-            return field.as_slice();
-        })
-        .collect();
+    let mut borrowed: Vec<&[u8]> = Vec::with_capacity(fields.len());
+    for field in fields.iter() {
+        borrowed.push(field.as_slice());
+    }
     write_message(&mut connection, borrowed.as_slice()).ok()?;
     connection.set_read_limit(SERVER_WAIT).ok()?;
     let answer_fields: Option<Vec<Vec<u8>>> = match read_message(&mut connection) {

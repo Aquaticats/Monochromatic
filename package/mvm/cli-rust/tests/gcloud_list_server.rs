@@ -36,11 +36,8 @@ use std::net::{
     TcpStream,
 };
 
-/// Import the path types of the sandbox and the built program.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Import the owned path type of the sandbox and the built program.
+use std::path::PathBuf;
 
 /// Import the process builder that starts the built program.
 use std::process::{
@@ -271,10 +268,7 @@ fn handle_connection(
         } else if path.contains("/instances") {
             (200, instances_body())
         } else {
-            (
-                404,
-                String::from("{\"error\":{\"message\":\"not found\"}}"),
-            )
+            (404, String::from("{\"error\":{\"message\":\"not found\"}}"))
         };
         let response: String = format!(
             "HTTP/1.1 {status} OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
@@ -353,14 +347,22 @@ fn program_command(
 
 /// Run one listing and answer its status,
 /// standard output and standard error.
-fn run(sandbox: &Sandbox, api_url: &str, extra_env: &[(&str, &str)]) -> Output {
+fn run(
+    sandbox: &Sandbox,
+    api_url: &str,
+    extra_env: &[(&str, &str)],
+) -> Output {
     return program_command(sandbox, api_url, extra_env)
         .output()
         .expect("the built program must start");
 }
 
 /// Assert that two runs printed the same status and bytes.
-fn assert_same_answer(actual: &Output, expected: &Output, label: &str) {
+fn assert_same_answer(
+    actual: &Output,
+    expected: &Output,
+    label: &str,
+) {
     assert_eq!(
         (
             actual.status.code(),
@@ -398,8 +400,7 @@ fn second_call_is_answered_by_one_server_without_a_new_provider_connection() {
     let server: TestServer = start_server();
     let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-server-one-");
     let baseline: Output = run(&sandbox, server.api_url.as_str(), &[]);
-    let (baseline_connections, _baseline_requests): (usize, Vec<String>) =
-        take_counts(&server.log);
+    let (baseline_connections, _baseline_requests): (usize, Vec<String>) = take_counts(&server.log);
     assert!(
         baseline_connections > 0,
         "the client-only answer must open a provider connection"
@@ -504,7 +505,8 @@ fn a_newer_build_gets_its_own_server() {
     let _ = take_counts(&server.log);
     let second: Output = run(&sandbox, server.api_url.as_str(), &new_env);
     assert_same_answer(&second, &baseline, "the new build's answer");
-    let (new_build_connections, _requests): (usize, Vec<String>) = take_counts(&server.log);
+    let (new_build_connections, _new_build_requests): (usize, Vec<String>) =
+        take_counts(&server.log);
     assert!(
         new_build_connections > 0,
         "the new build must get a new server with its own provider connection"
@@ -512,7 +514,7 @@ fn a_newer_build_gets_its_own_server() {
     let _ = take_counts(&server.log);
     let third: Output = run(&sandbox, server.api_url.as_str(), &new_env);
     assert_same_answer(&third, &baseline, "the new build's second answer");
-    let (kept_connections, _requests): (usize, Vec<String>) = take_counts(&server.log);
+    let (kept_connections, _kept_requests): (usize, Vec<String>) = take_counts(&server.log);
     assert_eq!(
         kept_connections, 0,
         "the new build's second call must use the new build's server"

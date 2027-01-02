@@ -37,7 +37,7 @@
 //!   Reads one issued command line into text words and the stripped infrastructure flags,
 //! - `server_answer.rs`:
 //!   Serves the account's server and answers each client's request through the command dispatcher,
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // answering_commands/index.ts: one export per file in this folder.
@@ -48,12 +48,8 @@ pub(crate) mod auto_exec_answer;
 /// Builds today's sentence for a missing,
 /// retired or unknown backend word,
 pub(crate) mod backend_refusal;
-/// Finds or starts the account's server and passes one request to it.
-pub(crate) mod server_client_answer;
 /// Reads one issued command line into text words and the stripped infrastructure flags,
 pub(crate) mod command_line_answer;
-/// Serves the account's server and answers each client's request through the command dispatcher.
-pub(crate) mod server_answer;
 /// Hands one command line to today's TypeScript program in this checkout.
 /// Every command this program...
 pub(crate) mod handing_over_to_the_typescript_program;
@@ -66,6 +62,10 @@ pub(crate) mod scan_a_branch_arguments;
 /// Reads what one branch adds and what its tree holds through Git.
 /// The scan needs the branch's added...
 pub(crate) mod scan_a_branch_git_reads;
+/// Serves the account's server and answers each client's request through the command dispatcher.
+pub(crate) mod server_answer;
+/// Finds or starts the account's server and passes one request to it.
+pub(crate) mod server_client_answer;
 /// Prints mvm spot-providers from the spot-machine log without starting Node.
 pub(crate) mod spot_providers_answer;
 /// Names,

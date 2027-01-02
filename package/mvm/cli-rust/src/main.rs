@@ -171,18 +171,12 @@ fn main() {
     // ```ts
     // if (process.argv[2] === SERVER_ARGUMENT) { runServer(who, process.execPath); return; }
     // ```
-    if std::env::args_os()
-        .nth(1)
-        .map(|argument| {
-            return answering_commands::server_client_answer::is_server_argument(argument.as_os_str());
-        })
-        .unwrap_or(false)
+    if let Some(argument) = std::env::args_os().nth(1)
+        && answering_commands::server_client_answer::is_server_argument(argument.as_os_str())
     {
         let executable = std::env::current_exe();
         let served = match executable {
-            Ok(path) => {
-                answering_commands::server_answer::run_server(&who, path.as_path())
-            }
+            Ok(path) => answering_commands::server_answer::run_server(&who, path.as_path()),
             Err(error) => Err(error),
         };
         if let Err(error) = served {
@@ -207,8 +201,7 @@ fn main() {
     // ```ts
     // const streams = askedForTheServer(who) ? { output: output.fd, error: error.fd, executable: process.execPath } : undefined;
     // ```
-    let server_streams = if answering_commands::server_client_answer::asked_for_the_server(&who)
-    {
+    let server_streams = if answering_commands::server_client_answer::asked_for_the_server(&who) {
         match std::env::current_exe() {
             Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
                 output: output.as_fd(),

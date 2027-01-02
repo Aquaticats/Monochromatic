@@ -48,6 +48,17 @@ use connection_between_a_client_and_its_server::connection::{
     address_of_this_login,
     listen,
 };
+
+/// Import the connection library's bounded message codecs.
+/// What:
+///     `read_message` reads one bounded field list and `write_message` writes one.
+/// Why:
+///     The server reads each client's request and writes its status or hand-over answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readMessage, writeMessage } from 'connection-between-a-client-and-its-server/messages';
+/// ```
 use connection_between_a_client_and_its_server::messages::{
     read_message,
     write_message,
@@ -273,6 +284,15 @@ const SERVER_MOST_CONNECTIONS: usize = 32;
 /// ```
 struct NoWorkInFlight;
 
+/// What:
+///     `impl WorkInFlight for NoWorkInFlight` tells the serving library that nothing runs outside connections.
+/// Why:
+///     This cut's commands run inside the serving library's handler threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NoWorkInFlight implements WorkInFlight { isRunning() { return false; } }
+/// ```
 impl WorkInFlight for NoWorkInFlight {
     /// Say no work outside taken connections runs.
     fn is_running(&self) -> bool {
@@ -321,15 +341,24 @@ pub(crate) fn run_server(
         most_connections: SERVER_MOST_CONNECTIONS,
         build,
     };
-    let _ended = serve_until_end(
-        listener,
-        settings,
-        &NoWorkInFlight,
-        |connection: Connection, _server: &RunningServer| {
-            handled_connection(connection);
-        },
-    )?;
+    let _ended = serve_until_end(listener, settings, &NoWorkInFlight, handled_connection)?;
     return Ok(());
+}
+
+/// Read the column count out of one terminal size.
+/// What:
+///     `columns_of_terminal_size` unpacked the width and height `terminal_size_of` answers.
+///     Its sibling `terminal_size_of` reads the terminal.
+/// Why:
+///     A named function takes the place of a closure that would only rename the width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const columnsOfTerminalSize = ([width, height]) => width;
+/// ```
+fn columns_of_terminal_size(size: (Width, terminal_size::Height)) -> usize {
+    let (Width(columns), _height) = size;
+    return usize::from(columns);
 }
 
 /// Read one client's request and answer it on its own connection.
@@ -354,7 +383,10 @@ pub(crate) fn run_server(
 ///   else writeMessage(connection, ['hand-over']);
 /// }
 /// ```
-fn handled_connection(mut connection: Connection) {
+fn handled_connection(
+    mut connection: Connection,
+    _server: &RunningServer,
+) {
     let files = match connection.receive_open_files() {
         Ok(files) => files,
         Err(_error) => return,
@@ -376,11 +408,8 @@ fn handled_connection(mut connection: Connection) {
     };
     let output_file = File::from(output_fd);
     let error_file = File::from(error_fd);
-    let output_columns: Option<usize> = terminal_size_of(&output_file).map(
-        |(Width(columns), _height)| {
-            return usize::from(columns);
-        },
-    );
+    let output_columns: Option<usize> =
+        terminal_size_of(&output_file).map(columns_of_terminal_size);
     let who = WhoAsked::from_parts(WhoAskedParts {
         words,
         environment,
@@ -408,9 +437,15 @@ fn handled_connection(mut connection: Connection) {
             let _ = write_message(&mut connection, &[ANSWERED_WORD, status_text.as_bytes()]);
         }
         Answer::HandOver
-        | Answer::Help { .. }
-        | Answer::Refusal { .. }
-        | Answer::Backend { .. } => {
+        | Answer::Help {
+            ..
+        }
+        | Answer::Refusal {
+            ..
+        }
+        | Answer::Backend {
+            ..
+        } => {
             let _ = write_message(&mut connection, &[HAND_OVER_WORD]);
         }
     }
