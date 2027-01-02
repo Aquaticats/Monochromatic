@@ -123,3 +123,88 @@ with Node and these two scripts beside each other:
 - The first user's home being closed relies on its group and mode on the real Mac;
   only the guest's shipped home mode was measured.
 - A real-Mac run with `sudo` was deliberately not done.
+
+## Ending one job while another runs, 2027-01-02
+
+**Unapproved and non-final**,
+added by Claude on 2027-01-02.
+What was checked:
+unit tests and one process measurement in a fresh virtual Mac,
+named the trial machine only.
+No setting,
+user or `sudo` was used on the real Mac.
+
+The trial machine was macOS 27.3.1 build 26C91 on arm64,
+4 vCPUs and 4 GiB,
+made and ended with `mvm --backend utm`;
+`mvm --backend utm list` printed `no VMs found` after `destroy`.
+It ran Node v26.15.1 and GitHub's runner 2.339.1
+(`actions-runner-osx-arm64-2.339.1.tar.gz`,
+`shasum -a 256` matched the release digest `7858ee3f0b31047857e4d2a5ab1858ac57dc585152033cc3c806434376826962`).
+Two ephemeral runners ran as the user `ghjob` (uid 502),
+in `runner-one` and `runner-two` below `/Volumes/MacData/job-users/ghjob/work`.
+Both printed `Listening for Jobs` at 02:27:13Z.
+Runs `53235858507` (`leave-detached`) and `53235861436` (`stay-green`)
+started at 02:28:04Z and 02:28:06Z in the private trial repository.
+The job log showed `tracking-var set` in both,
+`detached-pid 1549` in the first,
+and the second run completed `success` at 02:30:12Z.
+
+The detached `/bin/sleep 600` (pid 1549) started at 02:28:08Z
+with parent pid 1 and its own process group,
+so the runner's process tree no longer reached it.
+`lsof -a -u 502 -d cwd -Fn` printed
+`p1549` with `n/Volumes/MacData/job-users/ghjob/work/runner-one/_work/mac-job-ways-trial/mac-job-ways-trial`,
+and the same command printed the sibling runner's processes under `runner-two`.
+`ps eww -p 1549 -o command=` and `ps -Eww -p 1549 -o command=`
+printed no environment on this guest,
+for a live child of the same user,
+for root and for a process of the same script;
+a marker variable set with `export` was absent from `ps -E` output,
+so this macOS did not show another process's environment here.
+The job log of run `53235858507` printed `Cleaning up orphan processes` at 02:38:08Z
+and the run completed `success` at 02:38:11Z,
+but the detached `sleep 600` had already ended by itself at about 02:38:08Z,
+so this measurement did not prove what the runner's own cleanup would have left.
+A later job on a fresh runner that leaves a longer detached process
+is still needed to measure that.
+
+What ends with a job and what may stay:
+when a job is ended,
+every process of the job user whose working folder or open files lie below that job's folder is ended,
+together with its descendants and any detached process that kept that folder,
+and then the job's folder is removed.
+A process that moved its working folder,
+closed every file under the job folder and has no tie to it may stay while another job of the user stands,
+and is ended only by `pkill -U` when no other job of the user stands,
+or when the user is removed,
+which ends all its processes before deleting the user.
+
+Changes proven by unit tests only:
+`remove-macos-job-user.ts` now reads `ps -axo pid=,ppid=,uid=` and
+`lsof -a -u <uid> -Fn`,
+kills only the job folder's processes when a sibling job stands,
+falls back to `pkill -U <uid>` only when no other job stands,
+and `removeMacosJobUser` runs `pkill -U <uid>` before `sysadminctl -deleteUser`
+and removes the folder with `rm`.
+The fake Mac in `create-macos-job-user.unit.test.ts` gained simulated processes
+whose `lsof` shape was copied from the raw `lsof -a -u 502 -Fn` output above.
+
+Tests:
+`pants --no-pantsd run //:buildAndTest -- package/mvm/cli/src/backend/hosts/create-macos-job-user.unit.test.ts`
+was red before the change:
+`ending one job ends its processes and its detached process without ending the other job`
+failed `expected false to equal true` on `mac.processes.has(otherRunner)`,
+and `remove ends the job user processes before deleting its user`
+failed `expected [ 1 ] to deeply equal [ +0 ]` on `processesAliveAtDelete`.
+After the change the same command printed
+`[PASS] create-macos-job-user.unit.test.ts: 16 tests`.
+`pants --no-pantsd export-codegen //package/mvm/cli:lint.types` exited 0.
+`pants --no-pantsd export-codegen //package/mvm/cli:lint.oxlint` exited 1
+with pre-existing findings in the branch's macOS job user files
+and remaining findings on lines added by this change;
+`quick-checks-before-main.ts` was not run.
+The two-job end and removal of the user while a job runs were not yet run
+in the virtual Mac with the new code,
+because the run reached its wall clock time;
+they stay open.
