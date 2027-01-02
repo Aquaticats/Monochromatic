@@ -164,9 +164,9 @@ function lockTextOf({
           },
         },
         env: {
-          JAVA_HOME: 'java/temurin-21.0.13.1+2.0.LTS',
+          JAVA_HOME: 'java/temurin-21.LTS',
         },
-        version: 'temurin-21.0.13.1+2.0.LTS',
+        version: 'temurin-21.LTS',
       },
       node: {
         artifacts: {

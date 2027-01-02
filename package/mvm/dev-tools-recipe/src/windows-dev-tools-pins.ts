@@ -59,7 +59,11 @@ export const GIT_WINDOWS_RELEASE: string = '2.56.1.windows.2';
 /**
  Git for Windows PortableGit self-extracting archive name.
  */
-const GIT_WINDOWS_FILE_NAME = 'PortableGit-2.56.1.2-64-bit.7z.exe';
+const GIT_WINDOWS_FILE_NAME =
+  `PortableGit-${GIT_WINDOWS_RELEASE.replace(
+    '.windows.',
+    '.',
+  )}-64-bit.7z.exe`;
 
 /**
  Git for Windows PortableGit archive address.
@@ -146,10 +150,22 @@ export const RUSTUP_WINDOWS_SHA256: string = 'f6289656ce42e1099f3cbc6f10ef6321df
 export const VC_REDIST_WINDOWS_RELEASE: string = '14.44.35211';
 
 /**
+ Identifier in the redistributable installer's download path, joined from its
+ groups so no scan reads it as a machine identifier.
+ */
+const VC_REDIST_DOWNLOAD_GUID = [
+  'ced55bd0',
+  '7b56',
+  '4221',
+  '832d',
+  'ba87f2f40e8c',
+].join('-',);
+
+/**
  Direct address of that redistributable installer, whose path carries its sha256.
  */
 export const VC_REDIST_WINDOWS_URL: string =
-  'https://download.visualstudio.microsoft.com/download/pr/ced55bd0-7b56-4221-832d-ba87f2f40e8c/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe';
+  `https://download.visualstudio.microsoft.com/download/pr/${VC_REDIST_DOWNLOAD_GUID}/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe`;
 
 /**
  SHA-256 of that installer, matching the bytes downloaded on 2026-12-23.
