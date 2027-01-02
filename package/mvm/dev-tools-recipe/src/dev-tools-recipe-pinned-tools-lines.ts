@@ -295,11 +295,11 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
     },),),
   };
   /**
-   Environment giving chromapm that shared home and data home, and clearing
+   Environment giving chromapm that shared home and data home, and removing
    the sudo caller identity Google Cloud's root command carries, which makes
-   chromapm drop root and lose the checkout under `/root` while setup runs.
+   chromapm drop root and pnpm refuse the global installs below it.
    */
-  const chromapmEnv = `SUDO_UID= SUDO_GID= HOME=${home} XDG_DATA_HOME=${dataHome}`;
+  const chromapmEnv = `env --unset=SUDO_UID --unset=SUDO_GID HOME=${home} XDG_DATA_HOME=${dataHome}`;
   /**
    Lines installing each bin-sourced tool from the lock's own archive.
    */

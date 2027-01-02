@@ -92,7 +92,7 @@ await describe({
           },);
         expect(calls.length,).toBeGreaterThan(0,);
         for (const line of calls) {
-          expect(line,).toContain('SUDO_UID= SUDO_GID= HOME=',);
+          expect(line,).toContain('env --unset=SUDO_UID --unset=SUDO_GID HOME=',);
           expect(line,).not.toContain('--compile-on-this-computer',);
         }
       },
