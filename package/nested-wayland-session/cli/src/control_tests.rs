@@ -162,11 +162,9 @@ fn a_silent_or_partial_client_does_not_stop_a_new_client_being_served() {
         .expect("sending the probe's ping");
     let mut reader = BufReader::new(probe);
     let mut reply = String::new();
-    reader.read_line(&mut reply).unwrap_or_else(|error| {
-        return panic!(
-            "a new client got no reply while silent and partial clients were held: {error}"
-        );
-    });
+    if let Err(error) = reader.read_line(&mut reply) {
+        panic!("a new client got no reply while silent and partial clients were held: {error}");
+    }
     assert!(
         reply.starts_with("err compositor is shutting down"),
         "unexpected probe reply: {reply:?}"
@@ -178,7 +176,7 @@ fn a_silent_or_partial_client_does_not_stop_a_new_client_being_served() {
 fn clients_that_say_nothing_or_stop_mid_line_are_closed_after_the_bound() {
     let scratch = Scratch::new("quiet-closed");
     let path = control_thread_without_event_loop(&scratch);
-    let mut silent = UnixStream::connect(&path).expect("connecting the silent client");
+    let silent = UnixStream::connect(&path).expect("connecting the silent client");
     silent
         .set_read_timeout(Some(QUIET_CLIENT_REPLY_LIMIT))
         .expect("bounding the silent client read");
@@ -192,11 +190,11 @@ fn clients_that_say_nothing_or_stop_mid_line_are_closed_after_the_bound() {
     for (kind, stream) in [("silent", silent), ("partial", partial)] {
         let mut reader = BufReader::new(stream);
         let mut reply = String::new();
-        reader.read_line(&mut reply).unwrap_or_else(|error| {
-            return panic!(
+        if let Err(error) = reader.read_line(&mut reply) {
+            panic!(
                 "the {kind} client was not closed with a line within {QUIET_CLIENT_REPLY_LIMIT:?}: {error}"
             );
-        });
+        }
         assert!(
             reply.starts_with("err "),
             "the {kind} client got an unexpected line: {reply:?}"
@@ -222,9 +220,9 @@ fn clients_above_the_conversation_cap_are_told_the_session_is_busy_and_closed() 
         .expect("sending the extra client's ping");
     let mut reader = BufReader::new(&extra);
     let mut reply = String::new();
-    reader.read_line(&mut reply).unwrap_or_else(|error| {
-        return panic!("a client above the conversation cap got no reply: {error}");
-    });
+    if let Err(error) = reader.read_line(&mut reply) {
+        panic!("a client above the conversation cap got no reply: {error}");
+    }
     assert!(
         reply.starts_with("err session busy"),
         "unexpected reply above the cap: {reply:?}"

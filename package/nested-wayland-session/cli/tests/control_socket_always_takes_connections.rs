@@ -1,6 +1,5 @@
 //! What:
-//!  The real compositor's control socket answers a new client in each of the six states
-//!  the decision record names,
+//!  The real compositor's control socket answers a new client in each of the six states the decision record names,
 //!  checked through the shared test harness.
 //! Why:
 //!  The control server must take a connection and say something to it within a bound,
@@ -64,7 +63,10 @@ use std::{
         Write,
     },
     os::unix::net::UnixStream,
-    path::PathBuf,
+    path::{
+        Path,
+        PathBuf,
+    },
     process::{
         Command,
         Stdio,
@@ -73,7 +75,10 @@ use std::{
         AtomicU32,
         Ordering,
     },
-    time::Duration,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// The first line a new client sends,
@@ -98,6 +103,38 @@ const SCREEN_SIZE: &str = "400x300";
 
 /// A sequence number that keeps each FIFO of one test run apart.
 static FIFO_SEQUENCE: AtomicU32 = AtomicU32::new(0);
+
+/// How long a connect retry sleeps while the compositor is still starting.
+const CONNECT_RETRY_PAUSE: Duration = Duration::from_millis(10);
+
+/// Connects to `path` before `deadline`,
+/// retrying while the compositor starts.
+///
+/// What:
+///  `UnixStream::connect` returns `ConnectionRefused` or `NotFound` until the
+///  compositor binds its control socket;
+///  the loop retries until `deadline` and returns the last error.
+/// Why:
+///  The shared check starts the program and calls the setup immediately,
+///  before the event loop has bound the socket.
+fn connect_before(
+    path: &Path,
+    deadline: Instant,
+) -> io::Result<UnixStream> {
+    loop {
+        match UnixStream::connect(path) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => {
+                let now = Instant::now();
+                if now >= deadline {
+                    return Err(error);
+                }
+                let left = deadline.saturating_duration_since(now);
+                std::thread::sleep(left.min(CONNECT_RETRY_PAUSE));
+            }
+        }
+    }
+}
 
 /// The private runtime folder that holds the socket and FIFO paths of one test.
 ///
@@ -151,8 +188,7 @@ impl Drop for Scratch {
 /// Why:
 ///  One real run shows the accept thread,
 ///  conversation cap,
-///  inclusive timeout and ending path
-///  keep a new client from sitting in front of a door nobody opens.
+///  inclusive timeout and ending path keep a new client from sitting in front of a door nobody opens.
 #[test]
 fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
     let scratch = match Scratch::new() {
@@ -222,18 +258,27 @@ fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
                 fifo.display()
             )));
         }
-        let mut stream = UnixStream::connect(&work_socket)?;
-        stream.set_write_timeout(Some(time_left))?;
+        let deadline = Instant::now() + time_left;
+        let mut stream = connect_before(&work_socket, deadline)?;
+        let left = deadline.saturating_duration_since(Instant::now());
+        stream.set_write_timeout(Some(left))?;
         stream.write_all(format!("screenshot {}\n", fifo.display()).as_bytes())?;
         return Ok(Box::new(()) as Box<dyn Any>);
     };
     let ask_to_end = move |time_left: Duration| -> io::Result<()> {
-        let mut stream = UnixStream::connect(&end_socket)?;
-        stream.set_write_timeout(Some(time_left))?;
+        let deadline = Instant::now() + time_left;
+        let mut stream = connect_before(&end_socket, deadline)?;
+        let left = deadline.saturating_duration_since(Instant::now());
+        stream.set_write_timeout(Some(left))?;
         stream.set_read_timeout(Some(time_left))?;
         stream.write_all(b"quit\n")?;
         let mut answer = [0u8; 8];
-        let read = stream.read(&mut answer)?;
+        let read = stream.read(&mut answer).map_err(|error| {
+            io::Error::new(
+                error.kind(),
+                format!("the server did not answer the ending request before the bound: {error}"),
+            )
+        })?;
         if read == 0 {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
