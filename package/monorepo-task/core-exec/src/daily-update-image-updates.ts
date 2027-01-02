@@ -33,10 +33,10 @@ import {
 import {
   clearImageUpdateFailure,
   imageUpdateFailureFile,
+  type ImageUpdateFailureRecord,
   NO_IMAGE_UPDATE_FAILURE,
   takeImageUpdateFailure,
 } from './daily-update-image-update-failures.ts';
-import type { ImageUpdateFailureRecord, } from './daily-update-image-update-failures.ts';
 import { reportImageUpdateFailures, } from './daily-update-image-update-issue.ts';
 
 //region Constants
@@ -319,10 +319,10 @@ async function takeEarlierImageUpdateFailures({
    */
   const failures: TakenImageUpdateFailure[] = [];
   for (const backend of IMAGE_KEEPING_BACKENDS) {
-    // oxlint-disable-next-line no-await-in-loop -- one record read after the other keeps problem order in backend order
     /**
      Record read for this backend, or NO_IMAGE_UPDATE_FAILURE when none was there.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one record read after the other keeps problem order in backend order
     const record = await takeImageUpdateFailure({
       backend,
       effects,

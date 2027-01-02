@@ -167,16 +167,20 @@ function keepStderrLine({
   const start = text.trimStart();
   if (
     (start === '')
-    || start.startsWith('downloading:',)
-    || start.startsWith('downloaded:',)
-    || (!start.startsWith(FAILURE_LINE_PREFIX,))
+      || start.startsWith('downloading:',)
+      || start.startsWith('downloaded:',)
+      || (!start.startsWith(FAILURE_LINE_PREFIX,))
   )
     return;
+  /**
+   The failure line bounded to the recorded length.
+   */
   const kept = text.slice(
     0,
     IMAGE_UPDATE_FAILURE_REASON_CHARACTERS,
   );
-  state.lines.push(kept,);
+  state.lines
+    .push(kept,);
 }
 
 /**

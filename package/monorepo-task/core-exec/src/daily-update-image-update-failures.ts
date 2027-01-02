@@ -29,7 +29,7 @@ const FAILURE_FILE_PREFIX = 'chromapm-daily-update-mvm-failure-';
 /**
  Returned when no failure record was read or it cannot be read.
  */
-export const NO_IMAGE_UPDATE_FAILURE: unique symbol = Symbol('no image update failure record was read',);
+export const NO_IMAGE_UPDATE_FAILURE: unique symbol = Symbol('No image update failure record was read for this backend',);
 
 /**
  Longest standard-error line kept in a failure record, in characters.
@@ -319,7 +319,8 @@ export function imageUpdateFailureProblem({
   /**
    Last failure line the run printed.
    */
-  const lastFailureLine = record.failureLines.at(-1,)
+  const lastFailureLine = record.failureLines
+    .at(-1,)
     ?? '';
   /**
    The reason clause, naming the run the line came from.

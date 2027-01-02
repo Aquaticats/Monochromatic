@@ -56,6 +56,11 @@ export const NO_IMAGE_RENEWAL: unique symbol = Symbol(
  @param error - caught value
 
  @returns its text with whitespace runs collapsed
+
+ @example
+ ```ts
+ oneLineOf(new Error('a\nb')); // 'a b'
+ ```
  */
 export function oneLineOf(error: unknown,): string {
   return caughtValueText(error,)
