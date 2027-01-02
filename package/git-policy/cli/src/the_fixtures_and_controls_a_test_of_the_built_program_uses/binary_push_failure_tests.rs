@@ -36,6 +36,7 @@ use crate::support_fixture_service::{
 use crate::support_fixture_service_start::{
     journal_of_a_worktree,
     start_fixture_service,
+    stop_the_service,
 };
 use crate::support_observation::{
     Observed,
@@ -1251,6 +1252,10 @@ fn a_record_of_a_removed_worktree_that_cannot_be_kept_is_told_and_shown_later() 
 #[test]
 fn a_refused_removal_reports_nothing_and_keeps_the_pending_push() {
     let setup: Setup = setup("push-pending-kept");
+    // What: The fixture's service is stopped before any wrapped command runs.
+    // Why:  A wrapped command starts a service for every worktree under the fixture root, and the linked worktree's
+    //       first look claims the pending record, so the removal's own refusal would be measured against a service's work.
+    stop_the_service(&setup.fixture);
     let linked: PathBuf = linked_worktree(&setup, "feature");
     let own: PathBuf = linked_git_dir(&setup, linked.as_path());
     leave_pending_push(&setup, linked.as_path(), own.as_path(), "feature");

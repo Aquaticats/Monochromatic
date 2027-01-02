@@ -30,7 +30,6 @@ use crate::support_fixture_service::{
 };
 use crate::support_fixture_service_start::{
     start_fixture_service,
-    start_the_service,
     stop_the_service,
 };
 use crate::support_observation::Observed;
@@ -205,17 +204,6 @@ fn stderr_of(observed: &Observed) -> String {
     return String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
 }
 
-/// What:
-///  Stops the fixture's service and starts it again,
-/// so its look at the start settles the records the command left before this test looks.
-/// Why:
-///  The running service may already have taken a cleared record,
-/// and the restarted service looks on purpose whether or not it did.
-fn let_the_service_look_first(setup: &Setup) {
-    stop_the_service(&setup.fixture);
-    start_the_service(&setup.fixture, git_dir(setup).as_path());
-}
-
 /// The text of the push record of `commit` once the service settled it in done,
 /// or the empty text while it is not there yet.
 fn settled_push_record(
@@ -364,7 +352,6 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
         "one\n",
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::AFTER_THE_VERDICT,
     );
-    let_the_service_look_first(&setup);
     wait_until("the service pushed the cleared commit", &|| {
         return remote_has(&setup, commit.as_str());
     });
