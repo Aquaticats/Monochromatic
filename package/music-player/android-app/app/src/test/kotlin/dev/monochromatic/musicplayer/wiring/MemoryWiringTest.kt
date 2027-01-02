@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -320,35 +319,6 @@ class MemoryWiringTest {
     /** Whether [inner] lies inside [outer] with no edge outside it. */
     private fun sitsInside(inner: DpRect, outer: DpRect): Boolean =
         inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom
-
-    /** Writes the unmerged semantics tree under [label] to the file the run names, to read what a screen reader meets. */
-    private fun dumpTree(label: String) {
-        // What:     `out` collects each node's id, bounds and full semantics configuration in depth-first order.
-        // Why:      The failing assertion says the Text size row is missing after another row opened; the tree shows
-        //           whether the Settings list is still drawn, which row stands there and how its words changed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const out: string[] = [`==== ${label} ====`];
-        // ```
-        val out = StringBuilder("==== $label ====\n")
-        /** Adds [node] and its descendants to [out], indented by [depth]. */
-        fun visit(node: SemanticsNode, depth: Int) {
-            out.append("  ".repeat(depth))
-            out.append("id=${node.id} bounds=${node.boundsInRoot} ")
-            out.append(node.config.toString())
-            out.append("\n")
-            node.children.forEach { child -> visit(child, depth + 1) }
-        }
-        visit(composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode(), 0)
-        /** File the run asked for, or null to print the tree to the test output. */
-        val path: String? = System.getenv("TREE_DUMP_PATH")
-        if (path == null) {
-            println(out.toString())
-        } else {
-            java.io.File(path).appendText(out.toString())
-        }
-    }
 
     @Test
     fun theRowOpensTheGeneratedPageAndBackReturns() {
@@ -919,10 +889,8 @@ class MemoryWiringTest {
         fieldNode().assertTextEquals("25")
         // The list is scrolled to the Memory row, so the higher Track rows row is offscreen;
         // tap the visible Text size row.
-        dumpTree("before press")
         composeTestRule.onNode(hasContentDescription("Text size") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
-        dumpTree("after press")
         numberNode(25).assertDoesNotExist()
         numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
         composeTestRule.onNode(hasContentDescription("Text size") and hasClickAction())
