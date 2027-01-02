@@ -825,6 +825,62 @@ class SlintFlickableNumericTest {
         assertFlickableClose("filler height beside a 200 px content", after.height, 50f, 1f)
     }
 
+    // What: `theLastLayoutChildStaysReachableWhenTheWrittenContentHeightFallsShort` lays two 200 px layout cells in a
+    // Flickable whose written content height is only 100 px, then scrolls to the written range's end and beyond it.
+    // Why: a real page writes `content-height: body.preferred-height`, and that preferred height can be answered
+    // before a row wraps at the width it is drawn at; the rows then draw past the written height, and a scroll range
+    // that stops at the written height leaves the last row out of reach for a listener (the Settings list's Licenses
+    // row in the wide layout). The scroll extent must follow the height the content actually lays out to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('last layout child stays reachable past a short written content height', () => { ... });
+    // ```
+    @Test
+    fun theLastLayoutChildStaysReachableWhenTheWrittenContentHeightFallsShort() {
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                // The written content height falls short of the 400 px the layout child below lays out to.
+                remembered.contentHeight.bind { 100f }
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 300.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        // A vertical layout child whose two cells prefer 200 px each.
+                        SlintVerticalLayout(modifier = Modifier.testTag("body")) {
+                            // The first cell, at the top of the content.
+                            Cell(
+                                infoH = { LayoutInfo(preferred = 200f) },
+                                infoV = { LayoutInfo(preferred = 200f) },
+                            ) {
+                                Box(Modifier.fillMaxSize().testTag("filler1"))
+                            }
+                            // The last cell, whose bottom is the last row a listener must reach.
+                            Cell(
+                                infoH = { LayoutInfo(preferred = 200f) },
+                                infoV = { LayoutInfo(preferred = 200f) },
+                            ) {
+                                Box(Modifier.fillMaxSize().testTag("filler2"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // Scroll to the end of the laid-out content: 400 px of content in a 300 px viewport.
+        rule.runOnIdle { state.contentY.set(-100f) }
+        rule.waitForIdle()
+        // The last cell's bottom rests at the viewport's bottom edge, whole in view.
+        val last = rule.onNodeWithTag("filler2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("last cell bottom at the bottom of the scroll range", last.bottom, 300f, 1f)
+        assertFlickableClose("last cell top at the bottom of the scroll range", last.top, 100f, 1f)
+    }
+
     // What: `contentIsClippedAtTheViewportAndKeepsItsPlaceAcrossRestoration` checks clipping and saved scroll place.
     // Why: Slint clips content at the Flickable edges and a recreated screen restores the same scroll position.
     //
