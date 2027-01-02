@@ -46,9 +46,9 @@ use crate::reading_words_and_printing::command_argument_flags::{
 use crate::gcloud::gcloud_exec_ssh::{
     SshAnswer,
     kept_connection_answers,
+    kept_connection_folder,
+    kept_connection_socket,
     send_over_kept,
-    socket_folder,
-    socket_path,
     ssh_command,
     was_never_sent,
 };
@@ -142,10 +142,10 @@ pub(crate) fn answer(
     let Some(program) = ssh_command(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(folder) = socket_folder(who) else {
+    let Some(folder) = kept_connection_folder(who) else {
         return SizesAnswer::HandOver;
     };
-    let Some(socket_file) = socket_path(who, name.as_str(), folder.as_path()) else {
+    let Some(socket_file) = kept_connection_socket(who, name.as_str(), folder.as_path()) else {
         return SizesAnswer::HandOver;
     };
     if !host_connection_stands(socket_file.as_path()) {

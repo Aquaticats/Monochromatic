@@ -31,6 +31,7 @@ use crate::starting_programs_and_ssh::ssh_host_command_types::HostError;
 /// Import the kept-connection option builder and socket path helper.
 use super::settings::{
     kept_only_options,
+    socket_folder_for,
     socket_path_for,
 };
 
@@ -119,7 +120,7 @@ pub(crate) fn run_on_host_lines(
     on_line: &mut dyn FnMut(&str),
     should_abort: &mut dyn FnMut() -> bool,
 ) -> Result<HostLinesAnswer, HostError> {
-    let folder = match super::settings::socket_folder_for(&host.who) {
+    let folder = match socket_folder_for(&host.who) {
         super::settings::SocketFolder::Ready {
             folder,
         } => folder,

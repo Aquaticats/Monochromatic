@@ -64,7 +64,22 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { printListing } from './list-command.ts';
 /// ```
-use crate::answering_host_commands::host_list_answering::answer_host_listing;
+use crate::answering_host_commands::host_list_answering::answer_host_listing_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home,
+/// streams and terminal width.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     The shared host listing reads every host fact from this caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the machine data the row printer reads.
 /// What:
@@ -206,8 +221,10 @@ fn list_machines_on_host(
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
-    return answer_host_listing(
+    return answer_host_listing_for(
+        who,
         matches,
         raw_words,
         WINDOWS_SANDBOX_PROVIDER,
