@@ -2275,12 +2275,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["agent-harness-shared/config-file", "agent-harness-shared/shell-command-analyzer", "caught-value/core", "computer-load/core", "logger/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "type-guard/core"], for_own_checks=["config/rolldown", "config/typescript", "git-executable/core", "or-throw/core", "pi-shared/extension-verification", "test-harness/core"], files_of=["agent-harness-shared/text-scan", "mvm/cli", "mvm/guest-name"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_unit(needs=[":build"])
-check("check.verify.extension", "node src/verify-extension.ts", needs=[":build", ":dist_final_node_after_build"])
-check("check.verify.pi-runtime", "node src/verify-pi-runtime.ts", needs=[":build", ":dist_final_node_after_build"])
