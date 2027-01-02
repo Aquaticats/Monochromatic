@@ -119,7 +119,7 @@ pub struct Address(
 ///     The platform's own address.
 ///     The Linux variant wraps a kernel abstract name;
 ///     every Unix has the variant that wraps a path,
-///     because macOS uses it and Linux covers its code with tests.
+///     for a server whose socket file is named by its own program.
 /// Why:
 ///     Each system's socket call takes its own shape,
 ///     and the path code is the same on every Unix.
@@ -137,8 +137,7 @@ pub(crate) enum Bind {
         String,
     ),
     /// A socket file path,
-    /// used on macOS and by the tests of every Unix.
-    #[cfg(any(target_os = "macos", test))]
+    /// used on macOS and by a server that names its socket file.
     Path(
         /// The socket file's path in the account's private folder.
         PathBuf,
@@ -213,6 +212,22 @@ pub fn address_for(
         // `folder.join(...)` appends the socket file's name; `Ok(...)` wraps the success.
         return Ok(Address(Bind::Path(folder.join(format!("m-{short}.sock")))));
     }
+}
+
+/// What:
+///     The address of a server that listens on the socket file at `path`.
+/// Why:
+///     A server whose socket has a path of its own uses the same listener and connect
+///     as one whose address is made from a program name and folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function address_at_path(path: string): Address;
+/// ```
+pub fn address_at_path(path: &Path) -> Address {
+    // `path.to_path_buf()` copies the borrowed path into an owned one.
+    // `Address(Bind::Path(...))` wraps it as the path kind of address.
+    return Address(Bind::Path(path.to_path_buf()));
 }
 
 /// What:

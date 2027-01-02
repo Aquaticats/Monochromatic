@@ -14,6 +14,7 @@
 #[cfg(unix)]
 pub use crate::connection_address_on_unix::{
     Address,
+    address_at_path,
     address_for,
     address_of_this_login,
     runtime_folder,

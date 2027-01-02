@@ -29,19 +29,19 @@ use crate::connection_address_on_unix::address_for;
 /// An address and the platform address inside it.
 /// What:
 ///     `Address` is what a server listens on and a client connects to;
-///     `Bind::Path` makes a socket file,
-/// which lets a test connect without the library's answer.
+///     `address_at_path` makes an address for a socket file,
+///     which lets a test connect without the library's answer.
 /// Why:
 ///     The open-file test queues a raw connection before lowering its own limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Address, Bind } from './connection_address_on_unix.ts';
+/// import { Address, addressAtPath } from './connection_address_on_unix.ts';
 /// ```
 #[cfg(target_os = "linux")]
 use crate::connection_address_on_unix::{
     Address,
-    Bind,
+    address_at_path,
 };
 /// The client's side of the connection.
 /// What:
@@ -266,7 +266,7 @@ fn unused_folder(name: &str) -> String {
 /// ```
 #[cfg(target_os = "linux")]
 fn path_address(path: &Path) -> Address {
-    return Address(Bind::Path(path.to_path_buf()));
+    return address_at_path(path);
 }
 
 /// A short folder for a socket file this test makes.

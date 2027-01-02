@@ -7,19 +7,19 @@
 /// What:
 ///     `crate::` starts a path at this crate's own top.
 ///     `Address` is where the server listens,
-/// `Bind` is the platform address inside it,
-///     and `address_for` builds one from a program name and folder.
+///     `address_for` builds one from a program name and folder,
+///     and `address_at_path` builds one for a socket file.
 /// Why:
 ///     The tests call them,
 ///     and a test of the path code on Linux builds its own path address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Address, Bind, addressFor } from './connection_address_on_unix.ts';
+/// import { Address, addressAtPath, addressFor } from './connection_address_on_unix.ts';
 /// ```
 use crate::connection_address_on_unix::{
     Address,
-    Bind,
+    address_at_path,
     address_for,
 };
 /// Listen as a server.
@@ -189,9 +189,7 @@ fn short_directory(name: &str) -> std::io::Result<std::path::PathBuf> {
 /// const pathAddress = (path: string) => ({ bind: { kind: 'path', path } });
 /// ```
 fn path_address(path: &Path) -> Address {
-    // `path.to_path_buf()` copies the borrowed path into an owned one.
-    // `Address(Bind::Path(...))` wraps it as the path kind of address.
-    return Address(Bind::Path(path.to_path_buf()));
+    return address_at_path(path);
 }
 
 /// What:

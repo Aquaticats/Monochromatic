@@ -37,7 +37,6 @@ use std::os::linux::net::SocketAddrExt;
 /// ```ts
 /// // Built in: statSync(path).isSocket().
 /// ```
-#[cfg(any(target_os = "macos", test))]
 use std::os::unix::fs::FileTypeExt;
 /// A socket that waits for connections.
 /// What:
@@ -72,7 +71,6 @@ use std::os::unix::net::UnixStream;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-#[cfg(any(target_os = "macos", test))]
 use std::path::Path;
 /// Share a value between threads.
 /// What:
@@ -340,7 +338,6 @@ impl Stop {
 /// ```ts
 /// type Claim = { file: File }; // flock held until close
 /// ```
-#[cfg(any(target_os = "macos", test))]
 struct TakeoverClaim {
     /// The lock file whose open descriptor holds the kernel's lock;
     /// closing it releases the lock.
@@ -359,7 +356,6 @@ struct TakeoverClaim {
 /// ```ts
 /// const claimTakeover = (path: string) => { const f = openSync(lockPath, 'a+'); return tryFlock(f) ? { held: f } : undefined; };
 /// ```
-#[cfg(any(target_os = "macos", test))]
 fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
     // `with_extension` names the lock file beside the socket file.
     let lock_path = path.with_extension("sock.taking-over");
@@ -399,7 +395,6 @@ fn claim_takeover(path: &Path) -> io::Result<Option<TakeoverClaim>> {
 /// ```ts
 /// function bind_path(path: string): Listener | undefined;
 /// ```
-#[cfg(any(target_os = "macos", test))]
 fn bind_path(path: &Path) -> io::Result<Option<UnixListener>> {
     // First try the plain bind; a free path returns at once.
     match UnixListener::bind(path) {
@@ -463,7 +458,6 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
                 Err(error) => return Err(error),
             }
         }
-        #[cfg(any(target_os = "macos", test))]
         Bind::Path(path) => match bind_path(path)? {
             Some(bound) => bound,
             None => return Ok(None),
@@ -662,7 +656,6 @@ impl Listener {
         // What: Remove the socket file while this listener still owns it, before closing the socket.
         // Why:  A new server that takes the path over between the two calls must not lose its own file.
         match &stop.address.0 {
-            #[cfg(any(target_os = "macos", test))]
             Bind::Path(path) => {
                 // A path socket leaves its file behind on close, so the server removes its own.
                 let _ = std::fs::remove_file(path);
