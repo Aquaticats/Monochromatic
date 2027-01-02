@@ -9,7 +9,7 @@ internal const val SEARCH_RESULT_ELLIPSIS: String = "…"
 /** Least height in logical pixels of one result row (D126, D207). */
 internal const val SEARCH_RESULT_LEAST_HEIGHT_DP: Float = 72f
 
-/** Vertical padding above and below one result row's lines: none, as the hand-written Android row drew none (D126, D207). */
+/** Vertical padding above and below one result row's lines: none, as Android's hand-written row drew none (D207). */
 internal const val SEARCH_RESULT_VERTICAL_PADDING_DP: Float = 0f
 
 /** Height of one title line at 100 percent text, the Material 3 body-large line (D205, D207). */

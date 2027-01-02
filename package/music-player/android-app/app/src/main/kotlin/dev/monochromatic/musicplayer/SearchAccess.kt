@@ -150,6 +150,10 @@ private class SearchRingOwner {
 private fun segmentsOf(pieces: List<SearchTextPiece>): List<S_SearchSegment> =
     pieces.map { piece -> S_SearchSegment(emphasized = piece.emphasized, text = piece.text) }
 
+/** Reverses one line's pieces in right-to-left reading, so the row layout puts the first piece at the reading start. */
+private fun inReadingOrder(pieces: List<SearchTextPiece>, rightToLeft: Boolean): List<SearchTextPiece> =
+    if (rightToLeft) pieces.reversed() else pieces
+
 /** Measures one result line at [widthPx] and breaks it into at most two lines (D207). */
 private fun wrapSearchLine(
     key: SearchWrapKey,
@@ -268,13 +272,13 @@ private fun buildSearchRows(
         // keep their reading order and only the line stands on the start edge (D214). So the pieces go over in
         // mirrored order there and the row layout puts the first piece back at the reading start.
         /** First line pieces of the title. */
-        val titleFirst: List<S_SearchSegment> = segmentsOf(if (rightToLeft) title.first.reversed() else title.first)
+        val titleFirst: List<S_SearchSegment> = segmentsOf(inReadingOrder(title.first, rightToLeft))
         /** Second line pieces of the title. */
-        val titleSecond: List<S_SearchSegment> = segmentsOf(if (rightToLeft) title.second.reversed() else title.second)
+        val titleSecond: List<S_SearchSegment> = segmentsOf(inReadingOrder(title.second, rightToLeft))
         /** First line pieces of the parent folder. */
-        val parentFirst: List<S_SearchSegment> = segmentsOf(if (rightToLeft) parentWrap.first.reversed() else parentWrap.first)
+        val parentFirst: List<S_SearchSegment> = segmentsOf(inReadingOrder(parentWrap.first, rightToLeft))
         /** Second line pieces of the parent folder. */
-        val parentSecond: List<S_SearchSegment> = segmentsOf(if (rightToLeft) parentWrap.second.reversed() else parentWrap.second)
+        val parentSecond: List<S_SearchSegment> = segmentsOf(inReadingOrder(parentWrap.second, rightToLeft))
         rows.add(
             S_SearchRow(
                 current = current,
@@ -366,7 +370,7 @@ internal fun searchRoute(
     val inputModes = LocalInputModeManager.current
     /** Whether activating another track's result also starts it. */
     val autoPlayOnSelect: Boolean = LocalAutoPlayOnSelect.current
-    /** Whether the device reads right to left, which mirrors the page's rows and puts the playing bar on the start edge. */
+    /** Whether the device reads right to left, which mirrors the rows and puts the playing bar on the start edge. */
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Port the host's Search shortcut presses. */
     val shortcutPort: SearchFocusPort = HostKeyLocalSearchFocus.current
