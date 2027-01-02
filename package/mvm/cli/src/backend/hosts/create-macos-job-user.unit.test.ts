@@ -2425,6 +2425,7 @@ await describe({
         const toolsFolder = jobUserToolsFolder(markerDir,);
         const commandPath = jobUserRemoveCommandPath(markerDir,);
         expect(await pathStands(userFolder,),).toBe(false,);
+        expect(await pathStands(root,),).toBe(false,);
         expect(await pathStands(internalFolder,),).toBe(false,);
         expect(await pathStands(markerPath,),).toBe(false,);
         expect(await pathStands(toolsFolder,),).toBe(false,);

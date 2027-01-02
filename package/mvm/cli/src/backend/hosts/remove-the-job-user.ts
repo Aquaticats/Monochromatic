@@ -101,6 +101,22 @@ async function pathStands(path: string,): Promise<boolean> {
   }
 }
 
+/**
+ Removes a folder only when nothing remains inside it.
+
+ @param path - folder to remove when empty
+ */
+async function removeFolderWhenEmpty(path: string,): Promise<void> {
+  if (!(await pathStands(path,)))
+    return;
+  /**
+   Names still inside the folder.
+   */
+  const entries = await readdir(path,);
+  if (entries.length === 0)
+    await rmdir(path,);
+}
+
 //endregion Helpers
 
 //region Removing the installed job user
@@ -160,12 +176,16 @@ export async function removeTheJobUser({
    */
   const { marker } = existing;
   /**
+   Root folder holding the job user's own folder.
+   */
+  const rootFolder = marker.root;
+  /**
    Every path below the job user's own folder.
    */
   const folders = jobUserFolders({
     markerDir,
     name,
-    root: marker.root,
+    root: rootFolder,
   },);
   await removeMacosJobUser({
     log,
@@ -192,14 +212,8 @@ export async function removeTheJobUser({
     commandPath,
     { force: true, },
   );
-  if (await pathStands(markerDir,)) {
-    /**
-     Names still inside the marker folder.
-     */
-    const entries = await readdir(markerDir,);
-    if (entries.length === 0)
-      await rmdir(markerDir,);
-  }
+  await removeFolderWhenEmpty(markerDir,);
+  await removeFolderWhenEmpty(rootFolder,);
   /**
    Parts still standing after the removal.
    */
@@ -263,6 +277,12 @@ export async function removeTheJobUser({
     label: `folder ${folders.internalFolder}`,
     stands: async function internalStands(): Promise<boolean> {
       return await pathStands(folders.internalFolder,);
+    },
+  },);
+  await checkGone({
+    label: `folder ${rootFolder}`,
+    stands: async function rootFolderStands(): Promise<boolean> {
+      return await pathStands(rootFolder,);
     },
   },);
   await checkGone({
