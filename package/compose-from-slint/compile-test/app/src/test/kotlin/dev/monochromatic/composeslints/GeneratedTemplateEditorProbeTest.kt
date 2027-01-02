@@ -96,23 +96,14 @@ class GeneratedTemplateEditorProbeTest {
     /** Prints kept sizes of a nested Slint layout chain. */
     @Test
     fun probeSlintChain() {
-        val leaf = mutableStateOf(20f)
-        val rect = RectangleState().apply { height.bind { leaf.value } }
-        val level2 = VerticalLayoutState().apply {
-            cells = { listOf(SlintBoxCell(source = rect)) }
-        }
-        val level3 = VerticalLayoutState().apply {
-            cells = { listOf(SlintBoxCell(source = level2)) }
-        }
-        val level4 = VerticalLayoutState().apply {
-            cells = { listOf(SlintBoxCell(source = level3)) }
-        }
-        val level5 = VerticalLayoutState().apply {
-            cells = { listOf(SlintBoxCell(source = level4)) }
-        }
+        val leaf = Prop(false, live = true)
+        val rect = RectangleState().apply { height.bind { if (leaf.value) 80f else 20f } }
+        val level2 = VerticalLayoutState().apply { cells = { listOf(SlintBoxCell(source = rect)) } }
+        val level3 = VerticalLayoutState().apply { cells = { listOf(SlintBoxCell(source = level2)) } }
+        val level4 = VerticalLayoutState().apply { cells = { listOf(SlintBoxCell(source = level3)) } }
+        val level5 = VerticalLayoutState().apply { cells = { listOf(SlintBoxCell(source = level4)) } }
         composeTestRule.setContent {
             Box(Modifier.requiredSize(360.dp, 800.dp)) {
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)) {
                     SlintVerticalLayout(state = level5) {
                         Cell(source = level4) {
@@ -121,7 +112,7 @@ class GeneratedTemplateEditorProbeTest {
                                     SlintVerticalLayout(state = level3) {
                                         Cell(source = level2) {
                                             SlintVerticalLayout(state = level2) {
-                                                Cell(source = rect) {}
+                                                Cell(source = rect, height = rect.height.value) {}
                                             }
                                         }
                                     }
@@ -130,12 +121,11 @@ class GeneratedTemplateEditorProbeTest {
                         }
                     }
                 }
-                }
             }
         }
         composeTestRule.waitForIdle()
         println("PROBE chain before: l5=${level5.assignedHeight} l4=${level4.assignedHeight} l3=${level3.assignedHeight} l2=${level2.assignedHeight} rect=${rect.assignedHeight}")
-        composeTestRule.runOnIdle { leaf.value = 80f }
+        composeTestRule.runOnIdle { leaf.set(true) }
         composeTestRule.waitForIdle()
         println("PROBE chain after: l5=${level5.assignedHeight} l4=${level4.assignedHeight} l3=${level3.assignedHeight} l2=${level2.assignedHeight} rect=${rect.assignedHeight}")
     }
