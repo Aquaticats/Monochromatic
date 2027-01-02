@@ -41,6 +41,24 @@ pub struct LineBudget {
     pub max: usize,
 }
 
+/// One file or package allowed to take connections by itself.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConnectionAllow {
+    /// The file or package path relative to the configuration's base folder.
+    pub path: String,
+    /// Why the shared connection library does not fit this server yet.
+    pub reason: String,
+}
+
+/// A selected connection rule's severity and allowed listeners.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ConnectionRule {
+    /// Severity selected by matching configuration blocks.
+    pub severity: Severity,
+    /// The files and packages that may listen by themselves today.
+    pub allow: Vec<ConnectionAllow>,
+}
+
 /// A selected layout rule's complete execution parameters.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LayoutRule {
@@ -81,6 +99,8 @@ pub struct RustRuleSettings {
     pub explicit_types: Option<Severity>,
     /// Require unit tests to live in sidecar files.
     pub tests_in_sidecars: Option<Severity>,
+    /// Require listening to go through the shared connection library.
+    pub only_the_library_takes_connections: Option<ConnectionRule>,
     /// Type-aware closure check that runs the Dylint library once per owning Cargo package.
     pub avoidable_closure: Option<ClosureLint>,
     /// Require every source folder to link,
