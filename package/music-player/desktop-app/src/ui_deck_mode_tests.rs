@@ -1581,7 +1581,11 @@ fn every_mode_segment_keeps_at_least_12_px_of_padding() {
         let labels = all(&deck, "ModeSegment::label-text");
         let checks = all(&deck, "ModeSegment::check-mark");
         assert_eq!(labels.len(), 4, "one drawn label per segment");
-        assert_eq!(checks.len(), 1, "only the selected segment draws the check mark");
+        assert_eq!(
+            checks.len(),
+            1,
+            "only the selected segment draws the check mark"
+        );
         let cell = cells[mode as usize];
         let check = box_of(&checks[0]);
         let label = box_of(&labels[mode as usize]);
