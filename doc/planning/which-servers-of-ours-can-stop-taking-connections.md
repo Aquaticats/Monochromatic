@@ -698,7 +698,7 @@ active (`package/windows-firewall/service-app/README.md:1-12`).
   the pure take and withdraw decisions stand in `package/windows-firewall/service-app/src/pipe_instance_order.rs:87-168`,
   and `src/win/pipe_tests.rs:564`,
   `:668`,
-  `:730` and `:839` name the Windows controls for the repository's Windows job.
+  `:730` and `:838` name the Windows controls for the repository's Windows job.
 
 ## `wfwc` command elevation pipe
 
