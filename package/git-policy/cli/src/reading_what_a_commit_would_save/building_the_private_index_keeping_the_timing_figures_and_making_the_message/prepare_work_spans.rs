@@ -122,6 +122,20 @@ pub const POLICY_BLOB_WRITE: &str = "policy blob write";
 pub const POLICY_ENTRY_WRITE: &str = "policy entry write";
 
 /// What:
+///  The time the warm request spent looking at the processes for the service of the worktree.
+/// Why:
+///   The look has its own ceiling (`WARM_SCAN_CEILING`),
+///  and a reader of the record measures the wait itself rather than the whole commit.
+pub const WARM_REQUEST_LOOK_WAIT: &str = "warm request look wait";
+
+/// What:
+///  The time the warm request spent connecting to the service of the worktree.
+/// Why:
+///   The connect has its own ceiling (`WARM_REQUEST_CONNECT_CEILING`),
+///  and a reader of the record measures the wait itself rather than the whole commit.
+pub const WARM_REQUEST_CONNECT_WAIT: &str = "warm request connect wait";
+
+/// What:
 ///  The name one policy's evaluation is noted under,
 /// with the lifecycle point it evaluated.
 /// Why:

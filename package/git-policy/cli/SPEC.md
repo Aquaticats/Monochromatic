@@ -31041,6 +31041,8 @@ the names are `index stat check` for the in-process answer of whether the real i
 `index copy` for a copy of an index into a private one,
 `policy blob write` for storing a correction's bytes,
 `policy entry write` for pointing a private index entry at a corrected blob,
+`warm request look wait` for the time the warm request spent looking at the processes for the worktree's service,
+`warm request connect wait` for the time the warm request spent connecting to that service,
 and `candidates prepared` for the candidate set a pass's content policies share,
 which the first content policy that asks pays for,
 `policy <name> at <lifecycle point>` for every policy a pass evaluated,

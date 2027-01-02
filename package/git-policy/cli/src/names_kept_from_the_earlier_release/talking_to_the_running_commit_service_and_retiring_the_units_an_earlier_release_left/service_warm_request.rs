@@ -67,7 +67,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     WARM_REQUEST_CONNECT_CEILING,
     WARM_SCAN_CEILING,
 };
+use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::{
+    WARM_REQUEST_CONNECT_WAIT,
+    WARM_REQUEST_LOOK_WAIT,
+    note_span,
+};
 use std::io::Write;
+use std::time::Instant;
 use std::path::{
     Path,
     PathBuf,
@@ -248,9 +254,13 @@ pub fn ask_running_service_to_warm(
     // What the service listens at: a socket file, or an abstract name where the runtime directory's path leaves no room for one
     // (`service_address_of_a_worktree.rs`).
     let address: Bind = socket_address_of(runtime.as_path(), instance.as_str());
-    if !the_address_is_there(&address)
-        || !service_process_runs(instance.as_str(), Path::new("/proc"))
-    {
+    if !the_address_is_there(&address) {
+        return false;
+    }
+    let looked_began: Instant = Instant::now();
+    let looked: bool = service_process_runs(instance.as_str(), Path::new("/proc"));
+    note_span(WARM_REQUEST_LOOK_WAIT, looked_began.elapsed());
+    if !looked {
         return false;
     }
     return ask_the_service_at(&address, git_dir, repository);
@@ -281,7 +291,11 @@ fn ask_the_service_at(
     git_dir: &Path,
     repository: &Path,
 ) -> bool {
-    let Ok(mut connection) = connect_within_for(address, WARM_REQUEST_CONNECT_CEILING) else {
+    let connect_began: Instant = Instant::now();
+    let connected: std::io::Result<std::os::unix::net::UnixStream> =
+        connect_within_for(address, WARM_REQUEST_CONNECT_CEILING);
+    note_span(WARM_REQUEST_CONNECT_WAIT, connect_began.elapsed());
+    let Ok(mut connection) = connected else {
         return false;
     };
     let mut line: String = encode_client(&ClientMessage::Warm {
