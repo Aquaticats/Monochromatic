@@ -44,7 +44,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 // ```ts
 // import { MaterialTheme } from '@compose/material3';
 // ```
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 // What: `Modifier` attaches sizes and test tags; `Color` and `SolidColor` give a bare field its caret color.
 // Why: the test finds the field by tag and the plain variants draw the same caret the support uses.
 //
@@ -385,10 +390,17 @@ class SlintTextInputExternalTextAgainTest {
             accessibleRole = AccessibleRole.TextInput
             accessibleLabel = "Template"
         }
+        var otherClicks by mutableStateOf(0)
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(320.dp, 60.dp)) {
-                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                Box(Modifier.requiredSize(420.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.requiredSize(320.dp, 60.dp).testTag("field"))
+                    Button(
+                        onClick = { otherClicks += 1 },
+                        modifier = Modifier.requiredSize(100.dp, 60.dp).testTag("other"),
+                    ) {
+                        Text("Other")
+                    }
                 }
             }
         }
@@ -409,8 +421,10 @@ class SlintTextInputExternalTextAgainTest {
         rule.onNodeWithTag("field").performTextReplacement(TYPED_TEXT)
         rule.waitForIdle()
         assertShown(TYPED_TEXT, "focus case after typing")
-        rule.runOnIdle { state.clearFocus() }
+        rule.onNodeWithTag("other").performClick()
         rule.waitForIdle()
+        assertEquals("the other button took the clicks", 1, otherClicks)
+        assertEquals("the field gave up focus", false, state.hasFocus)
         giveFromOutside(trackRows)
         assertShown(trackRows, "focus case after choosing Track rows")
         giveFromOutside(TYPED_TEXT)
