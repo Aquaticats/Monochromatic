@@ -501,19 +501,21 @@ class SlintTextInputExternalTextAgainTest {
         var wrapperText by mutableStateOf(trackRows)
         rule.setContent {
             MaterialTheme {
-                Box(Modifier.requiredSize(420.dp, 60.dp)) {
-                    val target = outerText
-                    SideEffect {
-                        if (wrapperText != target) {
-                            wrapperText = target
-                            if (state.text != target) {
-                                state.text = target
-                                state.setSelectionOffsets(target.length, target.length)
+                SlintFocusHostScope {
+                    Box(Modifier.requiredSize(420.dp, 60.dp)) {
+                        val target = outerText
+                        SideEffect {
+                            if (wrapperText != target) {
+                                wrapperText = target
+                                if (state.text != target) {
+                                    state.text = target
+                                    state.setSelectionOffsets(target.length, target.length)
+                                }
                             }
                         }
+                        WrapperWithOwnText(state, wrapperText, "field")
+                        SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
                     }
-                    WrapperWithOwnText(state, wrapperText, "field")
-                    SlintTextInput(otherState, Modifier.requiredSize(100.dp, 60.dp).testTag("other"))
                 }
             }
         }

@@ -1580,7 +1580,6 @@ fun SlintTextInput(
     } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
-        val semanticsText = state.text
         Modifier.semantics(mergeDescendants = true) {
             println("FieldProbe SEMANTICS text=" + state.text)
             if (label != null) {
@@ -1589,9 +1588,6 @@ fun SlintTextInput(
             val spokenValue = value ?: description
             if (spokenValue != null) {
                 stateDescription = spokenValue
-            }
-            if (semanticsText.isEmpty() && spokenValue == null) {
-                // Keeps the modifier tied to the committed text so semantics follow an external write.
             }
         }
     }
