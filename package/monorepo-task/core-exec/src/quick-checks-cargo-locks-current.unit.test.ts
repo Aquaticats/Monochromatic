@@ -98,7 +98,7 @@ const COLD_CACHE_STDERR = 'error: no matching package named `libc` found\nlocati
 /**
  The line the check prints once to say how every stale lock file is mended.
  */
-const REMEDY_SENTENCE = 'To bring them up to date, run `cargo metadata --offline` without `--locked` in each folder named above.';
+const REMEDY_SENTENCE = 'To bring them up to date, run `cargo metadata` without `--locked` and without `--offline` in each folder named above.';
 
 /**
  The stand-in `cargo` program: it records each call and answers from the listed manifest paths.

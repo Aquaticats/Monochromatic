@@ -67,8 +67,11 @@ const COLD_CACHE_PHRASES: readonly string[] = [
 
 /**
  The sentence that names the one command bringing every stale lock file up to date.
+
+ Without the network cargo-shadow cannot read how long ago a new version was published and puts the old lock file
+ back, so the command here leaves `--offline` out.
  */
-const REMEDY_SENTENCE = 'To bring them up to date, run `cargo metadata --offline` without `--locked` in each folder named above.';
+const REMEDY_SENTENCE = 'To bring them up to date, run `cargo metadata` without `--locked` and without `--offline` in each folder named above.';
 
 //endregion Constants
 
