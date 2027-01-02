@@ -5,7 +5,7 @@
  @module
  */
 
-import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { DevToolsArchitecture, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import type { ProviderRecordStore, } from '../provider-records.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type {

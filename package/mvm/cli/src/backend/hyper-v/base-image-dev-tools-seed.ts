@@ -8,12 +8,12 @@ import { createIso, } from '../../iso9660.ts';
 import type { DevToolsCompiledFile, } from '../../dev-tools-compiled-programs.ts';
 import {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
-  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
-} from '../../dev-tools-recipe-paths.ts';
+} from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-paths.ts';
+import type { DevToolsRecipe, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe.ts';
 import {
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
   machineTracesRemovalScript,
-  type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
+} from '@monochromatic-dev/mvm-machine-traces/ts/machine-traces-removal.ts';
 
 //region Seed
 

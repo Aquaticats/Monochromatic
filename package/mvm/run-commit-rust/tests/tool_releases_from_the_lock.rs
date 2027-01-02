@@ -125,8 +125,8 @@ fn row_of(release: &DownloadedRelease) -> Row {
 /// The node program that imports today's TypeScript readers and answers a list
 /// of inputs as JSON.
 const NODE_READER: &str = r#"
-import { readToolchainPins } from './src/backend/run-commit/toolchain-pins.ts';
-import { downloadInLock } from './src/backend/run-commit/toolchain-lock-read.ts';
+import { readToolchainPins } from './../dev-tools-recipe/src/toolchain-pins.ts';
+import { downloadInLock } from './../dev-tools-recipe/src/toolchain-lock-read.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
