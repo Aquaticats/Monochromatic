@@ -38,7 +38,8 @@ use super::statuses::CONNECTION_LOST_EXIT_STATUS;
 /// ```ts
 /// type GuestCommandOutcome =
 ///   | { kind: 'exited'; code: number }
-///   | { kind: 'connection-lost'; code?: number; goneReason?: RunCommitMachineGoneReason; detail: string };
+///   | { kind: 'connection-lost'; code?: number; goneReason?: RunCommitMachineGoneReason; detail: string }
+///   | { kind: 'never-started'; detail: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum GuestCommandOutcome {
@@ -73,6 +74,26 @@ pub enum GuestCommandOutcome {
         /// when it said.
         gone_reason: Option<RunCommitMachineGoneReason>,
         /// Words naming what the transport said.
+        detail: String,
+    },
+    /// What:
+    ///     The sending never got the command's own status answered:
+    ///     the client could not start,
+    ///     the deadline stopped it,
+    ///     writing the output failed,
+    ///     or Beam refused the output and no status file stood.
+    /// Why:
+    ///     A caller must tell a command that never answered from one that
+    ///     ended,
+    ///     and from a connection that broke,
+    ///     without naming any provider.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'never-started', detail }
+    /// ```
+    NeverStarted {
+        /// The sentence naming why no status was answered.
         detail: String,
     },
 }

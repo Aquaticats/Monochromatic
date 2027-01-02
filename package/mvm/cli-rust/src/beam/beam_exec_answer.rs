@@ -44,6 +44,19 @@ use clap::ArgMatches;
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
+/// Import the provider-neutral gone reason.
+/// What:
+///     `RunCommitMachineGoneReason` says why a machine is gone without naming a provider.
+///     Its siblings are the run's sentences and status numbers.
+/// Why:
+///     A streamed run-commit sending answers the same reason today's program carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RunCommitMachineGoneReason } from '../run-commit/machine-gone.ts';
+/// ```
+use monochromatic_mvm_run_commit::sentences_and_exit_statuses::RunCommitMachineGoneReason;
+
 /// Import the answer type shared with the command line dispatcher.
 /// What:
 ///     `SizesAnswer` says whether the call was answered or is handed over.
@@ -324,7 +337,7 @@ static NEXT_DELIMITER: AtomicU64 = AtomicU64::new(0);
 /// ```ts
 /// const deadline = millisecondsFromEnv({ fallback: STREAM_EXEC_TIMEOUT_MS, name: STREAM_EXEC_TIMEOUT_ENV });
 /// ```
-fn deadline_ms() -> u64 {
+pub(crate) fn deadline_ms() -> u64 {
     let raw: String = std::env::var(STREAM_EXEC_TIMEOUT_ENV).unwrap_or_default();
     let trimmed: &str = trim_javascript(raw.as_str());
     if trimmed.is_empty() {
@@ -370,7 +383,7 @@ fn unique_heredoc_delimiter(script: &str) -> String {
 /// ```ts
 /// function beamScriptWithEndMarker({ script }): string { ... }
 /// ```
-fn beam_script_with_end_marker(script: &str) -> String {
+pub(crate) fn beam_script_with_end_marker(script: &str) -> String {
     let delimiter: String = unique_heredoc_delimiter(script);
     return format!(
         "mvm_beam_script=$(cat <<'{delimiter}'\n{script}\n{delimiter}\n)\nsh -c \"$mvm_beam_script\"\nmvm_beam_status=$?\nprintf '%s' '{BEAM_STREAM_END_MARKER}' >&2\nexit \"$mvm_beam_status\""
@@ -383,7 +396,7 @@ fn beam_script_with_end_marker(script: &str) -> String {
 /// ```ts
 /// function beamClientEndsWithGoneWords(text: string): boolean { ... }
 /// ```
-fn beam_client_ends_with_gone_words(text: &str) -> bool {
+pub(crate) fn beam_client_ends_with_gone_words(text: &str) -> bool {
     let without_carriage_returns: String = text.replace('\r', "");
     let trimmed: &str = trim_javascript(without_carriage_returns.as_str());
     let last: &str = trimmed.split('\n').next_back().unwrap_or("");
@@ -445,23 +458,78 @@ fn connection_broke_unanswered_sentence(full_name: &str) -> String {
     );
 }
 
-/// Ask Beam once whether the machine still runs and answer today's status and sentence.
+/// What Beam's one listing after gone words came to.
+/// What:
+///     `GoneResolution` carries the run's status,
+///     which of the three listings it was,
+///     the provider-neutral gone reason when the machine is gone,
+///     and the listed machine's own reason words for `exec`'s sentence.
+///     Its sibling is `SizesAnswer`,
+///     which `exec` answers from this resolution.
+/// Why:
+///     `exec` and one streamed run-commit sending read the same listing once
+///     and word it their own ways.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function resolveBeamMachineAfterClientGone({ fullName }): Promise<{ code: number; sentence: string }> { ... }
+/// type Resolution = { code: number; machineGone: boolean; reason?: RunCommitMachineGoneReason; sentence: string };
 /// ```
-fn gone_answer(
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum GoneKind {
+    /// The listing no longer names a running machine.
+    MachineGone,
+    /// The listing names the machine still running or starting.
+    StillRuns,
+    /// Beam could not be asked,
+    /// or its listing could not be read.
+    Unanswered,
+}
+
+/// What Beam's one listing after gone words came to,
+/// with today's status.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct GoneResolution {
+    /// Exit status today's program ends such a call with.
+    pub(crate) status: i32,
+    /// Which of the three listings answered.
+    pub(crate) kind: GoneKind,
+    /// Why the machine is gone,
+    /// when it is gone.
+    pub(crate) reason: Option<RunCommitMachineGoneReason>,
+    /// The listed machine's own reason words,
+    /// when it gave any.
+    pub(crate) machine_reason: Option<String>,
+}
+
+/// Ask Beam once whether the machine still runs.
+/// What:
+///     `pub(crate) fn gone_resolution` makes one `vm list` call and answers
+///     the status,
+/// the listing kind,
+/// the gone reason and the machine's own
+///     reason words.
+///     Its sibling is `gone_answer`,
+///     which words this resolution as an `exec` answer.
+/// Why:
+///     One streamed run-commit sending reads the same listing and carries
+///     the provider-neutral reason today's program carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function resolveBeamMachineAfterClientGone({ fullName }): Promise<{ code: number; machineGone: boolean; reason?: RunCommitMachineGoneReason; sentence: string }> { ... }
+/// ```
+pub(crate) fn gone_resolution(
     full_name: &str,
     command: &BeamCommand,
-) -> SizesAnswer {
+) -> GoneResolution {
     let answer = match run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) {
         Ok(found) => found,
         Err(_cannot_start) => {
-            return SizesAnswer::Answered {
-                stdout: String::new(),
-                stderr: format!("{}\n", connection_broke_unanswered_sentence(full_name)),
+            return GoneResolution {
                 status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+                kind: GoneKind::Unanswered,
+                reason: Option::None,
+                machine_reason: Option::None,
             };
         }
     };
@@ -473,10 +541,11 @@ fn gone_answer(
         | Err(ListFailure::Incomplete {
             ..
         }) => {
-            return SizesAnswer::Answered {
-                stdout: String::new(),
-                stderr: format!("{}\n", connection_broke_unanswered_sentence(full_name)),
+            return GoneResolution {
                 status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+                kind: GoneKind::Unanswered,
+                reason: Option::None,
+                machine_reason: Option::None,
             };
         }
     };
@@ -490,21 +559,92 @@ fn gone_answer(
     if let Some(machine) = listed
         && (machine.status == "running" || machine.status == "starting")
     {
-        return SizesAnswer::Answered {
-            stdout: String::new(),
-            stderr: format!("{}\n", connection_broke_while_running_sentence(full_name)),
+        return GoneResolution {
             status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+            kind: GoneKind::StillRuns,
+            reason: Option::None,
+            machine_reason: Option::None,
         };
     }
-    let sentence: String = match listed {
-        Some(machine) => gone_machine_sentence(full_name, machine.reason.as_deref()),
-        None => gone_machine_sentence(full_name, None),
+    let machine_reason: Option<String> = match listed {
+        Some(machine) => machine.reason.clone(),
+        None => Option::None,
+    };
+    let reason: RunCommitMachineGoneReason = match machine_reason.as_deref() {
+        Some(words) if trim_javascript(words) == "preempted" => {
+            RunCommitMachineGoneReason::SpotTakenBack
+        }
+        Some(words) if !trim_javascript(words).is_empty() => {
+            RunCommitMachineGoneReason::Because {
+                words: format!(
+                    "Beam reported {}",
+                    mask_beam_text(trim_javascript(words))
+                ),
+                by_provider: false,
+            }
+        }
+        _any_other => RunCommitMachineGoneReason::Unknown,
+    };
+    return GoneResolution {
+        status: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+        kind: GoneKind::MachineGone,
+        reason: Some(reason),
+        machine_reason,
+    };
+}
+
+/// Ask Beam once whether the machine still runs and answer today's status and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function resolveBeamMachineAfterClientGone({ fullName }): Promise<{ code: number; sentence: string }> { ... }
+/// ```
+fn gone_answer(
+    full_name: &str,
+    command: &BeamCommand,
+) -> SizesAnswer {
+    let resolution: GoneResolution = gone_resolution(full_name, command);
+    let sentence: String = match resolution.kind {
+        GoneKind::Unanswered => connection_broke_unanswered_sentence(full_name),
+        GoneKind::StillRuns => connection_broke_while_running_sentence(full_name),
+        GoneKind::MachineGone => {
+            gone_machine_sentence(full_name, resolution.machine_reason.as_deref())
+        }
     };
     return SizesAnswer::Answered {
         stdout: String::new(),
         stderr: format!("{sentence}\n"),
-        status: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+        status: resolution.status,
     };
+}
+
+/// Build today's sentence for a streaming call its deadline ended.
+/// What:
+///     `pub(crate) fn deadline_message` masks both tails trimmed together
+///     and adds them when any words arrived.
+///     Its sibling is the timeout branch of `answer` below.
+/// Why:
+///     `exec` and one streamed run-commit sending refuse a deadline in the
+///     same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `the beam command for vm exec did not finish before its deadline${said === '' ? '' : `; it said: ${said}`}`
+/// ```
+pub(crate) fn deadline_message(
+    stderr_text: &str,
+    stdout_text: &str,
+) -> String {
+    let combined: String = format!("{stderr_text}{stdout_text}");
+    let said: String = mask_beam_text(trim_javascript(combined.as_str()));
+    if said.is_empty() {
+        return String::from(
+            "the beam command for vm exec did not finish before its deadline",
+        );
+    }
+    return format!(
+        "the beam command for vm exec did not finish before its deadline; it said: {said}"
+    );
 }
 
 /// Build today's sentence for output larger than Beam passes on.
@@ -626,16 +766,7 @@ pub(crate) fn answer(
     let stderr_text: &str = answer.stderr_tail.as_str();
     let stdout_text: &str = answer.stdout_tail.as_str();
     if answer.timed_out {
-        let combined: String = format!("{stderr_text}{stdout_text}");
-        let said: String = mask_beam_text(trim_javascript(combined.as_str()));
-        let message: String = if said.is_empty() {
-            String::from("the beam command for vm exec did not finish before its deadline")
-        } else {
-            format!(
-                "the beam command for vm exec did not finish before its deadline; it said: {said}"
-            )
-        };
-        return refused(message);
+        return refused(deadline_message(stderr_text, stdout_text));
     }
     let client_text: &str = if answer.saw_command_end_marker {
         answer.stderr_after_command_end.as_str()

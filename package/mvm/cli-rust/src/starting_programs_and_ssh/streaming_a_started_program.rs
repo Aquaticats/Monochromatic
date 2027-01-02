@@ -92,6 +92,10 @@ pub(crate) struct StartedProgram<'a> {
     /// Called each poll;
     /// true stops the child at once.
     pub(crate) abort: Option<&'a mut dyn FnMut() -> bool>,
+    /// Called once,
+    /// when either reader first reads bytes;
+    /// nothing when no caller waits to hear it.
+    pub(crate) on_first_output: Option<&'a mut dyn FnMut()>,
     /// Destination of standard output.
     pub(crate) stdout: StdoutSink<'a>,
     /// Reader of standard error.

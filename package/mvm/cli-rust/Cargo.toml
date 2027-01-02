@@ -34,6 +34,8 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 # Reads the width of this terminal, as Node's process.stdout.columns does.
 terminal_size = { workspace = true }
+# Says what one streamed guest command came to and the run's own sentences and statuses, without naming a provider.
+monochromatic-mvm-run-commit = { path = "../run-commit-rust", version = "=0.1.0-alpha.1" }
 # Runs one Beam command to its end or its deadline, the same way on Linux, macOS and Windows.
 tokio = { workspace = true, features = ["process", "rt", "time"] }
 

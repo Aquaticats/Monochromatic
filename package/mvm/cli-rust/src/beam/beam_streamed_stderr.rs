@@ -360,6 +360,10 @@ pub(crate) fn stream_stderr(
             Ok(found) => found,
             Err(_) => break,
         };
+        // What: the reader's read-bytes mark.
+        // Why:  guest standard error is output too, so its first chunk wakes
+        //       the pump's first-output place.
+        progress.note_bytes();
         filter.pending.extend_from_slice(&buffer[..count]);
         filter.filter_bytes(false);
     }

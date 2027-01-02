@@ -445,6 +445,7 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-machine-traces-in-text",
+ "monochromatic-mvm-run-commit",
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
@@ -459,6 +460,14 @@ dependencies = [
  "terminal_size",
  "tokio",
  "ureq",
+]
+
+[[package]]
+name = "monochromatic-mvm-run-commit"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

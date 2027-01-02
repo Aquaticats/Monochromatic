@@ -104,13 +104,14 @@ use crate::starting_programs_and_ssh::streaming_a_programs_output::{
 /// ```ts
 /// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer>
 /// ```
-pub(crate) fn run_streaming(
+pub(crate) fn run_streaming_with_first_output(
     executable: &str,
     leading: &[String],
     remedy: &str,
     args: &[String],
     deadline_ms: u64,
     read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
+    on_first_output: Option<&mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String> {
     // What: the started child with both output pipes, or this call's failure sentence.
     // Why:  a missing program gets today's two-line sentence and any other start failure its own reason.
@@ -133,6 +134,7 @@ pub(crate) fn run_streaming(
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
         abort: Option::None,
+        on_first_output,
         stdout: StdoutSink::Forward,
         stderr: StderrSink::Parsed(read_stderr),
     });
@@ -155,4 +157,35 @@ pub(crate) fn run_streaming(
         stdout_tail: answer.stdout.tail,
         stdout_write_error: answer.stdout.write_error,
     });
+}
+
+/// Start one streaming program call and answer its streams and status.
+/// What:
+///     `pub(crate) fn run_streaming` calls `run_streaming_with_first_output`
+///     without a first-output place.
+///     Its sibling is `run_streaming_with_first_output`.
+/// Why:
+///     Podman's exec and Beam's plain exec need no first-output signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spawnSending({ executable, leading, remedy, args, deadlineMs, readStderr }): Promise<StreamingAnswer> { ... }
+/// ```
+pub(crate) fn run_streaming(
+    executable: &str,
+    leading: &[String],
+    remedy: &str,
+    args: &[String],
+    deadline_ms: u64,
+    read_stderr: fn(ChildStderr, &ReaderProgress) -> StreamedStderr,
+) -> Result<StreamingAnswer, String> {
+    return run_streaming_with_first_output(
+        executable,
+        leading,
+        remedy,
+        args,
+        deadline_ms,
+        read_stderr,
+        Option::None,
+    );
 }

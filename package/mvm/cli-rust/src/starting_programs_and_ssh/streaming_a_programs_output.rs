@@ -204,6 +204,8 @@ struct ReaderProgressState {
     waiting: bool,
     /// When the current read call began.
     since: Option<Instant>,
+    /// Whether the reader has read any byte so far.
+    read_bytes: bool,
 }
 
 /// Shared record of one reader's wait on its pipe.
@@ -245,6 +247,46 @@ impl ReaderProgress {
         // What: `Some(Instant::now())` records the moment the read began.
         // Why:  the bound counts from this moment.
         state.since = Some(Instant::now());
+    }
+
+    /// Mark that this reader has read bytes from its pipe.
+    /// What:
+    ///     `pub(crate) fn note_bytes` sets the reader's read-bytes mark.
+    ///     Its sibling is `end_read`,
+    ///     which only clears the wait.
+    /// Why:
+    ///     The pump hears the first output of a streaming call while it runs,
+    ///     not only at its end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// progress.sawOutput = true;
+    /// ```
+    pub(crate) fn note_bytes(&self) {
+        // What: the locked wait record.
+        // Why:  the pump reads the same record while the reader runs.
+        let mut state = self.state();
+        state.read_bytes = true;
+    }
+
+    /// Whether this reader has read any byte so far.
+    /// What:
+    ///     `pub(crate) fn saw_bytes` answers the reader's read-bytes mark.
+    ///     Its sibling is `stalled_for`,
+    ///     which reads the wait half of the same record.
+    /// Why:
+    ///     The pump calls a caller's first-output place once,
+    /// when output first stands.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// progress.sawOutput
+    /// ```
+    pub(crate) fn saw_bytes(&self) -> bool {
+        // What: the locked wait record.
+        // Why:  the mark stands beside the wait the pump already reads.
+        let state = self.state();
+        return state.read_bytes;
     }
 
     /// Mark that this reader's read call has answered.
@@ -350,7 +392,12 @@ pub(crate) fn read_pipe_chunk<R: Read>(
     progress.end_read();
     return match read_result {
         Ok(0) => 0,
-        Ok(found) => found,
+        Ok(found) => {
+            // What: the reader's read-bytes mark, set for this chunk.
+            // Why:  a first chunk wakes the pump's first-output place at once.
+            progress.note_bytes();
+            return found;
+        }
         Err(_error) => 0,
     };
 }
