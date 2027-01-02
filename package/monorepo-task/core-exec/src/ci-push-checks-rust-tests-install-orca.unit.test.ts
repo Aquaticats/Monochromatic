@@ -1,9 +1,10 @@
 /**
  Exercises the Orca installer of the Rust tests check through a subprocess, as its task starts it.
 
- The source file is run, not a built copy of it, because the runner runs it from source. `curl`, `meson`, `sudo` and
- `orca` are stand-ins; `sha256sum` and `tar` are the real programs, so the check and the unpacking really run. The
- stand-in `orca` says the version a file of the fixture holds, which the stand-in install writes.
+ The source file is run, not a built copy of it, because the runner runs it from source. `curl`, `meson`, `sudo`,
+ `orca` and `sha256sum` are stand-ins; `tar` is the real program, so the unpacking really runs. The stand-in `orca`
+ says the version a file of the fixture holds, which the stand-in install writes. The stand-in `sha256sum` records
+ the line it is asked to check against the digest the recipe pins.
 
  @module
  */
@@ -19,7 +20,13 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
+import {
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_RELEASE,
+} from '../../../mvm/dev-tools-recipe/src/orca-release.ts';
+import { CURL_CALLS_FILE, FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import {
   createStepFixture,
   type StepFixture,
@@ -32,14 +39,9 @@ import {
 const PROGRAM = join(import.meta.dirname, 'ci-push-checks-rust-tests-install-orca.ts',);
 
 /**
- Release the program builds.
- */
-const RELEASE = '51.2';
-
-/**
  Folder the release's archive holds.
  */
-const RELEASE_FOLDER = `orca-${RELEASE}`;
+const RELEASE_FOLDER = `orca-${ORCA_RELEASE}`;
 
 /**
  File name of the release's archive.
@@ -60,6 +62,11 @@ const VERSION_FILE = 'orca-version';
  File of the fixture's records the stand-in `meson` writes its arguments to.
  */
 const MESON_CALLS = 'meson-calls.jsonl';
+
+/**
+ File of the fixture's records the stand-in `sha256sum` writes the lines it checks.
+ */
+const SHA256SUM_CALLS = 'sha256sum-lines.log';
 
 /**
  Stand-in `orca --version`, in the words Orca prints (`debugging_tools_manager.py` of tag 50.3).
@@ -96,6 +103,17 @@ process.exit(spawnSync(program, rest, { stdio: 'inherit' }).status ?? 1);
 `;
 
 /**
+ Stand-in `sha256sum --check`, which records the lines it reads and exits with `FAKE_SHA256SUM_EXIT`.
+ */
+const FAKE_SHA256SUM_SOURCE = `
+const fs = require('node:fs');
+const path = require('node:path');
+const records = process.env.${FAKE_RECORD_DIRECTORY_VARIABLE};
+fs.appendFileSync(path.join(records, '${SHA256SUM_CALLS}'), fs.readFileSync(0, 'utf8'));
+process.exit(Number(process.env.FAKE_SHA256SUM_EXIT ?? 0));
+`;
+
+/**
  Makes a runner whose `orca` says one version, with the stand-ins the program calls.
 
  @param version - What the runner's `orca` says before anything is installed
@@ -122,32 +140,23 @@ async function runnerWithOrca(version: string,): Promise<StepFixture> {
     ),
     fixture.writeProgram({ name: 'orca', source: FAKE_ORCA_SOURCE, },),
     fixture.writeProgram({ name: 'meson', source: FAKE_MESON_SOURCE, },),
+    fixture.writeProgram({ name: 'sha256sum', source: FAKE_SHA256SUM_SOURCE, },),
     fixture.writeProgram({ name: 'sudo', source: FAKE_SUDO_SOURCE, },),
   ],);
   return fixture;
 }
 
 /**
- Serves the release's archive and a checksums file.
+ Serves the release's archive.
 
  @param fixture - Runner to serve from
-
- @param sha256 - Sum the checksums file gives for the archive, or nothing for the archive's own
 
  @example
  ```ts
  await serveRelease({ fixture, },);
  ```
  */
-async function serveRelease(
-  {
-    fixture,
-    sha256,
-  }: {
-    readonly fixture: StepFixture;
-    readonly sha256?: string;
-  },
-): Promise<void> {
+async function serveRelease({ fixture, }: { readonly fixture: StepFixture; },): Promise<void> {
   /**
    The packed release.
    */
@@ -158,12 +167,7 @@ async function serveRelease(
     compression: 'xz',
   },);
   await fixture.answerCurl([
-    { urlIncludes: `/orca/51/${ARCHIVE}`, status: 200, bodyFile: archive.path, },
-    {
-      urlIncludes: `/orca/51/${RELEASE_FOLDER}.sha256sum`,
-      status: 200,
-      body: `${sha256 ?? archive.sha256}  ${ARCHIVE}\n`,
-    },
+    { urlIncludes: ORCA_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
   ],);
 }
 
@@ -176,6 +180,8 @@ async function serveRelease(
 
  @param installed - What the stand-in install leaves `orca` saying
 
+ @param sha256sumExit - Status the stand-in `sha256sum` ends with
+
  @returns What the program left behind
 
  @example
@@ -187,11 +193,13 @@ async function runInstaller(
   {
     fixture,
     inActions,
-    installed = RELEASE,
+    installed = ORCA_RELEASE,
+    sha256sumExit = 0,
   }: {
     readonly fixture: StepFixture;
     readonly inActions: string;
     readonly installed?: string;
+    readonly sha256sumExit?: number;
   },
 ): Promise<StepRun> {
   return await fixture.run({
@@ -202,23 +210,29 @@ async function runInstaller(
     env: {
       GITHUB_ACTIONS: inActions,
       FAKE_INSTALLED_ORCA_VERSION: installed,
+      FAKE_SHA256SUM_EXIT: String(sha256sumExit,),
     },
   },);
 }
 
 /**
- The argument lists the stand-in `meson` recorded, none when it never ran.
+ One list per JSON line of a stand-in's record, none when the stand-in never ran.
 
- @param fixture - Runner that holds them
+ @param fixture - Runner that holds the record
 
- @returns one list per run
+ @param recordFile - Name of the record file under the runner's records folder
+
+ @returns one parsed list per line
 
  @example
  ```ts
- const calls = await mesonCalls(fixture,);
+ const calls = await recordedJsonLines(fixture, MESON_CALLS);
  ```
  */
-async function mesonCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
+async function recordedJsonLines(
+  fixture: StepFixture,
+  recordFile: string,
+): Promise<readonly (readonly string[])[]> {
   try {
     /**
      The record's text.
@@ -226,7 +240,7 @@ async function mesonCalls(fixture: StepFixture,): Promise<readonly (readonly str
     const text = await readFile(
       join(
         fixture.records,
-        MESON_CALLS,
+        recordFile,
       ),
       'utf8',
     );
@@ -245,13 +259,45 @@ async function mesonCalls(fixture: StepFixture,): Promise<readonly (readonly str
   }
 }
 
+/**
+ The argument lists the stand-in `meson` recorded.
+
+ @param fixture - Runner that holds them
+
+ @returns one list per run
+
+ @example
+ ```ts
+ const calls = await mesonCalls(fixture,);
+ ```
+ */
+async function mesonCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
+  return await recordedJsonLines(fixture, MESON_CALLS,);
+}
+
+/**
+ The argument lists the stand-in `curl` recorded.
+
+ @param fixture - Runner that holds them
+
+ @returns one list per call
+
+ @example
+ ```ts
+ const calls = await curlCalls(fixture,);
+ ```
+ */
+async function curlCalls(fixture: StepFixture,): Promise<readonly (readonly string[])[]> {
+  return await recordedJsonLines(fixture, CURL_CALLS_FILE,);
+}
+
 await describe({
   name: 'Orca installer of the Rust tests check',
   children: [
     it({
       name: 'builds nothing when the orca on PATH is already 51 or newer',
       fn: async function alreadyNewEnough() {
-        await using fixture = await runnerWithOrca(RELEASE,);
+        await using fixture = await runnerWithOrca(ORCA_RELEASE,);
         const run = await runInstaller({ fixture, inActions: 'false', },);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toBe('Orca 51 is on PATH, so nothing is built.\n',);
@@ -278,7 +324,7 @@ await describe({
         expect(run.stderr,).toContain('on a GitHub runner only',);
         await serveRelease({ fixture, },);
         const onRunner = await runInstaller({ fixture, inActions: 'true', },);
-        expect(onRunner.stdout,).toContain(`Building Orca ${RELEASE}: no orca on PATH says its version.`,);
+        expect(onRunner.stdout,).toContain(`Building Orca ${ORCA_RELEASE}: no orca on PATH says its version.`,);
       },
     },),
     it({
@@ -294,21 +340,33 @@ await describe({
         const [setup, compile, install,] = await mesonCalls(fixture,);
         expect(setup?.[0],).toBe('setup',);
         expect(setup?.[2],).toContain(RELEASE_FOLDER,);
-        expect(setup?.slice(3,),).toEqual(['--prefix=/usr/local', '-Dmathcat=false',],);
+        expect(setup?.slice(3,),).toEqual([`--prefix=${ORCA_INSTALL_PREFIX}`, '-Dmathcat=false',],);
         /**
          The folder meson builds in, as the program named it.
          */
         const build = setup?.[1] ?? '';
         expect(compile,).toEqual(['compile', '-C', build,],);
         expect(install,).toEqual(['install', '--no-rebuild', '-C', build,],);
+        /**
+         Every call of `curl`, in order.
+         */
+        const downloads = await curlCalls(fixture,);
+        expect(downloads,).toHaveLength(1,);
+        expect(downloads[0]?.at(-1,),).toBe(ORCA_ARCHIVE_URL,);
+        /**
+         What the stand-in `sha256sum` was asked to check.
+         */
+        const checked = await readFile(join(fixture.records, SHA256SUM_CALLS,), 'utf8',);
+        expect(checked,).toContain(`${ORCA_ARCHIVE_SHA256}  `,);
+        expect(checked,).toContain(`${ARCHIVE}\n`,);
       },
     },),
     it({
-      name: 'builds nothing from an archive that differs from the checksums file',
+      name: 'builds nothing when sha256sum rejects the archive',
       fn: async function wrongSum() {
         await using fixture = await runnerWithOrca(OLD_VERSION,);
-        await serveRelease({ fixture, sha256: '0'.repeat(64,), },);
-        const run = await runInstaller({ fixture, inActions: 'true', },);
+        await serveRelease({ fixture, },);
+        const run = await runInstaller({ fixture, inActions: 'true', sha256sumExit: 1, },);
         expect(run.status,).toBe(1,);
         expect(await mesonCalls(fixture,),).toEqual([],);
       },
