@@ -15,6 +15,10 @@
 //! ```ts
 //! // The per-frame look resource and the uniform block the finishing shader reads.
 //! ```
+// The libraries behind these derives write code that stands, for the compiler, at the place of our own lines:
+// doc/troubleshooting/bevy-derives-for-shader-records-trip-two-clippy-rules.md.
+// Renaming a field only moves the finding, so this file holds nothing but such records.
+#![expect(clippy::shadow_reuse, reason = "ShaderType generates one `let` of the same name for each field and gives it the field's place")]
 
 /// What:
 ///     `use bevy::prelude::*;` brings Bevy's common names into scope,

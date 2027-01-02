@@ -242,6 +242,9 @@ pub struct DevToolsRecipePins {
     /// The dylint-link version word of the lock.
     /// The lock names no archive for it.
     pub dylint_link: String,
+    /// The cargo-ndk version word of the lock.
+    /// The lock names no archive for it.
+    pub cargo_ndk: String,
     /// The ripgrep row of the lock.
     pub ripgrep: DownloadedRelease,
     /// The sops row of the lock.

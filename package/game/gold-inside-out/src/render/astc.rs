@@ -221,7 +221,7 @@ impl Shades {
     /// }
     /// ```
     fn value(&self, v: Vec4) -> Vec4 {
-        return Vec4::from_array(v.to_array().map(|v| return self.near[v.round().clamp(0.0, 255.0) as usize].1 as f32))
+        return Vec4::from_array(v.to_array().map(|channel| return self.near[channel.round().clamp(0.0, 255.0) as usize].1 as f32))
     }
 }
 /// What:
@@ -351,17 +351,17 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
     let Some(weight) = seen_only(&mut p) else { return flat((p.iter().sum::<Vec4>() / 16.0).to_array().map(|v| return v as u8)) };
     let solid = four.iter().all(|q| return q[3] == 255);
     let (shades, to): (&Shades, &[(u8, u8)]) = if solid { (&SOLID, &SIXTEEN) } else { (&CLEAR, &TWELVE) };
-    let (a, b) = line(&p, &weight);
-    let (mut a, mut b) = (shades.value(a), shades.value(b));
+    let (line_a, line_b) = line(&p, &weight);
+    let (mut a, mut b) = (shades.value(line_a), shades.value(line_b));
     let (mut at, mut off) = steps(&p, &weight, a, b, to);
     for _ in 0..2 {
-        let Some((c, d)) = ends(&p, &weight, |i| return to[at[i] as usize].0 as f32 / 64.0) else { break };
-        let (c, d) = (shades.value(c), shades.value(d));
-        let (t, o) = steps(&p, &weight, c, d, to);
+        let Some((end_a, end_b)) = ends(&p, &weight, |i| return to[at[i] as usize].0 as f32 / 64.0) else { break };
+        let (refit_a, refit_b) = (shades.value(end_a), shades.value(end_b));
+        let (t, o) = steps(&p, &weight, refit_a, refit_b, to);
         if o >= off {
             break;
         }
-        (a, b, at, off) = (c, d, t, o);
+        (a, b, at, off) = (refit_a, refit_b, t, o);
     }
     if off < 200.0 || solid {
         return write(a, b, at, None, solid);
@@ -392,9 +392,9 @@ fn block(four: &[[u8; 4]; 16]) -> [u8; 16] {
 /// and one through opacity.
 fn apart(p: &[Vec4; 16]) -> (Vec4, Vec4, [u8; 16], [u8; 16]) {
     let flat = p.map(|q| return q.truncate().extend(0.0));
-    let (a, b) = line(&flat, &p.map(|q| return q.w));
-    let (lo, hi) = p.iter().fold((255.0f32, 0.0f32), |(a, b), q| return (a.min(q.w), b.max(q.w)));
-    let (a, b) = (OUTLINE.value(a.truncate().extend(lo)), OUTLINE.value(b.truncate().extend(hi)));
+    let (colour_a, colour_b) = line(&flat, &p.map(|q| return q.w));
+    let (lo, hi) = p.iter().fold((255.0f32, 0.0f32), |(low, high), q| return (low.min(q.w), high.max(q.w)));
+    let (a, b) = (OUTLINE.value(colour_a.truncate().extend(lo)), OUTLINE.value(colour_b.truncate().extend(hi)));
     let pick = |from: f32, len: f32| return ((from / len.max(1e-6)) * 3.0 + 0.5).clamp(0.0, 3.0) as u8;
     let way: Vec3 = b.truncate() - a.truncate();
     return (a, b, p.map(|q| return pick((q.truncate() - a.truncate()).dot(way), way.length_squared())), p.map(|q| return pick(q.w - a.w, b.w - a.w)))
@@ -483,13 +483,12 @@ impl Bits {
 /// ```ts
 /// function write(a: Vec4, b: Vec4, at: number[], lit: number[] | null, solid: boolean): number[] { ... }
 /// ```
-fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, solid: bool) -> [u8; 16] {
+fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], mut lit: Option<[u8; 16]>, solid: bool) -> [u8; 16] {
     let (shades, steps): (&Shades, &[(u8, u8)]) = match (solid, lit) {
         (true, _) => (&SOLID, &SIXTEEN),
         (_, None) => (&CLEAR, &TWELVE),
         _ => (&OUTLINE, &FOUR),
     };
-    let mut lit = lit;
     // The brighter end is always the second one. The other way round means something else.
     if b.truncate().element_sum() < a.truncate().element_sum() {
         std::mem::swap(&mut a, &mut b);
@@ -524,8 +523,8 @@ fn write(mut a: Vec4, mut b: Vec4, mut at: [u8; 16], lit: Option<[u8; 16]>, soli
     match (steps.len(), lit) {
         (12, _) => back.list(&at.map(|k| return steps[k as usize].1), 2),
         (_, None) => at.iter().for_each(|k| back.put(*k as u32, 4)),
-        (_, Some(lit)) => {
-            for (c, o) in at.iter().zip(&lit) {
+        (_, Some(opacity)) => {
+            for (c, o) in at.iter().zip(&opacity) {
                 back.put(*c as u32, 2);
                 back.put(*o as u32, 2);
             }

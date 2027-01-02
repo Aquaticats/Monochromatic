@@ -48,7 +48,7 @@ fn places_and_pictures_agree() {
         return (n >> 16) as usize % k
     };
     for _ in 0..4000 {
-        let v = dice(90);
+        let picked = dice(90);
         let side = if dice(3) == 0 { SIDE } else { SIDE / 2 };
         for one in &mut c.views {
             (one.want, one.seen) = (one.want * 0.98, false);
@@ -56,36 +56,36 @@ fn places_and_pictures_agree() {
         for _ in 0..4 {
             c.views[dice(90)].seen = true;
         }
-        c.views[v].want = 0.2 + dice(100) as f32 * 0.01;
-        let Some(at) = c.spot(side, c.views[v].want) else {
+        c.views[picked].want = 0.2 + dice(100) as f32 * 0.01;
+        let Some(at) = c.spot(side, c.views[picked].want) else {
             // Nothing there shows less than half as much, unless it is seen.
-            let want = c.views[v].want * 0.5;
-            let less = |v: &Option<usize>| return v.is_none_or(|v| return !c.views[v].seen && c.views[v].want < want);
+            let want = c.views[picked].want * 0.5;
+            let less = |slot: &Option<usize>| return slot.is_none_or(|taken| return !c.views[taken].seen && c.views[taken].want < want);
             assert!(c.layers.iter().all(|l| match l {
-                Sheet::Whole(v) => return !less(v),
+                Sheet::Whole(slot) => return !less(slot),
                 Sheet::Four(four) => if side == SIDE { return !four.iter().all(less) } else { return !four.iter().any(less) },
             }));
             continue;
         };
         assert_eq!(at.quarter.is_some(), side < SIDE);
-        let seen: Vec<usize> = (0..c.views.len()).filter(|&o| return o != v && c.views[o].seen && c.views[o].at.is_some()).collect();
-        c.put(v, side, at);
+        let seen: Vec<usize> = (0..c.views.len()).filter(|&o| return o != picked && c.views[o].seen && c.views[o].at.is_some()).collect();
+        c.put(picked, side, at);
         assert!(seen.iter().all(|&o| return c.views[o].at.is_some()), "a picture that is seen was thrown out");
         let mut there = 0;
         for (l, sheet) in c.layers.iter().enumerate() {
             let list: Vec<(Option<usize>, Option<usize>)> = match *sheet {
-                Sheet::Whole(v) => vec![(v, None)],
+                Sheet::Whole(slot) => vec![(slot, None)],
                 Sheet::Four(four) => (0..4).map(|q| return (four[q], Some(q))).collect(),
             };
-            for (v, quarter) in list {
-                if let Some(v) = v {
-                    assert_eq!(c.views[v].at, Some(Spot { layer: l, quarter }));
-                    assert_eq!(c.views[v].side, if quarter.is_some() { SIDE / 2 } else { SIDE });
+            for (slot, quarter) in list {
+                if let Some(taken) = slot {
+                    assert_eq!(c.views[taken].at, Some(Spot { layer: l, quarter }));
+                    assert_eq!(c.views[taken].side, if quarter.is_some() { SIDE / 2 } else { SIDE });
                     there += 1;
                 }
             }
         }
-        assert_eq!(there, c.views.iter().filter(|v| return v.at.is_some()).count());
+        assert_eq!(there, c.views.iter().filter(|view| return view.at.is_some()).count());
     }
     assert!(c.views.iter().filter(|v| return v.at.is_some()).count() > 12);
 }
@@ -159,12 +159,12 @@ fn making() {
     for (p, side) in [(Pic::Kestrel, SIDE), (Pic::Tempest, SIDE), (Pic::Wraith, SIDE), (Pic::Wraith, SIDE / 2), (Pic::Mine, SIDE / 2)] {
         let g = grid(p as usize);
         let v = first(p as usize) + (g.y / 2 * g.x + g.x / 3) as usize;
-        let t = std::time::Instant::now();
+        let drawing_start = std::time::Instant::now();
         let (m, i, j) = which(v);
         bake::draw_fast(&Model { views: views(m), ..all[m] }, i, j, side);
-        let a = t.elapsed().as_secs_f32();
-        let t = std::time::Instant::now();
+        let a = drawing_start.elapsed().as_secs_f32();
+        let making_start = std::time::Instant::now();
         make(&all, v, side);
-        println!("{p:?} at {side}: {:.2} s, of that {a:.2} to draw", t.elapsed().as_secs_f32());
+        println!("{p:?} at {side}: {:.2} s, of that {a:.2} to draw", making_start.elapsed().as_secs_f32());
     }
 }

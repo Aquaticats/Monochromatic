@@ -32,6 +32,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
@@ -126,6 +127,16 @@ const IMAGES_DIR = join(
 );
 
 /**
+ Folder mvm keeps compiled dev-tools program archives in.
+ */
+const COMPILED_PROGRAMS_DIR = join(
+  home,
+  'cache',
+  'mvm',
+  'compiled-programs',
+);
+
+/**
  Folder mvm keeps each machine's folder and disk in.
  */
 const MACHINES_DIR = join(
@@ -210,6 +221,8 @@ assertMvmFoldersInsideHome({
   mvmFolders: mvm,
 },);
 const {
+  COMPILED_PROGRAM_BUILDER_ENV,
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
   claimDevToolsTemplateBake,
   devToolsRecipeOf,
   IMAGES,
@@ -357,6 +370,13 @@ async function resetWorld(): Promise<void> {
   await Promise.all([
     rm(
       IMAGES_DIR,
+      {
+        force: true,
+        recursive: true,
+      },
+    ),
+    rm(
+      COMPILED_PROGRAMS_DIR,
       {
         force: true,
         recursive: true,
@@ -1016,6 +1036,150 @@ await describe({
              */
             const alpineBasePath = join(IMAGES_DIR, ALPINE.fileName,);
             expect(await contentOf(alpineBasePath,),).toBe(replacement,);
+            expect(await conversionsRan(),).toBe(1,);
+          },
+        },),
+        it({
+          name: 'an update whose program build hangs still renews the images that do not need it and ends red',
+          fn: async ctx => {
+            await resetWorld();
+            await seedPlainImage({ spec: ALPINE, },);
+            /**
+             Seeded base image bytes of Ubuntu.
+             */
+            const before = baseBytesOf(UBUNTU,);
+            await writeFile(
+              join(
+                IMAGES_DIR,
+                UBUNTU.fileName,
+              ),
+              before,
+            );
+            /**
+             Current dev-tools recipe digest of the copied lock.
+             */
+            const { digest, } = withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+              system: 'ubuntu',
+            },);
+            /**
+             Old dev-tools template stale only by Ubuntu's new base image.
+             */
+            const oldTemplate = join(
+              IMAGES_DIR,
+              `template-ubuntu-2026-12-23T00-00-00.000Z-${digest}.qcow2`,
+            );
+            await writeFile(
+              oldTemplate,
+              'old dev-tools template bytes\n',
+            );
+            await writeTemplateBakeRecord({
+              record: {
+                bakeRecipeDigest: digest,
+                bakedAt: new Date().toISOString(),
+                baseImageDigest: sha256Of(before,),
+                version: TEMPLATE_BAKE_RECORD_VERSION,
+              },
+              templatePath: oldTemplate,
+            },);
+            /**
+             Replacement bytes for both images.
+             */
+            const alpineReplacement = replacementBytesOf(ALPINE,);
+            const ubuntuReplacement = replacementBytesOf(UBUNTU,);
+            setFixedDigest(
+              ctx,
+              ALPINE,
+              alpineReplacement,
+            );
+            setFixedDigest(
+              ctx,
+              UBUNTU,
+              ubuntuReplacement,
+            );
+            await writeScenario('virsh-state-alpine-while-ubuntu-program-hangs',);
+            /**
+             Scripted answers: both publishers offer replacement bytes.
+             */
+            const fetched = scriptedFetch(new Map<string, string>([
+              [ALPINE.url, alpineReplacement,],
+              [UBUNTU.url, ubuntuReplacement,],
+            ],),);
+            ctx.sinon.stub(globalThis, 'fetch',)
+              .callsFake(fetched.fetch,);
+            /**
+             Stand-in builder that runs a real rented-machine build attempt with a hanging provider.
+             */
+            const hangBuilderPath = join(
+              home,
+              'hang-compiled-builder.ts',
+            );
+            /**
+             File the hanging builder records what its build threw.
+             */
+            const hangBuilderErrorPath = join(
+              home,
+              'hang-compiled-builder-error.txt',
+            );
+            await writeFile(
+              hangBuilderPath,
+              `import { writeFileSync, } from 'node:fs';
+import { buildOnRentedMachine, } from ${JSON.stringify(new URL('../dist/final/node/index.mjs', import.meta.url,).href,)};
+const [name, key, release, url, sha256, destinationPath,] = process.argv.slice(2);
+const provider = {
+  kind: 'beam-container',
+  name: 'stand-in',
+  async create() {},
+  async build() { await new Promise(function never(_resolve) {}); },
+  async fetch() { return Buffer.alloc(0); },
+  async destroy() {},
+};
+try {
+  await buildOnRentedMachine({
+    destinationPath,
+    key,
+    program: { base: 'ubuntu-26.04', buildLines: ['true'], name, release, sha256, url },
+    providers: [provider],
+  });
+} catch (error) {
+  writeFileSync(${JSON.stringify(hangBuilderErrorPath,)}, String(error));
+  process.exitCode = 1;
+}
+`,
+            );
+            using _env = withEnvironmentVariables({
+              changes: [
+                {
+                  name: COMPILED_PROGRAM_BUILDER_ENV,
+                  value: JSON.stringify([process.execPath, hangBuilderPath,],),
+                },
+                {
+                  name: COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
+                  value: '200',
+                },
+              ],
+            },);
+            await using _only = await onlyImages('ubuntu,alpine',);
+
+            const error: unknown = await (async function tryUpdate(): Promise<unknown> {
+              try {
+                await update({ onlyWhatChanged: true, },);
+              }
+              catch (reason: unknown) {
+                return reason;
+              }
+              throw new Error('the update did not end red',);
+            })();
+
+            expect(error,).toBeInstanceOf(Error,);
+            const { message, } = error as Error;
+            expect(message,).toContain('ubuntu',);
+            expect(await contentOf(hangBuilderErrorPath,),).toContain('the build of git 2.56.1',);
+            /**
+             Path of Alpine's cached base image.
+             */
+            const alpineBasePath = join(IMAGES_DIR, ALPINE.fileName,);
+            expect(await contentOf(alpineBasePath,),).toBe(alpineReplacement,);
             expect(await conversionsRan(),).toBe(1,);
           },
         },),

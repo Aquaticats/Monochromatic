@@ -41,6 +41,7 @@ use super::what_the_disk_answered::{
 use super::what_a_package_folder_holds::{
     PackageKind,
     package_kind_of,
+    package_needs_android_ndk,
     package_needs_android_sdk,
 };
 
@@ -78,6 +79,8 @@ use super::need_reasons::{
 struct AddedPackage {
     /// Whether the folder needs the Android SDK and Java.
     android: bool,
+    /// Whether the folder builds native code with the Android NDK.
+    android_ndk: bool,
     /// Which manifests the folder holds.
     kind: PackageKind,
     /// The folder value as `--needs` spelled it.
@@ -105,6 +108,7 @@ fn added_package_of(
     }
     return Ok(AddedPackage {
         android: package_needs_android_sdk(value, lock_root, answers),
+        android_ndk: package_needs_android_ndk(value, lock_root, answers),
         kind: package_kind_of(lock_root, value, answers),
         value: String::from(value),
     });
@@ -138,6 +142,10 @@ pub(crate) fn apply_added_needs(
             "rust" => reasons.add_rust(format!("--needs {value}")),
             "npm" => reasons.add_npm(format!("--needs {value}")),
             "android" => reasons.add_android(format!("--needs {value}")),
+            "android-ndk" => {
+                reasons.add_android(format!("--needs {value}"));
+                reasons.add_android_ndk(format!("--needs {value}"));
+            }
             "pinned-tools" => reasons.add_pinned_tool(format!("--needs {value}")),
             "java" => reasons.add_java(format!("--needs {value}")),
             "windows-target" => reasons.add_windows_target(format!("--needs {value}")),
@@ -184,7 +192,11 @@ pub(crate) fn apply_added_needs(
         if added.android {
             reasons.add_android(added.value.clone());
         }
-        if !added.kind.rust && !added.kind.javascript && !added.android {
+        if added.android_ndk {
+            reasons.add_android(added.value.clone());
+            reasons.add_android_ndk(added.value.clone());
+        }
+        if !added.kind.rust && !added.kind.javascript && !added.android && !added.android_ndk {
             reasons.add_pinned_tool(added.value.clone());
         }
     }

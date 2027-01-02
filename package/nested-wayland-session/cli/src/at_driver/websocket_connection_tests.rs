@@ -4,6 +4,8 @@ use std::io::Read;
 use std::io::Write;
 use std::net::TcpListener;
 use std::net::TcpStream;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::TryRecvError;
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -20,12 +22,14 @@ use crate::at_driver::websocket_close::MAXIMUM_CLOSE_REASON_BYTES;
 use crate::at_driver::websocket_close::close_frame;
 use crate::at_driver::websocket_handshake::MAXIMUM_MESSAGE_BYTES;
 use crate::at_driver::websocket_handshake::websocket_config;
+use crate::control::EVENT_LOOP_WAIT_BOUND;
 
 const TEST_SECRET: &str = "secret";
 
 struct TestConnection {
     stream: TcpStream,
     channel: Channel<AtDriverEvent>,
+    outbound: std::sync::mpsc::SyncSender<Outbound>,
     join: JoinHandle<()>,
 }
 
@@ -36,7 +40,13 @@ fn spawn_connection(secret: &str) -> (u16, Channel<AtDriverEvent>, JoinHandle<()
     let secret_text = secret.to_string();
     let join = std::thread::spawn(move || {
         let (stream, _address) = listener.accept().expect("accept test connection");
-        serve_connection(stream, secret_text, 7, sender);
+        serve_connection(
+            Arc::new(stream),
+            secret_text,
+            7,
+            sender,
+            Arc::new(AtomicBool::new(false)),
+        );
     });
     return (port, channel, join);
 }
@@ -56,18 +66,7 @@ fn build_upgrade_request(
     return request;
 }
 
-fn send_request_and_read_head(
-    port: u16,
-    request: &str,
-) -> (TcpStream, String) {
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
-    stream
-        .set_read_timeout(Some(Duration::from_secs(5)))
-        .expect("set test read timeout");
-    stream
-        .write_all(request.as_bytes())
-        .expect("write handshake request");
-    stream.flush().expect("flush handshake request");
+fn read_head(stream: &mut TcpStream) -> String {
     let mut response = Vec::new();
     let mut byte = [0_u8; 1];
     loop {
@@ -88,7 +87,23 @@ fn send_request_and_read_head(
             Err(_error) => break,
         }
     }
-    return (stream, String::from_utf8_lossy(&response).into_owned());
+    return String::from_utf8_lossy(&response).into_owned();
+}
+
+fn send_request_and_read_head(
+    port: u16,
+    request: &str,
+) -> (TcpStream, String) {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("set test read timeout");
+    stream
+        .write_all(request.as_bytes())
+        .expect("write handshake request");
+    stream.flush().expect("flush handshake request");
+    let head = read_head(&mut stream);
+    return (stream, head);
 }
 
 fn probe_handshake(
@@ -105,7 +120,28 @@ fn probe_handshake(
 fn open_connection() -> TestConnection {
     let (port, channel, join) = spawn_connection(TEST_SECRET);
     let request = build_upgrade_request(port, "/secret/session", None);
-    let (stream, head) = send_request_and_read_head(port, &request);
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .expect("set test read timeout");
+    stream
+        .write_all(request.as_bytes())
+        .expect("write handshake request");
+    stream.flush().expect("flush handshake request");
+    let outbound = match next_event(&channel, Duration::from_secs(5)) {
+        AtDriverEvent::Connected {
+            outbound,
+            acknowledged,
+            ..
+        } => {
+            acknowledged
+                .send(())
+                .expect("acknowledge the connection for the compositor");
+            outbound
+        }
+        other => panic!("expected Connected, got {other:?}"),
+    };
+    let head = read_head(&mut stream);
     assert!(
         head.starts_with("HTTP/1.1 101 "),
         "the accepted handshake must upgrade: {head}"
@@ -118,6 +154,7 @@ fn open_connection() -> TestConnection {
     return TestConnection {
         stream,
         channel,
+        outbound,
         join,
     };
 }
@@ -139,16 +176,6 @@ fn next_event(
             }
             Err(TryRecvError::Disconnected) => panic!("the AT Driver event channel closed"),
         }
-    }
-}
-
-fn connected_outbound(channel: &Channel<AtDriverEvent>) -> std::sync::mpsc::SyncSender<Outbound> {
-    match next_event(channel, Duration::from_secs(5)) {
-        AtDriverEvent::Connected {
-            outbound,
-            ..
-        } => return outbound,
-        other => panic!("expected Connected, got {other:?}"),
     }
 }
 
@@ -335,7 +362,6 @@ fn handshake_refuses_invalid_upgrade_requests_before_upgrade() {
 #[test]
 fn connection_accepts_handshake_without_query_or_origin() {
     let connection = open_connection();
-    let _outbound = connected_outbound(&connection.channel);
     let mut stream = connection.stream;
     send_masked_frame(&mut stream, 0x88, &close_frame_payload(1000, ""));
     let (code, _reason) = read_close_frame(&mut stream);
@@ -346,7 +372,6 @@ fn connection_accepts_handshake_without_query_or_origin() {
 #[test]
 fn connection_delivers_text_and_binary_and_answers_ping() {
     let connection = open_connection();
-    let _outbound = connected_outbound(&connection.channel);
     let mut stream = connection.stream;
 
     send_masked_frame(&mut stream, 0x81, b"hello");
@@ -390,7 +415,6 @@ fn connection_delivers_text_and_binary_and_answers_ping() {
 #[test]
 fn connection_rejects_unmasked_and_reserved_bit_frames_with_1002() {
     let unmasked_connection = open_connection();
-    let _unmasked_outbound = connected_outbound(&unmasked_connection.channel);
     let mut unmasked_stream = unmasked_connection.stream;
     send_raw_frame(&mut unmasked_stream, 0x81, b"hello");
     let (unmasked_code, _unmasked_reason) = read_close_frame(&mut unmasked_stream);
@@ -406,7 +430,6 @@ fn connection_rejects_unmasked_and_reserved_bit_frames_with_1002() {
         .expect("unmasked handler exits");
 
     let reserved_connection = open_connection();
-    let _reserved_outbound = connected_outbound(&reserved_connection.channel);
     let mut reserved_stream = reserved_connection.stream;
     send_masked_frame(&mut reserved_stream, 0xc1, b"hello");
     let (reserved_code, _reserved_reason) = read_close_frame(&mut reserved_stream);
@@ -425,7 +448,6 @@ fn connection_rejects_unmasked_and_reserved_bit_frames_with_1002() {
 #[test]
 fn connection_rejects_oversized_frame_from_header_with_1009() {
     let connection = open_connection();
-    let _outbound = connected_outbound(&connection.channel);
     let mut stream = connection.stream;
     send_declared_length_header(&mut stream, MAXIMUM_MESSAGE_BYTES as u64 + 1);
     let (code, reason) = read_close_frame(&mut stream);
@@ -448,7 +470,6 @@ fn connection_rejects_oversized_frame_from_header_with_1009() {
 #[test]
 fn connection_rejects_oversized_fragmented_message_with_1009() {
     let connection = open_connection();
-    let _outbound = connected_outbound(&connection.channel);
     let mut stream = connection.stream;
     let half = MAXIMUM_MESSAGE_BYTES / 2 + 1;
     let first_fragment = vec![b'a'; half];
@@ -475,7 +496,6 @@ fn connection_rejects_oversized_fragmented_message_with_1009() {
 #[test]
 fn connection_rejects_invalid_utf8_with_1007_and_bad_close_payload_with_1002() {
     let utf8_connection = open_connection();
-    let _utf8_outbound = connected_outbound(&utf8_connection.channel);
     let mut utf8_stream = utf8_connection.stream;
     send_masked_frame(&mut utf8_stream, 0x81, &[0xff, 0xfe]);
     let (utf8_code, _utf8_reason) = read_close_frame(&mut utf8_stream);
@@ -484,7 +504,6 @@ fn connection_rejects_invalid_utf8_with_1007_and_bad_close_payload_with_1002() {
     utf8_connection.join.join().expect("utf8 handler exits");
 
     let close_connection = open_connection();
-    let _close_outbound = connected_outbound(&close_connection.channel);
     let mut close_stream = close_connection.stream;
     send_masked_frame(&mut close_stream, 0x88, &[0x03]);
     let (close_code, _close_reason) = read_close_frame(&mut close_stream);
@@ -499,7 +518,6 @@ fn connection_rejects_invalid_utf8_with_1007_and_bad_close_payload_with_1002() {
 #[test]
 fn connection_refuses_disallowed_peer_close_code_with_1002() {
     let connection = open_connection();
-    let _outbound = connected_outbound(&connection.channel);
     let mut stream = connection.stream;
     send_masked_frame(&mut stream, 0x88, &close_frame_payload(1005, "status"));
     let (code, _reason) = read_close_frame(&mut stream);
@@ -514,7 +532,7 @@ fn connection_refuses_disallowed_peer_close_code_with_1002() {
 #[test]
 fn connection_closes_with_1011_when_main_queues_a_broken_helper_close() {
     let connection = open_connection();
-    let outbound = connected_outbound(&connection.channel);
+    let outbound = connection.outbound.clone();
     let mut stream = connection.stream;
     outbound
         .try_send(Outbound::Close {
@@ -554,4 +572,52 @@ fn close_frame_truncates_reason_within_the_control_frame_limit() {
     let short = close_frame(1000, "normal");
     assert_eq!(short.code, CloseCode::Normal);
     assert_eq!(short.reason, "normal");
+}
+
+#[test]
+fn handshake_is_refused_when_the_compositor_does_not_take_the_connection() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind test listener");
+    let port = listener.local_addr().expect("read listener address").port();
+    let (sender, _receiver) = channel::<AtDriverEvent>();
+    let secret_text = TEST_SECRET.to_string();
+    let join = std::thread::spawn(move || {
+        let (stream, _address) = listener.accept().expect("accept test connection");
+        serve_connection(
+            Arc::new(stream),
+            secret_text,
+            7,
+            sender,
+            Arc::new(AtomicBool::new(false)),
+        );
+    });
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect test client");
+    stream
+        .set_read_timeout(Some(EVENT_LOOP_WAIT_BOUND + Duration::from_secs(5)))
+        .expect("set test read timeout");
+    let request = build_upgrade_request(port, "/secret/session", None);
+    stream
+        .write_all(request.as_bytes())
+        .expect("write handshake request");
+    stream.flush().expect("flush handshake request");
+    let mut head = Vec::new();
+    let mut byte = [0_u8; 1];
+    loop {
+        match stream.read(&mut byte) {
+            Ok(0) => break,
+            Ok(_count) => {
+                head.push(byte[0]);
+                if head.windows(4).any(|window| return window == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            Err(_error) => break,
+        }
+    }
+    drop(stream);
+    join.join().expect("connection handler exits");
+    let text = String::from_utf8_lossy(&head);
+    assert!(
+        text.starts_with("HTTP/1.1 503 "),
+        "a handshake no compositor took must hear an HTTP refusal: {text}"
+    );
 }
