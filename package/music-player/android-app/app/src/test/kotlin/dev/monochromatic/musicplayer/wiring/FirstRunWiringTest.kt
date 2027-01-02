@@ -306,7 +306,11 @@ class FirstRunWiringTest {
         )
     }
 
-    /** Returns the nodes Android gives TalkBack, in the order the provider lists them. */
+    /**
+     * Returns the nodes Android gives TalkBack in the order a listener meets them: a node, then its children in
+     * their listed order, depth first. Level by level would meet a shallow button before a message nested in the
+     * words' own scroll area, which is not the order TalkBack moves through the tree.
+     */
     private fun readingOrderTalkBackNodes(view: View): List<TalkBackNode> {
         val provider = view.accessibilityNodeProvider ?: error("the Compose view has no accessibility node provider")
         val found: MutableList<TalkBackNode> = mutableListOf()
@@ -320,11 +324,12 @@ class FirstRunWiringTest {
             val info: android.view.accessibility.AccessibilityNodeInfo =
                 provider.createAccessibilityNodeInfo(id) ?: continue
             found += TalkBackNode(id, info)
-            for (index in 0 until info.childCount) {
+            // Children last first, so the first listed child is visited next, before its siblings' subtrees.
+            for (index in info.childCount - 1 downTo 0) {
                 val packed: Long = info.javaClass
                     .getMethod("getChildId", Integer.TYPE)
                     .invoke(info, index) as Long
-                pending.addLast((packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt())
+                pending.addFirst((packed ushr (Long.SIZE_BITS - Int.SIZE_BITS)).toInt())
             }
         }
         return found
