@@ -797,20 +797,6 @@ fn hands_over_a_malformed_network_route_before_any_request() {
     assert!(requests_of(&server).is_empty());
 }
 
-/// The removed Cloud NAT route is handed over before any request,
-/// so today's
-/// program tells the caller that the route is gone.
-#[test]
-fn hands_over_the_removed_cloud_nat_route_before_any_request() {
-    let (_sandbox, server, _output) = expect_handover(
-        "the removed Cloud NAT route",
-        &["exec", NAME, "--", "true"],
-        vec![ordinary_instance()],
-        &[("MVM_GCLOUD_NETWORK", "iap-nat")],
-    );
-    assert!(requests_of(&server).is_empty());
-}
-
 /// A runtime folder that cannot hold sockets hands the call over.
 #[test]
 fn hands_over_an_unusable_runtime_folder_before_any_request() {

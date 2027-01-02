@@ -162,7 +162,7 @@ const UNUSABLE_PATH_CHARACTERS: [char; 7] = ['%', ' ', '\t', '\n', '"', '\'', '\
 /// ```ts
 /// function gcloudNetworkRoute(): 'iap-nat' | 'external-ip' { ... }
 /// ```
-fn network_route(who: &WhoAsked) -> Option<String> {
+pub(crate) fn network_route(who: &WhoAsked) -> Option<String> {
     let raw: &str = who.environment_text(GCLOUD_NETWORK_ENV).unwrap_or_default();
     let trimmed: &str = trim_javascript(raw);
     if trimmed.is_empty() {
