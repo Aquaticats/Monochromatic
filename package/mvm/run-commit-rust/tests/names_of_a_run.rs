@@ -225,6 +225,8 @@ fn fixture_inputs(scratch: &Path) -> (Vec<Prepared>, Vec<Value>) {
     ];
     let non_git = scratch.join("not-a-repo");
     std::fs::create_dir_all(non_git.as_path()).expect("the non-repository folder must be made");
+    std::fs::write(non_git.join(".git"), "gitdir: /nonexistent\n")
+        .expect("the broken Git link must stop Git finding the repository above");
     let non_git = Prepared {
         root: non_git.to_string_lossy().into_owned(),
         top_stdout: None,
