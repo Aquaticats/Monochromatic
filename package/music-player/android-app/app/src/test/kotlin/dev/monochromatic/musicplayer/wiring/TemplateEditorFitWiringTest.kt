@@ -419,6 +419,43 @@ class TemplateEditorFitWiringTest {
         assertHelpLineFits(paneLeftDp = 0f, paneWidthDp = NARROW_PANE_WIDTH_DP)
     }
 
+    /** A help line that appears after the page opens moves the Fields heading down with it. */
+    private fun assertHelpAppearingAfterOpenMovesTheHeading(paneLeftDp: Float, paneWidthDp: Float) {
+        /** The focused state whose caret sits inside tf(. */
+        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
+        /** The help the editor shows for that caret. */
+        val help = state.help ?: error("the caret inside tf( shows help")
+        /** Text scale changed by the two arms. */
+        val scale = mutableStateOf(ORDINARY_TEXT_SCALE)
+        showEditor(templateText = HELP_TEMPLATE, fontScale = scale)
+        placeCaret(HELP_CARET)
+        for (nextScale in scales()) {
+            /** The arm named in each failure message. */
+            val context = "width $paneWidthDp dp, scale $nextScale"
+            scale.value = nextScale
+            composeTestRule.waitForIdle()
+            placeCaret(HELP_CARET)
+            /** Bounds of the argument sentence under the signature. */
+            val description = boundsOf(hasText(help.description))
+            assertInsidePane(description, paneLeftDp, paneWidthDp, "the help sentence", context)
+            /** Bounds of the Fields heading that follows the field. */
+            val heading = boundsOf(hasText("Fields"))
+            /** Bounds of the reserved area under the field. */
+            val supportArea = boundsOf(hasTestTag("support-area"))
+            /** Bounds of the help block inside the reserved area. */
+            val helpBlock = boundsOf(hasTestTag("help-block"))
+            assertTrue("the Fields heading at ${heading.top.value} stays below the help ending at ${description.bottom.value} " +
+                "(support area $supportArea, help block $helpBlock) ($context)",
+                heading.top.value >= description.bottom.value - FIT_SLACK_DP)
+        }
+    }
+
+    /** The help line that appears after the page opens moves the Fields heading with it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHelpAppearingAfterOpenMovesTheHeadingAtBothTextScalesOnANarrowWindow() {
+        assertHelpAppearingAfterOpenMovesTheHeading(paneLeftDp = 0f, paneWidthDp = NARROW_PANE_WIDTH_DP)
+    }
+
     /** The help line fits in the wide editor pane beside the Settings list. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = WIDE_QUALIFIER)
