@@ -15,12 +15,7 @@ import {
   resolve,
 } from 'node:path';
 import {
-  INTERPRETER_NAME,
-  UNIT_FOLDER_PARTS,
-  pathNamedOnPath,
   renderUnit,
-  requireMainCheckout,
-  unitFolderOf,
 } from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
 import type { RunCommand, } from './run-command.ts';
@@ -32,7 +27,7 @@ export {
   renderUnit,
   requireMainCheckout,
   unitFolderOf,
-};
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 
 //region The names and paths of the units
 

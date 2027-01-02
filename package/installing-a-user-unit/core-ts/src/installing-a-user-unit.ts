@@ -20,6 +20,7 @@ import {
 import type {
   RunCommand,
 } from './a-command-of-the-machine.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 
 //region Constants
 
@@ -309,21 +310,10 @@ export async function writeFileOnlyWhenItDiffers({
   readonly text: string;
 },): Promise<WrittenUnit> {
   /**
-   What the file holds now, absent when no file is there.
+   What the file holds now, or the marker that it is not there.
    */
-  let current: string | undefined;
-  try {
-    current = await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error) {
-    if (!((typeof error === 'object') && (error !== null) && ('code' in error) && (error.code === 'ENOENT'))) {
-      throw error;
-    }
-  }
-  if (current === text) {
+  const current = await textOfFileOrAbsent(path,);
+  if ((current !== NO_FILE_TEXT) && (current === text)) {
     return {
       path,
       written: false,
@@ -337,6 +327,40 @@ export async function writeFileOnlyWhenItDiffers({
     path,
     written: true,
   };
+}
+
+/**
+ The marker that no file is there to read.
+ */
+const NO_FILE_TEXT: unique symbol = Symbol('installing-a-user-unit/no-file-text',);
+
+/**
+ Reads a file's text, or answers the marker that no file is there.
+
+ @param path - the file to read
+
+ @returns its text, or the marker when it does not exist
+
+ @throws whichever filesystem error reading gives for anything other than a missing file
+
+ @example
+ ```ts
+ const current = await textOfFileOrAbsent('/home/a/.config/systemd/user/x.service');
+ ```
+ */
+async function textOfFileOrAbsent(path: string,): Promise<string | typeof NO_FILE_TEXT> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (errorCodeOf(error,) === 'ENOENT') {
+      return NO_FILE_TEXT;
+    }
+    throw error;
+  }
 }
 
 //endregion Writing a unit file only when it differs

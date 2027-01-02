@@ -31,6 +31,28 @@ import {
   writeFileOnlyWhenItDiffers,
 } from '../dist/final/node/index.mjs';
 
+/**
+ Runs one action that must refuse, and answers the error it threw so a case can read its message.
+
+ @param action - the action that must throw
+
+ @returns the thrown error, or an error saying the action did not throw
+
+ @example
+ ```ts
+ const caught = await caughtErrorOf(async () => await requireMainCheckout({ repository: '/x', run, },));
+ ```
+ */
+async function caughtErrorOf(action: () => Promise<unknown>,): Promise<Error> {
+  try {
+    await action();
+    return new Error('the action returned without an error',);
+  }
+  catch (error) {
+    return Error.isError(error,) ? error : new Error(String(error,),);
+  }
+}
+
 await describe({
   name: 'installing a user unit',
   children: [
@@ -39,7 +61,7 @@ await describe({
       children: [
         it({
           name: 'replaces every placeholder and refuses an unpaired at sign or a missing value',
-          fn: () => {
+          fn: async () => {
             expect(renderUnit({ template: 'a @ONE@ b @TWO@', values: { ONE: 'x', TWO: 'y', }, },),).toBe('a x b y',);
             expect(function unpaired() {
               return renderUnit({ template: 'a @ONE b', values: { ONE: 'x', }, },);
@@ -56,7 +78,7 @@ await describe({
       children: [
         it({
           name: 'derives the folder from the home and takes a named folder over it',
-          fn: () => {
+          fn: async () => {
             expect(unitFolderOf({ home: '/fixture/home', },),).toBe('/fixture/home/.config/systemd/user',);
             expect(unitFolderOf({ home: '/fixture/home', unitDirectory: '/fixture/units', },),).toBe('/fixture/units',);
           },
@@ -68,7 +90,7 @@ await describe({
       children: [
         it({
           name: 'takes the first line holding a path and refuses an empty answer with the program named',
-          fn: () => {
+          fn: async () => {
             expect(pathNamedOnPath({ found: '\n/usr/bin/node\n/opt/other\n', },),).toBe('/usr/bin/node',);
             expect(function empty() {
               return pathNamedOnPath({ found: '\n', program: 'node', },);
@@ -93,8 +115,7 @@ await describe({
                 };
               },
             },);
-            let caught: unknown;
-            try {
+            const caught = await caughtErrorOf(async function linkedWorktree() {
               await requireMainCheckout({
                 repository: '/repo/.claude/worktrees/one',
                 run: async function worktree(request: { readonly words: readonly string[] },) {
@@ -105,11 +126,8 @@ await describe({
                   };
                 },
               },);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect((caught as Error).message,).toContain('linked worktree',);
+            },);
+            expect(caught.message,).toContain('linked worktree',);
           },
         },),
       ],
@@ -125,23 +143,26 @@ await describe({
              The case's own folder.
              */
             const folder = await mkdtemp(join(scratchRoot(), 'unit-file-write-',),);
-            try {
-              /**
-               The file one case writes.
-               */
-              const path = join(folder, 'x.service',);
-              expect(await writeFileOnlyWhenItDiffers({ path, text: 'one', },),).toEqual({ path, written: true, },);
-              expect(await readFile(path, 'utf8',),).toBe('one',);
-              const old = new Date(1_700_000_000_000,);
-              await utimes(path, old, old,);
-              expect(await writeFileOnlyWhenItDiffers({ path, text: 'one', },),).toEqual({ path, written: false, },);
-              expect((await stat(path,)).mtimeMs,).toBe(old.getTime(),);
-              expect(await writeFileOnlyWhenItDiffers({ path, text: 'two', },),).toEqual({ path, written: true, },);
-              expect(await readFile(path, 'utf8',),).toBe('two',);
-            }
-            finally {
-              await rm(folder, { recursive: true, force: true, },);
-            }
+            /**
+             Removes the case's folder when it ends.
+             */
+            await using _folder = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await rm(folder, { recursive: true, force: true, },);
+              },
+            };
+            /**
+             The file one case writes.
+             */
+            const path = join(folder, 'x.service',);
+            expect(await writeFileOnlyWhenItDiffers({ path, text: 'one', },),).toEqual({ path, written: true, },);
+            expect(await readFile(path, 'utf8',),).toBe('one',);
+            const old = new Date(1_700_000_000_000,);
+            await utimes(path, old, old,);
+            expect(await writeFileOnlyWhenItDiffers({ path, text: 'one', },),).toEqual({ path, written: false, },);
+            expect((await stat(path,)).mtimeMs,).toBe(old.getTime(),);
+            expect(await writeFileOnlyWhenItDiffers({ path, text: 'two', },),).toEqual({ path, written: true, },);
+            expect(await readFile(path, 'utf8',),).toBe('two',);
           },
         },),
       ],
