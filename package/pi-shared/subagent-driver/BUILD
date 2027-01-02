@@ -14332,6 +14332,29 @@ adhoc_tool(
     log_output=True,
 )
 
+# The tests start a container of this image and pull none.
+adhoc_tool(
+    name="fetch.for-tests",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        """
+import { execFileSync, spawnSync } from 'node:child_process';
+const image = 'docker.io/library/node:26-slim';
+if (spawnSync('podman', ['image', 'exists', image]).status !== 0) execFileSync('podman', ['pull', '--quiet', image], { stdio: 'inherit' });
+""",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "XDG_RUNTIME_DIR"],
+    timeout=900,
+    log_output=True,
+)
+
 # What the checks of this package read, and the checks `pants test` runs. What each call means:
 # package/monorepo-task/pants-build/src/what-a-check-is.py
 package_reads(packages=["agent-harness-shared/shell-command-analyzer", "caught-value/core", "desktop-notification/core", "env-local-json/core", "environment/checkout-folders-on-search-path", "installing-a-user-unit/core-ts", "logger/core", "mvm/cli", "ownership-marker/foreign-borrowed", "pi-shared/model-pool"], for_own_checks=["config/rolldown", "config/typescript", "terminal-recording/recorder", "test-harness/core", "test-harness/core-expect"], files_of=["desktop-notification/c-library", "desktop-notification/core-rust", "git-policy/cli", "shell-argument/core", "test-fixture/oxlint-test-import", "test-harness/core-matrix"])
