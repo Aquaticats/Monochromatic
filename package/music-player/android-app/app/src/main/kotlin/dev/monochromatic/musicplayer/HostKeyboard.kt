@@ -45,6 +45,7 @@ import dev.monochromatic.musicplayer.core.HostKeyDispatcher
 import dev.monochromatic.musicplayer.core.HostKeyInput
 import dev.monochromatic.musicplayer.core.HostKeyPress
 import dev.monochromatic.musicplayer.core.hostKeyCommandFor
+import dev.monochromatic.musicplayer.generated.PlayerStopState
 
 // What:     `private const val HOST_KEY_LOG_TAG: String = "HostKeyboard"` names the log tag of this binding.
 // Why:      The log filter can select only the keyboard decisions with this one tag.
@@ -268,6 +269,51 @@ val HostKeyLocalReveal: ProvidableCompositionLocal<Int> = compositionLocalOf { 0
 /** Callback that the Search query field calls with its focus state. */
 val HostKeyLocalSearchField: ProvidableCompositionLocal<(Boolean) -> Unit> = compositionLocalOf { { _ -> } }
 
-/** Focus requester of the top bar's Search button, so leaving Search can return focus to the control that opened it
- * (D79). */
-val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<FocusRequester?> = compositionLocalOf { null }
+// What:     `class SearchButtonFocusHolder` carries the generated Search button's focus stop and the return ask.
+// Why:      The header is drawn from the shared Slint files, so no Compose `FocusRequester` of ours can be
+//           attached to its button from outside; the generated stop itself is the only handle that can take the
+//           keyboard back, and the header republishes it on every composition because leaving Search takes the
+//           header out of the composition and a new stop is made on return (D79).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SearchButtonFocusHolder { stop: FocusStop | null = null; returnRequested = false; }
+// ```
+/** The generated Search button's focus stop, and whether leaving Search asked it to take the keyboard back (D79). */
+internal class SearchButtonFocusHolder {
+    // What:     `var stop: PlayerStopState?` is the focus stop of the header's Search button.
+    // Why:      The generated header publishes it after each composition, so a return can focus the stop that is
+    //           actually on screen now, never one a disposed header left behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stop: FocusStop | null;
+    // ```
+    /** Focus stop of the header's Search button, or null before the header first draws it. */
+    var stop: PlayerStopState? = null
+
+    // What:     `var returnRequested: Boolean` says that Search was just left by its visible Back.
+    // Why:      The header can only take the keyboard back once it composes again on the player, so the ask is
+    //           kept here until the header's own composition answers it; the host reads what is left as the
+    //           signal to fall back to its root instead (D79).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // returnRequested: boolean;
+    // ```
+    /** True while leaving Search waits for the header to give the keyboard to its Search button. */
+    var returnRequested: Boolean = false
+}
+
+// What:     `val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<SearchButtonFocusHolder?>` carries the
+//           holder to the generated header.
+// Why:      The host owns the question of when Search was left, and the header owns the stop that can answer it,
+//           so the holder passes between them without a new parameter on either (D79).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HostKeyLocalSearchButtonFocus = createContext<SearchButtonFocusHolder | null>(null);
+// ```
+/** Holder of the header Search button's focus stop on the part of the host that leaves Search (D79). */
+val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<SearchButtonFocusHolder?> =
+    compositionLocalOf { null }

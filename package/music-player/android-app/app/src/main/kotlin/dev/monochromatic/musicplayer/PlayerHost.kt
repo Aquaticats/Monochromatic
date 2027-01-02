@@ -155,6 +155,16 @@ import dev.monochromatic.musicplayer.core.measureDetailsValue
 import dev.monochromatic.musicplayer.core.measuresByIndex
 import dev.monochromatic.musicplayer.core.screenRowsOf
 import dev.monochromatic.musicplayer.core.railFor
+// What:     `import dev.monochromatic.musicplayer.generated.PlayerStopState` is the generated header button's
+//           focus stop record.
+// Why:      Leaving Search returns the keyboard to the header's Search button, whose stop the generated header
+//           drew and published; the host names that record type only to ask it for focus (D79).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PlayerStopState } from './generated/PlayerStop';
+// ```
+import dev.monochromatic.musicplayer.generated.PlayerStopState
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -678,8 +688,6 @@ fun playerHost(
     var keyZone: HostKeyZone by remember { mutableStateOf(HostKeyZone.NONE) }
     /** The list that a focus chord asked to take keyboard focus and has not yet done so, or null. */
     var pendingFocus: HostKeyZone? by remember { mutableStateOf<HostKeyZone?>(null) }
-    /** True when leaving Search should return focus to the top bar's Search button (D79). */
-    var returnFocusToSearchButton: Boolean by remember { mutableStateOf(false) }
     /** Callback that the lists report their focus through, kept across frames so readers stay valid. */
     val reportKeyZone: (HostKeyZone, Boolean) -> Unit = remember {
         { zone: HostKeyZone, focused: Boolean ->
@@ -700,8 +708,8 @@ fun playerHost(
     var folderRevealToken: Int by remember { mutableIntStateOf(0) }
     /** Focus requester of the host root, which takes the player's keys when no control holds focus. */
     val rootFocusRequester: FocusRequester = remember { FocusRequester() }
-    /** Focus requester of the top bar's Search button, which takes focus back when Search closes (D79). */
-    val searchButtonFocusRequester: FocusRequester = remember { FocusRequester() }
+    /** Holder of the header Search button's focus stop, which takes focus back when Search closes (D79). */
+    val searchButtonFocus: SearchButtonFocusHolder = remember { SearchButtonFocusHolder() }
     /** Callback that the Search query field reports its focus through, kept across frames so readers stay valid. */
     val reportSearchFieldFocus: (Boolean) -> Unit = remember { { focused: Boolean -> searchFieldFocused = focused } }
     /** Both templates as typed and as last applied, kept across a turn of the device. */
@@ -2392,7 +2400,10 @@ fun playerHost(
     // What:     `LaunchedEffect(route, menuTarget == null)` gives focus to the playback area when the player shows.
     // Why:      Key events reach the host only along the focused path, so the root must hold focus on the player.
     //           It takes focus only when no control holds it, so buttons and rows keep their own focus, and it is
-    //           declared before the page, so a page that asks for focus (the Search field) still wins.
+    //           declared before the page, so a page that asks for focus (the Search field) still wins. When
+    //           Search was left by its visible Back, the header's Search button takes the keyboard instead
+    //           (D79): the header usually answered during the returning composition already, and this effect
+    //           asks the stop it published, or falls back to the root when no header stop stands.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -2401,12 +2412,14 @@ fun playerHost(
     /** Requests focus for the playback area when the player is shown and no control holds focus. */
     LaunchedEffect(route, menuTarget == null) {
         if (route == PlayerRoute.Player) {
-            if (returnFocusToSearchButton) {
+            if (searchButtonFocus.returnRequested) {
                 withFrameNanos { }
-                returnFocusToSearchButton = false
-                try {
-                    searchButtonFocusRequester.requestFocus()
-                } catch (_: IllegalStateException) {
+                searchButtonFocus.returnRequested = false
+                /** Focus stop of the header's Search button as the returned player drew it, or null when it drew none. */
+                val stop: PlayerStopState? = searchButtonFocus.stop
+                if (stop != null) {
+                    stop.focus()
+                } else {
                     rootFocusRequester.requestFocus()
                 }
             } else if (!hostHasFocus) {
@@ -2418,7 +2431,7 @@ fun playerHost(
     BackHandler(enabled = route != PlayerRoute.Player) {
         // A visible back from Search returns accessibility focus to the Search button (D79).
         if (route == PlayerRoute.Search) {
-            returnFocusToSearchButton = true
+            searchButtonFocus.returnRequested = true
         }
         // On wide screens the editor and Licenses share the Settings list and its Back action.
         go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
@@ -2474,7 +2487,7 @@ fun playerHost(
             HostKeyLocalReveal provides revealToken,
             HostKeyLocalRevealFolder provides folderRevealToken,
             HostKeyLocalSearchField provides reportSearchFieldFocus,
-            HostKeyLocalSearchButtonFocus provides searchButtonFocusRequester,
+            HostKeyLocalSearchButtonFocus provides searchButtonFocus,
             HostKeyLocalContext provides keyContext,
             HostKeyLocalZone provides reportKeyZone,
             HostKeyLocalFocusRequest provides pendingFocus,
@@ -2709,7 +2722,7 @@ fun playerHost(
                                 query = query,
                                 onQueryChange = { text -> query = text },
                                 onBack = {
-                                    returnFocusToSearchButton = true
+                                    searchButtonFocus.returnRequested = true
                                     go(PlayerRoute.Player)
                                 },
                                 onClear = { query = "" },

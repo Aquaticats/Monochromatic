@@ -291,6 +291,43 @@ private const val HEADER_PANE_TITLE_LINE_DP: Float = 28f
 /** Gap in dp the old unfolded right header kept between its title and the action targets. */
 private const val HEADER_TITLE_ACTION_GAP_DP: Float = 8f
 
+/**
+ * Publishes the Search button's generated focus stop to the host holder, and answers a pending return ask.
+ *
+ * What:     `fun publishSearchButtonFocus(holder, actions)` hands the stop the header drew this composition to
+ *           the holder the host reads, then, if leaving Search asked for the keyboard back, gives it to that
+ *           very stop.
+ * Why:      The host cannot attach its own Compose focus requester to the generated button, and the header is
+ *           gone from the composition while Search is open, so the stop that takes the keyboard back can only be
+ *           the one this composition just drew; asking after the composition, as the Settings page does for its
+ *           returning row, keeps the ask off a disposed header's stop (D79).
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function publishSearchButtonFocus(holder, actions) {
+ *   const stop = actions.searchStop;
+ *   holder.stop = stop;
+ *   if (holder.returnRequested && stop) { holder.returnRequested = false; stop.focus(); }
+ * }
+ * ```
+ *
+ * @param holder the host's holder, or null outside the host, where nobody asks for the return
+ * @param actions the generated Search and Settings row whose stop the header just drew
+ */
+private fun publishSearchButtonFocus(holder: SearchButtonFocusHolder?, actions: HeaderActionsState) {
+    if (holder == null) {
+        return
+    }
+    /** The Search button's focus stop as this composition drew it, or null while the button draws nothing. */
+    val stop = actions.scope_HeaderActions_iconTargetState?.stop
+    holder.stop = stop
+    // Only a drawn stop can answer the ask; an undrawn one leaves it for the host's root fallback.
+    if (holder.returnRequested && stop != null) {
+        holder.returnRequested = false
+        stop.focus()
+    }
+}
+
 /** Returns the top unobscured inset of the window in logical pixels, including the camera cutout. */
 @Composable
 private fun topSafeInsetDp(): Float {
@@ -386,6 +423,8 @@ internal fun coverTopRow(
     val rowHeightDp: Float = state.rowHeight.value
     /** Top edge of the overlaid Search and Settings actions below the inset and fold strip. */
     val actionsTopDp: Float = state.topInset.value + state.foldShift.value
+    /** The host holder the Search button's stop is published to, or null outside the host. */
+    val searchButtonFocus: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (state.folderTitle.value != titleProbe) state.folderTitle.value = titleProbe
@@ -401,6 +440,7 @@ internal fun coverTopRow(
         if (actions.showSearch.value != showSearch) actions.showSearch.value = showSearch
         actions.search.f = { onSearch?.invoke() }
         actions.settings.f = { onSettings() }
+        publishSearchButtonFocus(searchButtonFocus, actions)
     }
     generatedScreenHost(fold = fold) {
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
@@ -544,6 +584,8 @@ internal fun unfoldedTrackHeader(
     val rowHeightDp: Float = state.rowHeight.value
     /** Top edge of the overlaid Search and Settings actions below the inset and fold strip. */
     val actionsTopDp: Float = state.topInset.value + state.foldShift.value
+    /** The host holder the Search button's stop is published to, or null outside the host. */
+    val searchButtonFocus: SearchButtonFocusHolder? = HostKeyLocalSearchButtonFocus.current
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (state.folderTitle.value != folderTitle) state.folderTitle.value = folderTitle
@@ -557,6 +599,7 @@ internal fun unfoldedTrackHeader(
         actions.search.f = { onSearch?.invoke() }
         actions.settings.f = { onSettings() }
         if (TextSize.paneTitle.value != paneTitleSp) TextSize.paneTitle.value = paneTitleSp
+        publishSearchButtonFocus(searchButtonFocus, actions)
     }
     generatedScreenHost(fold = fold) {
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
