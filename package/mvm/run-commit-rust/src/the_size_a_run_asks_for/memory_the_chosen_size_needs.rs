@@ -205,15 +205,9 @@ pub(crate) fn memory_floor_of(
         return javascript_maximum(best, had * MEMORY_AFTER_KILL_FACTOR);
     });
     // The highest of the floors, in whole gibibytes.
-    return [
-        recorded_memory,
-        peak_floor,
-        kill_floor,
-        MINIMUM_CHOSEN_MEMORY_GIB,
-    ]
-    .iter()
-    .fold(f64::NEG_INFINITY, |best, floor| {
-        return javascript_maximum(best, *floor);
-    })
-    .ceil();
+    let highest = javascript_maximum(
+        javascript_maximum(recorded_memory, peak_floor),
+        javascript_maximum(kill_floor, MINIMUM_CHOSEN_MEMORY_GIB),
+    );
+    return highest.ceil();
 }

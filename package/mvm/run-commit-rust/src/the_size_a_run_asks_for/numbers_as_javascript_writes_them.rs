@@ -95,10 +95,7 @@ pub(crate) fn tie_rounds_down_to_even(
     if trailing + exponent + decimals as i32 != -1 {
         return false;
     }
-    let mut five_power: u128 = 1;
-    for _ in 0..decimals {
-        five_power *= 5;
-    }
+    let five_power: u128 = 5u128.pow(decimals as u32);
     let odd_scaled = u128::from(significand >> trailing) * five_power;
     // Even means Rust formats the lower choice, so JavaScript steps up.
     return ((odd_scaled - 1) / 2) % 2 == 0;
@@ -149,15 +146,9 @@ pub(crate) fn javascript_to_fixed(
     value: f64,
     decimals: usize,
 ) -> String {
-    if value.is_nan() {
-        return String::from("NaN");
-    }
-    if value.is_infinite() {
-        return if value < 0.0 {
-            String::from("-Infinity")
-        } else {
-            String::from("Infinity")
-        };
+    // JavaScript spells a non-finite `toFixed` answer as `String(value)` does.
+    if !value.is_finite() {
+        return javascript_number_text(value);
     }
     if value.abs() >= 1e21 {
         return javascript_number_text(value);

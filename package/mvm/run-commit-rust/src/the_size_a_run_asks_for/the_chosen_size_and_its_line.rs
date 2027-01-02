@@ -178,25 +178,6 @@ const SMALLER_SIZE_HIGHEST_SHARE: f64 = 0.5;
 const LARGER_SIZE_AVERAGE_SHARE: f64 = 0.8;
 
 /// What:
-///     Format a cost amount for the line,
-///     keeping small amounts readable.
-/// Why:
-///     A thousandth of a currency unit needs more decimals
-///     than a whole one to show at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// amount > 0 && amount < 0.01 ? amount.toFixed(6) : amount.toFixed(4);
-/// ```
-fn format_amount(amount: f64) -> String {
-    return if amount > 0.0 && amount < 0.01 {
-        javascript_to_fixed(amount, 6)
-    } else {
-        javascript_to_fixed(amount, 4)
-    };
-}
-
-/// What:
 ///     Clause saying why the processor count moved or stayed.
 /// Why:
 ///     The line must say which recorded use drove the move.
@@ -265,7 +246,14 @@ fn choice_line_of(
     let run_count = cheapest.record_indices.len();
     let cost_clause = format!(
         "median cost {} {} over {} run{} (setup included), median whole-run time {} s",
-        format_amount(cheapest.median_cost),
+        javascript_to_fixed(
+            cheapest.median_cost,
+            if cheapest.median_cost > 0.0 && cheapest.median_cost < 0.01 {
+                6
+            } else {
+                4
+            }
+        ),
         currency,
         run_count,
         if run_count == 1 { "" } else { "s" },
@@ -337,21 +325,14 @@ fn selected_size_of(
         // Double the cheapest count, never above the provider's largest offered.
         let wanted = chosen.vcpus * 2.0;
         // Wanted count clamped to the provider's maximum before mapping to its list.
-        let capped = match maximum_offered {
-            Some(maximum) => wanted.min(maximum),
-            None => wanted,
-        };
+        let capped = maximum_offered.map_or(wanted, |maximum| return wanted.min(maximum));
         // Wanted count mapped onto the provider's offered counts.
-        let target_candidate = if offered.is_empty() {
-            capped
-        } else {
-            offered
-                .iter()
-                .copied()
-                .find(|count| return *count >= capped)
-                .or(maximum_offered)
-                .unwrap_or(capped)
-        };
+        let target_candidate = offered
+            .iter()
+            .copied()
+            .find(|count| return *count >= capped)
+            .or(maximum_offered)
+            .unwrap_or(capped);
         // Target, never below the cheapest size.
         let target = javascript_maximum(chosen.vcpus, target_candidate);
         // Neighbour already tried at the target size, when any.
@@ -410,22 +391,20 @@ pub fn choose_size_from_records(
                 .and_then(|cost| return cost.currency.clone());
         })
         .unwrap_or_default();
-    // Usable records stated in that currency.
-    let in_currency: Vec<&RecordForSizeChoice> = if used_currency.is_empty() {
-        Vec::new()
-    } else {
-        usable
-            .iter()
-            .copied()
-            .filter(|record| {
-                return record
-                    .cost
-                    .as_ref()
-                    .and_then(|cost| return cost.currency.as_deref())
-                    == Some(used_currency.as_str());
-            })
-            .collect()
-    };
+    // Usable records stated in that currency;
+    // a usable record always names a non-empty currency,
+    // so an empty compared currency matches none.
+    let in_currency: Vec<&RecordForSizeChoice> = usable
+        .iter()
+        .copied()
+        .filter(|record| {
+            return record
+                .cost
+                .as_ref()
+                .and_then(|cost| return cost.currency.as_deref())
+                == Some(used_currency.as_str());
+        })
+        .collect();
     // No usable record in the compared currency: the default floors,
     // raised above any machine that lost a process to the memory killer.
     if in_currency.is_empty() {
@@ -465,11 +444,10 @@ pub fn choose_size_from_records(
     );
     // Records the chosen processor count was observed at,
     // else the cheapest observation's own.
-    let chosen_indices: Vec<usize> = observation_at(observations.as_slice(), selected_vcpus)
-        .map_or_else(
-            || return chosen.record_indices.clone(),
-            |item| return item.record_indices.clone(),
-        );
+    let chosen_indices: Vec<usize> = match observation_at(observations.as_slice(), selected_vcpus) {
+        Some(item) => item.record_indices.clone(),
+        None => chosen.record_indices.clone(),
+    };
     // Records of the chosen count.
     let chosen_records: Vec<&RecordForSizeChoice> = chosen_indices
         .iter()

@@ -117,6 +117,29 @@ pub(crate) fn median_of(values: &[f64]) -> f64 {
 }
 
 /// What:
+///     The median of one field over a size's records,
+///     with an absent field answering NaN.
+/// Why:
+///     Every median of an observation reads one field this way;
+///     usable records state them all,
+///     so the absent case never stands in a real observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// medianOf(members.map((record) => pick(record) ?? NaN));
+/// ```
+fn median_of_field(
+    members: &[&RecordForSizeChoice],
+    pick: impl Fn(&RecordForSizeChoice) -> Option<f64>,
+) -> f64 {
+    let values: Vec<f64> = members
+        .iter()
+        .map(|record| return pick(record).unwrap_or(f64::NAN))
+        .collect();
+    return median_of(values.as_slice());
+}
+
+/// What:
 ///     Group usable records of one currency by processor count
 ///     and take each size's medians.
 /// Why:
@@ -141,70 +164,35 @@ pub(crate) fn observations_of(records: &[&RecordForSizeChoice]) -> Vec<SizeObser
         }
     }
     // Processor counts observed, ascending.
-    grouped.sort_by(|left, right| {
-        return left
-            .0
-            .partial_cmp(&right.0)
-            .unwrap_or(std::cmp::Ordering::Equal);
-    });
+    grouped.sort_by(|left, right| return left.0.total_cmp(&right.0));
     // One observation per count, medians over its records.
     return grouped
         .iter()
         .map(|(vcpus, list)| {
-            // The records of this count.
             let members: Vec<&RecordForSizeChoice> =
                 list.iter().map(|index| return records[*index]).collect();
             return SizeObservation {
                 vcpus: *vcpus,
-                median_cost: median_of(
-                    members
-                        .iter()
-                        .map(|record| {
-                            return record
-                                .cost
-                                .as_ref()
-                                .and_then(|cost| return cost.amount)
-                                .unwrap_or(0.0);
-                        })
-                        .collect::<Vec<f64>>()
-                        .as_slice(),
-                ),
-                median_duration_seconds: median_of(
-                    members
-                        .iter()
-                        .map(|record| {
-                            return record.setup_seconds.unwrap_or(f64::NAN)
-                                + record.command_seconds.unwrap_or(f64::NAN);
-                        })
-                        .collect::<Vec<f64>>()
-                        .as_slice(),
-                ),
-                median_highest_processors: median_of(
-                    members
-                        .iter()
-                        .map(|record| {
-                            return record
-                                .usage
-                                .as_ref()
-                                .and_then(|usage| return usage.highest_processors)
-                                .unwrap_or(f64::NAN);
-                        })
-                        .collect::<Vec<f64>>()
-                        .as_slice(),
-                ),
-                median_average_processors: median_of(
-                    members
-                        .iter()
-                        .map(|record| {
-                            return record
-                                .usage
-                                .as_ref()
-                                .and_then(|usage| return usage.average_processors)
-                                .unwrap_or(f64::NAN);
-                        })
-                        .collect::<Vec<f64>>()
-                        .as_slice(),
-                ),
+                median_cost: median_of_field(members.as_slice(), |record| {
+                    return record.cost.as_ref().and_then(|cost| return cost.amount);
+                }),
+                median_duration_seconds: median_of_field(members.as_slice(), |record| {
+                    return record.setup_seconds.and_then(|setup| {
+                        return record.command_seconds.map(|command| return setup + command);
+                    });
+                }),
+                median_highest_processors: median_of_field(members.as_slice(), |record| {
+                    return record
+                        .usage
+                        .as_ref()
+                        .and_then(|usage| return usage.highest_processors);
+                }),
+                median_average_processors: median_of_field(members.as_slice(), |record| {
+                    return record
+                        .usage
+                        .as_ref()
+                        .and_then(|usage| return usage.average_processors);
+                }),
                 record_indices: list.clone(),
             };
         })
@@ -247,20 +235,9 @@ pub(crate) fn cheapest_observation(observations: &[SizeObservation]) -> SizeObse
     near.sort_by(|left, right| {
         return left
             .median_duration_seconds
-            .partial_cmp(&right.median_duration_seconds)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| {
-                return left
-                    .median_cost
-                    .partial_cmp(&right.median_cost)
-                    .unwrap_or(std::cmp::Ordering::Equal);
-            })
-            .then_with(|| {
-                return left
-                    .vcpus
-                    .partial_cmp(&right.vcpus)
-                    .unwrap_or(std::cmp::Ordering::Equal);
-            });
+            .total_cmp(&right.median_duration_seconds)
+            .then_with(|| return left.median_cost.total_cmp(&right.median_cost))
+            .then_with(|| return left.vcpus.total_cmp(&right.vcpus));
     });
     return near.first().map_or_else(
         || return observations.first().cloned().unwrap_or(fallback),

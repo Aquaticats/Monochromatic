@@ -91,20 +91,16 @@ pub(crate) fn offered_target(
     offered: &[f64],
     wanted: f64,
 ) -> f64 {
-    // No list supplied: the wanted count stands as it is.
-    if offered.is_empty() {
-        return wanted;
-    }
-    // Offered counts at or below the wanted one, in ascending order.
-    let below: Vec<f64> = offered
+    // The largest offered count no bigger than wanted,
+    // else the smallest offered count,
+    // or wanted itself when no list was supplied.
+    return offered
         .iter()
+        .rev()
+        .find(|count| return **count <= wanted)
+        .or_else(|| return offered.first())
         .copied()
-        .filter(|count| return *count <= wanted)
-        .collect();
-    if !below.is_empty() {
-        return *below.last().expect("a non-empty list has a last count");
-    }
-    return offered[0];
+        .unwrap_or(wanted);
 }
 
 /// What:
