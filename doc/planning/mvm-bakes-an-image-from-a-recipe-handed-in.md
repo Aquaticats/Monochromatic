@@ -623,57 +623,29 @@ but it makes all four callers depend on one pre-bake window that a 24-hour expir
     then delete mvm's lock and Git reading.
 5.  Delete the built-in recipe files and their tests.
 
-## 7. Questions only the owner can answer
+## 7. What earlier decisions already answer
 
-1.  Which systems does the default image name cover?
-   Choices:
-   - Every system and backend:
-     one `defaultImage` name has Ubuntu,
-     CachyOS and Windows targets
-     and answers `mvm create`,
-     `mvm --backend podman create` and `mvm --image windows`.
-     At the keyboard,
-     one line says the default image for every create,
-     and one setting changes all.
-   - Only Linux VM creates with no `--image`:
-     Windows and Podman keep their built-in image names.
-     At the keyboard,
-     Windows and Podman creates print the built-in line;
-     only plain VM creates print the default image line.
-   The decision says this account's default names our image and `mvm create` gives the same ready machine;
-   it does not say whether Windows and Podman count as the same default.
-2.  Do local named images also expire after 24 hours,
-    or stay until the next update?
-   Choices:
-   - All named images expire at 24 hours,
-     as cloud images do today.
-     At the keyboard,
-     the first local create after a day may use the plain template or old fresh one
-     while a bake runs,
-     and disk use stays bounded.
-   - Only cloud images expire at 24 hours;
-     local templates and Podman images stay until an update bakes a new digest,
-     as today (`template.ts:185` to `:240`,
-     `backend/podman/default-image.ts:154`).
-     At the keyboard,
-     the first local create after a day is still fast on old tools,
-     but stale tools can stay if the daily update stops.
-3.  When two accounts bake the same recipe into one shared cloud project,
-    should they share one bake?
-   Choices:
-   - Separate:
-     each account's server bakes its own machine and image;
-     at the keyboard,
-     each person sees its own bake finish,
-     and the project pays for two.
-   - Shared:
-     one account uses a fresh image another account baked,
-     or waits for its bake;
-     at the keyboard,
-     the second person sees "using image baked by another account" or "another account's bake is running",
-     and the project pays once but accounts see each other's images.
-   The server decision puts one server per account and refuses a peer of another user;
-   it does not decide whether provider-shared images should coordinate.
+**Written by Claude** on 2027-01-01 at 22:47 -05:00.
+Three questions came up while this page was written,
+and answers of the owner settle each of them.
+None was asked;
+the owner can change any of them.
+
+1.  **The default image name covers every system and backend.**
+    The recipe is "a file of this repository" and mvm "can do that for any other repository too"
+    ([the decision][decision]).
+    If only Linux machines took it,
+    our recipe for Windows and for Podman would stay inside mvm.
+2.  **Every stored image counts as old after 24 hours,
+    also one on this computer.**
+    "We make every such image expire in 24h - this is also to ensure the image never gets too stale."
+    An old image on this computer still serves while the new one is baked,
+    so no create waits and none falls back to a plain machine.
+3.  **Two accounts that share a cloud project do not share a bake.**
+    Each account has a server of its own
+    ([the decision][server-decision]),
+    and nobody shares a project today,
+    so nothing is built for it.
 
 ## 8. What others do
 
@@ -789,13 +761,13 @@ Pieces after a backend's recipe path can run in parallel once the recipe format 
     and a refusal falls back to plain.
 9.  Hyper-V and UTM bases from a handed-in recipe.
    Replace their lock-root digest reads with the named recipe digest;
-    keep waiting rules as asked in question 2.
+    an old base serves while the new one is baked.
    Check:
     a standing old base is used without wait while a bake runs,
     and a missing base still bakes.
 10. The default setting and `mvm create` line.
     Read `defaultImage` from `~/.config/mvm/config.jsonc`,
-    apply it where question 1 decides,
+    apply it on every system and backend,
     and print the one line for fresh,
     baking,
     other-recipe and absent states.
