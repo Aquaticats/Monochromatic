@@ -3635,7 +3635,8 @@ fn two_forces_scan_before_the_head_of_a_clone_with_no_snapshot_of_its_own() {
     );
     assert!(
         whole.device.sent.borrow().is_empty(),
-        "no snapshot request was sent for a clone with no snapshot of its own"
+        "no snapshot request was sent for a clone with no snapshot of its own: {:?}",
+        whole.device.sent.borrow()
     );
     assert_eq!(
         whole.head.sent.borrow().len(),
