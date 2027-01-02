@@ -137,8 +137,7 @@ fn giving_up_twice_says_no_reserve_was_held_the_second_time() {
     // ```ts
     // const reserve = OpenFileInReserve.open();
     // ```
-    let reserve: OpenFileInReserve =
-        OpenFileInReserve::open().expect("a reserve can be opened");
+    let reserve: OpenFileInReserve = OpenFileInReserve::open().expect("a reserve can be opened");
     // What: `assert!` stops the control if the condition is false.
     // Why:  a new reserve is held before anything gives it up.
     //
@@ -287,8 +286,7 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // const listener = unix.createServer().listen(doorPath);
     // ```
-    let listener: UnixListener =
-        UnixListener::bind(&door).expect("the listener can be bound");
+    let listener: UnixListener = UnixListener::bind(&door).expect("the listener can be bound");
     // What: `OpenFileInReserve::open` makes the reserve before the table is full.
     // Why:  a full table has no room left to open the standing file.
     //
@@ -296,8 +294,7 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // const reserve = OpenFileInReserve.open();
     // ```
-    let reserve: OpenFileInReserve =
-        OpenFileInReserve::open().expect("a reserve can be opened");
+    let reserve: OpenFileInReserve = OpenFileInReserve::open().expect("a reserve can be opened");
     // What: `UnixStream::connect` queues a client in the listener's backlog.
     // Why:  the listener has a waiting client to accept when the reserve is given up.
     //
@@ -314,8 +311,7 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // const count = openDescriptors();
     // ```
-    let count: u64 =
-        u64::try_from(open_descriptors()).expect("a descriptor count fits in u64");
+    let count: u64 = u64::try_from(open_descriptors()).expect("a descriptor count fits in u64");
     // What: `set_soft_limit` lowers the soft descriptor limit in this child process.
     // Why:  the table becomes exactly full when `leave_free` fills its gaps.
     //
@@ -465,7 +461,10 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // expect(won).toBe(true);
     // ```
-    assert!(won, "the reserve is won back after a silent connection ends");
+    assert!(
+        won,
+        "the reserve is won back after a silent connection ends"
+    );
     // What: `assert!` checks a file stands in reserve.
     // Why:  winning back means a held file, not just an answer.
     //
@@ -473,7 +472,10 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // expect(reserve.isHeld()).toBe(true);
     // ```
-    assert!(reserve.is_held(), "the reserve is held after winning it back");
+    assert!(
+        reserve.is_held(),
+        "the reserve is held after winning it back"
+    );
     // What: `give_up` frees the slot for the waiting client's accept.
     // Why:  the listener accepts the queued client into the only free number.
     //
@@ -489,10 +491,9 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // const [connection, address] = listener.accept();
     // ```
-    let (mut connection, _address): (UnixStream, std::os::unix::net::SocketAddr) =
-        listener
-            .accept()
-            .expect("the waiting client is accepted with the freed number");
+    let (mut connection, _address): (UnixStream, std::os::unix::net::SocketAddr) = listener
+        .accept()
+        .expect("the waiting client is accepted with the freed number");
     // What: `write_all` writes the caller's refusal on the connection.
     // Why:  the library never writes words itself; the caller does.
     //
@@ -542,11 +543,7 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // ```ts
     // expect(answer.toString()).toBe('refused\n');
     // ```
-    assert_eq!(
-        &answer,
-        b"refused\n",
-        "the client heard the caller's words"
-    );
+    assert_eq!(&answer, b"refused\n", "the client heard the caller's words");
     // What: `drop` frees the files that filled the table so the limit can be raised.
     // Why:  `restore_limit` raises a limit larger than the held descriptors need not be below them.
     //

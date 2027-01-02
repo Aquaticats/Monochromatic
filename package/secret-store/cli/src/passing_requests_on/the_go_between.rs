@@ -279,8 +279,7 @@ pub async fn answer_connection(
     // const first = await waitForAFirstByteOnAProgram(waiting, connection);
     // ```
     let mut registration = held.work.waiting_for_a_first_byte();
-    let first: FirstByte =
-        wait_for_a_first_byte_on_a_program(&mut registration, &connection).await;
+    let first: FirstByte = wait_for_a_first_byte_on_a_program(&mut registration, &connection).await;
     drop(registration);
     match first {
         FirstByte::Evicted(ack) => {
