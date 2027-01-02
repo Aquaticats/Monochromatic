@@ -251,8 +251,10 @@ class PlayOrderPlacesWiringTest {
         /** Rows the four drawn play-order segments stand in. */
         val countedRows: Int = drawnRowCount(composeTestRule, PLAY_ORDER_LABELS)
         assertEquals("the four play orders stand in $rows rows", rows, countedRows)
-        /** All visible nodes Android gives TalkBack at this arrangement. */
-        val tree: List<TalkBackNode> = talkBackNodes(view).filter { node -> node.info.isVisibleToUser }
+        /** All visible nodes Android gives TalkBack at this arrangement, leaving out collapsed decks of zero size. */
+        val tree: List<TalkBackNode> = talkBackNodes(view).filter { node ->
+            node.info.isVisibleToUser && node.info.boundsInScreen.height() > 0 && node.info.boundsInScreen.width() > 0
+        }
         /** Nodes by their Android virtual id, so child lists can be followed in Android's own order. */
         val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
         /** The collection Android gives TalkBack for the four play orders. */
