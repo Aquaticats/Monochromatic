@@ -1,15 +1,12 @@
 /**
- The POSIX shell lines that install Git or OpenSSH from the finished archive a
- local bake carries, verifying its recorded sha256 before extracting it.
+ The POSIX shell lines that install Git from the finished archive a local bake
+ carries, verifying its recorded sha256 before extracting it.
 
  @module
  */
 
 import { COMPILED_PROGRAM_GUEST_DIR, } from './compiled-program-recipe.ts';
-import {
-  DEV_TOOLS_DOWNLOAD_PATH,
-  DEV_TOOLS_OPENSSH_PREFIX,
-} from './dev-tools-recipe-paths.ts';
+import { DEV_TOOLS_DOWNLOAD_PATH, } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 
 //region Lines
@@ -56,48 +53,6 @@ export function gitCompiledLinesOf({
     `printf '%s  %s\\n' ${gitManpages.sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
     `tar --extract --xz --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory /usr/local/share/man`,
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
-  ];
-}
-
-/**
- Lines that verify and extract the finished OpenSSH archive.
-
- @param pins - recipe pins
-
- @param sha256 - sha256 of the finished OpenSSH archive
-
- @returns shell lines
-
- @example
- ```ts
- opensshCompiledLinesOf({ pins, sha256: 'aa' });
- ```
- */
-export function opensshCompiledLinesOf({
-  pins,
-  sha256,
-}: {
-  readonly pins: DevToolsRecipePins;
-  readonly sha256: string;
-},): readonly string[] {
-  /**
-   Folder the finished archive is delivered in.
-   */
-  const delivery = COMPILED_PROGRAM_GUEST_DIR;
-  /**
-   OpenSSH pins.
-   */
-  const { openssh, } = pins;
-  /**
-   Privilege separation directory inside the prefix.
-   */
-  const privsep = `${DEV_TOOLS_OPENSSH_PREFIX}/var/empty`;
-  return [
-    `echo 'mvm dev tools: installing OpenSSH ${openssh.release} from its finished archive'`,
-    `printf '%s  %s\\n' ${sha256} ${delivery}/openssh.tar.gz | sha256sum --check --strict -`,
-    `tar --extract --gzip --file ${delivery}/openssh.tar.gz --directory /opt/mvm-dev-tools`,
-    `rm --force ${delivery}/openssh.tar.gz ${delivery}/openssh.tar.gz.sha256`,
-    `install --directory --mode=0755 ${privsep}`,
   ];
 }
 

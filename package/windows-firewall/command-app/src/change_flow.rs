@@ -67,6 +67,7 @@ use wfwc_rule_core::screen::{
     Screen,
     allowed_but_refused_screen,
     change_failed_screen,
+    change_outcome_unknown_screen,
     done_after_folder_change_screen,
     done_after_open_port_screen,
     done_after_program_change_screen,
@@ -223,6 +224,13 @@ pub fn show_change_answer(
             reason,
         } => {
             let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ChangeAnswer::OutcomeUnknown {
+            message,
+        } => {
+            let screen: Screen = change_outcome_unknown_screen(message.as_str());
             show_screen(env, &screen);
             return 1;
         }

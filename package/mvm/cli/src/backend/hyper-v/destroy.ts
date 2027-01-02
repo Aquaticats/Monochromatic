@@ -6,6 +6,7 @@
  @module
  */
 
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
@@ -16,9 +17,6 @@ import {
 } from '../hosts/config.ts';
 import { removeHostNote, } from '../hosts/host-note.ts';
 import type { HostNote, } from '../hosts/host-note-json.ts';
-import {
-  powerShellSingleQuoted,
-} from './maker-identity.ts';
 import {
   removeDeadlineTaskScript,
 } from './scheduled-task.ts';
@@ -64,7 +62,7 @@ export function destroyMachineScript({
   /**
    Quoted attempt folder.
    */
-  const quotedFolder = powerShellSingleQuoted(folder,);
+  const quotedFolder = powerShellQuote(folder,);
   /**
    Lines collecting and ending machine objects, never looked up by name.
    */
@@ -74,7 +72,7 @@ export function destroyMachineScript({
   ];
   if (machineId !== undefined) {
     lines.push(
-      `$mvmById = Get-VM -Id ${powerShellSingleQuoted(machineId,)} -ErrorAction SilentlyContinue`,
+      `$mvmById = Get-VM -Id ${powerShellQuote(machineId,)} -ErrorAction SilentlyContinue`,
       'if ($null -ne $mvmById) { $mvmMachines += $mvmById }',
     );
   }

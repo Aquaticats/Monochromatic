@@ -194,6 +194,10 @@ export type MvmArgs =
       memoryGiB?: number;
       diskGiB?: number;
       /**
+       File to write the ephemeral machine's name to, as `mvm exec` takes it.
+       */
+      writeMachineName?: string;
+      /**
        Guest files to copy to the caller's working folder before the machine is destroyed.
        */
       pull?: readonly string[];

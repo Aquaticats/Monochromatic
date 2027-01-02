@@ -1,0 +1,7 @@
+# The global Git configuration every fixture Git reads through FIXTURE_GLOBAL_CONFIG.
+# It starts no automatic maintenance: `git maintenance run --auto --detach` leaves a detached child
+# that outlives the command or commit service that started it.
+[maintenance]
+	auto = false
+[gc]
+	auto = 0

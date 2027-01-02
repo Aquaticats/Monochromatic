@@ -24,7 +24,6 @@ use monochromatic_mvm_run_commit::lines_that_install_the_dev_tools::{
     DevToolsRecipePins,
     dev_tools_pins_of,
     git_compiled_lines_of,
-    openssh_compiled_lines_of,
 };
 
 /// Import the pipe writer used to send the JSON input to Node.
@@ -67,7 +66,6 @@ struct Comparable {
     git: Row,
     git_manpages: Row,
     git_lfs: Row,
-    openssh: Row,
     pwsh: Row,
     age: Row,
     file_enforcer: Row,
@@ -78,7 +76,6 @@ struct Comparable {
     sops: Row,
     rust: RustRow,
     git_lines: Vec<Vec<String>>,
-    openssh_lines: Vec<Vec<String>>,
 }
 
 /// What one reading answers:
@@ -120,7 +117,6 @@ fn comparable_of(
         git: row_of(&pins.git),
         git_manpages: row_of(&pins.git_manpages),
         git_lfs: row_of(&pins.git_lfs),
-        openssh: row_of(&pins.openssh),
         pwsh: row_of(&pins.pwsh),
         age: row_of(&pins.age),
         file_enforcer: row_of(&pins.file_enforcer),
@@ -137,10 +133,6 @@ fn comparable_of(
         git_lines: shas
             .iter()
             .map(|sha| return git_compiled_lines_of(pins, sha.as_str()))
-            .collect(),
-        openssh_lines: shas
-            .iter()
-            .map(|sha| return openssh_compiled_lines_of(pins, sha.as_str()))
             .collect(),
     };
 }
@@ -179,7 +171,7 @@ fn made_lock() -> String {
 /// whole list of locks and digests as JSON.
 const NODE_READER: &str = r#"
 import { devToolsPinsOf } from './../dev-tools-recipe/src/dev-tools-recipe-pins.ts';
-import { gitCompiledLinesOf, opensshCompiledLinesOf } from './../dev-tools-recipe/src/dev-tools-recipe-compiled-lines.ts';
+import { gitCompiledLinesOf } from './../dev-tools-recipe/src/dev-tools-recipe-compiled-lines.ts';
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
 const request = JSON.parse(input);
@@ -193,7 +185,7 @@ function comparable(pins, shas) {
     cargo_shadow: row(pins.cargoShadow), podman: row(pins.podman),
     rustup_init: row(pins.rustupInit), git: row(pins.git),
     git_manpages: row(pins.gitManpages), git_lfs: row(pins.gitLfs),
-    openssh: row(pins.openssh), pwsh: row(pins.pwsh), age: row(pins.age),
+    pwsh: row(pins.pwsh), age: row(pins.age),
     file_enforcer: row(pins.fileEnforcer), cargo_binstall: row(pins.cargoBinstall),
     slint_viewer_release: pins.slintViewer.release,
     dylint_link_release: pins.dylintLink.release,
@@ -201,7 +193,6 @@ function comparable(pins, shas) {
     sops: row(pins.sops),
     rust: { release: pins.rust.release, components: pins.rust.components, target: pins.rust.target },
     git_lines: shas.map((sha) => gitCompiledLinesOf({ pins, sha256: sha })),
-    openssh_lines: shas.map((sha) => opensshCompiledLinesOf({ pins, sha256: sha })),
   };
 }
 const out = [];

@@ -6,7 +6,7 @@
  @module
  */
 
-import { powerShellSingleQuoted, } from './maker-identity.ts';
+import { powerShellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { HYPERV_WINDOWS_GUEST_USER, } from './windows-base-facts.ts';
 
 /**
@@ -56,7 +56,7 @@ export function startWindowsBaseMachineScript({
   /**
    Quoted attempt folder.
    */
-  const quotedFolder = powerShellSingleQuoted(folder,);
+  const quotedFolder = powerShellQuote(folder,);
   return [
     '# mvm-windows-machine',
     '$ErrorActionPreference = \'Stop\'',
@@ -69,7 +69,7 @@ export function startWindowsBaseMachineScript({
     '}',
     `if (Test-Path -LiteralPath ${quotedFolder}) { Write-Output ("MVM_ABOUT: delete folder " + ${quotedFolder}); Remove-Item -LiteralPath ${quotedFolder} -Recurse -Force }`,
     'New-Item -ItemType Directory -Force -Path $mvmFolder | Out-Null',
-    `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -Generation 2 -MemoryStartupBytes ${memory} -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)}`,
+    `$mvmVm = New-VM -Name ${powerShellQuote(machineName,)} -Generation 2 -MemoryStartupBytes ${memory} -Path $mvmFolder -VHDPath ${powerShellQuote(diskPath,)}`,
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,
     `Set-VMMemory -VMName $mvmVm.Name -DynamicMemoryEnabled $false -StartupBytes ${memory}`,
     'Set-VM -VMName $mvmVm.Name -AutomaticCheckpointsEnabled $false',
@@ -109,8 +109,8 @@ export function shutdownWindowsGuestScript({
     '$ErrorActionPreference = \'Stop\'',
     '$mvmPw = [Console]::In.ReadLine()',
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
-    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
-    `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellQuote(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
+    `$mvmId = ${powerShellQuote(machineId,)}`,
     '$mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
     'try {',
     '  Invoke-Command -Session $mvmSession -ScriptBlock { & shutdown.exe /s /t 0 } -ErrorAction SilentlyContinue | Out-Null',
@@ -167,7 +167,7 @@ export function finishWindowsBaseScript({
   /**
    Quoted machine folder.
    */
-  const quotedMachine = powerShellSingleQuoted(machineFolder,);
+  const quotedMachine = powerShellQuote(machineFolder,);
   return [
     '# mvm-windows-finish',
     '$ErrorActionPreference = \'Stop\'',
@@ -179,17 +179,17 @@ export function finishWindowsBaseScript({
     '  Remove-VM -VM $mvmOne -Force -ErrorAction SilentlyContinue',
     '}',
     `if (Test-Path -LiteralPath ${quotedMachine}) { Write-Output ("MVM_ABOUT: delete folder " + ${quotedMachine}); for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) { Remove-Item -LiteralPath ${quotedMachine} -Recurse -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath ${quotedMachine})) { break }; Start-Sleep -Milliseconds 500 } }`,
-    `if (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)}) { Write-Output ("MVM_ABOUT: delete base disk " + ${powerShellSingleQuoted(finalPath,)}); Remove-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)} -Force }`,
+    `if (Test-Path -LiteralPath ${powerShellQuote(finalPath,)}) { Write-Output ("MVM_ABOUT: delete base disk " + ${powerShellQuote(finalPath,)}); Remove-Item -LiteralPath ${powerShellQuote(finalPath,)} -Force }`,
     'for ($mvmTry = 0; $mvmTry -lt 30; $mvmTry += 1) {',
     '  try {',
-    `    Move-Item -LiteralPath ${powerShellSingleQuoted(diskPath,)} -Destination ${powerShellSingleQuoted(finalPath,)} -ErrorAction Stop`,
+    `    Move-Item -LiteralPath ${powerShellQuote(diskPath,)} -Destination ${powerShellQuote(finalPath,)} -ErrorAction Stop`,
     '    break',
     '  } catch {',
     '    Start-Sleep -Milliseconds 1000',
     '  }',
     '}',
-    `if (-not (Test-Path -LiteralPath ${powerShellSingleQuoted(finalPath,)})) { throw 'the built Windows base disk could not be moved out of the work folder' }`,
-    `$mvmWork = ${powerShellSingleQuoted(workFolder,)}`,
+    `if (-not (Test-Path -LiteralPath ${powerShellQuote(finalPath,)})) { throw 'the built Windows base disk could not be moved out of the work folder' }`,
+    `$mvmWork = ${powerShellQuote(workFolder,)}`,
     'if (Test-Path -LiteralPath $mvmWork) {',
     '  Write-Output ("MVM_ABOUT: delete work folder " + $mvmWork)',
     '  for ($mvmTry = 0; $mvmTry -lt 40; $mvmTry += 1) {',
@@ -198,7 +198,7 @@ export function finishWindowsBaseScript({
     '    Start-Sleep -Milliseconds 500',
     '  }',
     '}',
-    `$mvmSize = (Get-Item -LiteralPath ${powerShellSingleQuoted(finalPath,)}).Length`,
+    `$mvmSize = (Get-Item -LiteralPath ${powerShellQuote(finalPath,)}).Length`,
     'Write-Output ("BASE_READY " + $mvmSize)',
     '',
   ]

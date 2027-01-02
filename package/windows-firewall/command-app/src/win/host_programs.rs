@@ -298,9 +298,7 @@ pub(super) fn waiting_program(
         ReadAnswer::Value(Reply::Refused {
             reason,
         }) => return ReadAnswer::Refused(reason),
-        ReadAnswer::Value(_) | ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => {
-            return waiting_program_locally(port, protocol);
-        }
+        _ => return waiting_program_locally(port, protocol),
     }
 }
 

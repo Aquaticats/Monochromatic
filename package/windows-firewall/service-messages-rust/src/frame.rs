@@ -77,9 +77,9 @@ use crate::types::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PROTOCOL_VERSION = 2;
+/// const PROTOCOL_VERSION = 3;
 /// ```
-pub const PROTOCOL_VERSION: u32 = 2;
+pub const PROTOCOL_VERSION: u32 = 3;
 
 /// What:
 ///     `MAX_MESSAGE_BYTES` bounds one JSON message body in bytes.

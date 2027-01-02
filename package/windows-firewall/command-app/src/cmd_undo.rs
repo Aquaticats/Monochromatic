@@ -85,6 +85,7 @@ use wfwc_rule_core::screen::{
     UndoConfirmation,
     UndoneChange,
     change_failed_screen,
+    change_outcome_unknown_screen,
     done_after_undo_screen,
     not_as_seen_screen,
     nothing_to_undo_screen,
@@ -155,6 +156,13 @@ fn show_undo_answer(
             reason,
         } => {
             let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ChangeAnswer::OutcomeUnknown {
+            message,
+        } => {
+            let screen: Screen = change_outcome_unknown_screen(message.as_str());
             show_screen(env, &screen);
             return 1;
         }

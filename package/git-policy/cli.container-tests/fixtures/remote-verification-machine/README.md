@@ -167,3 +167,7 @@ not recaptured:
 the preparation installs no environment launcher,
 each check runs `pants` directly with the repository's `node_modules/.bin` first on `PATH`,
 and the gate script's `launcher-build` step is now `build-context-folder`.
+
+On 2027-01-02 the expected preparation and action scripts in `cases.json` were edited over the parsed JSON,
+not recaptured:
+the OpenSSH build step and `CLI_GIT_OPENSSH_DIRECTORY` export are gone.
