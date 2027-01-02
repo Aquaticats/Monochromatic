@@ -23,11 +23,11 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -281,15 +281,34 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set. */
+    /**
+     * Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set, or whose spoken description
+     * holds it, as a screen reader hears a row named label and line together.
+     */
     private fun shown(text: String, substring: Boolean = false): Int =
-        composeTestRule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .count { node -> node.layoutInfo.isPlaced }
+        composeTestRule.onAllNodes(
+            hasText(text, substring = substring) or hasContentDescription(text, substring = true),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
+
+    /**
+     * The clickable Settings row of one template, as either frame gives it to a listener.
+     * What:     The hand-written list gives the row its label as text; the generated window gives the row one spoken
+     *           name, the label and its line together.
+     * Why:      The case must find the same row by the name a listener hears in both frames.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const templateRow = (label) => hasText(label).and(clickable).or(hasDescriptionStartsWith(label + ", ").and(clickable));
+     * ```
+     */
+    private fun templateRow(label: String): SemanticsMatcher =
+        (hasText(label) and hasClickAction()) or
+            (hasContentDescription(label + ", ", substring = true) and hasClickAction())
 
     /** Opens the Track rows editor from the Settings page and waits for its first frames. */
     private fun openTrackRowsFromSettings() {
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
+        composeTestRule.onNode(templateRow("Track rows")).performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 

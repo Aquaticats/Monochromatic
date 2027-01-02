@@ -41,6 +41,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
@@ -97,6 +98,46 @@ private const val EDITOR_BACK_NAME: String = "Back to Settings"
 
 /** A valid template text stored into one template to tell both templates' drafts apart. */
 private const val EDITED_TEMPLATE: String = "\$mi(title)\$"
+
+// What:     `fun templateRow(label)` matches the Settings row of one template as either frame gives it to a listener.
+// Why:      The hand-written list gives the row its label as text; the generated window gives the row one spoken name,
+//           the label and its line together, so both frames are found by the name a listener hears.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const templateRow = (label) => hasText(label).and(clickable).or(hasDescriptionStartsWith(label + ", ").and(clickable));
+// ```
+/** Matches the clickable Settings row of the template named [label], in either frame. */
+private fun templateRow(label: String): SemanticsMatcher =
+    (hasText(label) and hasClickAction()) or
+        (hasContentDescription(label + ", ", substring = true) and hasClickAction())
+
+// What:     `fun selectedTemplateRow(label)` matches that row while it is the wide list's choice.
+// Why:      The hand-written list marks the choice with the selected property; the generated window says
+//           "Current page" in the row's description, so both marks are read as the same choice.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const selectedTemplateRow = (label) => templateRow(label).and(isSelected.or(hasDescription("Current page")));
+// ```
+/** Matches the chosen template row named [label], in either frame. */
+private fun selectedTemplateRow(label: String): SemanticsMatcher =
+    templateRow(label) and (isSelected() or hasContentDescription("Current page"))
+
+// What:     `fun unselectedTemplateRow(label)` matches that row while another template is the choice.
+// Why:      The hand-written list leaves the selected property unset; the generated window leaves the description empty.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const unselectedTemplateRow = (label) => templateRow(label).and(isNotSelected.and(description !== "Current page"));
+// ```
+/** Matches a template row named [label] that is not the wide list's choice, in either frame. */
+private fun unselectedTemplateRow(label: String): SemanticsMatcher =
+    templateRow(label) and isNotSelected() and
+        SemanticsMatcher("without the Current page description") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)
+                ?.contains("Current page") != true
+        }
 
 // What:     `class TemplateEditorWindowWiringTest` renders the real host at a narrow and a wide window.
 // Why:      The template page and the wide Settings list stand in the generated window when its switch is on and in
@@ -169,7 +210,7 @@ class TemplateEditorWindowWiringTest {
     fun theNarrowSettingsListOpensTheTemplatePageAndBackReturns() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(templateRow("Track rows")).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).assertExists()
         composeTestRule.onNode(
@@ -179,7 +220,7 @@ class TemplateEditorWindowWiringTest {
         assertEquals("the page opens on the chosen template", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(templateRow("Track rows")).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
     }
 
@@ -191,23 +232,21 @@ class TemplateEditorWindowWiringTest {
         composeTestRule.openSettings()
         fieldNode().assertExists()
         assertEquals("the pane opens on Track rows", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
-        composeTestRule.onNode(hasText("Track rows") and isSelected() and hasClickAction()).assertExists()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isNotSelected() and hasClickAction())
-            .assertExists()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and hasClickAction()).performClick()
+        composeTestRule.onNode(selectedTemplateRow("Track rows")).assertExists()
+        composeTestRule.onNode(unselectedTemplateRow("Playing track")).assertExists()
+        composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("Playing track", substring = true) and isSelected() and hasClickAction())
-            .assertExists()
+        composeTestRule.onNode(selectedTemplateRow("Playing track")).assertExists()
         assertEquals("the pane edits Playing track", TemplateKind.PLAYING_TRACK.defaultTemplate, fieldText())
         fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         fieldNode().performTextReplacement(EDITED_TEMPLATE)
         composeTestRule.waitForIdle()
         assertEquals("the typed text is drawn", EDITED_TEMPLATE, fieldText())
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
+        composeTestRule.onNode(templateRow("Track rows")).performClick()
         composeTestRule.waitForIdle()
         assertEquals("Track rows keeps its own text", TemplateKind.TRACK_ROWS.defaultTemplate, fieldText())
-        composeTestRule.onNode(hasText("Playing track", substring = true) and hasClickAction()).performClick()
+        composeTestRule.onNode(templateRow("Playing track")).performClick()
         composeTestRule.waitForIdle()
         assertEquals("Playing track keeps its draft", EDITED_TEMPLATE, fieldText())
     }
