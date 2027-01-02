@@ -40,6 +40,15 @@ export const ANDROID_MARKERS: readonly string[] = [
   'gradlew',
 ];
 
+/**
+ Text that tells a package root builds native code with the Android NDK.
+ */
+export const ANDROID_NDK_MARKERS: readonly string[] = [
+  'ANDROID_NDK_HOME',
+  'cargo-ndk',
+  'ndk-build',
+];
+
 //endregion Constants
 
 //region Paths
@@ -89,7 +98,9 @@ export async function pathExists(path: string,): Promise<boolean> {
 }
 
 /**
- Whether one package-root file mentions the Android or Gradle toolchain.
+ Whether one package-root file mentions any marker of a list.
+
+ @param markers - texts that make the file count
 
  @param path - file to read
 
@@ -97,7 +108,13 @@ export async function pathExists(path: string,): Promise<boolean> {
 
  @throws Error when the read fails for a reason other than absence
  */
-async function fileMentionsAndroid(path: string,): Promise<boolean> {
+async function fileMentionsMarker({
+  markers,
+  path,
+}: {
+  readonly markers: readonly string[];
+  readonly path: string;
+},): Promise<boolean> {
   try {
     /**
      Text of the file read.
@@ -106,7 +123,7 @@ async function fileMentionsAndroid(path: string,): Promise<boolean> {
       path,
       'utf8',
     );
-    return ANDROID_MARKERS.some(function findsMarker(marker: string,): boolean {
+    return markers.some(function findsMarker(marker: string,): boolean {
       return text.includes(marker,);
     },);
   }
@@ -115,6 +132,44 @@ async function fileMentionsAndroid(path: string,): Promise<boolean> {
       return false;
     throw error;
   }
+}
+
+/**
+ Whether any root file of one package folder names a marker.
+
+ @param markers - texts that make a root file count
+
+ @param packagePath - repository-relative package folder
+
+ @param root - worktree root
+
+ @returns whether a root file mentions one
+ */
+async function packageFilesMention({
+  markers,
+  packagePath,
+  root,
+}: {
+  readonly markers: readonly string[];
+  readonly packagePath: string;
+  readonly root: string;
+},): Promise<boolean> {
+  /**
+   Whether each package-root file names a marker.
+   */
+  const mentions = await Promise.all(ANDROID_PACKAGE_FILE_NAMES.map(async function readPackageFile(
+    fileName: string,
+  ): Promise<boolean> {
+    return await fileMentionsMarker({
+      markers,
+      path: join(
+        root,
+        packagePath,
+        fileName,
+      ),
+    },);
+  },),);
+  return mentions.some(Boolean,);
 }
 
 /**
@@ -154,19 +209,39 @@ export async function packageNeedsAndroidSdk({
     'gradlew',
   ),))
     return true;
-  /**
-   Whether any root file mentions the Android or Gradle toolchain.
-   */
-  const mentions = await Promise.all(ANDROID_PACKAGE_FILE_NAMES.map(async function readPackageFile(
-    fileName: string,
-  ): Promise<boolean> {
-    return await fileMentionsAndroid(join(
-      root,
-      packagePath,
-      fileName,
-    ),);
-  },),);
-  return mentions.some(Boolean,);
+  return await packageFilesMention({
+    markers: ANDROID_MARKERS,
+    packagePath,
+    root,
+  },);
+}
+
+/**
+ Tells whether one package folder builds native code with the Android NDK.
+
+ @param root - worktree root
+
+ @param packagePath - repository-relative package folder
+
+ @returns whether the package needs the Android NDK
+
+ @example
+ ```ts
+ await packageNeedsAndroidNdk({ packagePath: 'package/music-player/android-app', root: '/work' });
+ ```
+ */
+export async function packageNeedsAndroidNdk({
+  packagePath,
+  root,
+}: {
+  readonly packagePath: string;
+  readonly root: string;
+},): Promise<boolean> {
+  return await packageFilesMention({
+    markers: ANDROID_NDK_MARKERS,
+    packagePath,
+    root,
+  },);
 }
 
 //endregion Paths
