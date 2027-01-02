@@ -1,10 +1,7 @@
 //! Controls for one Beam create call that never answers and the sentence its deadline prints.
 
-/// Import the call under test and its outcome type.
-use super::{
-    CreateRunOutcome,
-    run_beam_new,
-};
+/// Import the call under test.
+use super::run_beam_new;
 
 /// Import the failure sentence builder the create uses.
 use crate::beam::beam_create_text::beam_failure_text;
@@ -138,10 +135,7 @@ fn a_beam_that_answers_nothing_ends_at_its_deadline_and_says_todays_words() {
     )
     .expect("the hanging call must start");
     let elapsed = started.elapsed();
-    let CreateRunOutcome::Answer {
-        answer,
-    } = outcome
-    else {
+    let Some(answer) = outcome else {
         panic!("no signal was sent");
     };
     assert!(answer.timed_out, "the deadline must end the hanging call");
