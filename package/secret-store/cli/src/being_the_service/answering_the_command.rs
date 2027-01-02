@@ -21,6 +21,18 @@
 use std::io;
 
 /// What:
+/// A point in time.
+/// Why:
+/// The bound of a question is counted from when its connection was taken,
+/// across the wait for its first byte and the rest of its line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `performance.now()`.
+/// ```
+use std::time::Instant;
+
+/// What:
 /// A value that several owners share.
 /// Why:
 /// Several questions can be answered at the same time.
@@ -79,15 +91,28 @@ use crate::being_the_service::{
 };
 
 /// What:
-/// How long a connection may say nothing before it is refused.
+/// How long a connection may say nothing before it is refused,
+/// what a client hears when no file is left,
+/// and the list of silent connections.
 /// Why:
-/// A connection that says nothing must not hold its task and the service for ever.
+/// A connection that says nothing must not hold its task and the service for ever,
+/// and a lost reserve ends the longest waiting one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
+/// import { EVICTED_FOR_NO_OPEN_FILE_LEFT, WAITING_LIMIT } from '../passing_requests_on/how_busy_it_is.ts';
+/// import { FirstByte, waitForAFirstByte } from '../passing_requests_on/connections_waiting_for_their_first_byte.ts';
 /// ```
-use crate::passing_requests_on::how_busy_it_is::WAITING_LIMIT;
+use crate::passing_requests_on::{
+    connections_waiting_for_their_first_byte::{
+        FirstByte,
+        wait_for_a_first_byte,
+    },
+    how_busy_it_is::{
+        EVICTED_FOR_NO_OPEN_FILE_LEFT,
+        WAITING_LIMIT,
+    },
+};
 
 /// What:
 /// Everything that the service holds.
@@ -167,21 +192,81 @@ async fn read_and_answer(
     mut connection: UnixStream,
 ) -> io::Result<()> {
     let caller: Caller = caller_on(&connection)?;
+    let begun: Instant = Instant::now();
     let mut line: Vec<u8> = Vec::new();
     // What:
-    // Waits for the question only for the bound every local connection has.
+    // Waits for the first byte of the question for the bound every local connection has,
+    // and lets the service end this silent connection to win an open file back.
     // Why:
-    // A client that says nothing or stops in the middle must hear one line and lose its place.
+    // A client that says nothing must hear one line and lose its place,
+    // unless the service needs its file for another client first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT)]);
+    // const waiting = held.work.waitingForAFirstByte();
+    // const first = await waitForAFirstByte(waiting, connection, WAITING_LIMIT - begun.elapsed());
     // ```
-    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
+    let mut registration = held.work.waiting_for_a_first_byte();
+    let first_left: std::time::Duration = WAITING_LIMIT.saturating_sub(begun.elapsed());
+    let mut first_byte: [u8; 1] = [0; 1];
+    let first: FirstByte = wait_for_a_first_byte(
+        &mut registration,
+        &connection,
+        Some(first_left),
+        &mut first_byte,
+    )
+    .await;
+    drop(registration);
+    match first {
+        FirstByte::Evicted(ack) => {
+            // It has been silent for long,
+            // and another client waits for its file:
+            // only a question that is here already is taken first.
+            refuse(
+                &mut connection,
+                String::from(EVICTED_FOR_NO_OPEN_FILE_LEFT),
+                std::time::Duration::ZERO,
+            )
+            .await;
+            drop(connection);
+            if let Some(done) = ack {
+                let _ = done.send(());
+            }
+            return Ok(());
+        }
+        FirstByte::TimedOut => {
+            let why: String = format!(
+                "the question did not arrive within {} seconds",
+                WAITING_LIMIT.as_secs()
+            );
+            connection
+                .write_all(&as_line(&Answer::Refused {
+                    why,
+                })?)
+                .await?;
+            return connection.shutdown().await;
+        }
+        FirstByte::Problem(problem) => return Err(problem),
+        FirstByte::Arrived => line.push(first_byte[0]),
+        FirstByte::Closed => {}
+    }
+    // What:
+    // Reads the rest of the question under what is left of the same bound.
+    // Why:
+    // A client that stops in the middle must hear one line and lose its place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT - begun.elapsed())]);
+    // ```
+    let read_ahead: u64 = u64::try_from(line.len()).expect("one byte fits in u64");
+    let mut reader =
+        BufReader::new((&mut connection).take(LONGEST_QUESTION.saturating_sub(read_ahead)));
     let reading = reader.read_until(b'\n', &mut line);
-    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    let rest_left: std::time::Duration = WAITING_LIMIT.saturating_sub(begun.elapsed());
+    let arrived_in_time = tokio::time::timeout(rest_left, reading).await;
     drop(reader);
-    let received: io::Result<usize> = match waiting {
+    let received: io::Result<usize> = match arrived_in_time {
         Ok(arrived) => arrived,
         Err(_) => {
             let why: String = format!(
@@ -211,34 +296,38 @@ async fn read_and_answer(
 }
 
 /// What:
-/// Answers whatever is asked with a refusal.
+/// Answers whatever is asked with a refusal,
+/// and waits for the question no longer than `limit`.
 /// Why:
-/// A service that cannot start still says why.
+/// A service that cannot start or has no open file left still says why.
 /// Without an answer the person would only see that nothing works.
+/// The question is read first,
+/// because a client still writing it meets a closed connection otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function refuse(connection: Socket, why: string): Promise<void>
+/// async function refuse(connection: Socket, why: string, limit: number): Promise<void>
 /// ```
 pub async fn refuse(
-    mut connection: UnixStream,
+    connection: &mut UnixStream,
     why: String,
+    limit: std::time::Duration,
 ) {
     let mut line: Vec<u8> = Vec::new();
     // The question is read first,
     // because Linux throws the answer away when something was left unread.
     // What:
-    // Waits for the question only for the bound every local connection has.
+    // Waits for the question only for the bound the caller names.
     // Why:
     // A client that says nothing must still hear the refusal.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const read = await Promise.race([readUntilNewline(connection), timeout(WAITING_LIMIT)]);
+    // const read = await Promise.race([readUntilNewline(connection), timeout(limit)]);
     // ```
-    let mut reader = BufReader::new((&mut connection).take(LONGEST_QUESTION));
+    let mut reader = BufReader::new((&mut *connection).take(LONGEST_QUESTION));
     let reading = reader.read_until(b'\n', &mut line);
-    let waiting = tokio::time::timeout(WAITING_LIMIT, reading).await;
+    let waiting = tokio::time::timeout(limit, reading).await;
     drop(reader);
     let read: io::Result<usize> = match waiting {
         Ok(arrived) => arrived,
@@ -252,37 +341,6 @@ pub async fn refuse(
     ) {
         (Ok(_), Ok(answer)) => connection.write_all(&answer).await,
         (Err(problem), _) | (_, Err(problem)) => Err(problem),
-    };
-    if let Err(problem) = sent {
-        remark(&format!("a refusal could not be sent: {problem}"));
-    }
-    if let Err(problem) = connection.shutdown().await {
-        remark(&format!(
-            "a refusal could not close the connection: {problem}"
-        ));
-    }
-}
-
-/// What:
-/// Answers with a refusal at once,
-/// without waiting for a question.
-/// Why:
-/// A service with no open file left has one place to answer a waiting client,
-/// and a client that says nothing must not hold it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function refuseNow(connection: Socket, why: string): Promise<void>
-/// ```
-pub async fn refuse_now(
-    mut connection: UnixStream,
-    why: String,
-) {
-    let sent: io::Result<()> = match as_line(&Answer::Refused {
-        why,
-    }) {
-        Ok(answer) => connection.write_all(&answer).await,
-        Err(problem) => Err(problem),
     };
     if let Err(problem) = sent {
         remark(&format!("a refusal could not be sent: {problem}"));
@@ -322,3 +380,17 @@ fn caller_on(connection: &UnixStream) -> io::Result<Caller> {
         group: who.gid(),
     });
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // answering_the_command.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "answering_the_command_tests.rs"]
+mod tests;
