@@ -199,7 +199,10 @@ fn leaving_out_one_state_runs_the_other_five() {
     let error = server
         .check_leaving_out(
             Some(RED_BOUND),
-            &[(NO_OPEN_FILE_IS_LEFT, "the runtime itself answers this state")],
+            &[(
+                NO_OPEN_FILE_IS_LEFT,
+                "the runtime itself answers this state",
+            )],
         )
         .expect_err("the broken no-further-thread state must still be reported");
     let failure: String = error.to_string();
@@ -219,7 +222,10 @@ fn leaving_out_the_no_open_file_state_lets_a_server_with_only_that_fault_pass() 
     server
         .check_leaving_out(
             Some(RED_BOUND),
-            &[(NO_OPEN_FILE_IS_LEFT, "the runtime itself answers this state")],
+            &[(
+                NO_OPEN_FILE_IS_LEFT,
+                "the runtime itself answers this state",
+            )],
         )
         .expect("the only faulty state was left out, so the check must pass");
 }
@@ -229,10 +235,7 @@ fn leaving_out_a_state_with_an_empty_reason_is_refused() {
     for empty_reason in ["", "   "] {
         let server = TestServer::new(Fault::Right);
         let error = server
-            .check_leaving_out(
-                Some(RED_BOUND),
-                &[(NO_OPEN_FILE_IS_LEFT, empty_reason)],
-            )
+            .check_leaving_out(Some(RED_BOUND), &[(NO_OPEN_FILE_IS_LEFT, empty_reason)])
             .expect_err("an empty reason must be refused");
         let failure: String = error.to_string();
         assert!(

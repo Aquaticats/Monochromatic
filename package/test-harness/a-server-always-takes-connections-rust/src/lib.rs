@@ -463,7 +463,10 @@ impl fmt::Display for ServerTookNobody {
         &self,
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
-        write!(formatter, "the server must always take connections, but the check failed:")?;
+        write!(
+            formatter,
+            "the server must always take connections, but the check failed:"
+        )?;
         for failure in &self.failures {
             write!(formatter, "\n- {}: {}", failure.state, failure.reason)?;
         }
@@ -565,14 +568,8 @@ pub fn a_server_always_takes_connections_with_observer(
     for &(state, reason) in server.left_out_states {
         println!("leaving out the state \"{state}\" because: {reason}");
     }
-    let is_left_out = |state: &str| -> bool {
-        return server
-            .left_out_states
-            .iter()
-            .any(|&(left_out_state, _reason)| return left_out_state == state);
-    };
     let mut failures: Vec<StateFailure> = Vec::new();
-    if !is_left_out(the_six_states::ALL_WORK_IS_STUCK) {
+    if !is_left_out(server.left_out_states, the_six_states::ALL_WORK_IS_STUCK) {
         record_state(
             &mut failures,
             the_six_states::ALL_WORK_IS_STUCK,
@@ -580,7 +577,10 @@ pub fn a_server_always_takes_connections_with_observer(
             observe,
         );
     }
-    if !is_left_out(the_six_states::CLIENTS_THAT_SAY_NOTHING) {
+    if !is_left_out(
+        server.left_out_states,
+        the_six_states::CLIENTS_THAT_SAY_NOTHING,
+    ) {
         record_state(
             &mut failures,
             the_six_states::CLIENTS_THAT_SAY_NOTHING,
@@ -588,7 +588,7 @@ pub fn a_server_always_takes_connections_with_observer(
             observe,
         );
     }
-    if !is_left_out(the_six_states::NO_OPEN_FILE_IS_LEFT) {
+    if !is_left_out(server.left_out_states, the_six_states::NO_OPEN_FILE_IS_LEFT) {
         record_state(
             &mut failures,
             the_six_states::NO_OPEN_FILE_IS_LEFT,
@@ -596,7 +596,7 @@ pub fn a_server_always_takes_connections_with_observer(
             observe,
         );
     }
-    if !is_left_out(the_six_states::NO_FURTHER_THREAD) {
+    if !is_left_out(server.left_out_states, the_six_states::NO_FURTHER_THREAD) {
         record_state(
             &mut failures,
             the_six_states::NO_FURTHER_THREAD,
@@ -604,7 +604,7 @@ pub fn a_server_always_takes_connections_with_observer(
             observe,
         );
     }
-    if !is_left_out(the_six_states::JUST_STARTED) {
+    if !is_left_out(server.left_out_states, the_six_states::JUST_STARTED) {
         record_state(
             &mut failures,
             the_six_states::JUST_STARTED,
@@ -612,7 +612,7 @@ pub fn a_server_always_takes_connections_with_observer(
             observe,
         );
     }
-    if !is_left_out(the_six_states::ENDING_AND_WAITING) {
+    if !is_left_out(server.left_out_states, the_six_states::ENDING_AND_WAITING) {
         record_state(
             &mut failures,
             the_six_states::ENDING_AND_WAITING,
@@ -629,6 +629,29 @@ pub fn a_server_always_takes_connections_with_observer(
 }
 
 /// What:
+///  Says whether one state name stands in the caller's left-out list.
+///  Its sibling is `refused_left_out_reason` below,
+///  which checks the list's reasons and count first.
+/// Why:
+///  Each state runs only when its name is not left out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLeftOut(leftOutStates, state) { return leftOutStates.some(([name]) => name === state); }
+/// ```
+fn is_left_out(
+    left_out_states: &[(&'static str, &str)],
+    state: &str,
+) -> bool {
+    for &(left_out_state, _reason) in left_out_states {
+        if left_out_state == state {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  The refusal reason when the left-out states name an unknown state,
 ///  give an empty reason,
 ///  or leave out every state.
@@ -638,9 +661,7 @@ pub fn a_server_always_takes_connections_with_observer(
 ///  A typo in a state name would silently skip nothing,
 ///  an empty reason says nothing,
 ///  and a run with every state left out checks nothing.
-fn refused_left_out_reason(
-    left_out_states: &[(&'static str, &str)],
-) -> Option<String> {
+fn refused_left_out_reason(left_out_states: &[(&'static str, &str)]) -> Option<String> {
     for &(state, reason) in left_out_states {
         if !the_six_states::ALL_STATE_NAMES.contains(&state) {
             return Some(format!(
@@ -655,10 +676,7 @@ fn refused_left_out_reason(
     }
     let mut left_out_count: usize = 0;
     for state in the_six_states::ALL_STATE_NAMES {
-        if left_out_states
-            .iter()
-            .any(|&(left_out_state, _reason)| return left_out_state == state)
-        {
+        if is_left_out(left_out_states, state) {
             left_out_count += 1;
         }
     }
