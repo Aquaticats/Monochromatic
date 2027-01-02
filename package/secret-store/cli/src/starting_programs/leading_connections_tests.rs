@@ -408,14 +408,13 @@ fn helper_test_name(role: &str) -> String {
 /// function doorsOnLoopback(): { doors: Doors; address: AddressInfo };
 /// ```
 fn doors_on_loopback() -> (Doors, SocketAddr) {
-    let secure: TcpListener = TcpListener::bind("127.0.0.1:0")
-        .expect("the socket of the program listens");
+    let secure: TcpListener =
+        TcpListener::bind("127.0.0.1:0").expect("the socket of the program listens");
     let address: SocketAddr = secure.local_addr().expect("the socket has an address");
     secure
         .set_nonblocking(true)
         .expect("the socket is nonblocking");
-    let http3: UdpSocket =
-        UdpSocket::bind("127.0.0.1:0").expect("the packet socket listens");
+    let http3: UdpSocket = UdpSocket::bind("127.0.0.1:0").expect("the packet socket listens");
     http3
         .set_nonblocking(true)
         .expect("the packet socket is nonblocking");
