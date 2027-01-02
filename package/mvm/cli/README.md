@@ -204,8 +204,8 @@ npm (the repository's npm packages),
 android (the Android SDK and Java),
 java (only the JDK),
 pinned-tools (the repository's pinned build tools),
-windows-target (the Windows Rust target and its linker) and
-qml (the Qt QML runtime),
+windows-target (the Windows Rust target and its linker),
+qml (the Qt QML runtime) and desktop (the desktop packages),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
@@ -217,7 +217,8 @@ Add a missing need by name with `--needs rust`,
 `--needs java`,
 `--needs pinned-tools`,
 `--needs windows-target`,
-`--needs qml`
+`--needs qml`,
+`--needs desktop`
 or `--needs <package folder>`,
 once for each need:
 a second word without its own `--needs` is refused.
