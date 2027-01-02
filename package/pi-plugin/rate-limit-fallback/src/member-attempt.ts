@@ -74,6 +74,8 @@ const l = tagged({ tag: 'rate-limit-fallback', },);
 
  @param progress - how many members this request has dispatched
 
+ @param nextLabel - exact label of the next member the pool asks, for a policy move log
+
  @param options - caller options, including the abort signal
 
  @returns whether the stream emitted a result that ends this logical request
@@ -94,6 +96,7 @@ export async function* attemptOf({
   observations,
   deferred,
   progress,
+  nextLabel,
   options,
 }: {
   readonly member: Member;
@@ -106,6 +109,7 @@ export async function* attemptOf({
   readonly observations: PoolObservations;
   readonly deferred: Member[];
   readonly progress: { attempts: number; };
+  readonly nextLabel?: string;
   readonly options?: SimpleStreamOptions;
 },): AsyncGenerator<AssistantMessageEvent, boolean> {
   /**
@@ -283,6 +287,7 @@ export async function* attemptOf({
         registry: session.registry,
         model: physical,
         poolId,
+        ...(nextLabel === undefined ? {} : { nextLabel, }),
         ...supplied,
       },);
       if (decision === MOVES_ON)

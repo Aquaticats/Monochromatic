@@ -7,21 +7,32 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   mkdtemp,
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  relative,
+  resolve,
+} from 'node:path';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
+  CARGO_SHADOW_SOURCE_FOLDERS,
   DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
@@ -289,6 +300,180 @@ await describe({
         expect(changed.digest,).not.toBe(first.digest,);
         expect(changed.script,).toContain('node 99.0.0',);
         expect(changed.script,).not.toBe(first.script,);
+      },
+    },),
+    it({
+      name: 'names every folder of cargo-shadow and every crate its Cargo.toml reaches through path dependencies',
+      fn: async () => {
+        /**
+         Crate folders reached from cargo-shadow's own manifest.
+         */
+        const folders: string[] = ['package/cargo-shadow/cli',];
+        for (const folder of folders) {
+          /**
+           Manifest text of one crate.
+           */
+          // oxlint-disable-next-line no-await-in-loop -- one crate's manifest is read at a time.
+          const manifest = await readFile(join(REPO_ROOT, folder, 'Cargo.toml',), 'utf8',);
+          for (const part of manifest.split('path = "',).slice(1,)) {
+            /**
+             Path value the manifest names, up to its closing quote.
+             */
+            const value = part.slice(0, part.indexOf('"',),);
+            if (!value.startsWith('../',))
+              continue;
+            /**
+             Folder that path dependency names.
+             */
+            const dependency = relative(REPO_ROOT, resolve(REPO_ROOT, folder, value,),);
+            if (!folders.includes(dependency,))
+              folders.push(dependency,);
+          }
+        }
+        /**
+         Whether one listed folder holds or is the crate folder.
+         */
+        function covers(folder: string, crate: string,): boolean {
+          return (crate === folder) || crate.startsWith(`${folder}/`,);
+        }
+        expect(
+          CARGO_SHADOW_SOURCE_FOLDERS.filter((listed) => !folders.some((crate) => covers(listed, crate,)),),
+        ).toEqual([],);
+        expect(
+          folders.filter((crate) => !CARGO_SHADOW_SOURCE_FOLDERS.some((listed) => covers(listed, crate,)),),
+        ).toEqual([],);
+      },
+    },),
+    it({
+      name: 'gives one script and digest from a full checkout, a shallow one and a folder without Git',
+      fn: async () => {
+        /**
+         Folder holding the throwaway repositories.
+         */
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-recipe-folders-',),);
+        /**
+         Folder holding the fixture lock text copied into each folder.
+         */
+        const lockRoot = await rootWithFixedLock();
+        /**
+         Lock text each folder carries.
+         */
+        const lockText = await readFile(join(lockRoot, 'chromapm.lock.json',), 'utf8',);
+        /**
+         Repository the checkouts clone from.
+         */
+        const source = join(home, 'origin',);
+        await mkdir(join(source, 'package', 'cargo-shadow', 'cli',), { recursive: true, },);
+        await writeFile(join(source, 'chromapm.lock.json',), lockText,);
+        await writeFile(join(source, 'package', 'cargo-shadow', 'cli', 'a',), 'one\n',);
+        /**
+         Git configuration allowing the local file transport for the shallow clone.
+         */
+        const gitConfig = join(home, 'gitconfig',);
+        await writeFile(gitConfig, ['[protocol "file"]', '\tallow = always', '',].join('\n',),);
+        /**
+         Environment the fixture Git runs in.
+         */
+        const env = {
+          ...fixtureGitEnvironment(),
+          GIT_CONFIG_GLOBAL: gitConfig,
+          GIT_CONFIG_NOSYSTEM: '1',
+          HOME: home,
+        };
+        /**
+         Runs one fixture Git command and answers its trimmed output.
+         */
+        function git(args: readonly string[],): string {
+          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env, },);
+          expect(answer.status,).toBe(0,);
+          return answer.stdout.trim();
+        }
+        git(['init', '--quiet', '--initial-branch=main', source,],);
+        git(['-C', source, 'config', 'user.email', 'test@example.invalid',],);
+        git(['-C', source, 'config', 'user.name', 'Test',],);
+        git(['-C', source, 'add', '--', 'chromapm.lock.json', 'package/cargo-shadow/cli/a',],);
+        git(['-C', source, 'commit', '--quiet', '--message', 'cargo', '--', 'chromapm.lock.json', 'package/cargo-shadow/cli/a',],);
+        /**
+         Commit that touched cargo-shadow.
+         */
+        const cargoCommit = git(['-C', source, 'rev-parse', 'HEAD',],);
+        await writeFile(join(source, 'unrelated',), 'two\n',);
+        git(['-C', source, 'add', 'unrelated',],);
+        git(['-C', source, 'commit', '--quiet', '--message', 'other', '--', 'unrelated',],);
+        /**
+         Newest commit on main, which touched no cargo-shadow folder.
+         */
+        const otherCommit = git(['-C', source, 'rev-parse', 'HEAD',],);
+        expect(otherCommit,).not.toBe(cargoCommit,);
+        /**
+         Full checkout of the fixture repository.
+         */
+        const full = join(home, 'full',);
+        /**
+         Shallow checkout of the fixture repository.
+         */
+        const shallow = join(home, 'shallow',);
+        /**
+         Folder carrying the lock without any Git metadata.
+         */
+        const withoutGit = join(home, 'without-git',);
+        git(['clone', '--quiet', source, full,],);
+        git(['clone', '--quiet', '--depth', '1', `file://${source}`, shallow,],);
+        await mkdir(withoutGit, { recursive: true, },);
+        await writeFile(join(withoutGit, 'chromapm.lock.json',), lockText,);
+        /**
+         Recipe read from the full checkout.
+         */
+        const fullRecipe = await devToolsRecipeOf({ root: full, },);
+        /**
+         Recipe read from the shallow checkout.
+         */
+        const shallowRecipe = await devToolsRecipeOf({ root: shallow, },);
+        /**
+         Recipe read from the folder without Git.
+         */
+        const noGitRecipe = await devToolsRecipeOf({ root: withoutGit, },);
+        expect(fullRecipe.script,).toContain('origin main',);
+        expect(shallowRecipe.script,).toBe(fullRecipe.script,);
+        expect(noGitRecipe.script,).toBe(fullRecipe.script,);
+        expect(shallowRecipe.digest,).toBe(fullRecipe.digest,);
+        expect(noGitRecipe.digest,).toBe(fullRecipe.digest,);
+      },
+    },),
+    it({
+      name: 'keeps its digest while main changes anywhere, cargo-shadow folders included',
+      fn: async () => {
+        const root = await rootWithFixedLock();
+        const env = {
+          ...fixtureGitEnvironment(),
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+          HOME: root,
+        };
+        function git(args: readonly string[],): string {
+          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env, },);
+          expect(answer.status,).toBe(0,);
+          return answer.stdout.trim();
+        }
+        git(['init', '--quiet', '--initial-branch=main', root,],);
+        git(['-C', root, 'config', 'user.email', 'test@example.invalid',],);
+        git(['-C', root, 'config', 'user.name', 'Test',],);
+        git(['-C', root, 'add', 'chromapm.lock.json',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',],);
+        const first = await devToolsRecipeOf({ root, },);
+        await writeFile(join(root, 'unrelated',), 'two\n',);
+        git(['-C', root, 'add', 'unrelated',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'other', '--', 'unrelated',],);
+        git(['-C', root, 'update-ref', 'refs/remotes/origin/main', git(['-C', root, 'rev-parse', 'HEAD',],),],);
+        const afterUnrelated = await devToolsRecipeOf({ root, },);
+        expect(afterUnrelated.digest,).toBe(first.digest,);
+        await mkdir(join(root, 'package', 'cargo-shadow', 'cli',), { recursive: true, },);
+        await writeFile(join(root, 'package', 'cargo-shadow', 'cli', 'a',), 'one\n',);
+        git(['-C', root, 'add', 'package/cargo-shadow/cli/a',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'cargo', '--', 'package/cargo-shadow/cli/a',],);
+        git(['-C', root, 'update-ref', 'refs/remotes/origin/main', git(['-C', root, 'rev-parse', 'HEAD',],),],);
+        const afterCargo = await devToolsRecipeOf({ root, },);
+        expect(afterCargo.digest,).toBe(first.digest,);
       },
     },),
     it({
