@@ -93,16 +93,6 @@ class ProbeFirstRunWidthTest {
     fun probe() {
         val state = AppWindowState(EmptyFolderNames(), EmptyTrackList())
         window = state
-        state.firstRunState.value = 1
-        state.firstRunTitle.value = "The device music library can't be read"
-        state.firstRunBody.value =
-            "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
-        state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
-        state.firstRunPrimaryLabel.value = "Allow access"
-        state.firstRunSecondaryLabel.value = "Open a folder"
-        state.firstRunLeftInset.value = 16f
-        state.firstRunRightInset.value = 16f
-        state.firstRunWordsTop.value = 8f
         state.folderTriggerEnabled.value = false
         state.libraryAvailable.value = true
         composeTestRule.setContent {
@@ -114,9 +104,24 @@ class ProbeFirstRunWidthTest {
             }
         }
         composeTestRule.waitForIdle()
+        out.appendLine("first frame pane=${state.scope_AppWindow_firstRunPaneState != null}")
+        composeTestRule.runOnIdle {
+            state.firstRunState.value = 1
+            state.firstRunTitle.value = "The device music library can't be read"
+            state.firstRunBody.value =
+                "It is open as your library, but access to music on this device was not granted. Allow access, or open a folder instead."
+            state.firstRunSpokenLabel.value = "The device music library can't be read\nIt is open as your library."
+            state.firstRunPrimaryLabel.value = "Allow access"
+            state.firstRunSecondaryLabel.value = "Open a folder"
+            state.firstRunLeftInset.value = 16f
+            state.firstRunRightInset.value = 16f
+            state.firstRunWordsTop.value = 8f
+        }
+        composeTestRule.waitForIdle()
         val pane = window?.scope_AppWindow_firstRunPaneState
         out.appendLine("pane=${pane != null}")
         if (pane != null) {
+            out.appendLine("pane width=${pane.width.value} assignedWidth=${pane.assignedWidth}")
             info(pane, "pane")
         }
         File("/root/probe-width.txt").writeText(out.toString())
