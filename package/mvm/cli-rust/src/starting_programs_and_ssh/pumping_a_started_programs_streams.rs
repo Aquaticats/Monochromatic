@@ -67,6 +67,7 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
         deadline_ms,
         quiet_wait_ms,
         mut abort,
+        ending,
         mut on_first_output,
         mut stdout,
         stderr,
@@ -121,9 +122,19 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
                 }
             }
         }
-        if let Some(should_abort) = abort.as_mut()
-            && (**should_abort)()
-        {
+        let called_abort: bool = match abort.as_mut() {
+            // The caller's abort question said to stop the child.
+            Some(should_abort) => (**should_abort)(),
+            // No abort question was given.
+            None => false,
+        };
+        let ending_wish: bool = match ending.as_ref() {
+            // The asker recorded an ending signal.
+            Some(who) => who.asked_to_end(),
+            // This call watches no ending signal.
+            None => false,
+        };
+        if called_abort || ending_wish {
             aborted = true;
             // What: the child's process number taken before its tree is ended.
             // Why:  the tree reader needs the leader's number while it still stands.

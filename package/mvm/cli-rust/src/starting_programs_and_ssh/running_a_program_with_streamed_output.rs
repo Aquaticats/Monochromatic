@@ -166,7 +166,7 @@ where
         args,
         deadline_ms,
         Option::None,
-        Option::None,
+        false,
         read_stderr,
         on_first_output,
     );
@@ -200,7 +200,6 @@ pub(crate) fn run_streaming_with_stdin_file_for<F>(
 where
     F: Fn(ChildStderr, &ReaderProgress) -> StreamedStderr + Send + Sync + 'static,
 {
-    let mut asked_to_end = || return who.asked_to_end();
     return run_streaming_child_for(
         who,
         executable,
@@ -209,7 +208,7 @@ where
         args,
         deadline_ms,
         Some(stdin_file),
-        Some(&mut asked_to_end),
+        true,
         read_stderr,
         Option::None,
     );
@@ -235,7 +234,7 @@ fn run_streaming_child_for<'a, F>(
     args: &[String],
     deadline_ms: u64,
     stdin_file: Option<File>,
-    abort: Option<&'a mut dyn FnMut() -> bool>,
+    watch_ending: bool,
     read_stderr: F,
     on_first_output: Option<&'a mut dyn FnMut()>,
 ) -> Result<StreamingAnswer, String>
@@ -278,7 +277,8 @@ where
         input: Option::None,
         deadline_ms: Some(deadline_ms),
         quiet_wait_ms: Option::None,
-        abort,
+        abort: Option::None,
+        ending: if watch_ending { Some(who.clone()) } else { Option::None },
         on_first_output,
         stdout: StdoutSink::ForwardTo(who.clone()),
         stderr: StderrSink::Parsed(Arc::new(read_stderr)),

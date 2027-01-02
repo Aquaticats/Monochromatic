@@ -30,6 +30,13 @@
 //! - `scan_a_branch_answer.rs`:
 //!   Answers mvm scan-a-branch from a listing the caller handed,
 //!   or hands the call over to today's Typ...
+//! - `client_ending.rs`:
+//!   Turns a client's ending signal into one message on its connection and ends the client by it.
+//! - `request_message.rs`:
+//!   Encodes and decodes one request's words,
+//!   environment,
+//!   folder and terminal width,
+//!   and splits the two or three open files it passed,
 //! - `server_client_answer.rs`:
 //!   Finds or starts the account's server and passes one request's words,
 //!   environment and folder,
@@ -48,11 +55,18 @@ pub(crate) mod auto_exec_answer;
 /// Builds today's sentence for a missing,
 /// retired or unknown backend word,
 pub(crate) mod backend_refusal;
+/// Turns a client's ending signal into one message on its connection and ends the client by it.
+pub(crate) mod client_ending;
 /// Reads one issued command line into text words and the stripped infrastructure flags,
 pub(crate) mod command_line_answer;
 /// Hands one command line to today's TypeScript program in this checkout.
 /// Every command this program...
 pub(crate) mod handing_over_to_the_typescript_program;
+/// Encodes and decodes one request's words,
+/// environment,
+/// folder and terminal width,
+/// and splits the two or three open files it passed,
+pub(crate) mod request_message;
 /// Answers mvm scan-a-branch from a listing the caller handed,
 /// or hands the call over to today's Typ...
 pub(crate) mod scan_a_branch_answer;

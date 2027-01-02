@@ -149,6 +149,7 @@ pub(super) fn run_stream_once(
         deadline_ms: Option::None,
         quiet_wait_ms: Some(PIPE_QUIET_WAIT_MS),
         abort: Some(should_abort),
+        ending: Option::None,
         on_first_output: Option::None,
         stdout: StdoutSink::Lines(on_line),
         stderr: StderrSink::Collected {

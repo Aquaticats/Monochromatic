@@ -46,21 +46,6 @@ use monochromatic_empty_home as _;
 /// ```
 use std::io::Write;
 
-/// Import the reader trait for a caller's open standard input.
-/// What:
-///     `Read` is the standard library's trait for reading bytes,
-///     and `Read + Send` lets such a reader cross into a command's thread.
-///     Its sibling `Write` sends bytes instead of reading them.
-/// Why:
-///     A command that forwards standard input reads it from who asked,
-///     never from the server process's own input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Node's Readable stream.
-/// ```
-use std::io::Read;
-
 /// Import the mutex that guards one output destination written from several threads.
 /// What:
 ///     `Mutex` lets only one thread write to its destination at a time.
@@ -198,20 +183,6 @@ use std::io;
 /// // process.argv
 /// ```
 use std::env;
-
-/// Import the open file type a caller's standard input may be.
-/// What:
-///     `File` owns one open file and reads and writes through it.
-///     Its sibling `OwnedFd` is the bare descriptor a file is built from.
-/// Why:
-///     A server receives its caller's standard input as one open file,
-///     and a command that forwards input needs that file itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FileHandle } from 'node:fs/promises';
-/// ```
-use std::fs::File;
 
 /// The process-wide record of an ending signal.
 /// What:
@@ -726,10 +697,7 @@ pub struct WhoAsked {
     /// Where the command's standard error goes.
     error: Arc<OutputDestination>,
     /// Where the command reads its standard input.
-    input: Option<Arc<Mutex<Box<dyn Read + Send>>>>,
-    /// The open file of the caller's standard input,
-    /// when the input came as one.
-    input_file: Option<Arc<File>>,
+    input: Option<Arc<Mutex<who_asked_input::StandardInput>>>,
     /// Whether the caller asked this command to end.
     ending: AskedToEnd,
 }
@@ -824,7 +792,6 @@ impl WhoAsked {
             output: Arc::new(output),
             error: Arc::new(error),
             input: Option::None,
-            input_file: Option::None,
             ending: parts.ending,
         };
     }
@@ -936,7 +903,6 @@ impl WhoAsked {
             output: Arc::clone(&self.output),
             error: Arc::clone(&self.error),
             input: self.input.clone(),
-            input_file: self.input_file.clone(),
             ending: self.ending.clone(),
         };
     }

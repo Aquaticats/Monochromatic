@@ -135,9 +135,8 @@ pub(crate) fn start_streaming_program_with_stdin_file_for(
 
 /// Spawn one configured streaming child with the chosen standard input.
 /// What:
-///     `spawn_streaming_command_for` builds the command with who asked's environment and
-///     working folder,
-/// wires both output pipes and spawns it.
+///     `spawn_streaming_command_for` builds the command with who asked's environment and working folder,
+///     wires both output pipes and spawns it.
 /// Why:
 ///     Both start calls share one wiring and differ only in the child's standard input.
 ///

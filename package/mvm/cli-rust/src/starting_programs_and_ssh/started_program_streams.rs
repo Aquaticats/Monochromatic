@@ -124,6 +124,10 @@ pub(crate) struct StartedProgram<'a> {
     /// Called each poll;
     /// true stops the child at once.
     pub(crate) abort: Option<&'a mut dyn FnMut() -> bool>,
+    /// Who asked,
+    /// whose ending wish stops the child when it is recorded;
+    /// nothing when this call watches no ending wish.
+    pub(crate) ending: Option<WhoAsked>,
     /// Called once,
     /// when either reader first reads bytes;
     /// nothing when no caller waits to hear it.

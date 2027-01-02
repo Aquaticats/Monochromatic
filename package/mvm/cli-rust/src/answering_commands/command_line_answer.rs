@@ -638,17 +638,13 @@ fn gcloud_command_answered_by_server(
     matches: &clap::ArgMatches,
     who: &WhoAsked,
 ) -> Option<bool> {
-    let backend_word: String = backend_word_of(issued, who);
     let subcommand = matches.subcommand()?;
-    if backend_word != "gcloud" {
+    if backend_word_of(issued, who) != "gcloud" {
         return Option::None;
     }
     return match subcommand.0 {
-        // The listing takes no standard input.
         "list" | "ls" => Some(false),
-        // The exec call forwards input only when the caller asked for it.
         "exec" => Some(subcommand.1.get_flag("stdin")),
-        // Another Google command stays answered by this program.
         _ => Option::None,
     };
 }

@@ -29,19 +29,6 @@
 /// ```
 use monochromatic_who_asked_for_a_command::WhoAsked;
 
-/// Import the function that ends this program by the signal its caller sent.
-/// What:
-///     `end_this_process_with_the_signal_that_came` restores the signal's default action and raises it.
-///     Its sibling `libc::raise` returns when the signal is caught again.
-/// Why:
-///     A client whose signal ended its command in the server ends as it does without a server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { endThisProcessWithTheSignalThatCame } from '../ending-this-process/the-signal-that-ended-this-process.ts';
-/// ```
-use crate::ending_this_process::the_signal_that_ended_this_process::end_this_process_with_the_signal_that_came;
-
 /// Import the connection library's address builder,
 /// connection type and runtime folder reader.
 /// What:
@@ -123,19 +110,6 @@ use monochromatic_server_life::{
     connect_or_start,
 };
 
-/// Import the map that holds one request's environment.
-/// What:
-///     `HashMap` maps each variable name to its value.
-///     Its sibling `BTreeMap` keeps names sorted.
-/// Why:
-///     The request carries one environment's variables unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env is a plain object keyed by variable name.
-/// ```
-use std::collections::HashMap;
-
 /// Import the operating-system string types of words and environment values.
 /// What:
 ///     `OsString` owns one argument as the system gave it,
@@ -153,38 +127,19 @@ use std::ffi::{
     OsString,
 };
 
-/// Import the view of one operating-system string as its bytes.
+/// Import the borrowed open file descriptor the client passes to the server.
 /// What:
-///     `OsStrExt::as_bytes` lends the bytes of a word or path on Unix.
-///     Its sibling `OsStringExt::from_vec` builds one back on Unix.
+///     `BorrowedFd` lends a descriptor and closes nothing.
+///     Its sibling `OwnedFd` owns one and closes it when dropped.
 /// Why:
-///     The request message carries words,
-/// environment values and the working folder as exact bytes.
+///     The client lends its open output,
+///     error and input files while the door sends them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Buffer } from 'node:buffer';
+/// // Built in: a file descriptor number.
 /// ```
-use std::os::unix::ffi::{
-    OsStrExt,
-    OsStringExt,
-};
-
-/// Import the owned open file descriptor the server receives for each output stream.
-/// What:
-///     `OwnedFd` is an open file that closes when its value goes out of use.
-///     Its sibling `BorrowedFd` only lends a descriptor and closes nothing.
-/// Why:
-///     The server owns the copies of the client's open output and error it receives.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a file descriptor number that `closeSync` closes.
-/// ```
-use std::os::fd::{
-    BorrowedFd,
-    OwnedFd,
-};
+use std::os::fd::BorrowedFd;
 
 /// Import the borrowed and owned path types.
 /// What:
@@ -215,26 +170,54 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
-/// Import the shared flag and atomic ordering for the signal watcher thread.
+/// Import the client's ending message helpers.
 /// What:
-///     `Arc` shares one stop flag with the watcher thread,
-///     `AtomicBool` is a flag two threads read and write without a lock,
-///     and `Ordering` names the memory order of those accesses.
-///     Its sibling `Arc<Mutex<bool>>` guards the flag with a lock.
+///     `SIGNAL_WORD` names the server's answer when the caller ended the command,
+///     `signal_number_of` reads a signal's number from its name,
+///     `end_when_asked` ends this process by its recorded signal,
+///     and `send_ending_signal_when_asked` starts the thread that sends the ending message.
+///     Their sibling is `server_answer`'s reading of that message.
 /// Why:
-///     The main thread stops the watcher after the answer arrives.
+///     The client turns its own signal into one message and ends by it after the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: a shared object with a boolean field.
+/// import { SIGNAL_WORD, endWhenAsked, sendEndingSignalWhenAsked, signalNumberOf } from './client-ending.ts';
 /// ```
-use std::sync::{
-    Arc,
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
+use super::client_ending::{
+    SIGNAL_WORD,
+    end_when_asked,
+    send_ending_signal_when_asked,
+    signal_number_of,
 };
+
+/// Import the function that ends this program by the signal its caller sent.
+/// What:
+///     `end_this_process_with_the_signal_that_came` restores a signal's default action and raises it.
+///     Its sibling `libc::raise` returns when the signal is caught again.
+/// Why:
+///     A client whose command the server ended dies by that same signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { endThisProcessWithTheSignalThatCame } from '../ending-this-process/the-signal-that-ended-this-process.ts';
+/// ```
+use crate::ending_this_process::the_signal_that_ended_this_process::end_this_process_with_the_signal_that_came;
+
+/// Import the request message encoder.
+/// What:
+///     `encode_request` writes who asked's words,
+/// environment,
+/// working folder and output terminal width as message fields.
+///     Its sibling `decode_request` reads them on the server.
+/// Why:
+///     The door sends the caller's facts in the one request format both halves share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { encodeRequest } from './request-message.ts';
+/// ```
+use super::request_message::encode_request;
 
 /// Environment variable that switches the server on.
 /// What:
@@ -310,19 +293,6 @@ pub(crate) const SERVER_ARGUMENT: &str = "--internal-mvm-server";
 /// ```
 const SERVER_PROGRAM_NAME: &str = "mvm";
 
-/// The first field of the client's request message.
-/// What:
-///     `command` tells the server this message carries one command line,
-/// its environment and its folder.
-/// Why:
-///     Later requests add their own words after the shared build exchange.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const REQUEST_WORD = Buffer.from('command');
-/// ```
-const REQUEST_WORD: &[u8] = b"command";
-
 /// The first field of the server's answer when the command was answered.
 /// What:
 ///     `status` says the second field is the command's exit status in decimal text.
@@ -372,30 +342,6 @@ pub(crate) const GO_WORD: &[u8] = b"go";
 /// const SERVER_LOST_SENTENCE = 'mvm: the server stopped after it took this command, so whether it finished is not known; run `mvm list` to see the current state.';
 /// ```
 pub(crate) const SERVER_LOST_SENTENCE: &str = "mvm: the server stopped after it took this command, so whether it finished is not known; run `mvm list` to see the current state.";
-
-/// The first field of the client's message that asks the server to end its command.
-/// What:
-///     `end` says the second field is the ending signal's number in decimal text.
-/// Why:
-///     A signal that reaches the client ends only its own command in the server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const END_WORD = Buffer.from('end');
-/// ```
-pub(crate) const END_WORD: &[u8] = b"end";
-
-/// The first field of the server's answer when the caller ended the command.
-/// What:
-///     `signal` says the second field is the ending signal's name as `signal_name` spells it.
-/// Why:
-///     The client ends by the same signal a client without a server ends by.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SIGNAL_WORD = Buffer.from('signal');
-/// ```
-pub(crate) const SIGNAL_WORD: &[u8] = b"signal";
 
 /// The only field of the server's answer when the command stays for today's program.
 /// What:
@@ -495,47 +441,6 @@ pub(crate) enum ServerAnswer {
     NotTaken,
     /// The client gave its word to go and the server ended before answering.
     LostAfterTaking,
-}
-
-/// Read one ending signal's number from the name the server sends.
-/// What:
-///     `signal_number_of` maps `SIGINT`,
-/// `SIGTERM` and `SIGHUP` to their numbers.
-///     Its sibling `signal_name` maps a number back to its name.
-/// Why:
-///     The server names the signal in its answer and the client raises it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signalNumberOf = (name: string) => name === 'SIGINT' ? 2 : name === 'SIGTERM' ? 15 : name === 'SIGHUP' ? 1 : undefined;
-/// ```
-fn signal_number_of(name: &str) -> Option<i32> {
-    return match name {
-        // Built in: the interrupt signal.
-        "SIGINT" => Some(libc::SIGINT),
-        // Built in: the termination signal.
-        "SIGTERM" => Some(libc::SIGTERM),
-        // Built in: the closed-terminal signal.
-        "SIGHUP" => Some(libc::SIGHUP),
-        // Any other name is not an ending signal this program sends.
-        _ => Option::None,
-    };
-}
-
-/// End this process by its caller's signal when one was recorded.
-/// What:
-///     `end_when_asked` raises the recorded signal and never returns when one arrived.
-/// Why:
-///     A signal that ended the client's command must end the client the same way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function endWhenAsked(who: WhoAsked): void { if (who.endingSignal !== undefined) endThisProcessWithTheSignalThatCame(who); }
-/// ```
-fn end_when_asked(who: &WhoAsked) {
-    if who.ending_signal().is_some() {
-        end_this_process_with_the_signal_that_came(who);
-    }
 }
 
 /// What the client sends to the server:
@@ -669,157 +574,6 @@ pub(crate) fn server_wait(who: &WhoAsked) -> Duration {
         return Duration::from_millis(milliseconds);
     }
     return SERVER_WAIT;
-}
-
-/// Put one request's words,
-/// environment and working folder into message fields.
-/// What:
-///     `encode_request` writes the `command` word,
-/// counts,
-/// each word,
-/// each name and value,
-/// and the folder.
-/// Why:
-///     The server rebuilds a `WhoAsked` from these fields without this process's own environment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const encodeRequest = (who) => [Buffer.from('command'), count(who.words.length), ...who.words, count(env.size), ...envPairs, cwdPresent, ...cwd];
-/// ```
-fn encode_request(who: &WhoAsked) -> Vec<Vec<u8>> {
-    let mut fields: Vec<Vec<u8>> = Vec::new();
-    fields.push(REQUEST_WORD.to_vec());
-    fields.push(who.words().len().to_string().into_bytes());
-    for word in who.words() {
-        fields.push(word.as_bytes().to_vec());
-    }
-    let environment: &HashMap<OsString, OsString> = who.environment_entries();
-    fields.push(environment.len().to_string().into_bytes());
-    for (name, value) in environment {
-        fields.push(name.as_bytes().to_vec());
-        fields.push(value.as_bytes().to_vec());
-    }
-    match who.working_folder() {
-        Some(folder) => {
-            fields.push(b"1".to_vec());
-            fields.push(folder.as_os_str().as_bytes().to_vec());
-        }
-        None => {
-            fields.push(b"0".to_vec());
-        }
-    }
-    let columns: Vec<u8> = match who.output_terminal_columns() {
-        Some(count) => count.to_string().into_bytes(),
-        None => Vec::new(),
-    };
-    fields.push(columns);
-    return fields;
-}
-
-/// Read one count field,
-/// or nothing when it is not a decimal whole number.
-/// What:
-///     `read_count` parses one text field of a request message.
-/// Why:
-///     The server reads how many words and environment pairs follow before reading them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readCount = (bytes) => { const n = Number(Buffer.from(bytes).toString()); return Number.isInteger(n) && n >= 0 ? n : undefined; };
-/// ```
-fn read_count(bytes: &[u8]) -> Option<usize> {
-    let text: &str = std::str::from_utf8(bytes).ok()?;
-    return text.parse::<usize>().ok();
-}
-
-/// Rebuild one request's words,
-/// environment and working folder from message fields.
-/// What:
-///     `decode_request` checks the tag and counts and answers the caller's pieces,
-///     or nothing when the message is malformed.
-/// Why:
-///     The server answers one command with the asker that command's client sent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const decodeRequest = (fields) => { ... };
-/// ```
-pub(crate) fn decode_request(
-    fields: &[Vec<u8>]
-) -> Option<(Vec<OsString>, HashMap<OsString, OsString>, Option<PathBuf>, Option<usize>)> {
-    let mut index: usize = 0;
-    if fields.get(index)?.as_slice() != REQUEST_WORD {
-        return None;
-    }
-    index += 1;
-    let word_count: usize = read_count(fields.get(index)?.as_slice())?;
-    index += 1;
-    let mut words: Vec<OsString> = Vec::new();
-    for _ in 0..word_count {
-        let bytes: Vec<u8> = fields.get(index)?.clone();
-        words.push(OsString::from_vec(bytes));
-        index += 1;
-    }
-    let environment_count: usize = read_count(fields.get(index)?.as_slice())?;
-    index += 1;
-    let mut environment: HashMap<OsString, OsString> = HashMap::new();
-    for _ in 0..environment_count {
-        let name: Vec<u8> = fields.get(index)?.clone();
-        index += 1;
-        let value: Vec<u8> = fields.get(index)?.clone();
-        index += 1;
-        environment.insert(OsString::from_vec(name), OsString::from_vec(value));
-    }
-    let folder_marker: &[u8] = fields.get(index)?.as_slice();
-    index += 1;
-    let working_folder: Option<PathBuf> = if folder_marker == b"1".as_slice() {
-        let folder: Vec<u8> = fields.get(index)?.clone();
-        index += 1;
-        Some(PathBuf::from(OsString::from_vec(folder)))
-    } else if folder_marker == b"0".as_slice() {
-        None
-    } else {
-        return None;
-    };
-    let output_columns: Option<usize> = if index < fields.len() {
-        let column_bytes: Vec<u8> = fields.get(index)?.clone();
-        index += 1;
-        if column_bytes.is_empty() {
-            None
-        } else {
-            let text: &str = std::str::from_utf8(column_bytes.as_slice()).ok()?;
-            Some(text.parse::<usize>().ok()?)
-        }
-    } else {
-        None
-    };
-    if index != fields.len() {
-        return None;
-    }
-    return Some((words, environment, working_folder, output_columns));
-}
-
-/// The output and error files the server received from one client.
-/// What:
-///     `received_streams` takes exactly two open descriptors from the received list.
-/// Why:
-///     A request that did not pass both streams is not served.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const receivedStreams = (files) => files.length === 2 ? [files[0], files[1]] : undefined;
-/// ```
-pub(crate) fn received_streams(
-    files: Vec<OwnedFd>
-) -> Option<(OwnedFd, OwnedFd, Option<OwnedFd>)> {
-    let mut remaining = files.into_iter();
-    let output: OwnedFd = remaining.next()?;
-    let error: OwnedFd = remaining.next()?;
-    let input: Option<OwnedFd> = remaining.next();
-    if remaining.next().is_some() {
-        return None;
-    }
-    return Some((output, error, input));
 }
 
 /// Read the server's first answer word within `wait`.
@@ -964,35 +718,12 @@ pub(crate) fn answer_on_server(
     if write_message(&mut answered_connection, &[GO_WORD]).is_err() {
         return ServerAnswer::NotTaken;
     }
-    // What: whether the watcher thread should stop looking for this process's ending signal.
-    // Why:  the answer arrived, so no further end message may be sent.
-    let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
-    // What: the watcher thread's handle, when its connection could be cloned.
-    // Why:  the main thread joins it before returning so no thread outlives the call.
-    let mut watcher: Option<std::thread::JoinHandle<()>> = Option::None;
-    if let Ok(mut end_connection) = answered_connection.try_clone() {
-        let watcher_stop: Arc<AtomicBool> = Arc::clone(&stop);
-        let watcher_who: WhoAsked = who.clone();
-        watcher = std::thread::Builder::new()
-            .name("client-end-watch".to_owned())
-            .spawn(move || {
-                loop {
-                    if watcher_stop.load(Ordering::SeqCst) {
-                        return;
-                    }
-                    if let Some(signal) = watcher_who.ending_signal() {
-                        let text: String = signal.to_string();
-                        let _ = write_message(&mut end_connection, &[END_WORD, text.as_bytes()]);
-                        return;
-                    }
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-            })
-            .ok();
-    }
+    // What: the ending watcher's stop flag and thread handle, when the connection could be cloned.
+    // Why:  the answer arrived, so the watcher stops and is joined before the call returns.
+    let watcher = send_ending_signal_when_asked(who, &answered_connection);
     let read_answer = read_message(&mut answered_connection);
-    stop.store(true, Ordering::SeqCst);
-    if let Some(handle) = watcher {
+    if let Some((stop, handle)) = watcher {
+        stop.store(true, std::sync::atomic::Ordering::SeqCst);
         let _ = handle.join();
     }
     let answer_fields: Vec<Vec<u8>> = match read_answer {

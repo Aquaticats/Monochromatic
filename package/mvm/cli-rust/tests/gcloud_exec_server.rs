@@ -1,6 +1,5 @@
 //! What:
-//!     Runs the built Rust `mvm --backend gcloud exec` with `MVM_SERVER=1`
-//!     against the Google tests' stand-ins
+//!     Runs the built Rust `mvm --backend gcloud exec` with `MVM_SERVER=1` against the Google tests' stand-ins,
 //!     and checks what reaches the caller while the command runs,
 //!     its input,
 //!     the ending of the command on a client signal,

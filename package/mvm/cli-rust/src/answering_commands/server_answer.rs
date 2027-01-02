@@ -181,15 +181,46 @@ use std::fs::File;
 /// ```
 use super::server_client_answer::{
     ANSWERED_WORD,
-    END_WORD,
     GO_WORD,
     HAND_OVER_WORD,
     READY_WORD,
-    SIGNAL_WORD,
     build_of,
+    server_idle,
+};
+
+/// Import the server's request message reader.
+/// What:
+///     `decode_request` reads who asked's facts from the fields,
+///     and `received_streams` splits the output,
+///     error and input files.
+///     Their sibling `encode_request` writes those fields on the client.
+/// Why:
+///     The server rebuilds each caller's asker from its own request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decodeRequest, receivedStreams } from './request-message.ts';
+/// ```
+use super::request_message::{
     decode_request,
     received_streams,
-    server_idle,
+};
+
+/// Import the client's ending message words.
+/// What:
+///     `END_WORD` names the message a client sends to end its command,
+///     and `SIGNAL_WORD` names the server's answer when the caller ended it.
+///     Its sibling is the client's echoing of those messages.
+/// Why:
+///     The server reads the ending message and answers it in the shared format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { END_WORD, SIGNAL_WORD } from './client-ending.ts';
+/// ```
+use super::client_ending::{
+    END_WORD,
+    SIGNAL_WORD,
 };
 
 /// Import the command dispatcher's answer type and local answer call.

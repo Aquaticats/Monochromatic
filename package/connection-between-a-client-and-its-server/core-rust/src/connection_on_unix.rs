@@ -311,8 +311,7 @@ impl Connection {
     /// What:
     ///     Removes the read limit so a quiet connection waits without a bound.
     /// Why:
-    ///     A server hands the connection to a watcher for a command that may
-    ///     say nothing for an hour.
+    ///     A server hands the connection to a watcher for a command that may say nothing for an hour.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

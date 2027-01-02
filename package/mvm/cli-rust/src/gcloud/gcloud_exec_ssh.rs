@@ -611,8 +611,7 @@ pub(crate) fn send_over_kept(
         String::from(MESSAGE_FILE_FROM_STANDARD_INPUT)
     };
     let mut tail: Vec<String> = Vec::with_capacity(args.len() + 2);
-    tail.push(String::from("-E"));
-    tail.push(log_argument);
+    tail.extend([String::from("-E"), log_argument]);
     tail.extend_from_slice(args.as_slice());
     let error_who: WhoAsked = who.clone();
     let (executable, leading) = program;
@@ -634,11 +633,11 @@ pub(crate) fn send_over_kept(
         text
     } else if let Some(mut reader) = unlinked_reader {
         let mut bytes: Vec<u8> = Vec::new();
-        match reader
-            .seek(SeekFrom::Start(0))
-            .and_then(|_| return reader.read_to_end(&mut bytes))
-        {
-            Ok(_) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+        match reader.seek(SeekFrom::Start(0)) {
+            Ok(_) => match reader.read_to_end(&mut bytes) {
+                Ok(_) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+                Err(_) => String::new(),
+            },
             Err(_) => String::new(),
         }
     } else {
