@@ -60,7 +60,7 @@ pub fn is_ascii_digits(text: &str) -> bool {
 /// ```ts
 /// return Number(digits);
 /// ```
-pub(crate) fn parse_digit_run_as_number(digits: &str) -> f64 {
+pub fn parse_digit_run_as_number(digits: &str) -> f64 {
     // What: `digits.parse::<f64>()` reads the decimal digits with IEEE round-to-nearest-even.
     // Why:  JavaScript's Number() uses the same decimal conversion for digit runs.
     //

@@ -65,17 +65,6 @@ use crate::gate_manifest_io_error::GateManifestIoError;
 /// ```
 use crate::gate_verdict_error::NativeGateError;
 /// What:
-///  `join_posix(parts)` joins path parts with Node's POSIX rules.
-/// Why:
-///  Rust's `Path::join` treats an absolute second part differently and keeps `..`,
-///  so the captured Node path text needs the shared POSIX join.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use crate::guest_script_host_paths::join_posix;
-/// What:
 ///  `resolve_path(path)` makes a path absolute lexically without touching the file system.
 /// Why:
 ///  Node's `path.resolve` normalizes `.` and `..` without requiring the path to exist,
@@ -99,6 +88,17 @@ use crate::scope_accounting_file_error_codes::{
     is_missing,
     is_not_a_directory,
 };
+/// What:
+///  `join_posix(parts)` joins path parts with Node's POSIX rules.
+/// Why:
+///  Rust's `Path::join` treats an absolute second part differently and keeps `..`,
+///  so the captured Node path text needs the shared POSIX join.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use git_policy_rented_try::guest_script_host_paths::join_posix;
 
 /// What:
 ///  Milliseconds a Git step of a gate command may take.

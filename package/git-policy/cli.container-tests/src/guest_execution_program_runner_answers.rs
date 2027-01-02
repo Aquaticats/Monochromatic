@@ -11,12 +11,12 @@
 //! ```
 
 /// Import the older answer record and the deadline refusal sentence.
-use crate::guest_script_step_ending::{
+use git_policy_rented_try::guest_script_step_ending::{
     GuestHostCommandAnswer,
     timeout_refusal,
 };
 /// Import the refusal used by every guest step helper.
-use crate::guest_script_refusal::GuestScriptRefusal;
+use git_policy_rented_try::guest_script_refusal::GuestScriptRefusal;
 /// Import the bounded wait result record.
 use crate::guest_execution_program_runner_wait::StepEnd;
 /// Import how a finished child ended.

@@ -186,12 +186,7 @@ fn verification_snapshot_entries_match_the_expected_table() {
         ("fs-path/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
         (
             "git-policy/cli.container-tests",
-            &[
-                "Cargo.toml",
-                "Cargo.lock",
-                "src",
-                "red-only-on-a-bare-machine.txt",
-            ],
+            &["Cargo.toml", "Cargo.lock", "src"],
         ),
         (
             "git-policy/cli.e2e",
@@ -205,6 +200,15 @@ fn verification_snapshot_entries_match_the_expected_table() {
         (
             "git-policy/cli.mutation",
             &["Cargo.toml", "Cargo.lock", "src"],
+        ),
+        (
+            "git-policy/rented-try",
+            &[
+                "Cargo.toml",
+                "Cargo.lock",
+                "src",
+                "red-only-on-a-bare-machine.txt",
+            ],
         ),
         (
             "mutation-test/cli-cargo-mutants",
