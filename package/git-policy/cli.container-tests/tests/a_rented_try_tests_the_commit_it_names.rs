@@ -89,6 +89,8 @@ const COMMAND_BOUND_SECONDS: u64 = 60;
 const COMMITTED_CLIPPY_ARGUMENT: &str = "--from-commit";
 /// The dirty Clippy argument a dirty worktree's BUILD file holds instead.
 const DIRTY_CLIPPY_ARGUMENT: &str = "--from-dirty-worktree";
+/// The many changed files the growth check compares with one.
+const MANY_CHANGED_FILES: usize = 32;
 
 /// The program under test.
 fn try_binary() -> &'static str {
@@ -149,6 +151,14 @@ struct TryFixture {
 impl TryFixture {
     /// Build a repository whose feature commit changes one package and is pushed to origin.
     fn new(name: &str) -> Self {
+        return Self::with_changed_files(name, 1);
+    }
+
+    /// Build a repository whose feature commit changes the named number of files in one package.
+    fn with_changed_files(
+        name: &str,
+        changed_files: usize,
+    ) -> Self {
         let scratch: tempfile::TempDir = tempfile::Builder::new()
             .prefix(name)
             .tempdir_in(scratch_base().as_path())
@@ -225,11 +235,18 @@ impl TryFixture {
             "pub fn value() -> u8 { 2 }\n",
         )
         .expect("changed source is written");
+        for index in 1..changed_files {
+            fs::write(
+                package.join("src").join(format!("extra_{index:03}.rs")),
+                format!("pub fn extra_{index}() -> u8 {{ {index} }}\n"),
+            )
+            .expect("extra changed source is written");
+        }
         git_output(&[
             "-C",
             worktree_text.as_str(),
             "add",
-            "package/demo/src/lib.rs",
+            "package/demo/src",
         ]);
         git_output(&[
             "-C",
@@ -254,7 +271,7 @@ impl TryFixture {
         let stand_in: PathBuf = bin.join("mvm");
         fs::write(
             stand_in.as_path(),
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$FAKE_MVM_ARGS\"\nprintf 'END 0\\n'\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$FAKE_MVM_ARGS\"\nif [ -n \"${TRY_PROGRAM_LOG:-}\" ]; then printf 'mvm\\n' >> \"$TRY_PROGRAM_LOG\"; fi\nprintf 'END 0\\n'\n",
         )
         .expect("stand-in mvm is written");
         let mut permissions = fs::metadata(stand_in.as_path())
@@ -289,6 +306,10 @@ impl TryFixture {
             .env("HOME", self.home.as_path())
             .env("TMPDIR", temporary.as_path())
             .env("FAKE_MVM_ARGS", self.mvm_arguments.as_path())
+            .env(
+                "TRY_PROGRAM_LOG",
+                self.scratch.path().join("programs.txt"),
+            )
             .env_remove("DBUS_SESSION_BUS_ADDRESS");
         return output_of_within_bound(&mut command, Duration::from_secs(COMMAND_BOUND_SECONDS))
             .expect("the try program ends within its bound");
@@ -314,6 +335,39 @@ impl TryFixture {
     /// Make the worktree dirty by editing a tracked file.
     fn dirty(&self) {
         fs::write(self.worktree.join("README.md"), "dirty\n").expect("dirty file is written");
+    }
+
+    /// Run a compile try and count the programs it started.
+    fn programs_started_by_compile_try(&self) -> usize {
+        let stand_in: PathBuf = self.bin.join("git");
+        fs::write(
+            stand_in.as_path(),
+            "#!/bin/sh\nprintf 'git\\n' >> \"$TRY_PROGRAM_LOG\"\nexec /usr/bin/git \"$@\"\n",
+        )
+        .expect("stand-in git is written");
+        let mut permissions = fs::metadata(stand_in.as_path())
+            .expect("stand-in metadata")
+            .permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(stand_in.as_path(), permissions).expect("stand-in is executable");
+        let worktree: String = self.worktree.to_string_lossy().into_owned();
+        let log_dir: String = self.log_dir.to_string_lossy().into_owned();
+        let output: Output = self.try_command(&[
+            "--worktree",
+            worktree.as_str(),
+            "--name",
+            "try-programs",
+            "--log-dir",
+            log_dir.as_str(),
+            "compile",
+        ]);
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(output.status.success(), "{stderr}");
+        let text: String = fs::read_to_string(self.scratch.path().join("programs.txt"))
+            .expect("the program log reads");
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(lines.contains(&"mvm"), "{text}");
+        return lines.len();
     }
 }
 
@@ -438,4 +492,18 @@ fn a_commit_try_reads_changed_packages_and_their_build_rules_from_that_commit() 
     assert!(arguments.contains(COMMITTED_CLIPPY_ARGUMENT), "{arguments}");
     assert!(!arguments.contains(DIRTY_CLIPPY_ARGUMENT), "{arguments}");
     assert!(arguments.contains("CLIPPY $s package/demo"), "{arguments}");
+}
+
+/// What:
+///  A compile try of a branch with many changed files starts the same number of programs as one with few.
+/// Why:
+///  the packages of changed files must come from one Git question,
+///  not one program per changed file.
+#[test]
+fn a_compile_try_starts_the_same_number_of_programs_for_few_and_for_many_changed_files() {
+    let few: TryFixture = TryFixture::with_changed_files("few-changed-files", 1);
+    let many: TryFixture = TryFixture::with_changed_files("many-changed-files", MANY_CHANGED_FILES);
+    let few_programs: usize = few.programs_started_by_compile_try();
+    let many_programs: usize = many.programs_started_by_compile_try();
+    assert_eq!(few_programs, many_programs);
 }
