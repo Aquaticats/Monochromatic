@@ -6,6 +6,8 @@
  provider is reached.
  */
 
+import { spawn as spawnChild, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
   mkdtemp,
@@ -16,14 +18,19 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { pathToFileURL, } from 'node:url';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  COMPILED_PROGRAM_BUILD_LOG_PATH,
+  COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   buildOnRentedMachine,
   compiledProgramBuildImageOf,
@@ -63,8 +70,10 @@ const PROGRAM: DevToolsCompiledProgramInput = {
 function standInProvider(
   events: string[],
   options: {
+    readonly destroyRefusals?: number;
     readonly failBuild?: boolean;
     readonly failFetch?: boolean;
+    readonly hangBuild?: boolean;
     readonly name?: string;
   } = {},
 ): CompiledProgramBuildProvider {
@@ -72,17 +81,27 @@ function standInProvider(
    Provider name used in calls and errors.
    */
   const providerName = options.name ?? 'stand-in';
+  /**
+   Destroy attempts the stand-in still refuses.
+   */
+  const refusal = { remaining: options.destroyRefusals ?? 0, };
   return {
     async build({ program, },) {
       events.push(`${providerName}:build:${program.name}`,);
       if (options.failBuild === true)
         throw new Error(`${providerName} build failed in stand-in`,);
+      if (options.hangBuild === true)
+        await new Promise<void>(function never(_resolve,) {});
     },
     async create({ baseImage, name, },) {
       events.push(`${providerName}:create:${baseImage}:${name}`,);
     },
     async destroy({ name, },) {
       events.push(`${providerName}:destroy:${name}`,);
+      if (refusal.remaining > 0) {
+        refusal.remaining -= 1;
+        throw new Error(`${providerName} destroy refused in stand-in`,);
+      }
     },
     async fetch({ program, },) {
       events.push(`${providerName}:fetch:${program.name}`,);
@@ -117,6 +136,34 @@ async function pathExists(path: string,): Promise<boolean> {
       throw error;
     return false;
   }
+}
+
+/**
+ Waits for one file to appear.
+
+ @param path - file to wait for
+
+ @param timeoutMs - longest to wait, in milliseconds
+
+ @throws Error when the file did not appear before the bound
+ */
+async function waitForPath(path: string, timeoutMs: number,): Promise<void> {
+  /**
+   Moment this wait gives up.
+   */
+  const deadline = Date.now() + timeoutMs;
+  /**
+   Pause between two looks, in milliseconds.
+   */
+  const pauseMs = 10;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look before one pause at the file
+    if (await pathExists(path,))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- one pause between looks at the file
+    await wait(pauseMs,);
+  }
+  throw new Error(`the file ${path} did not appear within ${String(timeoutMs,)} ms`,);
 }
 
 /**
@@ -410,6 +457,167 @@ await describe({
         expect(events.filter(function destroyed(event,) {
           return event.includes(':destroy:',);
         },).length,).toBe(2,);
+        expect(await pathExists(destinationPath,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'a hanging build ends at its bound, destroys its machine even when destroy is refused once, and names the program and its log',
+      fn: async () => {
+        /**
+         Folder this case builds in.
+         */
+        const baseDir = await mkdtemp(join(scratchRoot(), 'compiled-build-hang-',),);
+        /**
+         Destination the hung build must not write.
+         */
+        const destinationPath = join(baseDir, 'git.tar.gz',);
+        /**
+         Calls the stand-in recorded.
+         */
+        const events: string[] = [];
+        /**
+         Short bound the case gives the build, in milliseconds.
+         */
+        const boundMs = 200;
+        /**
+         Moment the case gives up waiting for the bound, in milliseconds.
+         */
+        const waitMs = 2_000;
+        using _bound = withEnvironmentVariables({
+          changes: [
+            {
+              name: COMPILED_PROGRAM_BUILD_TIMEOUT_ENV,
+              value: String(boundMs,),
+            },
+          ],
+        },);
+        /**
+         What the hung build threw or answered.
+         */
+        const caught: unknown = await Promise.race([
+          (async function tryBuild(): Promise<unknown> {
+            try {
+              await buildOnRentedMachine({
+                baseDir,
+                destinationPath,
+                key: 'key',
+                program: PROGRAM,
+                providers: [standInProvider(events, { destroyRefusals: 1, hangBuild: true, },),],
+              },);
+            }
+            catch (error: unknown) {
+              return error;
+            }
+            throw new Error('the hanging build was not bounded',);
+          })(),
+          wait(waitMs,).then(function late() {
+            throw new Error('the hanging build was not bounded',);
+          },),
+        ],);
+        expect(caught,).toBeInstanceOf(Error,);
+        const { message, } = caught as Error;
+        expect(message,).toContain('the build of git 2.56.1',);
+        expect(message,).toContain(COMPILED_PROGRAM_BUILD_LOG_PATH,);
+        expect(events.filter(function destroyed(event,) {
+          return event.includes(':destroy:',);
+        },).length,).toBe(2,);
+        expect(await pathExists(destinationPath,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'a build ended by SIGTERM destroys its machine before the process ends even when another listener re-raises an unhandled signal',
+      fn: async () => {
+        /**
+         Folder this case builds in.
+         */
+        const baseDir = await mkdtemp(join(scratchRoot(), 'compiled-build-sigterm-',),);
+        /**
+         Path the stand-in records its calls in.
+         */
+        const eventsPath = join(baseDir, 'events.txt',);
+        /**
+         Marker the stand-in writes once its build runs and its second signal listener stands.
+         */
+        const readyPath = join(baseDir, 'ready.txt',);
+        /**
+         Built package entry the child imports.
+         */
+        const indexUrl = pathToFileURL(join(import.meta.dirname, '..', 'dist', 'final', 'node', 'index.mjs',),).href;
+        /**
+         Program the child calls the build for.
+         */
+        const childScript = `
+import { appendFileSync, writeFileSync, } from 'node:fs';
+const { buildOnRentedMachine, } = await import(${JSON.stringify(indexUrl,)});
+const eventsPath = ${JSON.stringify(eventsPath,)};
+const readyPath = ${JSON.stringify(readyPath,)};
+function record(event) { appendFileSync(eventsPath, event + '\\n'); }
+function onSignal(signal) {
+  process.removeListener('SIGTERM', onSignal);
+  if (process.listenerCount(signal) === 0)
+    process.kill(process.pid, signal);
+}
+const provider = {
+  kind: 'beam-container',
+  name: 'stand-in',
+  async create() { record('create'); },
+  async build() {
+    process.on('SIGTERM', onSignal);
+    writeFileSync(readyPath, 'ready\\n');
+    await new Promise(function never(_resolve) {});
+  },
+  async fetch() { record('fetch'); return Buffer.alloc(0); },
+  async destroy() {
+    await new Promise(function wait(resolve) { setTimeout(resolve, 100); });
+    record('destroy');
+  },
+};
+try {
+  await buildOnRentedMachine({
+    baseDir: ${JSON.stringify(baseDir,)},
+    destinationPath: ${JSON.stringify(join(baseDir, 'git.tar.gz',),)},
+    key: 'key',
+    program: { base: 'ubuntu-26.04', buildLines: ['true'], name: 'git', release: '2.56.1', sha256: 'aa', url: 'https://example/git.tar.xz' },
+    providers: [provider],
+  });
+} catch (error) {
+  record('threw:' + String(error));
+}
+`;
+        /**
+         Child process running one build.
+         */
+        const child = spawnChild(
+          process.execPath,
+          [
+            '--input-type=module-typescript',
+            '-e',
+            childScript,
+          ],
+          { stdio: ['ignore', 'ignore', 'pipe',], },
+        );
+        await using _child = {
+          [Symbol.dispose](): void {
+            if ((child.exitCode === null) && (child.signalCode === null))
+              child.kill('SIGKILL',);
+          },
+        };
+        await waitForPath(readyPath, 10_000,);
+        child.kill('SIGTERM',);
+        const ending = await Promise.race([
+          once(child, 'exit',),
+          wait(5_000,).then(function late() {
+            throw new Error('the build process did not end after SIGTERM',);
+          },),
+        ],);
+        expect(ending[1],).toBe('SIGTERM',);
+        const events = await readFile(eventsPath, 'utf8',);
+        expect(events,).toContain('create\n',);
+        expect(events,).toContain('destroy\n',);
+        /**
+         Destination the interrupted build must not write.
+         */
+        const destinationPath = join(baseDir, 'git.tar.gz',);
         expect(await pathExists(destinationPath,),).toBe(false,);
       },
     },),

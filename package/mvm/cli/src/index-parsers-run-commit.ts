@@ -195,7 +195,7 @@ const needsOption = multiple(
     string({ metavar: 'NEED', },),
     {
       description:
-        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned build tools), java (only the JDK), windows-target (the Windows Rust target and its linker), qml (the Qt QML runtime), desktop (the desktop packages), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
+        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), android-ndk (the Android NDK), pinned-tools (the repository's pinned build tools), java (only the JDK), windows-target (the Windows Rust target and its linker), qml (the Qt QML runtime), desktop (the desktop packages), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
     },
   ),
 );

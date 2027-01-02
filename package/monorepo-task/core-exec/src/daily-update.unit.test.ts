@@ -1162,6 +1162,24 @@ await describe({
           },
         },),
         it({
+          name: 'shows the line naming the reason beside a long progress bar line in a failed step report',
+          fn: async () => {
+            // Tonight's output captured from the user journal of 2027-01-02 01:30, holding the progress bar line
+            // that fills the tail bound beside the line naming the failed tool and operation.
+            const capture = join(import.meta.dirname, 'daily-update-captures', 'chromapm-global-install-progress-bar-2027-01-02.txt',);
+            const outcome = await runCommandBounded({
+              repository: scratchRoot(),
+              command: {
+                label: 'capture',
+                argv: ['node', '-e', 'process.stdout.write(require("node:fs").readFileSync(process.argv[1]))', capture,],
+                timeoutMs: 30_000,
+              },
+            },);
+            expect(outcome.exitCode,).toBe(0,);
+            expect(outcome.outputTail,).toContain('chromapm install: github:openinterpreter/openinterpreter failed: bin install (i) failed',);
+          },
+        },),
+        it({
           name: 'keeps standard output apart from standard error, so a report is read without the lines a runner writes',
           fn: async () => {
             const outcome = await runCommandBounded({

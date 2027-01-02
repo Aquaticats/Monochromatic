@@ -186,8 +186,8 @@ What happens to a hanging guest depends on whether its disk may be booted again.
   because its guest did not stop with its work written out.
 - A ReactOS install shuts itself down,
   so no request is sent.
-  It is given up after 20 minutes without those writes,
-  or after an hour however much it writes.
+  It has its own two-minute quiet window at the bake rate,
+  and is given up after an hour however much it writes.
 
 A guest that goes on writing and never powers off is not given up by these rules.
 Two bounds outside the wait end it where they stand:
@@ -864,9 +864,9 @@ A build whose install or proof fails is recorded as `reactos-build-failed-<build
 with a picture of the machine's screen beside it as `.png`,
 and the create tries the build before it.
 When that fails too,
-the create stops and makes no guest,
-even when an older template is here.
-Later creates skip a build with a record;
+the create uses the newest working template already here and says so;
+with none here it stops and makes no guest.
+Later creates and updates skip a build with a record;
 remove the record to have it tried again.
 
 When GitHub or the build service cannot be reached or answers something unreadable,

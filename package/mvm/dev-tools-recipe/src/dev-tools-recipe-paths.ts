@@ -128,6 +128,11 @@ export const DEV_TOOLS_SLINT_VIEWER_DIR: string = `${DEV_TOOLS_ROOT}/slint-viewe
 export const DEV_TOOLS_DYLINT_LINK_DIR: string = `${DEV_TOOLS_ROOT}/dylint-link`;
 
 /**
+ Folder holding the cargo-ndk release installed through cargo-binstall.
+ */
+export const DEV_TOOLS_CARGO_NDK_DIR: string = `${DEV_TOOLS_ROOT}/cargo-ndk`;
+
+/**
  Folder holding the ripgrep archive contents, with the `rg` program.
  */
 export const DEV_TOOLS_RIPGREP_DIR: string = `${DEV_TOOLS_ROOT}/ripgrep`;

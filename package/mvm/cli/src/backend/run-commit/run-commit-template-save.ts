@@ -117,7 +117,7 @@ export async function saveRunCommitTemplateAfterCommand({
       templateState.saved = true;
     else {
       templateState.saved = false;
-      templateState.noKeepReason = 'the template could not be saved';
+      templateState.noKeepReason = `the template could not be saved: ${caughtValueText(error,)}`;
     }
   }
 }
