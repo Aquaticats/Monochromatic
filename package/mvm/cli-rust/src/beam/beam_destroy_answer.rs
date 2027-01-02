@@ -32,6 +32,21 @@
 //! // backend/end-with-process.ts and backend/provider-records.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and home folder.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The destroy's info lines,
+/// logger checks,
+/// records folder and deadlines come from the caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import clap's parsed option values of the `destroy` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -141,8 +156,8 @@ use crate::reading_words_and_printing::machine_listing_record::{
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     folder_stands,
-    home_folder,
-    logging_differs_from_plain,
+    home_folder_for,
+    logging_differs_from_plain_for,
     machine_folder,
     valid_beam_name,
     valid_record_name,
@@ -185,7 +200,7 @@ use crate::checking_and_wording_a_destroy::destroy_text::{
     destroy_not_confirmed,
     refused,
     rm_failure_reason,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import the gone wait that confirms the machine left Beam's listing.
@@ -229,7 +244,7 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { providerRecordsDir } from './backend/provider-record-types.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 
 /// Import the borrowed path type of the host folder sentence.
 /// What:
@@ -277,8 +292,8 @@ const RM_TIMEOUT_ENV: &str = "MVM_BEAM_RM_TIMEOUT_MS";
 /// ```ts
 /// function beamRmTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_BEAM_RM_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
 /// ```
-pub(crate) fn rm_timeout_ms() -> u64 {
-    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds(RM_TIMEOUT_ENV, RM_TIMEOUT_MS);
+pub(crate) fn rm_timeout_ms(who: &WhoAsked) -> u64 {
+    return crate::reading_words_and_printing::positive_milliseconds_from_the_environment::positive_milliseconds_for(who, RM_TIMEOUT_ENV, RM_TIMEOUT_MS);
 }
 
 /// Prefix of a Beam dev-tools template name,
@@ -293,7 +308,7 @@ const BEAM_DEVTOOLS_TEMPLATE_PREFIX: &str = "mvm-dt-";
 /// Answer a `destroy` or `rm` call on the Beam backend,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String]) -> SizesAnswer` reads the one name word,
+///     `pub(crate) fn answer(matches: &ArgMatches, raw_words: &[String], who: &WhoAsked) -> SizesAnswer` reads the one name word,
 ///     hands over every form outside the plain case before any Beam call or output,
 ///     lists Beam to find the exact full name,
 ///     asks the template listing when no machine matches,
@@ -313,6 +328,7 @@ const BEAM_DEVTOOLS_TEMPLATE_PREFIX: &str = "mvm-dt-";
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every machine is not this module's plain case.
@@ -336,7 +352,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or another destination.
     // Why:  this module prints only the plain stdout info lines.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: whether the name is valid for Beam's machine rules and for the record path.
@@ -346,12 +362,12 @@ pub(crate) fn answer(
     }
     // What: the provider-record folder both today's wrapper and this module read.
     // Why:  an unresolvable folder is handed over before anything changes.
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the home folder holding the host's `vms` directory.
     // Why:  the folder under the machine's name decides between the plain case and a hand-over.
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the host folder this machine's name has.
@@ -364,15 +380,16 @@ pub(crate) fn answer(
     }
     // What: the parsed Beam command words, or nothing when the variable is malformed.
     // Why:  a malformed variable is today's config refusal, printed after a hand-over before any output.
-    let Some(command) = parse_beam_command() else {
+    let Some(command) = parse_beam_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: Beam's machine listing answer.
     // Why:  the exact full name decides whether anything is removed.
-    let list_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], list_timeout_ms()) {
-        Ok(found) => found,
-        Err(sentence) => return refused(sentence),
-    };
+    let list_answer: ProgramAnswer =
+        match run_with(who, &command, &["vm", "list"], list_timeout_ms(who)) {
+            Ok(found) => found,
+            Err(sentence) => return refused(sentence),
+        };
     // What: the readable owned machines, or today's listing failure.
     // Why:  a failed or incomplete listing never decides that a name is free.
     let machines: Vec<Machine> = match machines_from_list_answer(&list_answer) {
@@ -400,11 +417,15 @@ pub(crate) fn answer(
     if !machine_found {
         // What: Beam's template listing answer.
         // Why:  a template name must be refused as a template, not as a missing machine.
-        let template_answer: ProgramAnswer =
-            match run_with(&command, &["vm", "template", "list"], list_timeout_ms()) {
-                Ok(found) => found,
-                Err(sentence) => return refused(sentence),
-            };
+        let template_answer: ProgramAnswer = match run_with(
+            who,
+            &command,
+            &["vm", "template", "list"],
+            list_timeout_ms(who),
+        ) {
+            Ok(found) => found,
+            Err(sentence) => return refused(sentence),
+        };
         // What: the parsed template listing value, or today's failure sentence.
         // Why:  today's parse names the operation `vm template list`.
         let parsed: Value = match beam_json(&template_answer, "vm template list") {
@@ -462,7 +483,8 @@ pub(crate) fn answer(
         }
         // What: today's info line saying the full name is no longer listed.
         // Why:  today's program logs it before the no-machine refusal.
-        say_info_line(
+        say_info_line_for(
+            who,
             "beamDestroy",
             format!("no Beam machine is named {full_name} any more"),
         );
@@ -475,14 +497,18 @@ pub(crate) fn answer(
     }
     // What: today's info line saying which full name is being destroyed.
     // Why:  today's program logs it before asking Beam to delete.
-    say_info_line("beamDestroy", format!("destroying {full_name}"));
+    say_info_line_for(who, "beamDestroy", format!("destroying {full_name}"));
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported with today's not-confirmed sentence.
-    let remove_answer: ProgramAnswer =
-        match run_with(&command, &["vm", "rm", full_name.as_str()], rm_timeout_ms()) {
-            Ok(found) => found,
-            Err(sentence) => return refused(sentence),
-        };
+    let remove_answer: ProgramAnswer = match run_with(
+        who,
+        &command,
+        &["vm", "rm", full_name.as_str()],
+        rm_timeout_ms(who),
+    ) {
+        Ok(found) => found,
+        Err(sentence) => return refused(sentence),
+    };
     if remove_answer.timed_out || remove_answer.status != Some(0) {
         return refused(destroy_not_confirmed(
             name.as_str(),
@@ -491,13 +517,15 @@ pub(crate) fn answer(
     }
     // What: whether two reads in a row saw the machine gone before the wait ran out.
     // Why:  the destroy returns only after this confirmation.
-    let waited: Result<(), String> = wait_until_gone(&command, name.as_str(), full_name.as_str());
+    let waited: Result<(), String> =
+        wait_until_gone(who, &command, name.as_str(), full_name.as_str());
     if let Err(message) = waited {
         return refused(message);
     }
     // What: today's info line saying the machine is destroyed.
     // Why:  today's program logs it just after the confirmation.
-    say_info_line(
+    say_info_line_for(
+        who,
         "beamDestroy",
         format!("VM {name} destroyed: Beam's listing no longer names {full_name}"),
     );

@@ -93,10 +93,10 @@ fn worktrees_by_machine_name(records: &[ProviderRecord]) -> Option<HashMap<Strin
     return Some(worktrees);
 }
 
-/// Read the records a listing needs for one provider,
+/// Read the records a listing needs for one provider and who asked,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn worktrees_for_listing(provider: &str) -> Option<HashMap<String, String>>` checks the record folder,
+///     `worktrees_for_listing_for` checks the record folder of who asked,
 ///     a pending sweep line for this provider,
 ///     every plain record,
 ///     this computer's mark,
@@ -105,21 +105,6 @@ fn worktrees_by_machine_name(records: &[ProviderRecord]) -> Option<HashMap<Strin
 ///     Its sibling is today's `printListing` record reads with `sweepEndedRunMachines`.
 /// Why:
 ///     Both listings answer beside plain records and hand over before starting their provider when a read or sweep is not plain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function worktreesForListing(provider) { const dir = providerRecordsDir(); if (dir === undefined) return undefined; if (await sweepLineWaitsFor(dir, provider) !== false) return undefined; const records = await recordsIn(dir); if (records === undefined) return undefined; const mark = await computerMark(); if (mark === undefined) return undefined; for (const r of records) if (r.provider === provider && r.runOwned && (r.computer ?? '') === mark && !(await ownerIsAlive(r))) return undefined; return worktreesByMachineName(records); }
-/// ```
-pub(crate) fn worktrees_for_listing(provider: &str) -> Option<HashMap<String, String>> {
-    return worktrees_for_listing_for(&WhoAsked::of_this_process(), provider);
-}
-
-/// Read the records a listing needs for one provider and who asked.
-/// What:
-///     `worktrees_for_listing_for` reads the record folder of who asked and hands over under the same conditions.
-///     Its sibling `worktrees_for_listing` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server read their own provider records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

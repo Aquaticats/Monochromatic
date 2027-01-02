@@ -56,33 +56,12 @@ pub(crate) fn system_clock_ms() -> i64 {
     }
 }
 
-/// Read the account's mvm cache folder.
-/// What:
-///     `fn cache_dir() -> Option<PathBuf>` answers `$XDG_CACHE_HOME/mvm` when that variable holds an absolute path,
-///     else `$HOME/.cache/mvm`,
-///     and nothing when HOME is unset.
-///     Its sibling `price_lists_dir` joins the dated copies onto it.
-/// Why:
-///     Both kept folders live under it and the kept line prints its path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheDir() {
-///   const home = homedir();
-///   const xdg = process.env.XDG_CACHE_HOME ?? '';
-///   return join(isAbsolute(xdg) ? xdg : join(home, '.cache'), 'mvm');
-/// }
-/// ```
-pub(crate) fn cache_dir() -> Option<PathBuf> {
-    return cache_dir_for(&WhoAsked::of_this_process());
-}
-
 /// Read the account's mvm cache folder of who asked.
 /// What:
-///     `cache_dir_for` answers `$XDG_CACHE_HOME/mvm` when that variable holds an absolute path,
-///     else `$HOME/.cache/mvm`,
+///     `cache_dir_for` answers the caller's `$XDG_CACHE_HOME/mvm` when that variable holds an absolute path,
+///     else the caller's `$HOME/.cache/mvm`,
 ///     and nothing when who asked has no home.
-///     Its sibling `cache_dir` keeps the process value for providers not moved yet.
+///     Its sibling `price_lists_dir_for` joins the dated copies onto it.
 /// Why:
 ///     Two commands in one server read their own cache folder.
 ///
@@ -108,31 +87,12 @@ pub(crate) fn cache_dir_for(who: &WhoAsked) -> Option<PathBuf> {
     return Some(base.join("mvm"));
 }
 
-/// Read the folder holding dated price copies.
-/// What:
-///     `fn price_lists_dir(cache: &Path) -> PathBuf` answers `MVM_PRICE_LISTS_DIR` when it names
-///     a non-empty trimmed folder,
-///     else `price-lists` under the cache folder.
-///     Its sibling `cache_dir` holds the cache folder it falls back to.
-/// Why:
-///     Today's program moves the dated copies with that variable for tests and throwaway homes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function priceListsDir() {
-///   const override = (process.env.MVM_PRICE_LISTS_DIR ?? '').trim();
-///   return override !== '' ? override : join(CACHE_DIR, 'price-lists');
-/// }
-/// ```
-pub(crate) fn price_lists_dir(cache: &Path) -> PathBuf {
-    return price_lists_dir_for(&WhoAsked::of_this_process(), cache);
-}
-
 /// Read the folder holding dated price copies for who asked.
 /// What:
-///     `price_lists_dir_for` answers the caller's `MVM_PRICE_LISTS_DIR` when it names a folder,
+///     `price_lists_dir_for` answers the caller's `MVM_PRICE_LISTS_DIR` when it names
+///     a non-empty trimmed folder,
 ///     else `price-lists` under the cache folder.
-///     Its sibling `price_lists_dir` keeps the process value for providers not moved yet.
+///     Its sibling `cache_dir_for` holds the cache folder it falls back to.
 /// Why:
 ///     Two commands in one server read their own price-list folder.
 ///

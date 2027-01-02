@@ -14,28 +14,71 @@
 
 /// Import the function under test.
 use super::send_script_once_to_beam;
-/// Import the provider-neutral outcome type.
-use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::GuestCommandOutcome;
-/// Import the filesystem calls that write the stand-in and its listing.
-use std::fs;
-/// Import the buffered reader and write trait for captured streams.
-use std::io::{
-    BufRead,
-    BufReader,
-    Read as _,
-    Write as _,
+/// Import the program finder and the real search path a child finds Node on.
+use monochromatic_empty_home::{
+    node_on_path,
+    real_search_path,
 };
-/// Import the owned path types.
+/// Import the provider-neutral outcome type and gone reason.
+use monochromatic_mvm_command_and_machine::sentences_and_exit_statuses::{
+    GuestCommandOutcome,
+    RunCommitMachineGoneReason,
+};
+/// Import who asked for a command and its parts.
+/// What:
+///     `WhoAsked` is the caller the sending reads its environment and streams from,
+///     `WhoAskedParts` builds one from a test's environment and streams,
+///     and `AskedToEnd` is the sending's own ending request.
+///     Their siblings are the process-wide value `main` builds.
+/// Why:
+///     Each case reads its stand-in folder and streams from its own caller rather than the test process's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::{
+    AskedToEnd,
+    WhoAsked,
+    WhoAskedParts,
+};
+/// Import the map that holds one command's environment.
+use std::collections::HashMap;
+/// Import the owned operating-system string type of one environment entry.
+use std::ffi::OsString;
+/// Import the filesystem calls that write the stand-in.
+use std::fs;
+/// Import the writer trait and its result for the captured streams.
+use std::io::{
+    self,
+    Write,
+};
+/// Import the borrowed and owned path types.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import the process builder and its stream handles.
+/// Import the process builder that starts today's TypeScript program.
 use std::process::{
-    Child,
     Command,
     Output,
-    Stdio,
+};
+/// Import the shared row list behind each captured stream.
+/// What:
+///     `Arc` shares one captured row list with the caller,
+///     and `Mutex` guards it while a reader thread writes.
+///     Their siblings are `Rc` and `RefCell`,
+/// which stay inside one thread.
+/// Why:
+///     The streaming reader runs in another thread and the test reads the rows after the call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: shared arrays need no lock in single-threaded JS.
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
 };
 /// Import the clock types for measuring arrival and deadlines.
 use std::time::{
@@ -93,35 +136,14 @@ if (mode === 'kill') {
 }
 "#;
 
-/// The line the child test prints before it calls the sending,
-/// so the parent separates the harness's own words from the forwarded streams.
-const CHILD_SENTINEL: &str = "MVM_OUTPUT_BEGIN\n";
-
-/// The child test name the parent runs with `--exact`.
-const CHILD_TEST_NAME: &str = "beam::beam_command_sending::tests::child_sends_one_script_entry";
-
-/// One disposable folder holding the stand-in and the child's outcome file.
+/// One disposable folder holding the stand-in.
 struct Sandbox {
     /// The root kept alive while the case runs.
     _root: TempDir,
     /// The stand-in file both programs start through Node.
     stand_in: PathBuf,
-    /// Where the child test writes its outcome words.
-    outcome_path: PathBuf,
     /// The absolute path of Node.
     node: PathBuf,
-}
-
-/// Find Node on this test process's `PATH`.
-fn node_on_path() -> PathBuf {
-    let path = std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if candidate.is_file() {
-            return candidate;
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// Build one sandbox with the hand-written stand-in.
@@ -132,11 +154,9 @@ fn make_sandbox() -> Sandbox {
         .expect("the case folder must be creatable");
     let stand_in: PathBuf = root.path().join("beam-stand-in.mjs");
     fs::write(stand_in.as_path(), STAND_IN_SCRIPT).expect("the stand-in must be writable");
-    let outcome_path: PathBuf = root.path().join("outcome.txt");
     return Sandbox {
         _root: root,
         stand_in,
-        outcome_path,
         node: node_on_path(),
     };
 }
@@ -155,8 +175,11 @@ fn case_env(
             .expect("the stand-in path must be UTF-8"),
     ])
     .expect("the stand-in command must encode as JSON");
-    let mut env: Vec<(String, String)> = vec![
-        ("PATH".to_owned(), std::env::var("PATH").unwrap_or_default()),
+    return vec![
+        (
+            "PATH".to_owned(),
+            real_search_path().to_string_lossy().into_owned(),
+        ),
         (
             "HOME".to_owned(),
             sandbox._root.path().to_string_lossy().into_owned(),
@@ -165,50 +188,219 @@ fn case_env(
         ("MVM_STANDIN_MODE".to_owned(), mode.to_owned()),
         ("MVM_STANDIN_LISTING".to_owned(), listing.to_owned()),
     ];
-    if let Ok(timeout) = std::env::var("MVM_BEAM_STREAM_EXEC_TIMEOUT_MS") {
-        env.push(("MVM_BEAM_STREAM_EXEC_TIMEOUT_MS".to_owned(), timeout));
-    }
-    return env;
 }
 
-/// Run the Rust child test that calls one sending and collects its streams.
-fn run_rust_child(
+/// One captured stream's bytes and the moment each chunk arrived.
+struct Captured {
+    /// The moment the case began.
+    started: Instant,
+    /// Each chunk's arrival time and bytes.
+    rows: Arc<Mutex<Vec<(Duration, Vec<u8>)>>>,
+}
+
+/// One writing end of a captured stream.
+struct RecordingWriter {
+    /// The moment the case began.
+    started: Instant,
+    /// The shared row list this writer appends to.
+    rows: Arc<Mutex<Vec<(Duration, Vec<u8>)>>>,
+}
+
+/// Writing a chunk into the captured rows.
+/// What:
+///     `RecordingWriter::write` records the elapsed time and copies the bytes,
+///     and `flush` does nothing.
+///     Its sibling is `Captured::bytes`,
+/// which joins the recorded chunks.
+/// Why:
+///     The sending writes to the caller's stream from its reader thread,
+///     and the test reads the bytes and their arrival times after the call returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writer = { write(bytes) { rows.push([Date.now() - started, Buffer.from(bytes)]); return bytes.length; }, flush() {} };
+/// ```
+impl Write for RecordingWriter {
+    fn write(
+        &mut self,
+        buf: &[u8],
+    ) -> io::Result<usize> {
+        if !buf.is_empty() {
+            let at: Duration = self.started.elapsed();
+            let mut rows = match self.rows.lock() {
+                // No other thread holds the rows.
+                Ok(guard) => guard,
+                // A panicking reader left the rows available.
+                Err(poisoned) => poisoned.into_inner(),
+            };
+            rows.push((at, buf.to_vec()));
+        }
+        return Ok(buf.len());
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// The chunks one captured stream received.
+/// What:
+///     `Captured::new` starts a row list at the given moment,
+///     `writer` hands one writer end to who asked,
+///     `bytes` joins the recorded bytes,
+///     and `rows` copies each arrival time and chunk.
+///     Its sibling is `RecordingWriter`,
+/// which records each chunk.
+/// Why:
+///     The test reads the caller's own stream without this process's standard streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Captured { constructor(started) { this.rows = []; } writer() {} bytes() {} rows() {} }
+/// ```
+impl Captured {
+    /// Start one captured stream at the given moment.
+    fn new(started: Instant) -> Captured {
+        return Captured {
+            started,
+            rows: Arc::new(Mutex::new(Vec::new())),
+        };
+    }
+
+    /// Hand one writer end of this stream to who asked.
+    fn writer(&self) -> Box<dyn Write + Send> {
+        return Box::new(RecordingWriter {
+            started: self.started,
+            rows: Arc::clone(&self.rows),
+        });
+    }
+
+    /// Copy each recorded chunk and its arrival time.
+    fn rows(&self) -> Vec<(Duration, Vec<u8>)> {
+        let rows = match self.rows.lock() {
+            // No other thread holds the rows.
+            Ok(guard) => guard,
+            // A panicking reader left the rows available.
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        return rows.clone();
+    }
+
+    /// Join the recorded chunks into one byte run.
+    fn bytes(&self) -> Vec<u8> {
+        let mut joined: Vec<u8> = Vec::new();
+        for (_at, chunk) in self.rows() {
+            joined.extend_from_slice(chunk.as_slice());
+        }
+        return joined;
+    }
+}
+
+/// What one in-process sending answered.
+struct SendingResult {
+    /// Every byte forwarded to the caller's standard output.
+    stdout: Vec<u8>,
+    /// Every byte forwarded to the caller's standard error.
+    stderr: Vec<u8>,
+    /// Each stdout chunk with its arrival time.
+    rows: Vec<(Duration, Vec<u8>)>,
+    /// The provider-neutral outcome the sending answered.
+    outcome: GuestCommandOutcome,
+    /// Whether the first-output place was called.
+    saw_first_output: bool,
+}
+
+/// Make who asked for one sending case.
+/// What:
+///     `who_for_case` builds the caller's environment,
+/// folders and streams for one sending.
+///     Its sibling is `run_rust_sending`,
+/// which calls the sending with this caller.
+/// Why:
+///     The sending reads its environment and writes its streams from this caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whoForCase(sandbox, env, output, error) { return WhoAsked.fromParts({ ... }); }
+/// ```
+fn who_for_case(
+    sandbox: &Sandbox,
+    env: &[(String, String)],
+    output: Box<dyn Write + Send>,
+    error: Box<dyn Write + Send>,
+) -> WhoAsked {
+    // What: this case's environment map.
+    // Why:  the sending and its stand-in read every variable from it.
+    let mut environment: HashMap<OsString, OsString> = HashMap::new();
+    for (key, value) in env {
+        environment.insert(OsString::from(key.as_str()), OsString::from(value.as_str()));
+    }
+    // What: the caller with that environment and the two captured streams.
+    // Why:  the sending reads every part from this value.
+    return WhoAsked::from_parts(WhoAskedParts {
+        words: Vec::new(),
+        environment,
+        working_folder: Some(sandbox._root.path().to_path_buf()),
+        home: Some(sandbox._root.path().to_path_buf()),
+        output,
+        error,
+        output_columns: Option::None,
+        ending: AskedToEnd::new(),
+    });
+}
+
+/// Run one sending in this process and answer its captured streams and outcome.
+/// What:
+///     `run_rust_sending` builds one caller with captured streams,
+///     calls `send_script_once_to_beam`,
+///     and answers every byte,
+/// arrival time and the outcome.
+///     Its sibling is `run_typescript`,
+///which runs today's program over the same stand-in.
+/// Why:
+///     The control compares this crate's sending with today's program without this process's streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runRustSending(sandbox, script, env): Promise<SendingResult> { ... }
+/// ```
+fn run_rust_sending(
     sandbox: &Sandbox,
     script: &str,
     env: &[(String, String)],
-) -> (Output, String) {
-    let mut command: Command =
-        Command::new(std::env::current_exe().expect("the test binary path must be readable"));
-    command.args(["--exact", CHILD_TEST_NAME, "--nocapture"]);
-    for (key, value) in env {
-        command.env(key.as_str(), value.as_str());
-    }
-    command.env("MVM_TEST_CHILD", "1");
-    command.env("MVM_TEST_SCRIPT", script);
-    command.env(
-        "MVM_TEST_OUTCOME",
-        sandbox
-            .outcome_path
-            .to_str()
-            .expect("the outcome path must be UTF-8"),
+) -> SendingResult {
+    // What: the moment this case began.
+    // Why:  every arrival time is measured from it.
+    let started: Instant = Instant::now();
+    // What: the caller's standard output capture.
+    // Why:  the sending forwards command output there.
+    let stdout_capture: Captured = Captured::new(started);
+    // What: the caller's standard error capture.
+    // Why:  the sending forwards command errors and the gone sentence there.
+    let stderr_capture: Captured = Captured::new(started);
+    // What: the caller with both captured streams and the case's environment.
+    // Why:  the sending reads its facts and streams from this value.
+    let who: WhoAsked = who_for_case(
+        sandbox,
+        env,
+        stdout_capture.writer(),
+        stderr_capture.writer(),
     );
-    let output: Output = command.output().expect("the child test must start");
-    let outcome: String = fs::read_to_string(sandbox.outcome_path.as_path()).unwrap_or_default();
-    return (output, outcome);
-}
-
-/// Strip the child's harness words up to the sentinel from its standard output.
-fn forwarded_stdout(
-    output: &[u8],
-    sentinel: &str,
-) -> Vec<u8> {
-    let needle: &[u8] = sentinel.as_bytes();
-    for at in 0..output.len() {
-        if output[at..].starts_with(needle) {
-            return output[at + needle.len()..].to_vec();
-        }
-    }
-    panic!("the child's sentinel was missing from its output");
+    // What: whether the first-output place fired.
+    // Why:  a start watch needs to know output started.
+    let mut saw_first_output: bool = false;
+    // What: what the sending answered.
+    // Why:  the control asserts exit statuses, lost connections and deadline sentences on it.
+    let outcome: GuestCommandOutcome = send_script_once_to_beam(&who, "dev", script, &mut || {
+        saw_first_output = true;
+    });
+    return SendingResult {
+        stdout: stdout_capture.bytes(),
+        stderr: stderr_capture.bytes(),
+        rows: stdout_capture.rows(),
+        outcome,
+        saw_first_output,
+    };
 }
 
 /// Run today's `streamBeamCommand` through Node on the same stand-in and words.
@@ -248,54 +440,16 @@ fn listing_with(
     return serde_json::Value::Array(vec![serde_json::Value::Object(record)]).to_string();
 }
 
-/// The names the child asks for,
-/// run with this process's test name.
-fn child_sends_one_script() {
-    if std::env::var_os("MVM_TEST_CHILD").is_none() {
-        return;
-    }
-    let script: String = std::env::var("MVM_TEST_SCRIPT").expect("the script must be set");
-    let outcome_path: String =
-        std::env::var("MVM_TEST_OUTCOME").expect("the outcome path must be set");
-    let started: Instant = Instant::now();
-    let mut first_ms: Option<u128> = None;
-    // What: the line separating the harness header from forwarded output.
-    // Why:  the parent reads only bytes after this line as the sending's output.
-    let mut stdout = std::io::stdout().lock();
-    let _ = stdout.write_all(CHILD_SENTINEL.as_bytes());
-    let _ = stdout.flush();
-    drop(stdout);
-    let outcome: GuestCommandOutcome =
-        send_script_once_to_beam("dev", script.as_str(), &mut || {
-            if first_ms.is_none() {
-                first_ms = Some(started.elapsed().as_millis());
-            }
-        });
-    let words: String = match outcome {
+/// Answer the exit status of an exited outcome.
+fn exited_code(outcome: GuestCommandOutcome) -> i32 {
+    return match outcome {
+        // The command ended with this status.
         GuestCommandOutcome::Exited {
             code,
-        } => format!("exited {code}"),
-        GuestCommandOutcome::ConnectionLost {
-            code,
-            gone_reason,
-            detail,
-        } => format!("connection-lost {code:?} {gone_reason:?} {detail}"),
-        GuestCommandOutcome::Unanswered {
-            detail,
-        } => format!("unanswered {detail}"),
+        } => code,
+        // Any other outcome names a loss or no answer.
+        _ => panic!("the outcome must be exited"),
     };
-    fs::write(
-        outcome_path.as_str(),
-        format!("{words}\nfirst_ms={}\n", first_ms.unwrap_or(u128::MAX)),
-    )
-    .expect("the outcome file must be writable");
-    std::process::exit(0);
-}
-
-/// The child test registry entry the parent starts.
-#[test]
-fn child_sends_one_script_entry() {
-    child_sends_one_script();
 }
 
 /// Ten paused lines arrive one by one,
@@ -306,76 +460,33 @@ fn ten_paused_lines_arrive_as_they_come() {
     let script: &str =
         "i=1; while [ $i -le 10 ]; do echo \"line $i\"; sleep 0.03; i=$((i+1)); done";
     let env: Vec<(String, String)> = case_env(&sandbox, "execute", "[]");
-    let mut command: Command =
-        Command::new(std::env::current_exe().expect("the test binary path must be readable"));
-    command.args(["--exact", CHILD_TEST_NAME, "--nocapture"]);
-    for (key, value) in &env {
-        command.env(key.as_str(), value.as_str());
-    }
-    command.env("MVM_TEST_CHILD", "1");
-    command.env("MVM_TEST_SCRIPT", script);
-    command.env(
-        "MVM_TEST_OUTCOME",
-        sandbox
-            .outcome_path
-            .to_str()
-            .expect("the outcome path must be UTF-8"),
-    );
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    let mut child: Child = command.spawn().expect("the child test must start");
-    let started: Instant = Instant::now();
-    let stdout_pipe = child.stdout.take().expect("stdout must be piped");
-    let mut reader = BufReader::new(stdout_pipe);
-    let mut line: String = String::new();
-    let mut first_line_seconds: Option<f64> = None;
-    let mut last_line_seconds: f64 = 0.0;
-    let mut seen: usize = 0;
-    loop {
-        line.clear();
-        let count: usize = reader
-            .read_line(&mut line)
-            .expect("stdout must be readable");
-        if count == 0 {
-            break;
-        }
-        if line.starts_with("line ") {
-            let at: f64 = started.elapsed().as_secs_f64();
-            if first_line_seconds.is_none() {
-                first_line_seconds = Some(at);
-            }
-            last_line_seconds = at;
-            seen += 1;
-        }
-    }
-    let mut stderr_pipe = child.stderr.take().expect("stderr must be piped");
-    let mut stderr_words: String = String::new();
-    let _ = stderr_pipe.read_to_string(&mut stderr_words);
-    let status = child.wait().expect("the child test must end");
-    assert!(status.success(), "the child test must pass");
-    assert_eq!(seen, 10, "ten lines must reach the caller");
-    let first_at: f64 = first_line_seconds.expect("the first line must arrive");
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    let expected: String = (1..=10).map(|index| format!("line {index}\n")).collect();
+    assert_eq!(String::from_utf8_lossy(result.stdout.as_slice()), expected);
+    assert!(result.saw_first_output, "the first-output place must fire");
+    assert_eq!(exited_code(result.outcome), 0);
+    let first_at: Duration = result
+        .rows
+        .iter()
+        .find(|(_at, chunk)| chunk.starts_with(b"line "))
+        .map(|(at, _chunk)| *at)
+        .expect("the first line must arrive");
+    let last_at: Duration = result
+        .rows
+        .last()
+        .map(|(at, _chunk)| *at)
+        .expect("the last line must arrive");
     assert!(
-        first_at < 0.40,
-        "the first line must reach the caller before the last pause ends; arrived at {first_at}s"
+        first_at < Duration::from_millis(400),
+        "the first line must reach the caller before the last pause ends; arrived at {first_at:?}"
     );
     assert!(
-        last_line_seconds - first_at >= 0.15,
-        "the lines must arrive as they come, not together at the end; span {}s",
-        last_line_seconds - first_at
-    );
-    let outcome: String = fs::read_to_string(sandbox.outcome_path.as_path()).expect("outcome read");
-    assert!(
-        outcome.starts_with("exited 0\n"),
-        "the outcome must be exited 0: {outcome}"
-    );
-    assert!(
-        !outcome.contains(&format!("first_ms={}", u128::MAX)),
-        "the first-output place must fire: {outcome}"
+        last_at - first_at >= Duration::from_millis(150),
+        "the lines must arrive as they come, not together at the end; span {:?}",
+        last_at - first_at
     );
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(0), "today's program exits 0");
-    let expected: String = (1..=10).map(|index| format!("line {index}\n")).collect();
     assert_eq!(
         String::from_utf8_lossy(ts_output.stdout.as_slice()),
         expected
@@ -389,21 +500,20 @@ fn status_seven_ends_with_that_status() {
     let sandbox: Sandbox = make_sandbox();
     let script: &str = "printf 'out-line\\n'; printf 'err-line\\n' >&2; exit 7";
     let env: Vec<(String, String)> = case_env(&sandbox, "execute", "[]");
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "out-line\n");
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
     assert_eq!(
-        String::from_utf8_lossy(output.stderr.as_slice()),
+        String::from_utf8_lossy(result.stdout.as_slice()),
+        "out-line\n"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(result.stderr.as_slice()),
         "err-line\n"
     );
-    assert!(
-        outcome.starts_with("exited 7\n"),
-        "status 7 must be the ending: {outcome}"
-    );
+    assert_eq!(exited_code(result.outcome), 7);
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(7));
-    assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
-    assert_eq!(ts_output.stderr.as_slice(), output.stderr.as_slice());
+    assert_eq!(ts_output.stdout.as_slice(), result.stdout.as_slice());
+    assert_eq!(ts_output.stderr.as_slice(), result.stderr.as_slice());
 }
 
 /// Output without a last newline reaches the caller byte for byte.
@@ -412,16 +522,12 @@ fn output_without_a_last_newline_is_forwarded_whole() {
     let sandbox: Sandbox = make_sandbox();
     let script: &str = "printf 'no-newline-at-end'";
     let env: Vec<(String, String)> = case_env(&sandbox, "execute", "[]");
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(stdout.as_slice(), b"no-newline-at-end");
-    assert!(
-        outcome.starts_with("exited 0\n"),
-        "the status must be zero: {outcome}"
-    );
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    assert_eq!(result.stdout.as_slice(), b"no-newline-at-end");
+    assert_eq!(exited_code(result.outcome), 0);
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(0));
-    assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
+    assert_eq!(ts_output.stdout.as_slice(), result.stdout.as_slice());
 }
 
 /// A client killed in the middle answers a lost connection,
@@ -431,15 +537,26 @@ fn client_killed_in_the_middle_is_a_lost_connection() {
     let sandbox: Sandbox = make_sandbox();
     let script: &str = "ignored";
     let env: Vec<(String, String)> = case_env(&sandbox, "kill", "[]");
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "before\n");
-    assert!(
-        outcome.starts_with("connection-lost None None "),
-        "a killed client must be a lost connection without a gone machine: {outcome}"
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    assert_eq!(
+        String::from_utf8_lossy(result.stdout.as_slice()),
+        "before\n"
     );
+    match result.outcome {
+        // The killed client lost the connection with no status and no gone reason.
+        GuestCommandOutcome::ConnectionLost {
+            code,
+            gone_reason,
+            ..
+        } => {
+            assert_eq!(code, None);
+            assert!(gone_reason.is_none());
+        }
+        // No other outcome describes a killed client.
+        _ => panic!("a killed client must be a lost connection without a gone machine"),
+    }
     let ts_output: Output = run_typescript(&sandbox, script, &env);
-    assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
+    assert_eq!(ts_output.stdout.as_slice(), result.stdout.as_slice());
 }
 
 /// The client's gone words ask the listing,
@@ -450,24 +567,32 @@ fn gone_words_name_a_gone_machine() {
     let script: &str = "ignored";
     let listing: String = listing_with("stopped", Some("preempted"));
     let env: Vec<(String, String)> = case_env(&sandbox, "gone", listing.as_str());
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
     assert!(
-        stdout.is_empty(),
+        result.stdout.is_empty(),
         "the gone client forwarded no guest output"
     );
+    match result.outcome {
+        // The gone listing names status 121 and Beam's spot-taken-back reason.
+        GuestCommandOutcome::ConnectionLost {
+            code,
+            gone_reason,
+            ..
+        } => {
+            assert_eq!(code, Some(121));
+            assert_eq!(gone_reason, Some(RunCommitMachineGoneReason::SpotTakenBack));
+        }
+        // No other outcome describes a gone machine.
+        _ => panic!("a gone machine must carry status 121 and its reason"),
+    }
     assert!(
-        outcome.starts_with("connection-lost Some(121) Some(SpotTakenBack) "),
-        "a gone machine must carry status 121 and its reason: {outcome}"
+        String::from_utf8_lossy(result.stderr.as_slice()).contains("was taken back by Beam"),
+        "the gone sentence must be printed: {}",
+        String::from_utf8_lossy(result.stderr.as_slice())
     );
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(121));
-    assert_eq!(ts_output.stderr.as_slice(), output.stderr.as_slice());
-    assert!(
-        String::from_utf8_lossy(output.stderr.as_slice()).contains("was taken back by Beam"),
-        "the gone sentence must be printed: {}",
-        String::from_utf8_lossy(output.stderr.as_slice())
-    );
+    assert_eq!(ts_output.stderr.as_slice(), result.stderr.as_slice());
 }
 
 /// The client's gone words ask the listing,
@@ -478,19 +603,28 @@ fn gone_words_name_a_running_machine() {
     let script: &str = "ignored";
     let listing: String = listing_with("running", None);
     let env: Vec<(String, String)> = case_env(&sandbox, "gone", listing.as_str());
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    match result.outcome {
+        // The still-running listing names status 123 and no gone reason.
+        GuestCommandOutcome::ConnectionLost {
+            code,
+            gone_reason,
+            ..
+        } => {
+            assert_eq!(code, Some(123));
+            assert!(gone_reason.is_none());
+        }
+        // No other outcome describes a running machine.
+        _ => panic!("a running machine must carry status 123 with no gone reason"),
+    }
     assert!(
-        outcome.starts_with("connection-lost Some(123) None "),
-        "a running machine must carry status 123 with no gone reason: {outcome}"
+        String::from_utf8_lossy(result.stderr.as_slice()).contains("still runs"),
+        "the still-running sentence must be printed: {}",
+        String::from_utf8_lossy(result.stderr.as_slice())
     );
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(123));
-    assert_eq!(ts_output.stderr.as_slice(), output.stderr.as_slice());
-    assert!(
-        String::from_utf8_lossy(output.stderr.as_slice()).contains("still runs"),
-        "the still-running sentence must be printed: {}",
-        String::from_utf8_lossy(output.stderr.as_slice())
-    );
+    assert_eq!(ts_output.stderr.as_slice(), result.stderr.as_slice());
 }
 
 /// A long refusal asks the guest's status file and answers that status.
@@ -500,17 +634,16 @@ fn refused_long_output_asks_the_status_file() {
     let script: &str = "ignored";
     let mut env: Vec<(String, String)> = case_env(&sandbox, "refuse", "[]");
     env.push(("MVM_STANDIN_STATUS_TEXT".to_owned(), "7\n".to_owned()));
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "streamed out\n");
-    assert!(
-        outcome.starts_with("exited 7\n"),
-        "the guest status file's status must answer: {outcome}"
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    assert_eq!(
+        String::from_utf8_lossy(result.stdout.as_slice()),
+        "streamed out\n"
     );
+    assert_eq!(exited_code(result.outcome), 7);
     let ts_output: Output = run_typescript(&sandbox, script, &env);
     assert_eq!(ts_output.status.code(), Some(7));
-    assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
-    assert_eq!(ts_output.stderr.as_slice(), output.stderr.as_slice());
+    assert_eq!(ts_output.stdout.as_slice(), result.stdout.as_slice());
+    assert_eq!(ts_output.stderr.as_slice(), result.stderr.as_slice());
 }
 
 /// A question timeout below one millisecond keeps the default bound,
@@ -525,13 +658,12 @@ fn a_question_timeout_below_one_millisecond_keeps_the_default() {
         "MVM_BEAM_MACHINE_QUESTION_TIMEOUT_MS".to_owned(),
         "0.5".to_owned(),
     ));
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "streamed out\n");
-    assert!(
-        outcome.starts_with("exited 7\n"),
-        "a bound below one millisecond must keep the default and read the status file: {outcome}"
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
+    assert_eq!(
+        String::from_utf8_lossy(result.stdout.as_slice()),
+        "streamed out\n"
     );
+    assert_eq!(exited_code(result.outcome), 7);
 }
 
 /// A one-second deadline stops the sending and names the deadline.
@@ -545,14 +677,23 @@ fn a_one_second_deadline_stops_the_sending() {
         "1000".to_owned(),
     ));
     let started: Instant = Instant::now();
-    let (output, outcome) = run_rust_child(&sandbox, script, &env);
+    let result: SendingResult = run_rust_sending(&sandbox, script, &env);
     let elapsed: Duration = started.elapsed();
-    let stdout: Vec<u8> = forwarded_stdout(output.stdout.as_slice(), CHILD_SENTINEL);
-    assert_eq!(String::from_utf8_lossy(stdout.as_slice()), "started\n");
-    assert!(
-        outcome.contains("did not finish before its deadline"),
-        "the result must name the deadline: {outcome}"
+    assert_eq!(
+        String::from_utf8_lossy(result.stdout.as_slice()),
+        "started\n"
     );
+    match result.outcome {
+        // The deadline left the sending unanswered with the deadline sentence.
+        GuestCommandOutcome::Unanswered {
+            detail,
+        } => assert!(
+            detail.contains("did not finish before its deadline"),
+            "the result must name the deadline: {detail}"
+        ),
+        // No other outcome describes a deadline that ended the sending.
+        _ => panic!("a deadline must answer unanswered with its sentence"),
+    }
     assert!(
         elapsed < Duration::from_secs(10),
         "the deadline must end the sending promptly: {elapsed:?}"
@@ -564,5 +705,5 @@ fn a_one_second_deadline_stops_the_sending() {
         ts_elapsed >= Duration::from_millis(800) && ts_elapsed < Duration::from_secs(8),
         "today's program stops at the same deadline: {ts_elapsed:?}"
     );
-    assert_eq!(ts_output.stdout.as_slice(), stdout.as_slice());
+    assert_eq!(ts_output.stdout.as_slice(), result.stdout.as_slice());
 }
