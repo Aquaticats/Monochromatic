@@ -74,7 +74,7 @@ fn what_the_proof_found(
     return match kind {
         CleanRefusalKind::OperationInProgress("index.lock") => (
             format!(
-                "another Git command holds the index lock of the worktree at the slot `{slot}` ({reason}), so nothing reads the index while that command runs"
+                "another Git command holds the index lock of the worktree `{slot}` ({reason}), so nothing reads the index while that command runs"
             ),
             String::from("run the removal again once that command has finished"),
         ),
@@ -82,22 +82,20 @@ fn what_the_proof_found(
             let (operation, way): (String, String) = the_operation_named(name, slot);
             (
                 format!(
-                    "{operation} is in progress in the worktree at the slot `{slot}` ({reason}), so nothing proves the state it stopped at"
+                    "{operation} is in progress in the worktree `{slot}` ({reason}), so nothing proves the state it stopped at"
                 ),
                 way,
             )
         }
         CleanRefusalKind::Unreadable => (
-            format!(
-                "the removal could not prove the worktree at the slot `{slot}` clean ({reason})"
-            ),
+            format!("the removal could not prove the worktree `{slot}` clean ({reason})"),
             format!(
                 "read what Git makes of that worktree with `git -C {quoted_slot} status`, fix what it names, and run the removal again"
             ),
         ),
         CleanRefusalKind::Unmerged => (
             format!(
-                "the worktree at the slot `{slot}` holds an unmerged entry ({reason}), a conflict nothing has settled"
+                "the worktree `{slot}` holds an unmerged entry ({reason}), a conflict nothing has settled"
             ),
             format!(
                 "settle that conflict and stage it, or abort the operation that made it (`git -C {quoted_slot} merge --abort`, `git -C {quoted_slot} rebase --abort` or `git -C {quoted_slot} cherry-pick --abort`), and run the removal again"
@@ -105,7 +103,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::IntentToAdd => (
             format!(
-                "the worktree at the slot `{slot}` holds an intent-to-add entry ({reason}), whose content is in no commit"
+                "the worktree `{slot}` holds an intent-to-add entry ({reason}), whose content is in no commit"
             ),
             format!(
                 "commit that entry with `git -C {quoted_slot} add` and `git -C {quoted_slot} commit`, or take it out of the index with `git -C {quoted_slot} reset`, and run the removal again"
@@ -113,7 +111,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::SkipWorktree => (
             format!(
-                "the worktree at the slot `{slot}` holds an entry the index marks skip-worktree ({reason}), so Git lists no change to that path whatever the file holds"
+                "the worktree `{slot}` holds an entry the index marks skip-worktree ({reason}), so Git lists no change to that path whatever the file holds"
             ),
             format!(
                 "clear the flag on that entry with `git -C {quoted_slot} update-index --no-skip-worktree` and run the removal again"
@@ -121,7 +119,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::AssumeUnchanged => (
             format!(
-                "the worktree at the slot `{slot}` holds an entry the index marks assume-unchanged ({reason}), so Git lists no change to that path whatever the file holds"
+                "the worktree `{slot}` holds an entry the index marks assume-unchanged ({reason}), so Git lists no change to that path whatever the file holds"
             ),
             format!(
                 "clear the flag on that entry with `git -C {quoted_slot} update-index --no-assume-unchanged` and run the removal again"
@@ -129,7 +127,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::Submodule => (
             format!(
-                "the worktree at the slot `{slot}` holds a submodule ({reason}), and nothing here reads what that submodule's own worktree holds"
+                "the worktree `{slot}` holds a submodule ({reason}), and nothing here reads what that submodule's own worktree holds"
             ),
             String::from(
                 "commit or discard whatever the submodule holds and run the removal again",
@@ -140,7 +138,7 @@ fn what_the_proof_found(
         // deletes it.
         CleanRefusalKind::SubmoduleRepository => (
             format!(
-                "the worktree at the slot `{slot}` keeps a `modules` folder beside its own Git directory ({reason}), where `git submodule update` puts each submodule's own repository, and Git refuses to move or remove a worktree holding one even where the index names no submodule"
+                "the worktree `{slot}` keeps a `modules` folder beside its own Git directory ({reason}), where `git submodule update` puts each submodule's own repository, and Git refuses to move or remove a worktree holding one even where the index names no submodule"
             ),
             String::from(
                 "copy each submodule's own repository out of the `modules` folder this names first, because that folder goes with the registration and a commit of yours may be only there",
@@ -148,27 +146,25 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::NotPlain => (
             format!(
-                "the worktree at the slot `{slot}` holds an entry of a kind a reset cannot undo ({reason})"
+                "the worktree `{slot}` holds an entry of a kind a reset cannot undo ({reason})"
             ),
             String::from("settle that entry as its kind needs and run the removal again"),
         ),
         CleanRefusalKind::StagedChange => (
             format!(
-                "the worktree at the slot `{slot}` holds a staged change the worktree's commit does not ({reason})"
+                "the worktree `{slot}` holds a staged change the worktree's commit does not ({reason})"
             ),
             format!(
                 "commit it or take it out of the index with `git -C {quoted_slot} reset` and run the removal again"
             ),
         ),
         CleanRefusalKind::FileChanged => (
-            format!(
-                "the worktree at the slot `{slot}` holds modified or untracked files ({reason})"
-            ),
+            format!("the worktree `{slot}` holds modified or untracked files ({reason})"),
             String::from("commit or discard the changes and run the removal again"),
         ),
         CleanRefusalKind::ContentUnproven => (
             format!(
-                "the removal could not verify the content of a tracked file in the worktree at the slot `{slot}` ({reason})"
+                "the removal could not verify the content of a tracked file in the worktree `{slot}` ({reason})"
             ),
             format!(
                 "check `git -C {quoted_slot} status` to refresh the index, review any changes and retry removal only when the worktree is clean"
@@ -176,7 +172,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::StatStale => (
             format!(
-                "the worktree at the slot `{slot}` holds a file whose recorded size, times or inode no longer match it ({reason}), so the proof cannot tell an edit from a stale record"
+                "the worktree `{slot}` holds a file whose recorded size, times or inode no longer match it ({reason}), so the proof cannot tell an edit from a stale record"
             ),
             format!(
                 "run `git -C {quoted_slot} status` once, which writes that record afresh, and run the removal again"
@@ -184,7 +180,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::Racy => (
             format!(
-                "the worktree at the slot `{slot}` holds a file as new as the index ({reason}), so its recorded times prove nothing yet"
+                "the worktree `{slot}` holds a file as new as the index ({reason}), so its recorded times prove nothing yet"
             ),
             format!(
                 "run `git -C {quoted_slot} status` once, which writes that record afresh, and run the removal again"
@@ -192,7 +188,7 @@ fn what_the_proof_found(
         ),
         CleanRefusalKind::Untracked => (
             format!(
-                "the worktree at the slot `{slot}` holds an untracked file that no ignore rule covers ({reason})"
+                "the worktree `{slot}` holds an untracked file that no ignore rule covers ({reason})"
             ),
             String::from(
                 "delete that file, add it to `.gitignore`, or commit it, and run the removal again",
@@ -296,7 +292,7 @@ pub(crate) fn a_worktrees_cleanliness_sentence(
     let operand_slot: String =
         monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes());
     return format!(
-        "`git worktree remove` is refused: {found}, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {operand_slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
+        "`git worktree remove` is refused: {found}, and this removal deletes the worktree and every file in it. Nothing was removed and Git did not run. Ways forward: {way}, or run `git worktree remove --force {operand_slot}`, which deletes the worktree with whatever this refusal named: one force passes this refusal."
     );
 }
 

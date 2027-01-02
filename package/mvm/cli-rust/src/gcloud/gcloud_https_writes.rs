@@ -10,6 +10,20 @@
 //! // package/mvm/cli/src/backend/gcloud/{gcloud-write-until-it-answers,gcloud-https-writes}.ts
 //! ```
 
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment and standard output.
+///     Its sibling is this process's own value for commands not moved yet.
+/// Why:
+///     The delete's retry waits,
+/// listings and info line belong to who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
 /// Import the answer type of one Compute Engine call.
 use crate::gcloud::gcloud_answer::GcloudAnswer;
 
@@ -57,7 +71,7 @@ use crate::gcloud::gcloud_list_requests::read_instances;
 use crate::gcloud::gcloud_disk_reading::read_disks;
 
 /// Import the info line writer for the HTTPS write's success line.
-use crate::checking_and_wording_a_destroy::destroy_text::say_mvm_info_line;
+use crate::checking_and_wording_a_destroy::destroy_text::say_mvm_info_line_for;
 
 /// Longest one `gcloud compute instances delete` may take before mvm treats it as unconfirmed,
 /// copied from `DELETE_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud/config.ts:558`.
@@ -149,13 +163,14 @@ fn write_done_answer(answer: &GcloudAnswer) -> GcloudAnswer {
 /// async function instanceIsGone(project, zone, fullName, base): Promise<boolean> { try { const machines = await listGcloudMachines({ project, zones: [zone] }); return !machines.some(m => m.fullName === fullName); } catch { return false; } }
 /// ```
 fn instance_is_gone(
+    who: &WhoAsked,
     project: &str,
     zone: &str,
     full_name: &str,
     base: &GcloudReadContext,
 ) -> bool {
     let zones: [String; 1] = [zone.to_owned()];
-    let read = match read_instances(project, zones.as_slice(), base) {
+    let read = match read_instances(who, project, zones.as_slice(), base) {
         Ok(found) => found,
         Err(_) => return false,
     };
@@ -181,13 +196,14 @@ fn instance_is_gone(
 /// async function diskIsGone(project, zone, name, base): Promise<boolean> { try { const disks = await listGcloudDisks({ project, zones: [zone] }); return !disks.some(d => d.name === name); } catch { return false; } }
 /// ```
 fn disk_is_gone(
+    who: &WhoAsked,
     project: &str,
     zone: &str,
     name: &str,
     base: &GcloudReadContext,
 ) -> bool {
     let zones: [String; 1] = [zone.to_owned()];
-    let disks = match read_disks(project, zones.as_slice(), base) {
+    let disks = match read_disks(who, project, zones.as_slice(), base) {
         Ok(found) => found,
         Err(_) => return false,
     };
@@ -209,6 +225,7 @@ fn disk_is_gone(
 /// async function deleteUntilAnswers({ base, project, zone, name, step, timeoutMs, infoMessage, what, isGone }): Promise<GcloudAnswer> { ... }
 /// ```
 fn delete_until_answers(
+    who: &WhoAsked,
     base: &GcloudReadContext,
     project: &str,
     zone: &str,
@@ -217,17 +234,17 @@ fn delete_until_answers(
     info_message: &str,
     what: &str,
     step: impl Fn(&GcloudReadContext, &str, &str, &str, &str) -> GcloudAnswer,
-    is_gone: impl Fn(&str, &str, &str, &GcloudReadContext) -> bool,
+    is_gone: impl Fn(&WhoAsked, &str, &str, &str, &GcloudReadContext) -> bool,
 ) -> GcloudAnswer {
     let request_id: String = new_request_id();
     let mut last: Option<GcloudAnswer> = None;
     let mut attempt: u64 = 0;
-    let result = ask_until_answers(what, || {
+    let result = ask_until_answers(who, what, || {
         let context: GcloudReadContext = base.for_deadline(timeout_ms);
         let current_attempt: u64 = attempt;
         attempt += 1;
         let answer: GcloudAnswer = step(&context, project, zone, name, request_id.as_str());
-        say_mvm_info_line(String::from(info_message));
+        say_mvm_info_line_for(who, String::from(info_message));
         if current_attempt > 0 && answer.status != Some(0) && write_answer_says_not_found(&answer) {
             let done: GcloudAnswer = write_done_answer(&answer);
             last = Some(done.clone());
@@ -247,7 +264,7 @@ fn delete_until_answers(
         Err(error) => error,
     };
     let last_answer: Option<GcloudAnswer> = last;
-    if is_gone(project, zone, name, base) {
+    if is_gone(who, project, zone, name, base) {
         return match last_answer {
             Some(answer) => write_done_answer(&answer),
             None => GcloudAnswer {
@@ -289,6 +306,7 @@ fn delete_until_answers(
 /// async function deleteInstance(base, project, zone, fullName): Promise<GcloudAnswer> { ... }
 /// ```
 pub(crate) fn delete_instance(
+    who: &WhoAsked,
     base: &GcloudReadContext,
     project: &str,
     zone: &str,
@@ -296,6 +314,7 @@ pub(crate) fn delete_instance(
 ) -> GcloudAnswer {
     let what: String = format!("deleting Google Cloud instance {full_name} in {zone}");
     return delete_until_answers(
+        who,
         base,
         project,
         zone,
@@ -306,8 +325,8 @@ pub(crate) fn delete_instance(
         |context, project_id, zone_id, name, request_id| {
             return delete_instance_step(context, project_id, zone_id, name, request_id);
         },
-        |project_id, zone_id, name, context| {
-            return instance_is_gone(project_id, zone_id, name, context);
+        |gone_who, project_id, zone_id, name, context| {
+            return instance_is_gone(gone_who, project_id, zone_id, name, context);
         },
     );
 }
@@ -328,6 +347,7 @@ pub(crate) fn delete_instance(
 /// async function deleteDisk(base, project, zone, diskName): Promise<GcloudAnswer> { ... }
 /// ```
 pub(crate) fn delete_disk(
+    who: &WhoAsked,
     base: &GcloudReadContext,
     project: &str,
     zone: &str,
@@ -335,6 +355,7 @@ pub(crate) fn delete_disk(
 ) -> GcloudAnswer {
     let what: String = format!("deleting Google Cloud disk {disk_name} in {zone}");
     return delete_until_answers(
+        who,
         base,
         project,
         zone,
@@ -345,8 +366,8 @@ pub(crate) fn delete_disk(
         |context, project_id, zone_id, name, request_id| {
             return delete_disk_step(context, project_id, zone_id, name, request_id);
         },
-        |project_id, zone_id, name, context| {
-            return disk_is_gone(project_id, zone_id, name, context);
+        |gone_who, project_id, zone_id, name, context| {
+            return disk_is_gone(gone_who, project_id, zone_id, name, context);
         },
     );
 }

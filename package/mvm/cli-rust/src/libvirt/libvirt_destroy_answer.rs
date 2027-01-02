@@ -78,15 +78,33 @@ use crate::reading_words_and_printing::command_argument_flags::{
     names_verbose,
 };
 
-/// Import the plain-logger check and home and machine-folder path helpers.
+/// Import who asked for a command.
 /// What:
-///     `logging_differs_from_plain` spots another logger level or destination,
-///     `home_folder` reads HOME,
-///     `machine_folder` joins the vms folder under it,
-///     and `folder_stands` probes whether a folder exists without treating another error as absence.
+///     `WhoAsked` holds the caller's words,
+///environment,
+///working folder,
+///home and output streams.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     Each destroy reads its home,
+///record folder,
+///tool variables and info output from who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
+
+/// Import the destroy checks for who asked.
+/// What:
+///     `folder_stands`,
+///     `home_folder_for`,
+///     `logging_differs_from_plain_for` and `machine_folder`
+///     decide the plain case and build the folder named in failure sentences.
 ///     Their sibling is today's logger and `machineFolder`.
 /// Why:
-///     These decide the plain case and build the folder named in today's failure sentences.
+///     Each destroy reads the logger setting and home of its own caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +112,8 @@ use crate::reading_words_and_printing::command_argument_flags::{
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_checks::{
     folder_stands,
-    home_folder,
-    logging_differs_from_plain,
+    home_folder_for,
+    logging_differs_from_plain_for,
     machine_folder,
 };
 
@@ -113,7 +131,7 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
 /// ```
 use crate::checking_and_wording_a_destroy::destroy_text::{
     refused,
-    say_info_line,
+    say_info_line_for,
 };
 
 /// Import more names from the shared module.
@@ -234,7 +252,7 @@ use crate::files_and_records_of_this_computer::provider_record_removal::{
 /// ```ts
 /// import { providerRecordsDir } from './backend/provider-record-types.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
+use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir_for;
 
 /// Import the prefix mvm gives every libvirt domain name.
 /// What:
@@ -319,6 +337,7 @@ const DOMAIN_STOPPED_STATES: [&str; 2] = ["crashed", "shut off"];
 pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
+    who: &WhoAsked,
 ) -> SizesAnswer {
     // What: the one name word, or nothing for the `--all` form.
     // Why:  a sweep over every machine is handed over before libvirt starts.
@@ -337,7 +356,7 @@ pub(crate) fn answer(
     }
     // What: whether today's logger would print debug lines or route lines elsewhere.
     // Why:  this module prints only the plain stdout info lines.
-    if logging_differs_from_plain() {
+    if logging_differs_from_plain_for(who) {
         return SizesAnswer::HandOver;
     }
     // What: the `--by` reading, when one was written.
@@ -357,17 +376,17 @@ pub(crate) fn answer(
     }
     // What: the home folder holding the machine's files and templates.
     // Why:  an unknown home cannot name the folder in a failure sentence, so the call is handed over.
-    let Some(home) = home_folder() else {
+    let Some(home) = home_folder_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the provider-record folder today's wrapper reads after the destroy.
     // Why:  an unresolvable folder is handed over before anything changes.
-    let Some(records_dir) = provider_records_dir() else {
+    let Some(records_dir) = provider_records_dir_for(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the virsh command this destroy runs.
     // Why:  a malformed configured command variable is handed over before any libvirt call.
-    let Some(tool) = tool_command() else {
+    let Some(tool) = tool_command(who) else {
         return SizesAnswer::HandOver;
     };
     // What: the folder holding this account's kept run-commit templates.
@@ -390,7 +409,7 @@ pub(crate) fn answer(
     // Why:  the template check asks it before printing and must not ask a second time.
     let mut probed: bool = false;
     if is_template {
-        match ask_daemon(&tool) {
+        match ask_daemon(who, &tool) {
             DaemonAnswer::Answered => {}
             DaemonAnswer::HandOver => return SizesAnswer::HandOver,
             DaemonAnswer::Failed {
@@ -398,7 +417,7 @@ pub(crate) fn answer(
             } => return refused(message),
         }
         probed = true;
-        let names = match list_vm_names(&tool) {
+        let names = match list_vm_names(who, &tool) {
             Ok(found) => found,
             Err(ListingFailure::HandOver) => return SizesAnswer::HandOver,
             Err(ListingFailure::Message {
@@ -421,13 +440,13 @@ pub(crate) fn answer(
         return SizesAnswer::HandOver;
     };
     if !probed {
-        match ask_daemon(&tool) {
+        match ask_daemon(who, &tool) {
             DaemonAnswer::Answered => {}
             DaemonAnswer::HandOver => return SizesAnswer::HandOver,
             DaemonAnswer::Failed {
                 message,
             } => {
-                say_info_line("destroy", format!("destroying VM {name}"));
+                say_info_line_for(who, "destroy", format!("destroying VM {name}"));
                 return refused(message);
             }
         }
@@ -437,7 +456,7 @@ pub(crate) fn answer(
     let full_name: String = format!("{VM_PREFIX}{name}");
     // What: what forcing the domain off answered.
     // Why:  a failure while libvirt still reports the domain up stops the destroy before its definition is touched.
-    let stop_outcome: CallOutcome = run_virsh(&tool, &["destroy", full_name.as_str()]);
+    let stop_outcome: CallOutcome = run_virsh(who, &tool, &["destroy", full_name.as_str()]);
     // What: the failed force-stop, when it failed; nothing means it succeeded.
     // Why:  every later message quotes this step when it exists.
     if matches!(
@@ -446,7 +465,7 @@ pub(crate) fn answer(
     ) {
         return SizesAnswer::HandOver;
     }
-    say_info_line("destroy", format!("destroying VM {name}"));
+    say_info_line_for(who, "destroy", format!("destroying VM {name}"));
     let stop_failed_step: Option<FailedStep> = match stop_outcome {
         CallOutcome::Unresponsive {
             message,
@@ -467,7 +486,7 @@ pub(crate) fn answer(
         // What: what libvirt reports for the domain's state now.
         // Why:  a domain reported as stopped lets the destroy carry on to the undefine.
         let state: String = output_or(
-            run_virsh(&tool, &["domstate", full_name.as_str()]),
+            run_virsh(who, &tool, &["domstate", full_name.as_str()]),
             STATE_UNKNOWN_TO_LIBVIRT,
         );
         let known: bool = state != STATE_UNKNOWN_TO_LIBVIRT;
@@ -488,7 +507,7 @@ pub(crate) fn answer(
     // What: what removing the definition and its storage answered.
     // Why:  a failure is judged by the listing that follows it.
     let undefine_args: [&str; 3] = ["undefine", full_name.as_str(), "--remove-all-storage"];
-    let undefine_outcome: CallOutcome = run_virsh(&tool, undefine_args.as_slice());
+    let undefine_outcome: CallOutcome = run_virsh(who, &tool, undefine_args.as_slice());
     match undefine_outcome {
         CallOutcome::SessionUnavailable {
             ..
@@ -514,7 +533,7 @@ pub(crate) fn answer(
                 command_line,
                 failure,
             };
-            match list_vm_names(&tool) {
+            match list_vm_names(who, &tool) {
                 Err(ListingFailure::HandOver) => return SizesAnswer::HandOver,
                 Err(ListingFailure::Message {
                     message: listing_failure,
@@ -545,7 +564,8 @@ pub(crate) fn answer(
         }
     }
     if !defined {
-        say_info_line(
+        say_info_line_for(
+            who,
             "destroy",
             format!("libvirt defines no machine named {name}"),
         );
@@ -568,7 +588,8 @@ pub(crate) fn answer(
     };
     if shared_files > 0 {
         let word: &str = if shared_files == 1 { "file" } else { "files" };
-        say_info_line(
+        say_info_line_for(
+            who,
             "destroy",
             format!(
                 "the shared folder of {name} held {shared_files} {word}, which a destroy takes with the machine; pull a file you want to keep before destroying"
@@ -594,7 +615,7 @@ pub(crate) fn answer(
             step,
         ));
     }
-    say_info_line("destroy", format!("VM {name} destroyed"));
+    say_info_line_for(who, "destroy", format!("VM {name} destroyed"));
     if record_wants_removal(records_dir.as_path(), name.as_str(), LIBVIRT_PROVIDER)
         && let Err(error) = remove_record(records_dir.as_path(), name.as_str())
     {

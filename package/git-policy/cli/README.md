@@ -4344,14 +4344,17 @@ Keep the record.
 Choose a fresh name for a new ZFS clone.
 Reusing a free recorded name takes the reflink or ordinary Git route.
 
-The command says the removal runs before it runs:
-one line naming the slot,
-that a whole managed clone is bound to it and that Git does not run,
-with the slot's state,
-its dataset and the one next safe action beside it,
-is written to standard error before the removal's first step,
+A running removal writes one plain line to standard error before its first step,
+naming the worktree and saying its branch and commits stay in the repository,
 so a person waiting at a terminal can tell a removal that runs from one that hung,
 and a kill leaves a line saying a removal was running.
+A finished removal prints no second line;
+a refusal or a stop prints the sentence its source writes,
+naming the file,
+program or commit in the way and every way on.
+The whole report and the slot's state are kept in
+`monochromatic-git-policy-cli-worktree-removal.log` in the common Git directory,
+and `MONOCHROMATIC_VERBOSE=true` prints all of them on the terminal.
 A terminal that refuses the line does not keep the removal from running,
 and neither does one that stopped reading it.
 [Removal of a ZFS worktree clone](SPEC.md#removal-of-a-zfs-worktree-clone) in `SPEC.md`
