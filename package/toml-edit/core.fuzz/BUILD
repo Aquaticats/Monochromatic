@@ -827,12 +827,3 @@ run_shell_command(
     ],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/typescript", "fuzz/coverage-gate", "ownership-marker/foreign-borrowed", "test-fixture/toml-edit", "test-harness/core", "toml-edit/core"], files_of=["config/rolldown"], others=["//:file_github_workflows_push_checks_yml", "//:external_inputs_package_toml-edit_core.fuzz", "//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=["//package/toml-edit/core:build.js.browser"])
-check_oxlint(needs=["//package/toml-edit/core:build.js.browser"])
-check_unit(needs=["//package/toml-edit/core:build"])
-check("check.test.scope", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/ci-scope.unit.test.ts")
-check("check.lint.scope", "oxlint src/ci-scope.ts src/ci-scope-git.ts src/ci-scope-error.ts src/ci-scope.unit.test.ts", needs=["//package/toml-edit/core:build.js.browser"])

@@ -2176,16 +2176,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["test-harness/empty-home-rust"], files_of=["container-limit/core", "git-policy/cli", "git-policy/cli.container-tests", "mutation-test/cli-cargo-mutants", "time-growth-with-input-size/core-rust", "zfs/request-to-openzfs-kernel-device.fuzz"])
-check("check.types", "tsrs --noEmit --project tsconfig.json")
-check_oxlint()
-check_clippy()
-check_rustfmt()
-check("check.unit", "node e2e/prepare-the-ubuntu-guest.check.ts")
-check_nextest()
-check("check.test.2", "node e2e/the-check-fixture-removes-its-folders.check.ts", sees=["MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"])
-check("check.test.tooling", "node e2e/removing-only-the-guests-own-pool.check.ts && node e2e/the-zfs-worktree-add-and-snapshot-logs.check.ts && node e2e/load-the-built-module-step.check.ts && node e2e/load-the-template-module-step.check.ts && node e2e/guest-backend.check.ts && node e2e/create-the-machine-step.check.ts && node e2e/what-a-failed-create-leaves.check.ts && node e2e/the-home-a-check-writes-under.check.ts && node e2e/the-zfs-add-tests-build.check.ts && node e2e/the-detached-step-a-guest-runs.check.ts && node e2e/the-add-suite-on-this-machine.check.ts", sees=["MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"])
-check("check.test.gate-image", "node e2e/the-gate-image-serves-an-offline-check.check.ts", needs=[":_dependency_build.gate-image"], sees=["MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"])

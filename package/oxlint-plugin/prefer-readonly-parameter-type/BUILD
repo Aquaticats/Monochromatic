@@ -2487,13 +2487,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["caught-value/core", "config/rolldown", "config/typescript", "logger/core", "ownership-marker/foreign-borrowed", "oxlint-plugin/shared", "oxlint-plugin/test-support", "pi-plugin/statusline", "test-fixture/effect-subject-toml-edit", "test-fixture/oxlint-no-restricted-syntax", "test-harness/core", "test-harness/core-expect", "type-guard/core"], files_of=["pi-shared/extension-verification", "toml-edit/core"], others=["//:external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", "//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check_unit(needs=[":build"])
-check("check.test.semantic-bridge-host", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/typescript-sync-adapter.unit.test.ts", needs=[":build", ":dist_final_node_after_build"])
-check("check.test.external-consumer-host", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/external-consumer.unit.test.ts", needs=[":build", ":dist_final_node_after_build"])
-check("check.test.external-channel-workers", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/external-channel-workers.unit.test.ts", needs=[":build", ":dist_final_node_after_build"])

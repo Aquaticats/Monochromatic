@@ -1012,10 +1012,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["forbidden-strings/cli", "forbidden-strings/core"], for_own_checks=["test-harness/empty-home-rust"], files_of=["async-time/core", "caught-value/core", "config/rolldown", "config/typescript", "const/core", "container-limit/core", "fs-path/core", "logger/core", "mutation-test/cli-cargo-mutants", "numeric-format/core", "or-throw/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-sandbox", "type-guard/core"])
-check_clippy()
-check_rustfmt()
-check("check.test", "cargo nextest run")

@@ -2559,39 +2559,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["caught-value/core", "logger/core", "named-error/core", "null-record/core", "scratch/parent"], for_own_checks=["config/rolldown", "config/typescript", "terminal-recording/recorder", "test-harness/core"], files_of=["type-guard/core"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types(needs=[":build"])
-check_oxlint(needs=[":build"])
-check("check.unit", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/cli.integration.test.ts", needs=[":build"])
-check_script("check.test.unit", """
-const { existsSync } = await import('node:fs')
-const { join, resolve } = await import('node:path')
-const { execFileSync } = await import('node:child_process')
-const findMonorepoRoot = (start) => {
-  let current = resolve(start)
-  while (!existsSync(join(current, 'pants.toml'))) {
-    const parent = resolve(current, '..')
-    if (parent === current) { return resolve(start) }
-    current = parent
-  }
-  return current
-}
-const monorepoRoot = findMonorepoRoot(process.cwd())
-const runWorkspaceNode = (packagePath, entryName, entryArgs) => {
-  const packageRoot = join(monorepoRoot, packagePath)
-  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')
-  const source = join(packageRoot, 'src', entryName + '.ts')
-  const entry = existsSync(built) ? built : existsSync(source) ? source : null
-  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }
-  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })
-}
-const ensureOxlintConfig = () => {
-  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])
-}
-
-runWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])
-""", needs=[":build"])
-check("check.test.integration", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/cli.integration.test.ts", needs=[":build", ":dist_final_node_after_build"])

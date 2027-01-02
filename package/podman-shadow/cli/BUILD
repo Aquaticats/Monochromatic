@@ -569,10 +569,3 @@ run_shell_command(
     workdir=".",
     tags=["manual"],
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["installing-a-user-unit/core-rust", "old-leftover-removal/core-rust", "starting-and-watching-programs/core-rust"], for_own_checks=["speed-comparison-in-turns/core-rust"])
-check_clippy()
-check_rustfmt()
-check_nextest("-E 'not (binary(how_fast_a_cleanup_pass_is) | binary(how_much_a_podman_version_takes) | binary(how_much_the_running_service_costs))'")

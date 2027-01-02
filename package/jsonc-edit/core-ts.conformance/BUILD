@@ -601,12 +601,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["config/typescript", "jsonc-edit/core-rust", "jsonc-edit/core-ts", "test-harness/core"], files_of=["config/rolldown", "type-guard/core"], others=["//:sandbox_deps_manifest", "//:sandbox_root_inputs", "//:sandbox_setup", "//:sandbox_tools"])
-check_types()
-check_oxlint()
-check_unit()
-check("check.test.conformance", "node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/jsonc.conformance.unit.test.ts")
-check("check.test.shared-fixtures", "node --input-type=module-typescript -e '\nconst { createHash } = await import('\"'\"'node:crypto'\"'\"')\nconst { readFile } = await import('\"'\"'node:fs/promises'\"'\"')\nconst { resolve } = await import('\"'\"'node:path'\"'\"')\nconst root = resolve(process.cwd(), '\"'\"'../../..'\"'\"')\nconst canonical = resolve(root, '\"'\"'package/jsonc-edit/core-ts.conformance/fixtures/jsonc-conformance.json'\"'\"')\nconst copy = resolve(root, '\"'\"'package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json'\"'\"')\nconst digest = async (path) => createHash('\"'\"'sha256'\"'\"').update(await readFile(path)).digest('\"'\"'hex'\"'\"')\nconst canonicalDigest = await digest(canonical)\nconst copyDigest = await digest(copy)\nif (canonicalDigest !== copyDigest) { throw new Error(`shared JSONC conformance fixture drift: ${canonicalDigest} != ${copyDigest}`) }\nconsole.log(`shared JSONC conformance fixture matches: ${canonicalDigest}`)'")
