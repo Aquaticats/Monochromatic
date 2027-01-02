@@ -11,6 +11,8 @@
 // ```
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.height
+import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
@@ -679,9 +682,22 @@ class TrackListPaneWiringTest {
         assertTrue("crate calls across $FLING_ROWS rows: $calls, at most one per block ($blocks)", calls <= blocks.toLong())
     }
 
+    /**
+     * The density a device has at a system text size of [fontScale]. Made from a context it follows Android's text curve,
+     * on which large text grows less than small text; a density made from two numbers would scale every size alike.
+     */
+    private fun deviceDensity(fontScale: Float): Density {
+        /** Context of the app under test. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        /** The device's configuration with the system text size changed. */
+        val configuration = Configuration(context.resources.configuration)
+        configuration.fontScale = fontScale
+        return Density(context.createConfigurationContext(configuration))
+    }
+
     /** Height in dp of one line of [style] at [fontScale]: its size on Android's text curve, times the role's own ratio. */
     private fun lineAt(style: TextStyle, fontScale: Float): Float =
-        with(Density(density = 1f, fontScale = fontScale)) { style.fontSize.toDp().value } *
+        with(deviceDensity(fontScale)) { style.fontSize.toDp().value } *
             (style.lineHeight.value / style.fontSize.value)
 
     // What:     `private fun assertARowGrowsOnce(insideTheWindow)` compares a row's height at three system text sizes.
@@ -707,7 +723,7 @@ class TrackListPaneWiringTest {
         /** Source that gives every row its second line. */
         val lines = extensionLines(8)
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale.value)) {
+            CompositionLocalProvider(LocalDensity provides deviceDensity(fontScale.value)) {
                 if (insideTheWindow) {
                     generatedScreenHost {
                         appDrawnInsideGenerated {
