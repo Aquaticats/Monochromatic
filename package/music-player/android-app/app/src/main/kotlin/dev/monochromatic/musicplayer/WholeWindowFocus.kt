@@ -59,7 +59,7 @@ internal fun wholeWindowFocus(
     LaunchedEffect(window) {
         while (true) {
             /** The Settings page state, made by the window while it draws the page, or null until then. */
-            val page = window.state.scope_AppWindow_settingsPageState
+            val page = window.state.scope_AppWindow_settingsPanesState?.scope_AppWindow_settingsPageState
             if (page != null) {
                 page.tabMovesRows.setIfChanged(true)
                 break
