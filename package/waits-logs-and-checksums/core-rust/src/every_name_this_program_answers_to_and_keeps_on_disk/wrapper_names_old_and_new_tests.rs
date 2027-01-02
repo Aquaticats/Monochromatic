@@ -15,6 +15,7 @@ use super::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,
     DISCARD_AUDIT_LOG,
+    FUNCTIONS_INDEX_FILE,
     MERGE_INTENT_FOLDER,
     MESSAGE_PREFIX,
     PROGRAM,
@@ -25,6 +26,7 @@ use super::{
     SETTINGS_FILE,
     WORKTREE_ADD_TIMING_LOG,
     WORKTREE_COPY_RECORD_FOLDER,
+    functions_index_path,
 };
 
 /// Every pair this release keeps,
@@ -91,6 +93,17 @@ fn an_earlier_spelling_never_matches_a_current_name_by_prefix_and_separator() {
             );
         }
     }
+}
+
+/// The functions index sits in the program's data folder under the common Git directory with one file name.
+#[test]
+fn the_functions_index_is_in_the_data_folder_under_the_common_git_directory() {
+    let common: std::path::PathBuf = std::path::PathBuf::from("/repo/.git");
+    assert_eq!(
+        functions_index_path(common.as_path()),
+        common.join(DATA_FOLDER.current).join(FUNCTIONS_INDEX_FILE)
+    );
+    assert_eq!(FUNCTIONS_INDEX_FILE, "functions-index");
 }
 
 /// The names of the files and folders the program keeps all begin with the program's name,
