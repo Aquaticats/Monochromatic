@@ -50,7 +50,7 @@
 //! ```
 
 use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::carried_attributes_equal;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_compare_entry_match::COMPARE_BUFFER_BYTES;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::{
     holds_nothing_a_copy_carries,
@@ -122,8 +122,8 @@ fn contents_differ(
 ) -> std::io::Result<bool> {
     // Both sides go through the plain-file open: a name swapped for a link or a named pipe after the walk read its metadata
     // must not make this read follow it or wait for a writer, while the conversion holds its claim.
-    let mut left: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(old)?;
-    let mut right: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(installed)?;
+    let mut left: std::fs::File = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(old)?;
+    let mut right: std::fs::File = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(installed)?;
     let left_length: u64 = left.metadata()?.len();
     let right_length: u64 = right.metadata()?.len();
     #[cfg(test)]

@@ -127,7 +127,7 @@ fn note_for(
     // ```ts
     // const written = identityOfBirth(identity);
     // ```
-    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth(identity.as_str());
+    let written: String = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth(identity.as_str());
     // What: `format!` builds the note's text and `write` makes the file.
     // Why: the door reads a note's text, so the control writes the text the service writes.
     //
@@ -376,7 +376,7 @@ fn a_note_that_names_no_living_process_is_gone() {
         note.as_path(),
         format!(
             "{pid} {}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_birth("linux:000000")
         ),
     )
     .expect("a note of a birth that is not this process's");

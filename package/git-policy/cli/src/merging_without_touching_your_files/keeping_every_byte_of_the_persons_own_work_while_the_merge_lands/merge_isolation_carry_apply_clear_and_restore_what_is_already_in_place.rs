@@ -12,7 +12,7 @@
 
 /// The reader that opens a plain file alone,
 /// so a pipe at the path cannot hold a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// What the putting back plans for one file.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_write_forms::FileWrite;
 /// `Path` is a borrowed filesystem path.

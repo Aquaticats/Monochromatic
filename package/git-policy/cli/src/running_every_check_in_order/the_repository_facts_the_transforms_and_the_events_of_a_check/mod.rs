@@ -33,6 +33,8 @@
 //! - `repository_facts_staged_entries.rs`:
 //!   the listed paths whose staged content an abort would discard,
 //!   read beside the provider so its interface file stays within its line bound.
+//! - `repository_facts_abort_discard_second_pass.rs`:
+//!   the paths whose standing difference from Git's recorded conflict result is the word pass's own resolution.
 //! - `repository_facts_abort_discard.rs`:
 //!   what one abort form would discard besides the state of the operation it undoes.
 //! - `repository_facts_staged_selection.rs`:
@@ -151,6 +153,10 @@ pub mod repository_facts_submodules_with_changes;
 /// The listed paths whose staged content an abort would discard,
 ///  read beside the provider so its interface file stays within its line bound.
 pub mod repository_facts_staged_entries;
+
+/// The paths whose standing difference from Git's recorded conflict result is Git's own work:
+///  a recorded rerere postimage or the word-level second merge pass's own resolution.
+pub mod repository_facts_abort_discard_second_pass;
 
 /// What one abort form would discard besides the state of the operation it undoes.
 pub mod repository_facts_abort_discard;

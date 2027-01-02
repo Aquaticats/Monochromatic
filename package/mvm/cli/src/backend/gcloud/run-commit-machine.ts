@@ -19,10 +19,8 @@ import type {
   GcloudRunCommitAttemptState,
   GcloudRunCommitCandidate,
 } from './run-commit-machine-option-types.ts';
-import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { runCommitMachineStateOf, } from './gcloud-run-commit-machine-record.ts';
-import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import {
   removeRunCommitInstance,
@@ -184,14 +182,6 @@ export async function createGcloudRunCommitMachine({
      */
     const { listedDisks, } = setup;
     /**
-     Gate that checks each region's router and public NAT before a machine is made there.
-     */
-    const iapNatGate = await createGcloudIapNatGate({
-      project: setup.project,
-      rl,
-      route: setup.route,
-    },);
-    /**
      Kept template disk when one stands, narrowed for the option orders below.
      */
     const bootKeptDisk = (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
@@ -218,34 +208,24 @@ export async function createGcloudRunCommitMachine({
       },);
     }
     /**
-     Options ordered by effective hourly cost, keeping the kept template disk's
-     zone first when one exists and ordering the rest with standing NAT pairs.
+     Options keeping the kept template disk's zone first when one exists.
      */
     const ordered = (bootKeptDisk === undefined)
-      ? orderGcloudOptionsByStandingNatPairs({
-        options: open,
-        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-      },)
+      ? open
       : [
-        ...orderGcloudOptionsByStandingNatPairs({
-          options: open.filter(function bootsFromTheKeptDisk({ attempt, },) {
-            return (bootKeptDisk !== undefined)
-              && (attempt.zone === bootKeptDisk.zone)
-              && machineTypeBootsFromDiskType({
-                diskType: bootKeptDisk.type,
-                machineType: attempt.machineType,
-              },);
-          },),
-          ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+        ...open.filter(function bootsFromTheKeptDisk({ attempt, },) {
+          return (bootKeptDisk !== undefined)
+            && (attempt.zone === bootKeptDisk.zone)
+            && machineTypeBootsFromDiskType({
+              diskType: bootKeptDisk.type,
+              machineType: attempt.machineType,
+            },);
         },),
-        ...orderGcloudOptionsByStandingNatPairs({
-          options: open.filter(function outsideKeptZone(option,) {
-            return (bootKeptDisk !== undefined)
-              && (option.attempt
-                .zone
-                !== bootKeptDisk.zone);
-          },),
-          ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+        ...open.filter(function outsideKeptZone(option,) {
+          return (bootKeptDisk !== undefined)
+            && (option.attempt
+              .zone
+              !== bootKeptDisk.zone);
         },),
       ];
     setup.ordered = optionsWithLostPlaceLast({
@@ -254,10 +234,7 @@ export async function createGcloudRunCommitMachine({
     },);
     setup.orderedWithoutKeptDisk = optionsWithLostPlaceLast({
       ...(request.lostPlace === undefined ? {} : { lostPlace: request.lostPlace, }),
-      options: orderGcloudOptionsByStandingNatPairs({
-        options: open,
-        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-      },),
+      options: open,
     },);
     setup.startImageBake = (bootKeptDisk === undefined)
       && setup.startImageBakeWithoutKeptDisk;
@@ -266,7 +243,6 @@ export async function createGcloudRunCommitMachine({
         abort,
         candidate,
         dropCandidate,
-        iapNatGate,
         listedDisks,
         quotaWait,
         request,

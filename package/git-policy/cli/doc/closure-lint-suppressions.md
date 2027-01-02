@@ -17,10 +17,11 @@ with no allow-list of callees,
 and lowering the severity would also let a replaceable closure in
 (`AGENTS.md` LN7).
 
-## Standard-library functions that accept only a callable
+## Functions that accept only a callable
 
-Every suppression in this crate is one of these five functions,
-read from the sysroot source of `nightly-2026-11-10` and from the locked `tokio` 1.54.1:
+Every suppression in this crate is one of these functions,
+read from the sysroot source of `nightly-2026-11-10`
+and from the locked `tokio` 1.54.1:
 
 - `std::thread::scope`:
   `F: for<'scope> FnOnce(&'scope Scope<'scope, 'env>) -> T`

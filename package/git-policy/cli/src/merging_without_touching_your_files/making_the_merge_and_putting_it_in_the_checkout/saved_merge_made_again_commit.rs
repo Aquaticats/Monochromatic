@@ -73,11 +73,11 @@ use crate::rules_about_what_a_command_may_do::rules_about_what_a_commit_may_cont
 /// Reading paths out of `diff-tree`.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::paths_a_dirty_worktree_holds::diff_paths;
 /// Where Git is and what it answered.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
 };
 /// The number this command is known by in the journal.
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 /// An owned operating system string.
 use std::ffi::OsString;
 /// What:

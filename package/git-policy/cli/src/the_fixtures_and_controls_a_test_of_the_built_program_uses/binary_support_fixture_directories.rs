@@ -531,7 +531,7 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 /// const A_FIXTURE_COPY_IS_GIVEN_UP_AT = PLUMBING_STEP_CEILING;
 /// ```
 const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+    monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Copy an executable through a child `cp` process,

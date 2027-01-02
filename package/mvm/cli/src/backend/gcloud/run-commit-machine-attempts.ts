@@ -37,8 +37,6 @@ import type {
 } from './quota-wait.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
 import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
-import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
-import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 import type { GcloudDisk, } from './types.ts';
@@ -78,7 +76,6 @@ export async function runGcloudRunCommitAttempts({
   abort,
   candidate,
   dropCandidate,
-  iapNatGate,
   listedDisks,
   quotaWait,
   request,
@@ -89,7 +86,6 @@ export async function runGcloudRunCommitAttempts({
   readonly abort: AbortController;
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
-  readonly iapNatGate?: GcloudIapNatGate;
   readonly listedDisks: readonly GcloudDisk[];
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
@@ -160,31 +156,10 @@ export async function runGcloudRunCommitAttempts({
         continue;
       }
       /**
-       Number of refusal sentences recorded before this option's gates and try.
+       Number of refusal sentences recorded before this option's try.
        */
       const refusalsBefore = state.refusals
         .length;
-      if (iapNatGate !== undefined) {
-        /**
-         Whether this region has the router and public NAT the IAP route needs.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one region checked before its first machine attempt
-        const allowed = await passesIapNatGate({
-          gate: iapNatGate,
-          refusals: state.refusals,
-          region: option.attempt
-            .region,
-        },);
-        if (!allowed) {
-          nonQuotaOutcomes += 1;
-          if (usesKept) {
-            for (const line of state.refusals
-              .slice(refusalsBefore,))
-              keptZoneReasons.add(line,);
-          }
-          continue;
-        }
-      }
       /**
        What trying this option came to.
        */

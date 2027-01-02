@@ -42,7 +42,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     ManagerAnswer,
     START_NOTICE_GRACE,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::ReachTrace;
 use std::io::{
     BufReader,

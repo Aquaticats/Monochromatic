@@ -88,7 +88,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     shown_so_it_cannot_rewrite_the_line,
 };
 /// The names of the folders.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look::{
     earlier_service_hold,
     effective_user,
@@ -107,7 +107,7 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
     recover_instance_without_drops,
 };
 /// The log of the service.
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
@@ -118,8 +118,8 @@ use crate::the_background_commit_helper::landing_commits::service_journal_record
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// How long that look may take.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,

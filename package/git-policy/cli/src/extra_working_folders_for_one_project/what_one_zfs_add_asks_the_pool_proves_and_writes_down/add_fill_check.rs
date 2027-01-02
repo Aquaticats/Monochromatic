@@ -80,9 +80,9 @@ pub(crate) fn check_the_filled_worktree(
     }
     // The pointer is read as a plain file and to a bound, so a name swapped for a named pipe after the look above is
     //  refused at once and the fill is reported as not landed (`add_fill_tests`).
-    let pointer: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let pointer: Vec<u8> = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         git.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::GIT_FILE_LIMIT,
     ) {
         Ok(pointer) => pointer,
         Err(error) => {
@@ -111,7 +111,7 @@ pub(crate) fn check_the_filled_worktree(
     // The one reader of `commondir` (`waits_logs_names_and_checksums_used_everywhere/what_a_commondir_file_says_and_a_ref_name_as_git_printed_it/common_directory_of_a_git_directory.rs`) opens the file as a plain one, so a
     //  named pipe there is a fill that cannot be verified rather than a wait.
     let commondir: Vec<u8> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::bytes_named(registration.as_path()) {
+        match monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::bytes_named(registration.as_path()) {
             Ok(Some(commondir)) => commondir,
             Ok(None) => {
                 return Err(String::from(

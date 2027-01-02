@@ -20,8 +20,8 @@ use crate::converting_the_main_checkout::single_owner_claim_files::{generations,
 use crate::converting_the_main_checkout::single_owner_claim_record::CLAIM_FILE_MODE;
 use crate::converting_the_main_checkout::single_owner_claim_liveness::{OwnerEvidence, owner_evidence};
 use crate::converting_the_main_checkout::subvolume_error::MigrateError;
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::ForeignRefusal;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::process_numbers_in_other_containers::ForeignRefusal;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
 use std::ffi::OsStr;
 use std::fs::Metadata;
 use std::io::ErrorKind;

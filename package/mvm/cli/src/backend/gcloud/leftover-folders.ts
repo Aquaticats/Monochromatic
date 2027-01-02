@@ -8,9 +8,9 @@
  that folder once the listing has let the machine go, and the next listing or
  create does the same for a machine that is already gone.
 
- Kept Cloud Router and Cloud NAT pairs are left where they stand, as a destroy
- leaves them: they belong to the region, are reused by later machines there, and
- are removed only by `mvm --backend gcloud remove-network`.
+ Cloud Router and Cloud NAT pairs earlier versions made are left where they
+ stand, as a destroy leaves them, and are removed only by
+ `mvm --backend gcloud remove-network`.
 
  @module
  */

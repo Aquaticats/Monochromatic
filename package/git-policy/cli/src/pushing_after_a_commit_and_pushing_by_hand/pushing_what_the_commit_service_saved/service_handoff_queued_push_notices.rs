@@ -222,7 +222,7 @@ pub(crate) fn queued_push_notices(
         )
         .join(name.as_str());
         let (commit, reference): (String, String) =
-            match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&path)
+            match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&path)
                 .ok()
                 .and_then(work_item_of)
             {
@@ -360,7 +360,7 @@ pub(crate) fn doctor_queued_push_lines(
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
         )
         .join(name.as_str());
-        let (commit, reference): (String, String) = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path())
+        let (commit, reference): (String, String) = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path())
             .ok()
             .and_then(work_item_of)
         {

@@ -47,7 +47,7 @@ use std::path::Path;
 // ```ts
 // type StartOwner = 'wrapper' | 'person';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
 // What: `git_command` builds the child exactly as the process replacement would have:
 //       the arguments, the hooks-off prefix and the marker.
 // Why:  A relayed command must be the same command, with one stream connected differently.
@@ -360,7 +360,7 @@ pub fn relay_when_a_transport_carries(
             // debug('typedNetworkCommandRelay', 'not one of the six network commands'); return undefined;
             // ```
             None => {
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "typedNetworkCommandRelay",
                     "not one of the six typed network commands, so the process replacement it has stays",
                 );
@@ -386,7 +386,7 @@ pub fn relay_when_a_transport_carries(
     let read: RemoteRead<'_> = match remote_read_for(command, region) {
         Some(named) => named,
         None => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "the command's remote could not be read from its words, so the process replacement it has stays",
             );
@@ -403,14 +403,14 @@ pub fn relay_when_a_transport_carries(
     let url: String = match remote_url(command, &read, prefix, real_git, overlay) {
         Some(read_url) => read_url,
         None => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "Git answered no URL for this command's remote, so the process replacement it has stays",
             );
             return None;
         }
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "typedNetworkCommandRelay",
         format!("the remote is {url}").as_str(),
     );
@@ -432,7 +432,7 @@ pub fn relay_when_a_transport_carries(
                 | TypedNetworkCommand::Push
         );
     if !ssh_relays && !http {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "typedNetworkCommandRelay",
             if ssh {
                 "an ls-remote or remote update over ssh keeps the process replacement it had"
@@ -452,7 +452,7 @@ pub fn relay_when_a_transport_carries(
     let target: Target = match target_of(url.as_str()) {
         Some(named) => named,
         None => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "typedNetworkCommandRelay",
                 "the remote names no host a sentence may print, so the process replacement it has stays",
             );
@@ -470,7 +470,7 @@ pub fn relay_when_a_transport_carries(
     let guard: SignalGuard = match SignalGuard::install() {
         Ok(installed) => installed,
         Err(error) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "typedNetworkCommandRelay",
                 format!("no signal relay could be installed ({error}), so this command keeps the process replacement it had").as_str(),
             );
@@ -533,7 +533,7 @@ pub fn relay_when_a_transport_carries(
             }
         };
         // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(relayed.child_number);
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(relayed.child_number);
         // What: `match` picks by variant: a code passes through and a signal is kept for the caller to end by.
         // Why:   The sentence is printed for every non-zero end before the caller decides how to end.
         //

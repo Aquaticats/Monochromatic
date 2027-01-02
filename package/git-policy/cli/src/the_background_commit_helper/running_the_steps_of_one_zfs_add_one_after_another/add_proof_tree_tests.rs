@@ -142,7 +142,7 @@ fn a_write_changes_the_tree_digest_and_adding_then_removing_a_file_restores_it()
 fn a_copied_index_refresh_is_not_a_worktree_change_but_git_files_and_worktree_edits_are() {
     use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
     use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_bytes::HEADER;
-    use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+    use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
 
     let root: PathBuf = fixture("proof-tree-index-refresh");
     std::fs::create_dir_all(&root).expect("the cloned folder");

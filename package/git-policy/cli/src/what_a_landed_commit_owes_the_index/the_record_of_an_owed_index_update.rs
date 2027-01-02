@@ -130,17 +130,17 @@ pub(crate) fn encode(owed: &Owed) -> String {
     fields.insert(String::from("v"), Value::from(OWED_VERSION));
     fields.insert(String::from("seq"), Value::from(owed.seq));
     // A path need not be text, so every path field holds the bytes beside the text the older records carry.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
+    monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
         &mut fields,
         "repository",
         owed.repository.as_path(),
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
+    monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
         &mut fields,
         "gitDir",
         owed.git_dir.as_path(),
     );
-    crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
+    monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::write_field(
         &mut fields,
         "index",
         owed.index.as_path(),
@@ -151,7 +151,7 @@ pub(crate) fn encode(owed: &Owed) -> String {
     // A path of the batch need not be text, so the record holds each one's bytes.
     let mut paths_as_bytes: Vec<String> = Vec::with_capacity(owed.paths.len());
     for path in &owed.paths {
-        paths_as_bytes.push(crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
+        paths_as_bytes.push(monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(
             path.as_slice(),
         ));
     }
@@ -178,10 +178,10 @@ fn decode(text: &str) -> Result<Owed, String> {
     let Some(new) = field_text(&value, "new") else {
         return Err(String::from("the record names no landed commit"));
     };
-    let index: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "index")?;
+    let index: PathBuf = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "index")?;
     let repository: PathBuf =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "repository")?;
-    let git_dir: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "gitDir")?;
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "repository")?;
+    let git_dir: PathBuf = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::read_field(&value, "gitDir")?;
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for entry in value
         .get("pathsHex")
@@ -192,12 +192,12 @@ fn decode(text: &str) -> Result<Owed, String> {
         let Some(digits) = entry.as_str() else {
             return Err(String::from("the record holds a path that is not text"));
         };
-        let Some(path) = crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::path_of_hex(digits) else {
+        let Some(path) = monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::path_of_hex(digits) else {
             return Err(String::from(
                 "the record holds a path whose bytes do not decode",
             ));
         };
-        paths.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
+        paths.push(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
     }
     return Ok(Owed {
         seq,
@@ -351,7 +351,7 @@ fn listing_of(git_dir: &Path) -> Listing {
             }
             _ => continue,
         }
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()).map(decode_text) {
+        match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()).map(decode_text) {
             // Every reader uses the batch number to find the file again.
             // A misplaced copy must never give the service permission to remove another batch's file.
             Ok(Ok(owed)) if path == path_of(git_dir, owed.seq) => listing.records.push(owed),

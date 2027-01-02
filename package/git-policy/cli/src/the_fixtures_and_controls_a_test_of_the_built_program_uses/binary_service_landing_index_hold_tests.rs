@@ -201,7 +201,7 @@ fn traced_service(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
         .env(
-            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             crate::support_fixture_service_start::journal_nobody_listens_at(),
         )
         .stdin(Stdio::null())
@@ -281,15 +281,66 @@ fn counted(
     panic!("the trace shows no placement and release of {lock}: {held}");
 }
 
-/// The counts under the lock for one wrapped commit of `repo` through a traced service of its own,
-///  named `name`.
+/// The counts of one traced commit's whole landing and its time under the index lock.
+#[derive(Debug)]
+struct LandingCounts {
+    /// The counts between the placement of the index lock and its release.
+    under_the_lock: UnderTheLock,
+    /// Opens and stats of tracked files during the whole landing,
+    ///  by the service and by every Git process it starts.
+    tracked_files_asked: usize,
+}
+
+/// The distinct tracked files asked about in the whole trace,
+///  by the service and by every Git process it starts.
+fn tracked_files_asked_in(trace: &str) -> usize {
+    let mut files: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for line in trace.lines() {
+        // Each line starts with the thread's number; what follows it names the call.
+        let call: &str = line.split_once(' ').map_or("", |(_thread, rest)| {
+            return rest.trim_start();
+        });
+        if !(call.starts_with("openat")
+            || call.starts_with("statx(")
+            || call.starts_with("newfstatat("))
+        {
+            continue;
+        }
+        // A tracked file's path under `many/` ends `.txt`, whether the call names it directly or through a descriptor.
+        let mut rest: &str = call;
+        while let Some(at) = rest.find("many/") {
+            let tail: &str = &rest[at + "many/".len()..];
+            let end: usize = tail
+                .find(|c: char| {
+                    return !(c.is_ascii_alphanumeric()
+                        || c == '/'
+                        || c == '.'
+                        || c == '-'
+                        || c == '_');
+                })
+                .unwrap_or(tail.len());
+            let path: &str = &tail[..end];
+            if path.ends_with(".txt") {
+                files.insert(format!("many/{path}"));
+            }
+            rest = &tail[end..];
+        }
+    }
+    return files.len();
+}
+
+/// The counts under the lock and during the whole landing for one wrapped commit of `repo` through a traced service of
+///  its own,
+///  named `name`,
+///  which leaves the worktree's status as `landed_status`.
 fn counts_of_a_commit(
     fixture: &Fixture,
     repo: &Path,
     git_dir: &Path,
     name: &str,
     arguments: &[&str],
-) -> UnderTheLock {
+    landed_status: &str,
+) -> LandingCounts {
     let runtime: PathBuf = runtime_for(name);
     let trace: PathBuf = fixture.root.join(format!("{name}-trace.txt"));
     let service: Traced = traced_service(fixture, git_dir, runtime.as_path(), trace.as_path());
@@ -307,12 +358,15 @@ fn counts_of_a_commit(
     drop(service);
     assert_eq!(
         git_text(fixture, repo, &["status", "--short"]).trim(),
-        "M many/0/1.txt",
-        "the index shows the landing and the change stays unstaged"
+        landed_status,
+        "the index shows the landing and the worktree's changes"
     );
     let text: String = std::fs::read_to_string(trace.as_path()).expect("the trace");
     let lock: PathBuf = git_dir.join("index.lock");
-    let counts: UnderTheLock = counted(text.as_str(), lock.to_str().expect("UTF-8"));
+    let counts: LandingCounts = LandingCounts {
+        under_the_lock: counted(text.as_str(), lock.to_str().expect("UTF-8")),
+        tracked_files_asked: tracked_files_asked_in(text.as_str()),
+    };
     let _cleared = std::fs::remove_dir_all(runtime.as_path());
     return counts;
 }
@@ -345,7 +399,9 @@ fn counts_for_a_commit_of_no_path(
         git_dir.as_path(),
         format!("index-hold-{label}-{files}-{}", std::process::id()).as_str(),
         arguments,
-    );
+        "M many/0/1.txt",
+    )
+    .under_the_lock;
     remove_settled(&fixture);
     return counts;
 }
@@ -430,7 +486,9 @@ fn counts_for(
         git_dir.as_path(),
         format!("index-hold-{files}-{linked}-{}", std::process::id()).as_str(),
         &["commit", "--quiet", "--message=one", "many/0/0.txt"],
-    );
+        "M many/0/1.txt",
+    )
+    .under_the_lock;
     remove_settled(&fixture);
     return counts;
 }
@@ -473,4 +531,48 @@ fn the_index_lock_of_a_linked_worktree_is_not_held_for_one_call_per_file() {
         return;
     }
     assert_the_counts_do_not_grow(true);
+}
+
+/// How many tracked files the small repository of the whole-landing count control holds.
+const TEN_TRACKED_FILES: usize = 10;
+
+/// How many tracked files the large repository of the whole-landing count control holds.
+const THOUSAND_TRACKED_FILES: usize = 1_000;
+
+/// The tracked-file asks during the whole landing of one commit of `many/0/1.txt`,
+///  the one file changed and not staged,
+///  in a repository of `files` tracked files.
+fn tracked_files_asked_for(files: usize) -> usize {
+    let fixture: Fixture = fixture(format!("landing-whole-count-{files}").as_str());
+    let repo: PathBuf = repository_of(&fixture, files);
+    let git_dir: PathBuf = repo.join(".git");
+    let counts: LandingCounts = counts_of_a_commit(
+        &fixture,
+        repo.as_path(),
+        git_dir.as_path(),
+        format!("landing-whole-count-{files}-{}", std::process::id()).as_str(),
+        &["commit", "--quiet", "--message=one", "many/0/1.txt"],
+        "",
+    );
+    remove_settled(&fixture);
+    return counts.tracked_files_asked;
+}
+
+/// A landing asks the file system about only the files the landed commit changes:
+///  the whole landing counts the same tracked-file asks with ten and with a thousand tracked files.
+#[test]
+fn the_landing_asks_about_only_the_files_the_landed_commit_changes() {
+    let label: &str = "the_landing_asks_about_only_the_files_the_landed_commit_changes";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    let few: usize = tracked_files_asked_for(TEN_TRACKED_FILES);
+    let many: usize = tracked_files_asked_for(THOUSAND_TRACKED_FILES);
+    eprintln!(
+        "during the landing: {TEN_TRACKED_FILES} files asked about {few}, {THOUSAND_TRACKED_FILES} files asked about {many}"
+    );
+    assert_eq!(
+        many, few,
+        "tracked files asked about during the landing grow with the repository: {few} against {many}"
+    );
 }

@@ -329,7 +329,7 @@ pub fn retire_the_services_of_this_guest(
         ask_to_retire(address);
     }
     let started: std::time::Instant = std::time::Instant::now();
-    let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    let bound: std::time::Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
     while started.elapsed() < bound
         && addresses
             .iter()

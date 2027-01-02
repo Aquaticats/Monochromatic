@@ -104,7 +104,10 @@ use std::path::PathBuf;
 /// ```ts
 /// import { OpenFileInReserve } from './index.ts';
 /// ```
-use crate::OpenFileInReserve;
+use crate::{
+    OpenFileInReserve,
+    look_once,
+};
 
 /// What:
 ///  Whether this process is the child that may lower its descriptor limit.
@@ -560,4 +563,29 @@ fn a_new_client_is_answered_and_the_reserve_survives_when_another_open_takes_the
     // restoreLimit(before);
     // ```
     restore_limit(before);
+}
+
+/// What:
+///  A future without an answer is asked one single time,
+///  and one that has its answer gives it.
+/// Why:
+///  A server that gave its reserve up must not wait for a client with one number free.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // it('asks once', async () => {});
+/// ```
+#[tokio::test]
+async fn a_future_is_asked_once_and_not_waited_for() {
+    let mut asked: u32 = 0;
+    let unanswered = std::future::poll_fn(|_context| {
+        asked += 1;
+        return std::task::Poll::<()>::Pending;
+    });
+    assert_eq!(look_once(unanswered).await, None);
+    assert_eq!(asked, 1);
+    assert_eq!(
+        look_once(std::future::ready("a client")).await,
+        Some("a client")
+    );
 }

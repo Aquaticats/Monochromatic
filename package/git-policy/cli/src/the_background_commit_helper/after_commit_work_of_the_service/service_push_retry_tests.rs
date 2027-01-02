@@ -69,11 +69,11 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock_tests::{
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock_tests::{
     PushLine,
     read_adding_up,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::{
     PushStep,
     PushStepClock,
 };
@@ -352,7 +352,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
         stand_in.as_path(),
         script.as_bytes(),
     );
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
     let handlers: GitHandlers = GitHandlers::new_for_a_test(context);
@@ -2573,7 +2573,7 @@ fn an_offline_push_is_still_tried_again() {
 /// so the line names that commit and the branch it goes to.
 #[test]
 fn a_rejection_the_release_does_not_know_is_tried_again_and_named_in_the_journal() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+    use monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
     let stage: Stage = stage("push-retry-unknown-rejection");
     // The stage's hook stalls the first push; this control is about the answer of the server, so the hook goes.
     std::fs::remove_file(stage.remote.join("hooks").join("pre-receive"))
@@ -4436,7 +4436,7 @@ fn a_due_push_ending_with(
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("GIT_SSH_COMMAND"),
             std::ffi::OsString::from("ssh -i /nowhere/control-fake"),
         )]),
@@ -4588,7 +4588,7 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         git_dir.as_path(),
         item.id().as_str(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from("/gone/bin:/usr/bin"),
         )]),
@@ -4938,7 +4938,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
             AN_ADDRESS_THAT_CAN_NEVER_BE_A_REMOTE,
         ],
     );
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;
     let handlers: Arc<GitHandlers> =
@@ -5117,7 +5117,7 @@ fn large_file_stage(
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::remember(
         stage.item.git_dir.as_path(),
         stage.item.id().as_str(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::of(&[(
             std::ffi::OsString::from("PATH"),
             std::ffi::OsString::from(path.as_str()),
         )]),
@@ -5393,10 +5393,10 @@ fn a_gate_refusing_between_the_two_reads_keeps_the_commit_local() {
     crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(
         work.as_path(),
         &stage.item,
-        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
+        monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::this_command().as_str(),
     )
     .expect("the push is held while its gate runs");
-    let (reached, let_go) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::hold_the_point(
+    let (reached, let_go) = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::hold_the_point(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::between_gate_reads_point(work.as_path()).as_str(),
     );
     let item: WorkItem = stage.item.clone();

@@ -19,13 +19,16 @@
 //! const parts = await secondPassParts({ runner, conflicts, source, layout, held, stderr }); // { files, moved, unreadable } | undefined
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::second_pass;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::Conflict;
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::{
+    ContextRunner,
+    GitRunner,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_objects::write_blob;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::{
     AttributeSource,
@@ -46,7 +49,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     unreadable_words,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 use std::collections::BTreeMap;
 use std::io::Write;
 
@@ -176,7 +179,29 @@ pub(super) async fn second_pass_parts(
     }
     let files: Vec<Merged> = kept.files;
     let file_oids: Vec<String> = kept.oids;
-    if let Err(reason) = install(runner, files.as_slice(), file_oids.as_slice()).await {
+    let auto_merge: Option<String> = match runner
+        .run(
+            &["rev-parse", "--verify", "--quiet", "AUTO_MERGE"],
+            None,
+            None,
+        )
+        .await
+    {
+        Ok(reply) if reply.code == Some(0) => {
+            let text: String = String::from_utf8_lossy(&reply.stdout).trim().to_owned();
+            if text.is_empty() { None } else { Some(text) }
+        }
+        _ => None,
+    };
+    if let Err(reason) = install(
+        runner,
+        files.as_slice(),
+        file_oids.as_slice(),
+        layout.git_dir.as_path(),
+        auto_merge.as_deref(),
+    )
+    .await
+    {
         warn(TAG, format!("the merged files could not be installed, so the conflicts stay as Git left them: {reason}").as_str());
         return None;
     }

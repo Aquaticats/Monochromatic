@@ -54,7 +54,7 @@ use super::companion_wait_until_the_child_ends::{
 };
 /// The cadence an add that is still waiting speaks at,
 /// which the whole add already uses.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };

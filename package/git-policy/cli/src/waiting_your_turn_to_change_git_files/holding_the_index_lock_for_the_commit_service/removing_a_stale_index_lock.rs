@@ -36,11 +36,11 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     ClaimHold,
     take_claim,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     holder_is_elsewhere,
     holder_is_gone,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
     Marked,
@@ -51,7 +51,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     SYSTEM,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
@@ -382,7 +382,7 @@ pub fn stale_lock_words(
          The commit waits as for any held lock. Once no git command and no commit of this service is running in this repository, and the first line of the file \
          still reads `{first_line}`, remove it yourself (`rm -- {}`).",
         lock.display(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(lock)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(lock)
     );
 }
 
@@ -426,7 +426,7 @@ pub fn foreign_words(
         "The file {} was written by {who} {why}. The commit waits as for any held lock. \
          If that service is not running and no git command and no commit of any release's service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
     );
 }
 
@@ -463,6 +463,6 @@ pub fn unjudged_words(
         "The claim file {} {who}cannot be judged here (its maker is in another PID namespace, or the file cannot be read), so it is neither removed nor passed over, and it keeps the stale index lock from being reclaimed. \
          The commit waits as for any held lock. If that reclaimer is gone and no git command and no commit of any service runs in this repository, remove it yourself (`rm -- {}`).",
         file.display(),
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(file)
     );
 }

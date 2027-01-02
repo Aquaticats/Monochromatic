@@ -457,7 +457,7 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,
@@ -467,9 +467,9 @@ fn the_wait_for_the_slices_is_a_step_of_the_record() {
         None,
     )
     .expect("clones");
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
     let text: String =
-        std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
+        std::fs::read_to_string(common.join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
             .expect("the add's record");
     let record: serde_json::Value = serde_json::from_str(text.trim_end()).expect("one JSON object");
     assert_eq!(
@@ -500,7 +500,7 @@ fn the_record_names_the_slices_the_run_was_split_into() {
         sliced_handles(&source, destination.as_path(), admin.as_path());
     let mut created: Vec<Created> = Vec::new();
     let common: PathBuf = repo.join(".git");
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(common.clone(), true);
     clone_in_slices::<(), ()>(
         &source,
         entries,
@@ -510,9 +510,9 @@ fn the_record_names_the_slices_the_run_was_split_into() {
         None,
     )
     .expect("clones");
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
+    monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::finish(0);
     let text: String =
-        std::fs::read_to_string(common.join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
+        std::fs::read_to_string(common.join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE))
             .expect("the add's record");
     let record: serde_json::Value = serde_json::from_str(text.trim_end()).expect("one JSON object");
     let expected: String = format!(

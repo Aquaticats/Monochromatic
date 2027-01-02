@@ -1,6 +1,6 @@
 /**
  Creating a Google Cloud machine: validating the name, floors and named type,
- resolving the project, zones and network route, reading the host public key,
+ resolving the project and zones, reading the host public key,
  choosing the ordered zone attempts, and running them through
  `runGcloudCreateAttempts`.
 
@@ -60,10 +60,8 @@ import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { gcloudCreatedAnswer, } from './created-answer.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
-import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import {
   chooseGcloudCreatePlan,
-  orderGcloudOptionsByStandingNatPairs,
   type GcloudProvisioningModel,
 } from './create-size.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
@@ -229,10 +227,8 @@ export async function gcloudCreate({
     project,
     zones,
   } = await resolveGcloudProjectAndZones((location === undefined) ? {} : { location, },);
-  /**
-   Network route chosen by the owner's answer of 2026-12-19.
-   */
-  const route = gcloudNetworkRoute();
+  // Refuses the removed iap-nat route before any machine is made.
+  gcloudNetworkRoute();
   /**
    Time this create reads stored images and ages them at.
    */
@@ -242,7 +238,7 @@ export async function gcloudCreate({
    each is a question of its own, and the machine types of every zone are the
    slowest.
    */
-  const [, publicKey, plan, iapNatGate, storedListing, storedDigest,] = await Promise.all([
+  const [, publicKey, plan, storedListing, storedDigest,] = await Promise.all([
     (async function sweepFolders(): Promise<void> {
       try {
         await sweepGcloudFoldersOfGoneMachines({
@@ -285,12 +281,6 @@ export async function gcloudCreate({
         zones,
       },);
     })(),
-    // Gate that checks each region's router and public NAT before a machine is made there.
-    createGcloudIapNatGate({
-      project,
-      route,
-      rl,
-    },),
     // The stored-image listing, absent when the caller named an image.
     ((image === undefined) || (image === '')) || (image === 'ubuntu')
       ? lookUpGcloudStoredImages({
@@ -309,25 +299,14 @@ export async function gcloudCreate({
    */
   const fullName = `${VM_PREFIX}${name}`;
   /**
-   Plan with options in effective hourly cost order, putting a region with a
-   standing NAT pair first when its price is close.
-   */
-  const orderedPlan = {
-    ...plan,
-    options: orderGcloudOptionsByStandingNatPairs({
-      options: plan.options,
-      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
-    },),
-  };
-  /**
    Which image this create boots and whether a bake starts beside it.
    */
   const imageChoice = gcloudBootImageOf({
-    architecture: orderedPlan.options[0]
+    architecture: plan.options[0]
       ?.attempt
       .architecture
       ?? 'X86_64',
-    bootDiskGb: orderedPlan.bootDiskGb,
+    bootDiskGb: plan.bootDiskGb,
     ...((storedDigest === NO_RECIPE_DIGEST) ? {} : { digest: storedDigest, }),
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
@@ -341,7 +320,7 @@ export async function gcloudCreate({
    Zones of the priced options, cheapest first, for a plain CachyOS image made now.
    */
   const imageZones: readonly string[] = [
-    ...new Set(orderedPlan.options
+    ...new Set(plan.options
       .map(function zoneOf(option,) {
         return option.attempt
           .zone;
@@ -380,7 +359,6 @@ export async function gcloudCreate({
   const made = await runGcloudCreateAttempts({
     ...((deleteAfterValue === undefined) ? {} : { deleteAfter: deleteAfterValue, }),
     fullName,
-    iapNatGate,
     ...((cachyosImage !== undefined)
       ? {
         image: cachyosImage,
@@ -394,19 +372,17 @@ export async function gcloudCreate({
         }),
     labels,
     name,
-    plan: orderedPlan,
+    plan,
     project,
     publicKey,
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-    route,
     rl,
     zones,
   },);
   if (made.made === undefined) {
     return { sizeLine: '', };
   }
-  // The bake starts once the machine is made and in that machine's zone, because the gate has then found or made the
-  // router and public NAT pair of its region: a zone that is only first in the list may have no way to the internet.
+  // The bake starts once the machine is made, in that machine's zone.
   if (imageChoice.startBake
     || (made.fellBackFromStoredImage === true)
     || (devToolsChoice?.startBake === true)) {

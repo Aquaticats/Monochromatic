@@ -57,9 +57,9 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     stale_carry_names_of,
 };
 /// Real Git.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Whether the process that owns a merge still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
+use monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -114,7 +114,7 @@ pub(crate) async fn sweep_kept_copies_awaiting<W: Write + ?Sized>(
         // A records folder the pool never read names no copy this command could decide, so it decides none and the next command
         //  meets them.
         Err(refused) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "sweepKeptCopies",
                 format!(
                     "the copies kept beside this worktree's paths could not be read: {refused}"
@@ -205,10 +205,10 @@ pub(crate) fn merges_whose_owner_runs(git_dir: &Path) -> Vec<String> {
     };
     for record in records {
         // A record that is a pipe is no record this command can read, so it names no merge that runs and the
-        //  read answers at once rather than waiting for a writer (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`).
-        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        //  read answers at once rather than waiting for a writer (`monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file`).
+        let Ok(bytes) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
             record.as_path(),
-            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+            monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };
@@ -256,7 +256,7 @@ pub(crate) async fn settle_the_asides_of_a_merge_awaiting<W: Write + ?Sized>(
         // A folder the pool never read names no merge whose copies are its own, so the caller is answered none and the next
         //  command decides them.
         Err(refused) => {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+            monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "settleTheAsidesOfAMerge",
                 format!("the merges whose copies live beside this worktree's paths could not be read: {refused}").as_str(),
             );

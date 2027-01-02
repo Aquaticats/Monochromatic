@@ -81,8 +81,8 @@ use crate::extra_working_folders_for_one_project::reading_attribute_files_and_pr
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content::CONTENT_LIMIT;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::cell::RefCell;
 use std::ffi::{
@@ -822,7 +822,7 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
         "Git names the submodules it refuses: {}",
         String::from_utf8_lossy(stock.stderr.as_slice())
     );
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
     let request: RemoveRequest<'_> = RemoveRequest {
@@ -2884,7 +2884,7 @@ fn a_removal_of_a_worktree_with_no_nested_repository_writes_the_one_line_it_writ
     assert!(!at.is_empty(), "the line carries a time: {line}");
     let expected: String = format!(
         "{},\"takes\":\"build/\"}}",
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(worktree.to_string_lossy().as_ref())
+        monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote(worktree.to_string_lossy().as_ref())
     );
     assert_eq!(
         rest, expected,
@@ -3058,7 +3058,7 @@ impl RemoveOperations for ProvingAndHanding {
 
     fn hand_over_plain(
         &self,
-        _context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        _context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
         _common_dir: &Path,
         _held: &Held,
         target: &Path,
@@ -3098,7 +3098,7 @@ fn a_clean_worktree_as_new_as_its_index_is_proven_by_content_and_handed_aside() 
             let stand: ProvingAndHanding = ProvingAndHanding {
                 handed_aside: RefCell::new(false),
             };
-            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let _ = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             let outcome: RemoveOutcome = remove_with(
                 &stand,
                 &RemoveRequest {
@@ -3109,7 +3109,7 @@ fn a_clean_worktree_as_new_as_its_index_is_proven_by_content_and_handed_aside() 
                     remote_fetch_is_no_reason: false,
                 },
             );
-            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
             assert!(
                 !matches!(
                     outcome,
@@ -3180,7 +3180,7 @@ fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
             let common: PathBuf =
                 std::fs::canonicalize(repo.join(".git")).expect("common directory");
             let plan: RemovePlan = plan_named(worktree.as_path(), "../wt");
-            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let _ = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             let outcome: RemoveOutcome = remove_with(
                 &LinuxOperations,
                 &RemoveRequest {
@@ -3191,7 +3191,7 @@ fn a_same_size_edit_in_the_indexes_second_is_kept_and_git_refuses_as_today() {
                     remote_fetch_is_no_reason: false,
                 },
             );
-            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
             assert_eq!(
                 outcome,
                 RemoveOutcome::LeftToGit,
@@ -3331,7 +3331,7 @@ fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
             let common: PathBuf =
                 std::fs::canonicalize(repo.join(".git")).expect("common directory");
             let plan: RemovePlan = plan_named(canonical.as_path(), "../wt");
-            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let _ = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             let outcome: RemoveOutcome = remove_with(
                 &LinuxOperations,
                 &RemoveRequest {
@@ -3342,7 +3342,7 @@ fn a_file_past_the_content_proofs_bound_leaves_the_removal_to_git() {
                     remote_fetch_is_no_reason: false,
                 },
             );
-            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
             assert_eq!(
                 outcome,
                 RemoveOutcome::LeftToGit,
@@ -3417,7 +3417,7 @@ fn a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside() {
             let stand: ProvingAndHanding = ProvingAndHanding {
                 handed_aside: RefCell::new(false),
             };
-            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let _ = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             let outcome: RemoveOutcome = remove_with(
                 &stand,
                 &RemoveRequest {
@@ -3428,7 +3428,7 @@ fn a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside() {
                     remote_fetch_is_no_reason: false,
                 },
             );
-            let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+            let written: String = monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
             assert!(
                 !matches!(
                     outcome,

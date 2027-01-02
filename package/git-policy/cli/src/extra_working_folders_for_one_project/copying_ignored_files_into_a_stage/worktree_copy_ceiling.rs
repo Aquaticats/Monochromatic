@@ -131,8 +131,8 @@ impl CopyCeiling {
     /// ```ts
     /// stoppedError(): WorktreeCopyError { return new WorktreeCopyError(this.stoppedSentence()); }
     /// ```
-    pub fn stopped_error(&self) -> crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError{
-        return crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
+    pub fn stopped_error(&self) -> monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError{
+        return monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::failure_with_cause(
             self.stopped_sentence().as_str(),
             None,
         );

@@ -17,11 +17,11 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
     ADD_TIMING_FILE,
     finish as finish_timing,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin as begin_timing;
+use monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::add_timing_steps::begin as begin_timing;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::fence_the_clone;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
 #[cfg(test)]
@@ -105,7 +105,7 @@ fn no_runner() -> impl FnMut(
     &GitStep<'_>,
 ) -> Result<
     GitStatus,
-    crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
+    monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError,
 >{
     return |_step: &GitStep<'_>| {
         panic!("this add never runs Git here");
@@ -1480,7 +1480,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             let root: PathBuf = fixture("abandon");
             let repo: PathBuf = a_clean_source(root.as_path(), "abandon");
             // The repository's per-process record names every Git this process starts, so arm it before the read.
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::remember_repository(repo.join(".git").as_path());
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::remember_repository(repo.join(".git").as_path());
             let fake: PathBuf = root.join("git-that-holds-the-size-read");
             let wrote: PathBuf = root.join("size-read-started");
             std::fs::write(fake.as_path(), a_git_whose_size_read_holds(wrote.as_path()))
@@ -1530,7 +1530,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             //  read had not reached yet (issue 6535).
             wait_for_the_record_naming(common.as_path(), child, THE_RECORD_NAMES_THE_CHILD_WITHIN);
             // The sweep is the pass every command that may meet a lock runs; a record it can no longer explain goes.
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::sweep(common.as_path(), &[]);
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_record_reads::sweep(common.as_path(), &[]);
             assert!(
                 !the_record_folder_exists(&common),
                 "the line a killed read's child left is swept once every holder it names is gone"
@@ -1571,7 +1571,7 @@ fn wait_for_the_record_naming(
     child: i32,
     within: Duration,
 ) {
-    let folder: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
+    let folder: PathBuf = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         let text: String = the_records_that_are_there(folder.as_path());
@@ -1623,7 +1623,7 @@ fn the_records_that_are_there(folder: &Path) -> String {
 /// const held = (common) => existsSync(folderOf(common)) && readdirSync(folderOf(common)).length > 0;
 /// ```
 fn the_record_folder_exists(common: &Path) -> bool {
-    let folder: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
+    let folder: PathBuf = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of(common);
     return std::fs::read_dir(folder.as_path())
         .is_ok_and(|entries| return entries.flatten().next().is_some());
 }
@@ -2009,14 +2009,14 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             started.abandon();
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the abandon wrote its marker while the runner was held"
             );
             drop(hold);
             std::thread::sleep(Duration::from_millis(200));
             assert_eq!(
                 cell.load(std::sync::atomic::Ordering::SeqCst),
-                crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+                monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
                 "the runner's clear left the abandon marker alone"
             );
             remove(root.as_path());

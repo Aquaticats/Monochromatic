@@ -90,6 +90,17 @@ use std::sync::{
 };
 
 /// What:
+///  Whether a future has its answer already.
+/// Why:
+///  `look_once` asks for it one single time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // type Poll<T> = { ready: T } | 'pending';
+/// ```
+use std::task::Poll;
+
+/// What:
 ///  Whether an error says the file table is full.
 /// Why:
 ///  Those are the errors a reserve answers and a recovery wins back from.
@@ -100,6 +111,30 @@ use std::sync::{
 /// ```
 fn no_open_file_is_left(problem: &io::Error) -> bool {
     return matches!(problem.raw_os_error(), Some(libc::EMFILE | libc::ENFILE));
+}
+
+/// What:
+///  Asks a future once and does not wait for it.
+/// Why:
+///  Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so a server with a full table hears it although nobody is there.
+///  A reserve given up for an `accept` that waits leaves one number free until the next client comes,
+///  and any other open of the program takes it.
+///  A bound of no time still waits for the next tick of the clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A promise cannot be asked whether it is settled.
+/// ```
+pub async fn look_once<Found>(looking: impl Future<Output = Found>) -> Option<Found> {
+    let mut pinned = std::pin::pin!(looking);
+    return std::future::poll_fn(|context| {
+        return Poll::Ready(match pinned.as_mut().poll(context) {
+            Poll::Ready(found) => Some(found),
+            Poll::Pending => None,
+        });
+    })
+    .await;
 }
 
 /// What:

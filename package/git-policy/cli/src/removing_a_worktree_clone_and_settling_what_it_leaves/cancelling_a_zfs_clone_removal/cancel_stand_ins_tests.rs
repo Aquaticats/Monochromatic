@@ -152,7 +152,7 @@ pub fn a_plan_that_stands(
     plan: &DestructionPlan,
 ) -> PathBuf {
     let folder: PathBuf = plans_folder(common);
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
         .expect("the plan folder");
     let path: PathBuf = folder.join(plan.facts.clone_guid.file_name());
     std::fs::write(path.as_path(), plan.encode().expect("the plan encodes"))

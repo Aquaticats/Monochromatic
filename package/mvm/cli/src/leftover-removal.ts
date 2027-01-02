@@ -36,7 +36,6 @@ export type RemovableLeftoverKind = Exclude<LeftoverKind, 'aws-kept'>;
 export const LEFTOVER_KINDS: readonly RemovableLeftoverKind[] = [
   'aws-left-by-create',
   'host-leftover',
-  'iap-nat-pair',
   'machine-folder',
   'run-commit-template',
   'stored-image',
@@ -55,11 +54,11 @@ export type LeftoverRemover = {
   /**
    Backend method that really removes this kind of leftover.
    */
-  readonly method: 'destroy' | 'removeImage' | 'removeNetwork' | 'removeTemplate';
+  readonly method: 'destroy' | 'removeImage' | 'removeTemplate';
   /**
    CLI subcommand that reaches that method.
    */
-  readonly subcommand: 'destroy' | 'remove-image' | 'remove-network' | 'remove-template';
+  readonly subcommand: 'destroy' | 'remove-image' | 'remove-template';
 };
 
 /**
@@ -79,10 +78,6 @@ export const LEFTOVER_REMOVERS: Readonly<Record<string, LeftoverRemover>> = {
   'host-leftover': {
     method: 'destroy',
     subcommand: 'destroy',
-  },
-  'iap-nat-pair': {
-    method: 'removeNetwork',
-    subcommand: 'remove-network',
   },
   'machine-folder': {
     method: 'destroy',
@@ -262,40 +257,6 @@ export function machineFolderLeftover({
     backend,
     display: `${name}  ${machineFolder({ name, },)}`,
     kind: 'machine-folder',
-    name,
-  };
-}
-
-/**
- Builds one kept Cloud Router and Cloud NAT pair entry, set apart from a
- leftover by its display text.
-
- @param backend - backend whose remove-network removes the pair
-
- @param display - description of the kept pair
-
- @param name - router name the removing command takes
-
- @returns the structured kept-pair entry
-
- @example
- ```ts
- iapNatPairLeftover({ backend: 'gcloud', display: 'kept on purpose: Cloud Router r and Cloud NAT n in us-east1', name: 'r' });
- ```
- */
-export function iapNatPairLeftover({
-  backend,
-  display,
-  name,
-}: {
-  readonly backend: BackendKind;
-  readonly display: string;
-  readonly name: string;
-},): Leftover {
-  return {
-    backend,
-    display,
-    kind: 'iap-nat-pair',
     name,
   };
 }

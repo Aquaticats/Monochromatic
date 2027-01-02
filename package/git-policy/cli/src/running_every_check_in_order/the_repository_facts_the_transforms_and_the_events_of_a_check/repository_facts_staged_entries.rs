@@ -21,11 +21,11 @@
 
 // Whether one byte ends a `-z` record.
 // The answer is the shared one: `is_nul_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 // Whether one byte separates the words of a `--stage` header.
 // The answer is the shared one: `is_space_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_metadata::path_from_git_bytes;
 /// The provider whose Git,
@@ -54,7 +54,7 @@ use std::ffi::OsString;
 /// ```ts
 /// const args = [...pre, 'ls-files', '--stage', '--full-name', '-z', '--', ':(top,literal)new.txt'];
 /// ```
-fn listing_arguments(
+pub(super) fn listing_arguments(
     global_prefix: &[OsString],
     option: &str,
     paths: &[Vec<u8>],

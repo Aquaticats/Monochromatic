@@ -13,11 +13,16 @@ what is written to the client is the caller's.
 The crate holds one file open for as long as it lives (`standing`) and one more while the reserve is held.
 Before an accept that would otherwise fail with `EMFILE` or `ENFILE`,
 the caller gives the held descriptor up with `give_up`,
-calls `accept` again,
+looks once whether a client is in line with `look_once(listener.accept())`,
 writes its refusal on the connection,
 and hands the connection's descriptor number back with `keep_number_of`.
 That last step uses `dup2` of the standing file onto the connection's own number,
 so the number is never free for another thread's open to take.
+When nobody is in line,
+the caller takes the descriptor back at once with `win_back`:
+Linux answers `accept` with `EMFILE` before it looks for a client,
+so this happens after every refusal,
+and an `accept` that waited there would leave one number free until the next client comes.
 When another open took the freed number before `accept` ran,
 the caller asks `win_back` to win a reserve back.
 `win_back` tries to duplicate the standing file again;

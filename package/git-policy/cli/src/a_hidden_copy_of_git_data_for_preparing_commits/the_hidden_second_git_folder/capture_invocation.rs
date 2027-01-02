@@ -35,9 +35,9 @@ use crate::running_the_real_git_program::reading_every_git_setting_once_and_look
 };
 /// Invocation start time,
 /// ISO-8601 with milliseconds.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A reference name as the bytes Git printed it.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName;
 /// The Git start a repository layout is read with the real Git of the invocation named.
 use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 /// Where one worktree's ref files live.
@@ -53,7 +53,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure its answer is reported as.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

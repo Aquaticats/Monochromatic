@@ -169,7 +169,7 @@ fn a_code_commit_is_reviewed_and_appended() {
         &git_context(),
         &item,
         options(&item, mock.url.as_str()),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
     assert_eq!(verdict, Verdict::Done);
     let seen: String = mock.finish().seen;
@@ -213,7 +213,7 @@ fn a_repeated_item_adds_nothing() {
             &git_context(),
             &item,
             options(&item, mock.url.as_str()),
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -225,7 +225,7 @@ fn a_repeated_item_adds_nothing() {
             &git_context(),
             &item,
             options(&item, "http://127.0.0.1:1/unused"),
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -249,7 +249,7 @@ fn skips_and_log_only_commits_make_no_call() {
             &git_context(),
             &doc,
             options(&doc, unused),
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -274,7 +274,7 @@ fn skips_and_log_only_commits_make_no_call() {
                 &git_context(),
                 item,
                 options(item, unused),
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+                monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
             ),
             Verdict::Done
         );
@@ -349,7 +349,7 @@ fn a_linked_worktrees_entry_goes_to_the_repositorys_one_log() {
             &git_context(),
             &item,
             built,
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -395,7 +395,7 @@ fn a_repository_without_a_shadow_log_is_left_alone() {
             &git_context(),
             &item,
             options(&item, "http://127.0.0.1:1/unused"),
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -423,7 +423,7 @@ fn a_gateway_failure_is_logged_and_an_unreadable_commit_fails_the_item() {
             &git_context(),
             &item,
             options(&item, mock.url.as_str()),
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+            monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         ),
         Verdict::Done
     );
@@ -439,7 +439,7 @@ fn a_gateway_failure_is_logged_and_an_unreadable_commit_fails_the_item() {
         &git_context(),
         &unknown,
         options(&unknown, "http://127.0.0.1:1/unused"),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
     assert!(
         matches!(&verdict, Verdict::Failed(reason) if reason.contains("git")),
@@ -467,7 +467,7 @@ fn a_silent_gateway_ends_the_review_when_it_has_been_silent_for_the_quiet_window
         &git_context(),
         &item,
         silent,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
     // No upper bound by the clock: a call that was not ended would run to the silent gateway's close and be done differently.
     assert_eq!(verdict, Verdict::Done);
@@ -513,7 +513,7 @@ fn the_key_from_the_message_reaches_the_gateway() {
         &git_context(),
         &item,
         options_with(&item, mock.url.as_str(), Some(&key)),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
     assert_eq!(verdict, Verdict::Done);
     let seen: String = mock.finish().seen.to_ascii_lowercase();
@@ -546,7 +546,7 @@ fn a_review_without_a_key_records_no_key() {
         &git_context(),
         &item,
         options_with(&item, unused, None),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
     assert_eq!(verdict, Verdict::Done);
     let log: String = log_of(&fixture);
@@ -604,7 +604,7 @@ fn the_review_clock_reads_the_wall_clock() {
 #[test]
 fn a_review_stopped_at_the_ceiling_names_the_review_the_ceiling_and_the_command() {
     let oid: &str = "0123456789abcdef0123456789abcdef01234567";
-    let ceiling: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING;
+    let ceiling: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING;
     let reason: String = ceiling_reason(oid, ceiling);
     assert!(
         reason.contains(oid) && reason.contains(ceiling.as_secs().to_string().as_str()),
@@ -627,10 +627,10 @@ fn a_review_stopped_at_the_ceiling_names_the_review_the_ceiling_and_the_command(
 #[test]
 fn the_review_ceiling_is_past_the_call_ceiling_and_the_quiet_window() {
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING
-            > crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CALL_CEILING
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING
+            > monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CALL_CEILING
     );
-    assert!(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CALL_CEILING > CALL_QUIET_WINDOW);
+    assert!(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CALL_CEILING > CALL_QUIET_WINDOW);
 }
 
 /// A review whose log write stalls (sol-2,

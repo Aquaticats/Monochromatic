@@ -51,6 +51,10 @@ type FakeState = {
    */
   refusedBuildsOf?: string[];
   /**
+   Container names whose `rm --force` the stand-in refuses.
+   */
+  refusedRemovalsOf?: string[];
+  /**
    Machine-traces removal script of each build, in build order.
    */
   builtTraces?: string[];
@@ -280,6 +284,12 @@ async function run(args: readonly string[],): Promise<number> {
      Container name removed.
      */
     const name = args.at(-1) ?? '';
+    if ((state.refusedRemovalsOf ?? []).includes(name,)) {
+      // Stand-in words and status, not captured from Podman: a test only needs a removal that fails.
+      process.stderr
+        .write(`Error: the stand-in refuses to remove ${name}\n`,);
+      return 1;
+    }
     state.containers = state.containers
       .filter(function kept(container: ReadonlyDeep<FakeContainer>,) {
         return !container.Names
@@ -442,17 +452,33 @@ async function buildOf({
       .write(`Error: the stand-in refuses to build ${reference}\n`,);
     return 125;
   }
-  if ((reference !== '') && (imageIndex({
-    reference,
-    state,
-  },) < 0)) {
-    state.images
-      .push({
-        Created: state.images
-          .length
-          + 1,
-        RepoTags: [reference,],
-      },);
+  if (reference !== '') {
+    /**
+     Seconds since the epoch a built image reports, as Podman reports it.
+     */
+    const created = Math.floor(Date.now() / 1_000,);
+    /**
+     Index of the image row this build replaces, or -1 when new.
+     */
+    const index = imageIndex({
+      reference,
+      state,
+    },);
+    if (index < 0) {
+      state.images
+        .push({
+          Created: created,
+          RepoTags: [reference,],
+        },);
+    }
+    else {
+      /**
+       Row of the image this build replaces.
+       */
+      const held = state.images[index];
+      if (held !== undefined)
+        held.Created = created;
+    }
   }
   await writeState(state,);
   print(`built ${reference}`,);
