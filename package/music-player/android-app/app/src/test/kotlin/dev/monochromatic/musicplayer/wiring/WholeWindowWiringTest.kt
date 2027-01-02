@@ -198,7 +198,7 @@ class WholeWindowWiringTest {
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         assertTrue("the Settings page shows, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
-        composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
+        clickSettingsBack()
         composeTestRule.waitForIdle()
         assertTrue("the player is back, found ${allWords()}", countSpoken("Auto-play on select") == 0)
         assertTrue("the songs are back", countSpoken(titleOf(0)) >= 1)
@@ -240,9 +240,17 @@ class WholeWindowWiringTest {
         composeTestRule.waitForIdle()
         restoreAfterTurn(restoration)
         assertTrue("Settings stays open after the turn, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
-        composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
+        clickSettingsBack()
         composeTestRule.waitForIdle()
         assertTrue("the second folder stays after returning from Settings", countSpoken("Other 00") >= 1)
+    }
+
+    /**
+     * Clicks the Settings page's Back target by the name Android listeners hear in both forms, hand-written and
+     * generated: Back to player.
+     */
+    private fun clickSettingsBack() {
+        composeTestRule.onNodeWithContentDescription("Back to player", useUnmergedTree = true).performClick()
     }
 
     /** Restores saved state the way a recreated activity does. */
