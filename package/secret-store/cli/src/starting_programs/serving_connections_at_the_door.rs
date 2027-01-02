@@ -552,7 +552,7 @@ pub(super) fn serve_the_door(
             {
                 let mut list: MutexGuard<'_, Vec<(u64, TcpStream)>> =
                     owner.lock().unwrap_or_else(PoisonError::into_inner);
-                list.retain(|(which, _stream)| *which != connection);
+                list.retain(|(which, _stream)| return *which != connection);
             }
             me.fetch_sub(1, Ordering::SeqCst);
             let _ = sender.send(());
@@ -573,11 +573,8 @@ pub(super) fn serve_the_door(
                     live.lock().unwrap_or_else(PoisonError::into_inner);
                 let position: Option<usize> = entries
                     .iter()
-                    .position(|(which, _stream)| *which == connection);
-                match position {
-                    Some(index) => Some(entries.swap_remove(index).1),
-                    None => None,
-                }
+                    .position(|(which, _stream)| return *which == connection);
+                position.map(|index| return entries.swap_remove(index).1)
             };
             if let Some(mut stream) = refused {
                 let _ = write_the_refusal(&mut stream);

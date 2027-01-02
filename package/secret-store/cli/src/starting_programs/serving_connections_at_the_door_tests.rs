@@ -1038,9 +1038,7 @@ fn a_client_at_the_full_door_gets_the_refusal_line() {
     let _ = child.kill();
     let _ = child.wait();
     drop(silent);
-    assert_the_refusal(
-        &answer.expect("the client beyond the door's places must get an answer"),
-    );
+    assert_the_refusal(&answer.expect("the client beyond the door's places must get an answer"));
 }
 
 /// What:
@@ -1055,9 +1053,7 @@ fn a_client_when_no_thread_can_be_started_gets_the_refusal_line() {
     let answer = read_http_answer(&mut client, ANSWER_BOUND);
     let _ = child.kill();
     let _ = child.wait();
-    assert_the_refusal(
-        &answer.expect("the client meeting a refused thread must get an answer"),
-    );
+    assert_the_refusal(&answer.expect("the client meeting a refused thread must get an answer"));
 }
 
 /// What:

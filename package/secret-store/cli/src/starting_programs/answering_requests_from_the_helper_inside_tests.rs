@@ -247,7 +247,9 @@ fn a_request_when_no_thread_can_be_started_gets_the_refusal_line() {
         if started.elapsed() > CHILD_DEADLINE {
             let _ = child.kill();
             let _ = child.wait();
-            panic!("the helper inside the container gave no answer when no thread could be started");
+            panic!(
+                "the helper inside the container gave no answer when no thread could be started"
+            );
         }
         thread::sleep(Duration::from_millis(10));
     }
