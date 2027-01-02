@@ -1012,7 +1012,10 @@ class Prop<T>(
             // Follow a two-way link only when this side has one.
             val owner = if (delegate == null) this else root()
             // Remember that a later plain write must wake this property's readers.
-            owner.hasBeenRead = true
+            // A read while a later part is being made observes no reader yet, so only a read outside that construction subscribes one.
+            if (!SlintLaterParts.isMakingOne) {
+                owner.hasBeenRead = true
+            }
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
             // Every read subscribes to one shared state so every later write that lacks a cell of its own wakes it.
