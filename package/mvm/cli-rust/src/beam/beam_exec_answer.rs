@@ -256,7 +256,7 @@ use crate::beam::beam_exec_words::{
 ///     `connection_broke_while_running_sentence` and `connection_broke_unanswered_sentence` word the three failures,
 ///     and the two `RUN_COMMIT_` constants carry their exit statuses.
 /// Why:
-///     `mvm/cli-rust` and `mvm/run-commit-rust` say these words and statuses the same way.
+///     `mvm/cli-rust` and `package/run-commit/core-rust` say these words and statuses the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
