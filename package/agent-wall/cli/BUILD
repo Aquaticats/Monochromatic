@@ -164,3 +164,40 @@ adhoc_tool(
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR", "CONTAINER_LIMIT_DISK_WEIGHT"],
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(files_of=["container-limit/core", "time-growth-with-input-size/core-rust"])
+check_types(needs=[":build"])
+check_script("check.clippy", """
+import { execFileSync } from 'node:child_process';
+const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
+// Resource envelope used by the isolated wall verification run. No credentials,
+// proxy environment, external interface or shared volume goes into the runtime.
+// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the
+// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).
+const container = [
+  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',
+  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),
+  'localhost/agent-wall-test',
+];
+execFileSync('podman', [...container, 'cargo', 'clippy', '--offline', '--locked', '--all-targets', '--', '--deny', 'warnings'], { stdio: 'inherit' });
+""")
+check_rustfmt()
+check_script("check.test", """
+import { execFileSync } from 'node:child_process';
+const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
+// Resource envelope used by the isolated wall verification run. No credentials,
+// proxy environment, external interface or shared volume goes into the runtime.
+// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the
+// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).
+const container = [
+  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',
+  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),
+  'localhost/agent-wall-test',
+];
+// The Rust test run inside the image is named here so the package test kinds check reads it from this target: it
+// compiles every crate test root instead of starting the image's default command alone.
+const nextest = ['cargo', 'nextest', 'run', '--locked', '--offline', '--no-fail-fast', '--status-level', 'pass'];
+execFileSync('podman', [...container, 'node', 'tests/isolated.ts', '--cargo', ...nextest], { stdio: 'inherit' });
+""")

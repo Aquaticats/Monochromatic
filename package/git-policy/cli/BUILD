@@ -19806,3 +19806,15 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# What the checks of this package read, and the checks `pants test` runs. What each call means:
+# package/monorepo-task/pants-build/src/what-a-check-is.py
+package_reads(packages=["cargo-build-folder-copy/core-rust", "dependent-version-bump-check/core-rust", "fix-packages-after-copying-a-folder/core-rust", "forbidden-strings/cli", "javascript-text/core-rust", "jsonc-edit/core-rust", "linter/monochromatic-lint", "parallel-work-within-a-budget/core-rust", "quoting-a-word-for-every-shell/core-rust", "server-life/core-rust", "starting-and-watching-programs/core-rust", "zfs/request-to-openzfs-kernel-device"], for_own_checks=["config/typescript", "disposable-test-folders/core-rust", "git-policy-test-fixtures/core-rust", "terminal-recording/recorder", "test-harness/empty-home-rust"], files_of=["async-time/core", "cachyos-image/core", "config/rolldown", "const/core", "fs-path/core", "logger/core", "mutation-test/cli-cargo-mutants", "numeric-format/core", "or-throw/core", "ownership-marker/foreign-borrowed", "shell-argument/core", "test-fixture/toml-edit", "test-harness/core", "test-harness/core-diagnostic", "test-harness/core-expect", "test-harness/core-matrix", "test-harness/core-sandbox", "type-guard/core"], others=["//:file_github_workflows_cargo_publish_yml", "//:file_github_workflows_monochromatic_lint_config_jsonc", "//:file_github_workflows_push_checks_yml"])
+check_clippy()
+check_rustfmt()
+check_script("check.test", """
+import { spawnSync } from 'node:child_process'
+const child = spawnSync('cargo', ['nextest', 'run', '--config', 'build.build-dir="{cargo-cache-home}/build/{workspace-path-hash}/library-tests"', '--target-dir', 'target/library-tests', '--locked', '--offline', '--lib', '--test', 'native_binary', '--features', 'test-only-switches', '--no-fail-fast', '--success-output=final'], { stdio: 'inherit', env: { ...process.env, CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED: '1', CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED: '1' } })
+if (child.error !== undefined) throw child.error
+process.exit(child.status ?? 1)
+""", timeout=1800)
