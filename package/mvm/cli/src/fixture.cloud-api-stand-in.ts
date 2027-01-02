@@ -30,6 +30,8 @@
    optionally the `deleteActionId` its delete answers.
  - `deleteFailure`: optional text on an instance or server whose `DELETE` answers
    HTTP 500 with this message instead of deleting it.
+ - `imageListingFailure`: optional text a listing of images answers with as
+   HTTP 500.
  - `deleteActions`: the statuses one action answers, keyed by action id, each a
    list of `running`, `success` or `error`; an action a case says nothing about
    answers `success` at its first read.
@@ -130,6 +132,7 @@ type World = {
   readonly instances: readonly Standing[];
   readonly servers: readonly Standing[];
   readonly deleteActions: Readonly<Record<string, readonly string[]>>;
+  readonly imageListingFailure?: string;
 };
 
 /**
@@ -219,6 +222,9 @@ async function readWorld(): Promise<World> {
       deleteActions: ('deleteActions' in parsed) && isActionScripts(parsed.deleteActions)
         ? parsed.deleteActions
         : {},
+      ...(('imageListingFailure' in parsed) && ((typeof parsed.imageListingFailure) === 'string')
+        ? { imageListingFailure: parsed.imageListingFailure, }
+        : {}),
       instances: ('instances' in parsed) && isStandingList(parsed.instances)
         ? parsed.instances
         : [],
@@ -727,6 +733,24 @@ globalThis.fetch = async function standInFetch(
         },),
       },
     },);
+  }
+
+  if (path.startsWith('/v1/images',)) {
+    /**
+     Text the image listing answers with as HTTP 500, when the case asks for one.
+     */
+    const { imageListingFailure, } = await readWorld();
+    if (imageListingFailure !== undefined) {
+      return json({
+        body: {
+          error: {
+            code: 'server_error',
+            message: imageListingFailure,
+          },
+        },
+        status: 500,
+      },);
+    }
   }
 
   /**
