@@ -106,10 +106,15 @@ name = "monochromatic-empty-home"
 version = "0.1.0-alpha.1"
 
 [[package]]
+name = "monochromatic-javascript-text"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-mvm-run-commit"
 version = "0.1.0-alpha.1"
 dependencies = [
  "monochromatic-empty-home",
+ "monochromatic-javascript-text",
  "monochromatic-time-growth-with-input-size",
  "serde",
  "serde_json",
