@@ -34,6 +34,9 @@ component SlotRow inherits VerticalLayout {
 // A padded component that hands its children into its own vertical layout, as the page's body padding does.
 component Pad inherits VerticalLayout {
     padding-top: 0px;
+    padding-left: 0px;
+    padding-right: 0px;
+    spacing: 0px;
     @children
 }
 
@@ -266,15 +269,30 @@ export component PageShapeGrows inherits Window {
                 text-height: root.field-text-height;
                 VerticalLayout {
                     Pad {
+                        padding-top: 8px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 4px;
+                        field-box := Rectangle {
+                            height: max(56px, max(field-inner.preferred-height, 40px));
+                            field-inner := HorizontalLayout {
+                                width: parent.width;
+                                height: parent.height;
+                                field-text := Text {
+                                    text: "Template";
+                                    font-size: 16px;
+                                }
+                            }
+                        }
                         support-area := Rectangle {
                             height: root.supporting-height;
                             clip: true;
                             help-block := VerticalLayout {
-                                width: 100px;
+                                width: 300px;
                                 visible: root.grown;
                                 alignment: start;
                                 help-text := Text {
-                                    text: "The format of the seconds field, such as m:ss or mm:ss, with enough words to wrap across several lines at this width and make the help block taller than the reserved room under the field.";
+                                    text: "The format of the seconds field, such as m:ss or mm:ss, with enough words to wrap across several lines at this width and make the help block taller than the reserved room under the field. The format of the seconds field, such as m:ss or mm:ss, with enough words to wrap across several lines at this width and make the help block taller than the reserved room under the field.";
                                     wrap: word-wrap;
                                     font-size: 12px;
                                 }
