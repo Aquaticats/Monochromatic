@@ -34,6 +34,11 @@ const COMPLAINT_CHARACTERS = 240;
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
+ Columns `git status --porcelain` puts before a path: two letters for its state and a space.
+ */
+const STATE_COLUMNS = 3;
+
+/**
  The paths, below the checkout, whose changes make a build of this repository read code no commit holds: every source a bundle is
  inlined from is a package, which sits below `package/`, and the two root files decide which workspace and which third-party versions
  produce it.
@@ -71,6 +76,12 @@ export type ChangesInTheWorkingTree = {
    How many paths the checkout reports as changed, absent when git did not answer.
    */
   readonly changedPaths?: number;
+
+  /**
+   Those paths below the checkout, both the old and the new one of a file that was moved, absent when git did not answer. A folder
+   Git does not track yet is one path that ends with a slash.
+   */
+  readonly paths?: readonly string[];
 
   /**
    What git said when it did not answer, absent when it did.
@@ -331,15 +342,28 @@ export async function workingTreeChangesIn({
   if (answered.status !== 0) {
     return { problem: complaintOf({ answered, },), };
   }
+  /**
+   One line for each changed path.
+   */
+  const lines = answered.stdout
+    .split('\n',)
+    .filter(function holdsSomething(line: string,): boolean {
+      return line.trim()
+        .length
+        > 0;
+    },);
   return {
-    changedPaths: answered.stdout
-      .split('\n',)
-      .filter(function holdsSomething(line: string,): boolean {
-        return line.trim()
-          .length
-          > 0;
-      },)
-      .length,
+    changedPaths: lines.length,
+    paths: lines.flatMap(function pathsOf(line: string,): readonly string[] {
+      return line.slice(STATE_COLUMNS,)
+        .split(' -> ',)
+        .map(function withoutQuotes(path: string,): string {
+          return path.replaceAll(
+            '"',
+            '',
+          );
+        },);
+    },),
   };
 }
 

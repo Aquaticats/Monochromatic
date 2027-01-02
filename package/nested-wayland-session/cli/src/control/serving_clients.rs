@@ -192,7 +192,12 @@ fn note_silence(
 ) {
     for conversation in held(conversations).iter_mut() {
         if conversation.number == number {
-            conversation.silent_since = since;
+            // A conversation that is silent already keeps its first moment: it is silent since it was accepted, however
+            // late its own thread came to run.
+            conversation.silent_since = match since {
+                Some(moment) => conversation.silent_since.or(Some(moment)),
+                None => None,
+            };
         }
     }
 }
