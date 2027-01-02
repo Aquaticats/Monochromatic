@@ -351,13 +351,14 @@ impl Stop {
         // let connected = tryConnect(address);
         // if (connected.code === 'EMFILE' || connected.code === 'ENFILE') { reserve.giveUp(); connected = tryConnect(address); }
         // ```
-        let connected = match crate::connection_on_unix::connect_raw(&self.address) {
-            Err(error) if matches!(error.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) => {
-                self.reserve.give_up();
-                crate::connection_on_unix::connect_raw(&self.address)
-            }
-            other => other,
-        };
+        let mut connected = crate::connection_on_unix::connect_raw(&self.address);
+        if matches!(
+            connected.as_ref().err().and_then(io::Error::raw_os_error),
+            Some(libc::EMFILE | libc::ENFILE)
+        ) {
+            self.reserve.give_up();
+            connected = crate::connection_on_unix::connect_raw(&self.address);
+        }
         let _ = connected;
         // `.wait()` blocks this thread until the value is set.
         self.closed.wait();
@@ -576,15 +577,14 @@ impl Listener {
             // `.accept()` blocks until somebody connects and answers the stream and its address.
             let stream = match socket.accept() {
                 Ok((stream, _)) => {
+                    if stop.asked.load(Ordering::SeqCst) {
+                        send_answer(&stream, CONNECTION_ANSWER_ENDING);
+                        break Ok(());
+                    }
                     // What: A connection taken with no reserve held is the one that waited for room.
                     // Why:  It is refused in words and its own number becomes the next reserve,
-                    //       so the next full table has a door again,
-                    //       unless a stop was asked and it hears the server is ending.
+                    //       so the next full table has a door again.
                     if !reserve.is_held() {
-                        if stop.asked.load(Ordering::SeqCst) {
-                            send_answer(&stream, CONNECTION_ANSWER_ENDING);
-                            break Ok(());
-                        }
                         send_answer(&stream, CONNECTION_ANSWER_FULL);
                         if let Err(problem) = reserve.keep_number_of(stream) {
                             write_line(&format!(
@@ -610,41 +610,19 @@ impl Listener {
                         // In TS you'd write (pseudocode):
                         // ```ts
                         // const waiting = aClientWaits(socket, RETRY_WITHOUT_A_DESCRIPTOR);
-                        // if (waiting && reserve.giveUp()) { const stream = socket.accept(); ... }
+                        // if (waiting && reserve.giveUp()) { /* next loop accepts with the freed number */ }
                         // ```
-                        let waiting: bool = match a_client_waits(
-                            &socket,
-                            RETRY_WITHOUT_A_DESCRIPTOR,
-                        ) {
-                            Ok(waiting) => waiting,
-                            Err(problem) => {
-                                write_line(&format!(
-                                    "the listening socket could not be polled for a waiting client: {problem}"
-                                ));
-                                false
-                            }
-                        };
-                        // Giving up the reserved file frees one slot for a waiting connection's accept.
+                        let waiting: bool =
+                            a_client_waits(&socket, RETRY_WITHOUT_A_DESCRIPTOR).unwrap_or_else(
+                                |problem| {
+                                    write_line(&format!(
+                                        "the listening socket could not be polled for a waiting client: {problem}"
+                                    ));
+                                    false
+                                },
+                            );
+                        // Giving up the reserved file frees one slot for the next loop's accept.
                         if waiting && reserve.give_up() {
-                            match socket.accept() {
-                                Ok((stream, _)) => {
-                                    // A stop asked while no descriptor was left still gets its answer at once.
-                                    if stop.asked.load(Ordering::SeqCst) {
-                                        send_answer(&stream, CONNECTION_ANSWER_ENDING);
-                                        break Ok(());
-                                    }
-                                    send_answer(&stream, CONNECTION_ANSWER_FULL);
-                                    // The connection's own number becomes the next reserve, never standing free.
-                                    if let Err(problem) = reserve.keep_number_of(stream) {
-                                        write_line(&format!(
-                                            "the connection's number could not become the reserve: {problem}"
-                                        ));
-                                    }
-                                }
-                                Err(again) => write_line(&format!(
-                                    "a reserved descriptor was closed, but the next connection was not taken: {again}"
-                                )),
-                            }
                             continue;
                         }
                         // A stop asked with no descriptor left still ends the server at once.
@@ -668,10 +646,6 @@ impl Listener {
                     _ => break Err(error),
                 },
             };
-            if stop.asked.load(Ordering::SeqCst) {
-                send_answer(&stream, CONNECTION_ANSWER_ENDING);
-                break Ok(());
-            }
             match other_end_is_this_user(&stream) {
                 Ok(true) => {}
                 Ok(false) => {
