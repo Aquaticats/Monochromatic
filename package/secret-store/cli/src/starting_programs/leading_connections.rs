@@ -56,6 +56,17 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 /// What:
+/// A span of time.
+/// Why:
+/// Each wait for another side has a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number;
+/// ```
+use std::time::Duration;
+
+/// What:
 /// Reading the beginning of a secure connection.
 /// Why:
 /// The library knows all the forms that it can have.
@@ -78,6 +89,7 @@ use rustls::server::Acceptor;
 /// ```
 use tokio::{
     io::{
+        AsyncRead,
         AsyncReadExt,
         AsyncWriteExt,
         copy_bidirectional,
@@ -186,6 +198,21 @@ use crate::starting_programs::names_in_packets::answer;
 /// const LONGEST_PACKET = 0xffff;
 /// ```
 const LONGEST_PACKET: usize = 0xffff;
+
+/// What:
+/// The longest the service may take to reach a site before it begins to answer.
+/// Why:
+/// The service connects to the site first,
+/// and Linux itself gives such an attempt up after 127 seconds
+/// (one second and six doublings,
+/// `tcp_syn_retries` at its default of six),
+/// so a longer silence comes from a service that hangs and not from a slow network.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_SITE_IS_REACHED_WITHIN = 180_000;
+/// ```
+const A_SITE_IS_REACHED_WITHIN: Duration = Duration::from_secs(180);
 
 /// What:
 /// Where the connections of a program lead.
@@ -403,31 +430,7 @@ async fn lead_one(
         LeadTo::TheService {
             go_between,
             ..
-        } => {
-            // What:
-            // The service's connection and answer for this site,
-            // within the door's waiting limit.
-            // Why:
-            // Both sides are local and answer at once,
-            // and a service that stops in the middle of its answer must not hold the connection for ever.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const onward = await withTimeout(through(goBetween, name), WAITING_LIMIT);
-            // ```
-            match tokio::time::timeout(WAITING_LIMIT, through(go_between, &name)).await {
-                Ok(reached) => reached?,
-                Err(_) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::TimedOut,
-                        format!(
-                            "the service did not answer for {name} within {} seconds, so its connection was ended",
-                            WAITING_LIMIT.as_secs()
-                        ),
-                    ));
-                }
-            }
-        }
+        } => through(go_between, &name).await?,
         LeadTo::OnlyTo(sites) => straight(sites, &name).await?,
     };
     onward.set_nodelay(true)?;
@@ -519,6 +522,52 @@ async fn straight(
 }
 
 /// What:
+/// Reads the service's answer for one site,
+/// up to the empty line that ends it.
+/// Why:
+/// The service reaches the site before it begins to answer,
+/// which may rightly take long;
+/// once it has begun,
+/// the rest comes at once.
+/// So the two waits have bounds of their own,
+/// and a service that hangs holds no connection for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function answerOfTheService(connection: Reader, name: string, untilItBegins: number, untilTheNextByte: number): Promise<Uint8Array>
+/// ```
+async fn answer_of_the_service(
+    connection: &mut (impl AsyncRead + Unpin),
+    name: &str,
+    until_it_begins: Duration,
+    until_the_next_byte: Duration,
+) -> io::Result<Vec<u8>> {
+    let mut answered: Vec<u8> = Vec::new();
+    // One byte at a time,
+    // because what follows belongs to the program.
+    while !answered.ends_with(b"\r\n\r\n") {
+        let bound: Duration = if answered.is_empty() {
+            until_it_begins
+        } else {
+            until_the_next_byte
+        };
+        match tokio::time::timeout(bound, connection.read_u8()).await {
+            Ok(read) => answered.push(read?),
+            Err(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!(
+                        "the service did not answer for {name} within {} seconds, so its connection was ended",
+                        bound.as_secs()
+                    ),
+                ));
+            }
+        }
+    }
+    return Ok(answered);
+}
+
+/// What:
 /// Goes to a site through the service.
 /// Why:
 /// It is asked in the same way in which other programs ask it.
@@ -542,12 +591,13 @@ async fn through(
     let request: String =
         format!("CONNECT {name}:{SECURE} HTTP/1.1\r\nHost: {name}:{SECURE}\r\n\r\n");
     connection.write_all(request.as_bytes()).await?;
-    let mut answered: Vec<u8> = Vec::new();
-    // One byte at a time,
-    // because what follows belongs to the program.
-    while !answered.ends_with(b"\r\n\r\n") {
-        answered.push(connection.read_u8().await?);
-    }
+    let answered: Vec<u8> = answer_of_the_service(
+        &mut connection,
+        name,
+        A_SITE_IS_REACHED_WITHIN,
+        WAITING_LIMIT,
+    )
+    .await?;
     if !answered.starts_with(b"HTTP/1.1 200") {
         return Err(io::Error::other(format!("{name} cannot be reached")));
     }

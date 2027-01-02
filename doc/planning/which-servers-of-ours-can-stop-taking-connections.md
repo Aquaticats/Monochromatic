@@ -261,9 +261,11 @@ cover the failed accept,
 both silent connections and the place bound.
 
 - All work stuck:
-  a connection's site name is read within the door's 10 s waiting limit
-  (`src/starting_programs/leading_connections.rs:387`),
-  and its service answer likewise (`:418`).
+  a connection's site name is read within the door's 10 s waiting limit (`lead_one`).
+  The service reaches the site before it begins to answer,
+  so the beginning of its answer is waited for longer than Linux itself tries to connect
+  (`A_SITE_IS_REACHED_WITHIN`),
+  and each byte after it for the 10 s (`answer_of_the_service`).
   With the runtime stuck these timers do not run,
   so accepted clients wait with no byte from the leader;
   the leader is a transparent proxy and writes no greeting.
@@ -272,10 +274,8 @@ both silent connections and the place bound.
   (`src/starting_programs/leading_connections.rs:272-298`),
   and spawns one task for each accepted connection holding one place
   (`:334-338`).
-  A connection that stops before its TLS name is known ends at the 10 s waiting limit
-  (`:387-398`),
-  and one that stops in the middle of a site's answer ends at it
-  (`:418-430`).
+  A connection that stops before its TLS name is known ends at the 10 s waiting limit,
+  and one that stops in the middle of a site's answer ends at it.
   Nothing is sent to it,
   and its task and descriptors end at that limit.
   At the place bound the listener is not asked for more,

@@ -218,6 +218,13 @@ use crate::starting_programs::limits_of_the_door::{
 };
 
 /// What:
+/// A short bound for the tests that hand a bound in.
+/// Why:
+/// They show which of two bounds ends a wait,
+/// and need no long one for it.
+const SHORT_BOUND: Duration = Duration::from_millis(100);
+
+/// What:
 /// The site name the test program asks for.
 /// Why:
 /// A made-up name needs no address,
@@ -809,6 +816,47 @@ async fn a_connection_that_stops_in_the_middle_of_a_site_answer_ends_at_the_boun
         read.expect("the connection can be read"),
         0,
         "the program sees its connection end"
+    );
+}
+
+/// What:
+/// The service begins its answer later than the bound between two bytes,
+/// as it does when a site is slow to reach.
+/// Why:
+/// A slow site is not a service that hangs:
+/// the connection must not be ended.
+#[tokio::test]
+async fn a_site_that_is_slow_to_reach_is_waited_for() {
+    let (mut leader, mut service) = tokio::io::duplex(SERVICE_ANSWER.len());
+    let answering = tokio::spawn(async move {
+        tokio::time::sleep(SHORT_BOUND * 3).await;
+        service
+            .write_all(SERVICE_ANSWER)
+            .await
+            .expect("the stand-in service answers");
+        return service;
+    });
+    let answered =
+        super::answer_of_the_service(&mut leader, TEST_SITE, WAITING_LIMIT, SHORT_BOUND).await;
+    let _service = answering.await.expect("the stand-in service ends");
+    assert_eq!(
+        answered.expect("the late answer is taken"),
+        SERVICE_ANSWER.to_vec()
+    );
+}
+
+/// What:
+/// The service never begins its answer.
+/// Why:
+/// A service that hangs must not hold the program's connection for ever.
+#[tokio::test]
+async fn a_service_that_never_answers_is_given_up_at_its_bound() {
+    let (mut leader, _service) = tokio::io::duplex(SERVICE_ANSWER.len());
+    let answered =
+        super::answer_of_the_service(&mut leader, TEST_SITE, SHORT_BOUND, WAITING_LIMIT).await;
+    assert_eq!(
+        answered.expect_err("a silent service is given up").kind(),
+        std::io::ErrorKind::TimedOut
     );
 }
 
