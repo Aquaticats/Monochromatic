@@ -167,20 +167,26 @@ use crate::connection_on_unix::{
 /// ```
 use crate::lines_written_to_standard_error::write_line;
 /// One open file kept in reserve for a full file table,
+/// and a poll for a waiting client,
 /// from the package beside this one.
 /// What:
 ///     `OpenFileInReserve` holds the one file given up for an accept with no open file left,
 ///     a file that always stands open as the source of the next reserve,
-///     and it turns an accepted connection's own number into that next reserve.
+///     and it turns an accepted connection's own number into that next reserve;
+///     `a_client_waits` asks a listening descriptor whether a client is queued.
 /// Why:
 ///     The reserve logic stands in one package shared with every server of ours,
-///     and the connection's number never stands free for another open to take.
+///     the connection's number never stands free for another open to take,
+///     and polling before giving the reserve up keeps its number held when nobody waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
+/// import { aClientWaits, OpenFileInReserve } from '@monochromatic-dev/open-file-kept-in-reserve/ts';
 /// ```
-use monochromatic_open_file_kept_in_reserve::OpenFileInReserve;
+use monochromatic_open_file_kept_in_reserve::{
+    OpenFileInReserve,
+    a_client_waits,
+};
 
 /// What:
 ///     How long the accepting thread waits before asking again for a descriptor.
@@ -288,8 +294,9 @@ pub struct Listener {
     socket: UnixListener,
     /// How another thread stops the accepting.
     stop: Stop,
-    /// The one open file kept for the moment an accept finds no open file left.
-    reserve: OpenFileInReserve,
+    /// The one open file kept for the moment an accept finds no open file left,
+    /// shared with the stop handle.
+    reserve: Arc<OpenFileInReserve>,
 }
 
 /// What:
@@ -310,6 +317,9 @@ pub struct Stop {
     closed: Arc<OnceLock<()>>,
     /// Where to connect to wake the accepting thread.
     address: Address,
+    /// The one open file kept for the moment an accept finds no open file left,
+    /// shared with the listener.
+    reserve: Arc<OpenFileInReserve>,
 }
 
 /// Stopping the listener.
@@ -333,8 +343,22 @@ impl Stop {
         }
         // `store(true, SeqCst)` sets the shared flag the accepting thread reads.
         self.asked.store(true, Ordering::SeqCst);
-        // A connection to the listener's own address wakes the accepting thread; its answer is discarded.
-        let _ = crate::connection_on_unix::connect_raw(&self.address);
+        // What: A connection to the listener's own address wakes the accepting thread; its answer is discarded.
+        // Why:  A full file table refuses the first connection, so the reserve is given up for a second try.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let connected = tryConnect(address);
+        // if (connected.code === 'EMFILE' || connected.code === 'ENFILE') { reserve.giveUp(); connected = tryConnect(address); }
+        // ```
+        let connected = match crate::connection_on_unix::connect_raw(&self.address) {
+            Err(error) if matches!(error.raw_os_error(), Some(libc::EMFILE | libc::ENFILE)) => {
+                self.reserve.give_up();
+                crate::connection_on_unix::connect_raw(&self.address)
+            }
+            other => other,
+        };
+        let _ = connected;
         // `.wait()` blocks this thread until the value is set.
         self.closed.wait();
     }
@@ -479,7 +503,7 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
         },
     };
     // One open file is kept in reserve for an accept with no open file left.
-    let reserve: OpenFileInReserve = OpenFileInReserve::open()?;
+    let reserve: Arc<OpenFileInReserve> = Arc::new(OpenFileInReserve::open()?);
     // `Arc::new` shares the flag and the close signal; `address.clone()` copies the address into the record.
     return Ok(Some(Listener {
         socket: bound_socket,
@@ -487,6 +511,7 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
             asked: Arc::new(AtomicBool::new(false)),
             closed: Arc::new(OnceLock::new()),
             address: address.clone(),
+            reserve: Arc::clone(&reserve),
         },
         reserve,
     }));
@@ -553,8 +578,13 @@ impl Listener {
                 Ok((stream, _)) => {
                     // What: A connection taken with no reserve held is the one that waited for room.
                     // Why:  It is refused in words and its own number becomes the next reserve,
-                    //       so the next full table has a door again.
+                    //       so the next full table has a door again,
+                    //       unless a stop was asked and it hears the server is ending.
                     if !reserve.is_held() {
+                        if stop.asked.load(Ordering::SeqCst) {
+                            send_answer(&stream, CONNECTION_ANSWER_ENDING);
+                            break Ok(());
+                        }
                         send_answer(&stream, CONNECTION_ANSWER_FULL);
                         if let Err(problem) = reserve.keep_number_of(stream) {
                             write_line(&format!(
@@ -571,37 +601,64 @@ impl Listener {
                     Some(libc::EINTR | libc::ECONNABORTED | libc::EAGAIN) => continue,
                     // `EMFILE` and `ENFILE` say no descriptor is left; the others end the server.
                     Some(libc::EMFILE | libc::ENFILE) => {
-                        // Giving up the reserved file frees one slot for the next accept.
-                        if !reserve.give_up() {
-                            // A stop asked with no descriptor left still ends the server at once.
-                            if stop.asked.load(Ordering::SeqCst) {
-                                break Ok(());
+                        // What: Poll the listening socket for a waiting client for at most one pause.
+                        // Why:  Linux answers `accept` with `EMFILE` before it looks whether anybody waits,
+                        //       so giving the reserve up then would free its number with no client to take it;
+                        //       a client that waits is taken with the freed number at once,
+                        //       and with nobody waiting the reserve stays held while the server asks again.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const waiting = aClientWaits(socket, RETRY_WITHOUT_A_DESCRIPTOR);
+                        // if (waiting && reserve.giveUp()) { const stream = socket.accept(); ... }
+                        // ```
+                        let waiting: bool = match a_client_waits(
+                            &socket,
+                            RETRY_WITHOUT_A_DESCRIPTOR,
+                        ) {
+                            Ok(waiting) => waiting,
+                            Err(problem) => {
+                                write_line(&format!(
+                                    "the listening socket could not be polled for a waiting client: {problem}"
+                                ));
+                                false
                             }
+                        };
+                        // Giving up the reserved file frees one slot for a waiting connection's accept.
+                        if waiting && reserve.give_up() {
+                            match socket.accept() {
+                                Ok((stream, _)) => {
+                                    // A stop asked while no descriptor was left still gets its answer at once.
+                                    if stop.asked.load(Ordering::SeqCst) {
+                                        send_answer(&stream, CONNECTION_ANSWER_ENDING);
+                                        break Ok(());
+                                    }
+                                    send_answer(&stream, CONNECTION_ANSWER_FULL);
+                                    // The connection's own number becomes the next reserve, never standing free.
+                                    if let Err(problem) = reserve.keep_number_of(stream) {
+                                        write_line(&format!(
+                                            "the connection's number could not become the reserve: {problem}"
+                                        ));
+                                    }
+                                }
+                                Err(again) => write_line(&format!(
+                                    "a reserved descriptor was closed, but the next connection was not taken: {again}"
+                                )),
+                            }
+                            continue;
+                        }
+                        // A stop asked with no descriptor left still ends the server at once.
+                        if stop.asked.load(Ordering::SeqCst) {
+                            break Ok(());
+                        }
+                        if !reserve.is_held() {
                             // With the reserve gone, wait for a descriptor to be free again instead of ending.
                             write_line(&format!(
                                 "no descriptor is left and the reserved one is gone; asking again after a pause: {error}"
                             ));
-                            std::thread::sleep(RETRY_WITHOUT_A_DESCRIPTOR);
-                            continue;
-                        }
-                        match socket.accept() {
-                            Ok((stream, _)) => {
-                                // A stop asked while no descriptor was left still gets its answer at once.
-                                if stop.asked.load(Ordering::SeqCst) {
-                                    send_answer(&stream, CONNECTION_ANSWER_ENDING);
-                                    break Ok(());
-                                }
-                                send_answer(&stream, CONNECTION_ANSWER_FULL);
-                                // The connection's own number becomes the next reserve, never standing free.
-                                if let Err(problem) = reserve.keep_number_of(stream) {
-                                    write_line(&format!(
-                                        "the connection's number could not become the reserve: {problem}"
-                                    ));
-                                }
+                            if waiting {
+                                std::thread::sleep(RETRY_WITHOUT_A_DESCRIPTOR);
                             }
-                            Err(again) => write_line(&format!(
-                                "a reserved descriptor was closed, but the next connection was not taken: {again}"
-                            )),
                         }
                         continue;
                     }

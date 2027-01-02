@@ -58,17 +58,20 @@ use std::fs::File;
 use std::io;
 
 /// What:
-///  The raw descriptor number and the three traits that read,
+///  The raw descriptor number and the traits that read,
+///  wait on,
 ///  give up and take a number.
 /// Why:
 ///  `keep_number_of` replaces the connection's open file at its own number,
-///  and the standing file's number is the source of the copy.
+///  the standing file's number is the source of the copy,
+///  and polling a listener reads its descriptor without owning it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // const fd: number = connection.intoRawFd();
 /// ```
 use std::os::fd::{
+    AsFd,
     AsRawFd,
     FromRawFd,
     IntoRawFd,
@@ -88,6 +91,17 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
+/// What:
+///  A length of time.
+///  Its siblings are `Instant` (a moment on the clock) and a bare number whose unit is a guess.
+/// Why:
+///  The caller bounds how long polling waits for a waiting client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  Whether an error says the file table is full.
@@ -100,6 +114,90 @@ use std::sync::{
 /// ```
 fn no_open_file_is_left(problem: &io::Error) -> bool {
     return matches!(problem.raw_os_error(), Some(libc::EMFILE | libc::ENFILE));
+}
+
+/// What:
+///  Waits at most `pause` for `listening` to have a connection ready to accept.
+/// Why:
+///  Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///  so a server with a full table must ask separately before giving its reserve up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // poll(listeningFd, POLLIN, pauseMs) > 0;
+/// ```
+pub fn a_client_waits<Socket: AsFd>(
+    listening: &Socket,
+    pause: Duration,
+) -> io::Result<bool> {
+    // What: `pollfd` names the descriptor and which event to wait for.
+    // Why:  the kernel's poll takes this record and fills in what happened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entry = { fd: listening.fd, events: POLLIN, revents: 0 };
+    // ```
+    let mut entry: libc::pollfd = libc::pollfd {
+        fd: listening.as_fd().as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // What: `try_from` turns the duration into the integer millisecond count poll takes.
+    // Why:  a pause too long for the kernel integer is capped at its largest value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const timeout = Math.min(pauseMs, 2 ** 31 - 1);
+    // ```
+    let timeout: libc::c_int = match i32::try_from(pause.as_millis()) {
+        Ok(milliseconds) => milliseconds,
+        Err(_) => i32::MAX,
+    };
+    // What: `libc::poll` waits on the one descriptor and answers how many are ready.
+    // Why:  a positive answer says a client is queued or a signal interrupted the wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = poll(entry, 1, timeout);
+    // ```
+    // SAFETY: `entry` is a live record for this one call and the count is one.
+    let answered: libc::c_int = unsafe { libc::poll(&raw mut entry, 1, timeout) };
+    if answered < 0 {
+        // What: `last_os_error` turns the failure poll just recorded into an error.
+        // Why:  an interrupted wait is told from a real failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const problem = lastSystemError();
+        // ```
+        let problem: io::Error = io::Error::last_os_error();
+        if problem.kind() == io::ErrorKind::Interrupted {
+            // What: `Ok(false)` says no client was shown ready.
+            // Why:  a signal interrupted the wait without a queued client.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return false;
+            // ```
+            return Ok(false);
+        }
+        // What: `Err(problem)` passes the failure to the caller.
+        // Why:  the caller decides whether the server can go on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw problem;
+        // ```
+        return Err(problem);
+    }
+    // What: `answered > 0` and `POLLIN` says a client is queued to accept.
+    // Why:  a timeout or another event leaves no client for the reserve to serve.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return answered > 0 && (entry.revents & POLLIN) !== 0;
+    // ```
+    return Ok(answered > 0 && (entry.revents & libc::POLLIN) != 0);
 }
 
 /// What:

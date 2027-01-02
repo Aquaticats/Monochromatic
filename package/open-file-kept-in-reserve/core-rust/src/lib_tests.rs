@@ -94,17 +94,33 @@ use std::os::unix::net::{
 /// // Built in: a string.
 /// ```
 use std::path::PathBuf;
+/// What:
+///  A length of time.
+///  Its sibling is `Instant`,
+///  a moment on the clock,
+///  and a bare number whose unit is a guess.
+/// Why:
+///  The poll control bounds how long it waits for a ready descriptor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///  What this file tests.
 /// Why:
-///  The library's own type is the subject.
+///  The library's own type and poll are the subject.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OpenFileInReserve } from './index.ts';
+/// import { aClientWaits, OpenFileInReserve } from './index.ts';
 /// ```
-use crate::OpenFileInReserve;
+use crate::{
+    OpenFileInReserve,
+    a_client_waits,
+};
 
 /// What:
 ///  Whether this process is the child that may lower its descriptor limit.
@@ -197,6 +213,57 @@ fn giving_up_twice_says_no_reserve_was_held_the_second_time() {
     // expect(reserve.isHeld()).toBe(true);
     // ```
     assert!(reserve.is_held(), "the kept number is the next reserve");
+}
+
+/// What:
+///  A descriptor with nothing ready is reported as nobody waiting,
+///  and one with a byte ready is reported as a waiting client.
+/// Why:
+///  Both answers of the poll decide whether the server gives its reserve up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a client waits only when the descriptor is ready', () => {});
+/// ```
+#[test]
+fn a_client_waits_only_when_the_descriptor_is_ready() {
+    // What: `UnixStream::pair` makes two connected ends of a Unix socket.
+    // Why:  a byte written to one end makes the other end readable without a path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [listening, mut client] = socketPair();
+    // ```
+    let (listening, mut client): (UnixStream, UnixStream) =
+        UnixStream::pair().expect("a socket pair can be made");
+    // What: `a_client_waits` polls the first end for the duration with nothing written.
+    // Why:  no client waits on a quiet descriptor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aClientWaits(listening, Duration.fromMillis(1))).toBe(false);
+    // ```
+    let quiet: bool = a_client_waits(&listening, Duration::from_millis(1))
+        .expect("polling the quiet descriptor succeeds");
+    assert!(!quiet, "no client waits on a quiet descriptor");
+    // What: `write_all` puts one byte on the other end.
+    // Why:  the first end now has something ready to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // client.writeAll(new Uint8Array([1]));
+    // ```
+    client.write_all(b"x").expect("the byte is written");
+    // What: `a_client_waits` polls the now-ready end.
+    // Why:  a ready descriptor is what a server with a full table checks before giving up its reserve.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(aClientWaits(listening, Duration.fromMillis(1))).toBe(true);
+    // ```
+    let waiting: bool = a_client_waits(&listening, Duration::from_millis(1))
+        .expect("polling the ready descriptor succeeds");
+    assert!(waiting, "a ready descriptor has a waiting client");
 }
 
 /// What:
