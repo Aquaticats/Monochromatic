@@ -186,7 +186,9 @@ impl Writer {
                         }
                     };
                     // A drawing-only component hands no supplied children on and is composed only while it shows.
-                    if children.is_empty() && let Some(drawing) = drawing_only_component(component) {
+                    if children.is_empty()
+                        && let Some(drawing) = drawing_only_component(component)
+                    {
                         let draws_itself_only = matches!(drawing, DrawingOnly::RootAlone);
                         format!(
                             "SlintShownComponent({receiver}, drawsItselfOnly = {draws_itself_only}) {{\n{view}\n}}"

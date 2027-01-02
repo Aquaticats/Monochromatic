@@ -170,9 +170,9 @@ mod app_drawn;
 /// export { componentReachesFocusScope, drawingOnlyComponent, DrawingOnly } from './support';
 /// ```
 pub(crate) use self::support::{
+    DrawingOnly,
     component_reaches_focus_scope,
     drawing_only_component,
-    DrawingOnly,
 };
 
 /// What:

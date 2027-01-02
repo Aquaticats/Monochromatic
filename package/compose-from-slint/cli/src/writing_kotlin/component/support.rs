@@ -346,7 +346,9 @@ fn root_reads_own_size_while_hidden(root: &ElementRc) -> bool {
         let public = borrowed
             .property_declarations
             .get(name)
-            .map_or(true, |declaration| declaration.visibility != PropertyVisibility::Private);
+            .map_or(true, |declaration| {
+                declaration.visibility != PropertyVisibility::Private
+            });
         if public || matches!(name.as_str(), "visible" | "width" | "height") {
             expressions.push(binding.expression.clone());
         }
@@ -378,8 +380,10 @@ fn root_reads_own_size_while_hidden(root: &ElementRc) -> bool {
 /// ```
 pub(crate) fn drawing_only_component(component: &Rc<Component>) -> Option<DrawingOnly> {
     // Only a component directly rooted at a rectangle is checked; an inherited root keeps its own rendering path.
-    if matches!(component.root_element.borrow().base_type, ElementType::Component(_))
-        || !rectangle_builtin(&component.root_element)
+    if matches!(
+        component.root_element.borrow().base_type,
+        ElementType::Component(_)
+    ) || !rectangle_builtin(&component.root_element)
     {
         return None;
     }
