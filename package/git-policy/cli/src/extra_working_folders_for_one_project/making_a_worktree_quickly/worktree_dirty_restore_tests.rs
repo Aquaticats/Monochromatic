@@ -470,7 +470,11 @@ fn the_restore_runs_read_tree_through_the_runner_and_starts_no_clean_when_nothin
             });
         })
         .collect();
-    assert_eq!(cleans.len(), 0, "no clean starts, the listing named nothing: {cleans:?}");
+    assert_eq!(
+        cleans.len(),
+        0,
+        "no clean starts, the listing named nothing: {cleans:?}"
+    );
     assert_eq!(
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::quiet_starts(
             log.as_path()
@@ -1517,8 +1521,8 @@ fn tree_paths(
         if entry.file_name() == ".git" {
             continue;
         }
-        let relative: PathBuf = entry.path();
-        let relative: &Path = relative.strip_prefix(root).expect("below the root");
+        let absolute: PathBuf = entry.path();
+        let relative: &Path = absolute.strip_prefix(root).expect("below the root");
         let shown: String = relative.to_string_lossy().into_owned();
         if entry.file_type().expect("the entry's kind").is_dir() {
             paths.push(format!("{shown}/"));
@@ -1563,15 +1567,23 @@ fn sorted_tree_paths(root: &Path) -> Vec<String> {
 fn populate_the_clean_cases(worktree: &Path) {
     std::fs::create_dir_all(worktree.join("collapsed/emptyBelow")).expect("the collapsed folder");
     std::fs::write(worktree.join("collapsed/file.txt"), b"u\n").expect("the untracked file");
-    std::fs::create_dir_all(worktree.join("withIgnored/ignored")).expect("the folder holding an ignored folder");
+    std::fs::create_dir_all(worktree.join("withIgnored/ignored"))
+        .expect("the folder holding an ignored folder");
     std::fs::write(worktree.join("withIgnored/u.txt"), b"u\n").expect("the untracked file");
-    std::fs::write(worktree.join("withIgnored/ignored/data.bin"), b"d\n").expect("the ignored file");
-    std::fs::create_dir_all(worktree.join("hasNested/innerRepo")).expect("the folder holding a repository");
+    std::fs::write(worktree.join("withIgnored/ignored/data.bin"), b"d\n")
+        .expect("the ignored file");
+    std::fs::create_dir_all(worktree.join("hasNested/innerRepo"))
+        .expect("the folder holding a repository");
     std::fs::write(worktree.join("hasNested/top.txt"), b"u\n").expect("the untracked file");
-    git(worktree.join("hasNested/innerRepo").as_path(), &["init", "--quiet"]);
-    std::fs::write(worktree.join("hasNested/innerRepo/keep.txt"), b"k\n").expect("the repository's file");
+    git(
+        worktree.join("hasNested/innerRepo").as_path(),
+        &["init", "--quiet"],
+    );
+    std::fs::write(worktree.join("hasNested/innerRepo/keep.txt"), b"k\n")
+        .expect("the repository's file");
     std::fs::write(worktree.join("-dash.txt"), b"u\n").expect("the name that reads as an option");
-    std::fs::write(worktree.join("star*file.txt"), b"u\n").expect("the name that reads as a pattern");
+    std::fs::write(worktree.join("star*file.txt"), b"u\n")
+        .expect("the name that reads as a pattern");
     std::fs::write(worktree.join("line\nbreak.txt"), b"u\n").expect("the name holding a newline");
 }
 
@@ -1646,7 +1658,9 @@ fn a_restore_cleans_only_the_listed_paths_and_leaves_the_tree_a_whole_clean_leav
         "a clean over only the listed paths leaves the tree a whole-tree clean leaves"
     );
     let words: String = String::from_utf8_lossy(
-        std::fs::read(log.as_path()).expect("the recorded starts").as_slice(),
+        std::fs::read(log.as_path())
+            .expect("the recorded starts")
+            .as_slice(),
     )
     .into_owned();
     assert_eq!(
@@ -1661,7 +1675,10 @@ fn a_restore_cleans_only_the_listed_paths_and_leaves_the_tree_a_whole_clean_leav
         ":(top,literal)collapsed",
         ":(top,literal)hasNested",
     ] {
-        assert!(words.contains(spec), "the clean was handed {spec:?}: {words}");
+        assert!(
+            words.contains(spec),
+            "the clean was handed {spec:?}: {words}"
+        );
     }
     remove(root.as_path());
     remove(control_root.as_path());
@@ -1977,9 +1994,9 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
-    let (_, tracked_agrees) =
-        super::stage_status_questions(&recording, &target, destination.as_path())
-            .expect("the stage status runs");
+    let tracked_agrees: bool = super::stage_questions(&recording, &target, destination.as_path())
+        .expect("the stage questions run")
+        .tracked_agrees;
     assert!(
         tracked_agrees,
         "the status agrees with diff-files on the submodule's untracked files"

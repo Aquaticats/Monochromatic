@@ -152,6 +152,8 @@
 //!   the questions the restore asks before it may leave its reset out:
 //!   the index flags and extensions the reset would change,
 //!   and Git's two tracked checks.
+//! - `worktree_dirty_restore_clean.rs`:
+//!   the removal of the stage's untracked paths by `git clean` over only the listed paths.
 //! - `worktree_dirty_restore.rs`:
 //!   the restore of a snapshot of a main checkout with uncommitted changes,
 //!   the files the reset cannot see,
@@ -632,6 +634,10 @@ pub mod worktree_dirty_restore_proof;
 /// The questions the restore asks before it may leave its reset out.
 #[cfg(target_os = "linux")]
 pub(crate) mod worktree_dirty_restore_reset_questions;
+
+/// The removal of a stage's untracked paths by `git clean` over only the listed paths.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_dirty_restore_clean;
 
 /// The restore of a snapshot of a main checkout with uncommitted changes,
 /// the files the reset cannot see,

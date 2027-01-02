@@ -1891,7 +1891,10 @@ then follows `git clean --force -d -- :(top,literal)<path>` over exactly the unt
 and empty untracked directories,
 go;
 ignored files stay),
-one literal pathspec per path in as many starts as the command-line bound needs,
+one literal pathspec per path in as many starts as the wrapper's bound
+`IGNORED_PATHS_QUERY_BYTES` of 128 KiB of pathspec bytes needs
+(`package/git-policy/cli/src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/does_this_worktree_hold_uncommitted_state.rs`,
+whose note says one argument stays under `MAX_ARG_STRLEN` and a Linux command line under `ARG_MAX`),
 and no clean starts at all when the listing named none,
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
