@@ -2390,6 +2390,73 @@ fn processes_with_runtime_folder(runtime: &std::path::Path) -> Vec<String> {
 }
 
 /// What:
+///     How many incompressible files the maintenance control gives a landing,
+///     and how many bytes each holds.
+/// Why:
+///     Automatic maintenance repacks them after the landing;
+///     detached,
+///     its repack outlives the service when the fixture does not turn maintenance off.
+///     The size matches `BLOB_BYTES` of `package/git-policy/cli`'s maintenance control
+///     (`binary_commit_tests.rs`),
+///     below the content checks' 32 MiB read limit.
+const MAINTENANCE_FILLER_FILES: usize = 4;
+const MAINTENANCE_FILLER_BYTES: usize = 16 * 1024 * 1024;
+
+/// What:
+///     The linear generator the maintenance filler bytes come from.
+/// Why:
+///     Bytes that repeat compress in a moment,
+///     while these keep a repack busy long enough to see.
+///     The constants are copied from `STREAM_MULTIPLIER`,
+///     `STREAM_ADDEND` and `STREAM_SEED`
+///     of `package/git-policy/cli`'s maintenance control (`binary_commit_tests.rs`).
+const STREAM_MULTIPLIER: u64 = 6_364_136_223_846_793_005;
+const STREAM_ADDEND: u64 = 1_442_695_040_888_963_407;
+const STREAM_SEED: u64 = 0x2545_f491_4f6c_dd1d;
+
+/// What:
+///     Checks the automatic maintenance a fixture's commit starts is gone once the fixture is.
+/// Why:
+///     A landing hands Git's automatic maintenance to the service;
+///     that run detaches itself,
+///     so its repack and pack-objects children carry the fixture's runtime folder
+///     after `service stop` has ended the service.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_fixture_ends_the_automatic_maintenance_its_commit_started() {
+    let text: String = passage_text("maintenance");
+    let fixture: Fixture = fixture_on_main("maintenance", &[("a.md", text.as_str())]);
+    fixture.git(&["config", "gc.auto", "1"]);
+    fixture.git(&["config", "maintenance.geometric-repack.auto", "1"]);
+    let mut names: Vec<String> = Vec::with_capacity(MAINTENANCE_FILLER_FILES);
+    for index in 0..MAINTENANCE_FILLER_FILES {
+        let name: String = format!("maintenance-{index}.bin");
+        let mut state: u64 = STREAM_SEED.wrapping_add(index as u64);
+        let mut bytes: Vec<u8> = Vec::with_capacity(MAINTENANCE_FILLER_BYTES);
+        while bytes.len() < MAINTENANCE_FILLER_BYTES {
+            state = state.wrapping_mul(STREAM_MULTIPLIER).wrapping_add(STREAM_ADDEND);
+            bytes.extend_from_slice(&state.to_le_bytes());
+        }
+        bytes.truncate(MAINTENANCE_FILLER_BYTES);
+        fs::write(fixture.repo.join(name.as_str()), bytes.as_slice()).expect("write a filler file");
+        names.push(name);
+    }
+    let paths: Vec<&str> = names.iter().map(String::as_str).collect();
+    fixture.commit_all("maintenance", paths.as_slice());
+    let runtime: PathBuf = fixture.runtime.clone();
+    let _version = fixture
+        .git_command(&["--version"])
+        .output()
+        .expect("ask git for its version");
+    drop(fixture);
+    assert_eq!(
+        processes_with_runtime_folder(runtime.as_path()),
+        Vec::<String>::new(),
+        "no automatic maintenance may outlive its fixture"
+    );
+}
+
+/// What:
 ///     Checks the service that landed a fixture's commit runs in the fixture's runtime folder
 ///     and is gone once the fixture is.
 /// Why:
