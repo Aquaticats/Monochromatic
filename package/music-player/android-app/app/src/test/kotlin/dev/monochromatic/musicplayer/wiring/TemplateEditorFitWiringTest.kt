@@ -275,6 +275,35 @@ class TemplateEditorFitWiringTest {
         }
     }
 
+    /** PROBE temporary: prints row bounds at 360 dp, 100 percent. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun probeRows() {
+        /** The focused state whose caret sits inside tf(. */
+        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
+        showScene(state, NARROW_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        for (tag in listOf("field-fold", "support-area", "help-block", "fields-heading-fold")) {
+            /** Nodes with that tag. */
+            val nodes = composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            println("PROBE tag $tag " + if (nodes.fetchSemanticsNodes().isEmpty()) "none" else "${nodes[0].getUnclippedBoundsInRoot()}")
+        }
+    }
+
+    /** A mistake state probe. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun probeMistakeRows() {
+        /** The invalid template state. */
+        val state = stateWith(LONG_MISTAKE_TEMPLATE, LONG_MISTAKE_TEMPLATE.length)
+        showScene(state, NARROW_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        for (tag in listOf("field-fold", "support-area", "mistake-column", "fields-heading-fold")) {
+            /** Nodes with that tag. */
+            val nodes = composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            println("PROBE2 tag $tag " + if (nodes.fetchSemanticsNodes().isEmpty()) "none" else "${nodes[0].getUnclippedBoundsInRoot()}")
+        }
+        /** Bounds of the mistake sentence. */
+        val mistake = boundsOf(hasText("has no field called", substring = true))
+        println("PROBE2 mistake $mistake")
+    }
+
     /** A three-line template keeps all three lines inside the field box. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aThreeLineTemplateFitsInsideTheFieldBox() {
