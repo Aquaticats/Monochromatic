@@ -12,8 +12,6 @@
 
 /// Import one place's limits.
 use super::place_name_limits::PlaceNameLimits;
-/// Import the digest helper.
-use super::sha256_text::sha256_hex;
 /// Import the word cut,
 /// head fallback and UTF-16 slice helpers.
 use super::words::{
@@ -21,6 +19,8 @@ use super::words::{
     js_slice_prefix,
     js_utf16_len,
 };
+/// Import the digest helper.
+use crate::sha256_text::sha256_hex_of_parts;
 
 /// What:
 ///     `fn machine_name_head_for(limits: &PlaceNameLimits, words: &str) -> String`
@@ -106,7 +106,10 @@ pub fn named_template_name_for(
     if js_utf16_len(name) <= limits.template_name_max_chars {
         return String::from(name);
     }
-    let digest = js_slice_prefix(sha256_hex(name).as_str(), limits.template_hash_hex_digits);
+    let digest = js_slice_prefix(
+        sha256_hex_of_parts(&[name]).as_str(),
+        limits.template_hash_hex_digits,
+    );
     let suffix = format!("-{digest}");
     let budget = limits.template_name_max_chars as i64 - js_utf16_len(suffix.as_str()) as i64;
     let head = head_within(name, budget);

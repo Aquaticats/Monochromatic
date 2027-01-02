@@ -8,13 +8,13 @@
 //! // package/mvm/cli/src/backend/run-commit/run-commit-name-words.ts and run-commit-machine-name.ts
 //! ```
 
-/// Import the digest helper.
-use super::sha256_text::sha256_hex;
 /// Import the prefix normaliser.
 use super::words::{
     js_slice_prefix,
     normalise_run_commit_prefix,
 };
+/// Import the digest helper.
+use crate::sha256_text::sha256_hex_of_parts;
 
 /// Hexadecimal characters kept from the SHA-256 digest of the worktree path.
 const WORKTREE_HASH_HEX_LENGTH: usize = 12;
@@ -32,7 +32,7 @@ const DEFAULT_RUN_COMMIT_PREFIX: &str = "wt-";
 /// function worktreeDigestOf({ root }: { root: string }): Promise<string>
 /// ```
 pub fn worktree_digest_of(canonical_top: &str) -> String {
-    let hex = sha256_hex(canonical_top);
+    let hex = sha256_hex_of_parts(&[canonical_top]);
     return js_slice_prefix(hex.as_str(), WORKTREE_HASH_HEX_LENGTH);
 }
 
