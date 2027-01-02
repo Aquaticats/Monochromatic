@@ -119,11 +119,7 @@ internal fun wholeWindowDrawing(
                             if (event.type == PointerEventType.Press || event.type == PointerEventType.Scroll) {
                                 /** Where it happened in the window. */
                                 val at = event.changes.first().position
-                                System.err.println("DBG windowInitial type=${event.type} at=$at deckShort=${window.state.deckShort.value} deckOpen=${window.state.deckOpen.value}")
                                 window.state.deckPointer(at.x.toDp().value, at.y.toDp().value)
-                                System.err.println("DBG afterDeckPointer deckOpen=${window.state.deckOpen.value}")
-                            } else {
-                                System.err.println("DBG windowInitial other type=${event.type}")
                             }
                         }
                     }

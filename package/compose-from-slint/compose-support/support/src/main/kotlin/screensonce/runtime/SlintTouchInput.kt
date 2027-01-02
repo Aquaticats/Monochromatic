@@ -443,7 +443,6 @@ fun SlintTouchArea(
                 }
                 .pointerHoverIcon(icon)
                 .pointerInput(state.enabled, wheelScroll) {
-                    System.err.println("DBG startTouch state=$state enabled=${state.enabled} wheel=$wheelScroll")
                     try {
                     // Wait on each pointer event in the Main pass, where the touch area runs before its parents.
                     awaitPointerEventScope {
@@ -478,7 +477,6 @@ fun SlintTouchArea(
                                     state.updateHover(false)
                                 }
                                 PointerEventType.Press -> {
-                                    System.err.println("DBG press state=$state x=$x y=$y")
                                     state.mouseX = x
                                     state.mouseY = y
                                     gesture.reset()
@@ -538,7 +536,6 @@ fun SlintTouchArea(
                                     }
                                 }
                                 PointerEventType.Release -> {
-                                    System.err.println("DBG release state=$state active=${gesture.active} id=${change.id.value} pid=${gesture.pointerId} cancelled=${gesture.cancelledByParent}")
                                     state.mouseX = x
                                     state.mouseY = y
                                     if (gesture.active && gesture.pointerId == change.id.value) {
@@ -598,7 +595,6 @@ fun SlintTouchArea(
                         }
                     }
                     } finally {
-                        System.err.println("DBG finally state=$state active=${gesture.active} cancelled=${gesture.cancelledByParent}")
                         // Becoming disabled while pressed cancels the press and clears hover, as Slint documents.
                         if (gesture.active) {
                             if (!gesture.cancelledByParent) {
