@@ -135,31 +135,37 @@ async function repositoryOf({
     return result.stdout.trim();
   }
   fixtureGit(['init', '--quiet', '--initial-branch=main', '.',],);
-  for (const [path, text,] of Object.entries(atBase,)) {
-    await writeFile(
-      join(repo, path,),
-      text,
-    );
-  }
+  await Promise.all(Object.entries(atBase,)
+    .map(async function writeBase([path, text,],) {
+      await mkdir(
+        dirname(join(repo, path,),),
+        { recursive: true, },
+      );
+      await writeFile(
+        join(repo, path,),
+        text,
+      );
+    },),);
   fixtureGit(['add', '--all',],);
   fixtureGit(['commit', '--quiet', '--message', 'base',],);
   /**
    The base commit.
    */
   const base = fixtureGit(['rev-parse', 'HEAD',],);
-  for (const [path, text,] of Object.entries(atHead,)) {
-    await mkdir(
-      dirname(join(repo, path,),),
-      { recursive: true, },
-    );
-    await writeFile(
-      join(repo, path,),
-      text,
-    );
-  }
-  for (const path of deleted) {
+  await Promise.all(Object.entries(atHead,)
+    .map(async function writeHead([path, text,],) {
+      await mkdir(
+        dirname(join(repo, path,),),
+        { recursive: true, },
+      );
+      await writeFile(
+        join(repo, path,),
+        text,
+      );
+    },),);
+  await Promise.all(deleted.map(async function remove(path: string,) {
     await unlink(join(repo, path,),);
-  }
+  },),);
   fixtureGit(['add', '--all',],);
   fixtureGit(['commit', '--quiet', '--message', 'head',],);
   return {
@@ -244,6 +250,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/deep/quiet_window.rs': text,
               },
+              deleted: ['package/alpha/old/src/deep/quiet_window.rs',],
             },);
             /**
              What the check found.
@@ -260,7 +267,7 @@ await describe({
             expect(found.failed,).toBe(true,);
             expect(found.reasons,).toEqual([
               'package/alpha/searcher/src/finder.ts:1: names package/alpha/old/src/deep/quiet_window.rs,'
-              + ' which is now package/beta/moved/src/deep/quiet_window.rs',
+                + ' which is now package/beta/moved/src/deep/quiet_window.rs',
             ],);
           },
         },),
@@ -284,6 +291,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/hooks_off.rs': text,
               },
+              deleted: ['package/alpha/old/src/keys/hooks_off.rs',],
             },);
             /**
              What the check found.
@@ -300,7 +308,7 @@ await describe({
             expect(found.failed,).toBe(true,);
             expect(found.reasons,).toEqual([
               'package/gamma/table/src/table.rs:1: names package/alpha/old/src/keys/hooks_off.rs,'
-              + ' which is now package/beta/moved/src/hooks_off.rs',
+                + ' which is now package/beta/moved/src/hooks_off.rs',
             ],);
           },
         },),
@@ -325,6 +333,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/constants.rs': text,
               },
+              deleted: ['package/alpha/old/src/constants.rs',],
             },);
             /**
              What the check found.
@@ -341,7 +350,7 @@ await describe({
             expect(found.failed,).toBe(true,);
             expect(found.reasons,).toEqual([
               'package/other/tool/src/pins.ts:1: names package/alpha/old/src/constants.rs,'
-              + ' which is now package/beta/moved/src/constants.rs',
+                + ' which is now package/beta/moved/src/constants.rs',
             ],);
           },
         },),
@@ -399,6 +408,7 @@ await describe({
               atHead: {
                 'package/gamma/moved/src/deep/mod.rs': text,
               },
+              deleted: ['package/alpha/old/src/deep/mod.rs',],
             },);
             /**
              What the check found.
@@ -415,7 +425,7 @@ await describe({
             expect(found.failed,).toBe(true,);
             expect(found.reasons,).toEqual([
               'package/beta/user/src/lister.ts:2: names package/alpha/old/src/deep/mod.rs,'
-              + ' which is now package/gamma/moved/src/deep/mod.rs',
+                + ' which is now package/gamma/moved/src/deep/mod.rs',
             ],);
           },
         },),
@@ -439,6 +449,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/moved.rs': text,
               },
+              deleted: ['package/alpha/old/src/moved.rs',],
             },);
             /**
              What the check found.
@@ -455,7 +466,7 @@ await describe({
             expect(found.failed,).toBe(false,);
             expect(found.reasons,).toEqual([
               'page doc/troubleshooting/a-page.md:1: names package/alpha/old/src/moved.rs,'
-              + ' which is now package/beta/moved/src/moved.rs',
+                + ' which is now package/beta/moved/src/moved.rs',
             ],);
           },
         },),
@@ -479,6 +490,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/moved.rs': text,
               },
+              deleted: ['package/alpha/old/src/moved.rs',],
             },);
             /**
              What the check found over the marked line.
@@ -508,6 +520,7 @@ await describe({
               atHead: {
                 'package/beta/moved/src/moved.rs': text,
               },
+              deleted: ['package/alpha/old/src/moved.rs',],
             },);
             /**
              What the check found over the marker with no reason.
@@ -524,7 +537,7 @@ await describe({
             expect(unmarkedFound.failed,).toBe(true,);
             expect(unmarkedFound.reasons,).toEqual([
               `package/beta/user/src/record.ts:1: names package/alpha/old/src/moved.rs, which is now`
-              + ` package/beta/moved/src/moved.rs; the marker ${THE_OLD_PLACE_MARKER} needs a reason after it`,
+                + ` package/beta/moved/src/moved.rs; the marker ${THE_OLD_PLACE_MARKER} needs a reason after it`,
             ],);
           },
         },),
@@ -593,6 +606,10 @@ await describe({
               folder: fixture.path,
               atBase,
               atHead,
+              deleted: Object.keys(atBase,)
+                .filter(function isNotTheUser(file: string,): boolean {
+                  return file !== user;
+                },),
             },);
             /**
              The Git commands the check started.
@@ -613,7 +630,7 @@ await describe({
             expect(found.failed,).toBe(true,);
             expect(found.reasons,).toEqual([
               `${user}:1: names package/alpha/old/src/deep/file_0.rs,`
-              + ' which is now package/beta/moved/src/deep/file_0.rs',
+                + ' which is now package/beta/moved/src/deep/file_0.rs',
             ],);
             expect(calls,).toEqual(['diff', 'ls-tree', 'grep',],);
           },

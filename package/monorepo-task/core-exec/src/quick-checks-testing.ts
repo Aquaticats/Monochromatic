@@ -8,6 +8,7 @@
  */
 
 export { checkChangedCargoLockAges, } from './quick-checks-cargo-lock-age.ts';
+export { checkNothingNamesAMovedFileAtItsOldPlace, } from './quick-checks-a-moved-file-is-named-nowhere-at-its-old-place.ts';
 export { QUICK_CHECKS, } from './quick-checks-table.data.ts';
 export type {
   Change,

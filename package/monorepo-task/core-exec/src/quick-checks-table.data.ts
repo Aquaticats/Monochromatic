@@ -445,6 +445,13 @@ const ROOT_LINT_CHECKS: readonly QuickCheck[] = CHECK_CATALOGUE.flatMap(function
 export const QUICK_CHECKS: readonly QuickCheck[] = [
   ...ROOT_LINT_CHECKS,
   {
+    // On 2027-01-02 three landings moved files of the Git program into packages of their own and main was red four times
+    // because tests, tables and BUILD files still named the moved files at their old place.
+    name: 'no code, configuration or BUILD file still names a moved or deleted file at its old place',
+    calledBy: ['**',],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-a-moved-file-is-named-nowhere-at-its-old-place.ts',),],
+  },
+  {
     name: 'the Cargo lock files the branch changed hold no release younger than the minimum age',
     calledBy: ['**/Cargo.lock',],
     runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-lock-age.ts',),],
