@@ -54,7 +54,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     items,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::leaving_folder_name::is_a_leaving_name;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_reports::{
     registration_volume_report,

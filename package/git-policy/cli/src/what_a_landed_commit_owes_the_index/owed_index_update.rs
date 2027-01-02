@@ -33,9 +33,9 @@
 //! settleDeliveredOrphanedRecords(git, gitDir); // a record whose index file is gone and whose branch holds the landing
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -54,11 +54,11 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::disk_and_dir
 /// Check the return link with the same reader as repository discovery.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_layout_git_entry_and_head::dot_git_target;
 /// Preserve a path the checkout spells with bytes outside UTF-8.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
 /// Accept the full object names supported by the commit service.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_object_name;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_object_name;
 /// Restrict the proof to the branch namespace Git uses for a local landing.
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::HEADS_PREFIX;
+use monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::HEADS_PREFIX;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 /// Ask Git for the exact branch tip and the ancestry of that commit.
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -66,7 +66,7 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// which a settlement asks about a branch of one worktree.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection;
 /// The request and the answer of one Git start.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
 };
@@ -114,7 +114,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
     //  identical record is left as it is and anything else goes before the new one is published.
     let text: String = encode(owed);
     // A record that is a named pipe is not the record this batch wrote, and it answers at once rather than waiting on.
-    let unchanged: bool = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
+    let unchanged: bool = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) {
         Ok(existing) => existing == text,
         Err(_) => false,
     };

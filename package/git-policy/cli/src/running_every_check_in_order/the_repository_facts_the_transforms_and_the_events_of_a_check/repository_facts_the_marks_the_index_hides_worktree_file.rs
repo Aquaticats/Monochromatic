@@ -22,7 +22,7 @@
 ///  global options and environment answer the queries.
 use crate::names_kept_from_the_earlier_release::the_provider_that_asks_real_git_for_a_repository_fact::repository_facts_git_provider::GitFacts;
 /// The byte a line of Git output ends with.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 /// `OsString` is owned operating-system text of raw bytes (sibling `OsStr` is the borrowed one).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes.

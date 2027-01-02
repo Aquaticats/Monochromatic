@@ -25,7 +25,7 @@
 //! The bounded run itself stays in `bounded_push.rs`,
 //! so this file is the one a caller names for a push and the only one that names the run.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::judging_one_reference_lock::Judge;
 use crate::running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::clear_stale_ref_locks;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::run_bounded_push_once_naming;

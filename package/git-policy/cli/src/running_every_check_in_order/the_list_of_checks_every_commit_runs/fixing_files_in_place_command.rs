@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the engine-failure codes.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
 /// Import the change list a converged fix installs,
 ///  and the installer.
 use crate::reading_what_a_commit_would_save::the_records_a_correction_install_hands_between_its_steps::direct_fix_install_records::{InstallChange, InstallOutcome};
@@ -57,7 +57,7 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::o
     run_policy_pass,
 };
 /// Import the lifecycle point of a fix.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the facts interface.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// `BTreeMap<K, V>` is a map kept sorted by key.

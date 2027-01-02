@@ -62,8 +62,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
     PushAttempt,
     SingleFlightError,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::strip_one_line_break;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::push_patience;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::strip_one_line_break;
 /// The repository found from the files.
 use crate::reading_what_git_saved_on_disk::asking_the_real_git_which_settings_files_it_reads::git_system_config::with_real_git;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::read_layout_after_success;
@@ -71,7 +71,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 use std::ffi::OsString;
 /// The clock of the service's push,
 /// which each step of this one is charged to.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::{
+use monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::{
     PushStep,
     enter,
 };
@@ -370,7 +370,7 @@ async fn upload_and_push_awaiting(
                 let scan_commits: Option<Vec<String>> = commits;
                 // The scan has no end of its own and reads the object store, so it is a job of the blocking pool and
                 //  never the task that other work of the round shares.
-                let narrowed_plan = run_blocking_job_within_the_budget(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_a_push_spent_its_time::push_step_clock::with_this_pushs_clock(move || {
+                let narrowed_plan = run_blocking_job_within_the_budget(monochromatic_waits_logs_and_checksums::recording_where_a_push_spent_its_time::push_step_clock::with_this_pushs_clock(move || {
                     return narrow_plan_with_commits(
                         scan_plan,
                         scan_layout.as_ref(),

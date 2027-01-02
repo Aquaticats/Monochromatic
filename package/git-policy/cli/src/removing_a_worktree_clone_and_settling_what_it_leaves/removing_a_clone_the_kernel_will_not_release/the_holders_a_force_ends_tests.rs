@@ -516,7 +516,7 @@ fn a_stat_line(
 /// const text = readPlainTextAt(OWN_CONTROL_GROUP_LINE, THE_LINE_LIMIT);   // the group the set spares
 /// ```
 fn the_group_the_never_end_set_spares() -> String {
-    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
+    let text: String = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(
         Path::new(OWN_CONTROL_GROUP_LINE),
         THE_LINE_LIMIT,
     )

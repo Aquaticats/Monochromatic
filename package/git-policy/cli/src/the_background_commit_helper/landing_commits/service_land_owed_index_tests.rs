@@ -205,7 +205,7 @@ fn an_open_record_that_cannot_be_read_is_kept_and_its_owed_index_update_stays_in
         .iter()
         .filter(|entry| {
             return entry.priority
-                == crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Error;
+                == monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Error;
         })
         .collect();
     assert_eq!(said.len(), 1, "{entries:?}");
@@ -243,14 +243,14 @@ fn a_landing_killed_at_its_branch_move_leaves_what_it_owes() {
     let world: World = world("service-land-owed-killed-at-ref");
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::set(
         "after-ref",
         std::rc::Rc::new(|| panic!("the service was killed at its branch move")),
     );
     let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return land_batch(&world.context, 1, std::slice::from_ref(&landed));
     }));
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::clear();
     assert!(
         killed.is_err(),
         "the landing of the killed service never answered"
@@ -751,7 +751,7 @@ fn a_record_of_a_detached_head_does_not_apply_after_attaching_to_a_branch() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    landed.reference = monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     land_with_failed_index(&world, 1, &[landed]);
     assert_eq!(
         record_of(&world).reference,
@@ -876,7 +876,7 @@ fn an_alternate_indexes_obligation_survives_attaching_a_detached_head() {
         &["checkout", "--quiet", "--detach", base.as_str()],
     );
     let mut landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
-    landed.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    landed.reference = monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     landed.index = world.root.join("alternate.index");
     std::fs::copy(real_index_of(&world), landed.index.as_path())
         .expect("the alternate index starts as the worktree's");
@@ -1129,7 +1129,7 @@ fn a_refused_reset_still_sets_the_entry_to_the_head() {
     let landed: CommitRequest = request(&world, "landed", "tracked.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset"]);
     let left: Vec<String> = crate::the_background_commit_helper::landing_commits::owed_index_repair::exclude_what_a_landed_commit_left(
@@ -1177,7 +1177,7 @@ fn a_repair_keeps_the_staged_entry_of_a_nested_path_under_a_caller_prefix() {
         "the commit's copy holds the staged entry"
     );
     // The caller wrote `-C <repository>/sub`, so every Git of this commit runs one directory down.
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.global_prefix = vec![
         std::ffi::OsString::from("-C"),
@@ -1223,7 +1223,7 @@ fn a_repair_excludes_the_landed_path_under_the_callers_literal_option() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context
         .global_prefix
@@ -1294,7 +1294,7 @@ fn a_repair_removes_no_staged_entry_of_a_case_twin() {
         "staged only",
         "the commit's copy holds the staged entry"
     );
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.overlay.push((
         std::ffi::OsString::from("GIT_ICASE_PATHSPECS"),
@@ -1342,7 +1342,7 @@ fn a_refused_reset_and_write_leaves_the_index_as_it_was() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
@@ -1535,7 +1535,7 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let answered: Result<Vec<String>, String> =
@@ -1785,7 +1785,7 @@ fn a_landed_mode_change_is_left_out() {
     .expect("mode");
     let mut landed: CommitRequest = request(&world, "landed", "f", "X\n");
     landed.changes = vec![
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("f"),
             mode: 0o100755,
             blob: Some(git_text(
@@ -1901,7 +1901,7 @@ fn a_refused_repair_stops_the_preparation_with_its_reason() {
     let landed: CommitRequest = request(&world, "landed", "f", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_refusing(&world, &["reset", "update-index"]);
     let capture: crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::InvocationCapture =
@@ -1962,7 +1962,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     let target: String = git_text(world.repo.as_path(), &["hash-object", "-w", "--stdin"]);
     let _ = target;
     landed.changes.push(
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(
@@ -2010,7 +2010,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
         .trim()
         .to_string();
     landed.changes = vec![
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
             mode: 0o120000,
             blob: Some(blob),
@@ -2371,7 +2371,7 @@ fn a_failed_head_probe_is_not_an_unborn_branch() {
     land_with_failed_index(&world, 1, &[landed]);
     let commit_index: PathBuf = commit_index_of(&world);
     let before: String = index_text(&world, commit_index.as_path(), &["ls-files", "-s"]);
-    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let mut context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         world.context.git.clone();
     context.real_git = git_with_a_failing_head_probe(&world);
     let answered: Result<Vec<String>, String> =

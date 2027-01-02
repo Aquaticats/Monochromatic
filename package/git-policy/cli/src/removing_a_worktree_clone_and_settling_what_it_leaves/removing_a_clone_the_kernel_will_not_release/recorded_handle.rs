@@ -326,7 +326,7 @@ fn a_record_refusal(said: &str) -> HandleRefusal {
 /// The descriptor's `fdinfo` could not be read or carries no mount id.
 pub fn mount_id_of(descriptor: &std::fs::File) -> Result<u64, HandleRefusal> {
     let path: String = format!("/proc/self/fdinfo/{}", descriptor.as_raw_fd());
-    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(path.as_str())) {
+    let text: String = match monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(std::path::Path::new(path.as_str())) {
         Ok(text) => text,
         Err(error) => {
             return Err(HandleRefusal {

@@ -12,7 +12,7 @@
 //! await holdThePush(request, commit);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 
@@ -30,7 +30,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// ```
 pub(crate) fn what_a_batch_owes(
     intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
-    programs: &[Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>],
+    programs: &[Option<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>],
 ) {
     crate::what_a_landed_commit_owes_the_index::owed_index_update::write(
         &crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::of_intent(
@@ -60,7 +60,7 @@ pub(crate) fn what_a_batch_owes(
 /// ```
 fn remember_the_programs_of(
     intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
-    programs: &[Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>],
+    programs: &[Option<monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>],
 ) {
     let Some(reference) = intent.reference.text() else {
         return;
@@ -183,7 +183,7 @@ pub(crate) fn mark_the_pushes_passed(
 /// sayNoPushRecordWasHeld(refName, commits)
 /// ```
 fn say_no_push_record_was_held(
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     commits: &[String],
 ) {
     log(format!(
@@ -217,7 +217,7 @@ fn push_item_of(
         branch_ref: reference.to_string(),
         oid: commit.to_string(),
         parent: parent.to_string(),
-        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+        created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport,
     };
@@ -324,7 +324,7 @@ pub(crate) fn hold_the_push(
             branch_ref: reference.to_string(),
             oid: commit.to_string(),
             parent: request.base.clone(),
-            created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+            created: monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
             tries: 0,
             // The command that asked for this commit is the one whose push this record is, so it is the one whose transport
             //  choice the record remembers.
@@ -342,7 +342,7 @@ pub(crate) fn hold_the_push(
             work_dir.as_path(),
             item.id().as_str(),
             request.holder.as_str(),
-            crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::Verdict::Undecided,
+            monochromatic_waits_logs_and_checksums::who_owns_a_transaction_folder::owner_record_of_a_folder::Verdict::Undecided,
             "",
         );
     if named {

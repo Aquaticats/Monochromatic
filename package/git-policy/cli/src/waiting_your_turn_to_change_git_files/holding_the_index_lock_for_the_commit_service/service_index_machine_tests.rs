@@ -9,16 +9,16 @@ use super::claim_tests::{
     names_in,
 };
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     ReaderView,
     holder_state,
     holder_state_in,
     identity_in_view_on,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::parse_marker;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::parse_marker;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::Reclaimed;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::foreign_words;
@@ -214,7 +214,7 @@ fn marker_naming(
 ) -> String {
     return format!(
         "{LOCK_MARKER}{}0 {pid_field} {identity}\n",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -343,7 +343,7 @@ fn a_live_holders_identity_spelled_another_way_is_never_gone() {
         std::fs::write(&lock, text.as_bytes())
             .expect("the marker of a live holder, one part respelled");
         let marked =
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::marker_of(lock.as_path()).expect("a marker");
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::marker_of(lock.as_path()).expect("a marker");
         let state: HolderState = holder_state(marked.holder.as_ref());
         if state != expected {
             wrong.push(format!("{what}: the reader answered {state:?} for {respelled}, and {expected:?} is what a live holder's respelling gets"));
@@ -430,7 +430,7 @@ fn lock_text_on(
     boot: &str,
 ) -> String {
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     return v2_lock_text(&format!("gone#{boot}#{scope}#{machine}"));
 }
 
@@ -490,7 +490,7 @@ fn a_reader_with_no_machine_id_keeps_the_earlier_reading_of_a_marker_with_none()
     on_machine(None);
     let (root, _index, lock) = index_in("machine-none-lock");
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     std::fs::write(&lock, v2_lock_text(&format!("gone#{BOOT_B}#{scope}")))
         .expect("a lock of an earlier boot");
     assert_eq!(reclaim(&SYSTEM, &lock), Reclaimed::Removed);
@@ -516,7 +516,7 @@ fn a_marker_with_no_machine_id_of_another_boot_is_left_by_a_reader_that_has_one(
     );
     let (root, _index, lock) = index_in("machine-legacy-boot");
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     std::fs::write(&lock, v2_lock_text(&format!("gone#{BOOT_B}#{scope}")))
         .expect("a lock of another boot");
     assert!(matches!(reclaim(&SYSTEM, &lock), Reclaimed::Foreign { .. }));
@@ -626,7 +626,7 @@ fn a_landing_names_the_lock_of_another_machine() {
     // The removal is printed through the crate's one quoter, which leaves a path that needs no quotes bare.
     let removal: String = format!(
         "rm -- {}",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(&lock)
+        monochromatic_waits_logs_and_checksums::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(&lock)
     );
     assert!(
         lines.contains("another machine") && lines.contains(&removal),

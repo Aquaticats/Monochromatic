@@ -495,26 +495,32 @@ await describe({
       },
     },),
     it({
-      name: 'gcloudNetworkRoute defaults to iap-external-ip, accepts the two others and refuses anything else',
+      name: 'gcloudNetworkRoute accepts iap-external-ip and external-ip, and tells that iap-nat is gone',
       fn: async () => {
         using _unset = withEnv({ name: GCLOUD_NETWORK_ENV, },);
         expect(gcloudNetworkRoute(),).toBe('iap-external-ip',);
-        using _nat = withEnv({
+        using _explicit = withEnv({
           name: GCLOUD_NETWORK_ENV,
-          value: 'iap-nat',
+          value: 'iap-external-ip',
         },);
-        expect(gcloudNetworkRoute(),).toBe('iap-nat',);
+        expect(gcloudNetworkRoute(),).toBe('iap-external-ip',);
         using _set = withEnv({
           name: GCLOUD_NETWORK_ENV,
           value: 'external-ip',
         },);
         expect(gcloudNetworkRoute(),).toBe('external-ip',);
+        using _nat = withEnv({
+          name: GCLOUD_NETWORK_ENV,
+          value: 'iap-nat',
+        },);
+        expect(() => gcloudNetworkRoute(),).toThrow('iap-nat route is gone',);
+        expect(() => gcloudNetworkRoute(),).toThrow('iap-external-ip',);
         using _bad = withEnv({
           name: GCLOUD_NETWORK_ENV,
           value: 'nat',
         },);
-        expect(() => gcloudNetworkRoute(),).toThrow('iap-nat',);
         expect(() => gcloudNetworkRoute(),).toThrow('external-ip',);
+        expect(() => gcloudNetworkRoute(),).toThrow('iap-external-ip',);
       },
     },),
     it({

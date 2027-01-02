@@ -29,6 +29,8 @@ rustix = { workspace = true, features = ["process", "fs"] }
 # Decode the captured decimal times to the same doubles as the TypeScript reader.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 toml = { workspace = true }
+# The workspace contract test reads the shipped command word from the waits crate.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 

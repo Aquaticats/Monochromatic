@@ -37,6 +37,10 @@
         {
           "block": "layout-git-policy-test-fixtures",
           "job": "git-policy-test-fixtures"
+        },
+        {
+          "block": "layout-waits-logs-and-checksums",
+          "job": "waits-logs-and-checksums"
         }
       ],
       "faults": []

@@ -107,6 +107,10 @@
 //!   the questions about the private index this process answers without a Git start:
 //!   whether it holds exactly the base revision's tree,
 //!   and which selected paths the real index stages as additions.
+//! - `commit_index_unchanged_marks.rs`:
+//!   the assume-unchanged marks an explicit-path preparation writes on the entries the base shares with its private
+//!   index,
+//!   so Git and the staleness walk skip every file the commit does not name.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -272,6 +276,15 @@
 //! - `service_prepare_the_commit_index.rs`:
 //!   the commit's own index,
 //!   from the change a retry captured or from the working copy the command line selects.
+//! - `copied_function_index_file.rs`:
+//!   the repository's one functions index read at its place,
+//!   and the query of that index for the commit's functions.
+//! - `copied_function_verification.rs`:
+//!   checking one indexed place in the committer's own tree,
+//!   and wording the sentence for one copy.
+//! - `copied_function_notes.rs`:
+//!   the note lines a commit earns for bringing copied functions,
+//!   capped at ten with one line counting the rest.
 //! - `service_prepare.rs`:
 //!   the answers service prepare holds.
 //!
@@ -391,6 +404,10 @@ pub mod commit_index;
 /// whether it holds exactly the base revision's tree,
 /// and which selected paths the real index stages as additions.
 pub mod commit_index_checks;
+
+/// The assume-unchanged marks an explicit-path preparation writes on the private index's base-equal entries,
+/// so neither Git nor the staleness walk looks at a file the commit does not name.
+pub mod commit_index_unchanged_marks;
 
 /// The staging of one selection into the private commit index:
 /// the copy of the index this preparation read,
@@ -538,6 +555,15 @@ pub mod service_prepare_the_ready_shape;
 
 /// The policies a preparation runs over the commit's own index.
 pub mod service_prepare_the_policies;
+
+/// The repository's one functions index read at its place.
+pub mod copied_function_index_file;
+
+/// Checking one indexed place in the committer's tree and wording one note.
+pub mod copied_function_verification;
+
+/// The note lines a commit earns for bringing copied functions.
+pub mod copied_function_notes;
 
 pub mod service_prepare;
 

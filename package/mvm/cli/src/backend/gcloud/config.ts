@@ -152,7 +152,7 @@ export const GCLOUD_MACHINE_TYPE_ENV = 'MVM_GCLOUD_MACHINE_TYPE';
 
 /**
  Environment variable choosing how a machine reaches the network:
- `iap-external-ip`, `iap-nat` or `external-ip`.
+ `iap-external-ip` or `external-ip`.
  */
 export const GCLOUD_NETWORK_ENV = 'MVM_GCLOUD_NETWORK';
 
@@ -172,7 +172,7 @@ export const DEFAULT_NETWORK_ROUTE: GcloudNetworkRoute = 'iap-external-ip';
  const route: GcloudNetworkRoute = 'iap-external-ip';
  ```
  */
-export type GcloudNetworkRoute = 'external-ip' | 'iap-external-ip' | 'iap-nat';
+export type GcloudNetworkRoute = 'external-ip' | 'iap-external-ip';
 
 /**
  Every route the variable may name.
@@ -180,7 +180,6 @@ export type GcloudNetworkRoute = 'external-ip' | 'iap-external-ip' | 'iap-nat';
 const NETWORK_ROUTES: readonly GcloudNetworkRoute[] = [
   'external-ip',
   'iap-external-ip',
-  'iap-nat',
 ];
 
 /**
@@ -324,8 +323,8 @@ export function gcloudMachineTypeOverride(override?: string,): string {
 
  @returns the chosen route
 
- @throws Error when the variable names anything but `iap-external-ip`,
- `iap-nat` or `external-ip`
+ @throws Error when the variable names `iap-nat`, or anything but
+ `iap-external-ip` or `external-ip`
 
  @example
  ```ts
@@ -340,6 +339,11 @@ export function gcloudNetworkRoute(): GcloudNetworkRoute {
   if (raw === '') {
     return DEFAULT_NETWORK_ROUTE;
   }
+  if (raw === 'iap-nat') {
+    throw new Error(
+      'the iap-nat route is gone: Google charges for every gibibyte fetched through Cloud NAT, so MVM_GCLOUD_NETWORK takes iap-external-ip, which carries SSH and file transfer through Google\'s IAP tunnel and gives the machine an external address of its own.',
+    );
+  }
   /**
    The route the variable names, or nothing when it names none of them.
    */
@@ -349,7 +353,7 @@ export function gcloudNetworkRoute(): GcloudNetworkRoute {
   if (named !== undefined)
     return named;
   throw new Error(
-    `${GCLOUD_NETWORK_ENV} names the route a machine reaches the network on, one of "iap-external-ip" (SSH through IAP, and an external address of its own for what it downloads), "iap-nat" (no external address, SSH through IAP and egress through Cloud NAT, which bills every gibibyte) or "external-ip" (SSH straight to an external address), and "${raw}" is none of them`,
+    `${GCLOUD_NETWORK_ENV} names the route a machine reaches the network on, one of "iap-external-ip" (SSH through IAP, and an external address of its own for what it downloads) or "external-ip" (SSH straight to an external address), and "${raw}" is none of them`,
   );
 }
 

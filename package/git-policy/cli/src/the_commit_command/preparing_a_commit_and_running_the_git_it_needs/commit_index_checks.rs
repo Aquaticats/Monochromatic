@@ -41,7 +41,7 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure a carried addition reports.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };
@@ -179,7 +179,7 @@ pub(crate) fn carry_selected_staged_additions(
         // A file that cannot be read now fails in `git add` with Git's own message.
         // The read is the plain one, so a named pipe at the name answers at once instead of holding the commit, and the
         //  handle's own type decides what is read; the bound is the one the selection readers take.
-        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        let Ok(bytes) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
             file,
             crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging_selection::PATHSPEC_FILE_LIMIT,
         ) else {

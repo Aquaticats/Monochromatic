@@ -34,13 +34,13 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 };
 /// The fold of a log kept under an earlier name,
 /// the steps it reports through and its numbered copies.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::{
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::{
     FoldSteps,
     fold_log,
 };
 /// The rename that never replaces an existing name.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::{
     LogFold,
     numbered_copies,
 };
@@ -58,9 +58,9 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
     waiting_line,
 };
 /// The suffix a copy of a moving log takes when its name is taken.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::KEPT_BESIDE_SUFFIX;
 /// The pair of spellings of each name the folds above work on.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::RenamedName;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::RenamedName;
 use crate::names_kept_from_the_earlier_release::reading_one_process_command_line_to_find_the_earlier_service::earlier_service_process_look::{
     earlier_service_process_hold,
     effective_user,
@@ -75,7 +75,7 @@ use crate::names_kept_from_the_earlier_release::reading_one_process_command_line
 /// The instance a Git directory belongs to.
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// The ceiling on a look at the process table.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
 /// Writing a line to standard error.
 use std::io::Write;
 /// Paths of the Git directory,
@@ -110,7 +110,7 @@ fn needs_fold(
                     .join(format!(
                         "{}{}",
                         kept.name.current,
-                        crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::WAITING_SUFFIX
+                        monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::WAITING_SUFFIX
                     ))
                     .as_path(),
             ) || present(
@@ -118,7 +118,7 @@ fn needs_fold(
                     .join(format!(
                         "{}{}",
                         kept.name.current,
-                        crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::JOURNAL_SUFFIX
+                        monochromatic_waits_logs_and_checksums::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_added_to_current_log::JOURNAL_SUFFIX
                     ))
                     .as_path(),
             );

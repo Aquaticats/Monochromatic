@@ -21,7 +21,7 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_a
     parse_mount_table,
 };
 /// The shared answer for the line-feed byte.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use monochromatic_waits_logs_and_checksums::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 use std::path::Path;
 
 /// What:
@@ -59,9 +59,9 @@ pub(super) struct WrittenTable {
 /// theTableTheKernelWrote('/proc/4242/mountinfo') // { mounts } | undefined
 /// ```
 pub(super) fn the_table_the_kernel_wrote(table: &Path) -> Option<WrittenTable> {
-    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+    let bytes: Vec<u8> = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
         table,
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::MOUNT_TABLE_LIMIT,
     )
     .ok()?;
     let mounts: Vec<MountFacts> = parse_mount_table(bytes.as_slice());

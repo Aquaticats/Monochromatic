@@ -72,7 +72,7 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```ts
 /// // import { createHash } from 'node:crypto';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::{
+use monochromatic_waits_logs_and_checksums::{
     sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256,
     text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes,
 };

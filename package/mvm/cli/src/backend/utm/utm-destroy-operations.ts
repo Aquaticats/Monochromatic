@@ -8,8 +8,13 @@
  */
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import {
+  endEveryMachine,
+  throwForStandingMachines,
+} from '../destroy-every-machine.ts';
 import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   readHostNotes,
   removeHostNote,
@@ -106,6 +111,22 @@ export async function destroy(args: DestroyTarget,): Promise<void> {
 }
 
 /**
+ Names one UTM machine for a sweep failure.
+
+ @param note - note standing on the Mac
+
+ @returns its machine name
+
+ @example
+ ```ts
+ noteMachineName(note); // 'mac-1'
+ ```
+ */
+function noteMachineName(note: HostNote,): string {
+  return note.name;
+}
+
+/**
  Ends every machine the notes of this checkout name on the Mac.
 
  @throws Error when ending a machine leaves something behind; its note stays
@@ -131,31 +152,31 @@ export async function destroyAll(): Promise<void> {
     alias,
     os: 'macos',
   },);
-  for (const note of notes) {
-    if (note.checkout !== checkout) {
-      // Another checkout's machine stays untouched.
-      continue;
-    }
-    /**
-     Outcome of ending this machine.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one machine ended at a time
-    const outcome = await (isMacStarterNote(note,)
-      ? endMacMachine
-      : endUtmMachine)({
+  throwForStandingMachines(await endEveryMachine({
+    end: async function endOne(note) {
+      /**
+       Outcome of ending this machine.
+       */
+      const outcome = await (isMacStarterNote(note,)
+        ? endMacMachine
+        : endUtmMachine)({
+          alias,
+          note,
+          os: 'macos',
+        },);
+      if (!outcome.gone) {
+        throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
+      }
+      await removeHostNote({
         alias,
-        note,
+        attempt: note.attempt,
+        name: note.name,
         os: 'macos',
       },);
-    if (!outcome.gone) {
-      throw new Error(`could not end machine ${note.name} (UTM ${note.machineId ?? 'unrecorded'}) on host ${alias}: ${outcome.left}; the note stays`,);
-    }
-    // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
-    await removeHostNote({
-      alias,
-      attempt: note.attempt,
-      name: note.name,
-      os: 'macos',
-    },);
-  }
+    },
+    machines: notes.filter(function ownCheckout(note,) {
+      return note.checkout === checkout;
+    },),
+    nameOf: noteMachineName,
+  },),);
 }

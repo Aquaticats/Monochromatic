@@ -50,7 +50,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 /// ```ts
 /// import { readPlainFile, GIT_FILE_LIMIT } from '../plain-file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     GIT_FILE_LIMIT,
     read_plain_file,
 };

@@ -67,7 +67,7 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 };
 /// Import the lifecycle points;
 ///  a direct fix and a commit's patch-enabled pass correct.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// Import the facts interface for the repository's top level.
 use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

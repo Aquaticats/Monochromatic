@@ -61,7 +61,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::stamp_of_a_file_time;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
+use monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options;
 /// Import the one reading of a repository's records and the comparison of two spellings of a slot.
 /// What:

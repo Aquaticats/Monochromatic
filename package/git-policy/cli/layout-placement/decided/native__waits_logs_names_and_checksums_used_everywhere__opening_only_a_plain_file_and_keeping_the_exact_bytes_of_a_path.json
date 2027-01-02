@@ -1,6 +1,6 @@
 {
   "native/waits_logs_names_and_checksums_used_everywhere/opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path/folder_and_record_ownership.rs": {
-    "crate": "safe-file-saving",
+    "crate": "waits-logs-and-checksums",
     "folder": "opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path",
     "file": "folder_and_record_ownership",
     "why": "It reads the plain folder and record ownership facts both plan readers check, so the two readers share the checks without linking their folders to each other."

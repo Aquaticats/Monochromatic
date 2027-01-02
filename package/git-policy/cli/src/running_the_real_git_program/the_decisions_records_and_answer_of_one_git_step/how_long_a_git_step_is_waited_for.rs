@@ -15,16 +15,16 @@
 
 /// The kind of step a command belongs to,
 /// and its bounded waits.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     ChildClass,
     class_of,
 };
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
@@ -90,9 +90,9 @@ fn leave_running_bound(class_ceiling: Duration) -> StepBound {
     #[cfg(test)]
     let extra: Duration = EXTRA_WAIT_FOR_THIS_THREAD
         .with(std::cell::Cell::get)
-        .unwrap_or(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
+        .unwrap_or(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT);
     #[cfg(not(test))]
-    let extra: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT;
+    let extra: Duration = monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT;
     return StepBound::LeaveRunning {
         after: class_ceiling,
         extra,
@@ -143,7 +143,7 @@ const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAI
 pub(crate) fn reference_lock_wait() -> Duration {
     // A release build reads no switch and keeps the shipping wait.
     #[cfg(feature = "test-only-switches")]
-    if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(REFERENCE_LOCK_WAIT_VARIABLE)
+    if let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(REFERENCE_LOCK_WAIT_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()
         && milliseconds > 0
     {
@@ -153,11 +153,11 @@ pub(crate) fn reference_lock_wait() -> Duration {
     {
         return REFERENCE_LOCK_WAIT_FOR_THIS_THREAD
             .with(std::cell::Cell::get)
-            .unwrap_or(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT);
+            .unwrap_or(monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT);
     }
     #[cfg(not(test))]
     {
-        return crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
+        return monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
     }
 }
 

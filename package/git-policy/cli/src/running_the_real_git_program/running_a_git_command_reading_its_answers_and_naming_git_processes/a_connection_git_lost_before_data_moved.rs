@@ -135,7 +135,7 @@ const LONGEST_CONNECTION_RETRY_WAIT: Duration = Duration::from_secs(16);
 /// ```ts
 /// import { MESSAGE_PREFIX } from '../waits_logs_names_and_checksums_used_everywhere/every_name_this_program_answers_to_and_keeps_on_disk/wrapper_names_old_and_new.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX;
 
 /// What:
 ///  Whether one output line says the server itself answered,

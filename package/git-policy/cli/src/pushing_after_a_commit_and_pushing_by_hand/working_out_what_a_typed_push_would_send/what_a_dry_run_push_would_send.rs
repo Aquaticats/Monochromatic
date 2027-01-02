@@ -39,12 +39,12 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// The shared bound on how often one question is put to a remote.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::wait_after_failed_connection;
 /// The debug line that says why the remote is asked again.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The branches a destination reported,
 /// which the upload plan reads without a connection of its own.
 use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// Removes userinfo from text that may name a remote.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 /// The destination Git would pick for a bare push,
 /// and the questions the remote resolver asks through it.
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::{
