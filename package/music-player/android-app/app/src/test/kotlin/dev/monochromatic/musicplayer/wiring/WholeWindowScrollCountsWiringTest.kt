@@ -77,7 +77,7 @@ import android.view.ViewConfiguration
 // ```
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasClickAction
 // What:     `onNodeWithTag` and `performScrollToIndex` find and reset the list between measured steps.
 // Why:      Each step starts from the top so the row crossing count is exact.
 //
@@ -140,6 +140,9 @@ private const val FINGER_MOVES: Int = 8
 
 /** Steps without movement in which the host's start may still end; each waits until the composition is idle. */
 private const val STILL_STEPS_AT_MOST: Int = 20
+
+/** File name the menu heading shows for the first song. */
+private val MENU_TITLE: String = titleOf(0) + ".mp3"
 
 /** Every whole-window part whose composition the counter records. */
 private val WHOLE_WINDOW_PARTS: List<String> = listOf(
@@ -460,10 +463,11 @@ class WholeWindowScrollCountsWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Whether a song menu is drawn now, judged by one of its rows being on screen. */
+    /** Whether the song menu of the first song is drawn now, judged by its Play row being on screen. */
     private fun menuIsOpen(): Boolean =
         composeTestRule.onAllNodes(
-            hasContentDescription("Play", substring = true) and hasAnyAncestor(hasTestTag("row-touch")),
+            hasContentDescription("Play", substring = true) and hasClickAction() and
+                hasAnyAncestor(hasContentDescription(MENU_TITLE)),
         ).fetchSemanticsNodes().isNotEmpty()
 
     /**
@@ -484,6 +488,11 @@ class WholeWindowScrollCountsWiringTest {
             restFingerOnRow(titleOf(0))
         }
         assertTrue("the resting finger opened the menu", menuIsOpen())
+        /** Composition counts of the system Back that closes the menu. */
+        val closed = measure(label = "Back closes the menu", outside = outside) {
+            composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        }
+        assertTrue("Back closed the menu", !menuIsOpen())
         assertEquals("opening: playerHost composed once", 1, appCount(opened, "playerHost"))
         assertEquals(
             "opening: the menu part composed once",
@@ -498,11 +507,6 @@ class WholeWindowScrollCountsWiringTest {
         assertEquals("opening: TransportDeck composed", 0L, opened.generated["TransportDeck"] ?: 0L)
         assertEquals("opening: DeckAsAButton composed", 0L, opened.generated["DeckAsAButton"] ?: 0L)
         assertTrue("opening: TrackMenu composed", (opened.generated["TrackMenu"] ?: 0L) >= 1L)
-        /** Composition counts of the system Back that closes the menu. */
-        val closed = measure(label = "Back closes the menu", outside = outside) {
-            composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
-        }
-        assertTrue("Back closed the menu", !menuIsOpen())
         assertEquals("closing: playerHost composed once", 1, appCount(closed, "playerHost"))
         assertEquals(
             "closing: the menu part composed once",
