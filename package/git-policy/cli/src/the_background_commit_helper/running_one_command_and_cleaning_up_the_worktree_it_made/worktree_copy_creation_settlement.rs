@@ -375,6 +375,7 @@ pub(crate) fn settle_creation(
         },
         AfterLock {
             source_root: observation.source_root.clone(),
+            common_dir: observation.common_dir.clone(),
             created,
             trash,
         },
@@ -387,6 +388,7 @@ pub(crate) fn settle_creation(
         },
         AfterLock {
             source_root: observation.source_root.clone(),
+            common_dir: observation.common_dir.clone(),
             created,
         },
     ));

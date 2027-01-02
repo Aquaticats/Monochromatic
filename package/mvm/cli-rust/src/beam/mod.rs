@@ -6,6 +6,30 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `beam_create_text.rs`:
+//!   Builds the lines.
+//! - `beam_create_setup.rs`:
+//!   Reads a Beam create's kept price list.
+//! - `beam_create_quota.rs`:
+//!   Builds the words and processor counts a Beam create prints while it waits for room.
+//! - `beam_create_quota_holders.rs`:
+//!   Counts the running processors Beam's listing holds and names that listing's failure.
+//! - `beam_create_cleanup.rs`:
+//!   Lists Beam's machines for a create's cleanup and removes what a failed create left.
+//! - `beam_create_template_reading.rs`:
+//!   Reads Beam's stored template listing into rows and stored dev-tools template views.
+//! - `beam_create_template_choice.rs`:
+//!   Splits stored templates into fresh and expired.
+//! - `beam_create_plan.rs`:
+//!   Checks one Beam create call before anything is asked and prepares its allocation.
+//! - `beam_create_signals.rs`:
+//!   Watches the signals that stop a Beam create.
+//! - `beam_create_quota_wait.rs`:
+//!   Waits for room under Beam's account processor quota and retries the same tier.
+//! - `beam_create_attempts.rs`:
+//!   Tries Beam's tiers for one create.
+//! - `beam_create_answer.rs`:
+//!   Answers mvm --backend beam create <name> from Beam's create answers.
 //! - `beam_remove_template_answer.rs`:
 //!   Answers mvm --backend beam remove-template <name> from Beam's template.
 //! - `beam_leftovers_answer.rs`:
@@ -36,6 +60,30 @@
 //! // beam/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers mvm --backend beam create <name> from Beam's create answers.
+pub(crate) mod beam_create_answer;
+/// Tries Beam's tiers for one create.
+pub(crate) mod beam_create_attempts;
+/// Lists Beam's machines for a create's cleanup and removes what a failed create left.
+pub(crate) mod beam_create_cleanup;
+/// Checks one Beam create call before anything is asked and prepares its allocation.
+pub(crate) mod beam_create_plan;
+/// Builds the words and processor counts a Beam create prints while it waits for room.
+pub(crate) mod beam_create_quota;
+/// Counts the running processors Beam's listing holds and names that listing's failure.
+pub(crate) mod beam_create_quota_holders;
+/// Waits for room under Beam's account processor quota and retries the same tier.
+pub(crate) mod beam_create_quota_wait;
+/// Reads a Beam create's kept price list.
+pub(crate) mod beam_create_setup;
+/// Watches the signals that stop a Beam create.
+pub(crate) mod beam_create_signals;
+/// Splits stored templates into fresh and expired.
+pub(crate) mod beam_create_template_choice;
+/// Reads Beam's stored template listing into rows and stored dev-tools template views.
+pub(crate) mod beam_create_template_reading;
+/// Builds the lines.
+pub(crate) mod beam_create_text;
 /// Answers mvm --backend beam destroy <name> from one Beam listing,
 /// one beam vm rm call,
 pub(crate) mod beam_destroy_answer;

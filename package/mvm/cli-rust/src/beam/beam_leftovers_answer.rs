@@ -84,6 +84,11 @@ use std::path::{
     PathBuf,
 };
 
+use crate::beam::beam_list_command::{
+    LIST_TIMEOUT_MS,
+    parse_beam_command,
+    run_with,
+};
 /// Import the configured Beam command helpers and listing deadline.
 /// What:
 ///     `parse_beam_command` reads the variable once,
@@ -103,12 +108,11 @@ use crate::reading_words_and_printing::command_argument_flags::{
     names_host,
     names_verbose,
 };
-use crate::beam::beam_list_command::{
-    LIST_TIMEOUT_MS,
-    parse_beam_command,
-    run_with,
-};
 
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    machines_from_list_answer,
+};
 /// Import the machine listing reader and Beam's failure wording.
 /// What:
 ///     `machines_from_list_answer` reads owned machines or a failure,
@@ -126,10 +130,6 @@ use crate::beam::beam_list_command::{
 use crate::reading_words_and_printing::machine_listing_record::{
     Machine,
     VM_PREFIX,
-};
-use crate::beam::beam_list_reading::{
-    ListFailure,
-    machines_from_list_answer,
 };
 
 /// Import one Beam call's streams and status.

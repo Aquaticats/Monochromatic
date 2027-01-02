@@ -251,7 +251,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const RM_TIMEOUT_MS = 120_000;
 /// ```
-const RM_TIMEOUT_MS: u64 = 120_000;
+pub(crate) const RM_TIMEOUT_MS: u64 = 120_000;
 
 /// Prefix of a Beam dev-tools template name,
 /// copied from `BEAM_DEVTOOLS_TEMPLATE_PREFIX` in `package/mvm/cli/src/backend/beam/stored-image-names.ts:30`.

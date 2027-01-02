@@ -43,6 +43,10 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
     valid_record_name,
 };
 
+use crate::gcloud::gcloud_sizes_settings::{
+    GCLOUD_PROJECT_ENV,
+    GCLOUD_ZONES_ENV,
+};
 /// Import the two environment names a Google Cloud record's placement sets.
 /// What:
 ///     `GCLOUD_PROJECT_ENV` is `MVM_GCLOUD_PROJECT` and `GCLOUD_ZONES_ENV` is `MVM_GCLOUD_ZONES`.
@@ -55,10 +59,6 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
 /// import { GCLOUD_PROJECT_ENV, GCLOUD_ZONES_ENV } from './backend/gcloud/config.ts';
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
-use crate::gcloud::gcloud_sizes_settings::{
-    GCLOUD_PROJECT_ENV,
-    GCLOUD_ZONES_ENV,
-};
 
 /// Import the provider-record reader and the record validation it shares with listings.
 /// What:

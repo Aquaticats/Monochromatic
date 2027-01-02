@@ -23,9 +23,9 @@ mod linux_relay;
 /// Declare the PowerShell script builders.
 #[path = "powershell_scripts.rs"]
 mod powershell_scripts;
-/// Declare the ending-signal handler a Hyper-V exec installs.
+/// Declare the ending-signal handler a Hyper-V exec and a stopped create install.
 #[path = "signals_asking_a_hyper_v_exec_to_end.rs"]
-mod signals_asking_a_hyper_v_exec_to_end;
+pub(crate) mod signals_asking_a_hyper_v_exec_to_end;
 /// Declare one Windows exec script attempt.
 #[path = "windows_exec_attempt.rs"]
 mod windows_exec_attempt;
