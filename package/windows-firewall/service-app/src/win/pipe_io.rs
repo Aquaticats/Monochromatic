@@ -191,32 +191,3 @@ pub(crate) fn drain_before_close(
         std::thread::sleep(Duration::from_millis(5));
     }
 }
-
-/// What:
-///     `raw_handle_connected` peeks a stored pipe handle to see whether its client is still there.
-/// Why:
-///     A client that left just before a slow change is applied must leave nothing changed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rawHandleConnected(raw: number): boolean
-/// ```
-pub(crate) fn raw_handle_connected(raw: usize) -> bool {
-    if raw == 0 {
-        return true;
-    }
-    let handle: HANDLE = HANDLE(raw as *mut std::ffi::c_void);
-    let mut available: u32 = 0;
-    // SAFETY: the handle is a connected pipe owned by its worker until it closes.
-    let peek = unsafe {
-        windows::Win32::System::Pipes::PeekNamedPipe(
-            handle,
-            None,
-            0,
-            None,
-            Some(&mut available),
-            None,
-        )
-    };
-    return peek.is_ok();
-}

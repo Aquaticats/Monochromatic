@@ -175,16 +175,36 @@ pub fn not_as_seen_screen() -> Screen {
 }
 
 /// What:
-///     `still_working_screen` says the service took a request and is still working on it.
+///     `service_still_working_screen` says the service took a read request and is still working on it.
 /// Why:
-///     A slow taken request shows one quiet line while the command keeps waiting for its real answer.
+///     A taken request that takes long says it is still being worked on instead of being refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stillWorkingScreen(): Screen
+/// function serviceStillWorkingScreen(): Screen
 /// ```
-pub fn still_working_screen() -> Screen {
-    let lines: Vec<Line> = Vec::from([Line::plain("  Still working ...")]);
+pub fn service_still_working_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The background part of wfwc took your request and is still working on it."),
+        Line::plain("  Type wfwc, it offers to repair a stuck service."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `change_still_working_screen` says a taken change may still change something.
+/// Why:
+///     A taken change that takes long is never called refused and names how to look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changeStillWorkingScreen(): Screen
+/// ```
+pub fn change_still_working_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  The background part of wfwc took your change and is still working on it."),
+        Line::plain("  It may have changed something, so check with wfwc rules and wfwc."),
+    ]);
     return Screen::new(lines, None);
 }
 

@@ -306,23 +306,6 @@ pub fn write_progress(found: u32) {
 }
 
 /// What:
-///     `write_still_working` writes one still-working line in place on a terminal.
-/// Why:
-///     The command says once that the service is still working and then goes on waiting for its real answer.
-pub fn write_still_working() {
-    if !is_terminal() {
-        return;
-    }
-    let screen = wfwc_rule_core::screen::still_working_screen();
-    let color: bool = color_enabled();
-    let text: String = wfwc_rule_core::screen::render_screen(
-        &screen,
-        wfwc_rule_core::screen::RenderOptions::new(terminal_width(), color),
-    );
-    write_progress_line(text.trim_end_matches('\n'));
-}
-
-/// What:
 ///     `write_progress_line` writes the still-searching line in place on one line.
 /// Why:
 ///     Progress updates replace the line instead of adding a new line each time.

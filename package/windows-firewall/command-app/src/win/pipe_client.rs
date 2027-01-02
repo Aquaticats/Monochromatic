@@ -24,14 +24,14 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
-///     `wfwc_service_messages::{ Reply, Request, call_change_with_progress, call_read_with_still_working }`
+///     `wfwc_service_messages::{ Reply, Request, call_change_with_progress, call_read }`
 ///     are the shared Windows client calls and message values.
 /// Why:
 ///     The client checks the pipe owner and sends versioned frames under the time limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reply, Request, callChangeWithProgress, callReadWithStillWorking } from 'wfwc_service_messages';
+/// import { Reply, Request, callChangeWithProgress, callRead } from 'wfwc_service_messages';
 /// ```
 use wfwc_service_messages::{
     ClientError,
@@ -39,7 +39,7 @@ use wfwc_service_messages::{
     Reply,
     Request,
     call_change_with_progress,
-    call_read_with_still_working,
+    call_read,
 };
 
 /// What:
@@ -52,20 +52,12 @@ use wfwc_service_messages::{
 /// function sendRead(request: Request): ReadAnswer<Reply>
 /// ```
 pub fn send_read(request: &Request) -> ReadAnswer<Reply> {
-    // What: `shown` lets the still-working line appear once for this request.
-    // Why: Repeated still-working frames keep the client waiting without repeating the line.
-    let mut shown: bool = false;
     // `match` maps transport failure to no answer and a service refusal to a refusal.
-    match call_read_with_still_working(request.clone(), || {
-        if shown {
-            return;
-        }
-        shown = true;
-        crate::win::console::write_still_working();
-    }) {
+    match call_read(request.clone()) {
         Ok(Reply::Refused {
             reason,
         }) => return ReadAnswer::Refused(reason),
+        Ok(Reply::StillWorking) => return ReadAnswer::StillWorking,
         Ok(other) => return ReadAnswer::Value(other),
         Err(_) => return ReadAnswer::NoAnswer,
     }
@@ -92,6 +84,7 @@ pub fn read_from_service<T>(
         // `map_or` gives the first value for `None` and otherwise wraps what was picked.
         ReadAnswer::Value(reply) => pick(reply).map_or(ReadAnswer::NoAnswer, ReadAnswer::Value),
         ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
+        ReadAnswer::StillWorking => ReadAnswer::StillWorking,
         ReadAnswer::NoAnswer => ReadAnswer::NoAnswer,
     };
 }
@@ -132,6 +125,7 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
                 reason,
             };
         }
+        Reply::StillWorking => return ChangeAnswer::StillWorking,
         Reply::ServiceState {
             ..
         } => {
@@ -164,17 +158,8 @@ pub fn send_change_with_progress(
     request: &Request,
     on_progress: &mut dyn FnMut(u32),
 ) -> ChangeAnswer {
-    // What: `shown` lets the still-working line appear once for this change.
-    // Why: Repeated still-working frames keep the client waiting without repeating the line.
-    let mut shown: bool = false;
     // `match` maps a missing service or a refused change to its change answer.
-    match call_change_with_progress(request.clone(), on_progress, || {
-        if shown {
-            return;
-        }
-        shown = true;
-        crate::win::console::write_still_working();
-    }) {
+    match call_change_with_progress(request.clone(), on_progress) {
         Ok(reply) => return change_answer_from_reply(reply),
         Err(ClientError::TimedOut) => {
             return ChangeAnswer::OutcomeUnknown {

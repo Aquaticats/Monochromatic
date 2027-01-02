@@ -11,20 +11,16 @@
 //! ```
 
 /// What:
-///     `std::sync::{ atomic::{ AtomicBool, Ordering }, mpsc::Sender }` share the client-left flag
-///     and channel senders with observation workers.
+///     `std::sync::mpsc::Sender` shares channel senders with observation workers.
 /// Why:
-///     Observation workers hand changes back and stop when their client left before applying.
+///     Observation workers hand changes back to the runtime thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Shared cancellation flag and channel sender.
+/// // Shared channel sender.
 /// ```
 use std::sync::{
-    atomic::{
-        AtomicBool,
-        Ordering,
-    },
+    atomic::AtomicBool,
     mpsc::Sender,
 };
 /// What:
@@ -229,25 +225,21 @@ fn spawn_change_observation(
     let mut worker_core = runtime.core.clone();
     let sender: Sender<RuntimeEvent> = runtime.sender.clone();
     let reply_sender: Sender<JobReply> = job.reply.clone();
-    let cancelled = job.cancelled.clone();
-    let client_handle = job.client_handle.clone();
     let request: Request = job.request;
     let _worker = thread::spawn(move || {
+        let progress_sender = reply_sender.clone();
         let result = observe_target_with_progress(
             &mut worker_core,
             &seen,
             |found| {
-                let _ = reply_sender.send(JobReply::Progress {
+                let _ = progress_sender.send(JobReply::Progress {
                     reply: Reply::StillSearching {
                         found,
                     },
                 });
             },
-            &cancelled,
+            &AtomicBool::new(false),
         );
-        if cancelled.load(Ordering::SeqCst) {
-            return;
-        }
         match result {
             Ok((observed, folder_scan)) => {
                 let change = PendingChange {
@@ -256,8 +248,6 @@ fn spawn_change_observation(
                     folder_scan,
                     signature_cache: worker_core.data.signature_cache,
                     reply: reply_sender,
-                    cancelled,
-                    client_handle,
                 };
                 let _ = sender.send(RuntimeEvent::ChangeReady {
                     change: Box::new(change),
@@ -287,14 +277,6 @@ pub fn apply_ready_change(
     runtime: &mut Runtime,
     change: PendingChange,
 ) {
-    // What: Stop before applying when the client left or its flag already says so.
-    // Why: A person who pressed Ctrl+C before the change was applied expects nothing to change.
-    if change.cancelled.load(Ordering::SeqCst)
-        || !crate::win::pipe_io::raw_handle_connected(change.client_handle.load(Ordering::SeqCst))
-    {
-        change.cancelled.store(true, Ordering::SeqCst);
-        return;
-    }
     for entry in change.signature_cache {
         let known: bool = runtime.core.data.signature_cache.iter().any(|existing| {
             return existing.path == entry.path

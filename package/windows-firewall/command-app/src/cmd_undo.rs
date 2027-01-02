@@ -86,6 +86,7 @@ use wfwc_rule_core::screen::{
     UndoneChange,
     change_failed_screen,
     change_outcome_unknown_screen,
+    change_still_working_screen,
     done_after_undo_screen,
     not_as_seen_screen,
     nothing_to_undo_screen,
@@ -93,6 +94,7 @@ use wfwc_rule_core::screen::{
     permission_window_screen,
     service_not_answering_screen,
     service_not_running_screen,
+    service_still_working_screen,
     undo_confirmation_screen,
     undo_too_late_screen,
 };
@@ -159,6 +161,11 @@ fn show_undo_answer(
             show_screen(env, &screen);
             return 1;
         }
+        ChangeAnswer::StillWorking => {
+            let screen: Screen = change_still_working_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
         ChangeAnswer::OutcomeUnknown {
             message,
         } => {
@@ -201,6 +208,11 @@ fn read_last_change(env: &mut dyn Environment) -> Result<ServiceStateView, i32> 
             let screen: Screen = change_failed_screen(reason.as_str());
             show_screen(env, &screen);
             // `Err(...)` carries the failure exit code out of this helper.
+            return Err(1);
+        }
+        ReadAnswer::StillWorking => {
+            let screen: Screen = service_still_working_screen();
+            show_screen(env, &screen);
             return Err(1);
         }
         ReadAnswer::NoAnswer => {

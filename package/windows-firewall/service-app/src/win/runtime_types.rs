@@ -17,7 +17,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PendingChange = { request: Request; observed: ObservedTarget; folderScan: PresentFile[] | null; signatureCache: SignatureCacheEntry[]; reply: Sender<JobReply>; cancelled: AtomicBool; clientHandle: AtomicUsize };
+/// type PendingChange = { request: Request; observed: ObservedTarget; folderScan: PresentFile[] | null; signatureCache: SignatureCacheEntry[]; reply: Sender<JobReply> };
 /// ```
 pub struct PendingChange {
     /// The changing request the person sent.
@@ -30,10 +30,6 @@ pub struct PendingChange {
     pub signature_cache: Vec<crate::data::SignatureCacheEntry>,
     /// The sender for the client's final reply.
     pub reply: std::sync::mpsc::Sender<crate::win::pipe::JobReply>,
-    /// Whether the client left before the change began.
-    pub cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    /// The raw connected handle for checking the client is still there.
-    pub client_handle: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 /// What:
 ///     `RuntimeEvent` is every wake-up the runtime loop handles.

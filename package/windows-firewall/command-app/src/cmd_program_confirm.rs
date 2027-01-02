@@ -136,6 +136,7 @@ use wfwc_rule_core::screen::{
     program_blocked_by_policy_screen,
     program_change_confirmation_screen,
     service_not_answering_screen,
+    service_still_working_screen,
     with_what_the_folder_is,
 };
 /// What:
@@ -326,6 +327,10 @@ fn service_answers_or_report(env: &mut dyn Environment) -> Option<AnswersView> {
         ReadAnswer::Value(value) => Some(value),
         ReadAnswer::Refused(reason) => {
             show_screen(env, &change_failed_screen(reason.as_str()));
+            None
+        }
+        ReadAnswer::StillWorking => {
+            show_screen(env, &service_still_working_screen());
             None
         }
         ReadAnswer::NoAnswer => {
