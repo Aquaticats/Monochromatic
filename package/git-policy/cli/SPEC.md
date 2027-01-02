@@ -4485,6 +4485,17 @@ What outlives the removal is read beside them:
 every reference outside those namespaces,
 and every object a reflog under the common `logs` directory names in an entry Git's own expiry keeps,
 so an object any surviving name reaches is not stranded.
+One `rev-list --objects` with the dying names as tips and the surviving references as exclusions answers first,
+its walk is bounded by the dying names,
+and a worktree whose own state names nothing costs two file looks and no Git start.
+An object any surviving reference reaches is not stranded;
+only a commit or tag no reference reaches stays for the second step,
+where the surviving log names are asked of Git and one more `rev-list --objects` takes those still-unreached dying
+names as tips and the surviving log names as exclusions.
+In the ordinary case,
+where every commit the worktree's own state names is reached by a reference,
+the reflog expiry is asked about no reference and takes no reference lock;
+only when a commit is reached by none of those references is the question asked then.
 Git's collection expires a reflog entry older than the repository's `gc.reflogExpire`,
 and one older than its `gc.reflogExpireUnreachable` whose commit nothing reaches,
 before it decides what to keep,
@@ -4501,10 +4512,6 @@ and a log whose reference Git does not name,
 each keep it too:
 neither can be paired with an answer of Git's,
 and no reflog entry then counts as a name that outlives the removal.
-One `rev-list --objects` with the dying names as tips and the surviving names as exclusions answers for all of them at
-once,
-its walk is bounded by the dying names,
-and a worktree whose own state names nothing costs two file looks and no Git start.
 An object that is no commit is kept as it stands:
 reachability answers for a commit alone.
 A log or a record that cannot be read,
@@ -5491,6 +5498,9 @@ it is removed entry by entry only after a record of the clean judgment is writte
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+A mounted clone that has a record of its own is not asked whether it is half removed:
+its own proof of cleanliness walks its files once and refuses a missing tracked file in its own words,
+and for the same reason the audit line of its removal names no `changed` count.
 
 Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
 for the folder it removed,

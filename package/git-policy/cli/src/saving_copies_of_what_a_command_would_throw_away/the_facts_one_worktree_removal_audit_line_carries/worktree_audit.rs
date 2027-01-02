@@ -322,19 +322,26 @@ fn is_entry(line: &&[u8]) -> bool {
 /// best effort:
 ///  a fact Git could not answer is left out rather than reported as an answer.
 ///  `Path` is the resolved target and `&OsStr` its spelling as the person typed it.
+///  `its_files_are_read_by_their_own_proof` is the caller's answer to whether
+///  a proof of the worktree's own already reads its files,
+///  such as the cleanliness proof a mounted bound clone runs before it unmounts;
+///  the caller owns that question,
+///  and this folder knows nothing of clones.
 /// Why:
 ///   A record that cannot be completed must not stop the removal the person asked for,
-///  and a fact that is absent is honest where a guessed one is not.
+///  and a fact that is absent is honest where a guessed one is not:
+///  a worktree whose files a proof of its own reads is not walked again by a status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removalFacts({ context, target, typed, force }): AuditFact[];
+/// function removalFacts({ context, target, typed, force, itsFilesAreReadByTheirOwnProof }): AuditFact[];
 /// ```
 pub fn removal_facts(
     context: &GitContext,
     target: &Path,
     typed: &OsStr,
     force: bool,
+    its_files_are_read_by_their_own_proof: bool,
 ) -> Vec<AuditFact> {
     let mut facts: Vec<AuditFact> = vec![
         AuditFact::Text("worktree", typed.to_string_lossy().into_owned()),
@@ -343,10 +350,12 @@ pub fn removal_facts(
     if let Some(head) = worktree_head(target) {
         facts.push(AuditFact::Text("head", head));
     }
-    if let Some(changed) = changed_paths(context, target) {
-        facts.push(AuditFact::Text("changed", changed.to_string()));
+    if !its_files_are_read_by_their_own_proof {
+        if let Some(changed) = changed_paths(context, target) {
+            facts.push(AuditFact::Text("changed", changed.to_string()));
+        }
+        facts.push(AuditFact::Text("counted", COUNTED_TRACKED_ONLY.to_string()));
     }
-    facts.push(AuditFact::Text("counted", COUNTED_TRACKED_ONLY.to_string()));
     return facts;
 }
 

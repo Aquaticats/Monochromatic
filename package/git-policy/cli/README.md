@@ -2895,6 +2895,12 @@ What outlives the removal is read beside them:
 every reference outside those three namespaces,
 and every object a reflog under the repository's `logs` directory names in an entry Git's own expiry keeps,
 so the commits an amend or a rebase took off a branch stay named by that branch's reflog for as long as a collection would keep that entry.
+The proof walks against those references first.
+Only a commit or tag that none of them reaches is asked about against the reflogs:
+the expiry is asked of Git then,
+so the ordinary case,
+where every commit the worktree's own state names is reached by a branch or another surviving reference,
+asks no such question and takes no lock on another branch's reference.
 For a landed worktree,
 the lines of `FETCH_HEAD` proven to come from a network remote are filtered out before its object names are asked of,
 because fetching that commit again costs nothing;

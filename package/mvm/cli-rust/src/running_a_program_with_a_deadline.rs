@@ -39,14 +39,32 @@ use serde_json::Value;
 /// ```
 use std::env;
 
+/// Import the file type that gives one program standard input from a file.
+/// What:
+///     `std::fs::File` is an open handle to one file,
+/// borrowed from the kernel by descriptor number.
+///     Its sibling `std::io::Stdin` is this process's own standard input,
+/// which a child cannot open through `/dev/fd/0` after it is replaced.
+/// Why:
+///     The SSH call's message file is that file,
+/// opened and then unlinked so no name stays on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Import the standard-input kind.
 /// What:
 ///     `Stdio::null` gives a child an empty standard input,
-///     and `Stdio::piped` opens a pipe for caller text.
+///     `Stdio::piped` opens a pipe for caller text,
+///     and `Stdio::from(File)` names an already open file.
 ///     Their sibling `Stdio::inherit` shares this process's input.
 /// Why:
 ///     A tool without input gets an empty one,
-/// and an SSH call writes its script to a pipe.
+/// an SSH call writes its script to a pipe,
+/// and the SSH message file is an already open file its child opens as `/dev/fd/0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -335,6 +353,7 @@ pub(crate) fn run_program(
         args,
         env_entries,
         input,
+        Option::None,
         deadline_ms,
         Option::None,
     )
@@ -355,6 +374,43 @@ pub(crate) fn run_program(
 fn without_stopped_flag(pair: (ProgramAnswer, bool)) -> ProgramAnswer {
     let (answer, _stopped) = pair;
     return answer;
+}
+
+/// Run one program whose standard input is an already open file.
+/// What:
+///     `pub(crate) fn run_program_with_stdin_file` starts `executable` with `leading` and `args`,
+///     giving it `stdin_file` as standard input and no text written from this process,
+///     and answers its streams and status or the operating system's start error.
+///     Its sibling is `run_program`,
+///which writes optional text to a pipe and gives no input otherwise.
+/// Why:
+///     One SSH call opens its message file,
+///     unlinks it,
+///     and lets the child write there through `/dev/fd/0` while its own standard input reads nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramWithStdinFile(executable, leading, args, env, stdinFile, deadlineMs) { ... }
+/// ```
+pub(crate) fn run_program_with_stdin_file(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    stdin_file: File,
+    deadline_ms: Option<u64>,
+) -> Result<ProgramAnswer, std::io::Error> {
+    return run_program_with_stop(
+        executable,
+        leading,
+        args,
+        env_entries,
+        None,
+        Some(stdin_file),
+        deadline_ms,
+        None,
+    )
+    .map(without_stopped_flag);
 }
 
 /// Run one program and end its whole process tree when a signal asks it to stop.
@@ -383,6 +439,7 @@ pub(crate) fn run_program_that_ends_when_asked(
         args,
         &[],
         Option::None,
+        Option::None,
         deadline_ms,
         Some(stop),
     );
@@ -405,6 +462,7 @@ fn run_program_with_stop(
     args: &[&str],
     env_entries: &[(&str, &str)],
     input: Option<&str>,
+    stdin_file: Option<File>,
     deadline_ms: Option<u64>,
     stop: Option<fn() -> bool>,
 ) -> Result<(ProgramAnswer, bool), std::io::Error> {
@@ -413,11 +471,14 @@ fn run_program_with_stop(
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
-    if input.is_some() {
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
+    // What: the standard input the program gets, an open file, a pipe for text to write, or nothing.
+    // Why:  only a call with text needs a pipe written from this process.
+    let stdin: Stdio = match stdin_file {
+        Some(file) => Stdio::from(file),
+        None if input.is_some() => Stdio::piped(),
+        None => Stdio::null(),
+    };
+    command.stdin(stdin);
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
     for (name, value) in env_entries {
