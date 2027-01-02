@@ -191,20 +191,18 @@ fn who_for_listing(
     // ```ts
     // environment.set('MVM_VIRSH_COMMAND', JSON.stringify([script.toString()]));
     // ```
-    let virsh_command: String = serde_json::to_string(&[Value::from(
-        script.to_string_lossy().into_owned(),
-    )])
-    .expect("the stand-in path must encode as JSON");
+    let virsh_command: String =
+        serde_json::to_string(&[Value::from(script.to_string_lossy().into_owned())])
+            .expect("the stand-in path must encode as JSON");
     environment.insert(
         OsString::from("MVM_VIRSH_COMMAND"),
         OsString::from(virsh_command),
     );
     // What: the JSON array naming a qemu-img command so no host lookup runs.
     // Why:  both tool variables must be set before `tool_command` skips the PATH and Flatpak probes.
-    let qemu_img_command: String = serde_json::to_string(&[Value::from(
-        script.to_string_lossy().into_owned(),
-    )])
-    .expect("the stand-in path must encode as JSON");
+    let qemu_img_command: String =
+        serde_json::to_string(&[Value::from(script.to_string_lossy().into_owned())])
+            .expect("the stand-in path must encode as JSON");
     environment.insert(
         OsString::from("MVM_QEMU_IMG_COMMAND"),
         OsString::from(qemu_img_command),
@@ -225,10 +223,7 @@ fn who_for_listing(
         OsString::from("MVM_PROVIDER_RECORDS_DIR"),
         records.as_os_str().to_os_string(),
     );
-    environment.insert(
-        OsString::from("HOME"),
-        home.as_os_str().to_os_string(),
-    );
+    environment.insert(OsString::from("HOME"), home.as_os_str().to_os_string());
     // What: the command's caller with the libvirt listing words and its own environment.
     // Why:  the dispatcher reads every part from this value.
     //

@@ -1,0 +1,148 @@
+//! What:
+//!  Refuses a direct lookup of this process's environment,
+//!  working folder or output streams inside the provider folders that read who asked.
+//! Why:
+//!  A server answers many commands in one process,
+//!  and each command's environment,
+//!  folder and streams come from who asked.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // a scanner over the provider source folders.
+//! ```
+
+/// Gives this test binary an empty home before main.
+use monochromatic_empty_home as _;
+
+/// Import the filesystem calls that read the provider source folders.
+use std::fs;
+
+/// Import the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// A piece of code that reads this process instead of who asked,
+/// or writes this process's streams.
+/// What:
+///     `FORBIDDEN` lists the source pieces that must not stand in a provider file.
+///     Its sibling is `lookup_found_in`,
+/// which searches one source text.
+/// Why:
+///     These provider folders take every fact from `WhoAsked`,
+/// so a new process lookup fails this control.
+const FORBIDDEN: [&str; 10] = [
+    "std::env",
+    "env::var",
+    "env::current_dir",
+    "current_dir(",
+    "std::io::stdout",
+    "std::io::stderr",
+    "std::io::stdin",
+    "print!(",
+    "println!(",
+    "eprintln!(",
+];
+
+/// Find the first process lookup in one source file's code lines.
+/// What:
+///     `lookup_found_in` strips each line's comment and answers the first forbidden piece it finds.
+///     Its sibling is `FORBIDDEN`,
+/// the list it searches for.
+/// Why:
+///     A comment may name the old lookup while the code reads who asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookupFoundIn(source: string): string | undefined { ... }
+/// ```
+fn lookup_found_in(source: &str) -> Option<&'static str> {
+    // What: every line of this source file, one at a time.
+    // Why:  each line's code is checked after its comment is removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of source.split('\n')) { ... }
+    // ```
+    for line in source.lines() {
+        // What: the code part of this line before any line comment.
+        // Why:  a doc comment naming the old lookup is no lookup of its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const code = line.split('//')[0];
+        // ```
+        let code: &str = match line.find("//") {
+            // The line comment starts here, so only the part before it is code.
+            Some(at) => &line[..at],
+            // No line comment on this line, so the whole line is code.
+            None => line,
+        };
+        for token in FORBIDDEN {
+            if code.contains(token) {
+                return Some(token);
+            }
+        }
+    }
+    return Option::None;
+}
+
+/// The control sees a lookup in code and passes one named only in a comment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the scanner finds a planted lookup', () => { ... });
+/// ```
+#[test]
+fn the_scanner_finds_code_and_ignores_comments() {
+    assert_eq!(
+        lookup_found_in("let home = std::env::var(\"HOME\");"),
+        Some("std::env")
+    );
+    assert_eq!(
+        lookup_found_in("// let home = std::env::var(\"HOME\");\nlet who = asked;"),
+        None
+    );
+}
+
+/// No file of the provider folders that read who asked reads this process or writes its streams directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('no process lookup stands in a moved provider folder', () => { ... });
+/// ```
+#[test]
+fn no_moved_provider_file_reads_this_process() {
+    // What: the provider source folders inside this crate that read who asked.
+    // Why:  every file of each folder is checked for a process lookup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folders = ['podman', 'libvirt', 'utm', 'hyper_v'].map((name) => join(__dirname, '../src', name));
+    // ```
+    let folders: [&str; 4] = ["podman", "libvirt", "utm", "hyper_v"];
+    for folder_name in folders {
+        let folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join(folder_name);
+        let entries =
+            fs::read_dir(folder.as_path()).expect("the provider source folder must be readable");
+        for source_entry in entries {
+            let entry = source_entry.expect("the provider source folder must be readable");
+            let path: PathBuf = entry.path();
+            if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
+                continue;
+            }
+            let source: String = fs::read_to_string(path.as_path())
+                .expect("a provider source file must be readable");
+            let found: Option<&'static str> = lookup_found_in(source.as_str());
+            assert_eq!(
+                found,
+                None,
+                "{} must read who asked instead of {found:?}",
+                path.display()
+            );
+        }
+    }
+}

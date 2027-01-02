@@ -60,10 +60,10 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
     } = started;
     let line_mode: bool = matches!(&stdout, StdoutSink::Lines(_));
     let forward_who = match &stdout {
-        // A command moved to who asked forwards output to that caller's stream.
+        // A byte-forwarding command writes to the output of who asked.
         StdoutSink::ForwardTo(who) => Some(who.clone()),
-        // Providers not moved yet and line streaming keep the process path.
-        _ => Option::None,
+        // Line streaming hands completed lines to its callback instead.
+        StdoutSink::Lines(_) => Option::None,
     };
     let readers = start_readers(&mut child, input, line_mode, forward_who, stderr);
     let stdout_receiver = readers.stdout_receiver;

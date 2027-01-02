@@ -384,24 +384,10 @@ pub(crate) fn read_pipe_chunk<R: Read>(
 }
 
 /// Read standard output to its end,
-/// forwarding every byte and keeping only a bounded tail.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// stream.on('data', (chunk) => target.write(chunk));
-/// ```
-pub(crate) fn stream_stdout(
-    pipe: ChildStdout,
-    progress: &ReaderProgress,
-) -> StdoutStream {
-    return stream_stdout_for(&WhoAsked::of_this_process(), pipe, progress);
-}
-
-/// Read standard output to its end,
 /// forwarding every byte to the caller's output and keeping only a bounded tail.
 /// What:
 ///     `stream_stdout_for` writes every chunk to who asked's output and answers the failed write.
-///     Its sibling `stream_stdout` keeps the process value for providers not moved yet.
+///     Its sibling is the line sink that hands completed lines to a callback.
 /// Why:
 ///     Two commands in one server forward their output to their own rooms.
 ///

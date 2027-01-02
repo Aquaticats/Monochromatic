@@ -36,8 +36,18 @@ use super::windows_exec_attempt::{
     WindowsExecAttempt,
     run_windows_exec_attempt,
 };
-/// Import the standard input reader trait.
-use std::io::Read as _;
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's open standard input.
+///     Its sibling is this process's own value for other providers not moved yet.
+/// Why:
+///     A Windows exec forwards the input of who asked rather than the server's input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the clock span type for the retry pause.
 use std::time::Duration;
 
@@ -78,8 +88,12 @@ const SIGINT_EXIT_STATUS: i32 = 130;
 const TRANSIENT_SESSION_FAILURE_TEXT: &str = "The Hyper-V socket target process has ended";
 
 /// Milliseconds between the first session-open failure and the one more try.
-fn retry_delay_ms() -> u64 {
-    return positive_number(WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV, DEFAULT_RETRY_DELAY_MS);
+fn retry_delay_ms(who: &WhoAsked) -> u64 {
+    return positive_number(
+        who,
+        WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
+        DEFAULT_RETRY_DELAY_MS,
+    );
 }
 
 /// Build today's lost-command sentence.
@@ -93,11 +107,9 @@ fn lost_command_message(
     );
 }
 
-/// Read this process's whole standard input as standard base64 text.
-fn forwarded_standard_input_base64() -> String {
-    let mut bytes: Vec<u8> = Vec::new();
-    let mut input = std::io::stdin();
-    let _ = input.read_to_end(&mut bytes);
+/// Read who asked's whole standard input as standard base64 text.
+fn forwarded_standard_input_base64(who: &WhoAsked) -> String {
+    let bytes: Vec<u8> = who.read_standard_input().unwrap_or_default();
     return base64_encode(bytes.as_slice());
 }
 
@@ -134,7 +146,7 @@ pub(crate) fn run_windows_command(
     let script: String =
         windows_guest_host_script(marker.credentials_path.as_str(), inner.as_str());
     let forwarded: String = if forward_stdin {
-        forwarded_standard_input_base64()
+        forwarded_standard_input_base64(&host.who)
     } else {
         String::new()
     };
@@ -158,7 +170,7 @@ pub(crate) fn run_windows_command(
             };
             let reason: String = format!(
                 "PowerShell Direct did not open the session and start the command within {} ms{detail_tail}",
-                start_timeout_ms()
+                start_timeout_ms(&host.who)
             );
             return Err(lost_command_message(alias, name, reason.as_str()));
         }
@@ -177,7 +189,7 @@ pub(crate) fn run_windows_command(
             return Ok(SIGINT_EXIT_STATUS);
         }
         if !attempt.started && !retried && attempt.detail.contains(TRANSIENT_SESSION_FAILURE_TEXT) {
-            std::thread::sleep(Duration::from_millis(retry_delay_ms()));
+            std::thread::sleep(Duration::from_millis(retry_delay_ms(&host.who)));
             retried = true;
             continue;
         }

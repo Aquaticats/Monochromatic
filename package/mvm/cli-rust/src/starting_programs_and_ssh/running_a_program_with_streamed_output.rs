@@ -38,7 +38,7 @@ pub(crate) use streaming_a_started_program::{
     StartedProgram,
     StderrSink,
     StdoutSink,
-    start_streaming_program,
+    start_streaming_program_for,
     stream_started_program,
 };
 

@@ -283,6 +283,15 @@ pub(crate) fn command_from_variable_for(
     return parse_json_command(value.as_str());
 }
 
+/// Declare the helpers that configure a started program for who asked.
+#[path = "configuring_a_started_program.rs"]
+mod configuring_a_started_program;
+/// Export the two helpers that give a started program and a PATH lookup the caller's facts.
+pub(crate) use configuring_a_started_program::{
+    configure_command_for,
+    path_folders_for,
+};
+
 /// Build today's missing-program sentence for one configured executable and its remedy.
 /// What:
 ///     `pub(crate) fn missing_program_sentence(executable: &str, remedy: &str) -> String`

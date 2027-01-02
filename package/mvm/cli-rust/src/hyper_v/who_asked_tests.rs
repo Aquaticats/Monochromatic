@@ -98,6 +98,9 @@ use std::sync::{
 /// Import the JSON encoder that builds the command variables.
 use serde_json::Value;
 
+/// Import the real home helper for a short runtime folder.
+use monochromatic_empty_home::real_home_path;
+
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -179,6 +182,7 @@ fn who_for_destroy(
     script: &Path,
     work: &Path,
     home: &Path,
+    runtime: &Path,
 ) -> WhoAsked {
     // What: the environment of this one command.
     // Why:  its variables name its hosts file, SSH stand-in, runtime folder and root folder.
@@ -198,16 +202,13 @@ fn who_for_destroy(
         OsString::from("MVM_HOSTS_FILE"),
         hosts_file.as_os_str().to_os_string(),
     );
-    let script_words: String = serde_json::to_string(&[Value::from(
-        script.to_string_lossy().into_owned(),
-    )])
-    .expect("the stand-in path must encode as JSON");
+    let script_words: String =
+        serde_json::to_string(&[Value::from(script.to_string_lossy().into_owned())])
+            .expect("the stand-in path must encode as JSON");
     environment.insert(
         OsString::from("MVM_HOST_SSH_COMMAND"),
         OsString::from(script_words.as_str()),
     );
-    let runtime: PathBuf = root.join(format!("runtime-{name}"));
-    fs::create_dir_all(runtime.as_path()).expect("the runtime folder must be creatable");
     environment.insert(
         OsString::from("XDG_RUNTIME_DIR"),
         runtime.as_os_str().to_os_string(),
@@ -224,15 +225,9 @@ fn who_for_destroy(
         records.as_os_str().to_os_string(),
     );
     let log: PathBuf = root.join(format!("log-{name}.txt"));
-    environment.insert(
-        OsString::from("MVM_WA_LOG"),
-        log.as_os_str().to_os_string(),
-    );
+    environment.insert(OsString::from("MVM_WA_LOG"), log.as_os_str().to_os_string());
     environment.insert(OsString::from("MVM_WA_MARKER"), OsString::from(name));
-    environment.insert(
-        OsString::from("HOME"),
-        home.as_os_str().to_os_string(),
-    );
+    environment.insert(OsString::from("HOME"), home.as_os_str().to_os_string());
     // What: the command's caller with the Hyper-V destroy words and its own environment.
     // Why:  the dispatcher reads every part from this value.
     //
@@ -286,8 +281,20 @@ fn answered(who: &WhoAsked) -> Result<Answered, String> {
             stderr,
             status,
         } => Ok((stdout, stderr, status)),
+        // A help call names its own kind so the control reports which one happened.
+        Answer::Help {
+            ..
+        } => Err(String::from("the command asked for help")),
+        // A wrong command line names the parser's refusal text.
+        Answer::Refusal {
+            error,
+        } => Err(format!("the command line was refused: {error}")),
+        // A refused backend word names the sentence the dispatcher printed.
+        Answer::Backend {
+            sentence,
+        } => Err(format!("the backend was refused: {sentence}")),
         // Any other answer means the call did not reach this caller's stand-in.
-        _ => Err(String::from("the command was not answered")),
+        Answer::HandOver => Err(String::from("the command was not answered")),
     };
 }
 
@@ -329,6 +336,18 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
     let second_home: PathBuf = root.path().join("home-second");
     fs::create_dir_all(second_work.as_path()).expect("the second work folder must be creatable");
     fs::create_dir_all(second_home.as_path()).expect("the second home folder must be creatable");
+    // What: the short parent folder holding both runtime folders.
+    // Why:  the socket path must stay under the Unix socket path limit.
+    let runtime_parent: PathBuf = real_home_path("temp/agent");
+    fs::create_dir_all(runtime_parent.as_path()).expect("the runtime parent must be creatable");
+    let first_runtime: TempDir = Builder::new()
+        .prefix("wa-h1-")
+        .tempdir_in(runtime_parent.as_path())
+        .expect("the first runtime folder must be creatable");
+    let second_runtime: TempDir = Builder::new()
+        .prefix("wa-h2-")
+        .tempdir_in(runtime_parent.as_path())
+        .expect("the second runtime folder must be creatable");
     // What: the first command's caller.
     // Why:  its environment names the first hosts file, stand-in, runtime folder and name.
     let first_who: WhoAsked = who_for_destroy(
@@ -337,6 +356,7 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
         script.as_path(),
         first_work.as_path(),
         first_home.as_path(),
+        first_runtime.path(),
     );
     // What: the second command's caller.
     // Why:  its environment names the second hosts file, stand-in, runtime folder and name.
@@ -346,6 +366,7 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
         script.as_path(),
         second_work.as_path(),
         second_home.as_path(),
+        second_runtime.path(),
     );
     // What: the gate that releases both command threads together.
     // Why:  both commands must be in flight while the other answers.
@@ -414,6 +435,6 @@ fn two_commands_at_once_each_answer_from_their_own_environment() {
     for line in second_log.lines() {
         assert!(line.starts_with(&format!("beta {}", second_work.display())));
     }
-    assert!(root.path().join("runtime-alpha/mvm-host-ssh").is_dir());
-    assert!(root.path().join("runtime-beta/mvm-host-ssh").is_dir());
+    assert!(first_runtime.path().join("mvm-host-ssh").is_dir());
+    assert!(second_runtime.path().join("mvm-host-ssh").is_dir());
 }

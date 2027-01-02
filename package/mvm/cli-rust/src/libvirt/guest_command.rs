@@ -190,6 +190,7 @@ pub(crate) enum GuestCommandOutcome {
 /// async function runGuestCommand({ tool, name, shell, words }): Promise<GuestCommandOutcome> { ... }
 /// ```
 pub(crate) fn run_guest_command(
+    who: &monochromatic_who_asked_for_a_command::WhoAsked,
     tool: &VirshTool,
     name: &str,
     shell: &str,
@@ -217,6 +218,7 @@ pub(crate) fn run_guest_command(
     // What: what the launch request answered.
     // Why:  each failure kind words its own sentence, and a lost daemon hands over.
     let launch_answer: String = match agent_request(
+        who,
         tool,
         domain.as_str(),
         launch_payload.as_str(),
@@ -305,6 +307,7 @@ pub(crate) fn run_guest_command(
         // What: what this status request answered.
         // Why:  each kind either ends the wait or asks again.
         let status_answer: AgentAnswer = agent_request(
+            who,
             tool,
             domain.as_str(),
             status_payload.as_str(),
@@ -370,7 +373,7 @@ pub(crate) fn run_guest_command(
                 );
                 // What: the state libvirt reports for the domain now.
                 // Why:  a shut off, crashed or unknown domain can never answer later.
-                let state: String = domain_state(tool, domain.as_str());
+                let state: String = domain_state(who, tool, domain.as_str());
                 if state == "crashed" || state == "shut off" || state == STATE_UNKNOWN_TO_LIBVIRT {
                     let reason: String = format!("the domain is now {state}");
                     return GuestCommandOutcome::Failed {
