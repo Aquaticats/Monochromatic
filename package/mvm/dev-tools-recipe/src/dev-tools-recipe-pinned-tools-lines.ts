@@ -273,9 +273,9 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
    */
   const binDir = `${toolchainRoot}/bin`;
   /**
-   The Node binary the base recipe links at `/usr/bin/node` on Ubuntu; the
-   tar archive's own uid makes it no system program to chromapm until root
-   owns it, and a symlink outside `/usr` is refused either way.
+   The Node binary the base recipe links at `/usr/bin/node` on Ubuntu; a
+   symlink outside `/usr` is refused as no system program, and a copy here
+   stays root-owned after the normal-user setup chowns `/opt/mvm-dev-tools`.
    */
   const nodeBinary = `${DEV_TOOLS_NODE_DIR}/bin/node`;
   /**
@@ -350,7 +350,7 @@ export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourc
   return [
     `echo ${shellQuote('mvm dev tools: installing the pinned tools',)}`,
     `mkdir --parents ${dataHome} ${binDir}`,
-    `if test -L /usr/bin/node && test "$(readlink /usr/bin/node)" = ${nodeBinary}; then chown root:root ${nodeBinary} && ln --force ${nodeBinary} /usr/bin/node; fi`,
+    `if test -L /usr/bin/node && test "$(readlink /usr/bin/node)" = ${nodeBinary}; then cp --remove-destination --force ${nodeBinary} /usr/bin/node; fi`,
     ...installLines,
     `printf '%s\\n' ${shellQuote(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
     'pinned_tools_status=0',
