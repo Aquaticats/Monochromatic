@@ -18,6 +18,7 @@
 
 import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -30,6 +31,10 @@ import {
   downloadIfMissing,
   ensureVirtioWin,
 } from './image.ts';
+import {
+  GUEST_PROGRESS_BYTES,
+  GUEST_STALL_MS,
+} from './guest-disk-writes.ts';
 import { qemuImg, } from './qemu-img.ts';
 import {
   pictureOfFailure,
@@ -62,6 +67,7 @@ import {
 } from './virsh.ts';
 import {
   DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  type ShutdownWaitLimits,
   waitForShutdown,
 } from './wait-for-a-guest-to-shut-down.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
@@ -77,6 +83,25 @@ import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 const l = tagged({ tag: 'mvm', },);
 
 //region The bake
+
+/**
+ Minutes a ReactOS install may stay quiet before it is given up. The install took
+ 176.2 s on 2026-12-18, and the failed installs of 2026-12-31 and 2027-01-01
+ wrote 1.5 to 13.4 MB over 20 minutes, under the bake rate, so two minutes at
+ that rate gives a stopped guest up long before the hour bound.
+ */
+const REACTOS_INSTALL_QUIET_MINUTES = 2;
+
+/**
+ How a ReactOS install is waited for: its own two-minute quiet window at the
+ bake rate, with no least wait because it has no systemd to force a power-off.
+ */
+export const REACTOS_INSTALL_SHUTDOWN_LIMITS: ShutdownWaitLimits = {
+  ...DEFAULT_SHUTDOWN_WAIT_LIMITS,
+  leastMs: 0,
+  progressBytes: Math.round((GUEST_PROGRESS_BYTES * REACTOS_INSTALL_QUIET_MINUTES) / (GUEST_STALL_MS / MS_PER_MINUTE)),
+  stallMs: REACTOS_INSTALL_QUIET_MINUTES * MS_PER_MINUTE,
+};
 
 /**
  Unpacks the agent from its checked package.
@@ -238,11 +263,7 @@ async function install({
   try {
     await waitForShutdown({
       deadlineMs: REACTOS_INSTALL_DEADLINE_MS,
-      // No least wait: that is systemd's forced power-off, and ReactOS has none.
-      limits: {
-        ...DEFAULT_SHUTDOWN_WAIT_LIMITS,
-        leastMs: 0,
-      },
+      limits: REACTOS_INSTALL_SHUTDOWN_LIMITS,
       name,
     },);
   }
