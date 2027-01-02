@@ -31,12 +31,12 @@ use super::systems_the_recipe_prepares::{
 /// ```
 fn ubuntu_install_lines_of(packages: &[&str]) -> Vec<String> {
     // What:     The packages joined by single spaces into one shell word.
-/// Why:
-///      The loop lists every package the recipe wants.
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const word = packages.join(' ');
-/// ```
+    /// Why:
+    ///      The loop lists every package the recipe wants.
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const word = packages.join(' ');
+    /// ```
     let packages_word: String = packages.join(" ");
     // What:     The lines in one owned vector, each a fresh `String` copy,
     ///           because the joined word is a runtime value that no borrowed
@@ -79,9 +79,7 @@ fn ubuntu_install_lines_of(packages: &[&str]) -> Vec<String> {
         String::from("  fi"),
         String::from("done"),
         String::from("if test \"$missing_packages\" != ''; then"),
-        String::from(
-            "  echo \"mvm dev tools: installing Ubuntu packages$missing_packages\"",
-        ),
+        String::from("  echo \"mvm dev tools: installing Ubuntu packages$missing_packages\""),
         String::from("  if command -v systemctl >/dev/null 2>&1; then"),
         String::from(
             "    systemctl mask --now unattended-upgrades.service apt-daily.service apt-daily-upgrade.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true",
@@ -149,9 +147,7 @@ fn cachyos_install_lines_of(packages: &[&str]) -> Vec<String> {
         String::from("  fi"),
         String::from("done"),
         String::from("if test \"$missing_packages\" != ''; then"),
-        String::from(
-            "  echo \"mvm dev tools: installing CachyOS packages$missing_packages\"",
-        ),
+        String::from("  echo \"mvm dev tools: installing CachyOS packages$missing_packages\""),
         String::from(
             "  pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed $missing_packages",
         ),
@@ -176,12 +172,8 @@ fn cachyos_install_lines_of(packages: &[&str]) -> Vec<String> {
 /// ```
 pub fn dev_tools_package_install_lines_of(system: DevToolsSystem) -> Vec<String> {
     return match system {
-        DevToolsSystem::Cachyos => {
-            cachyos_install_lines_of(dev_tools_packages_of(system)),
-        }
-        DevToolsSystem::Ubuntu => {
-            ubuntu_install_lines_of(dev_tools_packages_of(system))
-        }
+        DevToolsSystem::Cachyos => cachyos_install_lines_of(dev_tools_packages_of(system)),
+        DevToolsSystem::Ubuntu => ubuntu_install_lines_of(dev_tools_packages_of(system)),
     };
 }
 

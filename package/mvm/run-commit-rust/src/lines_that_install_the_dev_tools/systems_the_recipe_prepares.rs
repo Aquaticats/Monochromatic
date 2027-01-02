@@ -74,10 +74,8 @@ pub enum DevToolsArchitecture {
 /// ```ts
 /// export const DEV_TOOLS_ARCHITECTURES: readonly DevToolsArchitecture[] = ['x64', 'arm64'];
 /// ```
-pub const DEV_TOOLS_ARCHITECTURES: &[DevToolsArchitecture] = &[
-    DevToolsArchitecture::X64,
-    DevToolsArchitecture::Arm64,
-];
+pub const DEV_TOOLS_ARCHITECTURES: &[DevToolsArchitecture] =
+    &[DevToolsArchitecture::X64, DevToolsArchitecture::Arm64];
 
 /// What:
 ///     Every system the recipe prepares,
@@ -174,7 +172,7 @@ pub fn dev_tools_packages_of(system: DevToolsSystem) -> &'static [&'static str] 
 /// virtualizationInstallLinesOf('ubuntu');
 /// ```
 pub(super) fn dev_tools_virtualization_packages_of(
-    system: DevToolsSystem,
+    system: DevToolsSystem
 ) -> &'static [&'static str] {
     return match system {
         DevToolsSystem::Cachyos => DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,

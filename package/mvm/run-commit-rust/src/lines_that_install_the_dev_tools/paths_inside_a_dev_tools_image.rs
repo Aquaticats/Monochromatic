@@ -72,8 +72,7 @@ pub const DEV_TOOLS_GUEST_SCRIPT_PATH: &str = "/root/mvm-dev-tools-recipe.sh";
 /// ```ts
 /// export const DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH = '/root/mvm-machine-traces-removal.sh';
 /// ```
-pub const DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH: &str =
-    "/root/mvm-machine-traces-removal.sh";
+pub const DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH: &str = "/root/mvm-machine-traces-removal.sh";
 
 /// What:
 ///     The temporary archive path the recipe downloads into and removes after
@@ -343,8 +342,7 @@ pub const DEV_TOOLS_CARGO_SHADOW_DIR: &str = "/opt/mvm-dev-tools/cargo-shadow";
 /// ```ts
 /// export const DEV_TOOLS_CARGO_SHADOW_BINARY = `${DEV_TOOLS_CARGO_SHADOW_DIR}/cargo-shadow`;
 /// ```
-pub const DEV_TOOLS_CARGO_SHADOW_BINARY: &str =
-    "/opt/mvm-dev-tools/cargo-shadow/cargo-shadow";
+pub const DEV_TOOLS_CARGO_SHADOW_BINARY: &str = "/opt/mvm-dev-tools/cargo-shadow/cargo-shadow";
 
 /// What:
 ///     The folder holding the `cargo` link that starts `cargo-shadow` as the
