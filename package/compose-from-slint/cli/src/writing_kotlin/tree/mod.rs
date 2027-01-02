@@ -104,16 +104,16 @@ use self::wrappers_and_models::{
 };
 
 /// What:
-/// `use super::super::element_layout_info_contribution::element_is_layout;` imports the layout check.
+/// `use super::element_layout_info_contribution::element_is_layout;` imports the layout check.
 /// Why:
 /// a component whose root is a layout places itself as a written layout does,
 /// so wrapping it in SlintPlace would apply its written x and y twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { elementIsLayout } from '../element_layout_info_contribution';
+/// import { elementIsLayout } from './element_layout_info_contribution';
 /// ```
-use super::super::element_layout_info_contribution::element_is_layout;
+use super::element_layout_info_contribution::element_is_layout;
 
 /// What:
 /// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
