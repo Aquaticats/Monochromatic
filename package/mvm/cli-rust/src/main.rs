@@ -383,6 +383,20 @@ mod beam_leftovers_answer;
 mod beam_remove_template_answer;
 
 /// What:
+///     Lists Beam templates,
+///     saves a running machine as one and removes one,
+///     and answers whether a machine still stands after a pull fails.
+/// Why:
+///     The run-commit core asks these of any provider through one shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamRunCommitPort } from './backend/beam/run-commit-port.ts';
+/// ```
+#[cfg(unix)]
+mod beam_run_commit_port;
+
+/// What:
 ///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
 ///     delete and provider-record order.
 /// Why:
