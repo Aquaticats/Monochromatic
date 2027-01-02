@@ -291,7 +291,7 @@ pub(crate) const SERVER_ARGUMENT: &str = "--internal-mvm-server";
 /// ```ts
 /// const SERVER_PROGRAM_NAME = 'mvm';
 /// ```
-const SERVER_PROGRAM_NAME: &str = "mvm";
+pub(crate) const SERVER_PROGRAM_NAME: &str = "mvm";
 
 /// The first field of the server's answer when the command was answered.
 /// What:
@@ -404,7 +404,7 @@ const SERVER_IDLE: Duration = Duration::from_secs(3 * 60 * 60);
 /// ```ts
 /// const SERVER_WAIT = 10_000;
 /// ```
-const SERVER_WAIT: Duration = Duration::from_secs(10);
+pub(crate) const SERVER_WAIT: Duration = Duration::from_secs(10);
 
 /// The protocol number of the build message.
 /// What:

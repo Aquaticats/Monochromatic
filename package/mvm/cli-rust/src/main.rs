@@ -202,25 +202,22 @@ fn main() {
     // const input = process.stdin;
     // ```
     let input_stream = std::io::stdin();
-    // What: the server door when the switch is set and this executable can be named.
-    // Why:  main owns the process's open streams; the dispatcher reads the words from who asked.
+    // What: the server door and this executable's path when it can be named.
+    // Why:  main owns the process's open streams; the dispatcher reads the words from who asked,
+    //       and shutdown names its build from the executable even without the server switch.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const streams = askedForTheServer(who) ? { output: output.fd, error: error.fd, executable: process.execPath } : undefined;
+    // const streams = { output: output.fd, error: error.fd, input: input.fd, executable: process.execPath };
     // ```
-    let server_streams = if answering_commands::server_client_answer::asked_for_the_server(&who) {
-        match std::env::current_exe() {
-            Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
-                output: output.as_fd(),
-                error: error_stream.as_fd(),
-                input: input_stream.as_fd(),
-                executable,
-            }),
-            Err(_) => None,
-        }
-    } else {
-        None
+    let server_streams = match std::env::current_exe() {
+        Ok(executable) => Some(answering_commands::server_client_answer::ClientStreams {
+            output: output.as_fd(),
+            error: error_stream.as_fd(),
+            input: input_stream.as_fd(),
+            executable,
+        }),
+        Err(_) => None,
     };
     // What:     ask this program to answer or hand over the command line.
     // Why:      help and refusals must answer without starting Node or reading the checkout's script.

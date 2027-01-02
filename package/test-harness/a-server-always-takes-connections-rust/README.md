@@ -12,8 +12,7 @@ Checks that a server started by a test always takes a new client and says someth
 - it is ending,
   and still waits for work it began.
 
-Used by the tests of `package/server-life/core-rust` against a small server built on
-`serve_until_end`
+Used by the tests of `package/server-life/core-rust` against a small server built on `serve_until_end`
 (`tests/a_server_built_on_serve_until_end_takes_connections.rs`).
 
 ## How a server's test calls it
@@ -39,9 +38,16 @@ let server = ServerUnderCheck {
     ask_to_end: &send_the_end_request,
     serves_at_once: 4,
     bound: None,
+    left_out_states: &[],
 };
 a_server_always_takes_connections(server).expect("the server always takes connections");
 ```
+
+A state may be left out by its name with a written reason in `left_out_states`.
+That is for a state the runtime itself answers,
+never for one that is hard.
+The check prints the reason and runs every other state;
+an empty reason and leaving out every state are refused.
 
 The check starts a fresh real process for each state,
 bounds every wait,

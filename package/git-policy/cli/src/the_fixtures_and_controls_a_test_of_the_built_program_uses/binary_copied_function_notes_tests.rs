@@ -60,6 +60,15 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// import { functions_index_path } from '@monochromatic-dev/waits-logs-and-checksums';
 /// ```
 use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::functions_index_path;
+/// How many paths one warning line names before the rest are left out.
+/// Why:
+///  The control compares the line with the package's own bound instead of a typed number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHARED_PATHS_NAMED } from '@monochromatic-dev/waits-logs-and-checksums';
+/// ```
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 use std::ffi::OsStr;
 /// The borrowed and owned path types and the standard streams a measured commit closes.
 /// Why:
@@ -213,14 +222,23 @@ fn repository_with_base(
     return repo;
 }
 
-/// The copy sentences a run printed,
-/// one per line.
+/// The message text of each copy warning line a run printed.
+/// Why:
+///  The built program prints warnings as JSON events,
+///  so a control reads the message a person sees from the event's own field.
 fn copy_lines(stderr: &str) -> Vec<String> {
-    return stderr
-        .lines()
-        .filter(|line| return line.contains(COPY_PHRASE))
-        .map(String::from)
-        .collect();
+    let mut messages: Vec<String> = Vec::new();
+    for line in stderr.lines() {
+        if !line.contains(COPY_PHRASE) {
+            continue;
+        }
+        let event: serde_json::Value = serde_json::from_str(line).expect("a copy warning is JSON");
+        let message: &str = event["message"]
+            .as_str()
+            .expect("a copy warning holds its message");
+        messages.push(String::from(message));
+    }
+    return messages;
 }
 
 /// Run a commit of one newly written path and answer what the caller saw.
@@ -455,10 +473,160 @@ fn a_missing_index_still_compares_one_commit_and_no_worktree_index_is_read() {
     );
     let both_said: String = stderr_of(&both);
     assert_eq!(both.code, Some(0), "{both_said}");
-    assert_eq!(copy_lines(both_said.as_str()).len(), 2, "{both_said}");
-    assert!(both_said.contains("package/a/src/first.rs"), "{both_said}");
-    assert!(both_said.contains("package/a/src/second.rs"), "{both_said}");
+    let both_lines: Vec<String> = copy_lines(both_said.as_str());
+    assert_eq!(both_lines.len(), 1, "{both_said}");
+    assert_eq!(
+        both_lines[0],
+        "`first` in package/a/src/first.rs:1 is the same, word for word, as `second` in package/a/src/second.rs:1. Use one of them, or move it into a package both use."
+    );
     remove_settled(&fixture_two);
+}
+
+/// New places stand first and the place the body stood at before stands last,
+/// all on one line with today's advice.
+#[test]
+fn the_new_places_come_first_and_where_it_stood_before_comes_last() {
+    let fixture: Fixture = fixture("copied-function-new-then-old");
+    let source: String = rust_function("seek", 71);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[
+            ("package/b/src/y.rs", source.as_str()),
+            ("package/b/src/z.rs", source.as_str()),
+        ],
+    );
+    let main_index: PathBuf = index_path(repo.as_path());
+    let y_place: IndexedFile = indexed_place(
+        "package/b/src/y.rs",
+        Language::Rust,
+        "seek",
+        source.as_str(),
+    );
+    let z_place: IndexedFile = indexed_place(
+        "package/b/src/z.rs",
+        Language::Rust,
+        "seek",
+        source.as_str(),
+    );
+    write_index(main_index.as_path(), &[y_place, z_place], b"main");
+    write_file(repo.as_path(), "package/a/src/c.rs", source.as_str());
+    write_file(repo.as_path(), "package/a/src/a.rs", source.as_str());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/a/src/a.rs", "package/a/src/c.rs"],
+    );
+    let observed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=next",
+            "--",
+            "package/a/src/a.rs",
+            "package/a/src/c.rs",
+        ],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    let lines: Vec<String> = copy_lines(said.as_str());
+    assert_eq!(lines.len(), 1, "{said}");
+    assert_eq!(
+        lines[0],
+        "`seek` in package/a/src/a.rs:1 is the same, word for word, as `seek` in package/a/src/c.rs:1, `seek` in package/b/src/y.rs:1 and `seek` in package/b/src/z.rs:1. Use the one that is there, or move it into a package both use."
+    );
+    remove_settled(&fixture);
+}
+
+/// A function moved from one file to another inside one commit says nothing.
+#[test]
+fn a_function_moved_inside_one_commit_stays_silent() {
+    let fixture: Fixture = fixture("copied-function-move");
+    let source: String = rust_function("seek", 91);
+    let repo: PathBuf = repository_with_base(
+        &fixture,
+        "repo",
+        &[("package/a/src/old.rs", source.as_str())],
+    );
+    let main_index: PathBuf = index_path(repo.as_path());
+    let place: IndexedFile = indexed_place(
+        "package/a/src/old.rs",
+        Language::Rust,
+        "seek",
+        source.as_str(),
+    );
+    write_index(main_index.as_path(), &[place], b"main");
+    std::fs::remove_file(repo.join("package/a/src/old.rs")).expect("the old file goes");
+    write_file(repo.as_path(), "package/a/src/new.rs", source.as_str());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "package/a/src/old.rs", "package/a/src/new.rs"],
+    );
+    let observed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=move",
+            "--",
+            "package/a/src/old.rs",
+            "package/a/src/new.rs",
+        ],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(
+        copy_lines(said.as_str()).is_empty(),
+        "a move within one commit names no copy: {said}"
+    );
+    remove_settled(&fixture);
+}
+
+/// One body in more places than a line names keeps the first places and leaves the count out.
+#[test]
+fn places_beyond_the_shared_bound_are_left_out_with_no_count() {
+    let fixture: Fixture = fixture("copied-function-bound");
+    let source: String = rust_function("seek", 81);
+    let repo: PathBuf = repository_with_base(&fixture, "repo", &[]);
+    let mut paths: Vec<String> = Vec::new();
+    for index in 0..SHARED_PATHS_NAMED + 2 {
+        let relative: String = format!("package/a/src/f{index:03}.rs");
+        write_file(repo.as_path(), relative.as_str(), source.as_str());
+        paths.push(relative);
+    }
+    let mut add_arguments: Vec<&str> = vec!["add", "--"];
+    for path in &paths {
+        add_arguments.push(path.as_str());
+    }
+    git(&fixture, repo.as_path(), add_arguments.as_slice());
+    let mut commit_arguments: Vec<&str> = vec!["commit", "--quiet", "--message=next", "--"];
+    for path in &paths {
+        commit_arguments.push(path.as_str());
+    }
+    let observed: Observed = run_commit(&fixture, repo.as_path(), commit_arguments.as_slice());
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    let lines: Vec<String> = copy_lines(said.as_str());
+    assert_eq!(lines.len(), 1, "{said}");
+    let mut named: Vec<String> = Vec::new();
+    for index in 0..SHARED_PATHS_NAMED {
+        named.push(format!("`seek` in package/a/src/f{index:03}.rs:1"));
+    }
+    let expected: String = format!(
+        "{} is the same, word for word, as {} and more. Use one of them, or move it into a package both use.",
+        named[0],
+        named[1..].join(", ")
+    );
+    assert_eq!(lines[0], expected);
+    for index in SHARED_PATHS_NAMED..SHARED_PATHS_NAMED + 2 {
+        let absent: String = format!("package/a/src/f{index:03}.rs");
+        assert!(!lines[0].contains(absent.as_str()), "{said}");
+    }
+    remove_settled(&fixture);
 }
 
 /// Each hit is checked in the committer's own tree:

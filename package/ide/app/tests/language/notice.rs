@@ -149,13 +149,14 @@ fn a_server_that_offers_everything_gives_no_entry() {
     assert_eq!(probe.notice(), None);
 }
 
-/// A running server that does not announce inlay hints is named,
-///  and hover and definitions are not blamed on it.
+/// A running server that does not announce inlay hints gives no entry:
+///  most languages have none,
+///  and nobody can repair that.
 #[test]
-fn a_server_without_inlay_hints_is_named() {
+fn a_server_without_inlay_hints_gives_no_entry() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "notice::a_server_without_inlay_hints_is_named",
+            "notice::a_server_without_inlay_hints_gives_no_entry",
             support::standard,
         );
         return;
@@ -166,14 +167,11 @@ fn a_server_without_inlay_hints_is_named() {
     );
     probe.open(&root.join("file.scripted"), "alpha\n");
     probe.until_ready();
-    probe.wait_for("the entry for a server without hints");
-    while !(probe.notice().is_some()) {
-        probe.step();
+    for _ in 0..10 {
+        probe.poll();
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    assert_eq!(
-        probe.notice().as_deref(),
-        Some("Inlay hints are not offered by scripted-ls, so none are shown.")
-    );
+    assert_eq!(probe.notice(), None);
 }
 
 /// A hint request the server answers with an error is named,
