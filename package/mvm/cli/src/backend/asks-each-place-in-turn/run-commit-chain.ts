@@ -54,6 +54,8 @@ import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
+import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
+import { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
 import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
@@ -275,6 +277,24 @@ async function buildRunCommitAttempts({
     root,
     words: args.words,
   },);
+  const needsOfJob = await runCommitNeedsOf({
+    ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
+    root,
+    words: args.words,
+  },);
+  const systemNeeds = [
+    ...(needsOfJob.needsDesktop ? ['desktop',] as const : []),
+    ...(needsOfJob.needsQmlRuntime ? ['qml',] as const : []),
+    ...(needsOfJob.reasons.pinnedTools.length > 0 ? ['pinned-tools',] as const : []),
+  ];
+  const systemExclusions = providersWithoutTheNeed({
+    needs: systemNeeds,
+    providers: ['libvirt', 'beam', 'gcloud', 'aws', 'podman', 'beam-container', 'gcloud-run',],
+  },);
+  for (const [provider, reason] of systemExclusions) {
+    if (!exclusions.has(provider,))
+      exclusions.set(provider, reason,);
+  }
   if (kind === 'container') {
     for (const reason of exclusions.values())
       notePassover(reason,);

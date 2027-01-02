@@ -14,6 +14,7 @@ import {
   createGcloudRunCommitPort,
   keepingNoNewTemplate,
   providersWithoutTheNeed,
+  refuseANeedTheProviderLacks,
 } from '../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -83,6 +84,29 @@ await describe({
           providers: ['gcloud', 'beam', 'ovh', 'hetzner',],
         },).keys(),],).toEqual(['beam', 'hetzner',],);
         expect(providersWithoutTheNeed({ needs: ['own-kernel',], providers: ['beam', 'hetzner',], },).size,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'leaves out a provider whose system lacks the desktop packages and names both systems',
+      fn: async () => {
+        expect([...providersWithoutTheNeed({
+          needs: ['desktop',],
+          providers: ['beam', 'beam-container', 'gcloud', 'libvirt', 'aws',],
+        },).keys(),],).toEqual(['beam', 'beam-container',],);
+        let caught: unknown;
+        try {
+          refuseANeedTheProviderLacks({ needs: ['desktop',], provider: 'beam', },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        const message = (caught as Error).message;
+        expect(message,).toContain('Ubuntu 24.04',);
+        expect(message,).toContain('Ubuntu 26.04',);
+        expect(message,).toContain('--backend gcloud',);
+        expect(message,).toContain('--backend libvirt',);
+        expect(message,).toContain('--backend auto',);
       },
     },),
     ...[

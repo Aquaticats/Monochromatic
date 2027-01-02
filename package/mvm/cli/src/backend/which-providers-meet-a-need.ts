@@ -15,6 +15,123 @@ import type { BackendKind, } from './types.ts';
 //region What providers lack
 
 /**
+ A need a run-commit machine's package system decides: its desktop packages,
+ its QML runtime or the repository's pinned build tools.
+ */
+export type SystemNeed = 'desktop' | 'pinned-tools' | 'qml';
+
+/**
+ Any need the provider rules answer, a virtual-machine need or a system need.
+ */
+export type ProviderNeed = SystemNeed | VirtualMachineNeed;
+
+/**
+ One provider image's system, ordered by its Ubuntu release number so a need
+ asks for a least release rather than a list of providers.
+ */
+type ProviderSystem = {
+  readonly name: string;
+  readonly order: number;
+};
+
+/**
+ The system each provider's image runs, in the one place that answers whether
+ its packages exist. Beam and Beam's container run stock Ubuntu images whose
+ releases the backend documents; the other Linux providers boot Ubuntu 26.04.
+ */
+const SYSTEM_OF_PROVIDER: ReadonlyMap<BackendKind, ProviderSystem> = new Map([
+  ['aws', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['beam', { name: 'Ubuntu 24.04', order: 2404, },],
+  ['beam-container', { name: 'Ubuntu 22.04', order: 2204, },],
+  ['gcloud', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['gcloud-run', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['hetzner', { name: 'Ubuntu 24.04', order: 2404, },],
+  ['hyper-v', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['libvirt', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['ovh', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['podman', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['utm', { name: 'Ubuntu 26.04', order: 2604, },],
+],);
+
+/**
+ The system and least release each package-system need asks for.
+ */
+const SYSTEM_NEED: ReadonlyMap<SystemNeed, ProviderSystem> = new Map([
+  ['desktop', { name: 'Ubuntu 26.04', order: 2604, },],
+  ['pinned-tools', { name: 'Ubuntu 24.04', order: 2404, },],
+  ['qml', { name: 'Ubuntu 24.04', order: 2404, },],
+],);
+
+/**
+ Order a refusal lists providers that meet a package-system need.
+ */
+const PROVIDER_ORDER_FOR_A_SYSTEM_NEED: readonly BackendKind[] = [
+  'gcloud',
+  'libvirt',
+  'ovh',
+  'aws',
+  'beam',
+  'hetzner',
+  'beam-container',
+  'podman',
+  'gcloud-run',
+  'hyper-v',
+  'utm',
+];
+
+/**
+ Whether a word names a package-system need.
+
+ @param need - candidate need word
+
+ @returns whether the need asks for packages a system release supplies
+ */
+function isSystemNeed(need: ProviderNeed,): need is SystemNeed {
+  return SYSTEM_NEED.has(need as SystemNeed,);
+}
+
+/**
+ Why one provider cannot meet one package-system need, when its image's system
+ is older than the needed release; undefined when it meets the need.
+
+ @param provider - provider whose image runs a system
+
+ @param need - package-system need
+
+ @returns one sentence saying which system it has and which one the need wants
+ */
+function systemNeedReason(provider: BackendKind, need: SystemNeed,): string | undefined {
+  const system = SYSTEM_OF_PROVIDER.get(provider,);
+  const wanted = SYSTEM_NEED.get(need,);
+  if ((system === undefined) || (wanted === undefined) || (system.order >= wanted.order))
+    return undefined;
+  return `${provider} was left out because the job needs the ${need === 'pinned-tools' ? 'pinned tools' : need}, and its image runs ${system.name} while that need wants ${wanted.name}`;
+}
+
+/**
+ The providers a package-system need can go to, in refusal order.
+
+ @param need - package-system need
+
+ @returns the words a refusal names
+ */
+function providersMeetingSystemNeed(need: SystemNeed,): string {
+  const wanted = SYSTEM_NEED.get(need,);
+  const words: string[] = [];
+  for (const provider of PROVIDER_ORDER_FOR_A_SYSTEM_NEED) {
+    const system = SYSTEM_OF_PROVIDER.get(provider,);
+    if ((wanted !== undefined) && (system !== undefined) && (system.order >= wanted.order))
+      words.push(`--backend ${provider}`,);
+  }
+  if (words.length > 0)
+    words.push('--backend auto',);
+  const last = words.at(-1,);
+  return (words.length <= 1)
+    ? (last ?? '')
+    : `${words.slice(0, -1,).join(', ',)} and ${last ?? ''}`;
+}
+
+/**
  Why a provider cannot meet a need, by need and provider. A pair that is absent
  was not found to be lacking.
 
@@ -115,7 +232,7 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
   needs,
   providers,
 }: {
-  readonly needs: readonly VirtualMachineNeed[];
+  readonly needs: readonly ProviderNeed[];
   readonly providers: readonly TProvider[];
 },): ReadonlyMap<TProvider, string> {
   /**
@@ -127,8 +244,10 @@ export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
       /**
        Why this provider cannot meet this need, or undefined.
        */
-      const reason = WHY_A_PROVIDER_LACKS_A_NEED.get(need,)
-        ?.get(provider,);
+      const reason = isSystemNeed(need,)
+        ? systemNeedReason(provider, need,)
+        : WHY_A_PROVIDER_LACKS_A_NEED.get(need,)
+          ?.get(provider,);
       if (reason !== undefined) {
         lacking.set(
           provider,
@@ -159,7 +278,7 @@ export function refuseANeedTheProviderLacks({
   needs = [],
   provider,
 }: {
-  readonly needs?: readonly VirtualMachineNeed[];
+  readonly needs?: readonly ProviderNeed[];
   readonly provider: BackendKind;
 },): void {
   /**
@@ -176,7 +295,9 @@ export function refuseANeedTheProviderLacks({
      */
     const canMeet = needs
       .map(function providersFor(need,) {
-        return PROVIDERS_THAT_MEET_A_NEED.get(need,) ?? '';
+        return isSystemNeed(need,)
+          ? providersMeetingSystemNeed(need,)
+          : (PROVIDERS_THAT_MEET_A_NEED.get(need,) ?? '');
       },)
       .find(function nonEmpty(text,) {
         return text !== '';
