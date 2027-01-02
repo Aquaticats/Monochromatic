@@ -91,9 +91,9 @@ pub enum ConnectionAnswer<T> {
 /// ```ts
 /// function answerConnection<T>(slot: T | null): ConnectionAnswer<T>
 /// ```
-pub fn answer_connection<T>(slot: Option<T>) -> ConnectionAnswer<T> {
-    return match slot {
-        Some(slot) => ConnectionAnswer::Serve(slot),
+pub fn answer_connection<T>(place: Option<T>) -> ConnectionAnswer<T> {
+    return match place {
+        Some(place) => ConnectionAnswer::Serve(place),
         None => ConnectionAnswer::Refuse(BUSY_REFUSAL),
     };
 }
