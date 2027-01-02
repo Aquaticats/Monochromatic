@@ -1228,6 +1228,36 @@
         "path": "package/config/typescript"
       }
     },
+    "package/claude-code-plugin/hooks-answered-by-one-service": {
+      "@monochromatic-dev/claude-code-plugin-hook-type": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/hook-type"
+      },
+      "@monochromatic-dev/claude-code-plugin-source": {
+        "kind": "workspace",
+        "path": "package/claude-code-plugin/source"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/claude-code-plugin/prompt-time": {
       "@monochromatic-dev/claude-code-plugin-source": {
         "kind": "workspace",
@@ -1370,6 +1400,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/pi-plugin-guardrail": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/guardrail"
       },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
