@@ -127,6 +127,13 @@ class WholeWindowFoldersWiringTest {
     private fun countText(text: String): Int =
         composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().size
 
+    /** Count of nodes that show [text] or speak it, since a generated button draws no separate text node. */
+    private fun countSpoken(text: String): Int =
+        composeTestRule.onAllNodes(
+            hasText(text) or androidx.compose.ui.test.hasContentDescription(text),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size
+
     /** Two invented folders, each with one song. */
     private fun twoFolders(): List<Track> = listOf(
         Track(uri = "content://invented/tree/alpha/document/0", displayPath = "Alpha/${titleOf(0)}.mp3"),
@@ -166,9 +173,7 @@ class WholeWindowFoldersWiringTest {
         assertTrue("the folder names show, found Beta", countText("Beta") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        val nodes = composeTestRule.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true).fetchSemanticsNodes()
-        val words = composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { n -> (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty() + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()) }
-        assertTrue("the songs are back once Back closed the list; words=$words", countText(titleOf(0)) >= 1)
+        assertTrue("the songs are back once Back closed the list", countSpoken(titleOf(0)) >= 1)
     }
 
     /** Tapping a folder name in the open list selects its folder and closes the list. */
@@ -184,7 +189,7 @@ class WholeWindowFoldersWiringTest {
         composeTestRule.onNode(hasText("Beta"), useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         assertEquals("Beta became the shown page", 1, controller.uiState.selectedPage)
-        assertTrue("the folder's song shows after the pick closes", countText(titleOf(1)) >= 1)
+        assertTrue("the folder's song shows after the pick closes", countSpoken(titleOf(1)) >= 1)
     }
 
     /** The unfolded window lists the folders in the app's lazy list, with headings and the current folder marked. */

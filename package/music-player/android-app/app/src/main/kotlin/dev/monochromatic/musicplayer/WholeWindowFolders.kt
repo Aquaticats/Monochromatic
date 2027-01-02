@@ -98,12 +98,8 @@ internal fun wholeWindowFolders(
     val scope: CoroutineScope = rememberCoroutineScope()
     /** Whether the window is narrow enough that the picker stands in place of the songs, by the window's own width. */
     val narrow: Boolean = !window.state.unfolded.value
-    println("WOF narrow=$narrow pickerOpen=$pickerOpen sections=${model.sections.size} assigned=${window.state.assignedWidth}")
     /** The picker on the narrow window is closed by Back, as on the hand-written cover. */
-    BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) {
-        println("WOF BACK fired")
-        actions.onToggleFolderPicker()
-    }
+    BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll
     window.folderNames.scope = scope
     SideEffect {
