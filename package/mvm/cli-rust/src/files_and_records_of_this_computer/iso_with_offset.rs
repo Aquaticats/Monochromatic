@@ -31,7 +31,7 @@ use jiff::tz::TimeZone;
 /// ```
 pub(crate) fn iso_with_offset(moment: Timestamp) -> String {
     return moment
-        .to_zoned(TimeZone::system())
+        .to_zoned_datetime(TimeZone::system())
         .strftime("%Y-%m-%dT%H:%M:%S%:z")
         .to_string();
 }
