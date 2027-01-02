@@ -186,6 +186,11 @@ export type GcloudRegionQuotaRefusal = {
    Region the refusal named, or empty text when the answer named none.
    */
   readonly region: string;
+  /**
+   Present and true when the refusal named a limit of zero, which no wait can
+   free; absent when the limit was above zero or could not be read.
+   */
+  readonly zeroLimit?: boolean;
 };
 
 /**
@@ -316,6 +321,53 @@ export function regionNamedInQuotaRefusal(text: string,): string {
 }
 
 /**
+ Whether a quota refusal names a limit of zero after `Limit:`.
+
+ @param text - the command's combined words
+
+ @returns whether the limit named is zero
+
+ @example
+ ```ts
+ quotaRefusalNamesZeroLimit("Quota 'GPUS_PER_GPU_FAMILY' exceeded. Limit: 0.0 in region australia-southeast2"); // true
+ ```
+ */
+function quotaRefusalNamesZeroLimit(text: string,): boolean {
+  /**
+   Lower-cased text, so the marker matches however the answer capitalizes it.
+   */
+  const lower = text.toLowerCase();
+  /**
+   Marker before the limit number.
+   */
+  const marker = 'limit:';
+  /**
+   Where the marker stands, or -1 when absent.
+   */
+  const at = lower.indexOf(marker,);
+  if (at === (-1))
+    return false;
+  /**
+   Text after the marker, without the spaces before the number.
+   */
+  const rest = text.slice(at + marker.length,)
+    .trimStart();
+  for (let end = 0; end < rest.length; end += 1) {
+    /**
+     Character at the end cursor.
+     */
+    const c = rest.charAt(end,);
+    if (!(((c >= '0') && (c <= '9')) || (c === '.'))) {
+      return (end > 0) && (Number(rest.slice(
+        0,
+        end,
+      ),) === 0);
+    }
+  }
+  return (rest !== '') && (Number(rest,) === 0);
+}
+
+/**
  Whether a quota refusal names the graphics-card quota, such as
  `NVIDIA_T4_GPUS`. A card quota belongs to the whole project in its region, so
  no other machine type or model is offered and the create waits instead.
@@ -346,7 +398,9 @@ export function isGraphicsCardQuotaRefusal(answer: GcloudAnswer,): boolean {
  A refusal for one family in one region leaves other families and regions with
  room, so the caller moves to its next priced option. A refusal for the whole
  project's processors, or one this code cannot attribute to a smaller quota,
- keeps the project quota wait.
+ keeps the project quota wait. A refusal whose limit is zero is returned as a
+ region quota carrying `zeroLimit`, even for graphics cards or the whole
+ project, because no wait can free it.
 
  @param answer - what the failed command answered
 
@@ -376,13 +430,18 @@ export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRe
    Lower-cased metric, checked for the project-wide quota name.
    */
   const lowerMetric = metric.toLowerCase();
-  if (lowerMetric.includes('all_regions',))
+  /**
+   Whether the refusal named a limit of zero, which no wait can free.
+   */
+  const zeroLimit = quotaRefusalNamesZeroLimit(text,);
+  if ((!zeroLimit) && lowerMetric.includes('all_regions',))
     return NO_OPTION_QUOTA_REFUSAL;
-  if (lowerMetric.includes('gpu',) || lowerMetric.includes('accelerator',))
+  if ((!zeroLimit) && (lowerMetric.includes('gpu',) || lowerMetric.includes('accelerator',)))
     return NO_OPTION_QUOTA_REFUSAL;
   return {
     metric,
     region: regionNamedInQuotaRefusal(text,),
+    ...(zeroLimit ? { zeroLimit: true, } : {}),
   };
 }
 

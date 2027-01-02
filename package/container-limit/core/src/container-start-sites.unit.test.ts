@@ -404,6 +404,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/run-commit-rust/src/what_a_command_needs/tool_words.rs',
     // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
     'package/mvm/cli-rust/src/answering_commands/which_backend_answers_a_command.rs',
+    // One row for each provider with what it offers; `podman` is one of them, and it starts no container.
+    'package/mvm/cli-rust/src/which_provider_meets_a_need/provider_offers.rs',
     // The crate's top file names the folder of each provider; `podman` is one of them, and it starts no container.
     'package/mvm/cli-rust/src/main.rs',
     // The Podman folder's own list of its files and what each answers; it starts no container.
@@ -426,6 +428,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli-rust/tests/podman_exec.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
     'package/mvm/cli-rust/src/files_and_records_of_this_computer/reading_provider_records.rs',
+    // Lists every provider a machine record may name; `podman` is one of them.
+    'package/mvm/cli-rust/src/files_and_records_of_this_computer/provider_record.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.
