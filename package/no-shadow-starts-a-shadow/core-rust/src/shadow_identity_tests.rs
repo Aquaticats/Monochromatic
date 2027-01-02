@@ -1,4 +1,4 @@
-//! The unit tests of `shadow_identity.rs`:
+//! The unit tests of the identity rule:
 //! reading the identity out of a program file,
 //! following launcher records,
 //! vetting a chosen program,
@@ -29,14 +29,18 @@ use std::process::{
 /// and a name for it keeps the count of looks and the pause between two of them from being written out twice.
 use std::time::Duration;
 
-use crate::shadow_identity::StartName;
-use crate::shadow_identity::start_name_directory::ABANDONED_AFTER_FOR_TESTS;
-use crate::shadow_identity::start_name_directory::RootChoice;
-use crate::shadow_identity::start_name_directory::START_FOLDER_PREFIX_FOR_TESTS;
-use crate::shadow_identity::start_name_directory::forget_opened_start_folders_for_test;
-use crate::shadow_identity::start_name_directory::opened_start_folders_for_test;
-use crate::shadow_identity::start_name_directory::use_root_for_test;
-use crate::shadow_identity::{
+use crate::StartName;
+use crate::a_file_nothing_may_open::{
+    AFileNothingMayOpen,
+    a_file_nothing_may_open,
+};
+use crate::start_name_directory::ABANDONED_AFTER_FOR_TESTS;
+use crate::start_name_directory::RootChoice;
+use crate::start_name_directory::START_FOLDER_PREFIX_FOR_TESTS;
+use crate::start_name_directory::forget_opened_start_folders_for_test;
+use crate::start_name_directory::opened_start_folders_for_test;
+use crate::start_name_directory::use_root_for_test;
+use crate::{
     ARRIVAL_EXIT_CODE,
     ARRIVAL_VARIABLE,
     Arrival,
@@ -69,7 +73,18 @@ use crate::shadow_identity::{
     unreadable_file_sentence,
     vet,
 };
-use crate::test_scratch::scratch;
+
+/// What:
+/// `fn scratch() -> tempfile::TempDir` makes a scratch folder beside the build output for one test,
+/// removed when the returned guard drops.
+/// Why:
+/// No test writes under `/tmp`,
+/// and the build output is this crate's own scratch place.
+fn scratch() -> tempfile::TempDir {
+    // What: `tempfile::tempdir_in` makes one empty folder under the build output's test scratch folder.
+    // Why: the folder is removed when the guard goes, however the test ends.
+    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a scratch directory");
+}
 
 /// The running test program,
 /// which carries the identity because it links this crate.
@@ -1774,136 +1789,6 @@ fn a_program_that_cannot_be_read_is_still_started_by_its_path() {
 }
 
 /// What:
-/// `pub(crate) struct AFileNothingMayOpen` is a folder whose own mode denies every search,
-/// with an executable program written inside it,
-/// and it gives the folder its search bit back when the value goes.
-/// Why:
-/// A folder that denies the search is the one fixture that makes both of the check's opens fail:
-/// a name inside such a folder cannot be resolved,
-/// and opening by `O_PATH` resolves the name first (`src/shadow_identity/vetted_program.rs`),
-/// so the arm that carries both of the system's answers is reached rather than written out (issue 6764).
-/// The mode has to be put back before the caller's scratch folder is removed,
-/// because a folder nothing may search cannot be read or emptied.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AFileNothingMayOpen = { program: string }  // chmod 0o000 on the folder until the value goes
-/// ```
-pub(crate) struct AFileNothingMayOpen {
-    /// The folder whose mode this value puts back,
-    /// kept so the value can be dropped without the caller passing it in again.
-    denied: PathBuf,
-    /// What:
-    /// `program` is the path of the program written inside the folder nothing may search.
-    /// Why:
-    /// Every caller hands this path to the check and prints the same path in the message it reads.
-    pub(crate) program: PathBuf,
-}
-
-/// What:
-/// `impl Drop for AFileNothingMayOpen` gives the folder its search bit back.
-/// Why:
-/// The caller's scratch folder cannot be removed while the folder inside it denies the search,
-/// and a value that lives for one test must leave nothing behind when that test ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no counterpart: TS runs no code when a value goes out of scope
-/// ```
-impl Drop for AFileNothingMayOpen {
-    /// Writes the mode back,
-    /// and drops a failure to write it:
-    /// the test's own checks have already run,
-    /// and a panic here would end a test that already passed.
-    fn drop(&mut self) {
-        // What:     `fs::set_permissions(&self.denied, fs::Permissions::from_mode(0o700))` writes the mode `0o700`
-        //           onto the folder, which is the search, read and write bits for this account alone.
-        // Why:      Removing the caller's scratch folder reads the folder below it, and only the search bit allows that.
-        // Gotcha:   the answer is bound and dropped, so a refused write is not a panic inside `drop`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { chmodSync(denied, 0o700) } catch { /* the test has already reported */ }
-        // ```
-        let _given_back: std::io::Result<()> =
-            fs::set_permissions(&self.denied, fs::Permissions::from_mode(0o700));
-    }
-}
-
-/// What:
-/// `pub(crate) fn a_file_nothing_may_open(folder: &tempfile::TempDir) -> Option<AFileNothingMayOpen>` writes an
-/// executable program in a folder whose mode denies every search,
-/// inside the scratch folder it is given,
-/// and answers the guard that gives that folder its mode back.
-/// Why:
-/// This is the fixture of issue 6764:
-/// the open as a file and the open by path only both answer `EACCES`,
-/// which no other fixture of this crate reaches.
-/// `None` is the answer for an account the mode does not deny,
-/// which is what `root` is,
-/// so a control that reads `None` reports that it did not run instead of failing on a refusal that never came.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aFileNothingMayOpen(folder: string): AFileNothingMayOpen | undefined
-/// ```
-pub(crate) fn a_file_nothing_may_open(folder: &tempfile::TempDir) -> Option<AFileNothingMayOpen> {
-    // What:     `.join("folder-nothing-may-search")` names the folder below the scratch folder, and the name says
-    //           what its mode does, so a folder left behind in the scratch root explains itself.
-    // Why:      The program has to sit inside a folder of its own, so putting this mode on the scratch folder itself
-    //           would take away the folder the caller still needs.
-    let denied: PathBuf = folder.path().join("folder-nothing-may-search");
-    // What:     `fs::create_dir(&denied)` makes that one folder, and `.expect(...)` ends the test with the reason when
-    //           the file system refuses.
-    // Why:      A name inside a folder that is not there answers `ENOENT`, which is the refusal of another arm.
-    fs::create_dir(&denied).expect("make the folder that denies the search");
-    // What:     `.join("program")` is the program's path inside that folder.
-    // Why:      The check is given exactly this path, and the name is all the file needs to have: the modes refuse the
-    //           open before anything reads the bytes.
-    let program: PathBuf = denied.join("program");
-    // What:     `fs::write(&program, b"#!/bin/sh\n")` writes a whole file in one call; `b"..."` is a byte literal, a
-    //           borrowed slice of bytes rather than text.
-    // Why:      A file stands at the path, so only the modes refuse it, which is the state this fixture is about.
-    fs::write(&program, b"#!/bin/sh\n").expect("write the program inside the folder");
-    // What:     `fs::Permissions::from_mode(0o755)` builds a set of permissions from the mode number `0o755`, which
-    //           gives this account the read, write and execute bits.
-    // Why:      The file is the program the check would accept if the folder let it be reached, so nothing but the
-    //           folder's mode refuses this start.
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755))
-        .expect("make the program executable");
-    // What:     the same call with `0o000` clears every bit of the folder.
-    // Why:      Without the search bit no name inside the folder can be resolved, so `File::open` and the `O_PATH`
-    //           open both answer `EACCES`.
-    fs::set_permissions(&denied, fs::Permissions::from_mode(0o000))
-        .expect("close the folder to every search");
-    // What:     `fs::File::open(&program).is_err()` asks whether this account is refused, which is the state the
-    //           fixture exists for.
-    // Why:      `root` reads a file through any mode, and a control that ran as `root` would otherwise fail on a
-    //           refusal this machine cannot make.
-    let refused: bool = fs::File::open(&program).is_err();
-    if !refused {
-        // What:     the same call with `0o700` gives the search bit back to this account alone.
-        // Why:      The scratch folder cannot be removed while the folder below it denies the search, and the absent
-        //           answer below carries no value that would give the bit back.
-        fs::set_permissions(&denied, fs::Permissions::from_mode(0o700))
-            .expect("open the folder again");
-        // What:     `None` is the absent case of `Option`, the sibling of the present `Some(...)` below.
-        // Why:      The caller then reports that the control did not run.
-        return None;
-    }
-    // What:     `Some(AFileNothingMayOpen { denied, program })` is the present case of `Option`, holding the folder
-    //           whose mode the value puts back and the program's path for the caller.
-    // Why:      The path is what the caller checks and prints, and the guard is what leaves the caller's scratch
-    //           folder removable.
-    // Gotcha:   the guard restores the mode when it goes, so it has to be declared after the caller's scratch folder,
-    //           or the folder is removed first and the mode is written to a path nothing stands at.
-    return Some(AFileNothingMayOpen {
-        denied,
-        program,
-    });
-}
-
-/// What:
 /// `a_file_that_cannot_be_opened_either_way_is_named_by_the_caller_and_not_by_the_checks_own_words` reads the refusal
 /// the check answers when both of its opens are denied,
 /// and asks that the system's answers carry no path.
@@ -1916,7 +1801,7 @@ pub(crate) fn a_file_nothing_may_open(folder: &tempfile::TempDir) -> Option<AFil
 fn a_file_that_cannot_be_opened_either_way_is_named_by_the_caller_and_not_by_the_checks_own_words()
 {
     let folder: tempfile::TempDir = scratch();
-    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(&folder);
+    let made: Option<AFileNothingMayOpen> = a_file_nothing_may_open(folder.path());
     let fixture: AFileNothingMayOpen = match made {
         Some(present) => present,
         None => {
@@ -2067,7 +1952,7 @@ fn a_missing_program_is_refused_with_the_systems_own_answer_and_its_kind() {
 
 #[test]
 fn the_arrival_marker_survives_a_round_trip_and_names_this_process() {
-    let value: String = arrival_value(StartMode::Spawn, "grep", 3);
+    let value: String = arrival_value(StartMode::Spawn, "grep", 3, own_identity());
 
     let parsed: Arrival = parse_arrival(&value).expect("the marker parses");
 
@@ -2078,7 +1963,7 @@ fn the_arrival_marker_survives_a_round_trip_and_names_this_process() {
     assert_eq!(parsed.tool.as_deref(), Some("grep"));
     assert_eq!(parsed.hops, Some(3));
     assert_eq!(
-        parse_arrival(&arrival_value(StartMode::Exec, "egrep", 1))
+        parse_arrival(&arrival_value(StartMode::Exec, "egrep", 1, own_identity()))
             .expect("parses")
             .mode,
         StartMode::Exec
@@ -2206,6 +2091,7 @@ fn the_line_of_a_cap_reached_through_another_process_names_the_count_and_the_way
         "grep",
         &arrival,
         ArrivalStop::TooManyHopsThroughAnotherProcess,
+        own_identity(),
     );
 
     assert_eq!(line.lines().count(), 1, "{line}");
@@ -2253,7 +2139,7 @@ fn line_of_a_cap_stop(
         tool: Some(marker_tool.to_string()),
         hops: Some(MAX_ARRIVAL_HOPS),
     };
-    return arrival_line("pnpm", &arrival, stop);
+    return arrival_line("pnpm", &arrival, stop, own_identity());
 }
 
 /// What:
@@ -2366,8 +2252,8 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
     };
 
     for line in [
-        arrival_line("grep", &same_arrival, ArrivalStop::SameTool),
-        arrival_line("grep", &older_arrival, ArrivalStop::NoToolName),
+        arrival_line("grep", &same_arrival, ArrivalStop::SameTool, own_identity()),
+        arrival_line("grep", &older_arrival, ArrivalStop::NoToolName, own_identity()),
     ] {
         assert!(
             !line.contains(ARRIVAL_VARIABLE),
@@ -2465,7 +2351,7 @@ fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chos
         tool: Some("grep".to_string()),
         hops: Some(1),
     };
-    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool, own_identity());
     assert!(
         !line.contains("cannot be read by the account that ran it"),
         "a program whose file can be read gained the sentence: {line}"
@@ -2653,7 +2539,7 @@ fn the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_ha
     // const arrivalRule = readFileSync('src/shadow_identity/arrival_marker.rs', 'utf8');
     // const record = THE_RECORDED_RUN_SAID;
     // ```
-    let arrival_rule: &str = include_str!("shadow_identity/arrival_marker.rs");
+    let arrival_rule: &str = include_str!("arrival_marker.rs");
     let record: &str = THE_RECORDED_RUN_SAID;
     // What:
     // the part of that file that documents the two bounds:
@@ -3090,7 +2976,7 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
         hops: Some(2),
     };
 
-    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool, own_identity());
 
     assert_eq!(line.lines().count(), 1, "{line}");
     assert!(
@@ -3108,8 +2994,8 @@ fn the_arrival_line_is_one_line_naming_both_shadows_the_tool_and_the_exit_status
         "the reason the chain stopped is named: {line}"
     );
     // Each reason has its own sentence, so a reader can tell a loop of one name from a chain that keeps changing names.
-    let other = arrival_line("grep", &arrival, ArrivalStop::TooManyHops);
-    let older = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
+    let other = arrival_line("grep", &arrival, ArrivalStop::TooManyHops, own_identity());
+    let older = arrival_line("grep", &arrival, ArrivalStop::NoToolName, own_identity());
     assert!(
         other.contains("has made as many shadow starts as one chain of starts may"),
         "a chain that reached the cap says so: {other}"
@@ -3172,7 +3058,7 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
             tool: Some(name.to_string()),
             hops: Some(1),
         };
-        let line: String = arrival_line(name, &arrival, ArrivalStop::SameTool);
+        let line: String = arrival_line(name, &arrival, ArrivalStop::SameTool, own_identity());
         // Every message below shows the line with a raw character named by its number, never as itself: the terminal
         // reading this failure message would act on a character that reached the line, and `{line:?}` would render a raw
         // direction override and the text of an escape alike.
@@ -3210,7 +3096,7 @@ fn a_tool_name_carrying_a_direction_override_a_zero_width_space_a_line_break_or_
         tool: Some("grep".to_string()),
         hops: Some(1),
     };
-    let ordinary: String = arrival_line("grep", &ordinary_arrival, ArrivalStop::SameTool);
+    let ordinary: String = arrival_line("grep", &ordinary_arrival, ArrivalStop::SameTool, own_identity());
     assert!(ordinary.contains("as the real `grep`"), "{ordinary}");
 }
 
@@ -3269,7 +3155,7 @@ fn a_marker_carrying_a_direction_override_a_zero_width_space_or_a_line_break_arr
             tool: Some("grep".to_string()),
             hops: Some(1),
         };
-        let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+        let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool, own_identity());
         let shown: String = shown_escaped(&line);
 
         assert_eq!(
@@ -3300,7 +3186,7 @@ fn the_arrival_line_is_one_line_naming_the_stopped_programs_own_path_and_the_pro
         hops: Some(2),
     };
 
-    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    let line: String = arrival_line("grep", &arrival, ArrivalStop::SameTool, own_identity());
 
     assert_eq!(line.lines().count(), 1, "{line}");
     // The program that was stopped is named by its own path, which is what `/proc/self/exe` answers with.
@@ -3360,8 +3246,8 @@ fn the_older_release_reason_adds_the_repair_that_updating_the_starting_shadow_is
         hops: None,
     };
 
-    let older: String = arrival_line("grep", &arrival, ArrivalStop::NoToolName);
-    let same: String = arrival_line("grep", &arrival, ArrivalStop::SameTool);
+    let older: String = arrival_line("grep", &arrival, ArrivalStop::NoToolName, own_identity());
+    let same: String = arrival_line("grep", &arrival, ArrivalStop::SameTool, own_identity());
 
     // A marker with no tool name has two sources, and only one of them is repaired on PATH (finding 4 of the second
     // pass read of `0.1.3-alpha.3`).

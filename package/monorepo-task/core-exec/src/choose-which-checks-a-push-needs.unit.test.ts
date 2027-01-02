@@ -1576,20 +1576,13 @@ await describe({
           },
         },),
         it({
-          name: 'starts the cargo-shadow Rust test suite when a push changes the package, its shadow-identity copies or the files its source guards read',
+          name: 'starts the cargo-shadow Rust test suite when a push changes the package, the shadow identity crate or the files its source guards read',
           fn: async () => {
             const check = checkOfCatalogue('cargo-shadow-suite',);
             expect(check.task,).toBe('//package/cargo-shadow/cli:test:push-check',);
             expect(check.reads,).toStrictEqual([
               'package/cargo-shadow/cli/',
-              'package/pnpm-shadow/cli/src/shadow_identity/',
-              'package/pnpm-shadow/cli/src/shadow_identity.rs',
-              'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
-              'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
-              'package/search-shadow/cli/src/shadow_identity/',
-              'package/search-shadow/cli/src/shadow_identity.rs',
-              'package/search-shadow/cli/src/shadow_identity_tests.rs',
-              'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/no-shadow-starts-a-shadow/core-rust/',
               'package/test-harness/core-expect/src/disk-work.ts',
               'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
               'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
@@ -1629,14 +1622,9 @@ await describe({
             for (const path of [
               'package/cargo-shadow/cli/src/lib.rs',
               'package/cargo-shadow/cli/README.md',
-              'package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs',
-              'package/pnpm-shadow/cli/src/shadow_identity.rs',
-              'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
-              'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
-              'package/search-shadow/cli/src/shadow_identity/arrival_marker.rs',
-              'package/search-shadow/cli/src/shadow_identity.rs',
-              'package/search-shadow/cli/src/shadow_identity_tests.rs',
-              'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/no-shadow-starts-a-shadow/core-rust/src/arrival_marker.rs',
+              'package/no-shadow-starts-a-shadow/core-rust/src/lib.rs',
+              'package/no-shadow-starts-a-shadow/core-rust/src/shadow_identity_tests.rs',
               'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs',

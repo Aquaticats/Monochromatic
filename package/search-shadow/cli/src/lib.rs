@@ -189,7 +189,11 @@ pub mod refused_start;
 /// the identity every shadow carries,
 /// the check of a candidate,
 /// and the arrival marker.
-pub mod shadow_identity;
+pub use monochromatic_no_shadow_starts_a_shadow as shadow_identity;
+
+/// Declares this program's own identity text in its ELF section,
+/// so another shadow skips it and its marker names this program.
+monochromatic_no_shadow_starts_a_shadow::declare_shadow_identity!();
 
 /// What:
 /// Answers a summarized `du` total for a folder that is a file system's root or holds one below it
@@ -263,11 +267,6 @@ mod walk_target_tests;
 /// The unit tests of the grep and find refusal rules.
 #[cfg(test)]
 mod policy_walk_tests;
-
-/// The unit tests of the identity,
-/// the launcher-record follow and the arrival marker.
-#[cfg(test)]
-mod shadow_identity_tests;
 
 /// The unit tests of what a refused start prints and hands on.
 #[cfg(test)]

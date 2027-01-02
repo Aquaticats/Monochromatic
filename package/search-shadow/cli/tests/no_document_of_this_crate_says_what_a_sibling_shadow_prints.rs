@@ -403,46 +403,6 @@ const THE_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/rg_flags_the_long_flags.rs"),
     ),
     ("src/rg_refusal.rs", include_str!("../src/rg_refusal.rs")),
-    (
-        "src/shadow_identity.rs",
-        include_str!("../src/shadow_identity.rs"),
-    ),
-    (
-        "src/shadow_identity/arrival_marker.rs",
-        include_str!("../src/shadow_identity/arrival_marker.rs"),
-    ),
-    (
-        "src/shadow_identity/arrival_stops.rs",
-        include_str!("../src/shadow_identity/arrival_stops.rs"),
-    ),
-    (
-        "src/shadow_identity/elf_section.rs",
-        include_str!("../src/shadow_identity/elf_section.rs"),
-    ),
-    (
-        "src/shadow_identity/identity_text.rs",
-        include_str!("../src/shadow_identity/identity_text.rs"),
-    ),
-    (
-        "src/shadow_identity/launcher_chain.rs",
-        include_str!("../src/shadow_identity/launcher_chain.rs"),
-    ),
-    (
-        "src/shadow_identity/start_name_directory.rs",
-        include_str!("../src/shadow_identity/start_name_directory.rs"),
-    ),
-    (
-        "src/shadow_identity/start_name_root_folder.rs",
-        include_str!("../src/shadow_identity/start_name_root_folder.rs"),
-    ),
-    (
-        "src/shadow_identity/vetted_program.rs",
-        include_str!("../src/shadow_identity/vetted_program.rs"),
-    ),
-    (
-        "src/shadow_identity_tests.rs",
-        include_str!("../src/shadow_identity_tests.rs"),
-    ),
     ("src/shim.rs", include_str!("../src/shim.rs")),
     ("src/stdin_kind.rs", include_str!("../src/stdin_kind.rs")),
     (
@@ -552,10 +512,6 @@ const THE_TESTS: &[(&str, &str)] = &[
     (
         "tests/never_start_another_shadow/two_copies_at_one_name.rs",
         include_str!("../tests/never_start_another_shadow/two_copies_at_one_name.rs"),
-    ),
-    (
-        "tests/shadow_identity_copies.rs",
-        include_str!("../tests/shadow_identity_copies.rs"),
     ),
     ("tests/shim.rs", include_str!("../tests/shim.rs")),
     (

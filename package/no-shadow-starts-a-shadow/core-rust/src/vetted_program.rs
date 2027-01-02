@@ -155,6 +155,19 @@ impl std::fmt::Display for VetRefusal {
 }
 
 /// What:
+/// `impl std::error::Error for VetRefusal {}` makes the refusal a failed value a caller can carry in an error.
+/// Why:
+/// The spawn path hands its failure back as one `std::io::Error`,
+/// and that error keeps the refusal itself as the value it was built around,
+/// so the print asks the error what it carries instead of reading its words back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class VetRefusal extends Error {}
+/// ```
+impl std::error::Error for VetRefusal {}
+
+/// What:
 /// `pub fn vet(program: &Path, named: &OsStr) -> Result<Vetted, VetRefusal>` opens the chosen program and refuses it when it leads to a shadow.
 /// `named` is the name the tool is started under,
 /// which is the name the caller used and the last segment of the start's path.

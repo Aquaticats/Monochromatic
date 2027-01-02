@@ -258,3 +258,34 @@ fn command_for(
     command.env("PATH", path_variable);
     return command;
 }
+
+/// What:
+/// `the_built_program_carries_its_own_identity_section` reads the ELF section of the built `search-shadow`
+/// and compares it with this package's crate name and version.
+/// Why:
+/// The rule lives in a library now,
+/// so the identity text must still land in the program's own file with its own name and version,
+/// which an installed shadow reads to skip it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(readIdentitySection(SHADOW_EXECUTABLE) === `monochromatic-search-shadow ${version}`)
+/// ```
+#[test]
+fn the_built_program_carries_its_own_identity_section() {
+    // What: the built program file, opened for the section reader.
+    // Why: the section and its bytes are what an installed shadow reads.
+    let file = fs::File::open(SHADOW_EXECUTABLE).expect("open the built program");
+    // What: the text the section must hold: the prefix and this package's name and version.
+    // Why: the identity text names the program that carries it.
+    let expected: String = format!(
+        "{}{} {}",
+        search_shadow::shadow_identity::IDENTITY_PREFIX,
+        env!("CARGO_PKG_NAME"),
+        env!("CARGO_PKG_VERSION")
+    );
+    // What: the identity the section reader finds in the built program.
+    // Why: it must be the text this program names itself by.
+    let found: Option<String> = search_shadow::shadow_identity::identity_of_open_file(&file);
+    assert_eq!(found.as_deref(), Some(expected.as_str()));
+}

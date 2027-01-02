@@ -56,7 +56,7 @@ const ROOT_FOLDER_PREFIX: &str = "monochromatic-shadow-start-names-";
 /// ```ts
 /// type RootChoice = { kind: 'use'; folder: string } | { kind: 'unavailable' };
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[derive(Clone)]
 pub enum RootChoice {
     /// Make the start's folder in this one.
@@ -77,7 +77,7 @@ pub enum RootChoice {
 // ```ts
 // const rootChoice: { value?: RootChoice } = { value: undefined }; // per test, not per process
 // ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The choice a test made,
     /// or nothing for the machine's own folders.
@@ -98,7 +98,7 @@ thread_local! {
 /// ```ts
 /// export function useRootForTest(choice?: RootChoice): void
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn use_root_for_test(choice: Option<RootChoice>) {
     ROOT_CHOICE.with(|slot| {
         *slot.borrow_mut() = choice;
@@ -117,7 +117,7 @@ pub fn use_root_for_test(choice: Option<RootChoice>) {
 /// ```ts
 /// function chosenRoot(): RootChoice | undefined
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn chosen_root() -> Option<RootChoice> {
     return ROOT_CHOICE.with(|slot| return slot.borrow().clone());
 }
@@ -136,7 +136,7 @@ fn chosen_root() -> Option<RootChoice> {
 /// ```ts
 /// const UNSTATED_ROOT_CHOICE = 'a test of this crate started a program without stating the folder ...'
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 const UNSTATED_ROOT_CHOICE: &str = "a test of this crate started a program without stating the folder its name is made in, and the folders a start falls back on are the account's own (`$XDG_RUNTIME_DIR`, `$TMPDIR`, `$HOME/.cache`: issue 6873): state a folder of the test's own (`use_root_for_test(Some(RootChoice::Use(folder)))`) or a machine that gives none (`Some(RootChoice::Unavailable)`)";
 
 /// What:
@@ -152,7 +152,7 @@ const UNSTATED_ROOT_CHOICE: &str = "a test of this crate started a program witho
 /// ```ts
 /// const refuseUnlessStated = (): void => { if (cell.get() === undefined) crash(UNSTATED_ROOT_CHOICE) }
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn refuse_unless_stated() {
     // What: `stated` is whether this thread's test stated a folder at all; `assert!` prints the guard's sentence
     // when it did not.
@@ -266,7 +266,7 @@ pub(super) fn root_folder() -> Option<(PathBuf, u32)> {
     // function with that answer.
     // Why: the machine's own folders are read below, and they are the account's, so a test that stated no folder
     // must not reach them (issue 6873).
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     {
         refuse_unless_stated();
         if let Some(choice) = chosen_root() {

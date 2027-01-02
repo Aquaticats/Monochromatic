@@ -337,6 +337,22 @@
       },
     },
   },
+  // The crate that holds the shadow identity rule was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-no-shadow-starts-a-shadow",
+    "files": [
+      "package/no-shadow-starts-a-shadow/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The waiting-in-tests crate was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-` for the same reason as the block above.
   {

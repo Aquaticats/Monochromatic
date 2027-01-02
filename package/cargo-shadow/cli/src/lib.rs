@@ -16,9 +16,8 @@
 //! Three kinds of test module still stand below:
 //! a round's own suite,
 //! the fixtures several test files share,
-//! and the identity's tests,
-//! whose subject is one of the three byte-identical copies
-//! that the other shadow crates carry and `tests/shadow_identity_copies.rs` compares.
+//! and the tests of the identity rule,
+//! which live once in the shared `monochromatic-no-shadow-starts-a-shadow` crate.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -428,7 +427,11 @@ pub mod shadow_update;
 /// the identity every shadow carries,
 /// the check of a candidate,
 /// and the arrival marker.
-pub mod shadow_identity;
+pub use monochromatic_no_shadow_starts_a_shadow as shadow_identity;
+
+/// Declares this program's own identity text in its ELF section,
+/// so another shadow skips it and its marker names this program.
+monochromatic_no_shadow_starts_a_shadow::declare_shadow_identity!();
 
 /// The shadow mode:
 /// install step,
@@ -515,14 +518,6 @@ pub mod tighten;
 /// The command-word rules:
 /// what the shadow does for a cargo command line.
 pub mod verb;
-
-/// The unit tests of the identity,
-/// the launcher-record follow and the arrival marker.
-/// These are declared here although one module owns them:
-/// `src/shadow_identity.rs` is one of three byte-identical copies (`tests/shadow_identity_copies.rs`),
-/// so a line declaring them there would differ between the three shadow crates.
-#[cfg(test)]
-mod shadow_identity_tests;
 
 /// Scratch directories for the unit tests,
 /// placed beside the build output.

@@ -65,9 +65,6 @@ use std::fs;
 /// Imports the command type whose environment gets the marker.
 use std::process::Command;
 
-/// Imports what this program says it is.
-use super::identity_text::own_identity;
-
 /// The environment variable that carries the arrival marker from a shadow to the program it starts.
 pub const ARRIVAL_VARIABLE: &str = "MONOCHROMATIC_SHADOW_STARTED_BY";
 
@@ -246,8 +243,8 @@ pub fn process_birth(pid: u32) -> String {
 }
 
 /// What:
-/// `pub fn arrival_value(mode: StartMode, tool: &str, hops: u32) -> String` is the marker a shadow puts in the
-/// environment of the program it starts:
+/// `pub fn arrival_value(mode: StartMode, tool: &str, hops: u32, own_identity: &str) -> String` is the marker a
+/// shadow puts in the environment of the program it starts:
 /// the start mode,
 /// the process number and birth identity of this shadow,
 /// its identity text,
@@ -265,6 +262,7 @@ pub fn arrival_value(
     mode: StartMode,
     tool: &str,
     hops: u32,
+    own_identity: &str,
 ) -> String {
     let word: &str = match mode {
         StartMode::Exec => "exec",
@@ -274,7 +272,7 @@ pub fn arrival_value(
     return format!(
         "{word} {pid} {} {} hop={hops} tool={tool}",
         process_birth(pid),
-        own_identity()
+        own_identity
     );
 }
 
@@ -585,8 +583,8 @@ pub fn arrival_in_this_environment() -> Option<Arrival> {
 }
 
 /// What:
-/// `pub fn mark_start(command: &mut Command, mode: StartMode, tool: &str)` adds the arrival marker to the environment
-/// of a command that starts the real program.
+/// `pub fn mark_start(command: &mut Command, mode: StartMode, tool: &str, own_identity: &str)` adds the arrival
+/// marker to the environment of a command that starts the real program.
 /// Why:
 /// Every start of a real program carries it,
 /// so a shadow among the programs reached (a launcher with no record,
@@ -600,6 +598,7 @@ pub fn mark_start(
     command: &mut Command,
     mode: StartMode,
     tool: &str,
+    own_identity: &str,
 ) {
     // What:     This starts at zero and is overwritten by the count this shadow inherited, when it inherited one.
     // Why:      The first shadow of a chain writes one, and each further start of the same chain writes the next
@@ -627,5 +626,8 @@ pub fn mark_start(
         hops_in = hops;
     }
     // `hops_in + 1` counts this start, and the marker goes into the child's environment only.
-    command.env(ARRIVAL_VARIABLE, arrival_value(mode, tool, hops_in + 1));
+    command.env(
+        ARRIVAL_VARIABLE,
+        arrival_value(mode, tool, hops_in + 1, own_identity),
+    );
 }
