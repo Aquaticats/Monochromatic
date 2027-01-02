@@ -618,7 +618,7 @@ impl Listener {
                                     write_line(&format!(
                                         "the listening socket could not be polled for a waiting client: {problem}"
                                     ));
-                                    false
+                                    return false;
                                 },
                             );
                         // Giving up the reserved file frees one slot for the next loop's accept.

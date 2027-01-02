@@ -247,6 +247,7 @@ const WAIT: Duration = Duration::from_secs(2);
 /// ```ts
 /// const HOLD_WATCH = 300;
 /// ```
+#[cfg(target_os = "linux")]
 const HOLD_WATCH: Duration = Duration::from_millis(300);
 
 /// An address no other test or program uses.
