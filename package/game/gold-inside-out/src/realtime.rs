@@ -256,20 +256,8 @@ mod how {
     }
 
     #[cfg(test)]
-    mod tests {
-        use super::*;
-
-        #[test]
-        fn a_message_is_laid_out_as_the_rules_say() {
-            let m = message(2, "org.freedesktop.RealtimeKit1", "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1", "MakeThreadRealtime", "tu", &[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]);
-            let fields = u32::from_le_bytes(m[12..16].try_into().unwrap()) as usize;
-            assert_eq!((m[0], m[1], m[3]), (b'l', 1, 1));
-            assert_eq!(u32::from_le_bytes(m[4..8].try_into().unwrap()), 12);
-            // The numbers begin at a multiple of eight, right after the names.
-            assert_eq!(m.len(), (16 + fields).next_multiple_of(8) + 12);
-            assert_eq!(m[m.len() - 12], 1);
-        }
-    }
+    #[path = "realtime_tests.rs"]
+    mod tests;
 }
 pub use how::{ask as ask_now, hold, i_am, say};
 
