@@ -119,6 +119,7 @@ class FolderPickerComposesWhatIsSeenWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(current)).performClick()
+        composeTestRule.waitForIdle()
         val matcher = hasText("folder", substring = true) and inPicker()
         try {
             composeTestRule.waitUntil(timeoutMillis = 5_000) {
