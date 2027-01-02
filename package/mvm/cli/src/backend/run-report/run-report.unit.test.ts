@@ -25,6 +25,9 @@ import {
 import { join, } from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 
 import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
 
@@ -145,25 +148,6 @@ function syntheticUsage(overrides: {
     setupSeconds: 5,
     ...overrides,
   };
-}
-
-/**
- One shell word carrying the exact text.
-
- @param word - text the shell must read back unchanged
-
- @returns single-quoted shell word
-
- @example
- ```ts
- quotedShellWord(`it's`); // `'it'\\''s'`
- ```
- */
-function quotedShellWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
 }
 
 /**
@@ -454,7 +438,7 @@ await describe({
               'read -r inner_before _ < /proc/uptime',
               `sleep ${String(INNER_SLEEP_SECONDS,)}`,
               'read -r inner_after _ < /proc/uptime',
-              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${quotedShellWord(innerTimesPath,)}`,
+              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${shellQuote(innerTimesPath,)}`,
             ].join('\n',),);
             /**
              Outer run-commit base script that marks checkout and command start, then starts the inner script.
@@ -468,8 +452,8 @@ await describe({
               '  read -r up _ < /proc/uptime',
               `  printf '%s\\n' "$up" > "\${${RUN_METRICS_MARK_ENV}}"`,
               'fi',
-              `sh -c ${quotedShellWord(innerWrapper,)}`,
-              `cp -- ${quotedShellWord(join(home.path, '.mvm-run-metrics',),)} ${quotedShellWord(innerMetricsPath,)}`,
+              `sh -c ${shellQuote(innerWrapper,)}`,
+              `cp -- ${shellQuote(join(home.path, '.mvm-run-metrics',),)} ${shellQuote(innerMetricsPath,)}`,
             ].join('\n',);
             /**
              Wrapped outer run-commit script sharing the one-shot paths in the throwaway home.
@@ -553,14 +537,14 @@ await describe({
               'read -r inner_before _ < /proc/uptime',
               `sleep ${String(INNER_SLEEP_SECONDS,)}`,
               'read -r inner_after _ < /proc/uptime',
-              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${quotedShellWord(innerTimesPath,)}`,
+              `printf '%s %s\\n' "$inner_before" "$inner_after" > ${shellQuote(innerTimesPath,)}`,
             ].join('\n',),);
             /**
              Outer one-shot wrapper whose command starts the inner script and copies its metrics.
              */
             const wrapper = runOneShotGuestScript([
-              `sh -c ${quotedShellWord(innerWrapper,)}`,
-              `cp -- ${quotedShellWord(join(home.path, '.mvm-run-metrics',),)} ${quotedShellWord(innerMetricsPath,)}`,
+              `sh -c ${shellQuote(innerWrapper,)}`,
+              `cp -- ${shellQuote(join(home.path, '.mvm-run-metrics',),)} ${shellQuote(innerMetricsPath,)}`,
             ].join('\n',),);
             const ran = spawnSync(
               'sh',
@@ -638,7 +622,7 @@ await describe({
             /**
              Command line printing whether either variable survived to the command.
              */
-            const commandLine = `printf '%s|%s' "\${${RUN_METRICS_MARK_ENV}-unset}" "\${${RUN_METRICS_CHECKOUT_ENV}-unset}" > ${quotedShellWord(seenPath,)}`;
+            const commandLine = `printf '%s|%s' "\${${RUN_METRICS_MARK_ENV}-unset}" "\${${RUN_METRICS_CHECKOUT_ENV}-unset}" > ${shellQuote(seenPath,)}`;
             /**
              Command phase script of a two-phase run-commit provider.
              */

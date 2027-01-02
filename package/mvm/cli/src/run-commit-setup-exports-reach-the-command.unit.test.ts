@@ -12,6 +12,9 @@ import { spawnSync, } from 'node:child_process';
 import { join, } from 'node:path';
 
 import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
@@ -123,7 +126,7 @@ await describe({
           command: String.raw`printf '%s\n' "$FOLDER_THE_SETUP_MADE" "$HOSTILE" "$FROM_A_COMMAND"`,
           preparation: [
             'export FOLDER_THE_SETUP_MADE=/opt/android',
-            `HOSTILE='${HOSTILE_VALUE.replaceAll("'", String.raw`'\''`,)}'`,
+            `HOSTILE=${shellQuote(HOSTILE_VALUE,)}`,
             'export HOSTILE',
             'export HOSTILE="$HOSTILE"',
             'found=$(printf found)',

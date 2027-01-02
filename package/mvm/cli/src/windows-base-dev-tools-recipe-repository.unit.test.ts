@@ -30,6 +30,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  powerShellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
@@ -392,17 +395,6 @@ async function runGitHubAssetDigestInPwsh({
 }
 
 /**
- One text as a PowerShell single-quoted literal.
-
- @param value - text to quote
-
- @returns quoted literal
- */
-function powerShellQuotedOf(value: string,): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
-/**
  Runs the generated repository object function in pwsh over one local remote.
 
  @param options - generated recipe script and the remote address
@@ -430,7 +422,7 @@ async function runRepositoryObjectsInPwsh({
     powerShellFunctionOf({ name: 'Invoke-MvmNative', script, },),
     powerShellFunctionOf({ name: 'Get-RepositoryObjects', script, },)
       .replaceAll('git.exe', gitProgram,),
-    `Get-RepositoryObjects -Store ${powerShellQuotedOf(store,)} -UrlFile ${powerShellQuotedOf(urlFile,)} -Url ${powerShellQuotedOf(url,)}`,
+    `Get-RepositoryObjects -Store ${powerShellQuote(store,)} -UrlFile ${powerShellQuote(urlFile,)} -Url ${powerShellQuote(url,)}`,
   ].join('\n',);
   await writeFile(file, text, 'utf8',);
   const ran = spawnSync(

@@ -16,6 +16,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  shellQuote,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
 //region Constants
 
 /**
@@ -45,25 +49,6 @@ export type GuestSyncStandIn = {
    */
   readonly directory: string;
 };
-
-/**
- Quotes one word for a POSIX shell.
-
- @param word - shell word
-
- @returns single-quoted word
-
- @example
- ```ts
- quotedWord(`it's`); // `'it'\\''s'`
- ```
- */
-function quotedWord(word: string,): string {
-  return `'${word.replaceAll(
-    "'",
-    `'\\''`,
-  )}'`;
-}
 
 /**
  Installs a stand-in `sync` under one test home and answers where it stands.
@@ -110,7 +95,7 @@ export async function installGuestSyncStandIn({
    */
   const lines = [
     '#!/bin/sh',
-    `printf 'called\\n' >> ${quotedWord(callsFile,)}`,
+    `printf 'called\\n' >> ${shellQuote(callsFile,)}`,
     ...((sleepSeconds > 0) ? [`sleep ${String(sleepSeconds,)}`,] : []),
     'exit 0',
     '',
