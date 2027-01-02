@@ -66,6 +66,8 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+#[cfg(target_os = "linux")]
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
 use std::io::Write;
 use std::sync::Mutex;
 use std::sync::atomic::{
@@ -1948,5 +1950,109 @@ fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
         "a recorded gone process lets the cut lock go: {outcome:?}"
     );
     assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// The variable that makes the cross-device control run its inner half.
+#[cfg(target_os = "linux")]
+const CROSS_DEVICE_NAMESPACE: &str = "CLI_GIT_DEAD_LOCK_TEST_CROSS_DEVICE_ROOT";
+
+/// A tmpfs this control mounted and unmounted when it goes.
+#[cfg(target_os = "linux")]
+struct MountedTmpfs {
+    /// The folder the tmpfs was mounted on.
+    at: PathBuf,
+}
+
+#[cfg(target_os = "linux")]
+impl MountedTmpfs {
+    /// Mount one tmpfs at `path` inside this control's private user and mount namespace.
+    fn at(path: &Path) -> Self {
+        use std::os::unix::ffi::OsStrExt as _;
+        let source: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("no NUL in the source");
+        let target: std::ffi::CString =
+            std::ffi::CString::new(path.as_os_str().as_bytes()).expect("no NUL in the path");
+        let kind: std::ffi::CString = std::ffi::CString::new("tmpfs").expect("no NUL in the type");
+        // SAFETY: the three names outlive the call, the type is a NUL-terminated filesystem name, and no data is read.
+        let mounted: libc::c_int = unsafe {
+            libc::mount(
+                source.as_ptr(),
+                target.as_ptr(),
+                kind.as_ptr(),
+                0,
+                std::ptr::null(),
+            )
+        };
+        assert_eq!(
+            mounted,
+            0,
+            "a tmpfs mounts at {}: {}",
+            path.display(),
+            std::io::Error::last_os_error()
+        );
+        return Self {
+            at: path.to_path_buf(),
+        };
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for MountedTmpfs {
+    fn drop(&mut self) {
+        use std::os::unix::ffi::OsStrExt as _;
+        let target: std::ffi::CString =
+            std::ffi::CString::new(self.at.as_os_str().as_bytes()).expect("no NUL in the path");
+        // SAFETY: `target` is a NUL-terminated path that outlives the call, and no flag is passed.
+        let _taken: libc::c_int = unsafe { libc::umount2(target.as_ptr(), 0) };
+    }
+}
+
+/// A dead lock whose worktree Git folder is on another filesystem than the common directory is set aside
+/// beside itself,
+/// on the lock's own filesystem,
+/// and the waiting commit goes on.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_dead_index_lock_whose_common_directory_is_on_another_filesystem_is_set_aside_beside_it() {
+    if !in_a_root_namespace(
+        CROSS_DEVICE_NAMESPACE,
+        "waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::tests::a_dead_index_lock_whose_common_directory_is_on_another_filesystem_is_set_aside_beside_it",
+    ) {
+        return;
+    }
+    use std::os::unix::ffi::OsStrExt as _;
+    let root: PathBuf = fixture("unowned-cross-device");
+    let git_dir: PathBuf = root.join("worktree-git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("the worktree's Git directory");
+    let other: PathBuf = root.join("other-filesystem");
+    std::fs::create_dir_all(other.as_path()).expect("the second filesystem's mount point");
+    let mounted: MountedTmpfs = MountedTmpfs::at(other.as_path());
+    std::fs::write(
+        git_dir.join("commondir"),
+        other.as_os_str().as_bytes(),
+    )
+    .expect("the common directory on the other filesystem");
+    let index: PathBuf = git_dir.join("index");
+    std::fs::write(&index, "old index").expect("index");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    assert_ne!(
+        std::fs::metadata(git_dir.as_path()).expect("git dir").dev(),
+        std::fs::metadata(other.as_path()).expect("other").dev(),
+        "the fixture's two directories are on two devices"
+    );
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("the dead lock on another filesystem is not set aside: {outcome:?}");
+    };
+    assert!(!lock.exists(), "the dead lock is taken away");
+    assert_eq!(proof.set_aside.len(), 1, "only the lock is set aside");
+    assert!(proof.set_aside[0].exists(), "the set-aside file stays");
+    assert!(
+        proof.set_aside[0].starts_with(git_dir.as_path()),
+        "the lock is set aside beside itself, on its own filesystem: {:?}",
+        proof.set_aside
+    );
+    drop(mounted);
     remove(root.as_path());
 }
