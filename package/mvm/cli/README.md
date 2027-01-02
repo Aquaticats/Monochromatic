@@ -250,6 +250,13 @@ and other providers refuse `--push` in one sentence.
 The file is removed after the command and its `--pull` files are read and before the template is kept;
 a run whose machine was taken away or interrupted before that can leave a pushed file in Google Cloud's kept disk.
 
+`run-commit --write-machine-name FILE` writes the ephemeral machine's name to `FILE`,
+as `mvm exec` takes it and nothing else,
+once `mvm exec` can reach the machine.
+An older file is removed before anything is rented and the folder checked then,
+the file follows a replacement machine,
+and it is removed when the machine is destroyed or stays when the machine is kept.
+
 `create`,
 `run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
 that many gibibytes.
