@@ -159,6 +159,15 @@ export function admissionOf({
       retryAt: 0,
     };
   }
+  if (capacity.policyBlocked === true) {
+    rl.debug(`${id}: ${label} stopped an earlier request under its content policy this session; staying with the member that answered`,);
+    return {
+      deferMember: false,
+      stop: `${label} is not asked again this session: its content policy stopped an earlier request`,
+      tooLarge: false,
+      retryAt: 0,
+    };
+  }
   /**
    The member's own answer that its account cannot pay, or undefined when it has none.
    */
