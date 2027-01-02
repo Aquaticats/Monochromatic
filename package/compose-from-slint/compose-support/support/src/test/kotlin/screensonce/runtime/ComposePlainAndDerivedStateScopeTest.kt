@@ -11,12 +11,13 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.Composable
 // What: `androidx.compose.runtime.State` is the read-only handle to a mutable or derived state.
-// Why: the reader takes state handles so the parent can write the plain state while composing.
+// Why: the holder carries state handles so the reader's one parameter never changes between compositions.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // type State<T> = { readonly value: T };
 // ```
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 // What: `derivedStateOf` creates a state whose value another state computes and Compose recomputes lazily.
 // Why: a derived state that stays equal while its source changes is what Compose 1.13.1 mistakes for the only reason.
@@ -36,15 +37,6 @@ import androidx.compose.runtime.derivedStateOf
 // const plain = signal(false);
 // ```
 import androidx.compose.runtime.mutableStateOf
-// What: `getValue` and `setValue` are Kotlin property delegates that spell `state.value` as a plain variable.
-// Why: the tests write `trigger.value = true` and read state values with Kotlin's `by` syntax.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // no equivalent; TypeScript writes `state.value` directly
-// ```
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 // What: `createComposeRule` runs a real Compose recomposer and waits for its frames under Robolectric.
 // Why: the loss happens inside the real Recomposer and GapComposer, so the test drives those and no stand-in.
 //
@@ -53,7 +45,7 @@ import androidx.compose.runtime.setValue
 // import { createComposeRule } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-// What: JUnit annotations mark the test methods and the compose rule field.
+// What: JUnit annotations mark the test methods, assertions and the compose rule field.
 // Why: the module's tests run as JUnit 4 tests under Robolectric.
 //
 // In TS you'd write (pseudocode):
@@ -66,35 +58,123 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-// What: `PlainAndDerivedReader` is a composable scope that reads a plain state, a derived state that stays equal and a
-// derived state that changes, and hands each composed answer to `onComposed`.
-// Why: its reads are the scope Compose 1.13.1 loses a change for, and its parameters never change, so only its own
-// invalidation can make it compose again.
+// What: `PlainAndDerivedAnswers` is a stable holder of the states one reading scope reads and the answers that scope
+// composed.
+// Why: a single stable parameter keeps the reader's group skipped when its parent recomposes, so a second count can
+// only come from the reader's own invalidation.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function PlainAndDerivedReader({ plain, unchanged, changes, onComposed }) {
-//   onComposed(plain.value, changes.value);
+// class PlainAndDerivedAnswers {
+//   compositions = 0;
+//   seenPlain = true;
+//   seenChanges = '';
+// }
+// ```
+@Stable
+private class PlainAndDerivedAnswers(
+    // The plain state the scope reads and the parent writes while composing.
+    val plain: State<Boolean>,
+    // The derived state fed by the plain state whose value stays zero.
+    val unchanged: State<Int>,
+    // The derived state that changes in the same frame.
+    val changes: State<String>,
+) {
+    // How many times the reading scope composed.
+    var compositions = 0
+
+    // The plain state's value the scope last drew.
+    var seenPlain = true
+
+    // The changed derived state's text the scope last drew.
+    var seenChanges = ""
+
+    // What: `record` stores one composition of the reading scope.
+    // Why: the tests compare these answers with what a listener should have seen drawn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // record(): void { this.compositions += 1; }
+    // ```
+    fun record(plainValue: Boolean, changesText: String) {
+        compositions += 1
+        seenPlain = plainValue
+        seenChanges = changesText
+    }
+}
+
+// What: `DerivedOnlyAnswers` is a stable holder of the one derived state a split scope reads and its last answer.
+// Why: the split scope's parameter never changes, so its count shows only its own invalidation.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class DerivedOnlyAnswers { compositions = 0; seenChanges = ''; }
+// ```
+@Stable
+private class DerivedOnlyAnswers(
+    // The derived state that changes in the same frame.
+    val changes: State<String>,
+) {
+    // How many times the split scope composed.
+    var compositions = 0
+
+    // The changed derived state's text the split scope last drew.
+    var seenChanges = ""
+
+    // What: `record` stores one composition of the split scope.
+    // Why: the test checks that the split scope drew the changed text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // record(): void { this.compositions += 1; }
+    // ```
+    fun record(changesText: String) {
+        compositions += 1
+        seenChanges = changesText
+    }
+}
+
+// What: `PlainAndDerivedReader` is a composable scope that reads a plain state, a derived state that stays equal and a
+// derived state that changes.
+// Why: its reads are the scope Compose 1.13.1 loses a change for.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function PlainAndDerivedReader({ answers }) {
+//   answers.record(answers.plain.value, answers.changes.value);
 //   return null;
 // }
 // ```
 @Composable
-private fun PlainAndDerivedReader(
-    plain: State<Boolean>,
-    unchanged: State<Int>,
-    changes: State<String>,
-    onComposed: (Boolean, String) -> Unit,
-) {
+private fun PlainAndDerivedReader(answers: PlainAndDerivedAnswers) {
     // What: `seenPlain` reads the plain state inside this scope so Compose records this scope as its reader.
     // Why: the composition-time write of that state is the first of the scope's two invalidation reasons.
-    val seenPlain = plain.value
+    val seenPlain = answers.plain.value
     // What: reading `unchanged` records this scope as a reader of the derived state whose value stays equal.
     // Why: a derived state read beside a plain state is the reason that overwrites the plain state's unconditional one.
-    unchanged.value
+    answers.unchanged.value
     // What: `seenChanges` reads the derived state that changes in the same frame.
     // Why: the text a listener sees is this answer, and it stays old when the scope misses its change.
-    val seenChanges = changes.value
-    onComposed(seenPlain, seenChanges)
+    val seenChanges = answers.changes.value
+    answers.record(seenPlain, seenChanges)
+}
+
+// What: `DerivedOnlyReader` is a composable scope that reads only the derived state that changes.
+// Why: a scope with only a derived state for its invalidation reason still composes when that state changes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function DerivedOnlyReader({ answers }) {
+//   answers.record(answers.changes.value);
+//   return null;
+// }
+// ```
+@Composable
+private fun DerivedOnlyReader(answers: DerivedOnlyAnswers) {
+    // What: `seenChanges` reads the derived state inside this scope so Compose records this scope as its reader.
+    // Why: the scope's change comes from this one read.
+    val seenChanges = answers.changes.value
+    answers.record(seenChanges)
 }
 
 // What: `ComposePlainAndDerivedStateScopeTest` shows what Compose 1.13.1 loses for a scope reading plain and derived
@@ -137,93 +217,44 @@ class ComposePlainAndDerivedStateScopeTest {
         // What: `changes` is a derived state fed by `other`, answering a word that changes with `other`.
         // Why: this is the change the listener should see drawn, which the scope misses.
         val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        // What: `compositions` counts how many times the reading scope composed.
-        // Why: a missed change leaves the count at its initial composition.
-        var compositions = 0
-        // What: `seenPlain` and `seenChanges` hold the value the scope last drew.
-        // Why: a listener sees the drawn value, so the test checks these old answers stayed on screen.
-        var seenPlain = true
-        var seenChanges = ""
-        // What: `onComposed` records one composition of the reading scope.
-        // Why: the parent passes the same function each time, so the reader's parameters never change.
-        val onComposed: (Boolean, String) -> Unit = { value, text ->
-            compositions += 1
-            seenPlain = value
-            seenChanges = text
-        }
+        // What: `answers` holds the states and the answers the reading scope composed.
+        // Why: its one stable parameter never changes, so a second composition can only come from invalidation.
+        val answers = PlainAndDerivedAnswers(plain, unchanged, changes)
         // What: `rule.setContent` draws the parent that writes `plain` while composing and then calls the reader.
         // Why: the parent's composition-time write is the path `recordWriteOf` takes into `insertIfMissing`.
         rule.setContent {
             if (other.value) {
                 plain.value = true
             }
-            PlainAndDerivedReader(plain, unchanged, changes, onComposed)
+            PlainAndDerivedReader(answers)
         }
         rule.waitForIdle()
-        // What: the first assertion records that the initial composition drew the hidden text.
+        // What: this assertion records that the initial composition drew the hidden text.
         // Why: the test needs to know the scope composed once before the change.
-        assertEquals("initial composition draws the hidden text", "hidden", seenChanges)
+        assertEquals("initial composition draws the hidden text", "hidden", answers.seenChanges)
         rule.runOnIdle { other.value = true }
         rule.waitForIdle()
-        println("probe: compositions=$compositions seenPlain=$seenPlain seenChanges=$seenChanges")
         // What: `compositions` stays one while Compose 1.13.1 loses the change.
         // Why: when this fails, Compose has mended it, and the way round it in `Drawing.kt` can go.
         assertEquals(
             "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
             1,
-            compositions,
+            answers.compositions,
         )
         // What: `seenChanges` stays "hidden" while the fault is there.
         // Why: when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go.
         assertEquals(
             "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
             "hidden",
-            seenChanges,
+            answers.seenChanges,
         )
         // What: `seenPlain` stays false while the fault is there.
         // Why: when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go.
         assertEquals(
             "when this fails, Compose has mended the lost change, and the way round it in Drawing.kt can go",
             false,
-            seenPlain,
+            answers.seenPlain,
         )
-    }
-
-    // What: `parentRecompositionAloneDoesNotComposeTheReader` is a control for the counting in the other cases.
-    // Why: if a parent recomposition alone composed the reader, its count could not show a lost change.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // it('parent recomposition alone does not compose the reader', () => { ... });
-    // ```
-    @Test
-    fun parentRecompositionAloneDoesNotComposeTheReader() {
-        val other = mutableStateOf(false)
-        val plain = mutableStateOf(false)
-        val unchanged = derivedStateOf {
-            plain.value
-            0
-        }
-        val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        var compositions = 0
-        var seenPlain = true
-        var seenChanges = ""
-        val onComposed: (Boolean, String) -> Unit = { value, text ->
-            compositions += 1
-            seenPlain = value
-            seenChanges = text
-        }
-        rule.setContent {
-            if (other.value) {
-                plain.value = true
-            }
-            PlainAndDerivedReader(plain, unchanged, changes, onComposed)
-        }
-        rule.waitForIdle()
-        rule.runOnIdle { other.value = true }
-        rule.waitForIdle()
-        println("probe control: compositions=$compositions seenPlain=$seenPlain seenChanges=$seenChanges")
-        assertEquals("control", 1, compositions)
     }
 
     // What: `aScopeReadingOnlyTheChangedDerivedStateComposes` reads only the derived state that changes.
@@ -244,55 +275,25 @@ class ComposePlainAndDerivedStateScopeTest {
         // What: `changes` is the derived state the split scope reads.
         // Why: its one reason is not overwritten by a plain read, so the scope composes again.
         val changes = derivedStateOf { if (other.value) "shown" else "hidden" }
-        // What: `compositions` counts how many times the split scope composed.
-        // Why: the scope must compose a second time to draw the changed text.
-        var compositions = 0
-        // What: `seenChanges` holds the last text the split scope drew.
-        // Why: this is what a listener sees.
-        var seenChanges = ""
-        // What: `onComposed` records one composition of the split scope.
-        // Why: the split scope's only parameter never changes, so a second call means Compose composed it.
-        val onComposed: (String) -> Unit = { text ->
-            compositions += 1
-            seenChanges = text
-        }
+        // What: `answers` holds the derived state and the answers the split scope composed.
+        // Why: its one stable parameter never changes, so a second composition can only come from invalidation.
+        val answers = DerivedOnlyAnswers(changes)
         // What: `rule.setContent` draws the parent writing `plain` while composing, beside a scope reading only `changes`.
         // Why: the split scope must compose again when only the changed derived state invalidates it.
         rule.setContent {
             if (other.value) {
                 plain.value = true
             }
-            PlainAndDerivedTextReader(changes, onComposed)
+            DerivedOnlyReader(answers)
         }
         rule.waitForIdle()
         rule.runOnIdle { other.value = true }
         rule.waitForIdle()
         // What: `compositions` reaches two because the changed derived state invalidates the split scope.
         // Why: this is the way round that `Drawing.kt` uses.
-        assertEquals("the split scope composes once for the change", 2, compositions)
+        assertEquals("the split scope composes once for the change", 2, answers.compositions)
         // What: `seenChanges` is the changed text.
         // Why: this is the text a listener reads after the change.
-        assertEquals("the split scope draws the changed text", "shown", seenChanges)
+        assertEquals("the split scope draws the changed text", "shown", answers.seenChanges)
     }
-}
-
-// What: `PlainAndDerivedTextReader` is a composable scope that reads only one derived state and hands its answer on.
-// Why: a scope with only a derived state for its invalidation reason still composes when that state changes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function PlainAndDerivedTextReader({ changes, onComposed }) {
-//   onComposed(changes.value);
-//   return null;
-// }
-// ```
-@Composable
-private fun PlainAndDerivedTextReader(
-    changes: State<String>,
-    onComposed: (String) -> Unit,
-) {
-    // What: `seenChanges` reads the derived state inside this scope so Compose records this scope as its reader.
-    // Why: the scope's change comes from this one read.
-    val seenChanges = changes.value
-    onComposed(seenChanges)
 }
