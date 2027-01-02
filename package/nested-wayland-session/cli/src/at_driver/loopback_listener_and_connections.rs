@@ -346,12 +346,12 @@ fn refuse_when_no_file_is_left(
     secret: &str,
     ending: &Arc<AtomicBool>,
 ) {
-    let Some(reserve) = reserve else {
+    let Some(kept_file) = reserve else {
         warn!("AT Driver has no open file left and no reserved one; asking again after a pause");
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     };
-    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+    if !kept_file.is_held() && !take_the_reserve_back(kept_file) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     }
@@ -359,7 +359,7 @@ fn refuse_when_no_file_is_left(
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     }
-    reserve.give_up();
+    kept_file.give_up();
     match listener.accept() {
         Ok((accepted_stream, _address)) => {
             let shared_stream = Arc::new(accepted_stream);
@@ -372,8 +372,10 @@ fn refuse_when_no_file_is_left(
             match Arc::try_unwrap(shared_stream) {
                 Ok(stream) => {
                     let _ = stream.shutdown(Shutdown::Both);
-                    if let Err(error) = reserve.keep_number_of(stream) {
-                        warn!("keeping a reserve descriptor after an AT Driver refusal failed: {error}");
+                    if let Err(error) = kept_file.keep_number_of(stream) {
+                        warn!(
+                            "keeping a reserve descriptor after an AT Driver refusal failed: {error}"
+                        );
                     }
                 }
                 Err(shared) => {
@@ -386,7 +388,7 @@ fn refuse_when_no_file_is_left(
             warn!("AT Driver accept failed while no file descriptor was left: {error}");
         }
     }
-    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+    if !kept_file.is_held() && !take_the_reserve_back(kept_file) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }

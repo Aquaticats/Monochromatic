@@ -364,8 +364,14 @@ fn set_open_file_limit(
         rlim_max: 0,
     };
     // SAFETY: `prlimit` reads the limit into the local `current` and changes nothing.
-    let read =
-        unsafe { libc::prlimit(target, libc::RLIMIT_NOFILE, std::ptr::null(), &raw mut current) };
+    let read = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut current,
+        )
+    };
     assert_eq!(read, 0, "the server's open-file limit can be read");
     let wanted = libc::rlimit {
         rlim_cur: libc::rlim_t::try_from(limit)
@@ -478,7 +484,8 @@ fn a_full_control_door_keeps_its_reserve_when_no_client_waits() {
     let open = open_descriptor_numbers(pid);
     let limit = limit_leaving_one_free_place(&open);
     set_open_file_limit(pid, limit);
-    let _client = UnixStream::connect(&path).expect("connecting the one client the free place takes");
+    let _client =
+        UnixStream::connect(&path).expect("connecting the one client the free place takes");
     std::thread::sleep(Duration::from_millis(300));
     let below = descriptors_below_limit(pid, limit);
     assert_eq!(

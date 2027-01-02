@@ -835,8 +835,14 @@ fn set_open_file_limit(
         rlim_max: 0,
     };
     // SAFETY: `prlimit` reads the limit into the local `current` and changes nothing.
-    let read =
-        unsafe { libc::prlimit(target, libc::RLIMIT_NOFILE, std::ptr::null(), &raw mut current) };
+    let read = unsafe {
+        libc::prlimit(
+            target,
+            libc::RLIMIT_NOFILE,
+            std::ptr::null(),
+            &raw mut current,
+        )
+    };
     assert_eq!(read, 0, "the server's open-file limit can be read");
     let wanted = libc::rlimit {
         rlim_cur: libc::rlim_t::try_from(limit)
@@ -864,7 +870,9 @@ fn set_open_file_limit(
 ///  A full door that gives its reserve up in a loop burns processor time while no client waits.
 fn process_cpu_ticks(pid: u32) -> u64 {
     let stat = fs::read_to_string(format!("/proc/{pid}/stat")).expect("reading the server's stat");
-    let (_name, rest) = stat.rsplit_once(") ").expect("the stat names its command in parentheses");
+    let (_name, rest) = stat
+        .rsplit_once(") ")
+        .expect("the stat names its command in parentheses");
     let fields: Vec<&str> = rest.split_whitespace().collect();
     let user_ticks: u64 = fields[11].parse().expect("the user time is a number");
     let system_ticks: u64 = fields[12].parse().expect("the system time is a number");

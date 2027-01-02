@@ -280,7 +280,10 @@ fn take_the_reserve_back(reserve: &OpenFileInReserve) -> bool {
 /// Why:
 ///  Another thread cannot take the number between closing the client and duplicating the reserve,
 ///  because the number is never free.
-fn keep_refused_client(stream: UnixStream, door: &WaylandDoor) {
+fn keep_refused_client(
+    stream: UnixStream,
+    door: &WaylandDoor,
+) {
     let Some(reserve) = door.reserve.as_ref() else {
         warn!("Wayland has no reserve to keep a refused client's descriptor number");
         return;

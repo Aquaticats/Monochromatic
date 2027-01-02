@@ -215,14 +215,20 @@ fn giving_up_twice_says_no_reserve_was_held_the_second_time() {
 fn a_reserve_given_up_is_taken_back_while_one_place_is_free() {
     let reserve: OpenFileInReserve = OpenFileInReserve::open().expect("a reserve can be opened");
     assert!(reserve.give_up(), "the reserve is given up for the look");
-    assert!(!reserve.is_held(), "the reserve is not held after giving it up");
+    assert!(
+        !reserve.is_held(),
+        "the reserve is not held after giving it up"
+    );
     assert!(
         reserve
             .take_back()
             .expect("taking the reserve back reports no unrelated error"),
         "a free place lets the reserve stand again"
     );
-    assert!(reserve.is_held(), "the reserve is held after taking it back");
+    assert!(
+        reserve.is_held(),
+        "the reserve is held after taking it back"
+    );
     assert!(
         reserve
             .take_back()

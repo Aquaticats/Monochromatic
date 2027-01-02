@@ -440,12 +440,12 @@ fn refuse_when_no_file_is_left(
     listener: &UnixListener,
     reserve: Option<&OpenFileInReserve>,
 ) {
-    let Some(reserve) = reserve else {
+    let Some(kept_file) = reserve else {
         warn!("control accept failed while no file descriptor was left and no reserve is held");
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     };
-    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+    if !kept_file.is_held() && !take_the_reserve_back(kept_file) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     }
@@ -453,11 +453,11 @@ fn refuse_when_no_file_is_left(
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
         return;
     }
-    reserve.give_up();
+    kept_file.give_up();
     match listener.accept() {
         Ok((stream, _address)) => {
             tell_client(&stream, "err session busy: no file descriptor available");
-            if let Err(error) = reserve.keep_number_of(stream) {
+            if let Err(error) = kept_file.keep_number_of(stream) {
                 warn!("keeping a reserve descriptor after a control refusal failed: {error}");
             }
         }
@@ -465,7 +465,7 @@ fn refuse_when_no_file_is_left(
             warn!("control accept failed while no file descriptor was left: {error}");
         }
     }
-    if !reserve.is_held() && !take_the_reserve_back(reserve) {
+    if !kept_file.is_held() && !take_the_reserve_back(kept_file) {
         std::thread::sleep(ACCEPT_RETRY_PAUSE);
     }
 }
