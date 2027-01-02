@@ -147,6 +147,19 @@ function toolRow({
 }
 
 /**
+ Every tool id mapped to one version.
+
+ @param version - the version each tool holds
+
+ @returns the version of each tool id
+ */
+function versionsAt(version: string,): Record<string, string> {
+  return Object.fromEntries(TOOLS.map(function pair(id,) {
+    return [id, version,] as const;
+  },),);
+}
+
+/**
  The lock text holding every tool at a version, with the digest chromapm writes.
 
  @param versionOf - version of each tool id
@@ -218,6 +231,7 @@ type NightOptions = {
   readonly tracked: Readonly<Record<string, string>>;
   readonly answers: Readonly<Record<string, Scripted>>;
   readonly edits: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly globalLock?: string;
   readonly gh?: (request: GhRequest,) => GhResult;
 };
 
@@ -241,6 +255,7 @@ function scriptedNight({
   tracked,
   answers,
   edits,
+  globalLock,
   gh,
 }: NightOptions,): Night {
   /**
@@ -251,6 +266,8 @@ function scriptedNight({
     edits,
     ...(gh === undefined ? {} : { gh, }),
   },);
+  if (globalLock !== undefined)
+    packageFixture.world.files.set(FIXTURE_GLOBAL_LOCK, globalLock,);
   /**
    Lines the run writes to the journal.
    */
@@ -343,16 +360,16 @@ await describe({
         /**
          The lock before the night.
          */
-        const before = lockText(Object.fromEntries(TOOLS.map(id => [id, OLD_VERSION,],),),);
+        const before = lockText(versionsAt(OLD_VERSION,),);
         /**
          The lock the update writes when every tool moved.
          */
-        const updated = lockText(Object.fromEntries(TOOLS.map(id => [id, NEW_VERSION,],),),);
+        const updated = lockText(versionsAt(NEW_VERSION,),);
         /**
          The lock expected after the night: the failed tool's old row and every other tool's new row.
          */
         const expected = lockText({
-          ...Object.fromEntries(TOOLS.map(id => [id, NEW_VERSION,],),),
+          ...versionsAt(NEW_VERSION,),
           [FAILED_TOOL]: OLD_VERSION,
         },);
         /**
@@ -434,7 +451,7 @@ await describe({
           edits: {
             [UPDATE]: {
               [LOCK_PATH]: lockText({
-                ...Object.fromEntries(TOOLS.map(id => [id, NEW_VERSION,],),),
+                ...versionsAt(NEW_VERSION,),
                 [FAILED_TOOL]: NEXT_VERSION,
               },),
             },
@@ -456,16 +473,16 @@ await describe({
         /**
          The lock before the night.
          */
-        const before = lockText(Object.fromEntries(TOOLS.map(id => [id, OLD_VERSION,],),),);
+        const before = lockText(versionsAt(OLD_VERSION,),);
         /**
          The lock the update writes when every tool moved.
          */
-        const updated = lockText(Object.fromEntries(TOOLS.map(id => [id, NEW_VERSION,],),),);
+        const updated = lockText(versionsAt(NEW_VERSION,),);
         /**
          The lock expected after the night.
          */
         const expected = lockText({
-          ...Object.fromEntries(TOOLS.map(id => [id, NEW_VERSION,],),),
+          ...versionsAt(NEW_VERSION,),
           [FAILED_TOOL]: OLD_VERSION,
         },);
         /**
@@ -480,6 +497,7 @@ await describe({
             [LOCK_PATH]: before,
             'chromapm.plan.jsonc': 'plan',
           },
+          globalLock: before,
           answers: {
             [INSTALL_GLOBAL]: {
               exitCode: 1,

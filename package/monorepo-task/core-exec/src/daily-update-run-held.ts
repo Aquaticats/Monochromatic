@@ -9,6 +9,16 @@
  @module
  */
 
+import {
+  FILE_NOT_THERE,
+  type FileText,
+} from './daily-update-file-absence.ts';
+import {
+  LOCK_ROWS_NOT_PUT_BACK,
+  NO_INSTALL_FAILURES,
+  putFailedRowsBackInLock,
+  readInstallFailures,
+} from './daily-update-install-failures.ts';
 import type {
   UpdateGroup,
   UpdateStep,
@@ -19,6 +29,7 @@ import type {
   HeldTools,
 } from './daily-update-run-types.ts';
 import { commandFailureText, } from './daily-update-peer-hold.ts';
+import { absoluteOf, } from './daily-update-restore-files.ts';
 import {
   heldToolsSentence,
   installEchoOfTheHold,
@@ -164,6 +175,160 @@ export async function runHoldingTools({
 }
 
 //endregion The update that holds
+
+//region The install that holds failed rows
+
+/**
+ Runs an install command whose machine-readable report names each row it could not install, puts those rows of the lock
+ back to the old ones alone, and goes on.
+
+ A report the command prints with no failed rows, or with a failure that is not a row of the lock, still fails the step
+ as before. A plan-ahead refusal this step's own hold left it is still read as the hold's echo.
+
+ @param effects - the outside world
+
+ @param group - the group the step belongs to
+
+ @param command - the command to run
+
+ @param held - where a lookup hold and the failed rows this command held are collected
+
+ @param told - where the sentences the owner reads are collected
+
+ @param snapshot - the text each file had before the group began
+
+ @returns the problem text, empty when the install went through or each failed row was held back alone
+
+ @example
+ ```ts
+ await runHoldingFailedTools({ effects, group, command, held, told, snapshot, },);
+ ```
+ */
+export async function runHoldingFailedTools({
+  effects,
+  group,
+  command,
+  held,
+  told,
+  snapshot,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly group: UpdateGroup;
+  readonly command: UpdateStep['commands'][number];
+  readonly held: HeldTools[];
+  readonly told: string[];
+  readonly snapshot: ReadonlyMap<string, FileText>;
+},): Promise<CommandRun> {
+  effects.log(`running: ${command.label}`,);
+  /**
+   What the command answered.
+   */
+  const outcome = await effects.runCommand(command,);
+  if (outcome.exitCode === 0)
+    return { problem: '', };
+  /**
+   The failure returned when the report names no row this run can hold back alone.
+   */
+  const failedStep: CommandRun = {
+    problem: commandFailureText({
+      command,
+      outcome,
+    },),
+    failure: {
+      command,
+      outcome,
+    },
+  };
+  /**
+   The tools the command reported as failed, when its last standard-output line is the JSON answer.
+   */
+  const reported = readInstallFailures(outcome.outputScanStandardOutput,);
+  /**
+   The tools the whole output reported as failed, when its standard output alone held no answer.
+   */
+  const failed = (reported === NO_INSTALL_FAILURES)
+    ? readInstallFailures(outcome.outputScan,)
+    : reported;
+  if ((failed !== NO_INSTALL_FAILURES)
+    && (failed.length > 0)
+    && (command.putsFailedToolsBackIn !== undefined)) {
+    /**
+     The lock path as the plan names it.
+     */
+    const lockReference = command.putsFailedToolsBackIn;
+    /**
+     Absolute path of the lock whose failed rows go back.
+     */
+    const lockPath = lockReference.startsWith('/',)
+      ? lockReference
+      : absoluteOf({
+        repository: effects.repository,
+        repositoryPath: lockReference,
+      },);
+    /**
+     The old lock's text, or undefined when the snapshot holds no such file.
+     */
+    const beforeText = snapshot.get(lockPath,);
+    /**
+     The lock's text now.
+     */
+    const currentText = await effects.readText(lockPath,);
+    if ((beforeText !== undefined)
+      && (beforeText !== FILE_NOT_THERE)
+      && (currentText !== FILE_NOT_THERE)) {
+      /**
+       The lock text with only the failed rows put back and its digest updated, or undefined when it cannot be done.
+       */
+      const restored = putFailedRowsBackInLock({
+        currentText,
+        beforeText,
+        failed,
+      },);
+      if (restored !== LOCK_ROWS_NOT_PUT_BACK) {
+        if (restored !== currentText) {
+          await effects.writeText({
+            absolutePath: lockPath,
+            text: restored,
+          },);
+        }
+        held.push({
+          commandLabel: command.label,
+          tools: failed,
+          unread: [],
+        },);
+        effects.log(heldToolsSentence({
+          groupName: group.name,
+          commandLabel: command.label,
+          tools: failed,
+          unread: [],
+        },),);
+        return { problem: '', };
+      }
+    }
+  }
+  if ((command.refusesAPlanAheadOfTheLock === true) && (held.length > 0)) {
+    /**
+     The held tools the refusal names, when it is this step's hold showing.
+     */
+    const named = installSaysThePlanIsAhead({
+      output: outcome.outputScan,
+      held: held.flatMap(function toolsOf(entry,) {
+        return entry.tools;
+      },),
+    },);
+    if (named !== NOT_THE_HOLDS_ECHO) {
+      told.push(installEchoOfTheHold({
+        groupName: group.name,
+        commandLabel: command.label,
+        tools: named,
+      },),);
+      return { problem: '', };
+    }
+  }
+  return failedStep;
+}
+
+//endregion The install that holds failed rows
 
 //region The install that echoes the hold
 

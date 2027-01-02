@@ -689,7 +689,22 @@ only the target's standard error and Pants's lifecycle lines are left out of the
 A status `1` still lands nothing from the group and tells the owner as before,
 and a status the update does not know is a failure.
 
-The controls are `src/daily-update-toolchain-hold.unit.test.ts`,
+When `chromapm install` installs some tools and fails on another,
+the lock keeps the new row of every tool that installed and goes back to the old row of each tool whose install failed,
+alone:
+the step reads the failed rows from the JSON line the install report ends with
+(`package/chromapm/cli/README.md`,
+"Adding a tool with install"),
+replaces only those rows in the lock the update wrote and recomputes its digest.
+The toolchain group lands that lock,
+names the held tools and why,
+opens one issue per held tool with the same marker and wording as a held lookup,
+and the next night resolves and tries them again.
+A report naming no row of the lock,
+or naming every row of the lock as failed,
+still fails the step whole as before.
+The same holds for the repository toolchain group and the machine-global one.
+The controls are `src/daily-update-install-failures.unit.test.ts` and `src/daily-update-toolchain-hold.unit.test.ts`,
 which feeds the group captured output adapted to the current names
 (`src/daily-update-toolchain-hold-fixture.ts`),
 and `src/daily-update-update-report.unit.test.ts`,
