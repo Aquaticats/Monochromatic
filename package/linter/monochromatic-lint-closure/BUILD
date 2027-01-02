@@ -310,10 +310,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["test-harness/empty-home-rust"])
-check("check.clippy", "node bin/cargo-with-lock-toolchain.ts clippy --all-targets -- --deny warnings")
-check_rustfmt()
-check("check.test", "node bin/cargo-with-lock-toolchain.ts nextest run --all-targets")

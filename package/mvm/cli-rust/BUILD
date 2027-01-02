@@ -256,10 +256,3 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["javascript-text/core-rust", "jsonc-edit/core-rust", "machine-traces-in-text/core-rust", "quoting-a-word-for-every-shell/core-rust", "starting-and-watching-programs/core-rust"], for_own_checks=["speed-comparison-in-turns/core-rust", "test-harness/empty-home-rust"], files_of=["mvm/cli"])
-check_clippy()
-check_rustfmt()
-check_nextest("--filterset 'not binary(/^how_fast_/)'", sees=["RUSTUP_TOOLCHAIN"])

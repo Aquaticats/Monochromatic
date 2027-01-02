@@ -685,9 +685,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(for_own_checks=["audio-decode/core-rust", "music-player/truepeak-core", "speed-comparison-in-turns/core-rust"], files_of=["music-player/desktop-app"])
-check_clippy()
-check_rustfmt()

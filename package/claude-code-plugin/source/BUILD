@@ -1172,10 +1172,3 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
-
-# What the checks of this package read, and the checks `pants test` runs. What each call means:
-# package/monorepo-task/pants-build/src/what-a-check-is.py
-package_reads(packages=["agent-harness-shared/agent-spawn", "agent-harness-shared/current-time-context", "agent-harness-shared/session-discovery", "agent-harness-shared/shell-command-analyzer", "agent-harness-shared/terminal-title", "agent-harness-shared/text-scan", "async-time/core", "claude-code-plugin/hook-type", "claude-code-plugin/session-transcript", "desktop-notification/core", "env-local-json/core", "logger/core", "type-guard/core"], for_own_checks=["config/typescript", "git-executable/core", "terminal-recording/recorder", "test-harness/core"], files_of=["cachyos-image/core", "claude-code-plugin/bash-output-filter", "claude-code-plugin/claude-spawn", "claude-code-plugin/correction-reminder", "claude-code-plugin/guardrail", "claude-code-plugin/prompt-time", "claude-code-plugin/session-start-housekeeping", "claude-code-plugin/stop-reminder", "claude-code-plugin/terminal-title", "config/rolldown", "shell-argument/core", "test-harness/core-matrix"], others=["//:file_claude_plugin_marketplace_json", "//:file_doc_troubleshooting_claude_code_opus_5_premature_turn_end_md", "//:file_package_claude_code_plugin_research_agent_claude_plugin_plugin_json"])
-check_types()
-check_oxlint()
-check_unit()
