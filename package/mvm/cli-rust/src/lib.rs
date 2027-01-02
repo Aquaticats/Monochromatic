@@ -83,3 +83,18 @@ mod commands_making_and_running;
 /// import { pushCmd, ... } from './index-parsers-transfer.ts';
 /// ```
 mod commands_transfer_and_maintenance;
+/// Bring back the files a command left on its machine.
+/// What:
+///     `files_a_command_left` holds the `--pull` naming,
+/// the folder check before the run,
+///     the whole-or-nothing write and the failure lines plus status.
+/// Why:
+///     The run-commit piece that will call it (step 9c of
+///     `doc/planning/mvm-run-commit-in-rust.md`) brings named files back
+///     with it instead of starting Node for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { bringBackRunCommitResults, exitStatusWithWhatCameBack } from './run-commit-results.ts';
+/// ```
+pub mod files_a_command_left;
