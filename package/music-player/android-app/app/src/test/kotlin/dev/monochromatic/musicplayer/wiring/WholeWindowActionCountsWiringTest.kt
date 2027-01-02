@@ -30,6 +30,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.generated.support.SlintMeasurement
 import dev.monochromatic.musicplayer.playerHost
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -195,6 +196,29 @@ class WholeWindowActionCountsWiringTest {
             "choosing a folder composed $songRows shared rows for $rowsThatFit that fit",
             songRows <= rowsThatFit.toLong(),
         )
+    }
+
+    /**
+     * Choosing a folder composes only the hover layers and focus rings that the screen shows afterwards.
+     *
+     * A pointer press turns the keyboard ring off (focus shows no ring after a click), so no FocusRing shows after the
+     * folder is chosen. The press touched one control, so at most that one control's StateLayer can still be showing or
+     * fading out.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aChosenFolderComposesOnlyTheHoverLayersAndFocusRingsThatShow() {
+        showHost()
+        CompositionTestHook.reset()
+        SlintMeasurement.reset()
+        press("Birch Tide")
+        composeTestRule.waitForIdle()
+        CompositionTestHook.stop()
+        SlintMeasurement.stop()
+        val layers = SlintMeasurement.compositionCount("StateLayer")
+        val rings = SlintMeasurement.compositionCount("FocusRing")
+        println("ACTION folder chosen counts: StateLayer $layers, FocusRing $rings")
+        assertTrue("hover layers composed for a chosen folder: $layers, but only the pressed control shows one", layers <= 1L)
+        assertEquals("focus rings composed for a chosen folder", 0L, rings)
     }
 
     /** Each action of a listener, one after the other. */

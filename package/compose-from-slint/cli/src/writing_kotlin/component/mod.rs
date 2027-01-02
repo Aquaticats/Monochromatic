@@ -158,15 +158,22 @@ mod scopes;
 mod app_drawn;
 
 /// What:
-/// `use self::support::component_reaches_focus_scope;` imports the component focus scope walk.
+/// `pub(crate) use self::support::{component_reaches_focus_scope, drawing_only_component, DrawingOnly};` exposes the
+/// component focus scope walk and the drawing-only classification.
 /// Why:
-/// a component opens a shared focus host only when its tree reaches a focus scope.
+/// a component opens a shared focus host only when its tree reaches a focus scope,
+/// and a parent skips composing a
+/// drawing-only component while it shows nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { componentReachesFocusScope } from './support';
+/// export { componentReachesFocusScope, drawingOnlyComponent, DrawingOnly } from './support';
 /// ```
-use self::support::component_reaches_focus_scope;
+pub(crate) use self::support::{
+    DrawingOnly,
+    component_reaches_focus_scope,
+    drawing_only_component,
+};
 
 /// What:
 /// `use super::names;` imports Kotlin name helpers.

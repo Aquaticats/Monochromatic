@@ -50,6 +50,20 @@ use super::super::element::{
 use super::super::names;
 
 /// What:
+/// `use super::super::component::{drawing_only_component, DrawingOnly};` imports the drawing-only component check.
+/// Why:
+/// a component that draws only rectangles is wrapped in a guard that composes it only while it shows something.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { drawingOnlyComponent, DrawingOnly } from '../component';
+/// ```
+use super::super::component::{
+    DrawingOnly,
+    drawing_only_component,
+};
+
+/// What:
 /// `use super::super::element_sizes_and_addresses::element_ptr;` imports the element address helper.
 /// Why:
 /// a ListView's delegate child is found by matching its element address.
@@ -139,7 +153,7 @@ impl Writer {
                 } else {
                     let compose_name = names::compose_name(&component.id);
                     let children = field.element.borrow().children.clone();
-                    if children.is_empty() {
+                    let view = if children.is_empty() {
                         format!(
                             "SlintFocusOrderScope({element_path}) {{\n    {compose_name}({receiver})\n}}"
                         )
@@ -170,6 +184,19 @@ impl Writer {
                                 )
                             }
                         }
+                    };
+                    // A drawing-only component hands no supplied children on and is composed only while it shows;
+                    // an app-drawn component paints its own body, so its empty Slint root must stay composed.
+                    if !self.is_app_drawn(component)
+                        && children.is_empty()
+                        && let Some(drawing) = drawing_only_component(component)
+                    {
+                        let draws_itself_only = matches!(drawing, DrawingOnly::RootAlone);
+                        format!(
+                            "SlintShownComponent({receiver}, drawsItselfOnly = {draws_itself_only}) {{\n{view}\n}}"
+                        )
+                    } else {
+                        view
                     }
                 }
             }
