@@ -51,7 +51,7 @@ export const cases: Guard[] = [
   {
     name: 'result-count-limit',
     file: 'src/search_collect.rs',
-    before: 'if hits.len() == maximum {',
+    before: 'if best.len() > maximum {',
     after: 'if false {',
     integration: 'search_worker',
     test: 'both_result_streams_stop_at_their_approved_caps',

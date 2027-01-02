@@ -160,37 +160,80 @@ async fn collect_paths<R: AsyncBufRead + Unpin>(
     });
 }
 
-/// Read content records until the stream's result cap.
+/// Read every content record and retain the first matching line of each file
+///  in project-path order up to `MAX_CONTENT_RESULTS`.
 async fn collect_contents<R: AsyncBufRead + Unpin>(
     mut reader: R,
     root: &Path,
 ) -> Result<Collected> {
     let maximum = MAX_CONTENT_RESULTS;
-    let mut hits = Vec::new();
+    // What: the map key is the raw project-relative path bytes then the one-based line number.
+    // Why: Sorted keys make the first `maximum` matches independent of ripgrep's thread schedule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const best = new SortedMap<[bytes, line], SearchHit>();
+    // ```
+    let mut best: BTreeMap<(Vec<u8>, usize), SearchHit> = BTreeMap::new();
     loop {
         // What: Some owns one complete JSON line; None means clean EOF.
-        // Why: A final unterminated record is still processed, but corrupt output is never an empty success.
+        // Why: The whole stream is read so no smaller path discovered later can be missed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const record = await nextRecord(reader); if (record === undefined) return { hits, capped: false };
+        // const record = await nextRecord(reader); if (record === undefined) break;
         // ```
         let Some(bytes) = search_io::record(&mut reader, b'\n').await? else {
-            return Ok(Collected {
-                hits,
-                capped: false,
-            });
+            break;
         };
         if let Some(found) = search_protocol::content(root, &bytes)? {
-            hits.push(found);
-            if hits.len() == maximum {
-                return Ok(Collected {
-                    hits,
-                    capped: true,
-                });
+            let relative = found
+                .path
+                .strip_prefix(root)
+                .context("Validated search path lost its project prefix")?;
+            // What: match extracts the line number from a content hit, rejecting an impossible path hit.
+            // Why: The line is part of the deterministic ordering key and must exist for content results.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const line = hit.kind.kind === 'content' ? hit.kind.line : throwError();
+            // ```
+            let line = match found.kind {
+                SearchKind::Content {
+                    line,
+                    ..
+                } => line,
+                SearchKind::Path => {
+                    return Err(anyhow::anyhow!(
+                        "Ripgrep content search returned a filename result"
+                    ));
+                }
+            };
+            let key = (relative.as_os_str().as_bytes().to_vec(), line);
+            best.insert(key, found);
+            // What: `if best.len() > maximum` removes the last key when the map grows past its cap.
+            // Why: Memory stays bounded by the displayed cap while the whole stream determines the winners.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (best.size > maximum) best.popLast();
+            // ```
+            if best.len() > maximum {
+                best.pop_last();
             }
         }
     }
+    // What: `into_values` consumes the ordered map into the final content row list.
+    // Why: Map key order is the deterministic display order by path and line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { hits: [...best.values()], capped: false };
+    // ```
+    return Ok(Collected {
+        hits: best.into_values().collect(),
+        capped: false,
+    });
 }
 
 /// Protocol-order inputs prove content rows do not depend on ripgrep's emission order.

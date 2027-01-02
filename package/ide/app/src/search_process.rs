@@ -43,9 +43,8 @@ use tokio::{
 ///  no configuration file,
 ///  no preprocessor,
 ///       no decompression,
-///  one thread,
 ///  line-buffered output.
-///  `[&str; 6]` is a fixed-length array of six texts.
+///  `[&str; 4]` is a fixed-length array of four texts.
 /// Why:
 ///  The search and the language servers' folder watching list the project with the same ignore rules
 ///      (`.gitignore`,
@@ -53,17 +52,17 @@ use tokio::{
 ///  `.rgignore`),
 ///  so both agree on what belongs to it;
 ///  the search adds hidden files separately while folder watching keeps skipping them.
+///  Ripgrep chooses its own thread count,
+///  and deterministic post-collection ordering removes any dependence on that choice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RIPGREP_SETTINGS = ['--no-config', '--no-pre', '--no-search-zip', '--threads', '1', '--line-buffered'] as const;
+/// const RIPGREP_SETTINGS = ['--no-config', '--no-pre', '--no-search-zip', '--line-buffered'] as const;
 /// ```
-pub(crate) const RIPGREP_SETTINGS: [&str; 6] = [
+pub(crate) const RIPGREP_SETTINGS: [&str; 4] = [
     "--no-config",
     "--no-pre",
     "--no-search-zip",
-    "--threads",
-    "1",
     "--line-buffered",
 ];
 
