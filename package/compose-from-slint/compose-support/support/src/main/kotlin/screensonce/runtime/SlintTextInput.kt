@@ -1575,14 +1575,18 @@ fun SlintTextInput(
     } else if (roleNone) {
         Modifier.clearAndSetSemantics { }
     } else {
-        // What: `semanticsText` reads the committed text when this field composes.
-        // Why: tying the semantics modifier to the text makes Compose re-apply its semantics after an external write,
-        // so TalkBack and the editable node carry the new text even while another control holds focus.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const semanticsText = state.text;
-        // ```
+        /**
+         * What:
+         *     `semanticsText` reads the committed text when this field composes.
+         * Why:
+         *     tying the semantics modifier to the text makes Compose re-apply its semantics after an external write,
+         *     so TalkBack and the editable node carry the new text even while another control holds focus.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const semanticsText = state.text;
+         * ```
+         */
         val semanticsText = state.text
         Modifier.semantics(mergeDescendants = true) {
             if (label != null) {
