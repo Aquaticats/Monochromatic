@@ -37,6 +37,27 @@ and which answers inside the client where no server can run.
 See [Google Cloud](doc/gcloud.md).
 Nothing of it is switched on for a person who types `mvm` today.
 
+### `mvm shutdown`
+
+`mvm shutdown` ends the running `mvm` server of the account.
+It asks the server to end through the shared first message of the server-life library,
+which the server hears even when every place is taken,
+and says so in one line:
+`mvm: the server ends: it takes no new command and waits for any command it is running to finish`.
+A server with a command under way finishes that command,
+takes no new one and then ends.
+When no server runs the command prints `mvm: no server is running for this account` and exits zero.
+No backend or host is chosen,
+so `--backend` and `--host` have no meaning for it and are refused in words.
+
+The TypeScript program answers the same word the same way:
+it refuses `--backend` and `--host` with the same sentence,
+sends the same three-field `ask-to-end` first message to the same account address,
+and prints the same line with the same status.
+It starts no Rust program for this command:
+the checkout's TypeScript command finds no Rust executable by itself
+and the install runbook puts an installed Rust program in front of `mvm` on `PATH` instead.
+
 ### `spot-providers`
 
 `spot-providers` is answered here from the spot-machine log:

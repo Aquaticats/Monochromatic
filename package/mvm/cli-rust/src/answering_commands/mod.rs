@@ -37,6 +37,8 @@
 //!   Reads one issued command line into text words and the stripped infrastructure flags,
 //! - `server_answer.rs`:
 //!   Serves the account's server and answers each client's request through the command dispatcher,
+//! - `shutdown_answer.rs`:
+//!   Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -66,6 +68,8 @@ pub(crate) mod scan_a_branch_git_reads;
 pub(crate) mod server_answer;
 /// Finds or starts the account's server and passes one request to it.
 pub(crate) mod server_client_answer;
+/// Answers mvm shutdown by asking the account's server to end and refusing words without meaning for it.
+pub(crate) mod shutdown_answer;
 /// Prints mvm spot-providers from the spot-machine log without starting Node.
 pub(crate) mod spot_providers_answer;
 /// Names,

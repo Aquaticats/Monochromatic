@@ -39,6 +39,7 @@ import {
   rmCmd,
 } from './index-parsers-destroy.ts';
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
+import { shutdownCmd, } from './index-parsers-shutdown.ts';
 import {
   bakeStoredImageCmd,
   bakeWindowsDevToolsCmd,
@@ -92,6 +93,7 @@ export type MvmArgs =
       prefix?: string;
     }
     | { cmd: 'spotProviders'; }
+    | { cmd: 'shutdown'; }
     | { cmd: 'leftovers'; }
     | {
       cmd: 'scan-a-branch';
@@ -304,6 +306,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     execCmd,
     runCmd,
     runCommitCmd,
+    shutdownCmd,
     sizesCmd,
     pushCmd,
     pullCmd,

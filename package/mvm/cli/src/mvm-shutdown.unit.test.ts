@@ -1,5 +1,8 @@
 import { createHash, } from 'node:crypto';
-import { createServer, } from 'node:net';
+import {
+  createServer,
+  type Socket,
+} from 'node:net';
 import {
   describe,
   expect,
@@ -83,12 +86,17 @@ function encodeMessage({ fields, }: { readonly fields: readonly string[]; }): Bu
  */
 async function startFakeServer({ folder, }: { readonly folder: string; }): Promise<FakeMvmServer> {
   const path = serverPathOf({ folder, },);
+  const sockets = new Set<Socket>();
   const received: Buffer[] = [];
   let resolveFirst: ((fields: readonly Buffer[]) => void) | undefined;
   const answer = new Promise<readonly Buffer[]>((resolve,) => {
     resolveFirst = resolve;
   },);
   const server = createServer(function onConnection(socket,) {
+    sockets.add(socket,);
+    socket.on('close', () => {
+      sockets.delete(socket,);
+    },);
     let buffer = Buffer.alloc(0,);
     socket.on('data', function onData(chunk: Buffer) {
       buffer = Buffer.concat([buffer, chunk,],);
@@ -107,6 +115,9 @@ async function startFakeServer({ folder, }: { readonly folder: string; }): Promi
   return {
     answer,
     close: async function close(): Promise<void> {
+      for (const socket of sockets)
+        socket.destroy();
+      sockets.clear();
       await new Promise<void>((resolve,) => {
         server.close(() => {
           resolve();

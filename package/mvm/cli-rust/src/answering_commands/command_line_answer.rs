@@ -115,6 +115,23 @@ use crate::answering_commands::scan_a_branch_answer::{
 /// ```
 use crate::answering_commands::spot_providers_answer::answer as spot_providers_answer;
 
+/// Import the shutdown refusal and answer.
+/// What:
+///     `refusal` names a backend or host word that has no meaning for shutdown,
+///     and `shutdown_answer` asks the account's server to end.
+///     Their sibling is the server client answer every other command uses.
+/// Why:
+///     Shutdown answers itself without resolving a backend or handing the call over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerShutdown, refusalOfGlobalWords } from './shutdown-command.ts';
+/// ```
+use crate::answering_commands::shutdown_answer::{
+    answer as shutdown_answer,
+    refusal as shutdown_refusal,
+};
+
 /// Import the answer a command gets from the module of its backend.
 /// What:
 ///     `answer_of_the_backend` finds the module for one command and one backend and returns what it says,
@@ -434,6 +451,34 @@ pub(crate) fn answer_with_server(
                     stdout: spot_providers_answer(who),
                     stderr: String::new(),
                     status: 0,
+                };
+            }
+            // What: `shutdown` answers itself and refuses a backend or host word in words.
+            // Why:  the account's server serves every backend, and the command needs no backend word.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (matches.subcommandName === 'shutdown') { const refusal = shutdownRefusal(rawWords, prefixBoundary); if (refusal) return { kind: 'backend', sentence: refusal }; return answered(shutdownAnswer(who)); }
+            // ```
+            if matches.subcommand_name() == Some("shutdown") {
+                if let Some(sentence) =
+                    shutdown_refusal(issued.raw_words.as_slice(), prefix_boundary)
+                {
+                    return Answer::Backend {
+                        sentence,
+                    };
+                }
+                return match shutdown_answer(who) {
+                    SizesAnswer::HandOver => Answer::HandOver,
+                    SizesAnswer::Answered {
+                        stdout,
+                        stderr,
+                        status,
+                    } => Answer::Answered {
+                        stdout,
+                        stderr,
+                        status,
+                    },
                 };
             }
             // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.

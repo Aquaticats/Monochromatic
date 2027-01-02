@@ -58,6 +58,8 @@ use crate::command_line::commands_listing_and_destroying::*;
 use crate::command_line::commands_making_and_running::*;
 /// Import more names from the shared module.
 use crate::command_line::commands_transfer_and_maintenance::*;
+/// Import the shutdown command.
+use crate::command_line::commands_shutdown::shutdown_command;
 
 /// What:
 ///     `pub fn command() -> Command` returns the root command with its brief,
@@ -114,6 +116,7 @@ pub fn command() -> Command {
         .subcommand(scan_a_branch_command())
         .subcommand(screenshot_command())
         .subcommand(shell_command())
+        .subcommand(shutdown_command())
         .subcommand(sizes_command())
         .subcommand(spot_providers_command())
         .subcommand(update_command());
