@@ -1,6 +1,6 @@
 //! What:
 //!  The count control of the shared one-byte questions:
-//!  it reads every Rust source of this crate and names each file that declares a function of the eight
+//!  it reads every Rust source of this crate and of the waits crate and names each file that declares a function of the eight
 //!  names the copies of the four byte tests stood under.
 //! Why:
 //!  Debt ledger item 12 counted 104 declarations of a one-line byte test in 81 files.
@@ -16,11 +16,12 @@
 //!  three decisions taken ahead of its brief").
 //!  A file that declares a ninth copy fails here by name rather than passing unseen.
 //! Scope:
-//!  every `.rs` file of this crate's source root,
+//!  every `.rs` file of this crate's and of the waits crate's source root,
 //!  test files included:
-//!  the list comes from `checking_the_source_tree_against_the_rules::source_scan_tests::classified_sources`,
+//!  the list comes from `checking_the_source_tree_against_the_rules::source_scan_tests::both_classified_sources`,
 //!  which enters each folder once and reads nothing through a symbolic link,
 //!  and one file is read at a time.
+//!  A moved file's identity carries the prefix `package/waits-logs-and-checksums/core-rust/src/`.
 //!  A declaration is a line whose words hold `fn` followed by one of the eight names,
 //!  which is how a plain,
 //!  a `pub` and a `pub(crate) fn` are all written.
@@ -34,16 +35,11 @@
 //! expect([...declaring]).toEqual(END_STATE);
 //! ```
 
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-};
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::SourceFile;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
+    both_classified_sources,
+    source_text,
 };
-use std::path::PathBuf;
 
 /// The eight names the copies of the four byte tests stood under,
 ///  which is the list this round works from.
@@ -66,7 +62,8 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  the three after it are the published names,
 ///  which each keep one line that calls the shared answer
 ///  (`reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::finding_bytes_in_a_slice`,
-///  `combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts` and `waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte`);
+///  `combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts` and `monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::questions_about_a_path_or_a_byte`,
+///  the last two under the waits crate's prefix);
 ///  the last is a file the placement data gives a library the plan lifts,
 ///  which keeps its own line because a library cannot call a file of the program
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
@@ -76,7 +73,7 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  its second decision and the fifth decision's second bullet).
 const THE_END_STATE: &[(&str, usize)] = &[
     (
-        "waits_logs_names_and_checksums_used_everywhere/answering_the_byte_questions_a_scan_of_git_output_asks/the_bytes_that_separate_lines_paths_and_words.rs",
+        "package/waits-logs-and-checksums/core-rust/src/answering_the_byte_questions_a_scan_of_git_output_asks/the_bytes_that_separate_lines_paths_and_words.rs",
         4,
     ),
     (
@@ -88,7 +85,7 @@ const THE_END_STATE: &[(&str, usize)] = &[
         1,
     ),
     (
-        "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/questions_about_a_path_or_a_byte.rs",
+        "package/waits-logs-and-checksums/core-rust/src/saving_files_so_a_crash_leaves_no_half_file/questions_about_a_path_or_a_byte.rs",
         1,
     ),
 ];
@@ -173,15 +170,12 @@ fn byte_test_declarations(text: &str) -> usize {
 /// function declaringFiles(): { file: string; count: number }[] { return sources.filter((f) => byteTestDeclarations(f) > 0); }
 /// ```
 fn declaring_files() -> Vec<(String, usize)> {
-    let root: PathBuf = source_root();
-    // The crate's own roots, read from the manifest rather than from a list that could drift.
-    let roots: Vec<CrateRoot> = real_roots();
-    let sources: Vec<SourceFile> = classified_sources(root.as_path(), roots.as_slice())
-        .expect("every `.rs` file of this crate's sources is reached by a `mod` declaration");
+    // Both crates' roots, read from their manifests rather than from a list that could drift.
+    let sources: Vec<SourceFile> = both_classified_sources()
+        .expect("every `.rs` file of both crates' sources is reached by a `mod` declaration");
     let mut declaring: Vec<(String, usize)> = Vec::new();
     for file in &sources {
-        let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
-            .expect("a source file of this crate");
+        let text: String = source_text(file.path.as_str());
         let declared: usize = byte_test_declarations(text.as_str());
         if declared > 0 {
             declaring.push((file.path.clone(), declared));

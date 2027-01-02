@@ -940,7 +940,7 @@ fn a_target_tree_that_lacks_a_fenced_path_leaves_no_path_of_the_clones_behind() 
 fn add_records(repo: &Path) -> Vec<serde_json::Value> {
     let path: PathBuf = repo
         .join(".git")
-        .join(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE);
+        .join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE);
     let text: String = std::fs::read_to_string(path.as_path()).expect("the add's record");
     return text
         .lines()

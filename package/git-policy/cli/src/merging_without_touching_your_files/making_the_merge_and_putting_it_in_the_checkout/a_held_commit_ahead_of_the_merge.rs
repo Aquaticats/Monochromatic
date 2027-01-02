@@ -17,8 +17,8 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::IsolatedMergeInput;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitOutput};
+use monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitOutput};
 use std::path::Path;
 
 /// What:

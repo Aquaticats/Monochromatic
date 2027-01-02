@@ -28,7 +28,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     MountReadFailure,
     read_the_mount,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_file,
 };

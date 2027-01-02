@@ -16,6 +16,21 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+/// The named-step holds a control owns,
+/// under the short name its callers here use.
+/// What:
+///  `#[cfg(test)]` keeps it out of a release build,
+/// where every `hooks::` call below is compiled out too.
+/// Why:
+///  A plain `use` names it in this file only;
+///  no other file reaches it through this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hooks from '<waits crate>/service_fault_hooks_test_support';
+/// ```
+#[cfg(test)]
+use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;
 /// Environment variable arming one fault point.
 pub const FAULT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FAULT";
 
@@ -96,7 +111,7 @@ pub fn reach(point: &str) {
     #[cfg(test)]
     hooks::run(point);
     // The armed point a control named, which a release build never reads.
-    let armed: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(FAULT_VARIABLE);
+    let armed: Option<String> = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(FAULT_VARIABLE);
     // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>`: the owned text stays where it is and the
     //           comparison sees a borrowed view of it.
     // Why:      `point` is a `&str`, so the equality compares borrowed text and no copy is made.
@@ -193,7 +208,7 @@ pub fn stall(point: &str) {
     // ```ts
     // const armed: string | undefined = testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL');
     // ```
-    let armed: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_VARIABLE);
+    let armed: Option<String> = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_VARIABLE);
     // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>` so the comparison sees borrowed text.
     // Why:      An unarmed stall, or one armed for another point, ends here and changes nothing.
     //
@@ -212,7 +227,7 @@ pub fn stall(point: &str) {
     // ```ts
     // const milliseconds: number | undefined = Number.parseInt(testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL_MS') ?? '', 10) || undefined;
     // ```
-    let milliseconds: Option<u64> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_MILLISECONDS_VARIABLE) {
+    let milliseconds: Option<u64> = match monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(STALL_MILLISECONDS_VARIABLE) {
         Some(text) => text.parse::<u64>().ok(),
         None => None,
     };
@@ -330,7 +345,7 @@ fn file_name_character(character: char) -> char {
 /// ```
 pub fn queued(id: &str) {
     // The directory a control reads the queue from, which a release build never reads.
-    let Some(directory) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE)
+    let Some(directory) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(QUEUED_DIRECTORY_VARIABLE)
     else {
         return;
     };
@@ -394,7 +409,7 @@ pub(crate) fn hold_the_workers() {
     // ```ts
     // if (text === undefined) return;
     // ```
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(HELD_WORKERS_VARIABLE) else {
+    let Some(text) = monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(HELD_WORKERS_VARIABLE) else {
         return;
     };
     // What: `text.parse::<u64>()` reads the text as a whole number; `let Ok(..) else` ends on any other text.
@@ -442,15 +457,8 @@ pub const FIRST_BATCH_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH";
 /// const pinned = Number(process.env.CLI_GIT_TEST_ONLY_SERVICE_FIRST_BATCH) // undefined when unset or not a number
 /// ```
 pub fn pinned_first_batch() -> Option<u64> {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(FIRST_BATCH_VARIABLE) {
+    return match monochromatic_waits_logs_and_checksums::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(FIRST_BATCH_VARIABLE) {
         Some(text) => text.parse::<u64>().ok(),
         None => None,
     };
 }
-
-/// Hooks a control sets to run its own code at a point of a landing,
-/// on the thread that reaches the point;
-/// never part of the release executable.
-#[cfg(test)]
-#[path = "../../waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs"]
-pub(crate) mod hooks;

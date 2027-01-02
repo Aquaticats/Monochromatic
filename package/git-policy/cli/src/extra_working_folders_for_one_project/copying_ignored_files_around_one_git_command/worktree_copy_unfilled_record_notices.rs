@@ -11,7 +11,7 @@
 //! ```ts `${shown} holds less than ${source} ignores:
 //! the ignored-state copy ended before it finished (${reason}).` ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::{
     Ended,
     UnfilledCopy,

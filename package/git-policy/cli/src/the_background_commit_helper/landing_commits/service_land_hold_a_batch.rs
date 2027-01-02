@@ -45,13 +45,13 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
 use crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::forget_what_a_batch_owes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -105,7 +105,7 @@ pub(crate) fn named_paths_of(batch: &[&CommitRequest]) -> Vec<Vec<Vec<u8>>> {
     for request in batch {
         let mut paths: Vec<Vec<u8>> = Vec::new();
         for path in &request.named_paths {
-            paths.push(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
+            paths.push(monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
         }
         all.push(paths);
     }
@@ -198,7 +198,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
         intent: refused.intent,
         locks: refused.locks,
         named_paths: refused.named_paths,
-        reflog: crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
+        reflog: monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
     };
     match hold(holding) {
         Ok(held_batch) => {
@@ -311,7 +311,7 @@ its commit is not kept; {} Run the commit again once the journal at {} can be wr
 pub(crate) fn say_it_waits(
     seq: u64,
     repository: &Path,
-    reference: &crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    reference: &monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     old: &str,
     within_bound: bool,
 ) {
@@ -325,7 +325,7 @@ this command moves the branch before it answers, and otherwise the next command 
 unless no Git process is using that repository, and then removing the lock lets the commit land.",
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
         reference.spoken(),
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT.as_secs()
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT.as_secs()
     ).as_str());
 }
 
@@ -346,7 +346,7 @@ pub struct GivenUp<'a> {
     pub scratch: &'a str,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: &'a crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    pub reference: &'a monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// What Git said when it refused the write.
     pub stderr: &'a [u8],
     /// The clients of the batch.

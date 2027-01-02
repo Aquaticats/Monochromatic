@@ -98,7 +98,7 @@ impl World {
             git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
             journal: self.journal.clone(),
             on_objects_written: None,
-            lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+            lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
         };
         let settings: ServeSettings = self.settings();
         return std::thread::spawn(move || {
@@ -205,7 +205,7 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);
@@ -245,7 +245,7 @@ fn a_service_whose_worktree_is_deleted_leaving_its_folder_empty_ends() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);
@@ -286,7 +286,7 @@ fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
             repository: world.root.join("checkout"),
             common_dir: world.git_dir.clone(),
             git_dir: world.git_dir.clone(),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             old: String::from("1"),
             new: String::from("2"),
             commits: vec![String::from("2")],
@@ -310,7 +310,7 @@ fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let mut settings: ServeSettings = world.settings();
     settings.idle = Duration::from_millis(40);
@@ -357,7 +357,7 @@ fn a_service_whose_worktree_is_on_a_device_that_is_not_mounted_keeps_serving() {
         git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
         journal: world.journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+        lock_ceiling: monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
         serve(listener, &context, &settings);

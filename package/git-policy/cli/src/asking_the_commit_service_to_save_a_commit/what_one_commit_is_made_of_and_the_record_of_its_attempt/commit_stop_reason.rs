@@ -30,13 +30,13 @@ use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_o
 /// as the runner noted it.
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::git_step_failure::FailedStep;
 /// Escaping of a name inside a JSON string.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::quote;
 /// The failure a command decided its own stop from,
 /// and the word the record names it by.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_failure::failure_code;
 /// The wire spelling of an engine failure code.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_code_name;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::engine_failure_code_name;
 /// The events a refused or ended commit reports.
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_events_kinds::{PolicyEvent, event_blocks};
 /// The registry name of the policy that reported.

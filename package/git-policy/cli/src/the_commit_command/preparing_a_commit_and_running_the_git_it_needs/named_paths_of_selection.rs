@@ -34,12 +34,12 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The commit selection mode.
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 /// The plain-path check and the request's path-count ceiling.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     MAX_CHANGES,
     is_plain_path,
 };
 /// The Git context a preparation runs in.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// `Path` and `PathBuf` are borrowed and owned file-system paths.
 use std::path::{
     Path,
@@ -104,7 +104,7 @@ pub(crate) fn named_paths_of_selection(
         if !is_plain_path(relative.as_path()) {
             continue;
         }
-        let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(relative.as_path()).to_vec();
+        let bytes: Vec<u8> = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(relative.as_path()).to_vec();
         if !named.contains(&bytes) {
             named.push(bytes);
         }

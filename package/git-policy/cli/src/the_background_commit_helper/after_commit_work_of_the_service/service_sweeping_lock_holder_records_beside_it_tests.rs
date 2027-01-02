@@ -17,7 +17,7 @@ use super::{
     start_sweeping_finished_records_beside_the_service,
     start_sweeping_holder_records_beside_the_service,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     SELF_KIND,
     folder_of,
     identity_of_process,

@@ -78,7 +78,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
     );
     assert_eq!(
         value["release"],
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE
+        monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE
     );
     assert_eq!(
         value["gitDir"], "/r/.git/worktrees/w",
@@ -103,7 +103,7 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
     );
     assert_eq!(
         value["gitDirHex"],
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new("/r/.git/worktrees/w"))
     );
     assert_eq!(
         value["argumentsHex"],
@@ -168,7 +168,7 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
     let first_value: serde_json::Value = one(first.as_slice());
     let second_value: serde_json::Value = one(second.as_slice());
     let expected_cwd = |bytes: &[u8]| -> String {
-        return crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(
+        return monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(
             std::ffi::OsStr::from_bytes(bytes),
         ));
     };
@@ -200,7 +200,7 @@ fn a_cwd_and_arguments_that_are_not_text_keep_their_bytes() {
         "the bytes are not the replacement text's"
     );
     let expected_argument: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
+        monochromatic_waits_logs_and_checksums::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path(Path::new(arguments[0].as_os_str()));
     assert_eq!(
         first_value["argumentsHex"],
         serde_json::Value::from(vec![expected_argument]),

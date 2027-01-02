@@ -30,7 +30,7 @@ use super::the_request_a_clone_receipt_answers::{
     StaleReason,
 };
 use super::whether_the_pool_or_the_root_half_still_works::A_FEW_SECONDS;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 
 /// The boot unit can finish long before a ZFS event reaches the handler.
 /// Match the root decision to this request even when the journal has no service field.

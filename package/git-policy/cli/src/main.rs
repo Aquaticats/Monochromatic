@@ -14,7 +14,7 @@
 use monochromatic_empty_home as _;
 
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::{
     WAIT_BEFORE_AN_EXIT,
@@ -61,9 +61,9 @@ fn main() {
     // ```ts
     // stateTheWords({ messagePrefix: MESSAGE_PREFIX.current, longestWait: WAIT_BEFORE_AN_EXIT });
     // ```
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
-            message_prefix: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+        monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::MESSAGE_PREFIX
                 .current,
             longest_wait: WAIT_BEFORE_AN_EXIT,
         },
@@ -77,7 +77,7 @@ fn main() {
     // ```ts
     // installTheOutputLayer();
     // ```
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::install_the_output_layer();
     // What: the function that says one line as an entry of the service's log, which the output layer calls for a line
     //       that asks for that route.
     // Why:  the layer stands in `foundation/`, which may use no file of `service/`, and a process that states none says
@@ -87,7 +87,7 @@ fn main() {
     // ```ts
     // stateTheServiceLogEntry(sayItAsTheServiceLogSaysIt);
     // ```
-    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::state_the_service_log_entry(
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::say_it_as_the_service_log_says_it,
     );
     // What: the pause a control armed for the runtime's build, read here because the switch is this program's.

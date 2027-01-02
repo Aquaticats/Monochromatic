@@ -30,8 +30,8 @@
 //! addedByTheWrapper(admin, worktree)                     // false when no record, or one naming another path
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use monochromatic_waits_logs_and_checksums::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::clear_swept_mark;
 #[cfg(target_os = "linux")]
@@ -215,7 +215,7 @@ pub(crate) fn clear_the_slots_swept_mark(
     let Err(reason) = clear_swept_mark(common_dir, worktree) else {
         return;
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, reason.as_str());
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, reason.as_str());
 }
 
 /// Write either format at the same name so an ordinary add can never shadow the clone marker.
@@ -254,7 +254,7 @@ pub(crate) fn record_or_log_when_started(
     let Err(reason) = record_when_started(common_dir, worktree, started) else {
         return;
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("this worktree is not recorded as one the wrapper made, so no later command removes it by itself: {reason}").as_str());
+    monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(TAG, format!("this worktree is not recorded as one the wrapper made, so no later command removes it by itself: {reason}").as_str());
 }
 
 /// What:

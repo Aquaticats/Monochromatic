@@ -27,7 +27,7 @@ use super::the_worktrees_folder_under_the_checkout::{
     WORKTREES_FOLDER,
     WRAPPER_FOLDER_BELOW_THE_CHECKOUT,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use monochromatic_waits_logs_and_checksums::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -255,7 +255,7 @@ pub(crate) const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 /// function aWordAsksALiveProcess(path: string): boolean;
 /// ```
 pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
-    let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
+    let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path) else {
         return false;
     };
     let mut pid: Option<i64> = None;
@@ -287,7 +287,7 @@ pub(crate) fn a_word_asks_a_live_process(path: &Path) -> bool {
     let Ok(ticks) = ticks_text.parse::<u64>() else {
         return false;
     };
-    let Ok(stat) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(Path::new("/proc/stat")) else {
+    let Ok(stat) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(Path::new("/proc/stat")) else {
         return false;
     };
     let mut btime_seconds: Option<u64> = None;
@@ -496,7 +496,7 @@ pub fn claim_generation_of(
 /// A parent cannot be made or the home folder cannot be opened.
 pub fn open_or_create_home(common_dir: &Path) -> std::io::Result<std::fs::File> {
     let home: PathBuf = home_folder(common_dir);
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(&home)?;
+    monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(&home)?;
     return std::fs::File::open(home);
 }
 

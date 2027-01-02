@@ -238,7 +238,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 /// ```ts
 /// import { BLOB_SIZE_CUTOFF, PlainPointer, plainPointer } from '../../waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/large_file_pointer.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::large_file_pointer::{
+use monochromatic_waits_logs_and_checksums::lines_about_worktrees_and_large_files::large_file_pointer::{
     BLOB_SIZE_CUTOFF,
     PlainPointer,
     plain_pointer,
@@ -252,7 +252,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 /// ```ts
 /// import { debug } from '../../waits_logs_names_and_checksums_used_everywhere/.../debug_and_warning_lines_on_standard_error.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// What:
 ///     The request shape of one Git run's context.
 /// Why:
@@ -262,7 +262,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// ```ts
 /// import { GitContext } from '../../waits_logs_names_and_checksums_used_everywhere/.../transaction_git_request_and_reply_types.ts';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// What:
 ///     `HashMap` is this language's `Map`;
 ///     `HashSet` is its `Set`.

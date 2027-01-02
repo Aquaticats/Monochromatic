@@ -959,7 +959,7 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::subvolume_create_at;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+    use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;
     };
@@ -1051,7 +1051,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     // The positive control on the rung: the record of the add's steps names the leave-out, which only a snapshot runs.
     let timing: String = std::fs::read_to_string(
         main.join(".git")
-            .join(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE),
+            .join(monochromatic_waits_logs_and_checksums::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE),
     )
     .expect("the add's timing record");
     assert!(

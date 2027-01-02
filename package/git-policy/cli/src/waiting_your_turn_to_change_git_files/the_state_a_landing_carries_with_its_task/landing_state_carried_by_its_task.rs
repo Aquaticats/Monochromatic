@@ -29,7 +29,7 @@
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::Pending;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::Slot;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::Slot;
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::LockMetadata;
 use std::cell::{
     Cell,
@@ -160,7 +160,7 @@ pub fn in_a_landing<Output>(body: impl FnOnce() -> Output) -> Output {
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), || {
-        return crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named(body);
+        return monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named(body);
     });
     return output;
 }
@@ -189,7 +189,7 @@ pub fn in_a_landing_with<Arguments, Output>(
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), move || {
-        return crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named_with(
+        return monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named_with(
             arguments, body,
         );
     });
@@ -211,7 +211,7 @@ pub async fn in_a_landing_task<Output>(
 ) -> Output {
     // The record's slot is entered inside the landing's own scope, so one call starts both.
     let inside_the_record =
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named_awaiting(future);
+        monochromatic_waits_logs_and_checksums::recording_the_write_the_program_is_stuck_in::current_step_record::with_the_next_write_named_awaiting(future);
     return LANDING.scope(LandingState::new(), inside_the_record).await;
 }
 

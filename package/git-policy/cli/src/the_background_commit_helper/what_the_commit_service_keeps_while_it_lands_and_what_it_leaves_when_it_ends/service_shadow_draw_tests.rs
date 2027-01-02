@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_draw_one::draw_one;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::capture_invocation::{
     InvocationCapture,
     capture_invocation_base,
@@ -211,19 +211,19 @@ fn a_handed_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
         "a stocked tree is marked fresh the moment it waits in the stock"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
             tree.as_path()
         ),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByNobody,
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByNobody,
         "a stocked tree holds no claim or descriptor while it waits"
     );
     let handed: PathBuf = stock.hand_out().expect("the tree it drew");
     assert_eq!(handed, tree);
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
             tree.as_path()
         ),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByALiveProcess,
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByALiveProcess,
         "the service takes its claim when the tree is handed out, so it keeps it while the answer travels to the commit"
     );
     assert!(
@@ -231,10 +231,10 @@ fn a_handed_tree_is_claimed_until_the_landing_that_names_it_lets_it_go() {
         "the service held the claim"
     );
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::whether_held(
             tree.as_path()
         ),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByNobody,
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::WhetherHeld::ByNobody,
         "and the landing lets it go once the commit's request names the tree"
     );
     remove(root.as_path());

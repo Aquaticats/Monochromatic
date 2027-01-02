@@ -781,7 +781,7 @@ fn serve_until_the_client_asks_for_retirement(
     listener: std::os::unix::net::UnixListener
 ) -> String {
     use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+    use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
         PROTOCOL_VERSION,
         ServiceMessage,
     };
@@ -857,7 +857,7 @@ fn serve_until_the_client_asks_for_retirement(
 #[test]
 fn the_first_commit_after_a_release_starts_its_own_replacement_service() {
     use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_retire;
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
+    use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
     use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::bind;
     let (fixture, repo, runtime) = prepared("starts-after-upgrade");
     let before: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"]);

@@ -32,7 +32,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 ///  findings and outcomes.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// The lifecycle points.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 /// The three answers the checks of this folder give,
 /// which the checks below share.
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{

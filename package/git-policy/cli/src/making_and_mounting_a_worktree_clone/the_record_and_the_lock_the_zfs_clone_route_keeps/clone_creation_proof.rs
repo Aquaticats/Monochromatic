@@ -11,7 +11,7 @@ const CLONE_MARKER_PREFIX: &str = "zfs-clone-v1 ";
 
 /// The same digest names a fresh clone in the registration and in the service queue.
 pub(crate) fn clone_digest(binding: &BindingRecord) -> String {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+    use monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
     use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal;
     return bytes_as_hexadecimal(&sha256(&binding.encode()));
 }

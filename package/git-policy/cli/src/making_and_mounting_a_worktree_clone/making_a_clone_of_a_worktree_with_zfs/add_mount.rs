@@ -39,7 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     the_ceiling_words,
     the_pool_of_a_clone_dataset,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::path::Path;
 use std::time::{
     Duration,

@@ -77,7 +77,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// ```ts
 /// import { readFile } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// What:
 ///  The trait of everything text can be written to:
 ///  a terminal's error stream,

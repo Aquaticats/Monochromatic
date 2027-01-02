@@ -28,9 +28,9 @@
 //! ```
 
 /// Debug diagnostics.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use monochromatic_waits_logs_and_checksums::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The environment overlay reader the wrapper uses for every variable it consults.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use monochromatic_waits_logs_and_checksums::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The directories a caller's `-C` options move Git through.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::directory_changes;
 /// The directory a `--exec-path=` global names,
@@ -39,7 +39,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// Running real Git,
 ///  for the exec path only Git knows.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+use monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

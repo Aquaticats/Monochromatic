@@ -134,7 +134,7 @@ fn the_capture_reads_every_tracked_kind() {
     );
     assert_eq!(
         capture.index.digest,
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(
             std::fs::read(root.join(".git").join("index"))
                 .expect("the index")
                 .as_slice()
@@ -209,7 +209,7 @@ fn the_capture_digests_only_the_unvouched_and_racy_entries() {
     let plain: &CapturedDigest = digest_of(&capture, "plain.txt").expect("the digest");
     assert_eq!(
         plain.digest,
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"PLAIN\n"),
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"PLAIN\n"),
         "the digest is the file's own bytes"
     );
     remove(root.as_path());
@@ -244,7 +244,7 @@ fn the_capture_digests_every_entry_the_index_is_not_older_than() {
     let link: &CapturedDigest = digest_of(&capture, "link").expect("the digest");
     assert_eq!(
         link.digest,
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain.txt"),
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"plain.txt"),
         "a link's digest is its target bytes"
     );
     remove(root.as_path());
@@ -342,11 +342,11 @@ fn a_tracked_path_whose_kind_changed_is_recorded_as_what_stands() {
     assert_eq!(entry_of(&capture, "plain.txt").kind, CapturedKind::Link);
     assert_eq!(
         digest_of(&capture, "link").expect("the file is digested").digest,
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"a file now\n")
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"a file now\n")
     );
     assert_eq!(
         digest_of(&capture, "plain.txt").expect("the link is digested").digest,
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"run.sh")
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"run.sh")
     );
     remove(root.as_path());
 }

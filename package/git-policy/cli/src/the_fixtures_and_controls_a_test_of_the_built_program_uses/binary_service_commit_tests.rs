@@ -147,7 +147,7 @@ const RUNTIME_TOKEN_DIGITS: usize = 6;
 
 /// A fresh six-digit token from the operating system's random source.
 fn runtime_token() -> String {
-    let uuid: String = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
+    let uuid: String = monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
         .expect("the operating system's random source");
     return uuid
         .get(..RUNTIME_TOKEN_DIGITS)
@@ -317,7 +317,7 @@ fn serve_into(
             // The road of the service's own entries to the journal's native socket, which this environment clears
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                monochromatic_waits_logs_and_checksums::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 crate::support_fixture_service_start::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -432,7 +432,7 @@ fn a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway() {
     ) {
         return;
     }
-    use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
+    use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
         MAX_CHANGES,
         P99_CHANGED_PATH_CHARACTERS,
     };
@@ -1339,7 +1339,7 @@ fn commit_from_inside_the_namespace() {
     //  so the client is the process whose own identity is unreadable here,
     //  and a commit from that client must land all the same.
     let identity: Result<String, monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError> =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity();
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity();
     assert!(
         matches!(
             identity,
@@ -1927,7 +1927,7 @@ fn a_merge_commit_keeps_its_parents_where_a_variable_moves_the_objects() {
     let repo: PathBuf = fixture.root.join("repo");
     std::fs::create_dir(repo.as_path()).expect("repository directory");
     let release: Option<(u64, u64, u64)> =
-        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
+        monochromatic_waits_logs_and_checksums::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
             query(&fixture, repo.as_path(), &["--version"]).as_bytes(),
         );
     if release.expect("a release number") < (2, 98, 0) {

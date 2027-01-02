@@ -26,7 +26,7 @@
 //! That file exists because the one walk a look makes put this file over the limit,
 //! which is the repository linter's `rust/max-lines` of 300 code lines.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::{
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::{
     WaitNotes,
     describe_lock,
 };
@@ -86,7 +86,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     ceiling_line,
     unproven_removal_advice,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::Path;
 use std::time::{
     Duration,

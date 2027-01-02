@@ -7,14 +7,14 @@
 //! and the removal of a stale lock only when it is the service's own and its holder is gone.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::describe_lock;
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
+use monochromatic_waits_logs_and_checksums::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::describe_lock;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire_on;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::parse_marker;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_text;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::parse_marker;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::Ownership;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::inspect_ownership;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::unsettled_locks;
@@ -46,9 +46,9 @@ impl<Say: Fn(Announce)> Announcer for Say {
         self(note);
     }
 }
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
+use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     ReaderView,
     check_procfs_view,
@@ -95,7 +95,9 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
 fn whole_index_bytes() -> Vec<u8> {
     let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
     let checksum: [u8; 20] =
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(bytes.as_slice());
+        monochromatic_waits_logs_and_checksums::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
     bytes.extend_from_slice(&checksum);
     return bytes;
 }
@@ -143,7 +145,7 @@ fn marker_of_holder(
 ) -> String {
     return format!(
         "{LOCK_MARKER}{}{seq} {pid} {birth}\n",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
     );
 }
 
@@ -521,7 +523,7 @@ fn a_number_this_table_does_not_have_is_waited_for_within_the_ceiling() {
     std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     let gone: i64 = dead_pid();
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {gone}\n"),
     )
     .expect("PID file");
@@ -562,7 +564,7 @@ fn a_holder_proven_alive_is_waited_for_until_the_holder_lets_go() {
     std::fs::write(lock_path_of(&index), whole_index_bytes()).expect("foreign lock");
     // The PID file names this process, which runs and started before the lock was made.
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {}\n", std::process::id()),
     )
     .expect("PID file");
@@ -1097,7 +1099,7 @@ fn staging_files_are_judged_by_the_writer_in_their_name_and_never_by_their_conte
     let (root, index) = index_in("index-lock-staging-by-name");
     let lock_path: PathBuf = lock_path_of(&index);
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     let live_empty: PathBuf = staged_path_for(&lock_path, 62, "writing");
     std::fs::write(&live_empty, "")
         .expect("a live writer between creating its file and writing it");
@@ -1160,7 +1162,7 @@ fn a_whole_marker_decides_a_staging_files_fate_over_its_name() {
     let (root, index) = index_in("index-lock-staging-by-marker");
     let lock_path: PathBuf = lock_path_of(&index);
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     let dead: u32 = u32::try_from(dead_pid()).expect("pid");
     let named = |tag: &str| -> PathBuf {
         return PathBuf::from(format!(
@@ -1214,7 +1216,7 @@ fn an_unreadable_proc_is_no_evidence_that_a_writer_died() {
     use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::staging_is_dead_in;
     let (root, index) = index_in("index-lock-staging-proc");
     let scope: &str =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::current_pid_scope().expect("a PID namespace");
     let path: PathBuf = root.join("empty-staging-file");
     std::fs::write(&path, "").expect("an empty file");
     let suffix: String = format!("-4242.{scope}-1-token");
@@ -1273,11 +1275,11 @@ fn a_marker_cut_at_any_point_reads_as_no_marker() {
         assert_eq!(parse_marker(part), None, "cut at {cut}: {part:?}");
         std::fs::write(&lock_path, part).expect("a cut marker");
         assert!(
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::marker_of(&lock_path).is_none(),
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::marker_of(&lock_path).is_none(),
             "cut at {cut}"
         );
         assert!(
-            !crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::is_reclaimable(&lock_path),
+            !monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::is_reclaimable(&lock_path),
             "cut at {cut}: a cut marker is not a dead instance's"
         );
     }
@@ -2391,7 +2393,7 @@ fn a_lock_that_came_back_from_an_earlier_boot_is_reclaimed_by_the_next_acquisiti
         lock_path_of(&index),
         format!(
             "{LOCK_MARKER}{}103 {pid} {}#{}#{}{}\n",
-            crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION,
+            monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION,
             parts[0],
             "0".repeat(32),
             parts[2],
@@ -2589,7 +2591,7 @@ fn a_marker_with_an_empty_identity_is_no_marker() {
 /// another kind of namespace and a missing bracket are no namespace.
 #[test]
 fn only_a_pid_link_with_a_number_names_a_scope() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::scope_of_link;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::scope_of_link;
     assert_eq!(
         scope_of_link("pid:[4026531836]").as_deref(),
         Some("4026531836")
@@ -2614,7 +2616,7 @@ fn only_a_pid_link_with_a_number_names_a_scope() {
 /// an empty one and one of another process do not.
 #[test]
 fn a_proc_agrees_only_when_its_record_names_the_process() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::procfs_agrees_with;
+    use monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::procfs_agrees_with;
     let own: u32 = std::process::id();
     assert!(procfs_agrees_with(
         Ok(format!("{own} (cli) S 1").into_bytes()),
@@ -2627,7 +2629,7 @@ fn a_proc_agrees_only_when_its_record_names_the_process() {
     assert!(!procfs_agrees_with(Ok(Vec::new()), own));
     assert!(!procfs_agrees_with(Ok(b"1 (init) S 0".to_vec()), own));
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::ReaderView::current().procfs_agrees,
+        monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::ReaderView::current().procfs_agrees,
         "the real /proc of this process agrees"
     );
 }
@@ -2770,9 +2772,9 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
     assert_eq!(refused.raw_os_error(), Some(libc::EINVAL));
     let before: u64 = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(Ordering::SeqCst);
-    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     sync_file(&writer).expect("a pipe's flush is handed over like any other file's, so the step that asked for it goes on");
-    let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
+    let events: Vec<String> = monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support::take_events();
     assert_eq!(
         events,
         vec![format!("sync-queued:{LOCK_MARKER_SYNC}")],
@@ -3001,7 +3003,7 @@ fn a_new_pid_namespace_over_the_old_proc_is_told_from_the_view() {
         });
         return;
     };
-    let view = crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::ReaderView::current();
+    let view = monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_identity::ReaderView::current();
     assert!(
         !view.procfs_agrees,
         "the old /proc numbers this process by the old namespace"
@@ -3035,7 +3037,7 @@ fn a_holder_proven_alive_is_named_with_its_program_start_time_and_the_way_out() 
     // The PID file names this process, which runs and started before the lock was made.
     let pid: u32 = std::process::id();
     std::fs::write(
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
+        monochromatic_waits_logs_and_checksums::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(&index),
         format!("pid {pid}\n"),
     )
     .expect("PID file");
@@ -3188,7 +3190,7 @@ fn a_new_lock_is_waited_for_after_the_one_that_outlasted_a_wait_is_gone() {
 /// the way every other ceiling of `wait_ceilings.rs` is derived.
 #[test]
 fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
-    use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+    use monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::{
         LANDING_LOCK_CEILING,
         LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT,
     };
@@ -3221,7 +3223,7 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     )
     .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
-    let read: Option<Option<crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked>> =
+    let read: Option<Option<monochromatic_waits_logs_and_checksums::the_proof_that_says_which_process_holds_a_lock::service_index_marker::Marked>> =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return marker_of(named_pipe.as_path());
         });

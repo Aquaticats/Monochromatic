@@ -95,10 +95,23 @@
 //! - `service_work_looks_beside_the_drain.rs`:
 //!   the two looks that run beside the repository's other work:
 //!   the set-aside clones and the unfinished adds.
+//! - `what_counts_as_a_copied_function.rs`:
+//!   the two limits shared by the copy check and the functions index:
+//!   the smallest counted function body and the left-out `doc/` folder.
+//! - `service_work_functions_index_files.rs`:
+//!   the reading and publishing half of the functions index of main:
+//!   which paths count,
+//!   the main commit and the changed records,
+//!   the scanner pass over the blobs,
+//!   and the one-rename publish.
+//! - `service_work_functions_index.rs`:
+//!   the repository's one index of the functions on `main`,
+//!   built anew or brought forward over the files that differ from the commit it names.
 //! - `service_work_maintenance.rs`:
 //!   the automatic upkeep a landed commit runs:
 //!   Git's maintenance in a repository that may be shallow,
 //!   the kept references pruned and the removal plans passed,
+//!   the functions index brought up to date,
 //!   and the looks started beside the drain.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
@@ -203,9 +216,21 @@ pub mod service_work_git_handlers;
 /// and the words each answer comes to.
 pub mod service_work_pushes;
 
+/// The two limits shared by the copy check and the functions index:
+/// the smallest counted function body and the left-out `doc/` folder.
+pub(crate) mod what_counts_as_a_copied_function;
+
+/// The reading and publishing half of the functions index of main.
+pub(crate) mod service_work_functions_index_files;
+
+/// The repository's one index of the functions on `main`,
+/// built anew or brought forward over the files that differ from the commit it names.
+pub(crate) mod service_work_functions_index;
+
 /// The automatic upkeep a landed commit runs:
 /// Git's maintenance in a repository that may be shallow,
 /// the kept references pruned and the removal plans passed,
+/// the functions index brought up to date,
 /// and the looks started beside the drain.
 mod service_work_maintenance;
 

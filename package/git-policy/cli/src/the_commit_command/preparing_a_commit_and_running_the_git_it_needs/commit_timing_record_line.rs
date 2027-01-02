@@ -34,9 +34,9 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 };
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_timing_place::Place;
 use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::prepare_work_spans::spans_json;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// The quote and the string-array word the line's names are written with.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
+use monochromatic_waits_logs_and_checksums::text_time_and_records_written_like_javascript::compact_json_records::{
     quote,
     string_array,
 };
@@ -45,7 +45,7 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     object_json,
 };
 /// The release this record names.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
+use monochromatic_waits_logs_and_checksums::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::prepare_parts_json;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::scratch_steps_json;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::transaction_step_durations::steps_json;

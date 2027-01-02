@@ -17,7 +17,7 @@ use super::super::worktree_landed_removal_entry::{
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+use monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     take_bytes_read,
     take_reads,
 };
@@ -203,7 +203,7 @@ fn a_repository_with_a_worktree_and_ignore_rules(
 /// const noServiceAnswers = () => Ok;
 /// ```
 fn no_service_answers(
-    _context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    _context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     _git_dir: &Path,
 ) -> Result<(), String> {
     return Ok(());
@@ -213,7 +213,7 @@ fn no_service_answers(
 /// with the fixture's own process table.
 fn place_of<'a>(
     landed: &'a Landed,
-    context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+    context: &'a monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     registered_before: &'a RegisteredBefore,
     proc_root: &'a Path,
     git_dir: &'a Path,
@@ -391,7 +391,7 @@ fn hold_a_commit_in_the_worktree(
         repository: landed.worktree.clone(),
         common_dir: landed.common.clone(),
         git_dir: admin.clone(),
-        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/feature"),
+        reference: monochromatic_waits_logs_and_checksums::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/feature"),
         old: head_of(landed.worktree.as_path()),
         new: held.clone(),
         commits: vec![held.clone()],
@@ -509,7 +509,7 @@ fn land_feature_with_table_and_hearing(
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
@@ -664,7 +664,7 @@ fn sweep_of(
     run: MergeRun<'_>,
 ) -> LandedSweep {
     let now: String = head_of(run.worktree);
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = fixture.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
@@ -776,7 +776,7 @@ fn a_worktree_whose_branch_holds_no_commit_of_its_own_is_not_removed_by_another_
         ],
     );
     let now: String = head_of(merged_in.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
@@ -1300,7 +1300,7 @@ fn a_hand_over_wakes_the_service_of_the_queue_it_wrote_to() {
     make_the_worktree_unproven(landed.worktree.as_path());
     let woken: std::cell::RefCell<Vec<PathBuf>> = std::cell::RefCell::new(Vec::new());
     let told =
-        |_context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        |_context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
          git_dir: &Path|
          -> Result<(), String> {
             woken.borrow_mut().push(git_dir.to_path_buf());
@@ -1473,7 +1473,7 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -1764,7 +1764,7 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -1909,7 +1909,7 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -2496,7 +2496,7 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
         std::fs::remove_file(landed.common.join(format!("{name}.lock")))
             .expect("the lock nothing holds is removed");
     }
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_linked_worktrees(landed.common.as_path());
     let kept: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::KeptCommits =
@@ -2577,7 +2577,7 @@ fn a_worktree_added_after_the_merge_is_not_removed_by_its_sweep() {
     );
     record(landed.common.as_path(), late.as_path())
         .expect("the record of a worktree this program made");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
@@ -2716,7 +2716,7 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
     let notes: PathBuf = inside.join("notes.txt");
     std::fs::write(notes.as_path(), b"work the person has not committed\n")
         .expect("an untracked file the person wrote there");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
@@ -2893,7 +2893,7 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         proof_ran: std::cell::Cell::new(false),
         proof_refusal: std::cell::RefCell::new(None),
     };
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
@@ -2984,7 +2984,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         "refused after the removal snapshot",
     )
     .expect("a failed push nobody has seen yet, recorded after the snapshot");
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
@@ -3178,7 +3178,7 @@ fn a_worktree_whose_branch_was_reset_onto_another_branchs_commit_is_not_removed(
         ],
     );
     let now: String = head_of(merged_in.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
@@ -3683,12 +3683,12 @@ fn a_merge_whose_service_does_not_answer_tells_it_once() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let asked: std::cell::RefCell<usize> = std::cell::RefCell::new(0);
     let silent =
-        |_context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        |_context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
          _git_dir: &Path|
          -> Result<(), String> {
             *asked.borrow_mut() += 1;
@@ -4247,7 +4247,7 @@ fn sweep_with_registrations(
             .collect(),
         registered_before: registered_before.admins(),
     };
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = place_of(
         landed,
@@ -4973,7 +4973,7 @@ fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attem
         .find(|one| return one.worktree == landed.worktree)
         .expect("the registration of the worktree this program made")
         .clone();
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
@@ -5068,7 +5068,7 @@ impl RemoveOperations for RefusingHandOverAndDestroy {
 
     fn hand_over(
         &self,
-        _context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        _context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
         _common_dir: &Path,
         _held: &HeldDirectories,
         _target: &Path,
@@ -5491,7 +5491,7 @@ fn one_retry_pass_reads_the_finished_branches_once_for_many_remembered_worktrees
         common: common.clone(),
         worktree: worktrees[0].clone(),
     };
-    let sweep_with_context = |with_context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext| {
+    let sweep_with_context = |with_context: &monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext| {
         let record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
             landed_branch: String::from("main"),
             before: other_tip.clone(),
@@ -5941,7 +5941,7 @@ fn sweep_merge_run_in(
     before: &str,
     registered_before: &RegisteredBefore,
 ) -> LandedSweep {
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(root);
     let place: LandedPlace<'_> = LandedPlace {
@@ -7227,7 +7227,7 @@ fn sweep_the_landed_merge(
     before: &str,
     registered_before: &RegisteredBefore,
 ) -> LandedSweep {
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(root);
     let after: String = head_of(main);
@@ -7775,7 +7775,7 @@ fn a_worktree_kept_for_an_open_file_pushed_then_retried_goes() {
         landed.as_str(),
         1_798_492_200,
     );
-    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+    let context: monochromatic_waits_logs_and_checksums::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,

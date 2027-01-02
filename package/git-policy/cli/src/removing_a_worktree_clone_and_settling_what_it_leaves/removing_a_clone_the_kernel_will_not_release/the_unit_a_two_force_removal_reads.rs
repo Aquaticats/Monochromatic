@@ -132,7 +132,7 @@ fn the_parent_sits_in_a_unit_s_own_group(
 ) -> bool {
     let file: std::path::PathBuf = proc_root.join(parent.to_string()).join("cgroup");
     let Ok(text) =
-        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
+        monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text_at(file.as_path(), THE_LINE_LIMIT)
     else {
         return false;
     };

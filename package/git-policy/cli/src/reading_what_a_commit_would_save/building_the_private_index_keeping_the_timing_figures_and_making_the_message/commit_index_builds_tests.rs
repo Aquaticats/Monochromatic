@@ -223,6 +223,7 @@ fn a_build_from_the_real_index_is_noted_as_keeping_the_stat_data() {
                 repo.join(".git").join("index").as_path(),
                 &indexes,
                 &selection,
+                false,
             )
             .expect("initialize");
             assert_eq!(
@@ -455,6 +456,7 @@ fn a_first_build_keeps_a_tracked_file_whose_mark_equals_the_base() {
         repo.join(".git").join("index").as_path(),
         &indexes,
         &selection,
+        false,
     )
     .expect("initialize");
     let written: String = write_private_tree(
@@ -519,6 +521,7 @@ fn an_index_commit_is_noted_as_keeping_the_stat_data_of_the_index_it_copied() {
                 repo.join(".git").join("index").as_path(),
                 &indexes,
                 &whole_index(base.as_str()),
+                false,
             )
             .expect("initialize");
             assert_eq!(
@@ -572,6 +575,7 @@ fn an_index_commit_in_a_repository_with_no_index_is_noted_as_keeping_none() {
                 repo.join(".git").join("index").as_path(),
                 &indexes,
                 &whole_index("HEAD"),
+                false,
             )
             .expect("initialize");
             assert_eq!(
@@ -613,6 +617,7 @@ fn an_intent_to_add_entry_is_noted_as_a_build_that_kept_the_stat_data() {
                 repo.join(".git").join("index").as_path(),
                 &indexes,
                 &selection,
+                false,
             )
             .expect("initialize");
             assert_eq!(

@@ -21,7 +21,7 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
     policy_runs_on,
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::with_severity;
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+use monochromatic_waits_logs_and_checksums::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
 /// The message of the refusal,
 /// or a failure when there is none.

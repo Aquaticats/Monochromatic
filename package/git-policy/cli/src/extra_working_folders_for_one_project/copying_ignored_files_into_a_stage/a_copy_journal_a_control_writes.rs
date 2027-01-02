@@ -25,7 +25,7 @@
 // import { createJournalFor } from '../worktree_copy_journal';
 // ```
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::create_journal_for;
-// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;` imports the owner a journal's name
+// What:     `use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;` imports the owner a journal's name
 //           carries, which is this process while the control runs.
 // Why:      A journal names its owner, and a control that wrote a name without an owner would write a
 //           record no writer writes.
@@ -34,7 +34,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 // ```ts
 // import { currentCopyOwner } from '../worktree_copy_owner';
 // ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
+use monochromatic_waits_logs_and_checksums::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 // What:     `use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;` imports the staged copy a
 //           journal is written from.
 // Why:      The journal is created beside a snapshot, and a control that names the ignored roots names

@@ -60,7 +60,7 @@ pub(crate) fn unfinished_add_wait(
     if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
         return None;
     }
-    let text = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()).ok()?;
+    let text = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()).ok()?;
     let item = WorkItem::decode(text.as_str()).ok()?;
     if item.kind != WorkKind::Maintenance
         || item.branch_ref
@@ -106,8 +106,8 @@ pub(crate) fn unfinished_add_wait(
 /// ```
 pub(crate) fn pause_before_the_next_look(waited: Duration) -> Duration {
     return waited.clamp(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER,
+        monochromatic_waits_logs_and_checksums::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
     );
 }
 
@@ -239,7 +239,7 @@ pub(crate) fn claim_batch_of(
             let mut same_group: bool = false;
             if kind != WorkKind::Push {
                 let pending: PathBuf = state_directory(work_dir, PENDING).join(id.as_str());
-                if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(pending.as_path())
+                if let Ok(text) = monochromatic_waits_logs_and_checksums::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(pending.as_path())
                     && let Ok(item) = WorkItem::decode(text.as_str())
                 {
                     same_group = chosen.contains(&(kind, item.repository.clone()));
