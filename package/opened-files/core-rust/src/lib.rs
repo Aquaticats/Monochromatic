@@ -62,10 +62,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
-///     `delivery` holds the queue and callback used by Linux,
-///     macOS and Windows.
+///     `delivery` holds the callback and the opens that wait until there is one.
 /// Why:
-///     Those systems receive opens while the program runs and hand them on the same way.
+///     Every system hands on the opens it receives through it;
+///     Linux puts a thread of its own between it and the served object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,6 +73,32 @@ use std::time::Duration;
 /// ```
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
+/// What:
+///     `gathering_the_paths_of_one_burst` holds the paths later starts sent in one burst
+///     and decides when their quiet time has passed.
+/// Why:
+///     Its quiet window is plain Rust tested on Linux,
+///     while only the Windows server calls it outside tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as gatheringThePathsOfOneBurst from "./gathering_the_paths_of_one_burst";
+/// ```
+#[cfg(any(target_os = "windows", test))]
+mod gathering_the_paths_of_one_burst;
+/// What:
+///     `handing_off_a_connected_pipe` decides when the next waiting pipe instance is created
+///     and what a refused worker gets.
+/// Why:
+///     Its plain Rust functions are tested on Linux,
+///     while only the Windows server calls them outside tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as handingOffAConnectedPipe from "./handing_off_a_connected_pipe";
+/// ```
+#[cfg(any(target_os = "windows", test))]
+mod handing_off_a_connected_pipe;
 /// What:
 ///     `linux` holds the Linux implementation,
 ///     the one that talks over a session bus.

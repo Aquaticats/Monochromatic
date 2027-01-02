@@ -111,6 +111,13 @@ export {
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
 export {
+  ORCA_ARCHIVE_SHA256,
+  ORCA_ARCHIVE_URL,
+  ORCA_INSTALL_PREFIX,
+  ORCA_MAJOR,
+  ORCA_RELEASE,
+} from './orca-release.ts';
+export {
   COMPILED_PROGRAM_BUILD_VERSION,
   COMPILED_PROGRAM_GUEST_DIR,
   type CompiledProgramRecipeEntries,

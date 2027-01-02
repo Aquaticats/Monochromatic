@@ -102,7 +102,7 @@ await describe({
       fn: async () => {
         const without = await devToolsRecipeOf({ root: REPO_ROOT, },);
         const withDesktop = await devToolsRecipeOf({ needs: ['desktop',], root: REPO_ROOT, },);
-        for (const packageName of ['at-spi2-core', 'fcitx5', 'kwin-wayland', 'mesa-vulkan-drivers', 'orca', 'zenity',]) {
+        for (const packageName of ['at-spi2-core', 'fcitx5', 'kwin-wayland', 'mesa-vulkan-drivers', 'orca', 'qml-qt6', 'zenity',]) {
           expect(without.script,).not.toContain(packageName,);
           expect(withDesktop.script,).toContain(packageName,);
         }
