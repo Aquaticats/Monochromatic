@@ -32,6 +32,8 @@ serde = { workspace = true, features = ["derive"] }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Builds the JSON cases and reads the JSON answers of today's program in the comparison tests.
 serde_json = { workspace = true }
+# The speed test times this crate over long commands and many packages.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

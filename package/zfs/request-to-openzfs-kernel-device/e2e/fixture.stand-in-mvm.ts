@@ -991,11 +991,38 @@ if (verb === 'run-commit') {
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
   const nameOptionAt = args.indexOf('--name',);
+  /**
+   Whether this run-commit loses its first machine to the provider and starts again under a suffixed name, the way
+   `package/mvm/cli/src/backend/run-commit/run-commit-core.ts:299` prints it; without `--again-when-taken-away` the
+   loss ends the command with status 121 (`RUN_COMMIT_MACHINE_GONE_EXIT_STATUS`,
+   `package/mvm/cli/src/backend/run-commit/machine-gone.ts:26`), and with it the second machine is named
+   `<name>-e<hex>` with eight hexadecimal digits (`GCLOUD_MACHINE_RANDOM_HEX_DIGITS`,
+   `package/mvm/cli/src/backend/run-commit/place-name-limits.ts:78`). This stand-in is a stand-in: the suffix digits
+   and the seconds are made up here, and no claim about a real machine rests on them.
+   */
+  const takenAwayOnce = (await control({ controlName: 'run-commit-taken-away-once', },)) === 'yes';
+  /**
+   Whether the caller asked to start again when a machine is taken away.
+   */
+  const againWhenTakenAway = args.includes('--again-when-taken-away',);
+  /**
+   The name of the restarted machine, set only in the taken-away case this stand-in answers.
+   */
+  let restartedName = '';
+  if (takenAwayOnce && (!againWhenTakenAway))
+    process.exit(121,);
   if ((nameOptionAt !== (-1)) && ((await control({ controlName: 'run-commit-creates-machine', },)) !== 'no')) {
     /**
-     The machine name the option names.
+     The name the caller asked for.
      */
-    const madeName = args[nameOptionAt + 1] ?? '';
+    const askedName = args[nameOptionAt + 1] ?? '';
+    /**
+     The machine name this run-commit records: the asked name, or the restarted name after a loss.
+     */
+    const madeName = takenAwayOnce ? `${askedName}-e0123abcd` : askedName;
+    restartedName = madeName;
+    if (takenAwayOnce)
+      console.error(`mvm: the machine mvm-${askedName} on the gcloud provider was taken away after 12.3 seconds; running the command again on mvm-${madeName} on the gcloud provider`,);
     await changeStore({
       change: function addArchiveMachine(machines: readonly Machine[],) {
         /**
@@ -1139,6 +1166,21 @@ if (verb === 'run-commit') {
   },);
   if (runCommitMs > 0)
     await wait(runCommitMs,);
+  if (takenAwayOnce) {
+    /**
+     The machines with the restarted machine removed, as a real run-commit ends the machine it ran on.
+     */
+    await changeStore({
+      change: function removeRestartedMachine(machines: readonly Machine[],) {
+        return {
+          machines: machines.filter(function anotherName(machine: Machine,): boolean {
+            return machine.name !== restartedName;
+          },),
+          answer: undefined,
+        };
+      },
+    },);
+  }
   process.exit(await controlNumber({
     controlName: 'run-commit-exit',
     fallback: 0,
