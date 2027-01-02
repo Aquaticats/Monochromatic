@@ -140,6 +140,11 @@ const CLIENTS_AT_ONCE: usize = 8;
 /// How long a connect retry sleeps while the compositor is still starting.
 const CONNECT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
+/// How many retry pauses the test allows after Orca reports ready for the hosted child to spawn.
+/// The startup timer polls every 20 ms (screen_reader_startup.rs),
+/// so five 10 ms pauses cover it.
+const HOSTED_CHILD_SPAWN_PAUSES: u32 = 5;
+
 /// How long a test waits before speaking on a silent client,
 ///  just past the handshake read bound the old server used from the accept.
 const SPEAK_AFTER_PAUSE: Duration =
@@ -148,12 +153,65 @@ const SPEAK_AFTER_PAUSE: Duration =
 /// A sequence number that keeps each log file and FIFO of one test run apart.
 static SEQUENCE: AtomicU32 = AtomicU32::new(0);
 
-/// The port and log file of the session the harness started last.
+/// The port,
+/// log file,
+/// and control socket of the session the harness started last.
 struct RunningSession {
     /// The loopback port the AT Driver listens on.
     port: u16,
     /// The file holding the session's stderr and its AT Driver URL.
     log_path: PathBuf,
+    /// The compositor's control socket path.
+    control_socket: PathBuf,
+}
+
+/// Asks the control socket for Orca's version until it reports ready before `deadline`.
+///
+/// What:
+///  Polls `orca version` on one control connection and waits a startup poll after `ok version=`.
+/// Why:
+///  The session spawns its hosted child only after Orca reports ready,
+///  and a host client arriving before that runs with every file descriptor taken would make the spawn fail.
+fn wait_for_orca_ready(
+    control_socket: &Path,
+    deadline: Instant,
+) {
+    let Ok(mut stream) = UnixStream::connect(control_socket) else {
+        return;
+    };
+    let _ = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT));
+    loop {
+        if stream.write_all(b"orca version\n").is_err() {
+            return;
+        }
+        let mut line: Vec<u8> = Vec::new();
+        let mut byte = [0_u8; 1];
+        let mut got_line = false;
+        loop {
+            match stream.read(&mut byte) {
+                Ok(0) => return,
+                Ok(_) => {
+                    if byte[0] == b'\n' {
+                        got_line = true;
+                        break;
+                    }
+                    if line.len() < 1024 {
+                        line.push(byte[0]);
+                    }
+                }
+                Err(_) => return,
+            }
+        }
+        if got_line && String::from_utf8_lossy(&line).starts_with("ok version=") {
+            std::thread::sleep(CONNECT_RETRY_PAUSE * HOSTED_CHILD_SPAWN_PAUSES);
+            return;
+        }
+        if Instant::now() >= deadline {
+            return;
+        }
+        std::thread::sleep(CONNECT_RETRY_PAUSE);
+    }
 }
 
 /// The private runtime folder that holds the sockets and FIFO paths of one test.
@@ -480,6 +538,7 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
     let state = Arc::new(Mutex::new(RunningSession {
         port: 0,
         log_path: PathBuf::new(),
+        control_socket: PathBuf::new(),
     }));
     let start_state = Arc::clone(&state);
     let connect_state = Arc::clone(&state);
@@ -493,6 +552,7 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
             let mut running = held(&start_state);
             running.port = port;
             running.log_path = log_path;
+            running.control_socket = start_socket.clone();
         }
         return mount_session_command(&start_runtime, &start_socket, port, log_file);
     };
@@ -518,9 +578,13 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
         }
     };
     let said_something = move |connection: &mut dyn ServerConnection| -> ServerAnswer {
-        let (port, log_path) = {
+        let (port, log_path, control_socket) = {
             let running = held(&said_state);
-            (running.port, running.log_path.clone())
+            (
+                running.port,
+                running.log_path.clone(),
+                running.control_socket.clone(),
+            )
         };
         let secret = match secret_before(&log_path, Instant::now() + EVENT_LOOP_WAIT_BOUND) {
             Some(secret) => secret,
@@ -540,6 +604,7 @@ fn the_at_driver_door_takes_a_new_client_in_each_of_the_six_states() {
         if status_of(&head) != Some(101) {
             return ServerAnswer::SaidSomething;
         }
+        wait_for_orca_ready(&control_socket, Instant::now() + EVENT_LOOP_WAIT_BOUND);
         if let Err(error) = send_probe_command(connection) {
             return answer_for_read_error(&error);
         }
