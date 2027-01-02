@@ -236,6 +236,19 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// ```
 const WAIT: Duration = Duration::from_secs(2);
 
+/// How long a test watches the open-file count of a full server with nobody waiting.
+/// What:
+///     `HOLD_WATCH` is 300 milliseconds.
+/// Why:
+///     A reserve given up for an empty accept frees its number within a few milliseconds,
+///     and a held reserve keeps the count full for this whole watch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOLD_WATCH = 300;
+/// ```
+const HOLD_WATCH: Duration = Duration::from_millis(300);
+
 /// An address no other test or program uses.
 /// What:
 ///     `format!` builds text from a template.
@@ -1231,6 +1244,41 @@ fn no_open_file_left_turns_away_the_next_client_and_keeps_serving() -> std::io::
         full.kind(),
         ErrorKind::WouldBlock,
         "the next client hears full: {full}"
+    );
+    return Ok(());
+}
+
+/// What:
+///     A full table with nobody waiting keeps every open-file place held.
+/// Why:
+///     Linux answers `accept` with `EMFILE` before it looks whether a client waits,
+///     so a reserve given up then leaves one place free and the table never counts as full.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a full table with nobody waiting keeps the reserve', () => { });
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_table_with_nobody_waiting_keeps_the_reserve() -> std::io::Result<()> {
+    let server = start_test_server("emfile-hold", false)?;
+    let (saved, _count, _before, _after) = lower_open_file_limit_to_open_count(&server)?;
+    std::fs::write(server.directory.join("go"), b"go")?;
+    let started = Instant::now();
+    let mut samples: Vec<(u128, usize, libc::rlim_t)> = Vec::new();
+    loop {
+        let (below, limit) = open_files_below_the_limit(server.child.id())?;
+        samples.push((started.elapsed().as_millis(), below, limit));
+        if started.elapsed() >= HOLD_WATCH {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let (below, limit) = open_files_below_the_limit(server.child.id())?;
+    restore_open_file_limit(&server, saved)?;
+    assert_eq!(
+        below, limit as usize,
+        "the full table keeps every place held with nobody waiting; samples: {samples:?}; final: {below} of {limit}"
     );
     return Ok(());
 }
