@@ -46,8 +46,11 @@ import {
 import { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
 import { throwIfAborted, } from './stored-image-bake-failure.ts';
 import { removeBakeResources, } from './stored-image-bake-removal.ts';
-import { storedImageBakeRecipeOf, } from './stored-image-bake-recipe.ts';
-import { readGcloudStoredImagesAt, } from './stored-image-store.ts';
+import {
+  NO_STORED_RECIPE_IMAGE,
+  newestStoredImageOfRecipe,
+  storedImageBakeRecipeOf,
+} from './stored-image-bake-recipe.ts';
 import {
   bakeMachineNameOf,
   storedImageLabels,
@@ -371,32 +374,19 @@ export async function bakeGcloudDevToolsImage({
     ...((signal === undefined) ? {} : { signal }),
     step: 'reading the recipe',
   },);
-  try {
-    /**
-     Stored images after the expired sweep.
-     */
-    const stored = await readGcloudStoredImagesAt({
-      nowMs,
-      project,
-      rl,
-    },);
-    /**
-     Newest fresh stored image of this bake's system.
-     */
-    const newest = stored.fresh.find(function isForThisSystem(image,) {
-      return (system === 'cachyos')
-        ? (image.guestSystem === 'cachyos-devtools')
-        : ((image.guestSystem === undefined) && (image.base === GCLOUD_DEFAULT_IMAGE_FAMILY));
-    },);
-    if (newest?.digest === recipe.digest) {
-      rl.info(
-        `the newest Google Cloud ${(system === 'cachyos') ? 'CachyOS dev-tools' : 'dev-tools'} image ${newest.name} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,
-      );
-      return { state: 'already-baked', };
-    }
-  }
-  catch (error: unknown) {
-    rl.debug(`the stored dev-tools images could not be read before baking: ${caughtValueText(error,)}`,);
+  /**
+   Name of the fresh stored image of this bake's recipe, when one stands.
+   */
+  const currentImage = await newestStoredImageOfRecipe({
+    digest: recipe.digest,
+    nowMs,
+    project,
+    rl,
+    system,
+  },);
+  if (currentImage !== NO_STORED_RECIPE_IMAGE) {
+    rl.info(`the newest Google Cloud ${(system === 'cachyos') ? 'CachyOS dev-tools' : 'dev-tools'} image ${currentImage} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,);
+    return { state: 'already-baked', };
   }
   /**
    Plain CachyOS image the CachyOS bake's machine starts from, made now when no

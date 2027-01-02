@@ -402,7 +402,7 @@ export async function bakeBeamDevToolsImage({
     /**
      Newest fresh stored template.
      */
-    const newest = stored.fresh[0];
+    const [newest,] = stored.fresh;
     if (newest?.digest === recipe.digest) {
       rl.info(
         `the newest Beam dev-tools template ${newest.name} was made from this bake's recipe digest ${recipe.digest} and is under 24 hours old, so no bake is needed`,

@@ -2080,10 +2080,10 @@ await describe({
         /**
          Digest of the recipe this bake makes from that lock.
          */
-        const digest = withVirtualizationTools({
+        const { digest, } = withVirtualizationTools({
           recipe: await devToolsRecipeOf({ root: expected, },),
           system: 'ubuntu',
-        },).digest;
+        },);
         /**
          Time both the image and the bake are aged against.
          */
@@ -2199,10 +2199,10 @@ await describe({
         /**
          Digest of the recipe this bake makes from that lock.
          */
-        const digest = withVirtualizationTools({
+        const { digest, } = withVirtualizationTools({
           recipe: await devToolsRecipeOf({ root: expected, },),
           system: 'ubuntu',
-        },).digest;
+        },);
         /**
          State directory holding one image of this bake's recipe that is exactly 24 hours old.
          */
