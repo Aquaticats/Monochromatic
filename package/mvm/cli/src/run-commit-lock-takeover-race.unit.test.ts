@@ -12,8 +12,11 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
+  readdir,
   readlink,
   symlink,
 } from 'node:fs/promises';
@@ -28,6 +31,8 @@ import {
 import {
   RunCommitMachineBusyError,
   acquireRunCommitLock,
+  type RunCommitLockPauseStep,
+  type RunCommitMachineLock,
 } from '../dist/final/node/index.mjs';
 import { createSandbox, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
@@ -45,114 +50,452 @@ const DEAD_PID = 2_147_483_647;
  */
 const GATE_WAIT_MS = 5_000;
 
+/**
+ Text of the dead owner's link every takeover below starts from.
+ */
+const DEAD_TEXT = `mvm-run-commit-lock pid=${String(DEAD_PID,)} start= token=deadtoken`;
+
+/**
+ Text a killed claim holder is made to leave behind: a stand-in, made the way
+ `acquireRunCommitLock` spells an owner, with a process number nobody holds.
+ */
+const KILLED_CLAIM_TEXT = `mvm-run-commit-lock pid=${String(DEAD_PID,)} start= token=killedclaim`;
+
 //endregion Constants
+
+//region Helpers
+
+/**
+ One pause gate: reached when the caller stops at the named step, released by the test.
+
+ @param step - takeover step the gate holds the caller at
+
+ @returns the pause hook, the reached word and the release
+ */
+function gateAtPause(step: RunCommitLockPauseStep,): {
+  readonly hook: (at: RunCommitLockPauseStep,) => Promise<void>;
+  readonly reached: Promise<void>;
+  readonly release: () => void;
+  readonly wasReached: () => boolean;
+} {
+  /**
+   Whether the caller reached the named step.
+   */
+  let reachedFlag = false;
+  /**
+   Ends the wait for the named step.
+   */
+  let markReached = (): void => {
+    // Replaced by the promise below.
+  };
+  /**
+   The word the named step was reached.
+   */
+  const reached = new Promise<void>(function waiting(resolve,): void {
+    markReached = (): void => {
+      reachedFlag = true;
+      resolve();
+    };
+  },);
+  /**
+   Releases the held caller.
+   */
+  let release = (): void => {
+    // Replaced by the promise below.
+  };
+  /**
+   The pause, released by `release`.
+   */
+  const held = new Promise<void>(function pausing(resolve,): void {
+    release = resolve;
+  },);
+  return {
+    hook: async function pause(at,): Promise<void> {
+      if (at !== step)
+        return;
+      markReached();
+      await held;
+    },
+    reached,
+    release,
+    wasReached: (): boolean => reachedFlag,
+  };
+}
+
+/**
+ Plants the dead owner's link in a fresh lock folder.
+
+ @param sandboxHome - disposable home holding the lock folder
+
+ @param name - machine name without mvm's prefix
+
+ @returns the lock folder and the link path
+ */
+async function deadLockFolder({
+  name,
+  sandboxHome,
+}: {
+  readonly name: string;
+  readonly sandboxHome: string;
+},): Promise<{ readonly lockDirectory: string; readonly path: string; }> {
+  /**
+   Folder holding the one lock link.
+   */
+  const lockDirectory = join(
+    sandboxHome,
+    'locks',
+    name,
+  );
+  await mkdir(
+    lockDirectory,
+    { recursive: true, },
+  );
+  /**
+   Path of the lock link.
+   */
+  const path = join(
+    lockDirectory,
+    `${name}.lock`,
+  );
+  await symlink(
+    DEAD_TEXT,
+    path,
+  );
+  return { lockDirectory, path, };
+}
+
+/**
+ Tries to hold the lock once, naming the outcome without losing a held lock.
+
+ @param lockDirectory - folder holding lock links
+
+ @param name - machine name without mvm's prefix
+
+ @returns the held lock, or the busy refusal as text
+ */
+async function tryHold({
+  lockDirectory,
+  name,
+}: {
+  readonly lockDirectory: string;
+  readonly name: string;
+},): Promise<RunCommitMachineLock | 'refused'> {
+  try {
+    return await acquireRunCommitLock({ lockDirectory, name, },);
+  }
+  catch (error: unknown) {
+    if (error instanceof RunCommitMachineBusyError)
+      return 'refused';
+    throw error;
+  }
+}
+
+/**
+ Stops one taker at a step, lets two more takers try while it is stopped, then lets it finish.
+
+ @param input - sandbox home, machine name and step
+
+ @returns what the rivals saw during the pause, what the link said then and at the end, and who won
+ */
+async function takersAtStep({
+  name,
+  sandboxHome,
+  step,
+  takerCount,
+}: {
+  readonly name: string;
+  readonly sandboxHome: string;
+  readonly step: RunCommitLockPauseStep;
+  readonly takerCount: 2 | 3;
+},): Promise<{
+  readonly during: readonly string[];
+  readonly duringText: string;
+  readonly finalText: string;
+  readonly leftovers: readonly string[];
+  readonly winner: string;
+}> {
+  /**
+   Lock folder, link path, and the dead text planted at it.
+   */
+  const { lockDirectory, path, } = await deadLockFolder({
+    name,
+    sandboxHome,
+  },);
+  /**
+   Gate holding the paused taker at the named step.
+   */
+  const gate = gateAtPause(step,);
+  /**
+   The paused taker's outcome: its lock, or the busy refusal.
+   */
+  const pausedOutcome = acquireRunCommitLock({
+    beforeTakingOverALink: gate.hook,
+    lockDirectory,
+    name,
+  },)
+    .then(
+      function held(lock,): RunCommitMachineLock | 'refused' {
+        return lock;
+      },
+      function refused(error: unknown,): RunCommitMachineLock | 'refused' {
+        if (error instanceof RunCommitMachineBusyError)
+          return 'refused';
+        throw error;
+      },
+    );
+  await Promise.race([
+    gate.reached,
+    delay(GATE_WAIT_MS,),
+  ],);
+  expect(gate.wasReached(),).toBe(true,);
+  /**
+   First rival while the paused taker is stopped, and any lock it takes.
+   */
+  const second = await tryHold({ lockDirectory, name, },);
+  /**
+   Third taker while the paused taker is stopped, and any lock it takes.
+   */
+  const third = (takerCount === 3) ? await tryHold({ lockDirectory, name, },) : 'refused';
+  /**
+   Text of the link while the paused taker is stopped.
+   */
+  let duringText = 'missing';
+  try {
+    duringText = await readlink(path,);
+  }
+  catch {
+    // Missing is the reading under test.
+  }
+  gate.release();
+  /**
+   Paused taker's outcome after it is released.
+   */
+  const paused = await pausedOutcome;
+  /**
+   Text of the link after every taker answered.
+   */
+  let finalText = 'missing';
+  try {
+    finalText = await readlink(path,);
+  }
+  catch {
+    // Missing is the reading under test.
+  }
+  /**
+   The one taker left holding the name, if any.
+   */
+  let winner = 'none';
+  if (second !== 'refused')
+    winner = 'second';
+  else if (third !== 'refused')
+    winner = 'third';
+  else if (paused !== 'refused')
+    winner = 'paused';
+  if (second !== 'refused')
+    await second[Symbol.asyncDispose]();
+  if (third !== 'refused')
+    await third[Symbol.asyncDispose]();
+  if (paused !== 'refused')
+    await paused[Symbol.asyncDispose]();
+  return {
+    during: [
+      second === 'refused' ? 'refused' : 'held',
+      ...((takerCount === 3) ? [third === 'refused' ? 'refused' : 'held',] : []),
+    ],
+    duringText,
+    finalText,
+    leftovers: (await readdir(lockDirectory,)).filter(function besideLink(entry,): boolean {
+      return entry !== `${name}.lock`;
+    },),
+    winner,
+  };
+}
+
+/**
+ Starts one taker in a child process, stops it at a step, and kills it there.
+
+ @param input - lock folder, machine name, step and disposable home
+
+ @returns text of the primary link the killed taker left
+ */
+async function killTakerAtStep({
+  lockDirectory,
+  name,
+  sandboxHome,
+  step,
+}: {
+  readonly lockDirectory: string;
+  readonly name: string;
+  readonly sandboxHome: string;
+  readonly step: RunCommitLockPauseStep;
+},): Promise<string> {
+  /**
+   Built artifact the child imports, as a file URL.
+   */
+  const moduleUrl = new URL('../dist/final/node/index.mjs', `file://${import.meta.filename}`,).href;
+  /**
+   Child script: pauses at the named step and prints that it got there.
+   */
+  const script = `
+const mod = await import(process.env.LOCK_MODULE_URL);
+await mod.acquireRunCommitLock({
+  lockDirectory: process.env.LOCK_DIRECTORY,
+  name: process.env.LOCK_NAME,
+  beforeTakingOverALink: async (step) => {
+    if (step !== process.env.PAUSE_STEP) return;
+    process.stdout.write('at-step\\n');
+    await new Promise(() => {});
+  },
+});
+`;
+  /**
+   Child taker that is killed at the step.
+   */
+  const child = spawn(
+    process.execPath,
+    ['--input-type=module', '--eval', script,],
+    {
+      env: {
+        HOME: sandboxHome,
+        LOCK_DIRECTORY: lockDirectory,
+        LOCK_MODULE_URL: moduleUrl,
+        LOCK_NAME: name,
+        PAUSE_STEP: step,
+      },
+      stdio: ['ignore', 'pipe', 'inherit',],
+    },
+  );
+  /**
+   The child's report that it reached the step.
+   */
+  await new Promise<void>(function reached(resolve, reject,): void {
+    /**
+     Timer ending the wait for a child that never reaches its step.
+     */
+    const timer = setTimeout(function timedOut(): void {
+      child.kill('SIGKILL',);
+      reject(new Error(`child taker did not reach ${step}`,),);
+    }, GATE_WAIT_MS,);
+    child.stdout.on('data', function heard(chunk: Buffer,): void {
+      if (!chunk.toString().includes('at-step',))
+        return;
+      clearTimeout(timer,);
+      resolve();
+    },);
+    child.once('error', function failed(error,): void {
+      clearTimeout(timer,);
+      reject(error,);
+    },);
+  },);
+  child.kill('SIGKILL',);
+  await once(child, 'exit',);
+  return await readlink(join(lockDirectory, `${name}.lock`,),);
+}
+
+/**
+ The takeover steps a test can stop a taker at, in the order they run.
+ */
+const PAUSE_STEPS = [
+  'beforeClaim',
+  'afterClaim',
+  'beforeCheck',
+  'beforeReplace',
+  'beforeReleaseClaims',
+] as const;
+
+
+//endregion Helpers
 
 await describe({
   name: '',
   children: [
+    ...([2, 3] as const).flatMap(function takers(takerCount,): readonly ReturnType<typeof it>[] {
+      return PAUSE_STEPS.map(function atStep(step,): ReturnType<typeof it> {
+        return it({
+          name: `${String(takerCount,)} takers with each stopped at ${step} leave one holder and no claim link`,
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            for (let stopped = 0; stopped < takerCount; stopped += 1) {
+              /**
+               What the stopped taker and its rivals left.
+               */
+              const result = await takersAtStep({
+                name: `raced-${String(takerCount,)}-${String(stopped,)}`,
+                sandboxHome: sandbox.home,
+                step,
+                takerCount,
+              },);
+              expect(result.winner,).toBe(step === 'beforeClaim' ? 'second' : 'paused',);
+              const expectedDuring = (step === 'beforeClaim')
+                ? ['held', ...Array.from({ length: takerCount - 2, }, () => 'refused',),]
+                : Array.from({ length: takerCount - 1, }, () => 'refused',);
+              expect(result.during,).toEqual(expectedDuring,);
+              if ((step === 'beforeClaim') || (step === 'beforeReleaseClaims'))
+                expect(result.duringText,).not.toBe(DEAD_TEXT,);
+              else
+                expect(result.duringText,).toBe(DEAD_TEXT,);
+              expect(result.finalText,).not.toBe(DEAD_TEXT,);
+              expect(result.leftovers,).toEqual([],);
+            }
+          },
+        },);
+      },);
+    },),
     it({
-      name: 'a caller that decided on a dead link does not remove the link a caller made in its pause',
+      name: 'a taker killed between claiming and replacing leaves the dead link, and the next taker still gets the name',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        for (const step of ['beforeCheck', 'beforeReplace',] as const) {
+          /**
+           Machine name this case takes over.
+           */
+          const name = `killed-${step}`;
+          /**
+           Lock folder and dead link path.
+           */
+          const { lockDirectory, path, } = await deadLockFolder({ name, sandboxHome: sandbox.home, },);
+          expect(await killTakerAtStep({ lockDirectory, name, sandboxHome: sandbox.home, step, },),).toBe(DEAD_TEXT,);
+          /**
+           Next taker that must get the name after the killed one.
+           */
+          const next = await acquireRunCommitLock({ lockDirectory, name, },);
+          expect(await readlink(path,),).not.toBe(DEAD_TEXT,);
+          await next[Symbol.asyncDispose]();
+        }
+      },
+    },),
+    it({
+      name: 'a living holder keeps its link while other takers try',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         Folder holding the one lock link.
+         Lock folder and link path.
          */
-        const lockDirectory = join(
-          sandbox.home,
-          'locks',
-        );
-        await mkdir(
-          lockDirectory,
-          { recursive: true, },
-        );
+        const { lockDirectory, path, } = await deadLockFolder({ name: 'living', sandboxHome: sandbox.home, },);
         /**
-         Path of the lock link.
+         Holder that takes the dead link over and keeps living.
          */
-        const path = join(
-          lockDirectory,
-          'raced.lock',
-        );
-        await symlink(
-          `mvm-run-commit-lock pid=${String(DEAD_PID,)} start= token=deadtoken`,
-          path,
-        );
+        const holder = await acquireRunCommitLock({ lockDirectory, name: 'living', },);
         /**
-         The paused caller reached its pause.
+         Text of the living holder's link.
          */
-        let reachedDecision = (): void => {
-          // Replaced by the gate's promise below.
-        };
+        const heldText = await readlink(path,);
         /**
-         Ends the pause.
+         What other takers answer while the holder lives.
          */
-        let releasePause = (): void => {
-          // Replaced by the gate's promise below.
-        };
-        /**
-         Whether the caller reached the pause at all.
-         */
-        let gateReached = false;
-        /**
-         Whether the caller was refused as busy.
-         */
-        let refusedBusy = false;
-        /**
-         The caller that pauses after reading the dead owner.
-         */
-        const paused = acquireRunCommitLock({
-          lockDirectory,
-          name: 'raced',
-          /**
-           Gate asked for at the pause between deciding and taking over.
-           */
-          beforeTakingOverALink: async (): Promise<void> => {
-            gateReached = true;
-            reachedDecision();
-            await new Promise<void>(function held(resolve,): void {
-              releasePause = resolve;
-            },);
-          },
-        },)
-          .then(
-            async function held(lock,): Promise<string> {
-              await lock[Symbol.asyncDispose]();
-              return 'held';
-            },
-            function refused(error: unknown,): string {
-              refusedBusy = error instanceof RunCommitMachineBusyError;
-              return 'refused';
-            },
-          );
-        /**
-         Wait until the paused caller has made its decision or finished.
-         */
-        await Promise.race([
-          new Promise<void>(function decided(resolve,): void {
-            reachedDecision = resolve;
-          },),
-          delay(GATE_WAIT_MS,),
+        const answers = await Promise.all([
+          tryHold({ lockDirectory, name: 'living', },),
+          tryHold({ lockDirectory, name: 'living', },),
+          tryHold({ lockDirectory, name: 'living', },),
         ],);
-        expect(gateReached,).toBe(true,);
-        /**
-         The other caller that starts beside the dead link while the pause holds.
-         */
-        const first = await acquireRunCommitLock({
-          lockDirectory,
-          name: 'raced',
-        },);
-        /**
-         The link the first caller made.
-         */
-        const firstText = await readlink(path,);
-        releasePause();
-        /**
-         What the paused caller answers after the first caller holds the name.
-         */
-        const outcome = await paused;
-        expect(outcome,).toBe('refused',);
-        expect(refusedBusy,).toBe(true,);
-        expect(await readlink(path,),).toBe(firstText,);
-        await first[Symbol.asyncDispose]();
+        expect(answers.every(function refused(answer,): boolean {
+          return answer === 'refused';
+        },),).toBe(true,);
+        expect(await readlink(path,),).toBe(heldText,);
+        expect((await readdir(lockDirectory,)).filter(function beside(entry,): boolean {
+          return entry !== 'living.lock';
+        },),).toEqual([],);
+        await holder[Symbol.asyncDispose]();
       },
     },),
   ],
