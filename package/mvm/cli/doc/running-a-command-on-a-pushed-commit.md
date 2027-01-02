@@ -319,7 +319,8 @@ The start line says it starts from what was kept for the template on that provid
 or that it starts from nothing and why.
 The end line says what it kept for the next run of this name and until when,
 or that it kept nothing and why.
-On Beam the template is kept until it is removed with `mvm --backend beam remove-template <template name>`.
+On Beam the template expires 24 hours after it was made and the next `run-commit` at Beam removes it beside its work,
+or sooner with `mvm --backend beam remove-template <template name>`.
 On Google Cloud the boot disk is kept 24 hours after it was made and removed sooner with `mvm --backend gcloud remove-template <template name>`.
 On Amazon,
 Hyper-V,

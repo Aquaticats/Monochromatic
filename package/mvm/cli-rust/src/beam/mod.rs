@@ -61,12 +61,17 @@
 //!   age and expiry words.
 //! - `beam_leftovers_answer.rs`:
 //!   Answers mvm --backend beam leftovers from Beam's machine and template listings.
+//! - `answer_the_commands_it_names.rs`:
+//!   Answers the commands this folder names and returns nothing for any other command.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // beam/index.ts: one export per file in this folder.
 //! ```
 
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) mod answer_the_commands_it_names;
 /// Answers mvm --backend beam create <name> from Beam's create answers.
 pub(crate) mod beam_create_answer;
 /// Tries Beam's tiers for one create.
@@ -118,3 +123,6 @@ pub(crate) mod beam_remove_template_answer;
 pub(crate) mod beam_sizes_answer;
 /// Strips the guest script's end marker from one streaming Beam exec's standard error,
 pub(crate) mod beam_streamed_stderr;
+/// Answers the commands this folder names,
+/// and returns nothing for any other command.
+pub(crate) use answer_the_commands_it_names::answer;
