@@ -887,6 +887,52 @@ impl WhoAsked {
         return self.environment_variable(name).and_then(OsStr::to_str);
     }
 
+    /// Answer a copy of who asked whose environment holds one changed variable.
+    /// What:
+    ///     `with_environment_text` copies who asked and puts one variable's value in the copy's environment,
+    ///     sharing the original's streams and ending request.
+    ///     Its sibling is `from_parts`,
+    /// which builds the whole value from scratch.
+    /// Why:
+    ///     A command that adds a placement variable for one provider call
+    ///     must not change the process's environment for other commands in the same server.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function withEnvironmentText(who, name, value) { return { ...who, environment: new Map(who.environment).set(name, value) }; }
+    /// ```
+    pub fn with_environment_text(
+        &self,
+        name: &str,
+        value: &str,
+    ) -> Self {
+        // What: a fresh copy of every variable this command sees.
+        // Why:  the original asker's map stays unchanged for every other command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const environment = new Map(who.environment);
+        // ```
+        let mut environment: HashMap<OsString, OsString> = (*self.environment).clone();
+        environment.insert(OsString::from(name), OsString::from(value));
+        // What: the copied asker with the changed environment.
+        // Why:  the caller hands this value to the one provider call that needs the variable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { ...who, environment };
+        // ```
+        return WhoAsked {
+            words: self.words.clone(),
+            environment: Arc::new(environment),
+            working_folder: self.working_folder.clone(),
+            home: self.home.clone(),
+            output: Arc::clone(&self.output),
+            error: Arc::clone(&self.error),
+            ending: self.ending.clone(),
+        };
+    }
+
     /// Answer the folder the command resolves relative paths against.
     ///
     /// In TS you'd write (pseudocode):
