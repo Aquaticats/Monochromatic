@@ -9,8 +9,11 @@
 //! `what-a-run-commit-machine-carries.ts` and `path-exists.ts`.
 //! Piece 2 of the plan.
 //! This folder only calculates:
-//! the caller probes each path in `paths_the_needs_ask_about` and hands every answer in
-//! (`WhatTheDiskAnswered`),
+//! the caller first probes the lock paths of `paths_of_the_lock_search` in order,
+//! stops at the first that stands,
+//! asks `lock_root_of` for that root,
+//! then probes the package paths of `paths_the_needs_ask_about` under it
+//! and hands every answer in (`WhatTheDiskAnswered`),
 //! where an `absent` answer says today's `pathExists` answered false.
 //! The filesystem helpers of those files (`pathExists`,
 //! `isMissingPath`
@@ -212,15 +215,22 @@ pub use lock_root::{
 };
 
 /// What:
-///     Every path the calculation asks about.
+///     The lock paths the lock search asks about,
+///     nearest folder first,
+///     and every package path the calculation asks about under a found lock root.
 /// Why:
-///     The caller probes exactly these paths.
+///     The caller probes the lock paths first,
+///     stops at the first that stands,
+///     and only then probes the package paths under that root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // pathsTheNeedsAskAbout
 /// ```
-pub use need_probe_paths::paths_the_needs_ask_about;
+pub use need_probe_paths::{
+    paths_of_the_lock_search,
+    paths_the_needs_ask_about,
+};
 
 /// What:
 ///     What one command needs prepared,

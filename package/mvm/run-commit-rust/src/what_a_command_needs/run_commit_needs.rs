@@ -175,8 +175,9 @@ fn needs_without_a_lock() -> RunCommitNeeds {
 /// What:
 ///     Tell what one command line needs prepared from its words and `--needs`,
 ///     reading the named package folders against the lock root.
-///     The caller reads each lock file at each ancestor and each named package file
-///     and hands the answers in `answers`.
+///     The caller probes the lock files in `paths_of_the_lock_search` order,
+///     stops at the first that stands,
+///     then reads each named package file under that lock root and hands every answer in `answers`.
 /// Why:
 ///     Same need flags,
 ///     reasons in the same order and the same refusal of an unknown `--needs` word

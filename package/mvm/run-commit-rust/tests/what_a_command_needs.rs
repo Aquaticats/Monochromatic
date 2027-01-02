@@ -31,6 +31,7 @@ use monochromatic_mvm_run_commit::what_a_command_needs::{
     WhatTheDiskAnswered,
     lines_of_machine_carries,
     lock_root_of,
+    paths_of_the_lock_search,
     paths_the_needs_ask_about,
     run_commit_needs_of,
 };
@@ -187,14 +188,53 @@ impl NeedsCase {
     }
 }
 
-/// Read the answers at every path the need calculation asks about.
+/// Read one probed path's answer from the fixture disk.
+fn answer_at(path: &str) -> WhatStandsAtAPath {
+    return match fs::metadata(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => WhatStandsAtAPath::Absent,
+        Err(error) if error.kind() == ErrorKind::NotADirectory => WhatStandsAtAPath::Absent,
+        Err(error) => {
+            panic!("the fixture path {path} could not be probed: {error}");
+        }
+        Ok(metadata) => {
+            if metadata.is_dir() {
+                WhatStandsAtAPath::Present
+            } else {
+                WhatStandsAtAPath::File(
+                    fs::read_to_string(path).expect("a fixture file the needs ask about is read"),
+                )
+            }
+        }
+    };
+}
+
+/// Read the answers at every path the need calculation asks about:
+/// the lock paths first,
+/// in order,
+/// stopping at the first that stands,
+/// then the package paths under the lock root that search found.
 fn answers_of(case: &NeedsCase) -> WhatTheDiskAnswered {
-    let paths = paths_the_needs_ask_about(
-        case.root.as_str(),
-        case.words.as_slice(),
-        case.added_needs.as_slice(),
-    );
     let mut at_each_path: BTreeMap<String, WhatStandsAtAPath> = BTreeMap::new();
+    for path in paths_of_the_lock_search(case.root.as_str()) {
+        let answer = answer_at(path.as_str());
+        let stands = !matches!(answer, WhatStandsAtAPath::Absent);
+        at_each_path.insert(path, answer);
+        if stands {
+            break;
+        }
+    }
+    // The answers probed so far, which the lock search reads.
+    let probed = WhatTheDiskAnswered {
+        at_each_path: at_each_path.clone(),
+    };
+    let paths = match lock_root_of(case.root.as_str(), &probed) {
+        Some(lock_root) => paths_the_needs_ask_about(
+            lock_root.as_str(),
+            case.words.as_slice(),
+            case.added_needs.as_slice(),
+        ),
+        None => Vec::new(),
+    };
     for path in paths {
         let answer = match fs::metadata(path.as_str()) {
             Err(error) if error.kind() == ErrorKind::NotFound => WhatStandsAtAPath::Absent,
@@ -665,4 +705,47 @@ fn the_same_needs_reasons_and_lines_as_the_typescript_program() {
     }
     let from_typescript = typescript_answers(cases.as_slice(), lock_roots.as_slice());
     assert_eq!(from_rust, from_typescript);
+}
+
+/// What:
+///     The lock search is asked about first,
+///     nearest folder first,
+///     and the package paths are asked about only under the lock root found.
+/// Why:
+///     Today the program walks up for the lock before it reads any package folder,
+///     and then reads each package only under that root;
+///     asking each package file under every ancestor would probe far more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('asks for the lock root first and package paths only under it', () => { ... });
+/// ```
+#[test]
+fn the_lock_is_asked_about_before_the_package_paths() {
+    // The words naming one package folder.
+    let words: Vec<String> = vec![String::from("pants"), String::from("//package/x/y:build")];
+    // The lock files at the root folder and its ancestors, nearest first.
+    let lock_paths = paths_of_the_lock_search("/work/a/b");
+    assert_eq!(
+        lock_paths,
+        vec![
+            String::from("/work/a/b/chromapm.lock.json"),
+            String::from("/work/a/chromapm.lock.json"),
+            String::from("/work/chromapm.lock.json"),
+            String::from("/chromapm.lock.json"),
+        ]
+    );
+    // The package paths under the one root the lock search found.
+    let package_paths = paths_the_needs_ask_about("/work", words.as_slice(), &[]);
+    assert_eq!(package_paths.len(), 9);
+    for path in &package_paths {
+        assert!(
+            path.starts_with("/work/package/x/y"),
+            "{path} is not under the lock root"
+        );
+    }
+    assert_eq!(
+        package_paths.first().map(String::as_str),
+        Some("/work/package/x/y")
+    );
 }

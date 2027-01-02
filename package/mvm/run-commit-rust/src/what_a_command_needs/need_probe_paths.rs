@@ -1,18 +1,28 @@
 //! What:
-//!     The paths a command's need calculation asks about when it reads the package folders it names.
+//!     The paths a command's need calculation asks about,
+//!     in the two calls the caller makes:
+//!     first the lock files the lock search asks about,
+//!     then,
+//!     under the lock root that search found,
+//!     each named package folder with its manifests,
+//!     its `gradlew` and its Android marker files.
 //! Why:
-//!     The caller probes exactly these paths and hands their answers in,
-//!     so this folder only calculates.
+//!     Today the program finds the lock root first
+//!     and reads package folders only under it,
+//!     so the caller asks the lock paths in order
+//!     and stops at the first one that stands,
+//!     then asks the package paths under that one root.
+//!     Asking every package file under every ancestor would probe far more paths than today asks about.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // The file probes of lockRootOf, packageKindOf and packageNeedsAndroidSdk collected into one list.
+//! // lockRootOf walks up first; only then do packageKindOf and packageNeedsAndroidSdk read under that root.
 //! ```
 
 /// What:
-///     Bring in the handed-in disk answers and the shared path joiner.
-///     Its siblings would be direct filesystem calls,
-///     which this folder must not make.
+///     Bring in the shared path joiner.
+///     Its sibling would be a plain string join with `/`,
+///     which would not be the machine's separator.
 /// Why:
 ///     The probe list names the same paths the answers are later looked up by.
 ///
@@ -27,8 +37,8 @@ use super::what_the_disk_answered::joined_path;
 ///     Its sibling would be repeating the lock walk here,
 ///     which could drift from the lock search.
 /// Why:
-///     Every ancestor that could hold the lock is probed for its lock file,
-///     and the package paths are joined against any ancestor that could be the lock root.
+///     The lock search asks for the lock file at the root folder
+///     and at each ancestor above it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,26 +79,58 @@ use super::words_of_a_command::{
 };
 
 /// What:
-///     Every path the need calculation may ask about for one command:
-///     the lock file at each ancestor,
-///     and each named package folder with its manifests,
-///     its `gradlew` and its Android marker files.
+///     The lock file at the given folder and at each ancestor above it,
+///     nearest first.
 /// Why:
-///     The caller probes these paths and reads the files among them once,
-///     then hands all answers to the need calculation.
+///     The caller probes these in order and stops at the first one that stands;
+///     `lock_root_of` answers that same folder from the same answers,
+///     so no more lock paths are asked about than today asks about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const paths = pathsTheNeedsAskAbout({ root, words, addedNeeds });
+/// // lockRootFrom(current): probe join(current, TOOLCHAIN_LOCK_FILE_NAME), then the parent folder
+/// ```
+pub fn paths_of_the_lock_search(root: &str) -> Vec<String> {
+    // What: the root folder and each ancestor above it, nearest first.
+    // Why: the lock search walks up from the root folder in this order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ancestors = foldersAtAndAbove(root);
+    // ```
+    let ancestors = folders_at_and_above(root);
+    // The lock file paths asked about, nearest folder first.
+    let mut paths: Vec<String> = Vec::new();
+    for ancestor in &ancestors {
+        push_once(
+            &mut paths,
+            joined_path(&[ancestor.as_str(), TOOLCHAIN_LOCK_FILE_NAME]),
+        );
+    }
+    return paths;
+}
+
+/// What:
+///     Each named package folder with every file the checks ask about,
+///     under the one lock root the caller found.
+/// Why:
+///     The caller probes these after the lock search,
+///     so a package file is asked about only under the root the lock stands in,
+///     as today asks about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = pathsTheNeedsAskAbout({ lockRoot, words, addedNeeds });
 /// ```
 pub fn paths_the_needs_ask_about(
-    root: &str,
+    lock_root: &str,
     words: &[String],
     added_needs: &[String],
 ) -> Vec<String> {
+    // The probe paths under the lock root.
     let mut paths: Vec<String> = Vec::new();
     // What: the package folders the words name, in command order.
-    // Why: every folder named in `//package/<path>` is read for its manifests and Android files.
+    // Why: every folder named in a `//package/` task is read for its manifests and Android files.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -101,45 +143,20 @@ pub fn paths_the_needs_ask_about(
             push_once(&mut package_paths, value.clone());
         }
     }
-    // What: the root folder and each ancestor above it.
-    // Why: the lock root is one of these folders, and the package paths are joined against it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ancestors = foldersAtAndAbove(root);
-    // ```
-    let ancestors = folders_at_and_above(root);
-    for ancestor in &ancestors {
-        push_once(
-            &mut paths,
-            joined_path(&[ancestor.as_str(), TOOLCHAIN_LOCK_FILE_NAME]),
-        );
-    }
-    // What: each named package folder with every file the checks ask about,
-    // under each ancestor that could be the lock root.
-    // Why: the lock root is not known before the caller probes it,
-    // and the package paths are joined against the lock root.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const root of candidates) for (const p of packagePaths) probe(join(root, p, ...));
-    // ```
-    for ancestor in &ancestors {
-        for package_path in &package_paths {
-            let package_folder = joined_path(&[ancestor.as_str(), package_path.as_str()]);
-            push_once(&mut paths, package_folder.clone());
-            for file_name in ["package.json", "Cargo.toml", "gradlew"] {
-                push_once(
-                    &mut paths,
-                    joined_path(&[package_folder.as_str(), file_name]),
-                );
-            }
-            for file_name in ANDROID_PACKAGE_FILE_NAMES {
-                push_once(
-                    &mut paths,
-                    joined_path(&[package_folder.as_str(), file_name]),
-                );
-            }
+    for package_path in &package_paths {
+        let package_folder = joined_path(&[lock_root, package_path.as_str()]);
+        push_once(&mut paths, package_folder.clone());
+        for file_name in ["package.json", "Cargo.toml", "gradlew"] {
+            push_once(
+                &mut paths,
+                joined_path(&[package_folder.as_str(), file_name]),
+            );
+        }
+        for file_name in ANDROID_PACKAGE_FILE_NAMES {
+            push_once(
+                &mut paths,
+                joined_path(&[package_folder.as_str(), file_name]),
+            );
         }
     }
     return paths;
