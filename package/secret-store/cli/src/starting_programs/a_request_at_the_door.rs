@@ -59,7 +59,21 @@ use std::net::Shutdown;
 /// ```ts
 /// // A number of milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+/// The longest request the door reads.
+/// Why:
+/// A request that is refused is read to the same bound as one that is answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LONGEST_REQUEST } from './limits_of_the_door.ts';
+/// ```
+use crate::starting_programs::limits_of_the_door::LONGEST_REQUEST;
 
 /// What:
 /// The checked site and port.
@@ -367,6 +381,71 @@ pub fn write_an_answer(
     // await writeAll(program, answer);
     // ```
     return program.write_all(answer.as_bytes());
+}
+
+/// What:
+/// The one plain line that a refused connection at the door gets.
+/// Why:
+/// A full door,
+/// a door without a free thread,
+/// a door without a free file
+/// and a door that is ending all answer the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFUSAL_SENTENCE = 'the door cannot take this connection';
+/// ```
+pub const REFUSAL_SENTENCE: &str = "the door cannot take this connection";
+
+/// What:
+/// Writes the door's refusal to a program:
+/// `503 Service Unavailable` with the one plain line.
+/// Why:
+/// A connection the door cannot serve is told so and closed,
+/// never left without a word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function writeTheRefusal(program: Socket): Promise<void> {
+///   await writeAnswer(program, 503, 'Service Unavailable', REFUSAL_SENTENCE);
+/// }
+/// ```
+pub fn write_the_refusal(program: &mut TcpStream) -> io::Result<()> {
+    return write_an_answer(program, 503, "Service Unavailable", Some(REFUSAL_SENTENCE));
+}
+
+/// What:
+/// Takes the request a program has sent,
+/// and answers it with the refusal.
+/// Why:
+/// A connection closed while a request lies in it unread is reset,
+/// and the program loses the answer that was on its way.
+/// The wait for the request has one bound for all of it,
+/// so a program that sends byte after byte holds the door no longer than a silent one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function takeTheRequestAndRefuse(program: Socket, waiting: number): Promise<void>
+/// ```
+pub fn take_the_request_and_refuse(
+    program: &mut TcpStream,
+    waiting: Duration,
+) -> io::Result<()> {
+    let until: Instant = Instant::now() + waiting;
+    let mut taken: Vec<u8> = Vec::new();
+    let mut part = [0u8; 1024];
+    while !taken.ends_with(b"\r\n\r\n") && taken.len() <= LONGEST_REQUEST {
+        let left: Duration = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        program.set_read_timeout(Some(left))?;
+        match program.read(&mut part) {
+            Ok(0) | Err(_) => break,
+            Ok(count) => taken.extend_from_slice(&part[..count]),
+        }
+    }
+    return write_the_refusal(program);
 }
 
 /// What:
