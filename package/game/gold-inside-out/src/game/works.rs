@@ -8,24 +8,147 @@
 //! the more machines there are,
 //! and the later
 //! ones are of stronger kinds.
+/// Import the enemy's machines and flyers.
+/// What:
+///     `Foe` is one enemy machine or flyer standing in the world,
+///     and `FoeKind` says which kind it is.
+/// Why:
+///     A factory makes a `Foe` of each kind it is building and counts the ones it already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Foe, FoeKind } from './foes';
+/// ```
 use super::foes::{Foe, FoeKind};
+/// Import the kinds of your own planes.
+/// What:
+///     `Kind` names the eight kinds of plane,
+///     of which the enemy's late copies are made.
+/// Why:
+///     A hangar late in the game builds rival copies of your planes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Kind } from './planes';
+/// ```
 use super::planes::Kind;
+/// Import the state of the valley's buildings.
+/// What:
+///     `Sites` holds one `Live` value per building,
+///     which says whether it still stands and how far it is built.
+/// Why:
+///     A factory stops when its building falls,
+///     and a tower that a yard raises is made in `Sites`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Sites } from './sites';
+/// ```
 use super::sites::Sites;
+/// Import everything the game's rules share.
+/// What:
+///     This brings the shared types of the game module into scope,
+///     such as `App`,
+///     `FixedUpdate`,
+///     `Step`,
+///     `Resource`,
+///     `Commands`,
+///     `Time`,
+///     `Res`,
+///     `ResMut`,
+///     `Query`,
+///     `MessageWriter`,
+///     `Fx`,
+///     `Body`,
+///     `Goals` and `Terrain`.
+/// Why:
+///     The file needs them without naming the module they come from on every line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as game from './mod';
+/// ```
 use super::*;
+/// Import every number of the game under its short name.
+/// What:
+///     `t` is the tuning module,
+///     which holds the times a factory takes and the moments when stronger kinds come in one place.
+/// Why:
+///     How fast a factory builds and what it builds are both those numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as t from '../tuning';
+/// ```
 use crate::tuning as t;
+/// Import the kinds of building in the valley.
+/// What:
+///     `Kind` is the list of buildings the enemy can have,
+///     imported under the short name `Built` so it does not clash with the kinds of planes,
+///     and `Site` is one building as the level placed it.
+/// Why:
+///     Each factory knows from its kind what it builds,
+///     and a new game reads the level's sites to find them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Kind as Built, Site } from '../world/buildings';
+/// ```
 use crate::world::buildings::{Kind as Built, Site};
+/// Import where the river runs at a given distance along the valley.
+/// What:
+///     `river_x(y)` returns the left-to-right position of the river's middle at the distance `y`.
+/// Why:
+///     A shipyard puts a new gunboat into the nearest open water,
+///     which is found by asking where the river is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { riverX } from '../world/level';
+/// ```
 use crate::world::level::river_x;
 
 /// One factory.
+/// What:
+///     `struct Work` is the state of one factory:
+///     which building it is,
+///     how long until its next machine,
+///     and how many it has made so far.
+/// Why:
+///     The game keeps one value of these per factory and steps them together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Work = { site: number; cool: number; made: number };
+/// ```
 #[derive(Clone, Copy, Debug)]
 pub struct Work {
+    /// Number of the factory's building in the level's list of sites.
     pub site: usize,
     /// Seconds until the next one is done.
     pub cool: f32,
+    /// How many machines this factory has made so far,
+    /// which decides what kind comes next and how fast it builds.
     pub made: u32,
 }
+/// Every factory of the valley,
+/// and the towers the yards are raising.
+/// What:
+///     `struct Works` is a Bevy resource that holds the list of factories,
+///     the towers still rising,
+///     and the running number each new machine gets.
+/// Why:
+///     The factories keep building for the whole game,
+///     and the build system needs their whole state in one resource.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Works = { list: Work[]; rising: [number, boolean][]; count: number };
+/// ```
 #[derive(Resource, Clone, Default, Debug)]
 pub struct Works {
+    /// One value per factory in the level,
+    /// in the order of the sites.
     pub list: Vec<Work>,
     /// Towers on their way up:
     /// the building,
@@ -36,12 +159,41 @@ pub struct Works {
     pub count: u32,
 }
 
+/// Adds the building of machines and towers to the game.
+/// What:
+///     `fn plug` creates the `Works` resource and adds the `build` system to the think step,
+///     before the enemies look around.
+/// Why:
+///     The game's plugin calls every module's `plug` once,
+///     and a machine built this step must be seen by the others in the same step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plug(app: App): void {
+///   app.initResource(Works);
+///   app.addSystems(FixedUpdate, build, Step.Think);
+/// }
+/// ```
 pub fn plug(app: &mut App) {
     app.init_resource::<Works>().add_systems(FixedUpdate, build.in_set(Step::Think).before(super::nav::look));
 }
 
 /// Every factory of a new game,
 /// with its first machine under way.
+/// What:
+///     `fn open` looks through the level's sites for the buildings that are factories,
+///     and starts each with a short first wait.
+/// Why:
+///     A new game begins with every factory already building,
+///     and the first machine comes sooner than the rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function open(sites: Site[]): Works {
+///   const list = sites.filter(s => s.kind.factory()).map((s, site) => ({ site, cool: every(s.kind, 0) * FIRST_BUILT, made: 0 }));
+///   return { list, rising: [], count: 0 };
+/// }
+/// ```
 pub fn open(sites: &[Site]) -> Works {
     let list = sites.iter().enumerate().filter(|(_, s)| s.kind.factory()).map(|(site, s)| Work { site, cool: every(s.kind, 0) * t::FIRST_BUILT, made: 0 }).collect();
     Works { list, rising: Vec::new(), count: 0 }
@@ -49,6 +201,26 @@ pub fn open(sites: &[Site]) -> Works {
 
 /// Seconds a factory takes for a load,
 /// after so many.
+/// What:
+///     `fn every` returns the time in seconds a factory of kind `k` takes to make its next machine after making `made` already.
+///     `k` that is not a factory gives an endless time.
+/// Why:
+///     Factories speed up as the game goes on,
+///     up to a floor,
+///     which keeps the valley from growing too fast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function every(k: Built, made: number): number {
+///   let quick = 1;
+///   for (let i = 0; i < Math.min(made, 20); i++) quick = Math.max(quick * FASTER, FASTEST);
+///   switch (k) {
+///     case TankWorks: return quick * BUILD_TANK;
+///     ...
+///     default: return Infinity;
+///   }
+/// }
+/// ```
 pub fn every(k: Built, made: u32) -> f32 {
     let quick = (0..made.min(20)).fold(1.0, |q, _| q * t::FASTER).max(t::FASTEST);
     quick * match k {
@@ -63,7 +235,31 @@ pub fn every(k: Built, made: u32) -> f32 {
 
 /// What a hall builds next,
 /// by how long the game has lasted and what it built before.
+/// What:
+///     `fn next` returns the list of enemy kinds a factory of kind `k` makes on this load,
+///     given the seconds the game has lasted and how many it made before.
+/// Why:
+///     The enemy's strength grows with time:
+///     first plain tanks and wraiths,
+///     later golems,
+///     mantas and rival copies of your planes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function next(k: Built, seconds: number, made: number): FoeKind[]
+/// ```
 pub fn next(k: Built, seconds: f32, made: u32) -> &'static [FoeKind] {
+    /// Bring every kind of enemy into scope under its plain name,
+    /// so the arms below can write `Tank` instead of `FoeKind::Tank`.
+    /// What:
+    ///     `use FoeKind::*;` is a glob import of the variants of one enum.
+    /// Why:
+    ///     The table of what each factory builds reads better without the enum name on every entry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const { Tank, Golem, Boat, ... } = FoeKind;
+    /// ```
     use FoeKind::*;
     let late = seconds >= t::STRONG_FROM;
     match k {
@@ -90,6 +286,22 @@ pub fn next(k: Built, seconds: f32, made: u32) -> &'static [FoeKind] {
     }
 }
 
+/// Steps every factory of the valley,
+/// and raises the towers that yards set going.
+/// What:
+///     `fn build` is a Bevy system that runs 60 times a second.
+///     It starts the crystal of each tower that finished rising,
+///     counts down each factory's wait,
+///     and when a wait is done makes what that factory builds.
+///     `goals.seconds` is how long the game has lasted.
+/// Why:
+///     The valley keeps making machines from the first second on until its factories are wrecked,
+///     and this is the one place that does it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function build(commands: Commands, time: Res<Time>, goals: Res<Goals>, works: ResMut<Works>, sites: ResMut<Sites>, terrain: ResMut<Terrain>, foes: Query<Foe>, fx: MessageWriter<Fx>): void
+/// ```
 fn build(
     mut commands: Commands,
     time: Res<Time>,
