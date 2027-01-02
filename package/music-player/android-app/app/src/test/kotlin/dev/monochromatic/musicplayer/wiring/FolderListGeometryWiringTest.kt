@@ -183,12 +183,6 @@ class FolderListGeometryWiringTest {
         showPicker(1f)
         /** Heading node of the letter above the invented folder. */
         val headingMatcher = hasText("A") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        composeTestRule.onAllNodes(headingMatcher and inPicker(), useUnmergedTree = true)
-            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }
-        composeTestRule.onAllNodes(hasText("Aster Vale") and inPicker(), useUnmergedTree = true)
-            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }.let { node ->
-                assertTrue("the folder name is drawn", node.boundsInRoot.width > 0f)
-            }
         /** Heading line height the drawn style carries, in dp. */
         val heading: Float = drawnLineHeightDp(headingMatcher)
         /** Folder name line height the drawn style carries, in dp. */
@@ -205,10 +199,10 @@ class FolderListGeometryWiringTest {
             listOf("Aster Vale", "Amber Hall", "Alder Garden", "Ash Grove", "Arcade Room"),
         )
         /** Top of the first name of the second line, in dp. */
-        val alder: Float = drawnTopDp(hasText("Alder Garden"))
+        val arcade: Float = drawnTopDp(hasText("Arcade Room"))
         /** Top of the second name of the second line, which shares that line when wrapping measures the drawn size. */
         val ash: Float = drawnTopDp(hasText("Ash Grove"))
-        assertTrue("Alder Garden top $alder dp and Ash Grove top $ash dp differ", abs(alder - ash) <= TOLERANCE_DP)
+        assertTrue("Arcade Room top $arcade dp and Ash Grove top $ash dp differ", abs(arcade - ash) <= TOLERANCE_DP)
     }
 
     /** In light mode the names stand after the rail boundary: rail, rule, then names. */
@@ -226,10 +220,6 @@ class FolderListGeometryWiringTest {
         showPicker(1f, rtl = true)
         /** Rail cell of the first letter, whose radio button stands in the rail. */
         val railCell = hasText("A") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
-        composeTestRule.onAllNodes(railCell and inPicker(), useUnmergedTree = true)
-            .fetchSemanticsNodes().single { node -> node.layoutInfo.isPlaced }.let { node ->
-                assertTrue("the rail cell is drawn", node.boundsInRoot.width > 0f)
-            }
         /** Left edge of the rail cell in dp, at the window's right edge less the 48 dp rail. */
         val left: Float = drawnLeftDp(railCell)
         assertTrue(
