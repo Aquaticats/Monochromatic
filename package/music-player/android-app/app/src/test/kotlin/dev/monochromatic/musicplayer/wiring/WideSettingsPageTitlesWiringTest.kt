@@ -379,15 +379,6 @@ import dev.monochromatic.musicplayer.playerHost
 // ```
 import dev.monochromatic.musicplayer.playerTheme
 
-// What:     `import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn` switches the host to the generated window.
-// Why:      Every case checks the window the desktop's Slint files draw.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { wholeWindowFromSlintIsOn } from 'dev.monochromatic.musicplayer';
-// ```
-import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
-
 // What:     `import kotlinx.coroutines.CompletableDeferred` holds the Licenses notice read open until the test
 //           releases it.
 // Why:      The loading cover must be on the picture while the title's whole drawn pixels are checked.
@@ -587,20 +578,18 @@ class WideSettingsPageTitlesWiringTest {
     /** Gate the Licenses notice read waits on, so the loading cover stays drawn while the test looks. */
     private val noticesGate: CompletableDeferred<String> = CompletableDeferred()
 
-    /** Switches the host to the generated window and saves the template its rows read. */
+    /** Opens an invented library and saves the template its rows read. */
     @Before
-    fun useTheGeneratedWindow() {
-        wholeWindowFromSlintIsOn = true
+    fun openTheInventedLibrary() {
         /** Application context that holds the saved settings. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         controller.openLibrary(alpha(count = 8))
     }
 
-    /** Restores the default switch and closes the search service a case may have started. */
+    /** Closes the search service a case may have started. */
     @After
-    fun leaveTheGeneratedWindow() {
-        wholeWindowFromSlintIsOn = false
+    fun closeTheSearch() {
         controller.searchHost?.close()
         controller.searchHost = null
     }
