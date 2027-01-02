@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -121,21 +119,10 @@ class FolderPickerComposesWhatIsSeenWiringTest {
         composeTestRule.onNodeWithContentDescription(folderTriggerContentDescription(current)).performClick()
         composeTestRule.waitForIdle()
         val matcher = hasText("folder", substring = true) and inPicker()
-        try {
-            composeTestRule.waitUntil(timeoutMillis = 5_000) {
-                // Up to 256 names are whole at once; more are whole only when laid out off the main thread.
-                (names.size <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
-                    composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
-        } catch (timeout: Throwable) {
-            /** Names present in the picker when the wait ended. */
-            val present = composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().size
-            /** Left pane picker tag presence. */
-            val tags = composeTestRule.onAllNodes(hasOneTagOf(FOLDER_PICKER_TAGS), useUnmergedTree = true)
-                .fetchSemanticsNodes().map { node -> node.config.getOrNull(SemanticsProperties.TestTag) }
-            /** Layout logs this run wrote. */
-            val logs = ShadowLog.getLogsForTag("MusicPlayerFolderPane").map { line -> line.msg }
-            throw AssertionError("$label present=$present tags=$tags logs=$logs", timeout)
+        composeTestRule.waitUntil(timeoutMillis = LAYOUT_WAIT_MS) {
+            // Up to 256 names are whole at once; more are whole only when laid out off the main thread.
+            (names.size <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
+                composeTestRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
         val openedMs: Long = (System.nanoTime() - began) / 1_000_000
