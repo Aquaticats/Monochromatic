@@ -200,9 +200,9 @@ class WholeWindowScrollCountsWiringTest {
 
     /**
      * Shows the host with the invented library and returns the laid-out row height and list viewport height, in pixels.
-     * The outside counters keep the number of measure and draw passes that reach the box around the host.
+     * The outside counter keeps the measure count in [0] and the draw count in [1] for the box around the host.
      */
-    private fun showHost(outsideMeasures: IntArray, outsideDraws: IntArray): Pair<Float, Float> {
+    private fun showHost(outside: IntArray): Pair<Float, Float> {
         val library: List<Track> = scrollLibrary()
         controller.openLibrary(library)
         composeTestRule.setContent {
@@ -211,12 +211,12 @@ class WholeWindowScrollCountsWiringTest {
                     modifier = Modifier
                         .requiredSize(width = SCROLL_WINDOW_WIDTH_DP.dp, height = SCROLL_WINDOW_HEIGHT_DP.dp)
                         .layout { measurable, constraints ->
-                            outsideMeasures[0] += 1
+                            outside[0] += 1
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                         }
                         .drawWithContent {
-                            outsideDraws[0] += 1
+                            outside[1] += 1
                             drawContent()
                         },
                 ) {
