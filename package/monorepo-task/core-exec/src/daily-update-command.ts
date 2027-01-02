@@ -21,6 +21,34 @@ import type { UpdateCommand, } from './daily-update-plan.ts';
 export const OUTPUT_TAIL_CHARACTERS = 1_500;
 
 /**
+ Keeps the last lines of output for a report, leaving out a line longer than the whole tail, such as a progress bar.
+
+ @param text - output the command printed
+
+ @returns the bounded tail
+
+ @example
+ ```ts
+ reportTailOf('reason\nshort\n');
+ ```
+ */
+export function reportTailOf(text: string,): string {
+  /**
+   Lines that can be shown whole within the tail bound.
+   */
+  const lines = text.replaceAll(
+    '\r',
+    '\n',
+  )
+    .split('\n',)
+    .filter(function fitsInTail(line,) {
+      return line.length <= OUTPUT_TAIL_CHARACTERS;
+    },);
+  return lines.join('\n',)
+    .slice(-OUTPUT_TAIL_CHARACTERS,);
+}
+
+/**
  How much of a command's output is kept for reading it, in characters.
 
  A package manager's refusal of a resolution is a block of a few dozen lines that ends before the last lines of the
@@ -500,7 +528,7 @@ export async function runCommandBounded({
   return {
     exitCode: end.exitCode,
     timedOut: stopper.fired(),
-    outputTail: tail.text,
+    outputTail: reportTailOf(scan.text,),
     outputScan: scan.text,
     outputScanStandardOutput: runsPantsTarget
       ? pantsLoggedStandardOutputOf(standardErrorScan.text,)
