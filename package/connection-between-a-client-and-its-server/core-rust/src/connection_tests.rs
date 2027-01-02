@@ -2,18 +2,26 @@
 //! each under a name of its own,
 //! so tests that run at once do not meet.
 
-/// The functions under test,
+/// The functions and address types under test,
 /// from the file this one belongs to.
 /// What:
 ///     `crate::` starts a path at this crate's own top.
+///     `Address` is where the server listens,
+/// `Bind` is the platform address inside it,
+///     and `address_for` builds one from a program name and folder.
 /// Why:
-///     The tests call them.
+///     The tests call them,
+///     and a test of the path code on Linux builds its own path address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addressFor } from './connection_address_on_unix.ts';
+/// import { Address, Bind, addressFor } from './connection_address_on_unix.ts';
 /// ```
-use crate::connection_address_on_unix::address_for;
+use crate::connection_address_on_unix::{
+    Address,
+    Bind,
+    address_for,
+};
 /// Listen as a server.
 /// What:
 ///     `listen` of the file under test.
@@ -80,6 +88,29 @@ use std::io::Write;
 /// // Built in: a number from `fs.openSync`.
 /// ```
 use std::os::fd::AsFd;
+/// A listening socket on Unix.
+/// What:
+///     `UnixListener` is a socket bound to an address that hands out connections.
+/// Why:
+///     The full-queue test makes a listener with a small queue,
+/// and the stale-file tests leave a socket file behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createServer } from 'node:net';
+/// ```
+use std::os::unix::net::UnixListener;
+/// One end of a Unix socket connection.
+/// What:
+///     `UnixStream` is a connection over a socket on this machine.
+/// Why:
+///     The full-queue test fills the listener's queue with two connections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createConnection } from 'node:net';
+/// ```
+use std::os::unix::net::UnixStream;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -118,6 +149,77 @@ use std::time::Duration;
 /// ```
 fn unused_folder(name: &str) -> String {
     return format!("/nonexistent/connection-test-{}-{name}", std::process::id());
+}
+
+/// What:
+///     A short folder this test makes for a socket file.
+///     `io::Result<PathBuf>` is "the folder,
+///     or why it could not be made".
+/// Why:
+///     A Unix socket path fits in 107 bytes,
+///     so the folder is made directly under the test harness's temporary folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shortDirectory = (name: string) => mkdirSync(join(tmpdir(), `${name}-${process.pid}`));
+/// ```
+fn short_directory(name: &str) -> std::io::Result<std::path::PathBuf> {
+    // `TMPDIR` is the private temporary folder the test harness set before main.
+    let temporary_folder = std::env::var_os("TMPDIR")
+        .map(std::path::PathBuf::from)
+        .expect("TMPDIR is set by the test harness");
+    // `format!` builds the folder's unique name from this test's name and process number.
+    let directory = temporary_folder.join(format!("c{}-{name}", std::process::id()));
+    // `.create_dir_all` makes the folder and any parents above it.
+    std::fs::create_dir_all(&directory)?;
+    // `Ok(...)` wraps the folder as a success.
+    return Ok(directory);
+}
+
+/// What:
+///     The address of the socket file at `path`,
+///     even on Linux,
+///     whose usual address is an abstract name.
+/// Why:
+///     The path code is the same on every Unix,
+///     so Linux tests cover what macOS will run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathAddress = (path: string) => ({ bind: { kind: 'path', path } });
+/// ```
+fn path_address(path: &Path) -> Address {
+    // `path.to_path_buf()` copies the borrowed path into an owned one.
+    // `Address(Bind::Path(...))` wraps it as the path kind of address.
+    return Address(Bind::Path(path.to_path_buf()));
+}
+
+/// What:
+///     A listening socket whose queue of one already holds the two connections the kernel lets in.
+/// Why:
+///     A connect waits only while that queue is full,
+///     so a full queue is what shows the bound has anything to end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listenerWithAQueueOfOne(path: string): Server { /* socket, bind, listen(1) */ }
+/// ```
+fn listener_with_a_queue_of_one(socket: &Path) -> std::io::Result<UnixListener> {
+    // `socket_with` makes a stream socket that closes at exec; `?` returns its failure.
+    let descriptor = rustix::net::socket_with(
+        rustix::net::AddressFamily::UNIX,
+        rustix::net::SocketType::STREAM,
+        rustix::net::SocketFlags::CLOEXEC,
+        None,
+    )?;
+    // `SocketAddrUnix::new` turns the path into the kernel's address structure.
+    let address = rustix::net::SocketAddrUnix::new(socket)?;
+    // `bind` attaches the socket to the path.
+    rustix::net::bind(&descriptor, &address)?;
+    // `listen` with a depth of one makes the queue hold two connections after the kernel's extra slot.
+    rustix::net::listen(&descriptor, 1)?;
+    // `UnixListener::from` takes ownership of the descriptor.
+    return Ok(UnixListener::from(descriptor));
 }
 
 /// What:
@@ -463,5 +565,98 @@ fn the_server_writes_into_a_file_the_client_opened() -> std::io::Result<()> {
     // What:     the server closure returns an error on a failed write; `.join()` carries it out.
     // Why:      A failed write must fail the test.
     served.join().expect("the serving thread ran")?;
+    return Ok(());
+}
+
+/// What:
+///     A client that connects into a full queue returns within the bound it was given.
+/// Why:
+///     A server whose queue is full accepts nothing,
+///     and a connect that waits in the kernel holds the client for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a full queue ends the connect at its bound', () => { });
+/// ```
+#[test]
+fn a_full_queue_ends_a_client_wait_within_its_bound() -> std::io::Result<()> {
+    // `short_directory` makes a folder short enough for the socket path.
+    let directory = short_directory("full-queue")?;
+    // `join("s")` names the socket's file inside it.
+    let socket = directory.join("s");
+    // `_listener` keeps the queue and its listener alive until the test ends.
+    let _listener = listener_with_a_queue_of_one(&socket)?;
+    // `Vec::new()` is an empty list to keep the two filled queue slots alive.
+    let mut held: Vec<UnixStream> = Vec::new();
+    for _round in 0..2 {
+        // `UnixStream::connect` takes a queue slot; `?` returns a failed connection.
+        held.push(UnixStream::connect(&socket)?);
+    }
+    // `path_address` builds the address of this socket file.
+    let address = path_address(&socket);
+    // A channel carries the connecting thread's answer back to this test.
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // `.clone()` copies the address for the thread to own.
+    let address_for_thread = address.clone();
+    // `std::thread::spawn` starts the connect so a blocking call cannot hold this test.
+    std::thread::spawn(move || {
+        // `connect` is the call under test; `.map` turns a connection into nothing to keep it simple.
+        let outcome = connect(&address_for_thread).map(|_connection| ());
+        // `let _` drops a send failure when the test already ended.
+        let _ = sender.send(outcome);
+    });
+    // `recv_timeout` waits only two seconds, so the old unbounded wait fails the test instead of hanging.
+    let outcome = receiver
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the connect did not return within its bound");
+    // `.expect_err` demands that the full queue refused the connection.
+    let error = outcome.expect_err("a full queue takes no connection");
+    // `ErrorKind::TimedOut` is the answer the bound's end gives.
+    assert_eq!(
+        error.kind(),
+        std::io::ErrorKind::TimedOut,
+        "the wait ends at the bound: {error}"
+    );
+    // The test's folder is removed; failures before this line leave it to the test harness's own cleanup.
+    let _ = std::fs::remove_dir_all(&directory);
+    return Ok(());
+}
+
+/// What:
+///     A lock file a killed server left beside its stale socket file does not stop the next server.
+/// Why:
+///     A killed process leaves its files behind,
+///     and a file whose existence is the lock would block every later server for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a lock file left by a killed server does not block the next server', () => { });
+/// ```
+#[test]
+fn a_lock_file_left_by_a_killed_server_does_not_block_the_next_server() -> std::io::Result<()> {
+    // `short_directory` makes a folder short enough for the socket path.
+    let directory = short_directory("stale-lock")?;
+    // `join("s")` names the socket's file inside it.
+    let socket = directory.join("s");
+    // `UnixListener::bind` makes a socket file, and dropping the listener leaves the file as a killed server does.
+    let stale = UnixListener::bind(&socket)?;
+    drop(stale);
+    // `with_extension` names the lock file beside the socket file the old code made.
+    let lock_path = socket.with_extension("sock.taking-over");
+    // `std::fs::write` leaves an empty lock file as a killed taker does.
+    std::fs::write(&lock_path, b"")?;
+    // `path_address` builds the address of this socket file.
+    let address = path_address(&socket);
+    // `listen` is the server start under test; `?` returns a failure.
+    let listener = listen(&address)?;
+    // `.is_some()` demands that the next server got the address.
+    assert!(
+        listener.is_some(),
+        "the next server takes the stale socket file over"
+    );
+    // `drop` closes the listener before the folder goes.
+    drop(listener);
+    // The test's folder is removed.
+    let _ = std::fs::remove_dir_all(&directory);
     return Ok(());
 }

@@ -454,7 +454,6 @@ pub fn connect(address: &Address) -> io::Result<Connection> {
     let stream = match &address.0 {
         #[cfg(target_os = "linux")]
         Bind::Abstract(socket) => UnixStream::connect_addr(socket)?,
-        #[cfg(target_os = "macos")]
         Bind::Path(path) => UnixStream::connect(path)?,
     };
     // `!` is "not"; `Err(...)` is the failure case of `Result`.
@@ -481,7 +480,6 @@ pub(crate) fn connect_raw(address: &Address) -> io::Result<UnixStream> {
     return match &address.0 {
         #[cfg(target_os = "linux")]
         Bind::Abstract(socket) => Ok(UnixStream::connect_addr(socket)?),
-        #[cfg(target_os = "macos")]
         Bind::Path(path) => Ok(UnixStream::connect(path)?),
     };
 }

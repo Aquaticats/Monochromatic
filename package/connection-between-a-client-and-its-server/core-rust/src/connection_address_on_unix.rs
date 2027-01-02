@@ -141,9 +141,11 @@ pub struct Address(
 /// What:
 ///     The platform's own address.
 ///     The Linux variant wraps a kernel abstract name;
-///     the macOS variant wraps a path.
+///     every Unix has the variant that wraps a path,
+///     because macOS uses it and Linux covers its code with tests.
 /// Why:
-///     Each system's socket call takes its own shape.
+///     Each system's socket call takes its own shape,
+///     and the path code is the same on every Unix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,8 +159,8 @@ pub(crate) enum Bind {
         /// The kernel address the socket binds to.
         SocketAddr,
     ),
-    /// macOS's socket file path.
-    #[cfg(target_os = "macos")]
+    /// A socket file path,
+    /// used on macOS and by the tests of every Unix.
     Path(
         /// The socket file's path in the account's private folder.
         PathBuf,

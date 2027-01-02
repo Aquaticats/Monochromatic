@@ -25,7 +25,6 @@ use std::io;
 /// ```ts
 /// // Built in: statSync(path).isSocket().
 /// ```
-#[cfg(target_os = "macos")]
 use std::os::unix::fs::FileTypeExt;
 /// A socket that waits for connections.
 /// What:
@@ -49,7 +48,6 @@ use std::os::unix::net::UnixListener;
 /// ```ts
 /// import { createConnection } from 'node:net';
 /// ```
-#[cfg(target_os = "macos")]
 use std::os::unix::net::UnixStream;
 /// A borrowed path.
 /// What:
@@ -61,7 +59,6 @@ use std::os::unix::net::UnixStream;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-#[cfg(target_os = "macos")]
 use std::path::Path;
 /// An owned path.
 /// What:
@@ -73,7 +70,6 @@ use std::path::Path;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-#[cfg(target_os = "macos")]
 use std::path::PathBuf;
 /// Share a value between threads.
 /// What:
@@ -237,7 +233,6 @@ impl Stop {
 /// ```ts
 /// type Claim = { path: string }; // removed on drop
 /// ```
-#[cfg(target_os = "macos")]
 struct TakeoverClaim(
     /// The lock file this claim made;
     /// the file is removed when the claim drops.
@@ -245,7 +240,6 @@ struct TakeoverClaim(
 );
 
 /// Releases the claim when it goes out of scope.
-#[cfg(target_os = "macos")]
 impl Drop for TakeoverClaim {
     /// What:
     ///     Removes the lock file this claim made.
@@ -268,7 +262,6 @@ impl Drop for TakeoverClaim {
 /// ```ts
 /// function bind_path(path: string): Listener | undefined;
 /// ```
-#[cfg(target_os = "macos")]
 fn bind_path(path: &Path) -> io::Result<Option<UnixListener>> {
     // First try the plain bind; a free path returns at once.
     let listener = match UnixListener::bind(path) {
@@ -335,7 +328,6 @@ pub fn listen(address: &Address) -> io::Result<Option<Listener>> {
             Err(error) if error.kind() == io::ErrorKind::AddrInUse => return Ok(None),
             Err(error) => return Err(error),
         },
-        #[cfg(target_os = "macos")]
         Bind::Path(path) => match bind_path(path)? {
             Some(bound) => bound,
             None => return Ok(None),
@@ -404,7 +396,6 @@ impl Listener {
         };
         // `drop` frees the socket now; `.set(())` tells whoever waits that it is closed.
         drop(self.socket);
-        #[cfg(target_os = "macos")]
         if let Bind::Path(path) = &self.stop.address.0 {
             // A path socket leaves its file behind on close, so the server removes its own.
             let _ = std::fs::remove_file(path);
