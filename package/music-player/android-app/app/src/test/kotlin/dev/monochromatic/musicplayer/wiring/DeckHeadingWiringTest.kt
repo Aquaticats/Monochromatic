@@ -152,6 +152,8 @@ class DeckHeadingWiringTest {
             }
         }
         compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
     }
 
     /** Opens a two-folder library and shows [browsingFolder] while [playingFolder] plays. */
@@ -181,13 +183,15 @@ class DeckHeadingWiringTest {
             }
         }
         compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
     }
 
     /** True when a drawn pixel is magenta text ink rather than the black deck. */
     private fun isInk(color: Color): Boolean = minOf(color.red, color.blue) - color.green > 0.5f
 
     /** Matches a node inside one of the window's player panels. */
-    private fun inDeck(): androidx.compose.ui.test.SemanticsMatcher = hasAnyAncestor(hasOneTagOf(DECK_TAGS))
+    private fun inDeck(): androidx.compose.ui.test.SemanticsMatcher = hasAnyAncestor(hasTestTag("deck"))
 
     /** The placed node interactions whose tag is [tag] inside the player panel. */
     private fun placedWithTag(tag: String): List<SemanticsNodeInteraction> {
