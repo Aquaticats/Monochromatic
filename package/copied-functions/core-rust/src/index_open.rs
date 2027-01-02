@@ -50,6 +50,17 @@ use crate::index_format::{
 /// import type { IndexBytes } from './index-reader.ts';
 /// ```
 use crate::index_reader::IndexBytes;
+/// What:
+///     The ordered map caching each path record read while listing an index.
+/// Why:
+///     One path can hold many places,
+///     so the same path record is read once and reused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BTreeMap } from './sorted-map.ts';
+/// ```
+use std::collections::BTreeMap;
 
 /// What:
 ///     Reads one exact range from `reader` after checking it lies inside `total_length`.
@@ -294,4 +305,59 @@ impl<R: IndexBytes> Index<R> {
         }
         return Ok(tail[..path_length].to_vec());
     }
+
+    /// What:
+    ///     Reads every place record with its path into a list.
+    /// Why:
+    ///     Bringing an index forward carries every unchanged place into the new bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// allPlaces(): StoredPlace[]
+    /// ```
+    pub(crate) fn all_places(&mut self) -> Result<Vec<StoredPlace>, IndexUnreadable> {
+        let mut cached_paths: BTreeMap<u64, Vec<u8>> = BTreeMap::new();
+        let mut places: Vec<StoredPlace> = Vec::new();
+        let mut index: u64 = 0;
+        while index < self.place_count {
+            let record = self.read_place(index)?;
+            let path = match cached_paths.get(&record.path_offset) {
+                Some(cached) => cached.clone(),
+                None => {
+                    let read = self.read_path(record.path_offset)?;
+                    cached_paths.insert(record.path_offset, read.clone());
+                    read
+                }
+            };
+            let Ok(first_line) = usize::try_from(record.first_line) else {
+                return Err(IndexUnreadable);
+            };
+            places.push(StoredPlace {
+                path,
+                body_checksum: record.body_checksum,
+                first_line,
+            });
+            index += 1;
+        }
+        return Ok(places);
+    }
+}
+
+/// What:
+///     One place read from an open index with its path bytes.
+/// Why:
+///     An update carries old places and replaces only the paths it was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoredPlace = { path: Uint8Array; bodyChecksum: bigint; firstLine: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct StoredPlace {
+    /// The raw path bytes of the file holding the function.
+    pub(crate) path: Vec<u8>,
+    /// The stable checksum of the function body.
+    pub(crate) body_checksum: u64,
+    /// The one-based declaration line of the function.
+    pub(crate) first_line: usize,
 }

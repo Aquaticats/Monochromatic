@@ -21,6 +21,16 @@
 /// ```
 use crate::function_found::Function;
 /// What:
+///     The fixed error answer for a damaged existing index.
+/// Why:
+///     An update reads old places and refuses damaged ones instead of copying them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IndexUnreadable } from './index-error.ts';
+/// ```
+use crate::index_error::IndexUnreadable;
+/// What:
 ///     The fixed header layout and checksum helpers.
 /// Why:
 ///     The writer emits the same bytes the reader validates.
@@ -38,6 +48,26 @@ use crate::index_format::{
     hash_path_record_prefix,
     seal_place,
 };
+/// What:
+///     The open index type whose places an update reads.
+/// Why:
+///     Bringing forward starts from an open index and its reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Index } from './index-open.ts';
+/// ```
+use crate::index_open::Index;
+/// What:
+///     The caller's byte reader bound the open index carries.
+/// Why:
+///     The update reads every old place through the caller's reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { IndexBytes } from './index-reader.ts';
+/// ```
+use crate::index_reader::IndexBytes;
 /// What:
 ///     The ordered map that keeps paths and their entries canonical.
 /// Why:
@@ -113,6 +143,58 @@ pub fn build_index(
         by_path.insert(file.path.clone(), entries);
     }
     return serialize_index(&by_path, commit);
+}
+
+/// What:
+///     Bringing an existing open index forward over changed and removed paths.
+/// Why:
+///     A file handed in replaces everything the index knew of that path,
+///     removed paths disappear,
+///     and every other place stays as it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods on Index<R>
+/// ```
+impl<R: IndexBytes> Index<R> {
+    /// What:
+    ///     Produces the bytes of a new index from this one,
+    ///     the handed-in files,
+    ///     the removed paths and the new opaque commit bytes.
+    /// Why:
+    ///     The caller writes the returned bytes down,
+    ///     and equal final states give the same bytes as a fresh build.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// bringForward(files: IndexedFile[], removedPaths: Uint8Array[], commit: Uint8Array): Uint8Array
+    /// ```
+    pub fn bring_forward(
+        &mut self,
+        files: &[IndexedFile],
+        removed_paths: &[Vec<u8>],
+        commit: &[u8],
+    ) -> Result<Vec<u8>, IndexUnreadable> {
+        let existing = self.all_places()?;
+        let mut by_path: BTreeMap<Vec<u8>, Vec<(u64, u64)>> = BTreeMap::new();
+        for place in existing {
+            by_path
+                .entry(place.path)
+                .or_default()
+                .push((place.body_checksum, place.first_line as u64));
+        }
+        for removed_path in removed_paths {
+            by_path.remove(removed_path.as_slice());
+        }
+        for file in files {
+            let mut entries: Vec<(u64, u64)> = Vec::new();
+            for function in &file.functions {
+                entries.push((function.body_checksum, function.first_line as u64));
+            }
+            by_path.insert(file.path.clone(), entries);
+        }
+        return Ok(serialize_index(&by_path, commit));
+    }
 }
 
 /// What:
