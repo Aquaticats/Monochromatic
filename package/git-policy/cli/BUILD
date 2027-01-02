@@ -11175,19 +11175,6 @@ run_shell_command(
     workdir=".",
 )
 
-# task //package/git-policy/cli:native:rented:destroy
-# Workspace: runs host programs or toolchains from the workspace
-run_shell_command(
-    name="native.rented.destroy",
-    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin manage_remote_machine -- destroy \"$@\"",
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        "//package/git-policy/cli.container-tests:sources",
-    ],
-    workdir=".",
-)
-
 # task //package/git-policy/cli:native:rented:branch
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(

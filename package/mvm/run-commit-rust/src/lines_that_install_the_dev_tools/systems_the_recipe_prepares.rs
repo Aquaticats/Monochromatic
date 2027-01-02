@@ -25,6 +25,18 @@ use super::package_lists::{
 };
 
 /// What:
+///     The lock artifact-row architecture type.
+/// Why:
+///     The recipe pins reader and the cargo-shadow row reader both convert
+///     a recipe architecture into the lock's own architecture type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Architecture } from './backend/run-commit/toolchain-lock-read.ts';
+/// ```
+use crate::tool_releases_from_the_lock::Architecture;
+
+/// What:
 ///     One system the dev-tools recipe prepares,
 ///     either Ubuntu or CachyOS.
 ///     The sibling a reader might expect is a plain `&str`,
@@ -143,6 +155,23 @@ impl DevToolsArchitecture {
         return match self {
             DevToolsArchitecture::Arm64 => "arm64",
             DevToolsArchitecture::X64 => "x64",
+        };
+    }
+
+    // What:
+    //     The lock artifact-row architecture with the same two variants.
+    // Why:
+    //     A lock row is read by the release folder's own architecture type,
+    //     and x64 and arm64 are the only two rows.
+    //
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const artifact = LOCK_ARTIFACT_OF[architecture];
+    /// ```
+    pub fn lock_architecture(self) -> Architecture {
+        return match self {
+            DevToolsArchitecture::Arm64 => Architecture::Arm64,
+            DevToolsArchitecture::X64 => Architecture::X64,
         };
     }
 }

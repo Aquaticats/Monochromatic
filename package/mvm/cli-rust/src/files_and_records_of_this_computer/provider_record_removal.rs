@@ -158,6 +158,26 @@ pub(crate) fn remove_record(
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error),
     }
+    return remove_temporary_files(records_dir, name);
+}
+
+/// Remove dot temporary files one machine name may have left.
+/// What:
+///     `pub(crate) fn remove_temporary_files(records_dir: &Path, name: &str) -> Result<(), std::io::Error>`
+///     unlinks every `.name.*.tmp` entry of the folder and ignores an absent folder or file.
+///     Its sibling `remove_record` unlinks the record first and then calls this.
+/// Why:
+///     A crash between a temporary write and its rename leaves one,
+///     and the next write or removal clears it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function removeTemps(name: string): Promise<void> { try { for (const entry of await io.readdir(dir)) if (entry.startsWith(`.${name}.`) && entry.endsWith('.tmp')) await io.unlink(join(dir, entry)); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+/// ```
+pub(crate) fn remove_temporary_files(
+    records_dir: &Path,
+    name: &str,
+) -> Result<(), std::io::Error> {
     // What: the record folder's entries.
     // Why:  a crash before a rename may have left temporary files to remove.
     let entries = match fs::read_dir(records_dir) {
