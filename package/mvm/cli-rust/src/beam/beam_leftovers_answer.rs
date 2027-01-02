@@ -84,16 +84,10 @@ use std::path::{
     PathBuf,
 };
 
-use crate::beam::beam_list_command::{
-    LIST_TIMEOUT_MS,
-    parse_beam_command,
-    run_with,
-};
 /// Import the configured Beam command helpers and listing deadline.
 /// What:
 ///     `parse_beam_command` reads the variable once,
 ///     `run_with` runs one call with a deadline,
-///     `names_verbose` and `names_host` spot calls that hand over,
 ///     and `LIST_TIMEOUT_MS` is today's sixty-second bound.
 ///     Their sibling is today's `runBeam` and `beamCommand`.
 /// Why:
@@ -104,20 +98,31 @@ use crate::beam::beam_list_command::{
 /// ```ts
 /// import { runBeam } from './backend/beam-command-runner.ts';
 /// ```
+use crate::beam::beam_list_command::{
+    LIST_TIMEOUT_MS,
+    parse_beam_command,
+    run_with,
+};
+/// Import the verbosity checks shared with the listing.
+/// What:
+///     `names_host` and `names_verbose` spot calls that hand over.
+///     Its sibling is the logger destination check.
+/// Why:
+///     A verbose or host call goes to today's program before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: the parsed words before `--`.
+/// ```
 use crate::reading_words_and_printing::command_argument_flags::{
     names_host,
     names_verbose,
 };
 
-use crate::beam::beam_list_reading::{
-    ListFailure,
-    machines_from_list_answer,
-};
 /// Import the machine listing reader and Beam's failure wording.
 /// What:
 ///     `machines_from_list_answer` reads owned machines or a failure,
-///     `ListFailure` carries the failure kind,
-///     `Machine` is one machine and `VM_PREFIX` is `mvm-`.
+///     `ListFailure` carries the failure kind.
 ///     Their sibling is the template reader in the submodule.
 /// Why:
 ///     The machine names drop out of the leftover folder list,
@@ -126,6 +131,21 @@ use crate::beam::beam_list_reading::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { machinesFromListAnswer } from './backend/beam/records.ts';
+/// ```
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    machines_from_list_answer,
+};
+/// Import the listing row type and its prefix.
+/// What:
+///     `Machine` is one machine and `VM_PREFIX` is `mvm-`.
+///     Their sibling is the template reader in the submodule.
+/// Why:
+///     The machine names drop out of the leftover folder list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamMachine } from './backend/beam/records.ts';
 /// ```
 use crate::reading_words_and_printing::machine_listing_record::{
     Machine,

@@ -7,11 +7,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `connection_failures.rs`:
-//!   Words and actions for a host call that got no answer or a broke connection.
-//! - `notes_on_a_host.rs`:
-//!   Reads the notes every host backend keeps for its machines,
-//!   moves an old single notes file into fi...
 //! - `running_a_program_with_a_deadline.rs`:
 //!   Reads a program command from its environment variable,
 //!   and runs one program with its words,
@@ -25,15 +20,9 @@
 //! - `streaming_a_programs_output.rs`:
 //!   Forwards a program's output streams to the caller as bytes arrive,
 //!   keeps a bounded tail of each s...
-//! - `running_a_program_with_streamed_output.rs`:
-//!   Starts one program with its words,
-//!   forwards both output pipes to the caller as bytes arrive,
 //! - `settings.rs`:
 //!   Reads the settings and OpenSSH options every host call shares,
 //!   and finds the folder and name of a...
-//! - `ssh_to_a_host.rs`:
-//!   Runs commands on a host computer over SSH with today's words,
-//!   kept connection,
 //! - `starting_the_readers_of_a_started_program.rs`:
 //!   Starts the standard-input writer and the two pipe reader threads of one started child.
 //! - `streaming_a_started_program.rs`:
@@ -42,9 +31,11 @@
 //! - `client.rs`:
 //!   Runs one configured SSH program with both streams kept,
 //!   optional standard input,
-//! - `host_files.rs`:
-//!   Names mvm's own folder and files on a Windows host or a Mac,
-//!   quotes words for PowerShell and the...
+//! - `connection_failures.rs`:
+//!   Words and actions for a host call that got no answer or a broke connection.
+//! - `ssh_to_a_host.rs`:
+//!   Runs commands on a host computer over SSH with today's words,
+//!   kept connection,
 //! - `note_json.rs`:
 //!   Holds one host note's fields,
 //!   checks a parsed JSON value as a note,
@@ -52,15 +43,15 @@
 //! - `pumping_a_started_programs_streams.rs`:
 //!   Pumps one started child's two output pipes while it runs,
 //!   forwarding standard output byte for byt...
+//! - `running_a_program_with_streamed_output.rs`:
+//!   Starts one program with its words,
+//!   forwards both output pipes to the caller as bytes arrive,
 //! - `reach.rs`:
 //!   Asks ssh -G what a host alias reaches,
 //!   probes the name's addresses with plain TCP connections,
 //! - `direct_call.rs`:
 //!   Sends one host call over the kept connection or directly without one.
 //!   A missing socket or a broke...
-//! - `notes.rs`:
-//!   Reads every note file and the old notes file from one host command,
-//!   parses each whole note,
 //! - `opener.rs`:
 //!   Opens a host's kept SSH connection in a process group of its own,
 //!   in a user scope where one can b...
@@ -74,6 +65,15 @@
 //!   handing each completed standa...
 //! - `power_shell.rs`:
 //!   Builds the words and standard input of one PowerShell call on a Windows host.
+//! - `host_files.rs`:
+//!   Names mvm's own folder and files on a Windows host or a Mac,
+//!   quotes words for PowerShell and the...
+//! - `notes.rs`:
+//!   Reads every note file and the old notes file from one host command,
+//!   parses each whole note,
+//! - `notes_on_a_host.rs`:
+//!   Reads the notes every host backend keeps for its machines,
+//!   moves an old single notes file into fi...
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

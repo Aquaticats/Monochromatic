@@ -40,6 +40,17 @@ use crate::beam::beam_list_command::{
     parse_beam_command,
     run_with,
 };
+/// Import the verbose and host-alias spotters.
+/// What:
+///     `names_verbose` and `names_host` spot a verbose failure or host alias before `--`.
+///     Their sibling is the logger destination check.
+/// Why:
+///     Those forms hand over before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: the parsed words before `--`.
+/// ```
 use crate::reading_words_and_printing::command_argument_flags::{
     names_host,
     names_verbose,

@@ -14,12 +14,6 @@
 //!   and names the local data folder and co...
 //! - `hyper_v_deadline_task_script.rs`:
 //!   Builds the PowerShell that removes one machine's deadline task on a Windows host.
-//! - `hyper_v_destroy_answer.rs`:
-//!   Answers mvm --backend hyper-v destroy <name> and its hidden rm alias without starting Node,
-//! - `hyper_v_exec_answer.rs`:
-//!   Answers mvm --backend hyper-v exec <name> -- <command…> itself for a Linux or Windows machine,
-//! - `hyper_v_list_answer.rs`:
-//!   Answers mvm --backend hyper-v list and its ls alias from the notes and states read over SSH,
 //! - `linux_relay.rs`:
 //!   Starts and stops the PowerShell TCP relay that carries a Linux Hyper-V machine's guest ssh.
 //! - `powershell_scripts.rs`:
@@ -29,10 +23,14 @@
 //! - `states.rs`:
 //!   Builds the one Hyper-V state question from a host's notes,
 //!   parses its STATE lines and maps Hyper-...
+//! - `hyper_v_list_answer.rs`:
+//!   Answers mvm --backend hyper-v list and its ls alias from the notes and states read over SSH,
 //! - `windows_exec_attempt_bounds.rs`:
 //!   Reads the start bound and whole-number progress markers of one Windows exec attempt.
 //! - `destroy_script.rs`:
 //!   Builds the PowerShell that ends the machines one note names on a Windows host
+//! - `hyper_v_destroy_answer.rs`:
+//!   Answers mvm --backend hyper-v destroy <name> and its hidden rm alias without starting Node,
 //! - `linux_machine_exec.rs`:
 //!   Runs one command in a ready Linux Hyper-V machine through the PowerShell TCP relay and the local...
 //! - `windows_guest_scripts.rs`:
@@ -44,6 +42,8 @@
 //!   Reads a Windows machine's marker and ends one guest process after an interrupt.
 //! - `windows_machine_exec.rs`:
 //!   Runs one command in a ready Windows Hyper-V machine through PowerShell Direct,
+//! - `hyper_v_exec_answer.rs`:
+//!   Answers mvm --backend hyper-v exec <name> -- <command…> itself for a Linux or Windows machine,
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

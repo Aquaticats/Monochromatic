@@ -10,11 +10,9 @@
 //!   Decides whether a Podman create carries the shared lowest disk-weight options.
 //! - `words.rs`:
 //!   Builds the sizes and the podman create words both programs give Podman.
-//! - `podman_create_answer.rs`:
-//!   Answers mvm --backend podman create <name> for the plain image and sizes.
 //! - `handover_checks.rs`:
 //!   Decides which plain create forms this program answers and which hand over to Node.
-//! - `handover_checks.rs` and `words.rs` are submodules of `podman_create_answer.rs`.
+//!   It and `words.rs` are submodules of `podman_create_answer.rs`.
 //! - `podman_command.rs`:
 //!   Runs Podman commands with today's words,
 //!   environment and deadlines.
@@ -22,6 +20,8 @@
 //! - `podman_list_reading.rs`:
 //!   Reads Podman's listing answer into displayed machines,
 //!   keeping today's failure wording and excerpt.
+//! - `podman_create_answer.rs`:
+//!   Answers mvm --backend podman create <name> for the plain image and sizes.
 //! - `podman_destroy_answer.rs`:
 //!   Answers mvm --backend podman destroy <name> from one podman rm --force,
 //! - `podman_exec_answer.rs`:

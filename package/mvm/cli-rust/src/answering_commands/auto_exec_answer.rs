@@ -43,10 +43,6 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{
     valid_record_name,
 };
 
-use crate::gcloud::gcloud_sizes_settings::{
-    GCLOUD_PROJECT_ENV,
-    GCLOUD_ZONES_ENV,
-};
 /// Import the two environment names a Google Cloud record's placement sets.
 /// What:
 ///     `GCLOUD_PROJECT_ENV` is `MVM_GCLOUD_PROJECT` and `GCLOUD_ZONES_ENV` is `MVM_GCLOUD_ZONES`.
@@ -57,6 +53,22 @@ use crate::gcloud::gcloud_sizes_settings::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { GCLOUD_PROJECT_ENV, GCLOUD_ZONES_ENV } from './backend/gcloud/config.ts';
+/// ```
+use crate::gcloud::gcloud_sizes_settings::{
+    GCLOUD_PROJECT_ENV,
+    GCLOUD_ZONES_ENV,
+};
+/// Import the answer type shared with the command line dispatcher.
+/// What:
+///     `SizesAnswer` says whether the call was answered or handed over.
+///     Its sibling is the general answer type of every command,
+/// which this one becomes when an exec answers.
+/// Why:
+///     The dispatcher matches on these two variants without loading this module's details.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SizesAnswer } from './gcloud-sizes-settings.ts';
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
