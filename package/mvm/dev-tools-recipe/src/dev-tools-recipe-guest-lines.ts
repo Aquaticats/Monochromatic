@@ -99,6 +99,28 @@ export function manifestLinesOf({
       .release,
     'rustup-init': pins.rustupInit
       .release,
+    ...((needs.includes('java',)
+      || needs.includes('android',)
+      || needs.includes('android-ndk',))
+      ? {
+        java: pins.java
+          .release,
+      }
+      : {}),
+    ...((needs.includes('android',)
+      || needs.includes('android-ndk',))
+      ? {
+        'android-sdk': pins.androidSdk
+          .release,
+      }
+      : {}),
+    ...(needs.includes('android-ndk',)
+      ? {
+        'android-ndk': 'highest-on-github',
+        'cargo-ndk': pins.cargoNdk
+          .release,
+      }
+      : {}),
     'podman': pins.podman
       .release,
     'git': pins.git

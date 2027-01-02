@@ -110,16 +110,14 @@ await describe({
     it({
       name: 'puts the link folder first on the command PATH only when the pinned tools were asked for, after the checkout',
       fn: async () => {
-        const { androidDigest, pins, } = await readToolchainPins({ root: REPO_ROOT, },);
+        const { pins, } = await readToolchainPins({ root: REPO_ROOT, },);
         const withoutPinnedTools = await runCommitPreparationScriptOf({
-          androidDigest,
           needsWorkspace: false,
           pins,
           root: REPO_ROOT,
         },);
         expect(withoutPinnedTools,).not.toContain(PATH_EXPORT_LINE,);
         const withPinnedTools = await runCommitPreparationScriptOf({
-          androidDigest,
           needsPinnedTools: true,
           needsWorkspace: false,
           pins,
