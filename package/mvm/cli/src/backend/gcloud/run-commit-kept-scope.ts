@@ -23,8 +23,7 @@
  `systemctl stop` with the unit's five-second `TimeoutStopSec` then
  `systemctl kill --signal=KILL` ending it,
  and the same unit name starting again afterwards,
- because a collected scope is gone once it is inactive (2027-01-01,
- scratch `keep/probe1.log` and `keep/probe3.log` of this run).
+ because a collected scope is gone once it is inactive (2027-01-01).
  The scope is made with `--collect` so a stopped or failed scope unloads
  and the next command can start the same name;
  the first real Google Cloud guest trial failed with
@@ -68,9 +67,8 @@ export const KEPT_SCOPE_NOT_ENDED_EXIT_STATUS: number = 124;
  Five seconds is the scope's `TimeoutStopSec`:
  `systemctl stop` sends SIGTERM and systemd sends SIGKILL when those five
  seconds pass for a process that ignores SIGTERM,
- measured on this computer's user manager in 2027-01-01 (`keep/probe3.log`
- of this run:
- `deactivating` for five one-second polls, then inactive).
+ measured on a user manager on 2027-01-01:
+ `deactivating` for five one-second polls, then inactive.
  The script then waits five more seconds for the unit to go inactive after
  `systemctl kill --signal=KILL`.
  Ten seconds keeps a stuck scope from holding a kept machine longer than
@@ -102,6 +100,13 @@ const MILLISECONDS_PER_SECOND: number = 1_000;
  */
 const KEPT_SCOPE_NOT_ENDED_LINE: string =
   `printf 'mvm: could not end %s processes of the last command within ${String(KEPT_SCOPE_END_BOUND_MS / MILLISECONDS_PER_SECOND,)} seconds, so this machine is not used again\\n' "$mvm_kept_left" >&2`;
+
+/**
+ Line the guest script prints when it ended processes a command left running,
+ and nothing when the scope held none.
+ */
+const KEPT_SCOPE_ENDED_LINE: string =
+  `if [ "$mvm_kept_left" -gt 0 ]; then printf 'mvm: ended %s processes the last command left running\\n' "$mvm_kept_left" >&2; fi`;
 
 /**
  Line the guest script prints when no scope can be made at all.
@@ -181,12 +186,12 @@ export function keptCommandScriptOf({
     '  mvm_kept_left=$(mvm_kept_count_of)',
     `  systemctl stop --no-block --no-ask-password "$mvm_kept_unit" 2>/dev/null || true`,
     '  if mvm_kept_poll; then',
-    `    printf 'mvm: ended %s processes the last command left running\\n' "$mvm_kept_left" >&2`,
+    `    ${KEPT_SCOPE_ENDED_LINE}`,
     '    return 0',
     '  fi',
     `  systemctl kill --signal=KILL --no-ask-password "$mvm_kept_unit" 2>/dev/null || true`,
     '  if mvm_kept_poll; then',
-    `    printf 'mvm: ended %s processes the last command left running\\n' "$mvm_kept_left" >&2`,
+    `    ${KEPT_SCOPE_ENDED_LINE}`,
     '    return 0',
     '  fi',
     '  return 1',

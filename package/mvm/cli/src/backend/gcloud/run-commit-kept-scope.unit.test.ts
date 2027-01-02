@@ -641,7 +641,8 @@ await describe({
           words: answer.words,
         },);
         expect(result.status,).toBe(0,);
-        expect(result.stderr,).toContain('mvm: ended 0 processes the last command left running',);
+        expect(result.stderr,).not
+          .toContain('the last command left running',);
       },
     },),
     it({

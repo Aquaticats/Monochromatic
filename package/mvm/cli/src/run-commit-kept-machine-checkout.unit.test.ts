@@ -45,6 +45,49 @@ import { it, } from './fixture.test-limits.ts';
 const l = tagged({ tag: 'keptMachineCheckoutCases', },);
 
 /**
+ Answers the full path of `git-lfs`: the search path of a fixture's Git holds
+ only the system's folders, and a rented image keeps the program elsewhere.
+
+ @returns the program's path
+
+ @throws when this computer has no `git-lfs`
+
+ @example
+ ```ts
+ gitLfsProgram(); // '/usr/bin/git-lfs'
+ ```
+ */
+function gitLfsProgram(): string {
+  /**
+   What the shell found on the search path of this process.
+   */
+  const found = spawnSync(
+    'sh',
+    ['-c', 'command -v git-lfs',],
+    { encoding: 'utf8', },
+  ).stdout
+    .trim();
+  if (found === '')
+    throw new Error('git-lfs is not on the search path, and the case of a file it keeps needs it',);
+  return found;
+}
+
+/**
+ Git LFS program these cases start.
+ */
+const GIT_LFS = gitLfsProgram();
+
+/**
+ Settings that turn Git LFS on in one repository.
+ */
+const LFS_FILTER_SETTINGS = [
+  ['filter.lfs.clean', `'${GIT_LFS}' clean -- %f`,],
+  ['filter.lfs.smudge', `'${GIT_LFS}' smudge -- %f`,],
+  ['filter.lfs.process', `'${GIT_LFS}' filter-process`,],
+  ['filter.lfs.required', 'true',],
+] as const;
+
+/**
  What the pushed commits tell Git to ignore.
  */
 const IGNORED = [
@@ -559,12 +602,7 @@ await describe({
         for (const [
           key,
           value,
-        ] of [
-          ['filter.lfs.clean', 'git-lfs clean -- %f',],
-          ['filter.lfs.smudge', 'git-lfs smudge -- %f',],
-          ['filter.lfs.process', 'git-lfs filter-process',],
-          ['filter.lfs.required', 'true',],
-        ] as const)
+        ] of LFS_FILTER_SETTINGS)
           gitIn({
             args: [
               'config',
@@ -605,12 +643,7 @@ await describe({
         for (const [
           key,
           value,
-        ] of [
-          ['filter.lfs.clean', 'git-lfs clean -- %f',],
-          ['filter.lfs.smudge', 'git-lfs smudge -- %f',],
-          ['filter.lfs.process', 'git-lfs filter-process',],
-          ['filter.lfs.required', 'true',],
-        ] as const)
+        ] of LFS_FILTER_SETTINGS)
           gitIn({
             args: [
               'config',
