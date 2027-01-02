@@ -28,8 +28,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   chooseGcloudCreatePlan,
-  GcloudZoneFailureError,
-  gcloudMachineTypes,
+  keptGcloudMachineTypes,
   machineTypeOfRecord,
   type GcloudMachineType,
   type GcloudPriceEntries,
@@ -80,28 +79,28 @@ const PRICES = fixtureGcloudPriceListRead({
       region: 'us-central1',
       resource: 'CPU',
       usage: 'Preemptible',
-      usdPerHour: 0.000_001,
+      usdPerHour: 1e-6,
     },
     {
       family: 'a3',
       region: 'us-central1',
       resource: 'RAM',
       usage: 'Preemptible',
-      usdPerHour: 0.000_000_1,
+      usdPerHour: 1e-7,
     },
     {
       family: 'a3',
       region: 'us-central1',
       resource: 'CPU',
       usage: 'OnDemand',
-      usdPerHour: 0.000_002,
+      usdPerHour: 2e-6,
     },
     {
       family: 'a3',
       region: 'us-central1',
       resource: 'RAM',
       usage: 'OnDemand',
-      usdPerHour: 0.000_000_2,
+      usdPerHour: 2e-7,
     },
     {
       family: 'e2',
@@ -390,7 +389,15 @@ await describe({
           scratchRoot(),
           'mvm-kept-types-old-',
         ),);
-        try {
+        await using _cleanup = {
+          [Symbol.asyncDispose]: async function dispose() {
+            await rm(
+              dir,
+              { force: true, recursive: true, },
+            );
+          },
+        };
+        {
           /**
            File name of the old shape, naming the project by digest only.
            */
@@ -416,15 +423,14 @@ await describe({
            Questions the kept read asked.
            */
           const asked: (readonly string[])[] = [];
-          const types = await gcloudMachineTypes({
+          const types = await keptGcloudMachineTypes({
             project: PROJECT,
-            wanted: [],
             zones: [ZONE,],
             dir,
             ask: async function ask({ zones, },) {
               asked.push(zones,);
               return {
-                failures: [] as GcloudZoneFailureError[],
+                failures: [],
                 types: [{
                   accelerators: [],
                   memoryGiB: 8,
@@ -441,12 +447,6 @@ await describe({
           expect((await readdir(dir,)).some(function isNewShape(name,) {
             return name.endsWith('.shape-2.json',);
           },),).toBe(true,);
-        }
-        finally {
-          await rm(
-            dir,
-            { force: true, recursive: true, },
-          );
         }
       },
     },),

@@ -101,7 +101,9 @@ export function graphicsCardForMachineType(machineType: string,): string {
 //region Needs
 
 /**
- Leaves out the machine types that cannot meet a job's needs.
+ Leaves out the machine types that cannot meet a job's needs, and every type
+ with graphics cards built into it unless no card is needed and its price
+ leaves those cards out.
 
  @param named - machine type the caller named, or `''`
 
@@ -111,7 +113,9 @@ export function graphicsCardForMachineType(machineType: string,): string {
 
  @returns the types that meet the needs
 
- @throws Error when the job needs KVM and the named type has none
+ @throws Error when the job needs KVM and the named type has none, the job
+ needs a card and the named type cannot attach one, or a type with cards built
+ in is named without a card asked for
 
  @example
  ```ts
@@ -127,7 +131,11 @@ export function machineTypesThatMeetTheNeeds({
   readonly needs: readonly VirtualMachineNeed[];
   readonly types: readonly GcloudMachineType[];
 },): readonly GcloudMachineType[] {
-  if (needs.includes('graphics-card',) && (named !== '')
+  /**
+   Whether the job asks for a graphics card.
+   */
+  const wantsCard = needs.includes('graphics-card',);
+  if (wantsCard && (named !== '')
     && (graphicsCardForMachineType(named,) === '')) {
     throw new Error(
       `nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type ${named} cannot attach one; name a type of one of the series ${
@@ -135,8 +143,22 @@ export function machineTypesThatMeetTheNeeds({
       }, or name none and let the floors choose one`,
     );
   }
-  if ((!needs.includes('kvm',)) && (!needs.includes('graphics-card',)))
-    return types;
+  /**
+   Whether the named type is offered with graphics cards built into it.
+   */
+  const namedHasBuiltInCards = (!wantsCard) && (named !== '')
+    && types.some(function hasBuiltInCards(type,) {
+      /**
+       Cards built into this machine type.
+       */
+      const builtInCards = type.accelerators;
+      return (type.name === named) && (builtInCards.length > 0);
+    },);
+  if (namedHasBuiltInCards) {
+    throw new Error(
+      `nothing was rented: the Google Cloud machine type ${named} has graphics cards built in and its price does not include them; name another type or name none and let the floors choose one`,
+    );
+  }
   if ((named !== '') && needs.includes('kvm',)
     && (!hasNestedVirtualization(named,))) {
     throw new Error(
@@ -146,9 +168,15 @@ export function machineTypesThatMeetTheNeeds({
     );
   }
   return types.filter(function canMeetNeeds(type,) {
+    /**
+     Cards built into this machine type.
+     */
+    const builtInCards = type.accelerators;
+    if ((!wantsCard) && (builtInCards.length > 0))
+      return false;
     if (needs.includes('kvm',) && (!hasNestedVirtualization(type.name,)))
       return false;
-    if (needs.includes('graphics-card',) && (graphicsCardForMachineType(type.name,) === ''))
+    if (wantsCard && (graphicsCardForMachineType(type.name,) === ''))
       return false;
     return true;
   },);

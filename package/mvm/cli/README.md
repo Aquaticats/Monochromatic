@@ -360,6 +360,10 @@ Making a machine:
 - [Virtual machines inside a rented machine](doc/virtual-machines-inside-a-rented-machine.md)
 - [A graphics card on a rented machine](doc/a-graphics-card-on-a-rented-machine.md)
 
+A Google Cloud machine type with graphics cards built in is never chosen,
+listed by `sizes` or priced unless `--needs-vm graphics-card` is asked for,
+and it stays out even then while its price has no cards in it.
+
 Working with it:
 
 - [Running commands in a machine](doc/running-commands-in-a-machine.md)
