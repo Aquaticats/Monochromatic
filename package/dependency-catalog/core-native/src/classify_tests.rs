@@ -193,6 +193,29 @@ fn missing_package_table_has_empty_identity() {
     let (info, _) = read(&["[dependencies]"]);
     assert_eq!(info.package_name, "");
     assert_eq!(info.package_version, "");
+    assert!(!info.never_published);
+}
+
+/// `publish = false` in `[package]` marks a crate that never publishes;
+/// an absent key or a list of registries does not.
+#[test]
+fn reads_whether_a_crate_never_publishes() {
+    let (unpublished, _) = read(&[
+        "[package]",
+        "name = \"a\"",
+        "version = \"0.1.0\"",
+        "publish = false",
+    ]);
+    assert!(unpublished.never_published);
+    let (absent, _) = read(&["[package]", "name = \"a\"", "version = \"0.1.0\""]);
+    assert!(!absent.never_published);
+    let (listed, _) = read(&[
+        "[package]",
+        "name = \"a\"",
+        "version = \"0.1.0\"",
+        "publish = [\"crates-io\"]",
+    ]);
+    assert!(!listed.never_published);
 }
 
 /// A hand-written `workspace.dependencies` in any non-standard form is reported once.

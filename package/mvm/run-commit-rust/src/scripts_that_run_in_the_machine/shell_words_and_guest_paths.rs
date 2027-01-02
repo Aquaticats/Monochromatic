@@ -10,21 +10,15 @@
 //! ```
 
 /// What:
-///     One shell word quoted so a POSIX shell reads it back as that word alone.
+///     The crate's POSIX shell quoting rule.
 /// Why:
-///     A single quote cannot stand inside a single-quoted word,
-///     so each quote closes the quote,
-///     escapes itself and reopens it.
+///     Several files of this folder quote paths and values with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function posixQuotedWord(word: string): string {
-///   return `'${word.replaceAll("'", `'\\''`)}'`;
-/// }
+/// import { posixQuotedWord } from './quoting-a-word-for-a-posix-shell.ts';
 /// ```
-pub(crate) fn posix_quoted_word(word: &str) -> String {
-    return format!("'{}'", word.replace('\'', "'\\''"));
-}
+use crate::one_word_quoted_for_a_posix_shell::posix_quoted_word;
 
 /// What:
 ///     The line the guest's shell reads,

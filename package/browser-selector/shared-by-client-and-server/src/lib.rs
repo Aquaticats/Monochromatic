@@ -1,8 +1,11 @@
 //! What the browser selector's picker server and its client both use:
 //! the words of the server program's command line,
-//! the messages between the two,
-//! the connection that carries them
+//! what each side says,
 //! and the desktop session they compare.
+//!
+//! The connection and the messages between the two stand in their own crate,
+//! `connection-between-a-client-and-its-server`,
+//! because any program with a client and a server of one account uses the same ones.
 //!
 //! It is a crate of its own because the client must load nothing beyond the C library,
 //! and the picker's own library links GIO,
@@ -17,16 +20,10 @@
 //!
 //! - `command_line_of_the_server_program.rs`:
 //!   the server program's name and the argument that makes it the picker on its own.
-//! - `lines_written_to_standard_error.rs`:
-//!   a program's own lines.
-//! - `messages_between_client_and_server.rs`:
-//!   how a list of fields travels.
 //! - `native_text_as_bytes_on_unix.rs`:
 //!   paths and arguments as bytes.
 //! - `requests_and_answers_of_client_and_server.rs`:
 //!   what the client and the server say.
-//! - `connection_between_client_and_server_on_linux.rs`:
-//!   the socket and who is on it.
 //! - `desktop_session_on_linux.rs`:
 //!   which desktop session a program runs on,
 //!   and whether Wayland is offered.
@@ -37,19 +34,6 @@
 #[cfg(test)]
 use monochromatic_empty_home as _;
 
-/// The connection between the client and the server.
-/// What:
-///     `#[path = "..."] pub mod name;` makes the named file a module of this crate under that module name,
-///     and `pub` offers it to the programs.
-/// Why:
-///     The file's name says it is for Linux and the module's name does not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as connectionBetweenClientAndServer from './connection_between_client_and_server_on_linux.ts';
-/// ```
-#[path = "connection_between_client_and_server_on_linux.rs"]
-pub mod connection_between_client_and_server;
 /// The desktop session a program runs in.
 #[path = "desktop_session_on_linux.rs"]
 pub mod desktop_session;
@@ -82,9 +66,5 @@ pub mod native_text;
 /// export * as commandLineOfTheServerProgram from './command_line_of_the_server_program.ts';
 /// ```
 pub mod command_line_of_the_server_program;
-/// A program's own lines on standard error.
-pub mod lines_written_to_standard_error;
-/// How a list of fields travels.
-pub mod messages_between_client_and_server;
 /// What the client and the server say to each other.
 pub mod requests_and_answers_of_client_and_server;
