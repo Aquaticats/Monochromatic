@@ -192,9 +192,12 @@ internal fun wholeWindowFolders(
     host.onLettersInView = { first, last ->
         firstLetterInView = first
         lastLetterInView = last
+        host.firstLetterInView = first
+        host.lastLetterInView = last
     }
     host.onViewportHeight = { height ->
         if (viewportHeightDp != height) viewportHeightDp = height
+        if (host.viewportHeightDp != height) host.viewportHeightDp = height
     }
     host.measureDensity = density
     host.density = densityValue
