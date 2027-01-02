@@ -161,9 +161,9 @@ internal fun wholeWindowFolders(
     /** True while the rail's Tab stop holds keyboard focus. */
     var railFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the window is narrow enough that the picker stands in place of the songs, by the window's own width. */
-    val narrow: Boolean by remember(window) { derivedStateOf { !window.state.unfolded.value } }
+    val narrow: Boolean = remember(window) { derivedStateOf { !window.state.unfolded.value } }.value
     /** Whether the narrow window shows the picker, read so its edges are set once it exists after composition. */
-    val pickerShown: Boolean by remember(window) { derivedStateOf { window.state.pickerOpen.value } }
+    val pickerShown: Boolean = remember(window) { derivedStateOf { window.state.pickerOpen.value } }.value
     /** The picker on the narrow window is closed by Back, as on the hand-written cover. */
     BackHandler(enabled = pickerOpen && narrow && model.sections.isNotEmpty()) { actions.onToggleFolderPicker() }
     window.folderNames.scroll = scroll

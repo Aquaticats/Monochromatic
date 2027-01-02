@@ -699,7 +699,7 @@ fun playerHost(
     val state: PlayerUiState = controller.uiState
     /** Latest broken-keystore notice decision read from the process-wide state. */
     val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
-    /** Rows the notices heard of last, or null on another page. Nothing is drawn from it, so Compose does not watch it. */
+    /** Rows the notices heard of last, or null on another page. Nothing is drawn from it, so no state holds it. */
     val rowsReported: Array<KeystoreScreenRows?> = remember { arrayOfNulls(1) }
     LaunchedEffect(route, SameList(state.pageItems), state.measures, controller) {
         // Another page shows no rows, which says nothing about them: a measuring notice stays until they are
@@ -1082,8 +1082,8 @@ fun playerHost(
         routeToken = PlayerRouteRules.encode(next)
     }
 
-    // What:     `fun applyTemplateChange(opened: TemplateEditorState, next: TemplateEditorState)` keeps an edited template
-    //           and saves it when valid.
+    // What:     `fun applyTemplateChange(opened: TemplateEditorState, next: TemplateEditorState)` keeps an edited
+    //           template and saves it when valid.
     // Why:      The rows follow the typed text while it applies, and the store only ever receives a valid template. The
     //           page also reports where the caret stands as it opens: taken as a change, that composed the whole host
     //           again and saved the template each time Settings was opened.
@@ -1095,7 +1095,7 @@ fun playerHost(
     //   setTemplates(next); if (next.isValid) save(next);
     // };
     // ```
-    /** Keeps the state [next] that an edit made of [opened], and saves its template when that applies to every preview track. */
+    /** Keeps the state [next] that an edit made of [opened], and saves its template once that applies to all tracks. */
     fun applyTemplateChange(opened: TemplateEditorState, next: TemplateEditorState) {
         if (next == opened) {
             return
