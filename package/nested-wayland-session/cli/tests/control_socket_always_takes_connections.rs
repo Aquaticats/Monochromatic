@@ -272,10 +272,10 @@ fn the_control_socket_takes_a_new_client_in_each_of_the_six_states() {
         stream.write_all(b"quit\n")?;
         let mut answer = [0u8; 8];
         let read = stream.read(&mut answer).map_err(|error| {
-            io::Error::new(
+            return io::Error::new(
                 error.kind(),
                 format!("the server did not answer the ending request before the bound: {error}"),
-            )
+            );
         })?;
         if read == 0 {
             return Err(io::Error::new(
