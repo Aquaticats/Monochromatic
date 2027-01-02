@@ -45,7 +45,7 @@ use crate::server_private_pages::{
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
 /// ```
-use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+use connection_between_a_client_and_its_server::lines_written_to_standard_error::write_line;
 /// The standard library's input and output failures.
 /// What:
 ///     `io::Result` is "a value,

@@ -117,11 +117,13 @@ export async function gcloudExec({
   input,
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly input?: string;
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   /**
@@ -133,6 +135,7 @@ export async function gcloudExec({
    */
   const command = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   /**

@@ -977,6 +977,22 @@ await describe({
       name: execTool.name,
       children: [
         it({
+          name: 'asks the backend to start a typed exec where a run-commit command worked',
+          fn: async ctx => {
+            const exec = ctx.sinon.spy(fakeBackend, 'exec',);
+            await execTool.handler({
+              name: 'dev-01',
+              command: 'id --user --name; pwd',
+              backend: FAKE_BACKEND_KIND,
+            },);
+            expect(exec.callCount,).toBe(1,);
+            const [arguments_,] = exec.firstCall.args;
+            expect(arguments_.name,).toBe('dev-01',);
+            expect(arguments_.words,).toEqual(['id --user --name; pwd',],);
+            expect(arguments_.startWhereRunWorked,).toBe(true,);
+          },
+        },),
+        it({
           name: 'runs the command in the named VM and formats the result',
           fn: async ctx => {
             const exec = ctx.sinon.spy(fakeBackend, 'exec',);
@@ -991,6 +1007,7 @@ await describe({
             expect(exec.firstCall.args,).toEqual([{
               words: ['uname -a',],
               name: 'dev-01',
+              startWhereRunWorked: true,
             },],);
             expect(firstText(response,),).toBe('stdout:\nLinux dev-01\n\nexit code: 0',);
           },

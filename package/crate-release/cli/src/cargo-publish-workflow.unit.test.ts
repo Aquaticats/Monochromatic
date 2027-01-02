@@ -621,5 +621,24 @@ await describe({
         }
       },
     }),
+    it({
+      name: 'uploads nothing to crates.io before every archive of the run is built, because an upload cannot be taken back',
+      fn: async () => {
+        for (const id of [
+          'publish-crate',
+          'publish-crate-stage-2',
+          'publish-crate-stage-3',
+        ]) {
+          /**
+           One job that uploads.
+           */
+          const job = jobOf(id);
+          expect(needsOf(job)).toContain('build-binary');
+          expect(conditionOf(job)).toContain(
+            "(needs.build-binary.result == 'success' || needs.build-binary.result == 'skipped')",
+          );
+        }
+      },
+    }),
   ],
 });

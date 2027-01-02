@@ -272,6 +272,7 @@ fn one_for(
         };
         // A control settles the same record from inside this instant, between the read of the branch and the write.
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-before-the-branch-write");
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::stall("held-before-the-branch-write");
         match crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::move_the_branch(
             git,
             held,

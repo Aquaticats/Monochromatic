@@ -34,9 +34,11 @@ Before the first prompt,
 each scenario's shell start-up commits the sample crate and pushes it to the bare remote;
 the refusal recording then commits one more change that stays unpushed.
 
-Preview a release with `--dry-run`,
-start it for real,
-and follow it with `crate-release-await` until it is published:
+Start a release and follow it with `crate-release-await` until it is published.
+The recording starts with a `--dry-run` without `--ref`,
+which the command refuses since 2027-01-02
+([when a dry run is worth it](#dry-runs));
+it is recorded again:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-zsh.cast">
 <picture>
@@ -487,6 +489,14 @@ so a push that carries it is not held to that.
   and while a publish run on the branch has not ended.
 
 ### Dry runs
+
+A release needs no dry run before it.
+The release itself checks the crate and tries `cargo publish --dry-run` before it uploads anything,
+and builds every archive before that,
+so a dry run first only pays for the same machines twice.
+It is for release steps that were changed:
+`--ref <branch>` proves them before they are merged,
+and `--dry-run` is refused without it.
 
 `--dry-run` does everything a release does except publish,
 tag and change `main`,
@@ -1269,7 +1279,7 @@ for the same list with defaults.
 ## Dispatch command
 
 ```bash
-node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>] [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
+node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run --ref <branch> [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
 ```
 
 The command refuses what the workflow would refuse,

@@ -11,7 +11,8 @@
  option refused for a family-and-region quota, even when other options had no
  place; it then goes through all options again. A quota refusal is not a
  capacity refusal: spot and standard consume the same CPU quota, so the wait
- retries the same request instead of asking for standard.
+ retries the same request instead of asking for standard. A refusal whose limit
+ is zero never reaches this wait, because nothing can hold it to free.
 
  @module
  */

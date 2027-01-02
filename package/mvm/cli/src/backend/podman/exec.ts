@@ -98,10 +98,12 @@ function execResultOf(answer: {
 export async function podmanExec({
   name,
   standardInput = 'end',
+  startWhereRunWorked,
   words,
 }: {
   readonly name: string;
   readonly standardInput?: 'end' | 'forward';
+  readonly startWhereRunWorked?: boolean;
   readonly words: readonly string[];
 },): Promise<ExecResult> {
   validatePodmanName(name,);
@@ -110,6 +112,7 @@ export async function podmanExec({
    */
   const line = shellLineFromWords({
     osFamily: 'linux',
+    ...(startWhereRunWorked === true ? { startWhereRunWorked: true, } : {}),
     words,
   },);
   /**
