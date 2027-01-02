@@ -106,6 +106,18 @@ use sha2::Digest;
 /// // unknown
 /// ```
 use std::any::Any;
+/// Text of the operating system,
+/// owned.
+/// What:
+///     `OsString` is text which need not be valid Unicode.
+/// Why:
+///     A request's desktop session is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::ffi::OsString;
 /// Input and output failures.
 /// What:
 ///     `io` is the module whose `Result` carries a read or write failure.
@@ -350,15 +362,24 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     let runtime = running.runtime.clone();
     let session = running.session_bus();
     let name = abstract_name(&runtime);
-    let first_request = running.request(&home, &["https://example.test/state"]);
+    let work_request = running.request(&home, &["https://example.test/state"]);
+    let mut work_words: Vec<u8> = Vec::new();
+    write_message(&mut work_words, &work_request.to_fields()).expect("encode a request");
+    let probe_request = Request {
+        build_id: work_request.build_id.clone(),
+        desktop_session: OsString::from("another desktop session"),
+        focus_permission: work_request.focus_permission.clone(),
+        current_folder: work_request.current_folder.clone(),
+        arguments: work_request.arguments.clone(),
+    };
     let mut first_words: Vec<u8> = Vec::new();
-    write_message(&mut first_words, &first_request.to_fields()).expect("encode a request");
+    write_message(&mut first_words, &probe_request.to_fields()).expect("encode a probe");
     let ending_request = Request {
         build_id: b"another build".to_vec(),
-        desktop_session: first_request.desktop_session.clone(),
-        focus_permission: first_request.focus_permission.clone(),
-        current_folder: first_request.current_folder.clone(),
-        arguments: first_request.arguments.clone(),
+        desktop_session: work_request.desktop_session.clone(),
+        focus_permission: work_request.focus_permission.clone(),
+        current_folder: work_request.current_folder.clone(),
+        arguments: work_request.arguments.clone(),
     };
     let start_runtime = runtime.clone();
     let start_home = home.clone();
@@ -407,7 +428,7 @@ fn the_picker_server_answers_a_new_client_in_every_state() {
     };
     let waiting_for_end: Arc<Mutex<Option<UnixStream>>> = Arc::new(Mutex::new(None));
     let stick_name = name.clone();
-    let stick_words = first_words.clone();
+    let stick_words = work_words.clone();
     let stick_waiting = Arc::clone(&waiting_for_end);
     let make_work_stick = move |time_left: Duration| -> io::Result<Box<dyn Any>> {
         let deadline = Instant::now() + time_left;
