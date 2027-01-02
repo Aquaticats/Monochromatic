@@ -20,7 +20,7 @@ import {
   type CompiledProgramRecipeEntries,
 } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/compiled-program-recipe.ts';
 import { CACHE_DIR, } from './config.ts';
-import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import type { DevToolsSystem, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 
 export {
   COMPILED_PROGRAM_BUILD_VERSION,

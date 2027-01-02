@@ -35,7 +35,7 @@ import {
   string,
 } from '@optique/core/valueparser';
 
-import { DEV_TOOLS_SYSTEMS, } from './dev-tools-recipe-systems.ts';
+import { DEV_TOOLS_SYSTEMS, } from '@monochromatic-dev/mvm-dev-tools-recipe/ts/dev-tools-recipe-systems.ts';
 import type {
   MvmArgs,
   SubcommandParser,

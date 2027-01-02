@@ -128,7 +128,6 @@
       },
       "rust/file-order-in-folder": {
         "severity": "error",
-        "allow": "package/mvm/cli-rust/layout-allow-list/file-rule.txt",
       },
     },
   },
