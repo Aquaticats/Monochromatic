@@ -6,7 +6,19 @@
  @module
  */
 
+import {
+  readFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
+import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
+import {
+  downloadInLock,
+  LOCK_ARTIFACT_OF,
+  TOOLCHAIN_LOCK_FILE_NAME,
+  walkOf,
+} from './toolchain-lock-read.ts';
 
 //region Constants
 
@@ -26,6 +38,112 @@ const CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS = 120;
 
 //endregion Constants
 
+//region Shapes
+
+/**
+ One `bin-sourced` row of `chromapm.lock.json`: whose archive the recipe
+ installs itself, because chromapm's route asks the GitHub API and a rented
+ machine's shared address is rate limited.
+ */
+export type PinnedToolsBinSourcedTool = {
+  readonly program: string;
+  readonly release: string;
+  readonly sha256: string;
+  readonly url: string;
+};
+
+//endregion Shapes
+
+//region Reading
+
+/**
+ Whether a parsed JSON value is a record.
+
+ @param value - parsed value
+
+ @returns whether it is an object and not an array
+ */
+function isRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
+}
+
+/**
+ Reads every `bin-sourced` tool row of the lock for one architecture.
+
+ @param architecture - architecture whose archive the row names
+
+ @param lockText - lock text to read instead of the folder's own file
+
+ @param root - folder holding `chromapm.lock.json`
+
+ @returns one row per `bin-sourced` tool
+
+ @throws Error when the lock cannot be read or a row lacks its artifact
+ */
+export async function pinnedToolsBinSourcedToolsOf({
+  architecture = 'x64',
+  lockText,
+  root,
+}: {
+  readonly architecture?: DevToolsArchitecture;
+  readonly lockText?: string;
+  readonly root: string;
+},): Promise<readonly PinnedToolsBinSourcedTool[]> {
+  /** Parsed lock. */
+  const lock: unknown = JSON.parse(
+    lockText ?? await readFile(
+      join(
+        root,
+        TOOLCHAIN_LOCK_FILE_NAME,
+      ),
+      'utf8',
+    ),
+  );
+  /** Artifact row the lock's downloads name. */
+  const artifact = LOCK_ARTIFACT_OF[architecture];
+  /** Every tool row of the lock. */
+  const tools = walkOf({
+    names: ['tools',],
+    value: lock,
+    what: 'the lock tools',
+  },);
+  if (!isRecord(tools,))
+    throw new Error('the lock tools are not an object',);
+  /** Rows collected so far. */
+  const rows: PinnedToolsBinSourcedTool[] = [];
+  for (const [id, row,] of Object.entries(tools,)) {
+    if ((!isRecord(row,)) || (!Array.isArray(row.bins,)) || (row.route !== 'bin-sourced'))
+      continue;
+    /** Aliases of the row, which name another program of the row. */
+    const aliases = (isRecord(row.options,) && isRecord(row.options.binAliases,))
+      ? row.options.binAliases
+      : {};
+    /** First program that is not an alias. */
+    const program = row.bins.find(function notAlias(name: unknown,): boolean {
+      return ((typeof name) === 'string') && (!Object.hasOwn(aliases, name));
+    },);
+    if ((typeof program) !== 'string')
+      continue;
+    /** Release, address and digest of the row's artifact. */
+    const { release, sha256, url, } = downloadInLock({
+      artifact,
+      lock,
+      row: id,
+    },);
+    rows.push({
+      program,
+      release,
+      sha256,
+      url,
+    },);
+  }
+  return rows;
+}
+
+//endregion Reading
+
 //region Script
 
 /**
@@ -43,22 +161,76 @@ const CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS = 120;
  pinnedToolsLinesOf();
  ```
  */
-export function pinnedToolsLinesOf(): readonly string[] {
-  /**
-   Home folder of the pinned tools' store.
-   */
+export function pinnedToolsLinesOf(binSourcedTools: readonly PinnedToolsBinSourcedTool[]): readonly string[] {
+  /** Home folder of the pinned tools' store. */
   const home = PINNED_TOOLS_ROOT;
-  /**
-   Data home under which the toolchain store and the package managers live.
-   */
+  /** Data home under which the toolchain store and the package managers live. */
   const dataHome = `${home}/.local/share`;
-  /**
-   Environment giving chromapm that shared home and data home.
-   */
+  /** Root of chromapm's toolchain store for this data home. */
+  const toolchainRoot = `${dataHome}/monochromatic-dev/toolchain`;
+  /** Folder holding chromapm's bin-sourced programs. */
+  const binDir = `${toolchainRoot}/bin`;
+  /** Temporary archive and unpacking folder for one bin-sourced tool. */
+  const archivePath = `${dataHome}/bin-download`;
+  /** Folder one archive is unpacked into. */
+  const stageDir = `${dataHome}/bin-stage`;
+  /** System path of each declared program. */
+  const binConfig = {
+    default_path: binDir,
+    bins: Object.fromEntries(binSourcedTools.map(function entryOf(tool: PinnedToolsBinSourcedTool,) {
+      return [
+        `${binDir}/${tool.program}`,
+        {
+          path: `${binDir}/${tool.program}`,
+          remote_name: tool.program,
+          url: tool.url,
+          version: tool.release,
+        },
+      ] as const;
+    },),),
+  };
+  /** Environment giving chromapm that shared home and data home. */
   const chromapmEnv = `HOME=${home} XDG_DATA_HOME=${dataHome}`;
+  /** Lines installing each bin-sourced tool from the lock's own archive. */
+  const installLines: string[] = [];
+  for (const tool of binSourcedTools) {
+    /** Archive kind the URL names, or nothing for a single program. */
+    const archiveKind = tool.url.endsWith('.zip',)
+      ? 'zip'
+      : (tool.url.endsWith('.tar.gz',) || tool.url.endsWith('.tgz',))
+      ? 'tar.gz'
+      : (tool.url.endsWith('.tar.xz',) ? 'tar.xz' : undefined);
+    installLines.push(
+      `curl --fail --location --retry 2 --max-time 600 --output ${archivePath} ${tool.url}`,
+      String.raw`printf '%s  %s\n' ${tool.sha256} ${archivePath} | sha256sum --check --strict -`,
+    );
+    if (archiveKind === undefined) {
+      installLines.push(
+        `install --mode=0755 ${archivePath} ${binDir}/${tool.program}`,
+        `rm --force ${archivePath}`,
+      );
+    }
+    else {
+      /** Command that unpacks the archive into the staging folder. */
+      const extract = (archiveKind === 'zip')
+        ? `unzip -q -o ${archivePath} -d ${stageDir}`
+        : `tar --extract --${(archiveKind === 'tar.gz') ? 'gzip' : 'xz'} --file ${archivePath} --directory ${stageDir}`;
+      installLines.push(
+        `rm --recursive --force ${stageDir}`,
+        `mkdir --parents ${stageDir}`,
+        extract,
+        `pinned_tools_program="$(find ${stageDir} -type f -name ${quotedWord(tool.program,)} | head --lines=1)"`,
+        `install --mode=0755 "$pinned_tools_program" ${binDir}/${tool.program}`,
+        `rm --force ${archivePath}`,
+        `rm --recursive --force ${stageDir}`,
+      );
+    }
+  }
   return [
     `echo ${quotedWord('mvm dev tools: installing the pinned tools',)}`,
-    `mkdir --parents ${dataHome}`,
+    `mkdir --parents ${dataHome} ${binDir}`,
+    ...installLines,
+    `printf '%s\\n' ${quotedWord(JSON.stringify(binConfig,),)} > ${toolchainRoot}/bin.config.json`,
     // A tool the lock names that no download can install, here cargo:ssimulacra2_rs whose crate publishes no prebuilt archive, must not end the whole preparation.
     'pinned_tools_install_status=0',
     `${chromapmEnv} BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT=${String(CARGO_BINSTALL_RESOLUTION_TIMEOUT_SECONDS,)} node package/monorepo-task/core-exec/src/chromapm.ts install --frozen-lockfile || pinned_tools_install_status=$?`,
