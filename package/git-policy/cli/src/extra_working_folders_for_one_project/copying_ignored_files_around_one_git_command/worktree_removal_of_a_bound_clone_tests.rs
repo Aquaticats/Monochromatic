@@ -491,23 +491,34 @@ fn a_whole_worktree_refuses_its_removal() {
         &facts_of(&bound),
         RemovalReads::Unreadable("this control reads no pool"),
     );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !stderr.contains(word),
+            "the refusal a person reads carries no record word {word:?}: {stderr}"
+        );
+    }
     assert!(
-        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
-        "{stderr}"
+        stderr.contains("could not run") && stderr.contains("this control reads no pool"),
+        "the refusal names what stopped it: {stderr}"
     );
-    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
+    let logged: String = std::fs::read_to_string(
+        bound
+            .common
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the removal's log holds what the command used to print");
+    assert!(logged.contains("state: mounted managed clone"), "{logged}");
     assert!(
-        stderr.contains("next safe action: Stay out of the worktree"),
-        "{stderr}"
-    );
-    assert!(stderr.contains("before the removal attempt"), "{stderr}");
-    assert!(
-        !stderr.contains("run Git in the worktree as usual"),
-        "{stderr}"
-    );
-    assert!(
-        stderr.contains("the removal's lineage proof could not run"),
-        "a record that never reached the clone is reported rather than guessed at: {stderr}"
+        logged.contains("the removal's lineage proof could not run"),
+        "the full proof stands in the log: {logged}"
     );
     assert!(bound.slot.is_dir(), "nothing was removed");
     assert!(bound.registration.is_dir(), "the registration stands");
@@ -1594,14 +1605,40 @@ fn a_settling_worktree_holding_changes_refuses_without_force() {
     .expect("a settling clone holding changes refuses the removal without force");
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("modified or untracked files"),
-        "the cleanliness refusal is the one printed: {}",
+        refusal.stderr.contains("modified or untracked files")
+            && refusal.stderr.contains("`a.txt`: modified"),
+        "the cleanliness refusal names the file in the way: {}",
         refusal.stderr
     );
     assert!(
         refusal.stderr.contains("git worktree remove --force"),
         "the sentence names the way through: {}",
         refusal.stderr
+    );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !refusal.stderr.contains(word),
+            "the refusal carries no record word {word:?}: {}",
+            refusal.stderr
+        );
+    }
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the refusal is written down in the removal's log");
+    assert!(
+        logged.contains("`a.txt`: modified"),
+        "the log holds the refusal's own sentence: {logged}"
     );
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
@@ -1615,34 +1652,55 @@ fn a_bound_clone_prints_the_proof_and_the_loss_and_writes_nothing() {
         &facts_of_the_fixture(&fixture),
         RemovalReads::Scripted(&pool),
     );
-    // The refusal a person reads is this whole block, so a log of one run keeps its shape beside the assertions.
+    // The proof a person does not need at the terminal is kept in the removal's log.
     println!("{stderr}");
-    assert!(
-        stderr.contains(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::THE_REMOVALS_WORDS),
-        "{stderr}"
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !stderr.contains(word),
+            "the refusal a person reads carries no record word {word:?}: {stderr}"
+        );
+    }
+    assert_eq!(
+        stderr.lines().count(),
+        1,
+        "the refusal is one plain line: {stderr:?}"
     );
-    assert!(stderr.contains("state: mounted managed clone"), "{stderr}");
+    let logged: String = std::fs::read_to_string(
+        fixture
+            .common_dir
+            .join("monochromatic-git-policy-cli-worktree-removal.log"),
+    )
+    .expect("the removal's log holds what the command used to print");
+    assert!(logged.contains("state: mounted managed clone"), "{logged}");
     assert!(
-        stderr.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
-        "{stderr}"
+        logged.contains(&format!("the clone `{CLONE}` (GUID `{CLONE_GUID}`")),
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!(
+        logged.contains(&format!(
             "descends from the origin snapshot `{ORIGIN_SNAPSHOT}`"
         )),
-        "{stderr}"
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!("snapshot {CLONE}@{OWN_SNAPSHOT}")),
-        "{stderr}"
+        logged.contains(&format!("snapshot {CLONE}@{OWN_SNAPSHOT}")),
+        "{logged}"
     );
     assert!(
-        stderr.contains(&format!("snapshot {CLONE}@{SANOID_SNAPSHOT}")),
-        "{stderr}"
+        logged.contains(&format!("snapshot {CLONE}@{SANOID_SNAPSHOT}")),
+        "{logged}"
     );
     assert!(
-        stderr.contains("the removal itself did not run here"),
-        "{stderr}"
+        logged.contains("the removal itself did not run here"),
+        "{logged}"
     );
     assert_eq!(
         the_tree(fixture.common()),

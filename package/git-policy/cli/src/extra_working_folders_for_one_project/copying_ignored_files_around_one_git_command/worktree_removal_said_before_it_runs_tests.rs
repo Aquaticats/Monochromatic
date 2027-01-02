@@ -111,101 +111,72 @@ fn a_terminal_that_refuses_the_line_still_lets_the_removal_run() {
 }
 
 /// What:
-///  The live line says that the removal runs,
-///  that Git does not,
-///  what this command's force count does with a holder,
-///  how many forces this command carried,
-///  and where a person reads what that count passes,
-///  and the refused line says the pool is the caller's own answer and removes nothing.
+///  The line a running removal says on the terminal is one plain line,
+///  with no words of the wrapper's records,
+///  and the refused arm says in one plain line that nothing ran.
 /// Why:
-///  The line is what tells a person which of the two arms they met,
-///  and it is the only place the force count a person typed is said back to them,
-///  so a control holds what each arm says rather than the code holding it alone.
-///  The line promises nothing of what a count passes:
-///  `SPEC.md`'s count passage and the `README.md` passage it names say what each count passes,
-///  and issue 6673 records a refusal that stands under two forces,
-///  so the line names that passage instead of promising a pass itself,
-///  and this control refuses the promise `2154b865e2` removed.
-///  The sentence about holders is the count's own:
-///  two forces hand a holder to the forced arm and a smaller count does not,
-///  which is what this build does and what the record's force passage states.
+///  A person who removes a worktree needs only to know what is happening and that commits stay,
+///  and every word about slots,
+///  records and requests belongs in the removal's log.
 #[test]
-fn each_arm_says_what_it_promises() {
+fn each_arm_says_one_plain_line() {
     let target: &Path = Path::new("/repo/.claude/worktrees/fix-flaky-test");
     let live: String = the_opening_line(&TheRemovalsOpeningLine {
         target,
         plan: None,
-        forces: 2,
-        arm: TheOpeningLinesArm::Live,
-    });
-    for said in [
-        "runs here: a whole managed clone is bound to this slot",
-        "Git does not run",
-        "Two forces ask the forced removal to end the holders",
-        "through each holder's own pin",
-        "the lowest-numbered task of that namespace this account may read",
-        "is named by no read of this release and is ended by no count",
-        "`2` force(s) were counted in the words",
-        "which refusals this release's count passes and which issues still stand open against the rest",
-    ] {
-        assert!(live.contains(said), "the live line says {said}: {live}");
-    }
-    // What: a command carrying one force is told the smaller count ends no holder.
-    // Why:  the line is the only place a person reads what the count they typed does with a holder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(theOpeningLine({ forces: 1 })).toContain('fewer than two forces were given');
-    // ```
-    let one_force: String = the_opening_line(&TheRemovalsOpeningLine {
-        target,
-        plan: None,
-        forces: 1,
-        arm: TheOpeningLinesArm::Live,
-    });
-    for said in [
-        "This removal ends no holder, because fewer than two forces were given",
-        "`1` force(s) were counted in the words",
-    ] {
-        assert!(
-            one_force.contains(said),
-            "the live line at one force says {said}: {one_force}"
-        );
-    }
-    assert!(
-        !live.contains("where two pass every refusal the removal has"),
-        "the live line promises nothing of what a count passes: {live}"
-    );
-    let plan: &Path =
-        Path::new("/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/1234");
-    let live_again: String = the_opening_line(&TheRemovalsOpeningLine {
-        target,
-        plan: Some(plan),
         forces: 0,
         arm: TheOpeningLinesArm::Live,
     });
-    assert!(
-        live_again.contains(plan.display().to_string().as_str()),
-        "the live line names the plan this run resumes: {live_again}"
+    assert_eq!(
+        live.lines().count(),
+        1,
+        "the running removal prints one line: {live:?}"
     );
     assert!(
-        live_again.contains("so this run resumes it"),
-        "the live line says the run resumes that plan: {live_again}"
+        live.contains("fix-flaky-test") && live.contains("commit"),
+        "the line names the worktree and says its commits stay: {live}"
     );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
+    ] {
+        assert!(
+            !live.contains(word),
+            "the line carries no record word {word:?}: {live}"
+        );
+    }
     let refused: String = the_opening_line(&TheRemovalsOpeningLine {
         target,
         plan: None,
         forces: 0,
         arm: TheOpeningLinesArm::Refused,
     });
-    for said in [
-        "is refused: a whole managed clone is bound to this slot",
-        "The pool here is the caller's own answer and not this machine's device",
-        "nothing was removed and Git did not run",
+    assert_eq!(
+        refused.lines().count(),
+        1,
+        "the refused arm prints one line: {refused:?}"
+    );
+    assert!(
+        refused.contains("nothing was removed") && refused.contains("fix-flaky-test"),
+        "the refused line says what happened and names the worktree: {refused}"
+    );
+    for word in [
+        "slot",
+        "binding",
+        "nonce",
+        "clone",
+        "claim",
+        "evidence:",
+        "state:",
     ] {
         assert!(
-            refused.contains(said),
-            "the refused line says {said}: {refused}"
+            !refused.contains(word),
+            "the refused line carries no record word {word:?}: {refused}"
         );
     }
 }
