@@ -125,10 +125,14 @@ on the shared branch or on branches based on it:
   and 35 of 2,962 failed with the window on;
   20 of those are the Licenses page,
   whose texts never arrived;
-  since `f1b2a729fef` they are green.
-  At 22:37 two of 765 tests in the classes of Settings,
-  Licenses,
-  folders and the window failed.
+  that is mended in `f1b2a729fef`.
+  At `93defe443c7` (22:58) 11 of 2,969 tests failed with the window on:
+  five that lose the Search button after a search,
+  three of `SettingsPaneTabWiringTest`,
+  two of `LicensesWiringTest`
+  and one of `MemoryWiringTest`.
+  The desktop suite is green there,
+  2,853 of 2,853.
   The Compose suites are green (290).
   On the desktop,
   Windows and the Mac only two cases of one fault failed,
@@ -195,8 +199,13 @@ the crate lists test support of this repository with a version,
 and cargo looks for that on crates.io
 (mended in `file-enforcer` on `main`;
 the crate's own two lines wait on `fix/nested-wayland-session-cli-the-crate-can-be-packed-for-crates-io`
-for a release of `file-enforcer`,
-which is asked in [questions for the owner](questions-for-the-owner.md)).
+for the release `0.1.4-alpha.15` of `file-enforcer`.
+The owner said yes to that one on 2027-01-01 at 22:53 ("Publish it"),
+and it was started at 22:55
+([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53244864016)).
+Once it is out,
+take it into `chromapm.lock.json`,
+then merge the branch).
 Once those lines are on `main`,
 start it again with `dispatch-release.ts` of `package/crate-release/cli`.
 No release needs a dry run before it.
