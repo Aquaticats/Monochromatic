@@ -290,7 +290,7 @@ fn finish_child(
     let gates: Vec<String> = fs::read_dir(&world.gates)
         .expect("list gates")
         .filter_map(Result::ok)
-        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .map(|entry| return entry.file_name().to_string_lossy().to_string())
         .collect();
     panic!(
         "a command started together did not end within {CHILD_WAIT:?}: pid {} stdout {} stderr {} log {log} gates {gates:?}",
