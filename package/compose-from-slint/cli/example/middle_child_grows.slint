@@ -1,4 +1,19 @@
-// A column whose middle row grows after the first frame, so the rows below it must move down with it.
+// Small columns whose middle row grows after the first frame, with invented words, so the rows below must move down.
+// The variants narrow which shape of the template editor page loses the growth.
+
+// A row component that hands its children into its own vertical layout, as the page's fold row does.
+component SlotRow inherits VerticalLayout {
+    padding-top: 0px;
+    @children
+}
+
+// A padded component that hands its children into its own vertical layout, as the page's body padding does.
+component Pad inherits VerticalLayout {
+    padding-left: 0px;
+    @children
+}
+
+// The control: a middle row whose written height changes after the first frame.
 export component MiddleChildGrows inherits Window {
     in-out property <bool> grown: false;
     width: 200px;
@@ -16,14 +31,108 @@ export component MiddleChildGrows inherits Window {
             accessible-role: text;
             accessible-label: "Before";
         }
-        // The growing row starts at 20 px and takes 80 px once the screen is open.
         middle := Rectangle {
             height: root.grown ? 80px : 20px;
             background: #AAAAAA;
             accessible-role: text;
             accessible-label: "Middle";
         }
-        // The last row's place shows whether the middle row's growth reached the column above it.
+        after := Rectangle {
+            height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "After";
+        }
+    }
+}
+
+// The middle row lives inside a component with a child slot and a padded component with one.
+export component MiddleChildGrowsInSlots inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    body := VerticalLayout {
+        width: 200px;
+        height: 200px;
+        alignment: start;
+        SlotRow {
+            VerticalLayout {
+                Pad {
+                    middle := Rectangle {
+                        height: root.grown ? 80px : 20px;
+                        background: #AAAAAA;
+                        accessible-role: text;
+                        accessible-label: "Middle";
+                    }
+                }
+            }
+        }
+        after := Rectangle {
+            height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "After";
+        }
+    }
+}
+
+// The middle row's height follows a layout inside it whose wrapped text grows after the first frame.
+export component MiddleChildGrowsFromInnerPreferred inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    body := VerticalLayout {
+        width: 200px;
+        height: 200px;
+        alignment: start;
+        middle := Rectangle {
+            height: max(20px, inner.preferred-height);
+            background: #AAAAAA;
+            inner := HorizontalLayout {
+                width: parent.width;
+                height: parent.height;
+                middle-text := Text {
+                    text: root.grown ? "Lantern lantern lantern lantern lantern lantern lantern lantern" : "Lantern";
+                    wrap: word-wrap;
+                    font-size: 16px;
+                }
+            }
+        }
+        after := Rectangle {
+            height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "After";
+        }
+    }
+}
+
+// The middle row's height follows a hidden layout that appears after the first frame, as the help block does.
+export component MiddleChildGrowsFromHiddenHelp inherits Window {
+    in-out property <bool> grown: false;
+    width: 200px;
+    height: 200px;
+    background: white;
+    body := VerticalLayout {
+        width: 200px;
+        height: 200px;
+        alignment: start;
+        middle := Rectangle {
+            height: root.grown ? help-block.preferred-height : 20px;
+            background: #AAAAAA;
+            help-block := VerticalLayout {
+                visible: root.grown;
+                width: 200px;
+                alignment: start;
+                help-text := Text {
+                    text: "The help sentence wraps onto more than one line at this narrow width so the block grows.";
+                    wrap: word-wrap;
+                    font-size: 12px;
+                }
+            }
+        }
         after := Rectangle {
             height: 20px;
             background: #888888;

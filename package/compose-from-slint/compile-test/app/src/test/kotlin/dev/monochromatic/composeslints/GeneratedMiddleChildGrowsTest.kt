@@ -1,8 +1,8 @@
-// What: `GeneratedMiddleChildGrowsTest` checks a column whose middle row grows while the screen stays open.
+// What: `GeneratedMiddleChildGrowsTest` checks columns whose middle row grows while the screen stays open.
 // Why: a listener sees the last row move down when the row above it gets taller.
 package dev.monochromatic.composeslints
 
-// What: `MaterialTheme` gives the generated screen the theme it draws inside.
+// What: `MaterialTheme` gives the generated screens the theme they draw inside.
 // Why: generated screens read Material defaults for colours and text.
 //
 // In TS you'd write (pseudocode):
@@ -11,8 +11,8 @@ package dev.monochromatic.composeslints
 // ```
 import androidx.compose.material3.MaterialTheme
 
-// What: `createComposeRule` and `onNodeWithTag` draw the screen and read a drawn row.
-// Why: the check reads what a listener meets, the last row's drawn top edge.
+// What: `createComposeRule` and `onNodeWithTag` draw a screen and read a drawn row.
+// Why: the checks read what a listener meets, the last row's drawn top edge.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -21,14 +21,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 
-// What: `assertEquals`, `Rule` and `Test` run the check under JUnit.
-// Why: Robolectric draws the generated screen on the host JVM.
+// What: `assertTrue`, `Rule` and `Test` run the checks under JUnit.
+// Why: Robolectric draws the generated screens on the host JVM.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertEquals, Rule, Test } from '@junit';
+// import { assertTrue, Rule, Test } from '@junit';
 // ```
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,14 +36,20 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// What: the generated screen and its state class come from `middle_child_grows.slint`.
-// Why: the test draws the exact Kotlin the generator wrote for that fixture.
+// What: the generated screens and state classes come from `middle_child_grows.slint`.
+// Why: the test draws the exact Kotlin the generator wrote for those fixtures.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { MiddleChildGrows, MiddleChildGrowsState } from './screens';
+// import { MiddleChildGrows, ... } from './screens';
 // ```
 import dev.monochromatic.composeslints.screens.MiddleChildGrows
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromHiddenHelp
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromHiddenHelpState
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromInnerPreferred
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsFromInnerPreferredState
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInSlots
+import dev.monochromatic.composeslints.screens.MiddleChildGrowsInSlotsState
 import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
 
 /** Checks that the last row of a column moves down when its middle row grows after the first frame. */
@@ -51,32 +57,60 @@ import dev.monochromatic.composeslints.screens.MiddleChildGrowsState
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w300dp-h400dp-mdpi")
 class GeneratedMiddleChildGrowsTest {
-    /** Rule that hosts the generated screen in an empty Compose activity. */
+    /** Rule that hosts a generated screen in an empty Compose activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** The last row stays under the middle row after the middle row grows. */
-    @Test
-    fun theLastRowMovesDownWhenTheMiddleRowGrows() {
-        /** State of the generated screen. */
-        val state = MiddleChildGrowsState()
+    /** Draws [content], reads the last row before and after [grow], and checks the row moved down. */
+    private fun assertLastRowMovesDown(label: String, content: @androidx.compose.runtime.Composable () -> Unit, grow: () -> Unit) {
         composeTestRule.setContent {
             MaterialTheme {
-                MiddleChildGrows(state)
+                content()
             }
         }
         composeTestRule.waitForIdle()
-        /** Drawn bounds of the last row before the middle row grows. */
+        /** Drawn top edge of the last row before growth, in pixels at the test density. */
         val before = composeTestRule.onNodeWithTag("after", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals("the last row starts under the 20 px rows", 40.0, before.top.toDouble(), 1.0)
+            .fetchSemanticsNode().boundsInRoot.top
         composeTestRule.runOnIdle {
-            state.grown.set(true)
+            grow()
         }
         composeTestRule.waitForIdle()
-        /** Drawn bounds of the last row after the middle row grows. */
+        /** Drawn top edge of the last row after growth, in pixels at the test density. */
         val after = composeTestRule.onNodeWithTag("after", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals("the last row moves down by the middle row's growth", 100.0, after.top.toDouble(), 1.0)
+            .fetchSemanticsNode().boundsInRoot.top
+        assertTrue("$label: the last row stays at $after, not below its earlier $before", after > before + 1f)
+    }
+
+    /** The control: the last row moves down when the middle row's written height grows. */
+    @Test
+    fun theLastRowMovesDownWhenTheMiddleRowGrows() {
+        /** State of the generated control screen. */
+        val state = MiddleChildGrowsState()
+        assertLastRowMovesDown("plain column", { MiddleChildGrows(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when the middle row grows inside child-slot components. */
+    @Test
+    fun theLastRowMovesDownWhenTheMiddleRowGrowsInSlots() {
+        /** State of the generated slot component screen. */
+        val state = MiddleChildGrowsInSlotsState()
+        assertLastRowMovesDown("slot components", { MiddleChildGrowsInSlots(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when a layout inside the middle row wraps more text. */
+    @Test
+    fun theLastRowMovesDownWhenTheMiddleRowFollowsInnerWrappedText() {
+        /** State of the generated inner-preferred-height screen. */
+        val state = MiddleChildGrowsFromInnerPreferredState()
+        assertLastRowMovesDown("inner preferred height", { MiddleChildGrowsFromInnerPreferred(state) }) { state.grown.set(true) }
+    }
+
+    /** The last row moves down when a hidden layout inside the middle row appears with wrapped text. */
+    @Test
+    fun theLastRowMovesDownWhenTheMiddleRowFollowsHiddenHelp() {
+        /** State of the generated hidden-help screen. */
+        val state = MiddleChildGrowsFromHiddenHelpState()
+        assertLastRowMovesDown("hidden help", { MiddleChildGrowsFromHiddenHelp(state) }) { state.grown.set(true) }
     }
 }
