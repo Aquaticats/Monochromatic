@@ -451,14 +451,9 @@ fn pure_cases() -> Vec<Case> {
         "with space",
         "éclair",
     ] {
-        cases.push(make_case("validateBeam", Some(name.as_str()), None, None));
-        cases.push(make_case(
-            "validateBeamTemplate",
-            Some(name.as_str()),
-            None,
-            None,
-        ));
-        cases.push(make_case("validateGcloud", Some(name.as_str()), None, None));
+        cases.push(make_case("validateBeam", Some(name), None, None));
+        cases.push(make_case("validateBeamTemplate", Some(name), None, None));
+        cases.push(make_case("validateGcloud", Some(name), None, None));
     }
     for length in [20, 21, 24, 25, 59, 60] {
         let name = "a".repeat(length);
