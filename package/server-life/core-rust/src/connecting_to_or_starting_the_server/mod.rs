@@ -14,6 +14,9 @@
 //! - `the_build_the_client_asks_for.rs`:
 //!   the protocol number and identity a connection asks for,
 //!   and the send of the build message.
+//! - `the_starter_claim_and_the_build_answer.rs`:
+//!   the claim one starter takes on a kernel lock beside the log,
+//!   and the bounded read of the server's build answer.
 //! - `connecting_on_unix.rs`:
 //!   the Unix attempt to reach a server,
 //!   the bounded build answer,
@@ -31,6 +34,10 @@
 
 /// The build the client asks for.
 pub mod the_build_the_client_asks_for;
+
+/// The starter claim and the bounded build answer.
+#[cfg(unix)]
+mod the_starter_claim_and_the_build_answer;
 
 /// The Unix work of reaching or starting a server.
 #[cfg(unix)]
