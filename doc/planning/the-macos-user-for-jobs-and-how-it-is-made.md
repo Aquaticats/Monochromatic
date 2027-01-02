@@ -268,7 +268,7 @@ Node v26.15.1 for the guest came from
 `https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz` into a folder below `/Volumes/MacData`.
 After destroy,
 `mvm --backend utm list` printed `no VMs found` and
-`gh api repos/Aquaticat/mac-job-ways-trial/actions/runners` answered `total_count: 0`.
+`gh api repos/<owner>/mac-job-ways-trial/actions/runners` answered `total_count: 0`.
 
 ### Trial of ending one job beside another, 2027-01-01T21:56:25-05:00
 
@@ -743,6 +743,24 @@ the runner's bundled Node under `<base>/work` was.
   no user was made there,
   no setting changed
   and no `sudo` was used there.
+
+#### Destroying the guest and what was left
+
+At 2027-01-02T05:19:54Z the trial ran
+`mvm --backend utm destroy <trial machine>`;
+by 05:20:00Z `mvm --backend utm list` printed `no VMs found`.
+On the Mac host `rmdir /Volumes/MacData/agent/mac-job-ways-trial-2027-01-01` exited 0
+and `ls -ld` then said `No such file or directory`.
+`ps -axo pid=,command= | grep -F <trial machine> | grep -v grep` printed `no-process`.
+`gh api repos/<owner>/mac-job-ways-trial/actions/runners` answered
+`{"runners":[],"total_count":0}`.
+
+A first point 3 attempt (runs 53251822615 and 53251825787) ended the job after
+its sibling had already finished at 05:04:56Z;
+the point 3 above with `leave-detached` and `stay-green` ended one while the other ran.
+A first point 4 removal (run 53252356494) also removed everything and a second create worked,
+but its process count used a broken awk expression;
+the point 4 above repeated the measurement and printed `uid502-process-count 0`.
 
 ### What was not tried
 
