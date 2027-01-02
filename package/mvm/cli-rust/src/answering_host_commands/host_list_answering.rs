@@ -54,26 +54,6 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-/// Import who asked for a command.
-/// What:
-///     `WhoAsked` holds the caller's words,
-///environment,
-///working folder,
-///home,
-///streams and wish to end.
-///     Its sibling is this process's own value for providers not moved yet.
-/// Why:
-///     Each host listing reads its records,
-///hosts file,
-///settings and streams from who asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/who-asked-for-a-command/core-rust/src/lib.rs
-/// ```
-use monochromatic_who_asked_for_a_command::WhoAsked;
-
-/// Import the provider-record read for who asked.
 use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing_for;
 /// Import the verbose hand-over check and shared row printer.
 /// What:
@@ -92,6 +72,21 @@ use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// Import the shared display and machine types.
 use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows_for;
+
+/// Import who asked for a command.
+/// What:
+///     `WhoAsked` holds the caller's environment,
+/// home,
+/// streams and terminal width.
+///     Its sibling is this process's own value for providers not moved yet.
+/// Why:
+///     This shared host listing reads the hosts file and rows for its caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/who-asked-for-a-command/core-rust/src/lib.rs
+/// ```
+use monochromatic_who_asked_for_a_command::WhoAsked;
 
 /// Import the hosts-file selection and its outcomes.
 /// What:
@@ -222,49 +217,14 @@ pub(crate) fn refusal(
     };
 }
 
-/// Answer a host backend's `list` or `ls` call from the hosts file and one host.
+/// Answer a host backend's `list` or `ls` call for who asked.
 /// What:
-///     `pub(crate) fn answer_host_listing` reads the optional prefix,
-///     hands over verbose calls and calls whose provider records need Node,
-///     picks the host,
-///     loads settings and the socket folder before `ssh` starts,
-///     lists the host through the backend's own function and prints today's rows or failure.
-///     Its sibling is today's `printListing` with a host backend.
+///     `answer_host_listing_for` reads every host-side fact from who asked.
 /// Why:
-///     `command_line_answer` prints its answer and exits with its status.
+///     Two commands in one server keep their hosts file,
+/// records,
+/// host root and output width apart.
 ///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function answerHostList(matches, rawWords, provider, listOnHost) { ... }
-/// ```
-pub(crate) fn answer_host_listing(
-    matches: &ArgMatches,
-    raw_words: &[String],
-    provider: &str,
-    list_on_host: fn(&mut HostSsh, &str) -> Result<Vec<Machine>, String>,
-) -> SizesAnswer {
-    return answer_host_listing_for(
-        &WhoAsked::of_this_process(),
-        matches,
-        raw_words,
-        provider,
-        list_on_host,
-    );
-}
-
-/// Answer a host backend's `list` or `ls` call from the hosts file and one host of who asked.
-/// What:
-///     `answer_host_listing_for` reads who asked's records,
-///hosts file,
-///settings and streams and lists the host through the backend's own function.
-///     Its sibling `answer_host_listing` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server list their own hosts with their own environment and output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function answerHostListingFor(who, matches, rawWords, provider, listOnHost) { ... }
-/// ```
 pub(crate) fn answer_host_listing_for(
     who: &WhoAsked,
     matches: &ArgMatches,

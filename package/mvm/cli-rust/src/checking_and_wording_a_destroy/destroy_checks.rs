@@ -148,7 +148,7 @@ const LOG_CONSOLE_ENV: &str = "MONOCHROMATIC_LOG_CONSOLE";
 /// function loggingDiffersFromPlain(): boolean { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
 /// ```
 pub(crate) fn logging_differs_from_plain() -> bool {
-    return logging_differs_from_plain_for(&WhoAsked::of_this_process());
+    return logging_differs_from_plain_for(&monochromatic_mvm::who_asked_for_this_process());
 }
 
 /// Whether the logger would print debug lines or route lines elsewhere for who asked.
@@ -242,7 +242,7 @@ pub(crate) fn valid_record_name(name: &str) -> bool {
 /// function homeFolder(): string | undefined { const home = process.env.HOME ?? ''; return home === '' ? undefined : home; }
 /// ```
 pub(crate) fn home_folder() -> Option<PathBuf> {
-    return home_folder_for(&WhoAsked::of_this_process());
+    return home_folder_for(&monochromatic_mvm::who_asked_for_this_process());
 }
 
 /// Read the HOME folder of who asked.
