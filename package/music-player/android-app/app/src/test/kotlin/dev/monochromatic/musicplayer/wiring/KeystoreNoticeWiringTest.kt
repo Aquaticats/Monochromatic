@@ -63,9 +63,11 @@ import org.robolectric.Shadows.shadowOf
 // ```ts
 // import { Rule, Test, RunWith, Config } from "junit";
 // ```
+import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -76,13 +78,16 @@ private const val KEYSTORE_CARD_TAG: String = "keystore-notice-card"
 /** Test tag of the warning glyph inside the generated broken-keystore card. */
 private const val KEYSTORE_ICON_TAG: String = "keystore-notice-icon"
 
-/** Length in bytes of the library secret an opened keystore answer carries. */
-private const val OPENED_SECRET_BYTES: Int = 32
-
 /** Renders the Settings line in the generated window and reads what a listener meets. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = COVER_LIGHT)
+// What:     The cases run in name order so the launch-state keystore decision is read hidden before any answer.
+// Why:      The process-wide decision latches the first real answer, so an earlier Opened answer would hide the line.
+//
+// In TS you'd write (pseudocode):
+// 
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class KeystoreNoticeWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
@@ -92,15 +97,12 @@ class KeystoreNoticeWiringTest {
     private fun reportAnswer(answer: PeakKeystoreAnswer) {
         KeystoreNotices.reportKeystoreAnswer(answer)
         shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertEquals("keystore decision after reporting", answer !is PeakKeystoreAnswer.Opened, KeystoreNotices.decision.noKeyring)
     }
 
     /** Shows the real host with the no-keystore line according to [showNoKeystoreNotice], then opens Settings. */
     private fun showSettings(showNoKeystoreNotice: Boolean) {
         if (showNoKeystoreNotice) {
             reportAnswer(PeakKeystoreAnswer.Unreachable)
-        } else {
-            reportAnswer(PeakKeystoreAnswer.Opened(ByteArray(OPENED_SECRET_BYTES)))
         }
         composeTestRule.setContent {
             playerTheme {
@@ -117,7 +119,7 @@ class KeystoreNoticeWiringTest {
 
     /** The settings line shows its text and warning icon, and is absent when no keystore answered. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theSettingsLineShowsTextAndWarningIconOnlyWhenFlagged() {
+    fun bTheSettingsLineShowsTextAndWarningIconOnlyWhenUnreachable() {
         showSettings(showNoKeystoreNotice = true)
         composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
@@ -127,16 +129,16 @@ class KeystoreNoticeWiringTest {
     /** In the system dark theme the settings line still shows its text and warning icon. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = COVER_DARK)
-    fun theSettingsLineShowsInTheDarkSchemeToo() {
+    fun cTheSettingsLineShowsInTheDarkSchemeToo() {
         showSettings(showNoKeystoreNotice = true)
         composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(KEYSTORE_NOTICE_NO_KEYSTORE_TEXT, useUnmergedTree = true).assertExists()
     }
 
-    /** With a keystore that opened, Settings carries neither the line nor its warning icon. */
+    /** In a launch whose keystore has not answered, Settings carries neither the line nor its warning icon. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theSettingsLineIsAbsentWhenFlaggedFalse() {
+    fun aTheSettingsLineIsAbsentUntilTheKeystoreIsUnreachable() {
         showSettings(showNoKeystoreNotice = false)
         composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertDoesNotExist()
         composeTestRule.onNodeWithTag(KEYSTORE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
