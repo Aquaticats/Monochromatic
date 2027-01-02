@@ -237,10 +237,9 @@ fn walk(
             .display()
             .to_string();
         // The removal log is written by every refusal, so the tree of everything else proves no record changed.
-        if path
-            .file_name()
-            .is_some_and(|file| file == "monochromatic-git-policy-cli-worktree-removal.log")
-        {
+        if path.file_name().is_some_and(|file| {
+            return file == "monochromatic-git-policy-cli-worktree-removal.log";
+        }) {
             continue;
         }
         if path.is_dir() {
