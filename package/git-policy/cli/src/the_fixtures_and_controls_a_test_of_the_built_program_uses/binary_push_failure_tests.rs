@@ -1604,7 +1604,11 @@ fn describe_journal(journal: &Path) -> String {
                 Ok(_) => "file",
                 Err(_) => "unknown",
             };
-            if path.extension().and_then(|extension| extension.to_str()) == Some(DONE_EXTENSION) {
+            if path
+                .extension()
+                .and_then(|extension| return extension.to_str())
+                == Some(DONE_EXTENSION)
+            {
                 let text: String = std::fs::read_to_string(path.as_path())
                     .unwrap_or_else(|error| format!("<unreadable: {error}>"));
                 parts.push(format!(
@@ -1615,10 +1619,12 @@ fn describe_journal(journal: &Path) -> String {
                 ));
             } else {
                 let inner: Vec<String> = std::fs::read_dir(path.as_path())
-                    .map(|entries| {
-                        return entries
+                    .map(|listed| {
+                        return listed
                             .flatten()
-                            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                            .map(|found| {
+                                return found.file_name().to_string_lossy().into_owned();
+                            })
                             .collect();
                     })
                     .unwrap_or_default();
@@ -1740,7 +1746,9 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         .flatten()
     {
         let path: PathBuf = entry.path();
-        let is_finished: bool = path.extension().and_then(|extension| extension.to_str())
+        let is_finished: bool = path
+            .extension()
+            .and_then(|extension| return extension.to_str())
             == Some(git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION);
         if is_finished {
             let text: String =
@@ -1750,7 +1758,10 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
                 git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::STAMP_KEY
             );
             if git_policy_cli::the_background_commit_helper::landing_commits::service_journal_record_age::stamp_of(text.as_str()).is_some() {
-                let kept_lines: Vec<&str> = text.lines().filter(|line| !line.starts_with(stamp_key.as_str())).collect();
+                let kept_lines: Vec<&str> = text
+                    .lines()
+                    .filter(|line| return !line.starts_with(stamp_key.as_str()))
+                    .collect();
                 std::fs::write(
                     path.as_path(),
                     format!(
