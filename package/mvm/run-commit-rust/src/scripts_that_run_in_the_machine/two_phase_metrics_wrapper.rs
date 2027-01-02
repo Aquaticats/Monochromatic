@@ -252,10 +252,9 @@ pub(crate) fn run_commit_two_phase_guest_scripts(
     command_lines.push(String::from(
         "if [ -r \"$mvm_metrics_state_file\" ]; then . \"$mvm_metrics_state_file\"; fi",
     ));
-    command_lines.push(format!(
-        "sh -c {}",
-        posix_quoted_word(options.command_script)
-    ));
+    command_lines.push(String::from("("));
+    command_lines.push(String::from(options.command_script));
+    command_lines.push(String::from(")"));
     command_lines.push(String::from("mvm_metrics_status=$?"));
     command_lines.extend(epilogue.iter().cloned());
     command_lines.push(String::from("exit \"$mvm_metrics_status\""));
@@ -266,7 +265,9 @@ pub(crate) fn run_commit_two_phase_guest_scripts(
     }
     setup_lines.append(&mut preamble);
     setup_lines.extend(exports);
-    setup_lines.push(format!("sh -c {}", posix_quoted_word(options.setup_script)));
+    setup_lines.push(String::from("("));
+    setup_lines.push(String::from(options.setup_script));
+    setup_lines.push(String::from(")"));
     setup_lines.push(String::from("mvm_metrics_status=$?"));
     setup_lines.extend(stop_sampler);
     setup_lines.push(String::from("if [ \"$mvm_metrics_status\" -ne 0 ]; then"));

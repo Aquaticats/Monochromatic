@@ -197,32 +197,12 @@ pub(crate) fn parse_json_command(value: &str) -> Option<(String, Vec<String>)> {
     return Some((executable, leading));
 }
 
-/// Read a listing's command from its environment variable.
+/// Read a listing's command from the environment of who asked.
 /// What:
-///     `pub(crate) fn command_from_variable(variable: &str, default_executable: &str) -> Option<(String, Vec<String>)>`
-///     answers the bare default executable when the variable is unset or empty,
+///     `command_from_variable_for` answers the bare default executable when who asked's variable is unset or empty,
 ///     or the parsed JSON array's first word and the rest.
 ///     Its sibling is `parse_json_command`,
 ///which reads the value without a default.
-/// Why:
-///     An unset variable means the program name on PATH,
-/// and a malformed one is handed over to today's precise refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function beamCommand(): readonly [string, ...string[]] { const value = process.env.MVM_BEAM_COMMAND ?? ''; return value === '' ? ['beam'] : parseToolCommand(value); }
-/// ```
-pub(crate) fn command_from_variable(
-    variable: &str,
-    default_executable: &str,
-) -> Option<(String, Vec<String>)> {
-    return command_from_variable_for(&WhoAsked::of_this_process(), variable, default_executable);
-}
-
-/// Read a listing's command from the environment of who asked.
-/// What:
-///     `command_from_variable_for` reads one variable from who asked and answers the configured command or the default.
-///     Its sibling `command_from_variable` keeps the process value for providers not moved yet.
 /// Why:
 ///     Two commands in one server read their own commands from their own environments.
 ///
@@ -353,11 +333,12 @@ pub(crate) fn answer_from_result(
     };
 }
 
-/// Run one program with its words,
+/// Run one program for who asked with its words,
 /// optional environment entries and optional deadline.
 /// What:
-///     `pub(crate) fn run_program` starts `executable` with `leading` and `args`,
-///     overlays `env` on the inherited environment,
+///     `run_program_for` starts `executable` with `leading` and `args`,
+///     overlays `env` on who asked's environment,
+///     cd to the caller's working folder,
 ///     writes optional standard input,
 ///     waits with the deadline when one is given and ends the whole process tree at it,
 ///     and answers its streams and status or the operating system's start error.
@@ -366,36 +347,6 @@ pub(crate) fn answer_from_result(
 /// Why:
 ///     Every listing and host call needs one complete answer or a hand-over before the program starts,
 /// and destroy reads the error's kind to tell a missing program from another start failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runProgram(executable, leading, args, env, deadlineMs) { ... }
-/// ```
-pub(crate) fn run_program(
-    executable: &str,
-    leading: &[String],
-    args: &[&str],
-    env_entries: &[(&str, &str)],
-    input: Option<&str>,
-    deadline_ms: Option<u64>,
-) -> Result<ProgramAnswer, std::io::Error> {
-    return run_program_for(
-        &WhoAsked::of_this_process(),
-        executable,
-        leading,
-        args,
-        env_entries,
-        input,
-        deadline_ms,
-    );
-}
-
-/// Run one program for who asked.
-/// What:
-///     `run_program_for` starts the program with who asked's environment and working folder.
-///     Its sibling `run_program` keeps the process value for providers not moved yet.
-/// Why:
-///     Two commands in one server start their programs with their own environments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
