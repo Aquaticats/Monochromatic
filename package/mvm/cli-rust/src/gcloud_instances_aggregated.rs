@@ -159,10 +159,10 @@ fn is_left_unread(scoped: &Value) -> bool {
     return warning.get("code").and_then(Value::as_str) != Some(NOTHING_HERE_WARNING);
 }
 
-/// Read one aggregated instances list and return the selected zones' records in zone order.
+/// Read one aggregated list of one resource and return the selected zones' records in zone order.
 /// What:
-///     `pub(crate) fn read_aggregated_instances(context, project, zones) -> Result<Vec<Value>, AggregatedFailure>`
-///     asks `/projects/{project}/aggregated/instances` with `maxResults=500` and partial success,
+///     `fn read_aggregated_list(context, project, zones, resource, label)` asks
+///     `/projects/{project}/aggregated/{resource}` with `maxResults=500` and partial success,
 ///     follows `nextPageToken` once per token,
 ///     drops scopes outside the selected zones and answers their items in `zones` order.
 ///     Its sibling is today's per-zone `read_zoned` path.
@@ -171,17 +171,19 @@ fn is_left_unread(scoped: &Value) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function readAggregatedInstances({ context, project, zones }) { ... }
+/// async function readAggregatedList({ context, label, project, resource, zones }) { ... }
 /// ```
-pub(crate) fn read_aggregated_instances(
+fn read_aggregated_list(
     context: &GcloudReadContext,
     project: &str,
     zones: &[String],
+    resource: &str,
+    label: &str,
 ) -> Result<Vec<Value>, AggregatedFailure> {
-    // What: the aggregated instances path below the API root.
+    // What: the aggregated path below the API root.
     // Why:  every page of this listing asks the same path with another page token.
     let path: String = format!(
-        "/projects/{}/aggregated/instances",
+        "/projects/{}/aggregated/{resource}",
         encode_component(project)
     );
     // What: each zone's records collected over every page so far.
@@ -205,12 +207,7 @@ pub(crate) fn read_aggregated_instances(
         }
         // What: this page's answer from the shared HTTPS client.
         // Why:  each outcome either continues the read, ends it or falls back to per-zone requests.
-        let outcome: HttpOutcome = request_url(
-            context,
-            "compute.instances.list",
-            path.as_str(),
-            query.as_slice(),
-        );
+        let outcome: HttpOutcome = request_url(context, label, path.as_str(), query.as_slice());
         // What: this page's parsed JSON value.
         // Why:  the scopes and next page token are read from it.
         let value: Value = match outcome {
@@ -264,9 +261,9 @@ pub(crate) fn read_aggregated_instances(
                 let Some(zone) = scope.strip_prefix("zones/") else {
                     continue;
                 };
-                // What: this scope's instances, or nothing when it carries none.
-                // Why:  a scope without an instances array contributes no records.
-                let Some(list) = scoped.get("instances").and_then(Value::as_array) else {
+                // What: this scope's records of the resource, or nothing when it carries none.
+                // Why:  a scope without the resource's array contributes no records.
+                let Some(list) = scoped.get(resource).and_then(Value::as_array) else {
                     continue;
                 };
                 // What: this zone's collected records across pages.
@@ -304,6 +301,50 @@ pub(crate) fn read_aggregated_instances(
         }
     }
     return Ok(items);
+}
+
+/// Read one aggregated instances list and return the selected zones' records in zone order.
+/// What:
+///     `pub(crate) fn read_aggregated_instances(context, project, zones)` asks the aggregated instances path.
+///     Its sibling is `read_aggregated_disks` for disks.
+/// Why:
+///     One request answers every selected machine zone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readAggregatedInstances({ context, project, zones }) { return readAggregatedList({ context, label: 'compute.instances.list', project, resource: 'instances', zones }); }
+/// ```
+pub(crate) fn read_aggregated_instances(
+    context: &GcloudReadContext,
+    project: &str,
+    zones: &[String],
+) -> Result<Vec<Value>, AggregatedFailure> {
+    return read_aggregated_list(
+        context,
+        project,
+        zones,
+        "instances",
+        "compute.instances.list",
+    );
+}
+
+/// Read one aggregated disks list and return the selected zones' records in zone order.
+/// What:
+///     `pub(crate) fn read_aggregated_disks(context, project, zones)` asks the aggregated disks path.
+///     Its sibling is `read_aggregated_instances` for machines.
+/// Why:
+///     One request answers every selected disk zone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readAggregatedDisks({ context, project, zones }) { return readAggregatedList({ context, label: 'compute.disks.list', project, resource: 'disks', zones }); }
+/// ```
+pub(crate) fn read_aggregated_disks(
+    context: &GcloudReadContext,
+    project: &str,
+    zones: &[String],
+) -> Result<Vec<Value>, AggregatedFailure> {
+    return read_aggregated_list(context, project, zones, "disks", "compute.disks.list");
 }
 
 /// The controls of this reader.

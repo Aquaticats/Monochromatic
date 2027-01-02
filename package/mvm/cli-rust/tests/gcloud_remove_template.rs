@@ -33,11 +33,11 @@ mod gcloud_remove_template_support;
 use gcloud_remove_template_support::{
     BIN,
     DeleteAction,
+    RecordedRequest,
     SECOND_ZONE,
     Sandbox,
     TRAP_NODE_STATUS,
     TestServer,
-    RecordedRequest,
     WorldSeed,
     ZONE,
     check_both,
@@ -742,10 +742,7 @@ fn unnamed_zones_list_with_one_aggregated_request_each() {
         ),
         "{stderr:?}"
     );
-    let requests = server
-        .requests
-        .lock()
-        .expect("the request log must lock");
+    let requests = server.requests.lock().expect("the request log must lock");
     let aggregated_disks: Vec<&RecordedRequest> = requests
         .iter()
         .filter(|request| {
@@ -764,7 +761,11 @@ fn unnamed_zones_list_with_one_aggregated_request_each() {
             return format!("{} {}", request.method, request.target);
         })
         .collect();
-    assert_eq!(aggregated_disks.len(), 1, "one aggregated disks listing: {shown:?}");
+    assert_eq!(
+        aggregated_disks.len(),
+        1,
+        "one aggregated disks listing: {shown:?}"
+    );
     assert_eq!(
         aggregated_machines.len(),
         1,

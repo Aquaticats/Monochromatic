@@ -464,26 +464,25 @@ fn unprefixed_name(full_name: &str) -> String {
     };
 }
 
-/// Read the machines of one listing and answer them only when every record was read.
+/// Answer the machines of one finished listing only when every record was read.
 /// What:
-///     `fn machines_whole(project, zones, base, warnings) -> Result<Vec<GcloudMachine>, SizesAnswer>`
-///     lists the instances and requires a whole listing,
+///     `fn machines_from_listing(listed, warnings) -> Result<Vec<GcloudMachine>, SizesAnswer>`
+///     takes the listing result and requires a whole listing,
 ///     answering today's refusal answer on failure.
 ///     Its sibling is today's `listGcloudMachines`.
 /// Why:
-///     Both the missing-disk and attached-disk checks need every machine row or today's refusal.
+///     Both the missing-disk and attached-disk checks need every machine row or today's refusal,
+///     while the request was made beside the disks request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function machinesWhole(project, zones, warnings): Promise<GcloudMachine[]> { try { return requireWholeGcloudListing(await readGcloudMachines({ project, zones })); } catch (error) { ... } }
+/// function machinesFromListing(listed, warnings): GcloudMachine[] { if ('error' in listed) throw listed.error; return requireWholeGcloudListing(listed.machines); }
 /// ```
-fn machines_whole(
-    project: &str,
-    zones: &[String],
-    base: &GcloudReadContext,
+fn machines_from_listing(
+    listed: Result<MachinesRead, String>,
     warnings: &mut Vec<String>,
 ) -> Result<Vec<GcloudMachine>, SizesAnswer> {
-    let read: MachinesRead = match read_instances(project, zones, base) {
+    let read: MachinesRead = match listed {
         Ok(found) => found,
         Err(message) => return Err(refused(message)),
     };
@@ -584,12 +583,11 @@ fn attached_refusal(
 /// ```
 fn nothing_to_remove_answer(
     name: &str,
-    project: &str,
-    zones: &[String],
-    base: &GcloudReadContext,
+    all_disks: &[GcloudDisk],
+    machines_listed: Result<MachinesRead, String>,
     warnings: &mut Vec<String>,
 ) -> SizesAnswer {
-    let machines: Vec<GcloudMachine> = match machines_whole(project, zones, base, warnings) {
+    let machines: Vec<GcloudMachine> = match machines_from_listing(machines_listed, warnings) {
         Ok(found) => found,
         Err(answer) => return answer,
     };
@@ -603,11 +601,7 @@ fn nothing_to_remove_answer(
             unprefixed_name(machine.full_name.as_str())
         ));
     }
-    let plain_disks: Vec<GcloudDisk> = match read_disks(project, zones, base) {
-        Ok(found) => found,
-        Err(message) => return refused(message),
-    };
-    if let Some(plain_disk) = plain_disks.iter().find(|disk| {
+    if let Some(plain_disk) = all_disks.iter().find(|disk| {
         return disk.name == prefixed || disk.name == name;
     }) {
         return refused(format!(
@@ -636,20 +630,20 @@ fn nothing_to_remove_answer(
 /// async function removeMatchedDisks(disks, name, project, zones, base): Promise<SizesAnswer> { ... }
 /// ```
 fn remove_matched_disks(
-    disks: Vec<(GcloudDisk, bool)>,
+    disks: Vec<(&GcloudDisk, bool)>,
     name: &str,
     project: &str,
-    zones: &[String],
+    machines_listed: Result<MachinesRead, String>,
     base: &GcloudReadContext,
     warnings: &mut Vec<String>,
 ) -> SizesAnswer {
-    let Some(first) = disks.first() else {
+    let Some((first, _is_left)) = disks.first() else {
         return refused(format!(
             "no kept run-commit template named {name} exists in Google Cloud; nothing was removed"
         ));
     };
-    let template_name: String = template_name_of(&first.0, name);
-    let machines: Vec<GcloudMachine> = match machines_whole(project, zones, base, warnings) {
+    let template_name: String = template_name_of(first, name);
+    let machines: Vec<GcloudMachine> = match machines_from_listing(machines_listed, warnings) {
         Ok(found) => found,
         Err(answer) => return answer,
     };
@@ -682,7 +676,7 @@ fn remove_matched_disks(
         }
         say_info_line(
             LOGGER_TAG,
-            removed_line(&disk, is_left, template_name.as_str()),
+            removed_line(disk, is_left, template_name.as_str()),
         );
     }
     return SizesAnswer::Answered {
@@ -770,13 +764,27 @@ pub(crate) fn answer(
         Err(message) => return refused(message),
     };
     let candidates: Vec<String> = candidates_of(name.as_str());
-    let all_disks_first: Vec<GcloudDisk> =
-        match read_disks(project.as_str(), zones.as_slice(), &base) {
-            Ok(found) => found,
-            Err(message) => return refused(message),
-        };
+    let machines_handle: thread::JoinHandle<Result<MachinesRead, String>> = {
+        // What: the project, zones and read context the machines thread owns.
+        // Why:  `thread::spawn` requires owned `'static` data only,
+        // so the machines listing runs beside the disks listing on its own thread.
+        let project_for_machines: String = project.clone();
+        let zones_for_machines: Vec<String> = zones.clone();
+        let base_for_machines: GcloudReadContext = base.clone();
+        thread::spawn(move || {
+            return read_instances(
+                project_for_machines.as_str(),
+                zones_for_machines.as_slice(),
+                &base_for_machines,
+            );
+        })
+    };
+    let all_disks: Vec<GcloudDisk> = match read_disks(project.as_str(), zones.as_slice(), &base) {
+        Ok(found) => found,
+        Err(message) => return refused(message),
+    };
     let now_ms: i64 = system_clock_ms();
-    for disk in all_disks_first
+    for disk in all_disks
         .iter()
         .filter(|disk| return is_kept_template(disk))
     {
@@ -792,33 +800,21 @@ pub(crate) fn answer(
             return SizesAnswer::HandOver;
         }
     }
-    let mut template_disks: Vec<GcloudDisk> = Vec::new();
-    for disk in all_disks_first {
-        let is_template: bool = is_kept_template(&disk);
+    let mut template_disks: Vec<(&GcloudDisk, bool)> = Vec::new();
+    let mut left_disks: Vec<(&GcloudDisk, bool)> = Vec::new();
+    for disk in all_disks.iter() {
         let template_label: &str = disk
             .labels
             .get(RUN_COMMIT_TEMPLATE_LABEL)
             .map(String::as_str)
             .unwrap_or("");
-        if is_template && includes(candidates.as_slice(), template_label) {
-            template_disks.push(disk);
+        if is_kept_template(disk) && includes(candidates.as_slice(), template_label) {
+            template_disks.push((disk, false));
+            continue;
         }
-    }
-    let all_disks_second: Vec<GcloudDisk> =
-        match read_disks(project.as_str(), zones.as_slice(), &base) {
-            Ok(found) => found,
-            Err(message) => return refused(message),
-        };
-    let mut left_disks: Vec<GcloudDisk> = Vec::new();
-    for disk in all_disks_second {
         if disk.labels.get("mvm").map(String::as_str) != Some("true") {
             continue;
         }
-        let template_label: &str = disk
-            .labels
-            .get(RUN_COMMIT_TEMPLATE_LABEL)
-            .map(String::as_str)
-            .unwrap_or("");
         if !template_label.is_empty() {
             continue;
         }
@@ -828,23 +824,30 @@ pub(crate) fn answer(
             .map(String::as_str)
             .unwrap_or("");
         if includes(candidates.as_slice(), run_label) {
-            left_disks.push(disk);
+            left_disks.push((disk, true));
         }
     }
-    let mut disks: Vec<(GcloudDisk, bool)> = Vec::new();
+    let mut disks: Vec<(&GcloudDisk, bool)> = Vec::new();
     for disk in template_disks {
-        disks.push((disk, false));
+        disks.push(disk);
     }
     for disk in left_disks {
-        disks.push((disk, true));
+        disks.push(disk);
     }
     let mut warnings: Vec<String> = Vec::new();
     if disks.is_empty() {
+        // What: the finished machines listing.
+        // Why:  the missing-disk checks read it here, as today's program reads its listing here.
+        let machines_listed: Result<MachinesRead, String> =
+            machines_handle.join().unwrap_or_else(|_| {
+                return Err(String::from(
+                    "the machines listing thread ended without an answer",
+                ));
+            });
         return nothing_to_remove_answer(
             name.as_str(),
-            project.as_str(),
-            zones.as_slice(),
-            &base,
+            all_disks.as_slice(),
+            machines_listed,
             &mut warnings,
         );
     }
@@ -870,11 +873,19 @@ pub(crate) fn answer(
             AcquireLock::Uncertain => return SizesAnswer::HandOver,
         }
     }
+    // What: the finished machines listing.
+    // Why:  the attached-disk check reads it here, after the lock, as today's program reads it there.
+    let machines_listed: Result<MachinesRead, String> =
+        machines_handle.join().unwrap_or_else(|_| {
+            return Err(String::from(
+                "the machines listing thread ended without an answer",
+            ));
+        });
     let result: SizesAnswer = remove_matched_disks(
         disks,
         name.as_str(),
         project.as_str(),
-        zones.as_slice(),
+        machines_listed,
         &base,
         &mut warnings,
     );

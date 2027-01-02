@@ -109,6 +109,24 @@ use crate::spot_machine_log::parse_moment;
 /// ```
 use crate::gcloud_zone_requests::read_zoned;
 
+/// Import the project-wide aggregated reader and its failure cases.
+/// What:
+///     `read_aggregated_disks` asks every zone's disks in one request,
+///     `AggregatedFailure::Fallback` sends the caller to today's per-zone reader,
+///     and `AggregatedFailure::Stop` carries the answer ending the read.
+///     Its sibling is `read_zoned` for named zones.
+/// Why:
+///     A disks listing without named zones asks every project zone in one request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAggregatedDisks } from './gcloud-https-listings.ts';
+/// ```
+use crate::gcloud_instances_aggregated::{
+    AggregatedFailure,
+    read_aggregated_disks,
+};
+
 /// One Google Cloud disk as the destroy and template removal read it.
 /// What:
 ///     `GcloudDisk` holds the disk's name,
@@ -272,18 +290,48 @@ fn read_disks_attempt(
     project: &str,
     zones: &[String],
     base: &GcloudReadContext,
+    use_aggregated: bool,
 ) -> Result<Vec<GcloudDisk>, GcloudReadError> {
     let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
-    let items: Vec<Value> = read_zoned(
-        &context,
-        project,
-        zones,
-        "disks",
-        "compute.disks.list",
-        "disks list",
-        None,
-        &[],
-    )?;
+    let items: Vec<Value> = if use_aggregated {
+        match read_aggregated_disks(&context, project, zones) {
+            Ok(aggregated) => aggregated,
+            Err(AggregatedFailure::Fallback) => read_zoned(
+                &context,
+                project,
+                zones,
+                "disks",
+                "compute.disks.list",
+                "disks list",
+                None,
+                &[],
+            )?,
+            Err(AggregatedFailure::Stop {
+                answer,
+            }) => {
+                return match value_of_answer(&answer, project, "disks list") {
+                    Err(error) => Err(error),
+                    Ok(_value) => Err(GcloudReadError {
+                        message: String::from(
+                            "the gcloud command for disks list printed JSON that is not a list",
+                        ),
+                        not_whole: false,
+                    }),
+                };
+            }
+        }
+    } else {
+        read_zoned(
+            &context,
+            project,
+            zones,
+            "disks",
+            "compute.disks.list",
+            "disks list",
+            None,
+            &[],
+        )?
+    };
     let answer: GcloudAnswer = answer_with_items(items.as_slice());
     let value: Value = value_of_answer(&answer, project, "disks list")?;
     return disks_from_list_answer(&value, "disks list").map_err(|message| {
@@ -311,8 +359,14 @@ pub(crate) fn read_disks(
     zones: &[String],
     base: &GcloudReadContext,
 ) -> Result<Vec<GcloudDisk>, String> {
+    let entries: Vec<String> = crate::gcloud_sizes_folders::parse_zone_list(
+        std::env::var(crate::gcloud_sizes_settings::GCLOUD_ZONES_ENV)
+            .unwrap_or_default()
+            .as_str(),
+    );
+    let use_aggregated: bool = entries.is_empty() && zones.len() > 1;
     return ask_until_answers("the disks list", || {
-        return read_disks_attempt(project, zones, base);
+        return read_disks_attempt(project, zones, base, use_aggregated);
     })
     .map_err(|error| {
         return error.message;
