@@ -382,7 +382,12 @@ Package:
 `package/file-enforcer/core-rust`,
 run by the `file-enforcer` CLI's hidden `serve` command
 (`package/file-enforcer/cli/src/commands.rs:283-305`).
-It listens on an owner-only Unix socket (`src/server.rs:244-266`).
+It listens on an owner-only Unix socket (`src/server.rs:240-283`) through the shared listener
+(`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:447-488`,
+`:515-676`),
+which takes connections only from this user,
+greets each accepted connection with a one-field `served` message,
+and keeps one descriptor in reserve for a refusal.
 Users:
 every `file-enforcer` command,
 the watch installed at login,
@@ -391,49 +396,94 @@ Package state:
 active (`package/file-enforcer/core-rust/README.md:1-6`).
 
 - All work stuck:
-  the accept loop wakes every 20 ms
-  (`src/server.rs:287-301`),
-  and one run holds `run_lock` (`src/server_connection.rs:327`).
-  A client that connects and says nothing waits in `BufRead::lines` (`src/server_connection.rs:113`)
-  with nothing written;
-  another connection's `run` waits on the same lock (`src/server_connection.rs:327`) with no beat.
-  The accept loop also reads the disk inside `should_stop` every second
-  (`src/server.rs:218-224`,
-  `:286`),
-  so a stuck disk stops accepts as well.
+  a monitor thread wakes every 20 ms and calls `should_stop` (`src/server.rs:287-297`),
+  which reads the worktree identity only once a second (`src/server.rs:202-225`),
+  so the accepting thread is free in the shared listener's blocking accept
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:536-547`).
+  One run holds `run_lock` (`src/server_connection.rs:327`).
+  Every accepted connection is greeted before its handler reads anything
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`),
+  so a silent client and a client whose work is stuck are both told `served` at once;
+  the silent client's handler then waits in `BufReader::lines` with no timeout
+  (`src/server_connection.rs:272`).
+  Open:
+  a `run` request waits on `run_lock` (`src/server_connection.rs:327`) with no beat after its
+  handshake reply,
+  and a silent or partial client holds one handler thread with no timeout;
+  the server passes no handler limit (`usize::MAX`,
+  `src/server.rs:309`),
+  so a refused handler thread is what turns a client away as full.
 - Silent or partial clients:
-  every accepted connection gets a thread (`src/server.rs:293-297`),
-  and reads its handshake line with no timeout (`src/server_connection.rs:113-147`).
-  Threads are unbounded and a silent client holds one for good;
-  it receives nothing on connect.
+  each accepted connection gets its own handler thread and the `served` greeting
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`),
+  then reads its handshake line with no timeout (`src/server_connection.rs:272`).
+  A silent client holds its handler thread until it speaks or leaves;
+  when the system refuses a handler thread the listener writes `full` and keeps taking connections
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:649-653`).
+  Open:
+  there is no cap below the system's thread limit.
 - No open file left:
-  an accept error of any other kind sleeps 100 ms and asks again
-  (`src/server.rs:302`).
-  Clients in the socket queue get nothing while that repeats.
+  on `EMFILE` or `ENFILE` the shared listener closes its reserved descriptor,
+  accepts one client,
+  writes `full` (or `ending` when a stop was asked),
+  and opens the reserve again
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:552-591`).
+  When the reserve itself is gone it logs a line and asks again after 50 ms
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:555-566`).
+  Open:
+  while the reserve is gone,
+  clients arriving in that pause wait in the socket queue.
 - No further thread:
-  the accept loop uses `std::thread::spawn`
-  (`src/server.rs:293`),
-  which panics when the system refuses a thread.
-  The listener drops with the unwind and leaves its socket file,
-  so the next server fails to bind it (`src/server.rs:244-252`)
-  and clients get "no server answered" at their own deadline
-  (`src/client.rs:218-235`).
+  the shared listener starts each handler with `std::thread::Builder::new().spawn`
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-639`),
+  and a refused start lowers its count,
+  writes `full` to that client,
+  logs the failure,
+  and keeps accepting (`:649-653`).
+  The monitor thread is started before the listener serves (`src/server.rs:287-300`);
+  a refusal there closes the listener and removes the socket before `serve` returns an error.
+  Open:
+  the server itself starts no further thread per connection,
+  so a refused handler thread is answered with
+  `full` and the server keeps guarding its worktree.
 - Just started:
-  the socket is bound at `src/server.rs:244`,
-  permissions and non-blocking mode are set after it (`:254-266`),
-  and the accept loop begins only at `:286`.
-  A client that connects in between waits with no byte;
-  the first handshake reply comes only after a client line (`src/server_connection.rs:134-147`).
+  the socket is bound before permissions are set (`src/server.rs:245-276`),
+  the monitor thread starts (`src/server.rs:287-300`),
+  and the shared listener serves and greets each connection it accepts
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:627-647`).
+  A client that connects before the listener begins waits in the kernel queue
+  and is greeted when accepting starts;
+  the first handshake reply comes only after a client line (`src/server_connection.rs:272-303`).
+  Open:
+  the socket file is created before its 0600 mode is set
+  (`src/server.rs:246-265`).
 - Ending while waiting:
-  when the loop stops it removes the socket path
-  (`src/server.rs:305`),
-  then takes `run_lock` and waits for the run in flight (`src/server.rs:307`).
-  The listener is still owned until `serve` returns at `:308`,
-  so connections already in its queue wait with no accept and no answer.
+  when `shared.shutdown` is set or the idle time or a changed worktree root stops the server,
+  the monitor thread calls `stop_and_wait` (`src/server.rs:288-297`).
+  The shared listener removes the socket path,
+  closes the listening socket,
+  marks the door closed,
+  and only then joins every handler already taken
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:656-674`),
+  so a run already begun finishes under `run_lock` although its client has gone
+  (`src/server_connection.rs:327-371`).
+  A new client after the path is removed finds no socket;
+  one accepted before the stop is told `ending`
+  (`package/connection-between-a-client-and-its-server/core-rust/src/connection_listener_on_unix.rs:599-602`).
+  Open:
+  a connection accepted in the few milliseconds before the monitor sees the stop is greeted and served
+  normally,
+  and the server still waits for a run that never ends until its process is killed.
 - Smallest change:
-  move the accept loop,
-  the greeting and a descriptor reserved for refusal onto the shared library's check;
-  the per-connection thread becomes the library's handler.
+  done:
+  the server now uses the shared listener's path address,
+  greeting,
+  reserve and handler threads,
+  with a monitor thread for the idle,
+  worktree and shutdown checks,
+  and the client uses the shared connect and reads the listener's answer;
+  the check is
+  `package/file-enforcer/cli/tests/binary/server_takes_connections.rs::the_server_takes_a_new_client_in_every_state`.
 
 ## `monochromatic-browser-selector-server` picker server
 

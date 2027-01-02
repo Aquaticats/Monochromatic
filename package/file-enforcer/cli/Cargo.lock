@@ -850,6 +850,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-file-enforcer"
 version = "0.1.3-alpha.15"
 dependencies = [
+ "connection-between-a-client-and-its-server",
  "directories",
  "globset",
  "ignore",

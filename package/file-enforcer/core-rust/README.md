@@ -329,6 +329,12 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   and spawns the server detached (`setsid`,
   null standard streams).
   Others wait and reconnect.
+- Listening door:
+  the server listens through `package/connection-between-a-client-and-its-server`,
+  which sends a one-field message when it takes a connection (`served`),
+  turns away a connection when no handler thread can start (`full`),
+  and tells a connection that arrives while the server stops (`ending`);
+  the client consumes that answer before it sends the handshake line.
 - Handshake:
   the first request is `handshake` with the protocol version,
   the build identity (version,
@@ -355,8 +361,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   `shutdown` stops the server.
 - All runs execute one at a time under one lock.
 - The server exits after its idle time with no connection,
-  when its worktree root disappears or is replaced (its identity is checked once a second,
-  not on every wake of the accept loop),
+  when its worktree root disappears or is replaced (its identity is checked once a second
+  by the monitor thread that stops the listening door),
   and after a handshake mismatch.
 - `watch` watches every path the last run read (files,
   listed directories,
