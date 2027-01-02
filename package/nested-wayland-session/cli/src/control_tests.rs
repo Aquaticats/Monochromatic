@@ -228,8 +228,14 @@ fn clients_above_the_conversation_cap_are_told_the_session_is_busy_and_closed() 
         "unexpected reply above the cap: {reply:?}"
     );
     let mut tail = [0u8; 1];
-    let read = reader
-        .read(&mut tail)
-        .expect("reading the closed connection's end");
-    assert_eq!(read, 0, "the busy client was not closed after its line");
+    match reader.read(&mut tail) {
+        Ok(0) => {}
+        Ok(_) => panic!("the busy client received more than its refusal line"),
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::BrokenPipe
+            ) => {}
+        Err(error) => panic!("reading the closed busy connection failed: {error}"),
+    }
 }

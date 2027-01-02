@@ -40,7 +40,6 @@ use smithay::reexports::calloop::{
     LoopHandle,
     channel::{
         Event,
-        Sender,
         channel,
     },
 };

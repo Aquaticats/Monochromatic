@@ -174,8 +174,8 @@ pub(super) fn control_thread(
         // What:     `Arc::new(stream)` shares one socket descriptor between this thread's
         //           fallback and the conversation thread without duplicating the descriptor.
         // Why:      A refused thread still has the stream to write its refusal line.
-        let stream = Arc::new(stream);
-        let thread_stream = Arc::clone(&stream);
+        let shared_stream = Arc::new(stream);
+        let thread_stream = Arc::clone(&shared_stream);
         let thread_sender = sender.clone();
         let thread_ending = Arc::clone(&ending);
         let thread_active = Arc::clone(&active);
@@ -195,7 +195,7 @@ pub(super) fn control_thread(
             active.fetch_sub(1, Ordering::AcqRel);
             warn!("spawning a control conversation thread failed: {error}");
             tell_client(
-                stream.as_ref(),
+                shared_stream.as_ref(),
                 "err session busy: the system gave no further thread",
             );
         }
