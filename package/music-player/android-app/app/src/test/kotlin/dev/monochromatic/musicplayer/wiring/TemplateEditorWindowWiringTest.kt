@@ -284,9 +284,9 @@ class TemplateEditorWindowWiringTest {
         val unmergedNode = composeTestRule.onNode(hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNode()
         /** The text that unmerged node holds. */
         val unmergedText = unmergedNode.config.getOrNull(SemanticsProperties.EditableText)?.text
+        assertEquals("PROBE editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, fieldText())
         fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         probeStep("after refocus")
-        assertEquals("PROBE editable=${fieldText()} unmerged=$unmergedText layout=$finalLayoutText nodes=${composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size}", EDITED_TEMPLATE, fieldText())
     }
 }

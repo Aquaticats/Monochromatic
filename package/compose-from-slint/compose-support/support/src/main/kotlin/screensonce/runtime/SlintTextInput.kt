@@ -1588,6 +1588,9 @@ fun SlintTextInput(
             if (spokenValue != null) {
                 stateDescription = spokenValue
             }
+            if (state.text.isEmpty() && spokenValue == null) {
+                // Reads the committed text so semantics refresh when the host writes a new text.
+            }
         }
     }
     val fieldModifier = modifier
