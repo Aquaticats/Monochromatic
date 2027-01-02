@@ -21,6 +21,9 @@
 // ```
 #![cfg(unix)]
 
+/// Import the helper that finds Node on this test process's `PATH`.
+use monochromatic_empty_home::node_on_path;
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
@@ -242,27 +245,6 @@ fn fake_checkout(prefix: &str) -> FakeCheckout {
         root,
         mvm,
     };
-}
-
-/// Find Node on this test process's PATH.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function nodeOnPath(): string { ... }
-/// ```
-fn node_on_path() -> PathBuf {
-    let path: std::ffi::OsString =
-        std::env::var_os("PATH").expect("this test needs PATH to find Node");
-    for folder in std::env::split_paths(path.as_os_str()) {
-        let candidate: PathBuf = folder.join("node");
-        if let Ok(metadata) = fs::metadata(candidate.as_path()) {
-            // `metadata.is_file()` tells a regular file from a folder.
-            if metadata.is_file() && ((metadata.permissions().mode() & 0o111) != 0) {
-                return candidate;
-            }
-        }
-    }
-    panic!("no executable node on PATH");
 }
 
 /// Create a one-entry folder holding a symlink named `node` to the given Node.

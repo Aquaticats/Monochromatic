@@ -64,7 +64,7 @@ export const KEPT_MACHINE_TYPES_MAX_AGE_MS: number = HOURS_PER_DAY
  build read another's file as holding nothing and asked for every type of every
  zone again. Raise it when a kept record gains a field or changes a meaning.
  */
-const KEPT_SHAPE = 1;
+const KEPT_SHAPE = 2;
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -142,7 +142,12 @@ function isKeptType(value: unknown,): value is GcloudMachineType {
     && ((typeof value.region) === 'string')
     && ((typeof value.vcpus) === 'number')
     && ((typeof value.memoryGiB) === 'number')
-    && ((value.architecture === undefined) || ((typeof value.architecture) === 'string'));
+    && ((value.architecture === undefined) || ((typeof value.architecture) === 'string'))
+    && Array.isArray(value.accelerators,)
+    && value.accelerators
+      .every(function isText(accelerator,) {
+        return (typeof accelerator) === 'string';
+      },);
 }
 
 /**

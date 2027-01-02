@@ -4,9 +4,9 @@
 
  Only the fields mvm needs are read out of a record: an instance's name, zone,
  status, machine type and labels, and, only to connect to it, its
- instance number and external address; a machine type's name, vCPUs, memory and
- zone; a zone's name, region and status; a disk's name, zone, status, type and
- labels. Every other field `gcloud` prints, such as a self link or a service
+ instance number and external address; a machine type's name, vCPUs, memory,
+ zone and built-in accelerator types; a zone's name, region and status; a disk's
+ name, zone, status, type and labels. Every other field `gcloud` prints, such as a self link or a service
  account, is ignored; the instance number and the address go to the SSH client
  alone, behind a function no printing of the record follows.
 
@@ -35,6 +35,34 @@ import type {
 } from './types.ts';
 
 //region JSON parsing
+
+/**
+ The accelerator types a machine type record says are built into it, in the
+ order listed.
+
+ @param accelerators - `accelerators` of the record
+
+ @returns accelerator type names, empty when none are built in
+ */
+function builtInAcceleratorTypesOf(accelerators: unknown,): readonly string[] {
+  if (!Array.isArray(accelerators,))
+    return [];
+  /**
+   Types collected from the built-in accelerator records.
+   */
+  const types: string[] = [];
+  for (const accelerator of accelerators) {
+    if (!isRecord(accelerator,))
+      continue;
+    /**
+     Accelerator type the machine carries built in.
+     */
+    const type = accelerator.guestAcceleratorType;
+    if (((typeof type) === 'string') && (!types.includes(type,)))
+      types.push(type,);
+  }
+  return types;
+}
 
 /**
  The accelerator types an instance record names, in the order listed.
@@ -247,6 +275,7 @@ export function machineTypeOfRecord({
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
   return {
+    accelerators: builtInAcceleratorTypesOf(value.accelerators,),
     ...((typeof architecture) === 'string' ? { architecture, } : {}),
     memoryGiB: memoryMb / MEBIBYTES_PER_GIBIBYTE,
     name,

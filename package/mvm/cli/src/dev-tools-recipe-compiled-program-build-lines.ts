@@ -69,7 +69,7 @@ export function compiledProgramBuildLinesOf({
   const opensshRelease = openssh.release;
   return [
     ...((system === 'cachyos') ? [PACMAN_HOOKS_IN_A_CONTAINER_COMMAND,] : []),
-    ...devToolsPackageInstallLinesOf(system,),
+    ...devToolsPackageInstallLinesOf({ system, },),
     ...((program === 'git')
       ? gitBuildLinesOf({ pins, },)
       : opensshBuildLinesOf({ pins, },)),
