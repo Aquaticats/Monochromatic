@@ -20,6 +20,9 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{
 };
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
+/// Import who asked for the command,
+/// whose standard error hears the relay.
+use monochromatic_who_asked_for_a_command::WhoAsked;
 /// Import the stream reader and writer traits.
 use std::io::{
     Read,
@@ -164,11 +167,11 @@ fn digits_only(text: &str) -> bool {
 }
 
 /// Read one process pipe into a shared text buffer,
-/// forwarding the bytes to standard error once `forward_when` is true.
+/// forwarding the bytes to the standard error of whoever asked once `forward_when` is true.
 fn collect_pipe_text<R: Read + Send + 'static>(
     mut pipe: R,
     buffer: Arc<Mutex<Vec<u8>>>,
-    forward_when: Option<Arc<AtomicBool>>,
+    forward_when: Option<(WhoAsked, Arc<AtomicBool>)>,
 ) {
     let mut piece = [0u8; 8_192];
     loop {
@@ -181,10 +184,10 @@ fn collect_pipe_text<R: Read + Send + 'static>(
         if let Ok(mut held) = buffer.lock() {
             held.extend_from_slice(&piece[..count]);
         }
-        if let Some(forwarding) = forward_when.as_ref()
+        if let Some((who, forwarding)) = forward_when.as_ref()
             && forwarding.load(Ordering::Relaxed)
         {
-            let _ = std::io::stderr().write_all(&piece[..count]);
+            let _ = who.write_error(&piece[..count]);
         }
     }
 }
@@ -288,7 +291,7 @@ pub(crate) fn start_relay(
         }
         if let Some(pipe) = stderr_pipe {
             let held = Arc::clone(&stderr_buffer);
-            let forwarding = Arc::clone(&listening);
+            let forwarding = (host.who.clone(), Arc::clone(&listening));
             let _ = thread::spawn(move || {
                 return collect_pipe_text(pipe, held, Option::Some(forwarding));
             });
