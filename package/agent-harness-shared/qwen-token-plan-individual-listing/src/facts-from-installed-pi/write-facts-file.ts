@@ -4,7 +4,10 @@
 
  The write is atomic (a unique temporary file in a staging folder, then one
  `rename`), so a bundle running beside a generation reads either the old file or
- the new one, never half of either. Nothing about the content is decided by a
+ the new one, never half of either. A file already holding the rendered text is
+ left untouched, so two generations running side by side (two packages' Pants
+ calls over this one target) do not rewrite one file between the other's
+ steps. Nothing about the content is decided by a
  person: the rows come from the ids the table names, and the window and cap come
  from Pi's own registry. @module
  */
@@ -14,6 +17,7 @@ import {
 } from 'node:crypto';
 import {
   mkdir,
+  readFile,
   rename,
   rm,
   writeFile,
@@ -33,6 +37,38 @@ import {
 } from '../model-facts.catalog-rows.ts';
 import { readQwenCatalogFacts, } from './catalog-facts.ts';
 import { renderPiOwnedFactsFile, } from './render-facts-file.ts';
+import { isRecord, } from '../is-record.ts';
+
+//region Reading what stands
+
+/**
+ Reads the text a file holds, so a write can leave an equal one alone.
+
+ @param path - file to read
+
+ @returns text of the file, or an empty text when no file stands there
+
+ @throws the read's own error for anything but a missing file
+
+ @example
+ ```ts
+ await textStandingAt('/nowhere'); // ''
+ ```
+ */
+async function textStandingAt(path: string,): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (isRecord(error,) && (error.code === 'ENOENT')) return '';
+    throw error;
+  }
+}
+
+//endregion Reading what stands
 
 //region Public API
 
@@ -48,6 +84,10 @@ export type PiOwnedFactsWrite = {
   readonly rowIds: readonly string[];
   readonly ignoredIds: readonly string[];
   readonly installedPiVersion: string;
+  /**
+   Whether the rename landed: false when the file already held the rendered text, so nothing was written.
+   */
+  readonly changed: boolean;
 };
 
 /**
@@ -63,7 +103,7 @@ export type PiOwnedFactsWrite = {
    to before its rename, so a Pants workspace run sees no transient file under
    `src/`
 
- @returns the ids written, the ids Pi carried and left out, and the Pi version
+ @returns the ids, the ids Pi carried and left out, the Pi version, and whether the file changed
 
  @throws QwenCatalogRowDroppedError when Pi carries no row for an id the table names
 
@@ -112,6 +152,18 @@ export async function writePiOwnedFactsFile({
    checkout has never generated it.
    */
   const targetPath = fileURLToPath(targetFile,);
+  /**
+   What already stands at the target, empty when nothing does.
+   */
+  const existing = await textStandingAt(targetPath,);
+  if (existing === text) {
+    return {
+      rowIds: Object.keys(catalogFacts,),
+      ignoredIds,
+      installedPiVersion: facts.installedPiVersion,
+      changed: false,
+    };
+  }
   await mkdir(
     dirname(targetPath,),
     { recursive: true, },
@@ -156,6 +208,7 @@ export async function writePiOwnedFactsFile({
     rowIds: Object.keys(catalogFacts,),
     ignoredIds,
     installedPiVersion: facts.installedPiVersion,
+    changed: true,
   };
 }
 
@@ -203,7 +256,11 @@ export function writtenLine({
       .join(
       ', ',
     )}`;
-  return `wrote ${shownPath} with ${String(write.rowIds
+  /**
+   What the write did to the file.
+   */
+  const action = write.changed ? `wrote ${shownPath}` : `left ${shownPath} unchanged`;
+  return `${action} with ${String(write.rowIds
     .length,)} rows from @earendil-works/pi-ai ${write.installedPiVersion}${ignored}`;
 }
 

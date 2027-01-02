@@ -21,10 +21,8 @@ import {
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import {
-  redReasonOf,
-  type PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import { redReasonOf, } from './ci-push-checks-package-tests-judge.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
   CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST,
