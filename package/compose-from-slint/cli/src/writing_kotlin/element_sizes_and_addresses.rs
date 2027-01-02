@@ -411,6 +411,34 @@ pub(crate) fn layout_cell(
 }
 
 /// What:
+/// `cell_sizes_argument(receiver, element, parent_layout)` spells the `sizes` argument of a drawn `Cell`:
+/// a block that hands the sizes the child wrote to its cell.
+/// Why:
+/// the layout runs the block while it measures.
+/// Plain arguments would be read while the screen is composed,
+/// a second time beside the layout's own reading,
+/// and a composition that Compose loses would leave the child at its old size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cellSizesArgument(receiver: string, element: ElementRc, parentLayout?: ElementRc): string {
+///   return `sizes = { ${cellConstraintArguments(receiver, element, parentLayout).map(part => `this.${part}`).join('; ')} }`;
+/// }
+/// ```
+pub(crate) fn cell_sizes_argument(
+    receiver: &str,
+    element: &ElementRc,
+    parent_layout: Option<&ElementRc>,
+) -> String {
+    // One assignment to the cell for each named constraint.
+    let assignments: Vec<String> = cell_constraint_arguments(receiver, element, parent_layout)
+        .split(", ")
+        .map(|part| return format!("this.{part}"))
+        .collect();
+    return format!("sizes = {{ {} }}", assignments.join("; "));
+}
+
+/// What:
 /// `cell_constraint_arguments(receiver, element)` spells the named Cell arguments for one child state.
 /// Why:
 /// the layout solver reads the child's limits,

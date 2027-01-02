@@ -38,7 +38,7 @@ use super::super::writer_state::Writer;
 use super::super::element::ComponentCtx;
 
 /// What:
-/// `use super::super::{cell_constraint_arguments, element_ptr};` imports cell and address helpers.
+/// `use super::super::{cell_sizes_argument, element_ptr};` imports cell and address helpers.
 /// Why:
 /// each cell reads the child state's constraints and matching scopes uses element addresses.
 ///
@@ -47,7 +47,7 @@ use super::super::element::ComponentCtx;
 /// import { cellConstraintArguments, elementPtr } from '../mod';
 /// ```
 use super::super::element_sizes_and_addresses::{
-    cell_constraint_arguments,
+    cell_sizes_argument,
     element_ptr,
 };
 
@@ -158,8 +158,7 @@ impl Writer {
             let inner = self.render_item(&found_field, ctx, true, &child_path);
             // The cell carries its state's layout info, written visibility, order and constraints.
             let receiver = format!("state.{}", found_field.field);
-            let constraints =
-                cell_constraint_arguments(&receiver, &found_field.element, Some(parent));
+            let sizes = cell_sizes_argument(&receiver, &found_field.element, Some(parent));
             // A child whose x or y is read records the place the layout gives its cell; others write nothing.
             let place_argument = if self.place_read(&found_field.element) {
                 format!(", onPlaced = {{ x, y -> {receiver}.placeFromLayout(x, y) }}")
@@ -167,7 +166,7 @@ impl Writer {
                 String::new()
             };
             let cell = format!(
-                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}{place_argument}) {{\n{inner}\n}}"
+                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value{place_argument}, {sizes}) {{\n{inner}\n}}"
             );
             cells.push(cell);
         }

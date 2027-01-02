@@ -185,6 +185,10 @@ fun SlintFlexboxLayout(
         // The sizes are read before the children are measured, and once more after it when Compose moved on meanwhile.
         readSizesThenMeasure(
             read = {
+                // Each cell takes the sizes its child has now.
+                for (cell in cells) {
+                    cell.readSizes?.invoke(cell)
+                }
                 // The width the parent assigned in logical pixels, or the flexbox's preferred width.
                 val logicalWidth = if (constraints.hasBoundedWidth) {
                     constraints.maxWidth.toFloat() / layoutDensity

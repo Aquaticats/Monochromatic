@@ -70,7 +70,7 @@ use super::super::app_drawn::{
 use super::super::names;
 
 /// What:
-/// `use super::super::element_sizes_and_addresses::cell_constraint_arguments;` spells a layout child's named Cell arguments.
+/// `use super::super::element_sizes_and_addresses::cell_sizes_argument;` spells a layout child's named Cell arguments.
 /// Why:
 /// a scope's layout cell wrapper passes the root element's constraints to its Cell.
 ///
@@ -78,7 +78,7 @@ use super::super::names;
 /// ```ts
 /// import { cellConstraintArguments } from '../mod';
 /// ```
-use super::super::element_sizes_and_addresses::cell_constraint_arguments;
+use super::super::element_sizes_and_addresses::cell_sizes_argument;
 
 /// What:
 /// `use crate::checking_what_can_be_written::location_of_element;` formats an element's written line.
@@ -447,7 +447,7 @@ impl Writer {
         // A layout child's Cell wrapper is its own composable, so unchanged rows are skipped when one row changes.
         if !is_popup_window(&owner) && !scope.is_list_view_delegate {
             let cell_view_name = format!("{view_name}_LayoutCell");
-            let constraints = cell_constraint_arguments("state", &owner, None);
+            let sizes = cell_sizes_argument("state", &owner, None);
             // A scope root whose x or y is read records the place its layout cell receives.
             let place_argument = if self.place_read(&owner) {
                 ", onPlaced = { x, y -> state.placeFromLayout(x, y) }".to_string()
@@ -456,7 +456,7 @@ impl Writer {
             };
             writeln!(
                 out,
-                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}{place_argument}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
+                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value{place_argument}, {sizes}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
             )
             .expect("writing into a String cannot fail");
         }

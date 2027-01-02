@@ -212,6 +212,16 @@ class SlintBoxCell(
         heightPercent = heightPercent,
         onPlaced = onPlaced,
     )
+
+    // What: `var readSizes` writes the child's own sizes, stretches and alignment into this cell, or is null when they
+    // were given at once.
+    // Why: the layout runs it at the start of each measurement, so the cell never holds a size of an older composition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readSizes?: (this: SlintBoxCell) => void;
+    // ```
+    internal var readSizes: (SlintBoxCell.() -> Unit)? = null
 }
 
 // What: `class SlintBoxScope` is the receiver of a box layout's content lambda, holding the Cell composable.
@@ -330,6 +340,36 @@ class SlintBoxScope internal constructor() {
             onPlaced = onPlaced,
             content = content,
         )
+    }
+
+    // What: `fun Cell(source, visible, layoutOrder, onPlaced, sizes, content)` is the form generated screens write.
+    // Why: `sizes` runs while the layout measures and not while the screen is composed. Composing then reads about a dozen
+    // values less for each child, and a changed size needs a new measurement only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // @Composable Cell(source: SlintLayoutInfoSource, visible: boolean, layoutOrder: number, onPlaced: ..., sizes: (this: SlintBoxCell) => void, content: () => void): void;
+    // ```
+    @Composable
+    fun Cell(
+        // The child's pure layout-info source.
+        source: SlintLayoutInfoSource,
+        // Whether the child takes room and is drawn.
+        visible: Boolean = true,
+        // Visual order override, or `Int.MIN_VALUE` for declaration order.
+        layoutOrder: Int = Int.MIN_VALUE,
+        // Receives the logical x and y the layout places this cell at.
+        onPlaced: ((Float, Float) -> Unit)? = null,
+        // Writes the sizes the child wrote into its cell.
+        sizes: SlintBoxCell.() -> Unit,
+        // The child's drawing.
+        content: @Composable () -> Unit,
+    ) {
+        val cell = SlintBoxCell(source = source, visible = visible, layoutOrder = layoutOrder, onPlaced = onPlaced)
+        cell.readSizes = sizes
+        Box(modifier = Modifier.then(SlintCellParentData(cell))) {
+            if (visible) content()
+        }
     }
 }
 
@@ -487,6 +527,10 @@ private fun SlintBoxLayout(
         // The sizes are read before the children are measured, and once more after it when Compose moved on meanwhile.
         readSizesThenMeasure(
             read = {
+                // Each cell takes the sizes its child has now.
+                for (cell in cells) {
+                    cell.readSizes?.invoke(cell)
+                }
                 // What: `logicalWidth` is the width the parent assigned in logical pixels.
                 // Why: a fixed cell passes a fixed width; an unbounded parent asks the box's preferred width.
                 //

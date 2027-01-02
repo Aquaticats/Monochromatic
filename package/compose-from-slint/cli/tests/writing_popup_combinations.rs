@@ -125,7 +125,7 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     assert!(
-        text.contains("Cell(source = state.rowText, visible = state.rowText.visible.value, layoutOrder = state.rowText.layoutOrder.value, height = state.rowText.height.value, minWidth = state.rowText.minWidth.value"),
+        text.contains("Cell(source = state.rowText, visible = state.rowText.visible.value, layoutOrder = state.rowText.layoutOrder.value, sizes = { this.height = state.rowText.height.value; this.minWidth = state.rowText.minWidth.value"),
         "text: {text}"
     );
     assert!(
@@ -133,7 +133,7 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     assert!(
-        text.contains("Cell(source = state.choose, visible = state.choose.visible.value, layoutOrder = state.choose.layoutOrder.value, height = state.choose.height.value, minWidth = state.choose.minWidth.value"),
+        text.contains("Cell(source = state.choose, visible = state.choose.visible.value, layoutOrder = state.choose.layoutOrder.value, sizes = { this.height = state.choose.height.value; this.minWidth = state.choose.minWidth.value"),
         "text: {text}"
     );
     assert!(
@@ -205,7 +205,7 @@ fn a_tooltip_on_a_layout_cell_keeps_the_cells_sizes() {
     let text = generate("tooltip_layout_cell.slint");
     // The header cell carries its percent width, minimum width and stretch around the tooltip.
     assert!(
-        text.contains("Cell(source = state.header, visible = state.header.visible.value, layoutOrder = state.header.layoutOrder.value, height = state.header.height.value, minWidth = state.header.minWidth.value"),
+        text.contains("Cell(source = state.header, visible = state.header.visible.value, layoutOrder = state.header.layoutOrder.value, sizes = { this.height = state.header.height.value; this.minWidth = state.header.minWidth.value"),
         "text: {text}"
     );
     assert!(
