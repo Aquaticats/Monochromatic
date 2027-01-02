@@ -699,25 +699,20 @@ fun playerHost(
     val state: PlayerUiState = controller.uiState
     /** Latest broken-keystore notice decision read from the process-wide state. */
     val keystoreDecision: KeystoreNoticeDecision = KeystoreNotices.decision
-    /** State of the player rows on the current screen for the notice decider. */
-    /** Whether the page's rows are measured, or null before that is known and on another page. */
-    var keystoreRows: KeystoreScreenRows? by remember { mutableStateOf<KeystoreScreenRows?>(null) }
     LaunchedEffect(route, SameList(state.pageItems), state.measures, controller) {
         // Another page shows no rows, which says nothing about them: a measuring notice stays until they are
         // measured.
         if (route != PlayerRoute.Player) {
-            keystoreRows = null
             return@LaunchedEffect
         }
         /** Addresses of the library the page was taken from, read here on the main thread. */
         val addresses: List<String> = controller.urisSnapshot()
         // A page measured whole takes a look at every track of it, which is done off the main thread.
-        keystoreRows = withContext(Dispatchers.Default) {
+        /** Rows of the player page the notice decider looks at. */
+        val rows: KeystoreScreenRows = withContext(Dispatchers.Default) {
             screenRowsOf(measuresOfPage(items = state.pageItems, uris = addresses, measures = state.measures))
         }
-    }
-    LaunchedEffect(keystoreRows) {
-        keystoreRows?.let { rows -> KeystoreNotices.rowsChanged(rows) }
+        KeystoreNotices.rowsChanged(rows)
     }
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
