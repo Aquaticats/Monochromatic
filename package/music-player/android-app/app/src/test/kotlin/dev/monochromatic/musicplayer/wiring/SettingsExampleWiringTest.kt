@@ -23,12 +23,13 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
@@ -282,11 +283,33 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set. */
+    /**
+     * Counts drawn nodes whose text is exactly [text] or holds it when [substring] is set.
+     * What:     In the generated window a Settings row's line stands only in its spoken name, "label, line", so a
+     *           description that ends with the sought words counts as the same drawn line.
+     * Why:      The case checks what a listener meets in either frame, without letting a longer name such as
+     *           "Track titles" count as the stand-in title "Track title".
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const shown = (text, substring=false) => nodes.filter(n => n.textMatches(text, substring) || n.description?.endsWith(", " + text)).length;
+     * ```
+     */
     private fun shown(text: String, substring: Boolean = false): Int =
-        composeTestRule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .count { node -> node.layoutInfo.isPlaced }
+        composeTestRule.onAllNodes(
+            SemanticsMatcher("shown text") { node ->
+                /** Drawn text entries of this node. */
+                val texts: List<String> = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.map { part -> part.text }.orEmpty()
+                /** Spoken names of this node. */
+                val spoken: List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { entry -> if (substring) entry.contains(text) else entry == text } ||
+                    spoken.any { entry ->
+                        if (substring) entry.contains(text) else entry == text || entry.endsWith(", " + text)
+                    }
+            },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
 
     /**
      * The clickable Settings row of one template, as either frame gives it to a listener.
