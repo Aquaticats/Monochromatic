@@ -536,6 +536,7 @@ pub use finding_a_program_on_the_search_path::program_on_path;
 /// ```ts
 /// function isZeroByte(byte: number): boolean { return byte === 0; }
 /// ```
+#[cfg(target_os = "linux")]
 fn is_zero_byte(byte: &u8) -> bool {
     // What: `*byte == 0` compares the byte with the argument separator.
     // Why:  the split walks each argument between two zero bytes.

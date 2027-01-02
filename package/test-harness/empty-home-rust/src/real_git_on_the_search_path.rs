@@ -38,6 +38,7 @@ use std::env;
 /// ```ts
 /// import * as fs from 'node:fs';
 /// ```
+#[cfg(unix)]
 use std::fs;
 
 /// Import the borrowed and owned path types.
@@ -82,6 +83,7 @@ use std::sync::OnceLock;
 /// ```ts
 /// const GIT_PROGRAM_NAME = 'git';
 /// ```
+#[cfg(unix)]
 const GIT_PROGRAM_NAME: &str = "git";
 
 /// What:
@@ -95,6 +97,7 @@ const GIT_PROGRAM_NAME: &str = "git";
 /// ```ts
 /// const GIT_WRAPPER_NAME_PREFIX = 'monochromatic-git-policy-cli';
 /// ```
+#[cfg(unix)]
 const GIT_WRAPPER_NAME_PREFIX: &str = "monochromatic-git-policy-cli";
 
 /// What:
@@ -108,6 +111,7 @@ const GIT_WRAPPER_NAME_PREFIX: &str = "monochromatic-git-policy-cli";
 /// ```ts
 /// const REAL_GIT_FOLDER_NAME = 'bin';
 /// ```
+#[cfg(unix)]
 const REAL_GIT_FOLDER_NAME: &str = "bin";
 
 /// What:
@@ -277,22 +281,6 @@ fn real_git_behind_the_wrapper(search_path: &std::ffi::OsStr) -> Option<PathBuf>
     // ```ts
     // return undefined;
     // ```
-    return None;
-}
-
-/// What:
-///  On Windows `fn real_git_behind_the_wrapper(search_path: &OsStr) -> Option<PathBuf>` answers nothing.
-///  Its sibling on Unix walks PATH and resolves links.
-/// Why:
-///  This repository installs its Git wrapper on Linux alone (`chromapm.plan.jsonc` names it with `"os": ["linux"]`),
-///  so no `git.exe` on a Windows PATH is ours and PATH stays as it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function realGitBehindTheWrapper(searchPath: string): string | undefined { return undefined; }
-/// ```
-#[cfg(not(unix))]
-fn real_git_behind_the_wrapper(_search_path: &std::ffi::OsStr) -> Option<PathBuf> {
     return None;
 }
 
