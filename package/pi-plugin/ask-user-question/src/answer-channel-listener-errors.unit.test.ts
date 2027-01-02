@@ -82,7 +82,7 @@ async function completeChannel(
   helper.resume();
   await once(helper, 'connect',);
   helper.end(`${channel.token}\n{"status":"cancelled"}`,);
-  return await channel.wait();
+  return await channel.wait({},);
 }
 
 //endregion Server stand-in
