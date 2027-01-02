@@ -1,7 +1,8 @@
 //! What:
 //!  The words a client and a server say first:
 //!  the build a client announces,
-//!  the two answers a server may give,
+//!  whether it asks for work or asks the server to end,
+//!  the three answers a server may give,
 //!  and the one encoding of both.
 //! Why:
 //!  Both halves of server life speak one build message,
@@ -92,6 +93,59 @@ const SAME_WORD: &[u8] = b"same";
 const GIVE_WAY_WORD: &[u8] = b"give-way";
 
 /// What:
+///     The second field of an answer that says every place is taken.
+/// Why:
+///     A client of the same build learns that the server is full after the build exchange,
+///     while another build and an end request are still heard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FULL_WORD = new TextEncoder().encode('full');
+/// ```
+const FULL_WORD: &[u8] = b"full";
+
+/// What:
+///     The fixed first field of a client's message that asks the server to end.
+/// Why:
+///     The request has the same three-field shape as a build message,
+///     so the server compares the build and can hear the request before it counts a place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASK_TO_END_WORD = new TextEncoder().encode('ask-to-end');
+/// ```
+const ASK_TO_END_WORD: &[u8] = b"ask-to-end";
+
+/// What:
+///     The two messages a client may send first:
+///     one asking to be served its build's work,
+///     and one asking the server to end.
+///     The sibling is `BuildAnswer`,
+///     which the server sends back.
+/// Why:
+///     The server learns the client's build and its intent in one bounded message,
+///     before it takes a place for the client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FirstMessage = { kind: 'build' | 'ask-to-end'; build: Build };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FirstMessage {
+    /// The client asks the server to serve its build's work.
+    Build(
+        /// The build the client asks the server to serve.
+        Build,
+    ),
+    /// The client asks the server to end,
+    /// heard even when every place is taken.
+    AskToEnd(
+        /// The build the client asks the server to end as its own.
+        Build,
+    ),
+}
+
+/// What:
 ///     The build a client announces in its first message:
 ///     a protocol number and an identity of arbitrary bytes.
 ///     `u32` is a 32-bit unsigned number,
@@ -126,14 +180,16 @@ pub struct Build {
 }
 
 /// What:
-///     The two words a server may answer with.
+///     The three words a server may answer with.
 ///     The sibling `bool` would hide which word is which at every use.
 /// Why:
-///     A client reads exactly one of them and knows whether to send its work here.
+///     A client reads one of them and knows whether to send its work here,
+///     go elsewhere,
+///     or wait for a place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BuildAnswer = 'same' | 'give-way';
+/// type BuildAnswer = 'same' | 'give-way' | 'full';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BuildAnswer {
@@ -142,6 +198,9 @@ pub enum BuildAnswer {
     /// The server ends and takes nobody new;
     /// the client goes to another server.
     GiveWay,
+    /// The server has the same build but every place is taken;
+    /// the client sends no work yet.
+    Full,
 }
 
 /// What:
@@ -161,33 +220,76 @@ pub fn send_build(
     writer: &mut impl Write,
     build: &Build,
 ) -> io::Result<()> {
-    // `to_string()` makes the decimal text of the protocol number; `.as_bytes()` views it as bytes.
-    let protocol = build.protocol.to_string();
-    return write_message(writer, &[BUILD_WORD, protocol.as_bytes(), &build.identity]);
+    return send_first_message(writer, BUILD_WORD, build);
 }
 
 /// What:
-///     Reads a client's first message and returns its build,
+///     Writes one client's request that the server end,
+///     in the same three-field shape as the build message with `ask-to-end` first.
+/// Why:
+///     Every server built on `serve_until_end` hears the request in its own build exchange,
+///     even when its places are all taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeMessage(writer, [ASK_TO_END_WORD, Buffer.from(String(build.protocol)), build.identity]);
+/// ```
+pub fn send_ask_to_end(
+    writer: &mut impl Write,
+    build: &Build,
+) -> io::Result<()> {
+    return send_first_message(writer, ASK_TO_END_WORD, build);
+}
+
+/// What:
+///     Writes the three-field first message with `word` first,
+///     the decimal protocol number second,
+///     and the identity bytes last.
+/// Why:
+///     A build message and a request to end share one shape,
+///     so only this place spells that encoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendFirstMessage(writer, word: Uint8Array, build: Build): void {
+///   writeMessage(writer, [word, Buffer.from(String(build.protocol)), build.identity]);
+/// }
+/// ```
+fn send_first_message(
+    writer: &mut impl Write,
+    word: &[u8],
+    build: &Build,
+) -> io::Result<()> {
+    // `to_string()` makes the decimal text of the protocol number; `.as_bytes()` views it as bytes.
+    let protocol = build.protocol.to_string();
+    return write_message(writer, &[word, protocol.as_bytes(), &build.identity]);
+}
+
+/// What:
+///     Reads a client's first message and returns its build and whether it asks the server to end,
 ///     or `None` when the other side closed before sending anything.
 /// Why:
-///     The server needs the build before deciding whether to take the client,
+///     The server needs the build and the intent before it takes a place,
 ///     and a closed connection is not a failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const fields = readMessage(reader); if (fields === undefined) return undefined;
-/// if (fields.length !== 3 || fields[0] !== 'build') throw new Error('...');
-/// return { protocol: Number(text(fields[1])), identity: fields[2] };
+/// const word = text(fields[0]);
+/// if (fields.length !== 3 || (word !== 'build' && word !== 'ask-to-end')) throw new Error('...');
+/// const build = { protocol: Number(text(fields[1])), identity: fields[2] };
+/// return { kind: word === 'ask-to-end' ? 'ask-to-end' : 'build', build };
 /// ```
-pub fn receive_build(reader: &mut impl Read) -> io::Result<Option<Build>> {
+pub fn receive_first_message(reader: &mut impl Read) -> io::Result<Option<FirstMessage>> {
     // `let Some(fields) = ... else` takes the message out, or returns the closed answer.
     let Some(fields) = read_message(reader)? else {
         return Ok(None);
     };
-    if fields.len() != 3 || fields[0].as_slice() != BUILD_WORD {
+    let word: &[u8] = fields[0].as_slice();
+    if fields.len() != 3 || (word != BUILD_WORD && word != ASK_TO_END_WORD) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "the first message is not a build",
+            "the first message is neither a build nor a request to end",
         ));
     }
     // `from_utf8` refuses bytes that are not text, and a refusal becomes our failure.
@@ -203,17 +305,21 @@ pub fn receive_build(reader: &mut impl Read) -> io::Result<Option<Build>> {
             "the protocol is not a number",
         ));
     };
-    let identity = fields[2].clone();
-    return Ok(Some(Build {
+    let build = Build {
         protocol,
-        identity,
-    }));
+        identity: fields[2].clone(),
+    };
+    if word == ASK_TO_END_WORD {
+        return Ok(Some(FirstMessage::AskToEnd(build)));
+    }
+    return Ok(Some(FirstMessage::Build(build)));
 }
 
 /// What:
 ///     Writes the server's answer,
 ///     the fixed shape of two fields:
-///     `answer` and `same` or `give-way`.
+///     `answer` and `same`,
+///     `give-way` or `full`.
 /// Why:
 ///     The client reads this before it sends anything else,
 ///     and an old client must understand every newer server.
@@ -230,6 +336,7 @@ pub fn send_answer(
     let word: &[u8] = match answer {
         BuildAnswer::Same => SAME_WORD,
         BuildAnswer::GiveWay => GIVE_WAY_WORD,
+        BuildAnswer::Full => FULL_WORD,
     };
     return write_message(writer, &[ANSWER_WORD, word]);
 }
@@ -265,8 +372,11 @@ pub fn receive_answer(reader: &mut impl Read) -> io::Result<Option<BuildAnswer>>
     if word == GIVE_WAY_WORD {
         return Ok(Some(BuildAnswer::GiveWay));
     }
+    if word == FULL_WORD {
+        return Ok(Some(BuildAnswer::Full));
+    }
     return Err(io::Error::new(
         io::ErrorKind::InvalidData,
-        "the build answer is neither the same nor give-way",
+        "the build answer is neither the same, give-way nor full",
     ));
 }

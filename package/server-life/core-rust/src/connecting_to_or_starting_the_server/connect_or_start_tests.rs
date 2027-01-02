@@ -37,8 +37,9 @@ use super::connect_or_start;
 use crate::the_build_a_client_and_a_server_compare::the_build_and_its_messages::{
     Build,
     BuildAnswer,
+    FirstMessage,
     receive_answer,
-    receive_build,
+    receive_first_message,
     send_answer,
     send_build,
 };
@@ -472,7 +473,7 @@ fn the_server_of_the_control() {
         std::process::exit(1);
     });
     let served = listener.serve(MOST_HANDLERS, move |mut connection| {
-        let Ok(Some(asked)) = receive_build(&mut connection) else {
+        let Ok(Some(FirstMessage::Build(asked))) = receive_first_message(&mut connection) else {
             return;
         };
         if asked != build {

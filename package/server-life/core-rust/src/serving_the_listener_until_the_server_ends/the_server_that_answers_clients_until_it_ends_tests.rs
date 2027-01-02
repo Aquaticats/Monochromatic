@@ -726,7 +726,7 @@ fn a_client_that_meets_the_end_is_taken_or_learns_no_server_answered() -> std::i
     let _sent = std::io::Write::write_all(&mut arriving, &message[2..]);
     let taken = match receive_answer(&mut arriving) {
         Ok(Some(BuildAnswer::Same)) => true,
-        Ok(Some(BuildAnswer::GiveWay)) | Ok(None) => false,
+        Ok(Some(BuildAnswer::GiveWay)) | Ok(Some(BuildAnswer::Full)) | Ok(None) => false,
         Err(error) if no_server_answered(&error) => false,
         Err(error) => return Err(error),
     };

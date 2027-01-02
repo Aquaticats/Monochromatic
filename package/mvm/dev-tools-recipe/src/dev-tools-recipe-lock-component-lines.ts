@@ -10,6 +10,7 @@ import { shellQuote, } from '@monochromatic-dev/shell-argument-core/ts/shell-quo
 import {
   DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
+  DEV_TOOLS_CARGO_NDK_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_DYLINT_LINK_DIR,
   DEV_TOOLS_FILE_ENFORCER_DIR,
@@ -29,6 +30,7 @@ import {
   componentLinesOf,
 } from './dev-tools-recipe-component-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
+import type { DevToolsRecipeNeed, } from './dev-tools-recipe-systems.ts';
 
 //region Script
 
@@ -49,9 +51,11 @@ import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
  */
 export function lockComponentLinesOf({
   componentValues,
+  needs = [],
   pins,
 }: {
   readonly componentValues: Record<string, string>;
+  readonly needs?: readonly DevToolsRecipeNeed[];
   readonly pins: DevToolsRecipePins;
 },): readonly string[] {
   /**
@@ -64,6 +68,10 @@ export function lockComponentLinesOf({
    */
   const dylintLinkRelease = pins.dylintLink
     .release;
+  /**
+   Whether the android-ndk need adds cargo-ndk to the cargo-binstall install.
+   */
+  const needsCargoNdk = needs.includes('android-ndk',);
   return [
     ...componentLinesOf({
       body: [
@@ -180,7 +188,11 @@ export function lockComponentLinesOf({
       body: [
         `echo ${shellQuote(`mvm dev tools: installing slint-viewer ${slintViewerRelease}`,)}`,
         `echo ${shellQuote(`mvm dev tools: installing dylint-link ${dylintLinkRelease}`,)}`,
-        `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_DYLINT_LINK_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
+        ...(needsCargoNdk
+          ? [`echo ${shellQuote(`mvm dev tools: installing cargo-ndk ${pins.cargoNdk
+            .release}`,)}`,]
+          : []),
+        `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_DYLINT_LINK_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}${needsCargoNdk ? ` ${DEV_TOOLS_CARGO_NDK_DIR}` : ''}`,
         `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.cargoBinstall
           .url}`,
         String.raw`printf '%s  %s\n' ${pins.cargoBinstall
@@ -192,6 +204,15 @@ export function lockComponentLinesOf({
           .release,)} --root ${DEV_TOOLS_SLINT_VIEWER_DIR} slint-viewer`,
         `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${shellQuote(pins.dylintLink
           .release,)} --root ${DEV_TOOLS_DYLINT_LINK_DIR} dylint-link`,
+        ...(needsCargoNdk
+          ? [
+            `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${shellQuote(pins.cargoNdk
+              .release,)} --root ${DEV_TOOLS_CARGO_NDK_DIR} cargo-ndk`,
+            `chmod 0755 ${DEV_TOOLS_CARGO_NDK_DIR}/bin/cargo-ndk`,
+            `test -x ${DEV_TOOLS_CARGO_NDK_DIR}/bin/cargo-ndk`,
+            `link_tool ${DEV_TOOLS_CARGO_NDK_DIR}/bin/cargo-ndk /usr/local/bin/cargo-ndk`,
+          ]
+          : []),
         `rm --recursive --force ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
         `chmod 0755 ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer ${DEV_TOOLS_DYLINT_LINK_DIR}/bin/dylint-link`,
         `${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer --version >/dev/null`,
@@ -202,10 +223,16 @@ export function lockComponentLinesOf({
           .release,
         'dylint-link': pins.dylintLink
           .release,
+        ...(needsCargoNdk ? { 'cargo-ndk': pins.cargoNdk
+          .release, } : {}),
       },
       remove: [
         DEV_TOOLS_SLINT_VIEWER_DIR,
         DEV_TOOLS_DYLINT_LINK_DIR,
+        ...(needsCargoNdk ? [
+          DEV_TOOLS_CARGO_NDK_DIR,
+          '/usr/local/bin/cargo-ndk',
+        ] : []),
         DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
       ],
       values: componentValues,

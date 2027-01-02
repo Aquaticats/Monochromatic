@@ -528,6 +528,9 @@ fn reach_server(
         BuildAnswer::GiveWay => {
             return Ok(Reached::AnotherBuild);
         }
+        BuildAnswer::Full => {
+            return Ok(Reached::Busy);
+        }
     }
 }
 

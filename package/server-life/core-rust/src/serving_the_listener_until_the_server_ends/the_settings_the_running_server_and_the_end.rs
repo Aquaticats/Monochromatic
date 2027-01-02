@@ -127,9 +127,12 @@ pub struct ServerSettings {
     ///     A client that sends nothing or half a message must hold up neither the others nor the end.
     pub handshake_limit: Duration,
     /// What:
-    ///     The most connections whose first messages are being read at once.
+    ///     The most clients whose work the caller's handler runs at once.
+    ///     As many again may be reading their first messages,
+    ///     and a client beyond that reading bound is answered `full` at once.
     /// Why:
-    ///     A thread for each connection would grow without a bound under a flood of silent clients.
+    ///     A thread for each connection would grow without a bound under a flood of silent clients,
+    ///     and the exchange of the builds must still be heard when every place is taken.
     pub most_connections: usize,
     /// What:
     ///     The build this server has,
@@ -238,6 +241,10 @@ pub(crate) struct Shared {
     pub(crate) look_every: Duration,
     /// How long one client's first message may take.
     pub(crate) handshake_limit: Duration,
+    /// The most clients the caller's handler runs at once.
+    pub(crate) most_connections: usize,
+    /// The most clients whose first messages are being read at once.
+    pub(crate) most_readers: usize,
     /// The state the threads change,
     /// under one short lock.
     pub(crate) state: Mutex<TheStateOfAServer>,
